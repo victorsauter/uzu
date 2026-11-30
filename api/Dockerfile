@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Image de l'API dogo (ADR 0038). Contexte de construction : le dossier api/.
+# Image de l'API Uzu (ADR 0038). Contexte de construction : le dossier api/.
 #
 #   docker build -t dogo-api:local api
 #
@@ -26,8 +26,8 @@ ENV OpenApiGenerateDocuments=false \
 # Restauration seule d'abord : cette couche reste en cache tant que les paquets ne changent pas.
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY .config/ .config/
-COPY src/Dogo.Api/Dogo.Api.csproj src/Dogo.Api/
-RUN dotnet restore src/Dogo.Api/Dogo.Api.csproj && dotnet tool restore
+COPY src/Uzu.Api/Uzu.Api.csproj src/Uzu.Api/
+RUN dotnet restore src/Uzu.Api/Uzu.Api.csproj && dotnet tool restore
 
 COPY src/ src/
 # Deux retouches du dossier publié :
@@ -35,7 +35,7 @@ COPY src/ src/
 # - le paquet SkiaSharp.NativeAssets.Linux.NoDependencies apporte les bibliothèques de tous les
 #   systèmes (près de 480 Mo avec Windows, macOS et Android) : on ne garde que Linux x64 et arm64,
 #   glibc, soit les deux architectures que l'image peut avoir. Le runtime ne cherche que celle de sa machine.
-RUN dotnet publish src/Dogo.Api/Dogo.Api.csproj \
+RUN dotnet publish src/Uzu.Api/Uzu.Api.csproj \
         --configuration Release --no-restore --output /app/publish -p:UseAppHost=false \
     && rm -f /app/publish/appsettings.Development.json \
     && find /app/publish/runtimes -mindepth 1 -maxdepth 1 ! -name linux-x64 ! -name linux-arm64 -exec rm -rf {} + \
@@ -47,7 +47,7 @@ RUN dotnet publish src/Dogo.Api/Dogo.Api.csproj \
 # seule commande. Elle n'est pas embarquée ; le bundle lit la vraie au lancement (--connection ou
 # ConnectionStrings__Dogo).
 RUN ASPNETCORE_ENVIRONMENT=Production ConnectionStrings__Dogo="Host=build-only" dotnet ef migrations bundle \
-        --project src/Dogo.Api --configuration Release --no-build --force --output /app/efbundle
+        --project src/Uzu.Api --configuration Release --no-build --force --output /app/efbundle
 
 # ---------------------------------------------------------------------------------------------
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_TAG} AS final
@@ -87,4 +87,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/${ASPNETCORE_HTTP_PORTS%%;*} && printf 'GET /api/v1/health HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
 
-ENTRYPOINT ["/usr/bin/tini", "--", "dotnet", "Dogo.Api.dll"]
+ENTRYPOINT ["/usr/bin/tini", "--", "dotnet", "Uzu.Api.dll"]

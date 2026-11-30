@@ -140,7 +140,7 @@ describe('API error codes of walks and registrations', () => {
   });
 });
 
-describe('codes of the API (api/src/Dogo.Api/Common/ErrorCodes.cs)', () => {
+describe('codes of the API (api/src/Uzu.Api/Common/ErrorCodes.cs)', () => {
   /**
    * Codes the app needs no message of their own for: the HTTP status decides
    * (`t.errors.notFound`, `server`, `generic`…) or the user cannot meet them (405).
@@ -154,7 +154,7 @@ describe('codes of the API (api/src/Dogo.Api/Common/ErrorCodes.cs)', () => {
     '..',
     'api',
     'src',
-    'Dogo.Api',
+    'Uzu.Api',
     'Common',
     'ErrorCodes.cs',
   );

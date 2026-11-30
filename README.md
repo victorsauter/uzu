@@ -2,7 +2,7 @@
 
 Application mobile pour trouver et organiser des balades entre chiens, en sachant à l'avance quels chiens seront là.
 
-Le dépôt, le code et l'infrastructure gardent le nom `dogo` (dossiers, projets .NET, base et conteneurs Docker) ; le produit s'appelle Uzu ([ADR 0041](docs/adr/0041-nom-de-l-application-uzu.md)).
+Le produit, le dépôt, les dossiers, les projets .NET et les namespaces s'appellent Uzu ([ADR 0041](docs/adr/0041-nom-de-l-application-uzu.md), [ADR 0045](docs/adr/0045-renommage-du-code-en-uzu.md)). Quelques valeurs d'infrastructure gardent `dogo` (base, conteneurs Docker, variables de configuration, jetons) : l'ADR 0045 en donne la liste et les raisons.
 
 ## État
 
@@ -37,10 +37,10 @@ Lancer la base de données et l'API (sur `http://localhost:5080`) :
 ```bash
 cd api
 docker compose up -d --wait
-dotnet run --project src/Dogo.Api
+dotnet run --project src/Uzu.Api
 ```
 
-Le premier `docker compose up` télécharge l'image PostGIS ; sur un Mac Apple silicon, elle tourne en émulation amd64, ce qui peut prendre une à deux minutes. L'API applique les migrations de la base au démarrage : rien d'autre à configurer en développement (les valeurs de dev sont dans `api/src/Dogo.Api/appsettings.Development.json`). Laisser ce terminal ouvert.
+Le premier `docker compose up` télécharge l'image PostGIS ; sur un Mac Apple silicon, elle tourne en émulation amd64, ce qui peut prendre une à deux minutes. L'API applique les migrations de la base au démarrage : rien d'autre à configurer en développement (les valeurs de dev sont dans `api/src/Uzu.Api/appsettings.Development.json`). Laisser ce terminal ouvert.
 
 Dans un autre terminal, préparer l'application :
 
@@ -85,7 +85,7 @@ Les tests de l'API démarrent leur propre base PostgreSQL et un stockage MinIO d
 ## Modifier un point d'entrée de l'API
 
 1. Modifier l'API, puis `dotnet build` dans `api/` : `api/openapi.json` est régénéré ([détails](api/README.md#description-openapi)).
-2. **Relancer l'API** (`Ctrl+C` puis `dotnet run --project src/Dogo.Api`) : `dotnet run` ne recharge pas le code, alors que l'application mobile, elle, se recharge seule et appellerait l'ancien contrat.
+2. **Relancer l'API** (`Ctrl+C` puis `dotnet run --project src/Uzu.Api`) : `dotnet run` ne recharge pas le code, alors que l'application mobile, elle, se recharge seule et appellerait l'ancien contrat.
 3. Dans `mobile/`, régénérer le client : `npm run api:generate && npm run typecheck` ([détails](mobile/README.md#régénérer-le-client-dapi)).
 4. Versionner `api/openapi.json` et `mobile/src/api/schema.d.ts` dans le même commit : la CI échoue si `openapi.json` n'est pas à jour.
 

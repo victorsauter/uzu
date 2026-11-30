@@ -1,6 +1,6 @@
 # Documentation d'Uzu
 
-Uzu est une application mobile pour trouver et organiser des balades entre chiens, en sachant à l'avance quels chiens seront là. Le dépôt, le code et l'infrastructure gardent le nom `dogo` (ADR 0041).
+Uzu est une application mobile pour trouver et organiser des balades entre chiens, en sachant à l'avance quels chiens seront là. Le dépôt, le code et les namespaces s'appellent Uzu (ADR 0045) ; quelques valeurs d'infrastructure gardent `dogo` (base, conteneurs Docker, variables de configuration, jetons).
 
 | Document | Contenu |
 | --- | --- |

@@ -286,7 +286,7 @@ Les listes (`/me/dogs`, `/walks`, `/me/walks`, `/organizations`, `/me/organizati
 
 ### API (`api/`)
 
-- .NET 10, minimal API, un dossier par fonctionnalité sous `src/Dogo.Api/Features/`.
+- .NET 10, minimal API, un dossier par fonctionnalité sous `src/Uzu.Api/Features/`.
 - EF Core avec Npgsql et NetTopologySuite ; migrations versionnées.
 - Tests d'intégration contre une vraie base PostgreSQL avec PostGIS, lancée par Testcontainers.
 - `docker-compose.yml` pour la base locale, sur un port non standard.
@@ -316,7 +316,7 @@ Ces points n'étaient pas tranchés dans le périmètre. Ils sont faciles à cha
 | Photos | Fichiers sur le disque du serveur | L'hébergement n'est pas choisi |
 | Alerte de signalement | Notification push aux administrateurs, sans e-mail (ADR 0036) | Aucun fournisseur d'e-mails n'est choisi |
 | Administration | Points d'entrée `/admin`, sans écran | Suffisant à l'échelle d'un pilote |
-| Nom de l'application | Uzu (nom affiché), slug Expo `uzu` | Décision du porteur du projet (ADR 0041) ; le dépôt et le code gardent le nom `dogo` |
+| Nom de l'application | Uzu (nom affiché), slug Expo `uzu` | Décision du porteur du projet (ADR 0041) ; le dépôt et le code s'appellent aussi Uzu depuis l'ADR 0045 (la base, les conteneurs et les variables de configuration gardent `dogo`) |
 | Identifiant de l'application | `com.victorsauter.uzu` (bundle iOS et paquet Android), schéma de lien `uzu://` | Figé au premier envoi à un store (ADR 0039, 0041) |
 | Invitation de chien | Lien `uzu://invitation/{jeton}`, jeton gardé haché, à usage unique, 7 jours, révocable, valable même si son auteur quitte le chien | Décidé par le porteur du projet (ADR 0042) ; forme du lien, hachage et survie à l'auteur choisis par l'agent |
 | Départ d'un propriétaire | Ses inscriptions déjà faites pour le chien restent | Évite d'annuler en silence ce qu'un humain a organisé ; à confirmer |

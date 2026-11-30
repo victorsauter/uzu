@@ -2,8 +2,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { type ConfigPlugin, withEntitlementsPlist } from 'expo/config-plugins';
 
 /**
- * Identity of the app (ADR 0041: the product is called Uzu; the repository and the
- * `dogo` folder keep their name). This is the main place to change when the app is
+ * Identity of the app (ADR 0041: the product is called Uzu; ADR 0045: the code, the
+ * namespaces and the folder are called Uzu too). This is the main place to change when the app is
  * renamed (see "Construire une version de test" in mobile/README.md for what else
  * follows: the Apple audience of the API, the OAuth clients of Google, the store
  * listings; the deep link scheme is also written in `src/lib/appLinks.ts`, which a

@@ -1,0 +1,135 @@
+using System.Text.Json.Serialization;
+using Uzu.Api.Common;
+using Uzu.Api.Features.Admin;
+using Uzu.Api.Features.Auth;
+using Uzu.Api.Features.DemoData;
+using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Health;
+using Uzu.Api.Features.Messages;
+using Uzu.Api.Features.Notifications;
+using Uzu.Api.Features.Organizations;
+using Uzu.Api.Features.Photos;
+using Uzu.Api.Features.Reports;
+using Uzu.Api.Features.Users;
+using Uzu.Api.Features.Walks;
+using Uzu.Api.Infrastructure.Auth;
+using Uzu.Api.Infrastructure.Hosting;
+using Uzu.Api.Infrastructure.Http;
+using Uzu.Api.Infrastructure.Jobs;
+using Uzu.Api.Infrastructure.Persistence;
+using Uzu.Api.Infrastructure.Push;
+using Uzu.Api.Infrastructure.Storage;
+using Microsoft.Extensions.Options;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    // Web defaults (camelCase) + enums as strings (names only, never integers) + numbers as JSON numbers only.
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+});
+builder.Services.AddUzuProblemDetails();
+builder.Services.AddValidation();
+builder.Services.AddUzuOpenApi();
+builder.Services.AddSingleton(TimeProvider.System);
+
+// Hardening (ADR 0031): deployment checks, proxy headers, HSTS, body size, rate limits.
+builder.Services.AddUzuStartupChecks();
+builder.Services.AddUzuHttpHardening();
+builder.Services.AddUzuRateLimiting();
+
+builder.Services.AddUzuPersistence();
+builder.Services.AddUzuAuth();
+builder.Services.AddUzuPhotoStorage();
+builder.Services.AddUzuPhotoProcessing();
+
+builder.Services.AddUzuPush();
+
+// Feature services.
+builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<AccountDeletion>();
+builder.Services.AddScoped<AccountSuspension>();
+
+// Demo data, development only (DemoData:Enabled, refused in Production, ADR 0027).
+builder.Services.AddUzuDemoData();
+
+// Reports tell the administration through an interface: a log line and a push to the administrators (ADR 0036).
+builder.Services.AddScoped<IReportNotifier, AdminReportNotifier>();
+
+// Notifications: in-process queue read by a background dispatcher (ADR 0019).
+builder.Services.AddSingleton<NotificationQueue>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddHostedService<NotificationDispatcher>();
+
+// Scheduled jobs: plain services run by a periodic loop (BackgroundJobs:Enabled, BackgroundJobs:Interval).
+builder.Services.AddScoped<WalkReminderJob>();
+builder.Services.AddScoped<WalkSeriesJob>();
+builder.Services.AddScoped<RefreshTokenPurgeJob>();
+builder.Services.AddOptions<BackgroundJobsOptions>().BindConfiguration(BackgroundJobsOptions.SectionName);
+builder.Services.AddHostedService<BackgroundJobsService>();
+
+var app = builder.Build();
+
+app.UseUzuHttpHardening();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseUzuRequestBodyLimit();
+app.UseAuthentication();
+// After authentication (limits per user) and before the account lookup of AccountStatusMiddleware.
+app.UseRateLimiter();
+app.UseAuthorization();
+app.UseMiddleware<AccountStatusMiddleware>();
+
+if (app.Environment.IsDevelopment())
+{
+    // Live document at /openapi/v1.json; the committed api/openapi.json is generated at build time.
+    app.MapOpenApi().AllowAnonymous();
+}
+
+// Enum query parameters take member names only, and date ones an explicit offset, like in bodies.
+var api = app.MapGroup("/api/v1").RequireDefinedEnumQueryValues().RequireExplicitOffsetDateQueryValues();
+api.MapHealthEndpoints();
+
+// Development routes exist only where the environment allows them and their option is on (ADR 0031); everywhere
+// else they are not declared and answer 404 like any unknown route, whatever the body or the caller.
+// openapi.json is generated in Development, where both are on.
+var devTools = app.Environment.AllowsDevTools();
+var mapDevSignIn = BuildContext.IsOpenApiGeneration || devTools && app.Services.GetRequiredService<IOptions<AuthOptions>>().Value.AllowDevLogin;
+var mapDemoData = BuildContext.IsOpenApiGeneration || devTools && app.Services.GetRequiredService<IOptions<DemoDataOptions>>().Value.Enabled;
+api.MapAuthEndpoints(mapDevSignIn);
+if (mapDemoData)
+{
+    api.MapDemoDataEndpoints();
+}
+
+// Everything else requires a valid access token (fallback authorization policy).
+var authenticated = api.MapGroup("").ProducesProblem(StatusCodes.Status401Unauthorized);
+authenticated.MapUserEndpoints();
+authenticated.MapDogEndpoints();
+authenticated.MapDogInvitationEndpoints();
+authenticated.MapPhotoEndpoints();
+authenticated.MapWalkEndpoints();
+authenticated.MapRegistrationEndpoints();
+authenticated.MapMessageEndpoints();
+authenticated.MapNotificationEndpoints();
+authenticated.MapOrganizationEndpoints();
+authenticated.MapMembershipEndpoints();
+authenticated.MapBlockEndpoints();
+authenticated.MapReportEndpoints();
+authenticated.MapAdminEndpoints();
+
+app.MapPhotoFiles();
+
+// Migrations at startup in Development and in the hosted Demo (ADR 0043: the free host has no pre-deploy step);
+// elsewhere the migration bundle runs at each deployment (ADR 0038).
+if ((app.Environment.IsDevelopment() || app.Environment.IsEnvironment(UzuEnvironments.Demo)) && !BuildContext.IsOpenApiGeneration)
+{
+    // Reads the deployment checks first (they otherwise run when the host starts, after this): an empty connection
+    // string is then reported by name instead of as a null argument of the migration.
+    _ = app.Services.GetRequiredService<IOptions<StartupChecksOptions>>().Value;
+    await app.MigrateDatabaseAsync();
+}
+
+await app.RunAsync();

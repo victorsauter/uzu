@@ -20,7 +20,7 @@ Supabase Postgres + PostGIS    Supabase Storage (API S3) : photos
 cron-job.org ── GET /api/v1/health toutes les 10 minutes
 ```
 
-Ce qu'il faut avoir : un compte **GitHub** avec le dépôt `dogo` et la branche `feat/demo-hebergee` poussée, une adresse e-mail pour les trois comptes à créer (Supabase, Render, cron-job.org), `curl` et `openssl` dans le terminal du Mac, `jq` (facultatif, pour lire les réponses). Prévoir une heure la première fois, dont plusieurs minutes d'attente pendant la construction de l'image.
+Ce qu'il faut avoir : un compte **GitHub** avec le dépôt `uzu` et la branche `feat/demo-hebergee` poussée, une adresse e-mail pour les trois comptes à créer (Supabase, Render, cron-job.org), `curl` et `openssl` dans le terminal du Mac, `jq` (facultatif, pour lire les réponses). Prévoir une heure la première fois, dont plusieurs minutes d'attente pendant la construction de l'image.
 
 À garder dans un gestionnaire de mots de passe, **jamais dans le dépôt ni dans une conversation** : le mot de passe de la base, les clés S3, la clé de signature des jetons.
 
@@ -76,8 +76,8 @@ Supabase expose par défaut une API REST sur les tables du schéma `public`, ce 
 
 ### 2.1 Créer le service
 
-1. Créer un compte sur [render.com](https://render.com) et lui donner accès au dépôt GitHub `dogo` (Render propose d'installer son application GitHub sur le dépôt). Le plan gratuit peut demander une carte bancaire à l'inscription : **non vérifié**.
-2. **New** > **Web Service** > dépôt `dogo`. Remplir (libellés **non vérifiés** à la lettre) :
+1. Créer un compte sur [render.com](https://render.com) et lui donner accès au dépôt GitHub `uzu` (Render propose d'installer son application GitHub sur le dépôt). Le plan gratuit peut demander une carte bancaire à l'inscription : **non vérifié**.
+2. **New** > **Web Service** > dépôt `uzu`. Remplir (libellés **non vérifiés** à la lettre) :
 
 | Champ | Valeur |
 | --- | --- |

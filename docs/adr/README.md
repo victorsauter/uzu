@@ -46,6 +46,7 @@ Chaque fichier consigne une décision technique : son contexte, ce qui est déci
 | [0042](0042-chien-relie-a-plusieurs-humains.md) | Un chien relié à plusieurs humains : liens `DogMember` (rôle `Owner`), invitation par lien `uzu://`, droits égaux, plafond de 20 chiens par humain ; précise les ADR 0023 et 0037 | Proposé |
 | [0043](0043-demo-hebergee.md) | Démo hébergée gratuitement : environnement `Demo`, photos en stockage S3, Render et Supabase ; précise les ADR 0010, 0027, 0031 et 0038 | Proposé |
 | [0044](0044-logo-et-icone-uzu.md) | Logo, icône et écran de démarrage : la tête de la Jack Russell du porteur du produit en aplats, sur fond sable ; source SVG et export vérifié par script ; précise l'ADR 0030 | Accepté |
+| [0045](0045-renommage-du-code-en-uzu.md) | Renommage du code en Uzu : namespaces, projets .NET, fichiers et dossier local ; la base, les conteneurs, les variables de configuration et les jetons gardent `dogo` ; remplace en partie les ADR 0002 et 0041 | Accepté |
 
 Les numéros 0016 et 0024 n'ont jamais été attribués : il n'y a pas d'ADR manquant.
 

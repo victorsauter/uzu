@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Dogo.Api/Dogo.Api.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Dogo.Api.Tests/Dogo.Api.Tests.csproj" />
-  </Folder>
-</Solution>

@@ -131,7 +131,7 @@ Puis, sur le serveur : `dc ps` (api `healthy`), `dc logs --tail 50 api` (pas d'e
 - **Avec migration** : une migration ne se défait pas toute seule sans risque. Deux voies :
   1. *Restaurer la sauvegarde d'avant mise à jour* (section 4) : sûr, perd les données écrites depuis. C'est la voie par défaut pour un pilote.
   2. *Descendre le schéma* : `dc run --rm migrate <NomDeLaDerniereBonneMigration>` (le service a déjà `./efbundle` pour point d'entrée) exécute les méthodes `Down` des migrations suivantes, avec leurs pertes de données possibles (colonne supprimée). À réserver à une migration relue.
-- Avant toute mise à jour, relire les migrations ajoutées (`api/src/Dogo.Api/Infrastructure/Persistence/Migrations/`) : une colonne supprimée ou renommée n'est pas récupérable sans sauvegarde. Une migration qui ne fait qu'ajouter est compatible avec l'ancien code.
+- Avant toute mise à jour, relire les migrations ajoutées (`api/src/Uzu.Api/Infrastructure/Persistence/Migrations/`) : une colonne supprimée ou renommée n'est pas récupérable sans sauvegarde. Une migration qui ne fait qu'ajouter est compatible avec l'ancien code.
 
 ## 4. Sauvegardes
 

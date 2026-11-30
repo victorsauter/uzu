@@ -1,6 +1,6 @@
 # Uzu — API
 
-API .NET 10 (minimal API) de l'application Uzu. Le dépôt, le code (`Dogo.Api`), la base et les conteneurs gardent le nom `dogo` (ADR 0041). Le contrat est dans [`docs/specification-v1.md`](../docs/specification-v1.md) ; les décisions techniques dans [`docs/adr/`](../docs/adr/).
+API .NET 10 (minimal API) de l'application Uzu. Le code (`Uzu.Api`) s'appelle Uzu (ADR 0045) ; la base, les conteneurs, les variables de configuration et les jetons gardent le nom `dogo`. Le contrat est dans [`docs/specification-v1.md`](../docs/specification-v1.md) ; les décisions techniques dans [`docs/adr/`](../docs/adr/).
 
 ## Prérequis
 
@@ -12,7 +12,7 @@ API .NET 10 (minimal API) de l'application Uzu. Le dépôt, le code (`Dogo.Api`)
 ```bash
 cd api
 docker compose up -d --wait        # PostgreSQL + PostGIS sur localhost:54329 (projet compose « dogo »)
-dotnet run --project src/Dogo.Api  # API sur http://localhost:5080, environnement Development
+dotnet run --project src/Uzu.Api  # API sur http://localhost:5080, environnement Development
 ```
 
 En Development, les migrations s'appliquent au démarrage, la connexion de test `POST /api/v1/auth/dev` est active, l'adresse `admin@dogo.local` est administratrice (voir « Agir en administrateur en local »), les données de démonstration sont disponibles (voir « Données de démonstration ») et la description OpenAPI est servie sur `http://localhost:5080/openapi/v1.json`.
@@ -40,17 +40,17 @@ Les tests d'intégration démarrent un conteneur PostGIS avec Testcontainers (un
 
 ```
 api/
-├── Dogo.slnx, Directory.Build.props, Directory.Packages.props (versions centralisées), global.json
+├── Uzu.slnx, Directory.Build.props, Directory.Packages.props (versions centralisées), global.json
 ├── openapi.json                      # généré à la compilation, versionné
-├── src/Dogo.Api/
+├── src/Uzu.Api/
 │   ├── Program.cs                    # composition : services, middlewares, groupes de routes
 │   ├── Common/                       # erreurs (Problems, ErrorCodes), validation, OpenAPI
 │   ├── Infrastructure/               # Persistence (DbContext, migrations), Auth, Storage, Push, Jobs
 │   └── Features/<Fonctionnalité>/    # entités, points d'entrée, requêtes/réponses, règles
-└── tests/Dogo.Api.Tests/             # tests d'intégration, un dossier par fonctionnalité
+└── tests/Uzu.Api.Tests/              # tests d'intégration, un dossier par fonctionnalité
 ```
 
-Ajouter une fonctionnalité : voir l'[ADR 0011](../docs/adr/0011-conventions-api.md). En résumé, un dossier sous `Features/` avec l'entité et sa configuration EF, une classe `XxxEndpoints.MapXxxEndpoints()` appelée depuis `Program.cs`, des réponses construites par `Problems` avec un code de `ErrorCodes`, et ses tests sous `tests/Dogo.Api.Tests/<Fonctionnalité>/` en héritant de `ApiTestBase`.
+Ajouter une fonctionnalité : voir l'[ADR 0011](../docs/adr/0011-conventions-api.md). En résumé, un dossier sous `Features/` avec l'entité et sa configuration EF, une classe `XxxEndpoints.MapXxxEndpoints()` appelée depuis `Program.cs`, des réponses construites par `Problems` avec un code de `ErrorCodes`, et ses tests sous `tests/Uzu.Api.Tests/<Fonctionnalité>/` en héritant de `ApiTestBase`.
 
 ## Conventions de l'API
 
@@ -60,7 +60,7 @@ Ajouter une fonctionnalité : voir l'[ADR 0011](../docs/adr/0011-conventions-api
 - **Dates avec décalage.** Une date en paramètre de requête suit la règle des corps : sans décalage explicite, 400 `validation.failed` sur le paramètre. Seule la recherche de balades (`from`, `to`) en prend ; filtre : `ExplicitOffsetQueryValidation` dans `Common/StrictValues.cs`, posé sur tout `/api/v1`.
 - **Énumérations par leur nom seulement.** Dans un corps, un entier (`"size": 1`) ou une chaîne numérique est refusé (400 `validation.failed` sur le champ) ; dans un paramètre de requête, seule une valeur nommée passe (`size=7` ou `size=Small,Large` : 400 `validation.failed` ; mauvaise casse ou valeur vide : 400 `request.invalid`, comme avant). Filtre : `Common/StrictValues.cs`, posé sur tout `/api/v1`.
 - **Plafonds.** 20 chiens par humain, chiens partagés compris, comptés sur ses liens (409 `dog.limit_reached` à la création et à l'acceptation d'une invitation, constante `Dog.MaxPerOwner`), ce qui borne aussi les chiens du profil public `GET /users/{id}`. Les listes prennent `limit` (50 par défaut, 100 au plus).
-- Erreurs au format `application/problem+json` (RFC 9457) avec une extension `code` stable (`dog.not_found`, `validation.failed`, `account.suspended`, `auth.invalid_token`…). Les erreurs de validation listent les champs fautifs dans `errors`, par nom JSON. Liste complète : `src/Dogo.Api/Common/ErrorCodes.cs`.
+- Erreurs au format `application/problem+json` (RFC 9457) avec une extension `code` stable (`dog.not_found`, `validation.failed`, `account.suspended`, `auth.invalid_token`…). Les erreurs de validation listent les champs fautifs dans `errors`, par nom JSON. Liste complète : `src/Uzu.Api/Common/ErrorCodes.cs`.
 - `PATCH` modifie seulement les propriétés envoyées ; `null` laisse un champ obligatoire inchangé mais efface `birthDate` et `breed` ; une chaîne vide efface `bio`, `description` et `rules`.
 - Trop de requêtes : 429 `rate_limit.exceeded`, avec l'en-tête `Retry-After` (secondes entières). Voir « Durcissement ».
 - Corps de requête limité à 256 Ko (413 `request.too_large`), sauf le téléversement de photos (6 Mo).
@@ -90,7 +90,7 @@ curl -s -X POST http://localhost:5080/api/v1/dog-invitations/<token>/accept -H "
 
 **Nettoyage** ([ADR 0032](../docs/adr/0032-nettoyage-des-photos.md)). Le serveur décode chaque photo puis la réécrit à partir de ses pixels avec SkiaSharp : aucune métadonnée ne survit (EXIF dont la position GPS, XMP, IPTC, commentaires) et aucun contenu caché derrière un en-tête valide. Le profil de couleur d'origine est supprimé ; SkiaSharp écrit en revanche dans le fichier servi un profil sRGB standard (environ 470 octets, sans donnée personnelle) derrière un en-tête valide. L'orientation EXIF est appliquée aux pixels, l'image est réduite si son grand côté dépasse 2 048 px, le format reste celui du fichier (JPEG qualité 90, WebP qualité 85, PNG sans perte ; images animées : première image). Le même traitement s'applique aux photos des données de démonstration. Réglages facultatifs, par configuration ou variables d'environnement : `Photos:MaxPixels` (25 000 000), `Photos:MaxSide` (2048), `Photos:JpegQuality` (90), `Photos:WebpQuality` (85). Ils sont lus au démarrage (`PhotoProcessingOptions`, enregistrées avec les autres options) : une valeur hors plage est ramenée dans la plage, une valeur illisible (`Photos__MaxSide=grand`) empêche le démarrage. **Mémoire** : un seul nettoyage à la fois ; le JPEG et le WebP sont décodés à taille réduite (la pleine résolution n'est jamais allouée), le PNG est décodé en entier (4 octets par pixel, d'où la limite de 25 Mpx). Pic mesuré par téléversement de 5 000 × 5 000 px sous Linux arm64 (conteneur limité à 512 Mo, runtime compris) : JPEG 66 Mo, WebP 51 Mo, PNG 157 Mo ; le pire cas est un PNG de 25 Mpx, environ 160 Mo. Code : `Features/Photos/PhotoProcessor.cs`. Sous Linux, `SkiaSharp.NativeAssets.Linux.NoDependencies` ne demande que la libc : l'image `mcr.microsoft.com/dotnet/aspnet` suffit, sans paquet système (sans cette variante, il faudrait `libfontconfig1`).
 
-Les photos sont servies sans authentification sur `/photos/{fichier}` (hors `/api/v1`, noms aléatoires impossibles à deviner) avec `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff` et `Content-Security-Policy: default-src 'none'; sandbox`. **`photoUrl` est un chemin relatif à l'origine de l'API**, par exemple `/photos/3f2a….jpg` : l'application le préfixe par l'URL de base de l'API (`http://localhost:5080` + `photoUrl`). Les fichiers sont écrits dans `Storage:Local:Path` (`./data/photos` par défaut, relatif à `src/Dogo.Api/`, ignoré par git), ou dans un bucket S3 avec `Storage:Provider=S3` (voir « Stockage S3 des photos »). Supprimer un fichier ne lève jamais d'exception (`IPhotoStorage.DeleteAsync`) : un échec est journalisé en avertissement et le fichier reste sur le disque, sans faire échouer la requête.
+Les photos sont servies sans authentification sur `/photos/{fichier}` (hors `/api/v1`, noms aléatoires impossibles à deviner) avec `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff` et `Content-Security-Policy: default-src 'none'; sandbox`. **`photoUrl` est un chemin relatif à l'origine de l'API**, par exemple `/photos/3f2a….jpg` : l'application le préfixe par l'URL de base de l'API (`http://localhost:5080` + `photoUrl`). Les fichiers sont écrits dans `Storage:Local:Path` (`./data/photos` par défaut, relatif à `src/Uzu.Api/`, ignoré par git), ou dans un bucket S3 avec `Storage:Provider=S3` (voir « Stockage S3 des photos »). Supprimer un fichier ne lève jamais d'exception (`IPhotoStorage.DeleteAsync`) : un échec est journalisé en avertissement et le fichier reste sur le disque, sans faire échouer la requête.
 
 ### Balades et inscriptions (lot 2)
 
@@ -328,7 +328,7 @@ Au-delà : 429 `application/problem+json` avec `code` = `rate_limit.exceeded` et
 
 `ASPNETCORE_ENVIRONMENT=Demo` ouvre les outils de développement (connexion de test, données de démonstration) sur un serveur en ligne : une démo gratuite pour montrer l'application sans que l'ordinateur du développeur tourne. [ADR 0043](../docs/adr/0043-demo-hebergee.md) ; guide pas à pas : [`docs/demo-hebergee.md`](../docs/demo-hebergee.md).
 
-- **Ouvert** : `Demo` est dans la liste blanche des outils de développement (`DogoEnvironments.DevToolEnvironments`), comme `Development` et `Testing` : `Auth:AllowDevLogin` et `DemoData:Enabled` peuvent y être vrais, les routes `/auth/dev` et `/dev/demo-data` sont déclarées si leur option est vraie (sinon 404 comme ailleurs), et un compte de test peut y être administrateur si son e-mail figure dans `Admin:Emails`. **Ne pas renseigner `Admin:Emails` en démo** : n'importe qui pourrait alors se connecter par la connexion de test avec cet e-mail et être administrateur.
+- **Ouvert** : `Demo` est dans la liste blanche des outils de développement (`UzuEnvironments.DevToolEnvironments`), comme `Development` et `Testing` : `Auth:AllowDevLogin` et `DemoData:Enabled` peuvent y être vrais, les routes `/auth/dev` et `/dev/demo-data` sont déclarées si leur option est vraie (sinon 404 comme ailleurs), et un compte de test peut y être administrateur si son e-mail figure dans `Admin:Emails`. **Ne pas renseigner `Admin:Emails` en démo** : n'importe qui pourrait alors se connecter par la connexion de test avec cet e-mail et être administrateur.
 - **Inchangé, comme en production** : la clé de signature de développement versionnée reste refusée (une vraie clé est obligatoire), la chaîne de connexion et le fuseau `Europe/Paris` sont exigés, HSTS est envoyé sur les réponses HTTPS, `AllowedHosts` et la limitation de débit s'appliquent.
 - **Autre différence** : les migrations s'appliquent au démarrage, comme en Development (l'hébergeur gratuit n'a pas d'étape avant le déploiement). Ailleurs, c'est le bundle de migrations (voir « Migrations »).
 - **Non exigé** : les contrôles propres à `Production` (fournisseur de notifications autre que `Log`, audiences Apple ou Google) ne s'appliquent pas : les notifications restent dans les journaux.
@@ -339,7 +339,7 @@ Au-delà : 429 `application/problem+json` avec `code` = `rate_limit.exceeded` et
 ```bash
 cd api
 dotnet tool restore
-dotnet ef migrations add <Nom> --project src/Dogo.Api --output-dir Infrastructure/Persistence/Migrations
+dotnet ef migrations add <Nom> --project src/Uzu.Api --output-dir Infrastructure/Persistence/Migrations
 ```
 
 Hors Development et Demo, les migrations ne s'appliquent pas au démarrage. **En production, on utilise le bundle de migrations** que contient l'image (`/app/efbundle`, [ADR 0038](../docs/adr/0038-image-et-migrations-en-production.md)) :
@@ -353,10 +353,10 @@ Pour une base de développement ou la relecture du SQL, au choix :
 ```bash
 # directement sur une base
 ConnectionStrings__Dogo="Host=…;Database=dogo;Username=…;Password=…" \
-  dotnet ef database update --project src/Dogo.Api
+  dotnet ef database update --project src/Uzu.Api
 
 # ou un script SQL idempotent à relire puis exécuter
-dotnet ef migrations script --idempotent --project src/Dogo.Api --output migrate.sql
+dotnet ef migrations script --idempotent --project src/Uzu.Api --output migrate.sql
 ```
 
 ## Image et déploiement

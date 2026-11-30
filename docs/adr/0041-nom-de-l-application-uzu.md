@@ -3,6 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 19/11/2026
 - **Note :** décision du porteur du projet.
+- **Remplacé en partie par :** [ADR 0045](0045-renommage-du-code-en-uzu.md) : le code, les namespaces et les noms de projets et de fichiers passent de `dogo` à `Uzu` ; l'infrastructure déployée garde `dogo`.
 
 ## Contexte
 

@@ -4,8 +4,10 @@ import appConfig, {
   APP,
   BRAND,
   BRAND_ASSETS,
+  FREE_SIGNING_REMOVED_ENTITLEMENTS,
   assertDistributionConfig,
   createConfig,
+  withoutPaidEntitlements,
 } from '../../../app.config';
 import { SESSION_STORAGE_KEY } from '../../auth/sessionStore';
 import { DISCOVER_LAYOUT_STORAGE_KEY } from '../../discover/layoutPreference';
@@ -81,6 +83,28 @@ describe('assertDistributionConfig', () => {
   it('accepts EXPO_PUBLIC_DEV_LOGIN when it is not true', () => {
     expect(() =>
       assertDistributionConfig({ ...production, EXPO_PUBLIC_DEV_LOGIN: 'false' }),
+    ).not.toThrow();
+  });
+
+  it.each(['preview', 'production'])('rejects EXPO_PUBLIC_DEMO_MODE=true in %s', (profile) => {
+    expect(() =>
+      assertDistributionConfig({
+        ...production,
+        EAS_BUILD_PROFILE: profile,
+        EXPO_PUBLIC_DEMO_MODE: ' True ',
+      }),
+    ).toThrow(/EXPO_PUBLIC_DEMO_MODE=true must not be set/);
+  });
+
+  it('accepts EXPO_PUBLIC_DEMO_MODE when it is not true, and does not check it in development', () => {
+    expect(() =>
+      assertDistributionConfig({ ...production, EXPO_PUBLIC_DEMO_MODE: 'false' }),
+    ).not.toThrow();
+    expect(() =>
+      assertDistributionConfig({
+        EAS_BUILD_PROFILE: 'development',
+        EXPO_PUBLIC_DEMO_MODE: 'true',
+      }),
     ).not.toThrow();
   });
 
@@ -209,6 +233,85 @@ describe('createConfig', () => {
         color: BRAND.primary,
       }),
     ]);
+  });
+
+  describe('free Apple ID signing (UZU_FREE_SIGNING)', () => {
+    const pluginNames = (env: Record<string, string>) =>
+      (createConfig(context, env).plugins ?? []).map((p) => (Array.isArray(p) ? p[0] : p));
+
+    it('keeps Sign in with Apple and notifications by default', () => {
+      const config = createConfig(context, {});
+      expect(config.ios?.usesAppleSignIn).toBe(true);
+      expect(pluginNames({})).toEqual(
+        expect.arrayContaining(['expo-apple-authentication', 'expo-notifications']),
+      );
+      expect(config.extra).toBeUndefined();
+    });
+
+    it('removes the Apple and notifications plugins and flags extra.freeSigning', () => {
+      const env = { UZU_FREE_SIGNING: 'true' };
+      const config = createConfig(context, env);
+      expect(config.ios?.usesAppleSignIn).toBeFalsy();
+      expect(pluginNames(env)).not.toContain('expo-apple-authentication');
+      expect(pluginNames(env)).not.toContain('expo-notifications');
+      expect(pluginNames(env)).toContain('expo-location');
+      expect(config.extra).toEqual({ freeSigning: true });
+    });
+
+    it('keeps extra.eas next to extra.freeSigning', () => {
+      expect(
+        createConfig(context, { UZU_FREE_SIGNING: 'true', EXPO_PUBLIC_EAS_PROJECT_ID: '1234' })
+          .extra,
+      ).toEqual({ eas: { projectId: '1234' }, freeSigning: true });
+    });
+
+    it('is off for any value other than true', () => {
+      expect(createConfig(context, { UZU_FREE_SIGNING: 'false' }).ios?.usesAppleSignIn).toBe(true);
+    });
+
+    type EntitlementsMod = (config: unknown) => Promise<{ modResults: Record<string, unknown> }>;
+    const entitlementsMod = (config: object) =>
+      (config as { mods?: { ios?: { entitlements?: EntitlementsMod } } }).mods?.ios?.entitlements;
+
+    it('applies the plugin that strips the paid entitlements, only with free signing', () => {
+      expect(entitlementsMod(createConfig(context, { UZU_FREE_SIGNING: 'true' }))).toBeDefined();
+      expect(entitlementsMod(createConfig(context, {}))).toBeUndefined();
+    });
+
+    it('strips Sign in with Apple and push from the entitlements, keeping the rest', async () => {
+      // Expo re-applies the plugins of installed packages even when they are not listed.
+      const withMods = withoutPaidEntitlements({ name: 'Uzu', slug: 'uzu' });
+      const mod = entitlementsMod(withMods)!;
+      const result = await mod({
+        ...withMods,
+        modResults: {
+          'aps-environment': 'development',
+          'com.apple.developer.applesignin': ['Default'],
+          'keychain-access-groups': ['group'],
+        },
+        modRequest: { platform: 'ios', modName: 'entitlements' },
+      });
+      expect(result.modResults).toEqual({ 'keychain-access-groups': ['group'] });
+      expect(FREE_SIGNING_REMOVED_ENTITLEMENTS).toEqual([
+        'com.apple.developer.applesignin',
+        'aps-environment',
+      ]);
+    });
+  });
+
+  describe('iOS bundle identifier override (UZU_IOS_BUNDLE_IDENTIFIER)', () => {
+    it('keeps the confirmed identifier by default', () => {
+      expect(createConfig(context, {}).ios?.bundleIdentifier).toBe(APP.iosBundleIdentifier);
+      expect(createConfig(context, { UZU_IOS_BUNDLE_IDENTIFIER: '  ' }).ios?.bundleIdentifier).toBe(
+        APP.iosBundleIdentifier,
+      );
+    });
+
+    it('replaces the iOS identifier only, not the Android package', () => {
+      const config = createConfig(context, { UZU_IOS_BUNDLE_IDENTIFIER: ' com.example.uzudemo ' });
+      expect(config.ios?.bundleIdentifier).toBe('com.example.uzudemo');
+      expect(config.android?.package).toBe(APP.androidPackage);
+    });
   });
 });
 

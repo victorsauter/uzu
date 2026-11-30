@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using System.Runtime.ExceptionServices;
 
 namespace Uzu.Api.Tests.Infrastructure;
 
@@ -32,6 +35,8 @@ public sealed class UzuApiFactory(
     public RecordingReportNotifier ReportNotifier { get; } = new();
 
     public FakeDemoPhotoServer DemoPhotos { get; } = new();
+
+    private ExceptionDispatchInfo? _startupFailure;
 
     private bool DevTools => environment is "Development" or "Testing" or "Demo";
 
@@ -70,7 +75,62 @@ public sealed class UzuApiFactory(
             services.AddScoped<AdminReportNotifier>();
             services.AddScoped(provider => ReportNotifier.Around(provider.GetRequiredService<AdminReportNotifier>()));
             services.AddHttpClient(DemoPhotoFetcher.HttpClientName).ConfigurePrimaryHttpMessageHandler(DemoPhotos.CreateHandler);
+            RecordStartupFailures(services);
         });
+    }
+
+    /// <summary>
+    /// Starts the host, and reports the startup failure itself when the host fails to start.
+    /// </summary>
+    /// <remarks>
+    /// The entry point (<c>Program</c>) runs on its own thread and starts the host there; the factory thread only waits
+    /// for it. When the start fails (options validated on start), <c>app.RunAsync()</c> disposes the host at once, and
+    /// the factory thread, if it is late, finds a disposed service provider and throws an
+    /// <see cref="ObjectDisposedException"/> instead of the real failure (a race in <c>DeferredHostBuilder</c>). The
+    /// failure is recorded on the entry point thread before the host is disposed, so it is surfaced here.
+    /// </remarks>
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        try
+        {
+            return base.CreateHost(builder);
+        }
+        catch (ObjectDisposedException) when (Volatile.Read(ref _startupFailure) is { } failure)
+        {
+            failure.Throw();
+            throw;
+        }
+    }
+
+    /// <summary>Wraps the startup validation (<c>ValidateOnStart</c>) to keep the exception it throws.</summary>
+    private void RecordStartupFailures(IServiceCollection services)
+    {
+        var descriptor = services.LastOrDefault(d => d.ServiceType == typeof(IStartupValidator));
+        if (descriptor?.ImplementationType is not { } validatorType)
+        {
+            return;
+        }
+
+        services.Remove(descriptor);
+        services.AddTransient<IStartupValidator>(provider => new RecordingStartupValidator(
+            (IStartupValidator)ActivatorUtilities.CreateInstance(provider, validatorType),
+            failure => Volatile.Write(ref _startupFailure, ExceptionDispatchInfo.Capture(failure))));
+    }
+
+    private sealed class RecordingStartupValidator(IStartupValidator inner, Action<Exception> record) : IStartupValidator
+    {
+        public void Validate()
+        {
+            try
+            {
+                inner.Validate();
+            }
+            catch (Exception exception)
+            {
+                record(exception);
+                throw;
+            }
+        }
     }
 
     public override async ValueTask DisposeAsync()

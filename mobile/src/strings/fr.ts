@@ -376,6 +376,10 @@ export const fr = {
     noDogsPublic: 'Aucun chien pour l’instant.',
     photoSaveFailed:
       'Ton profil est enregistré, mais la photo n’a pas pu être envoyée. Choisis-la de nouveau.',
+    photoSection: 'Photo de profil',
+    coverSection: 'Photo de couverture',
+    coverSaveFailed:
+      'Ton profil est enregistré, mais la couverture n’a pas pu être envoyée. Choisis-la de nouveau.',
   },
   photo: {
     fromLibrary: 'Choisir dans la photothèque',
@@ -383,6 +387,24 @@ export const fr = {
     cameraDenied:
       'L’accès à l’appareil photo est refusé. Autorise-le dans les réglages du téléphone.',
     pickFailed: 'Impossible de récupérer cette photo. Essaie-en une autre.',
+    remove: 'Supprimer la photo',
+    removeConfirmTitle: 'Supprimer cette photo ?',
+    removeConfirmMessage: 'Elle sera définitivement supprimée.',
+    /** Destructive button of every deletion confirmation of a photo. */
+    removeConfirm: 'Supprimer',
+    /** Cover photo of a profile: the buttons are named apart from the profile photo's. */
+    coverFromLibrary: 'Choisir une couverture',
+    coverTakePhoto: 'Photographier une couverture',
+    removeCover: 'Supprimer la couverture',
+    removeCoverConfirmTitle: 'Supprimer ta couverture ?',
+    /** Grid and full-screen viewer of a set of photos. */
+    gridLabel: 'Photos',
+    openPhoto: 'Voir la photo {index} sur {total}',
+    viewerLabel: 'Photo en plein écran',
+    viewerCounter: 'Photo {index} sur {total}',
+    viewerClose: 'Fermer',
+    viewerDelete: 'Supprimer',
+    viewerReport: 'Signaler',
   },
   dog: {
     /** Title of the dog screens when the dog does not exist (404). */
@@ -710,6 +732,8 @@ export const fr = {
     'photo.unsupported_type': 'Ce format n’est pas accepté. Utilise une photo JPEG, PNG ou WebP.',
     'photo.missing': 'Aucune photo n’a été envoyée.',
     'photo.not_found': 'Cette photo n’existe plus.',
+    'photo.draft_limit':
+      'Tu as déjà 20 photos en attente d’être publiées. Utilise-les ou supprime-en avant d’en ajouter d’autres.',
     'request.too_large':
       'Ce que tu essaies d’envoyer est trop volumineux. Raccourcis tes textes et réessaie.',
     'request.invalid':

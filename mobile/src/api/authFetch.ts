@@ -7,7 +7,7 @@ type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Respo
 
 /** Time limit of a request, until the response headers arrive. */
 export const DEFAULT_TIMEOUT_MS = 20_000;
-/** Time limit of a photo upload (`PUT /me/photo`, `PUT /dogs/{id}/photo`). */
+/** Time limit of a photo upload (any multipart request: `PUT /me/photo`, `PUT /me/cover`, `POST /photos`…). */
 export const UPLOAD_TIMEOUT_MS = 60_000;
 
 export interface AuthFetchOptions {

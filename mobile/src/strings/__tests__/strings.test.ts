@@ -81,6 +81,8 @@ describe('error messages', () => {
     'photo.too_large',
     'photo.unsupported_type',
     'photo.missing',
+    'photo.not_found',
+    'photo.draft_limit',
     'dog.not_found',
     'dog.forbidden',
     'user.not_found',

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import type { PickedPhoto } from '@/api/photoUpload';
+import { useDeleteMyCover, useDeleteMyPhoto, useUploadMyCover } from '@/api/photos';
 import { useUpdateProfile, useUploadMyPhoto } from '@/api/profile';
 import { useSession } from '@/auth';
 import { Button, PhotoPicker, Screen, Text, TextField, useScrollToFirstError } from '@/components';
@@ -39,16 +40,21 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
   const update = useUpdateProfile();
   const dogs = useMyDogs();
   const uploadPhoto = useUploadMyPhoto();
+  const uploadCover = useUploadMyCover();
+  const deletePhoto = useDeleteMyPhoto();
+  const deleteCover = useDeleteMyCover();
   const [values, setValues] = useState<ProfileFormValues>({
     // The API default name is a placeholder: start from an empty field instead.
     displayName: welcome ? '' : (user?.displayName ?? ''),
     bio: user?.bio ?? '',
   });
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [cover, setCover] = useState<PickedPhoto | null>(null);
   const [errors, setErrors] = useState<FieldErrors<keyof ProfileFormValues>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | undefined>();
-  const saving = update.isPending || uploadPhoto.isPending;
+  const [coverError, setCoverError] = useState<string | undefined>();
+  const saving = update.isPending || uploadPhoto.isPending || uploadCover.isPending;
 
   // However the welcome is left, whatever was waiting for it (an invitation link) may go on.
   useEffect(() => (welcome ? endWelcome : undefined), [welcome]);
@@ -70,6 +76,7 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
     setErrors(found);
     setFormError(null);
     setPhotoError(undefined);
+    setCoverError(undefined);
     if (Object.keys(found).length > 0) {
       void scrollToFirstError(found);
       return;
@@ -93,6 +100,15 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
         return;
       }
     }
+    if (cover) {
+      try {
+        await uploadCover.mutateAsync(cover);
+      } catch (error) {
+        setCoverError(errorMessage(error));
+        setFormError(t.profile.coverSaveFailed);
+        return;
+      }
+    }
     // A new member cannot register to a walk without a dog: carry on to adding one.
     if (welcome) {
       if (goToPendingInvitation()) return;
@@ -109,6 +125,7 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
   return (
     <>
       {welcome ? <Text color="textMuted">{t.profile.welcome}</Text> : null}
+      <Text variant="subheading">{t.profile.photoSection}</Text>
       <PhotoPicker
         name={name}
         photoUrl={user?.photoUrl}
@@ -117,7 +134,28 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
           setPhoto(picked);
           setPhotoError(undefined);
         }}
+        onRemove={async () => {
+          await deletePhoto.mutateAsync();
+          setPhoto(null);
+        }}
         error={photoError}
+        disabled={saving}
+      />
+      <Text variant="subheading">{t.profile.coverSection}</Text>
+      <PhotoPicker
+        variant="cover"
+        name={t.profile.coverSection}
+        photoUrl={user?.coverUrl}
+        picked={cover}
+        onPick={(picked) => {
+          setCover(picked);
+          setCoverError(undefined);
+        }}
+        onRemove={async () => {
+          await deleteCover.mutateAsync();
+          setCover(null);
+        }}
+        error={coverError}
         disabled={saving}
       />
       <TextField

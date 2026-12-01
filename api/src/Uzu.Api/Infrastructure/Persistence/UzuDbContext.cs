@@ -4,6 +4,7 @@ using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
+using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Reports;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
@@ -46,6 +47,8 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
     public DbSet<Block> Blocks => Set<Block>();
 
     public DbSet<Report> Reports => Set<Report>();
+
+    public DbSet<Photo> Photos => Set<Photo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

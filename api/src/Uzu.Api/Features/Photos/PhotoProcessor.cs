@@ -12,15 +12,19 @@ public enum PhotoRejection
     TooManyPixels,
 }
 
-/// <summary>A cleaned photo: the bytes to store and their real format.</summary>
-public sealed record ProcessedPhoto(byte[] Content, PhotoFormat Format);
+/// <summary>
+/// A cleaned photo: the bytes to store, their real format and the dimensions of the cleaned image, plus, when asked
+/// for, its thumbnail in the same format (<see cref="PhotoProcessingOptions.ThumbnailSide"/> on the long side at most).
+/// </summary>
+public sealed record ProcessedPhoto(byte[] Content, PhotoFormat Format, int Width, int Height, byte[]? Thumbnail = null);
 
 /// <summary>
 /// Cleans every photo before it is stored (ADR 0032): the image is decoded then written again from
 /// its pixels only, so no metadata survives (EXIF with the GPS position, XMP, IPTC, comments, original
 /// colour profile) and nothing hidden behind a valid header either. The EXIF orientation is applied
 /// to the pixels, the image is scaled down above <see cref="PhotoProcessingOptions.MaxSide"/>, and
-/// an image with too many pixels or that does not decode is refused.
+/// an image with too many pixels or that does not decode is refused. For a <see cref="Photo"/>, the same pass also
+/// produces the thumbnail from the cleaned bitmap (ADR 0046): no second decoding, same one-at-a-time limit.
 /// </summary>
 public sealed class PhotoProcessor(PhotoProcessingOptions options)
 {
@@ -28,7 +32,11 @@ public sealed class PhotoProcessor(PhotoProcessingOptions options)
     // upload is bounded and documented (ADR 0032).
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    public async Task<(ProcessedPhoto? Photo, PhotoRejection? Rejection)> ProcessAsync(byte[] content, CancellationToken cancellationToken)
+    public Task<(ProcessedPhoto? Photo, PhotoRejection? Rejection)> ProcessAsync(byte[] content, CancellationToken cancellationToken) =>
+        ProcessAsync(content, withThumbnail: false, cancellationToken);
+
+    /// <summary>Cleans the image and, when <paramref name="withThumbnail"/> is set, produces its thumbnail in the same pass.</summary>
+    public async Task<(ProcessedPhoto? Photo, PhotoRejection? Rejection)> ProcessAsync(byte[] content, bool withThumbnail, CancellationToken cancellationToken)
     {
         var format = PhotoFormat.Detect(content.AsSpan(0, Math.Min(content.Length, PhotoFormat.HeaderLength)));
         if (format is null)
@@ -39,7 +47,7 @@ public sealed class PhotoProcessor(PhotoProcessingOptions options)
         await Gate.WaitAsync(cancellationToken);
         try
         {
-            return await Task.Run(() => Process(content, format), cancellationToken);
+            return await Task.Run(() => Process(content, format, withThumbnail), cancellationToken);
         }
         finally
         {
@@ -47,7 +55,7 @@ public sealed class PhotoProcessor(PhotoProcessingOptions options)
         }
     }
 
-    private (ProcessedPhoto? Photo, PhotoRejection? Rejection) Process(byte[] content, PhotoFormat format)
+    private (ProcessedPhoto? Photo, PhotoRejection? Rejection) Process(byte[] content, PhotoFormat format, bool withThumbnail)
     {
         try
         {
@@ -87,14 +95,66 @@ public sealed class PhotoProcessor(PhotoProcessingOptions options)
 
             // Only when the image must be turned or scaled is a second bitmap (at most MaxSide × MaxSide) allocated.
             using var transformed = Transform(decoded, codec.EncodedOrigin);
-            using var encoded = (transformed ?? decoded).Encode(SkiaFormat(format), format == PhotoFormat.WebP ? options.WebpQuality : options.JpegQuality);
-            return encoded is null ? (null, PhotoRejection.UnsupportedFormat) : (new ProcessedPhoto(encoded.ToArray(), format), null);
+            var cleaned = transformed ?? decoded;
+            using var encoded = Encode(cleaned, format);
+            if (encoded is null)
+            {
+                return (null, PhotoRejection.UnsupportedFormat);
+            }
+
+            var bytes = encoded.ToArray();
+            byte[]? thumbnail = null;
+            if (withThumbnail)
+            {
+                // Immutable, so that drawing the thumbnail from it shares its pixels instead of copying them.
+                cleaned.SetImmutable();
+                thumbnail = Thumbnail(cleaned, format, bytes);
+                if (thumbnail is null)
+                {
+                    return (null, PhotoRejection.UnsupportedFormat);
+                }
+            }
+
+            return (new ProcessedPhoto(bytes, format, cleaned.Width, cleaned.Height, thumbnail), null);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             // Native decoders signal broken files in many ways; whatever the way, the photo is refused.
             return (null, PhotoRejection.UnsupportedFormat);
         }
+    }
+
+    private SKData? Encode(SKBitmap bitmap, PhotoFormat format) =>
+        bitmap.Encode(SkiaFormat(format), format == PhotoFormat.WebP ? options.WebpQuality : options.JpegQuality);
+
+    /// <summary>
+    /// The thumbnail, drawn from the cleaned bitmap (so without metadata, upright, in sRGB) and encoded in the same
+    /// format: at most <see cref="PhotoProcessingOptions.ThumbnailSide"/> on the long side, same proportions. An image
+    /// that already fits is not enlarged: its thumbnail is the cleaned image itself (<paramref name="cleanedBytes"/>).
+    /// The extra bitmap is at most ThumbnailSide × ThumbnailSide (1.6 MB at 640 px).
+    /// </summary>
+    private byte[]? Thumbnail(SKBitmap cleaned, PhotoFormat format, byte[] cleanedBytes)
+    {
+        var (w, h) = (cleaned.Width, cleaned.Height);
+        var scale = (float)options.ThumbnailSide / Math.Max(w, h);
+        if (scale >= 1f)
+        {
+            return cleanedBytes;
+        }
+
+        var targetWidth = Math.Max(1, (int)Math.Round(w * scale));
+        var targetHeight = Math.Max(1, (int)Math.Round(h * scale));
+        using var target = new SKBitmap(new SKImageInfo(targetWidth, targetHeight, SKColorType.Rgba8888, SKAlphaType.Premul, SKColorSpace.CreateSrgb()));
+        using (var canvas = new SKCanvas(target))
+        {
+            canvas.Clear(SKColors.Transparent);
+            canvas.Scale((float)targetWidth / w, (float)targetHeight / h);
+            using var source = SKImage.FromBitmap(cleaned);
+            canvas.DrawImage(source, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        }
+
+        using var encoded = Encode(target, format);
+        return encoded?.ToArray();
     }
 
     private static SKEncodedImageFormat SkiaFormat(PhotoFormat format) =>

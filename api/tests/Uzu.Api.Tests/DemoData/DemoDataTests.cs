@@ -205,6 +205,22 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
     }
 
     [Fact]
+    public async Task Removal_erases_the_cover_and_photo_drafts_of_a_demo_account()
+    {
+        await GenerateAsync();
+        var demo = await SignInAsDemoAsync("demo-marie-schmitt");
+        using var cover = Photos.PhotoDraftTests.PhotoContent(TestImages.Jpeg());
+        Assert.Equal(HttpStatusCode.OK, (await demo.PutAsync("/api/v1/me/cover", cover, Ct)).StatusCode);
+        await Photos.PhotoDraftTests.UploadDraftAsync(demo);
+        Assert.Equal(3, StoredPhotoFiles().Length);
+
+        await RemoveAsync();
+
+        Assert.Empty(StoredPhotoFiles());
+        Assert.Equal(0, await WithDbAsync(db => db.Photos.CountAsync(Ct)));
+    }
+
+    [Fact]
     public async Task Only_dev_accounts_with_the_demo_prefix_are_demo_accounts()
     {
         await WithDbAsync(async db =>

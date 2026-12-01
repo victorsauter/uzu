@@ -10,6 +10,7 @@ public sealed record MeResponse(
     string DisplayName,
     string Bio,
     string? PhotoUrl,
+    string? CoverUrl,
     string? Email,
     UserStatus Status,
     bool IsAdmin,
@@ -20,6 +21,7 @@ public sealed record MeResponse(
         user.DisplayName,
         user.Bio,
         PhotoUrls.For(user.PhotoFileName),
+        PhotoUrls.For(user.CoverPhotoFileName),
         user.Email,
         user.Status,
         // The full rule (ADR 0031): a suspended account, or a dev account outside Development
@@ -34,6 +36,7 @@ public sealed record PublicUserResponse(
     string DisplayName,
     string Bio,
     string? PhotoUrl,
+    string? CoverUrl,
     IReadOnlyList<DogResponse> Dogs)
 {
     public static PublicUserResponse From(User user, IEnumerable<Dog> dogs) => new(
@@ -41,6 +44,7 @@ public sealed record PublicUserResponse(
         user.DisplayName,
         user.Bio,
         PhotoUrls.For(user.PhotoFileName),
+        PhotoUrls.For(user.CoverPhotoFileName),
         dogs.Select(DogResponse.From).ToList());
 }
 

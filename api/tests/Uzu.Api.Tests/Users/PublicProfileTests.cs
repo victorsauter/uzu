@@ -24,7 +24,7 @@ public sealed class PublicProfileTests(ApiFixture fixture) : ApiTestBase(fixture
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJsonAsync(response);
-        Assert.Equal(["id", "displayName", "bio", "photoUrl", "dogs"], body.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["id", "displayName", "bio", "photoUrl", "coverUrl", "dogs"], body.EnumerateObject().Select(p => p.Name));
         Assert.Equal("Owner", body.GetProperty("displayName").GetString());
         Assert.Equal("Hi", body.GetProperty("bio").GetString());
         Assert.Equal([rex.Id, nala.Id], body.GetProperty("dogs").EnumerateArray().Select(d => d.GetProperty("id").GetGuid()));

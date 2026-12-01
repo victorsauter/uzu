@@ -176,8 +176,15 @@ public sealed partial class DemoDataService(
         // Dogs whose humans are all demo accounts; a dog someone else also owns stays with them.
         var demoDogs = db.Dogs.Where(d => d.Members.Any(m => demoIds.Contains(m.UserId)) && !d.Members.Any(m => !demoIds.Contains(m.UserId)));
         var files = await db.Users.Where(u => demoIds.Contains(u.Id) && u.PhotoFileName != null).Select(u => u.PhotoFileName!)
+            .Concat(db.Users.Where(u => demoIds.Contains(u.Id) && u.CoverPhotoFileName != null).Select(u => u.CoverPhotoFileName!))
             .Concat(demoDogs.Where(d => d.PhotoFileName != null).Select(d => d.PhotoFileName!))
             .ToListAsync(cancellationToken);
+
+        // Photo drafts someone uploaded while signed in as a demo account, files included (like an account deletion).
+        var demoDrafts = db.Photos.Drafts().Where(p => p.UploaderId != null && demoIds.Contains(p.UploaderId.Value));
+        files.AddRange((await demoDrafts.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken))
+            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }));
+        await demoDrafts.ExecuteDeleteAsync(cancellationToken);
 
         // Walks: kept when someone else registered or wrote; deleted otherwise (with their registrations and thread).
         var demoWalks = db.Walks.Where(w => w.OrganizerId != null && demoIds.Contains(w.OrganizerId.Value));

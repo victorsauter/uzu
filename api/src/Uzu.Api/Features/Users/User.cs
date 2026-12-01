@@ -39,6 +39,9 @@ public sealed class User : IHasCreatedAt
     /// <summary>File name in <see cref="Infrastructure.Storage.IPhotoStorage"/>; exposed as <c>photoUrl</c>.</summary>
     public string? PhotoFileName { get; set; }
 
+    /// <summary>Cover photo, file name in <see cref="Infrastructure.Storage.IPhotoStorage"/>; exposed as <c>coverUrl</c> (ADR 0046).</summary>
+    public string? CoverPhotoFileName { get; set; }
+
     public UserStatus Status { get; set; } = UserStatus.Active;
 
     public DateTimeOffset CreatedAt { get; set; }
@@ -56,6 +59,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.DisplayName).HasMaxLength(User.DisplayNameMaxLength);
         builder.Property(u => u.Bio).HasMaxLength(User.BioMaxLength);
         builder.Property(u => u.PhotoFileName).HasMaxLength(64);
+        builder.Property(u => u.CoverPhotoFileName).HasMaxLength(64);
         builder.HasIndex(u => new { u.Provider, u.ProviderSubject }).IsUnique();
     }
 }

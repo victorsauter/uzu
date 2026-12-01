@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Amazon.S3;
 using Amazon.S3.Model;
+using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Tests.Infrastructure;
 
@@ -9,7 +11,8 @@ namespace Uzu.Api.Tests.Photos;
 
 /// <summary>
 /// The photo endpoints on top of the S3 storage (<c>Storage:Provider=S3</c>, ADR 0043): the client sees no difference,
-/// the bytes come from the bucket, and replacing a photo removes the previous object.
+/// the bytes come from the bucket, and replacing a photo removes the previous object. Drafts and their thumbnails
+/// behave the same as on disk (ADR 0046).
 /// </summary>
 public sealed class S3PhotoApiTests(ApiFixture fixture, MinioFixture minio) : ApiTestBase(fixture), IClassFixture<MinioFixture>
 {
@@ -59,6 +62,68 @@ public sealed class S3PhotoApiTests(ApiFixture fixture, MinioFixture minio) : Ap
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(second.PhotoUrl, Ct)).StatusCode);
         var remaining = (await bucket.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Bucket }, Ct)).S3Objects!.Select(o => o.Key).ToList();
         Assert.Equal([second.PhotoUrl!.Split('/')[^1]], remaining);
+    }
+
+    private async Task<(UzuApiFactory Host, HttpClient Client, AmazonS3Client Bucket, string BucketName)> S3HostAsync()
+    {
+        var options = await minio.CreateBucketAsync(Ct);
+        var session = await SignInDevAsync();
+        var host = new UzuApiFactory(Fixture.ConnectionString, new Dictionary<string, string?>
+        {
+            ["Storage:Provider"] = "S3",
+            ["Storage:S3:ServiceUrl"] = options.ServiceUrl,
+            ["Storage:S3:Bucket"] = options.Bucket,
+            ["Storage:S3:Region"] = options.Region,
+            ["Storage:S3:AccessKeyId"] = options.AccessKeyId,
+            ["Storage:S3:SecretAccessKey"] = options.SecretAccessKey,
+        });
+        var client = host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", session.AccessToken);
+        return (host, client, MinioFixture.CreateClient(options), options.Bucket!);
+    }
+
+    private static async Task<List<string>> KeysAsync(AmazonS3Client bucket, string name) =>
+        ((await bucket.ListObjectsV2Async(new ListObjectsV2Request { BucketName = name }, Ct)).S3Objects ?? []).Select(o => o.Key).Order().ToList();
+
+    [Fact]
+    public async Task Draft_and_its_thumbnail_are_stored_in_the_bucket_and_deleted_together()
+    {
+        var (host, client, bucket, name) = await S3HostAsync();
+        await using var _ = host;
+        using var __ = bucket;
+
+        var response = await client.PostAsync("/api/v1/photos", PhotoContent(TestImages.SolidJpeg(1600, 1200)), Ct);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var photo = (await response.Content.ReadFromJsonAsync<PhotoResponse>(Json, Ct))!;
+        Assert.Equal(new[] { photo.Url, photo.ThumbnailUrl }.Select(u => u.Split('/')[^1]).Order().ToList(), await KeysAsync(bucket, name));
+        Assert.False(Directory.Exists(host.PhotoPath), "nothing is written to the local disk");
+        var thumbnail = await client.GetAsync(photo.ThumbnailUrl, Ct);
+        Assert.Equal(HttpStatusCode.OK, thumbnail.StatusCode);
+        Assert.Equal("image/jpeg", thumbnail.Content.Headers.ContentType?.MediaType);
+        using (var bitmap = SkiaSharp.SKBitmap.Decode(await thumbnail.Content.ReadAsByteArrayAsync(Ct)))
+        {
+            Assert.Equal((640, 480), (bitmap.Width, bitmap.Height));
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/v1/photos/{photo.Id}", Ct)).StatusCode);
+
+        Assert.Empty(await KeysAsync(bucket, name));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(photo.Url, Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cover_is_stored_in_the_bucket_and_its_deletion_removes_the_object()
+    {
+        var (host, client, bucket, name) = await S3HostAsync();
+        await using var _ = host;
+        using var __ = bucket;
+
+        var me = (await (await client.PutAsync("/api/v1/me/cover", PhotoContent(TestImages.Jpeg()), Ct)).Content.ReadFromJsonAsync<MeResponse>(Json, Ct))!;
+
+        Assert.Equal([me.CoverUrl!.Split('/')[^1]], await KeysAsync(bucket, name));
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/me/cover", Ct)).StatusCode);
+        Assert.Empty(await KeysAsync(bucket, name));
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
+using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Infrastructure.Storage;
@@ -11,7 +12,8 @@ namespace Uzu.Api.Features.Users;
 /// <summary>
 /// Deletes an account exactly as spec §4.8 says, in one transaction (ADR 0023): upcoming walks
 /// cancelled, personal data deleted, organisations left without an owner closed, messages,
-/// reports and walks kept without their author. Notifications and photo files follow the commit.
+/// reports and walks kept without their author; avatar, cover and photo drafts erased (spec V2 §4.16).
+/// Notifications and photo files follow the commit.
 /// </summary>
 public sealed partial class AccountDeletion(
     UzuDbContext db,
@@ -82,6 +84,12 @@ public sealed partial class AccountDeletion(
         await db.Organizations.Where(o => o.CreatedById == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedById, (Guid?)null), cancellationToken);
 
+        // Photo drafts are deleted with their files (spec V2 §4.16); other photos keep their row and lose their
+        // uploader through the foreign key (SetNull). Uploading a draft takes the account lock held here.
+        var drafts = db.Photos.Drafts().Where(p => p.UploaderId == userId);
+        var draftFiles = await drafts.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken);
+        await drafts.ExecuteDeleteAsync(cancellationToken);
+
         // Blocks in both directions.
         await db.Blocks.Where(b => b.BlockerId == userId || b.BlockedId == userId).ExecuteDeleteAsync(cancellationToken);
 
@@ -97,8 +105,12 @@ public sealed partial class AccountDeletion(
         await transaction.CommitAsync(cancellationToken);
         LogDeleted(userId, cancelledWalks.Count, closedCount);
 
-        // After the commit: photo files, then the registrants of the cancelled walks (spec §4.8).
-        foreach (var fileName in lastOwnedDogs.Select(d => d.PhotoFileName).Append(user.PhotoFileName).OfType<string>())
+        // After the commit: photo files (dogs, avatar, cover, drafts), then the registrants of the cancelled walks (spec §4.8).
+        var files = lastOwnedDogs.Select(d => d.PhotoFileName)
+            .Append(user.PhotoFileName)
+            .Append(user.CoverPhotoFileName)
+            .Concat(draftFiles.SelectMany(f => new[] { f.FileName, f.ThumbnailFileName }));
+        foreach (var fileName in files.OfType<string>())
         {
             await photos.DeleteAsync(fileName, cancellationToken);
         }

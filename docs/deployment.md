@@ -9,31 +9,42 @@ This guide is for someone putting the API online for the first time. It assumes 
 ```
  phones ─────HTTPS──▶ TLS proxy ──HTTP :8080──▶ API (1 instance) ──▶ PostgreSQL + PostGIS
                        (Caddy, or the                │
-                        host's own)                └──▶ photos volume (/data/photos)
+                        host's own)                └──▶ photos: private S3 bucket in the EU (ADR 0046), or volume /data/photos
                                                        └──▶ outgoing HTTPS: Apple, Google (JWKS keys), Expo (notifications)
 ```
 
 - **TLS proxy.** Terminates HTTPS and forwards over HTTP. The API refuses to read `X-Forwarded-For` and `X-Forwarded-Proto` except from the declared proxy (`Proxy__*`, ADR 0031): without this, the per-IP rate limit would see the proxy's address for everyone. The proxy must let 6 MB bodies through (photos).
 - **One API instance.** `dogo-api` image, unprivileged user, port 8080, health check `/api/v1/health`.
 - **PostgreSQL with PostGIS** (ADR 0005), reachable from the API only, never from the Internet.
-- **Photos volume** mounted on `/data/photos`, backed up (ADR 0010). Photos are served without authentication by the API itself (`/photos/…`).
+- **Photos in S3-compatible object storage** hosted in the European Union, in a private bucket (ADR 0046, section 1.1). The local volume on `/data/photos` (ADR 0010) remains possible for a first pilot on one server, but it is no longer the production target. In both cases, photos are served without authentication by the API itself (`/photos/…`), which relays the bytes.
 
 **What rules out several API instances**, and why:
 
 | Item | Reason | Consequence with two instances |
 | --- | --- | --- |
-| Photos on local disk (ADR 0010) | A volume attaches to one machine only | A photo written by one does not exist for the other: broken images |
+| Photos on local disk (ADR 0010), if `Storage__Provider=Local` | A volume attaches to one machine only | A photo written by one does not exist for the other: broken images. Lifted by S3 storage (section 1.1) |
 | In-memory rate limit (ADR 0031) | Per-process counters | The real limit is multiplied by the number of instances |
 | In-memory notification queue (ADR 0019) | Lost when the process stops, not shared | Queued notifications are lost at each restart (already the case with one instance) |
 | Scheduled tasks | Each instance runs them; the database arbitrates (reminders at most once, ADR 0019) | Harmless, but pointless |
 
-Moving to several instances first requires object storage for the photos (another implementation of `IPhotoStorage`) and a shared rate limit: out of scope for the pilot.
+Moving to several instances requires S3 storage for the photos (available, section 1.1), a shared rate limit and a shared notification queue: the last two are out of scope for the pilot.
+
+### 1.1 Photo storage in production: S3 (ADR 0046)
+
+In production, photos go to an **S3-compatible object storage hosted in the European Union**, through `S3PhotoStorage` (already used by the hosted demo, ADR 0043). The provider is chosen at publication; nothing in the code depends on it.
+
+- **What is stored.** Every photo is one object: avatars, covers, dog photos, and, from V2, the original **and** the thumbnail of each souvenir or organisation photo (`POST /photos`, two objects per upload). Names are random (32 hexadecimal characters and the extension), the same as on disk.
+- **Private bucket.** No public access, no listing: the API reads the object and relays the bytes on `/photos/{file}` with its own headers (private cache of one day, `nosniff`, sandbox). The client contract (`photoUrl`, `coverUrl`, `url`, `thumbnailUrl`, relative paths) does not change.
+- **Settings.** `Storage__Provider=S3` and the five `Storage__S3__*` values below, all required: the API refuses to start, naming each missing value, otherwise. The secret key goes in the host's secret manager or the server's `.env`, never in the repository.
+- **Access key.** Create a key restricted to this bucket, with read, write and delete rights on objects only (the API never creates or lists buckets).
+- **Deletions.** The API deletes an object after the database commit that drops its reference (account deletion, replaced or deleted photo, purged draft). A failed deletion is logged as a warning and leaves an orphan object: harmless, visible in the logs.
+- **Not verified.** Only MinIO was tried (tests, `S3PhotoApiTests`); the chosen provider's quirks (checksums, path-style addressing) must be checked at go-live with a real upload, a display and a deletion.
 
 A deployment therefore has a **short interruption** (a few seconds during the update): acceptable here, and it is also the behaviour of volume-based platforms (Render, Railway).
 
 ## 2. Environment variables
 
-The image already sets `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_HTTP_PORTS=8080` and `Storage__Local__Path=/data/photos`. The full template is [`api/.env.example`](../api/.env.example) (copy it to `.env`, never versioned); the reference for each key is in the [API README](../api/README.md#configuration). Write no secret in this repository: manage these values in the host's secret manager or in a `.env` on the server (permissions 600).
+The image already sets `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_HTTP_PORTS=8080` and `Storage__Local__Path=/data/photos` (used only with `Storage__Provider=Local`). The full template is [`api/.env.example`](../api/.env.example) (copy it to `.env`, never versioned); the reference for each key is in the [API README](../api/README.md#configuration). Write no secret in this repository: manage these values in the host's secret manager or in a `.env` on the server (permissions 600).
 
 | Variable | To set | If missing or wrong |
 | --- | --- | --- |
@@ -50,7 +61,13 @@ The image already sets `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_HTTP_POR
 | `RateLimiting__Enabled`, `RateLimiting__Auth__*`, `RateLimiting__Writes__*`, `RateLimiting__SensitiveWrites__*` | Keep the defaults (60 per minute, 60 per minute, 30 per 10 minutes) | `Enabled=false` turns off every limit: avoid online. Several people on the same address (carrier mobile network) share the `/auth` limit |
 | `Admin__Emails__0`, `__1`… | Emails (verified by Apple or Google) of the administrators | Empty: nobody is an administrator, no organisation can be validated, no report is readable |
 | `Admin__ReportEmail` | Optional | No effect for now: no emails are sent (reports are read through `GET /admin/reports`) |
-| `Storage__Local__Path` | Keep `/data/photos` and mount the volume there | Another path that is not mounted: photos disappear each time the container is recreated |
+| `Storage__Provider` | `S3` in production (section 1.1) | `Local` (default): photos on the container's disk; without a mounted volume they disappear each time the container is recreated |
+| `Storage__S3__ServiceUrl` | With `S3`: the provider's S3 endpoint, an `https` URL | Empty: **refuses to start**. Not an http or https URL: **refuses to start**. Wrong address: the API starts, the first photo fails (500, in the logs) |
+| `Storage__S3__Bucket` | With `S3`: the private bucket's name | Empty: **refuses to start**. Missing bucket: the first photo fails (500) |
+| `Storage__S3__Region` | With `S3`: the signing region given by the provider | Empty: **refuses to start** |
+| `Storage__S3__AccessKeyId`, `Storage__S3__SecretAccessKey` | With `S3`: a key limited to the bucket; the secret only in the secret manager or `.env` | Empty: **refuses to start**. Wrong key: the first photo fails (500) |
+| `Storage__Local__Path` | Only with `Local`: keep `/data/photos` and mount the volume there | Another path that is not mounted: photos disappear each time the container is recreated |
+| `Photos__ThumbnailSide`, `Photos__DraftLifetime`, `Photos__MaxDraftsPerUser`, `Photos__RemovedRetention` | Keep the defaults (640, `1.00:00:00`, 20, `90.00:00:00`) | Out-of-range values are brought back into range; an unreadable value **refuses to start** |
 | `BackgroundJobs__Enabled`, `BackgroundJobs__Interval` | Keep `true` and `00:01:00` | `false`: no more walk reminders or weekly streaks |
 | `Auth__AllowDevLogin`, `DemoData__Enabled` | Do not set them (or `false`) | True outside Development and Testing: **refuses to start** |
 | `ASPNETCORE_ENVIRONMENT` | Keep `Production`. Any name other than `Development` or `Testing` counts as Production | `Development` or `Testing` would open the test login: never set them |
@@ -135,13 +152,14 @@ Then, on the server: `dc ps` (api `healthy`), `dc logs --tail 50 api` (no error)
 
 ## 4. Backups
 
-Two things to back up: the **database** and the **photos volume**. The rest (image, configuration) can be rebuilt from the repository and the secret manager: keep a copy of `.env` off the server.
+Two things to back up: the **database** and the **photos** (the volume with `Local`, the bucket with `S3`). The rest (image, configuration) can be rebuilt from the repository and the secret manager: keep a copy of `.env` off the server.
 
 | What | Frequency | Retention | Command |
 | --- | --- | --- | --- |
 | Database | Every night, plus before each update | 7 daily, 4 weekly | `dc exec -T db pg_dump -U dogo -Fc dogo > dogo-$(date +%F-%H%M).dump` |
 | Photos | Every night | Same | `docker run --rm -v dogo-production_photos:/photos:ro -v "$PWD":/backup alpine tar czf /backup/photos-$(date +%F).tgz -C /photos .` |
 
+- **Photos in a bucket (`S3`).** Copy the bucket to another location every night (for example `rclone sync` to a second bucket or another provider, in the European Union, with its own key), or enable the provider's versioning if it offers it. The `tar` command above only applies to the `Local` volume.
 - **Order.** Back up the database **first**, the photos after: the file of a photo referenced by the database then always exists in the photos copy. The reverse would leave links to missing photos. Extra orphan photos are harmless.
 - **Off the server.** Copy each backup somewhere other than the machine (another host or object storage, for example with `rclone` or `restic`); a backup on the disk that fails is useless. Encrypt the copy: it contains personal data.
 - **Host snapshots** (whole disk): a complement, not the main backup; a copy of the disk of a running database may be inconsistent.
@@ -205,7 +223,7 @@ The numbers must match those of production, and `select postgis_version()` must 
 
 ## 7. Choosing a host
 
-Pilot constraints: a small instance (512 MB to 2 GB of memory), PostgreSQL with **PostGIS**, a **persistent volume** for the photos and **a single instance** (section 1), data **in the European Union**, the cost of a pilot. Prices taken from the official sites on 18 and 19/11/2026, **excluding tax** unless stated, to be confirmed before committing. "Not verified" marks what I could not read.
+Pilot constraints: a small instance (512 MB to 2 GB of memory), PostgreSQL with **PostGIS**, a **persistent volume** for the photos (or, since ADR 0046, an S3 bucket in the European Union: section 1.1) and **a single instance** (section 1), data **in the European Union**, the cost of a pilot. Prices taken from the official sites on 18 and 19/11/2026, **excluding tax** unless stated, to be confirmed before committing. "Not verified" marks what I could not read.
 
 | Option | Nature | PostGIS | Persistent volume | EU region | Monthly order of magnitude for the pilot |
 | --- | --- | --- | --- | --- | --- |

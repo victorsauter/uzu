@@ -14,8 +14,13 @@
 #   docker compose -f docker-compose.production.example.yml run --rm migrate
 #   docker compose -f docker-compose.production.example.yml up -d api caddy
 #
-# A single instance of the API (photos on disk, rate limiting and notification queue in
-# memory: ADR 0010, 0019, 0031): do not add replicas.
+# Photos: S3-compatible object storage in the European Union, private bucket (ADR 0046,
+# docs/deployment.md section 1.1). Set Storage__Provider=S3 and the five Storage__S3__* values in
+# .env (template: api/.env.example); the secret key stays in .env, never in this file. The photos
+# volume below is only used with Storage__Provider=Local.
+#
+# A single instance of the API (rate limiting and notification queue in memory: ADR 0019, 0031;
+# photos on disk too if Storage__Provider=Local, ADR 0010): do not add replicas.
 
 name: dogo-production
 
@@ -70,7 +75,11 @@ services:
       # Only the proxy (internal network below) is trusted for X-Forwarded-For and X-Forwarded-Proto.
       Proxy__Enabled: "true"
       Proxy__KnownNetworks__0: 172.30.0.0/24
+      # Photos in the S3 bucket (ADR 0046). ServiceUrl, Bucket, Region, AccessKeyId and SecretAccessKey
+      # come from .env (Storage__S3__*); the API refuses to start if one is missing.
+      Storage__Provider: S3
     volumes:
+      # Only used with Storage__Provider=Local (photos on disk, ADR 0010); harmless with S3.
       # Named volume: empty when created, it takes over the permissions of the image's "app" user.
       # With a host folder instead: chown 1654:1654 on that folder.
       - photos:/data/photos

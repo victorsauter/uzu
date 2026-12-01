@@ -136,6 +136,15 @@ public static class MessageEndpoints
         return (null, Problems.Forbidden(ErrorCodes.MessageForbidden, "Only the organizer and the owners of accepted dogs can use this thread."));
     }
 
+    /// <summary>
+    /// Whether <paramref name="userId"/> may read the thread of <paramref name="walkId"/>: the same rule as
+    /// <see cref="FindThreadAsync"/>, for reports (V2 spec §4.3).
+    /// </summary>
+    internal static Task<bool> IsThreadMemberAsync(UzuDbContext db, Guid walkId, Guid userId, CancellationToken cancellationToken) =>
+        db.Walks.AnyAsync(
+            w => w.Id == walkId && (w.OrganizerId == userId || AcceptedOwnerIds(db, walkId).Any(u => u == userId)),
+            cancellationToken);
+
     /// <summary>Owners of accepted dogs; registrations of a deleted dog do not count.</summary>
     private static IQueryable<Guid> AcceptedOwnerIds(UzuDbContext db, Guid walkId) =>
         db.Registrations

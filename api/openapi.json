@@ -4514,7 +4514,7 @@
         "tags": [
           "Reports"
         ],
-        "summary": "Report a person, a dog or a walk to the administrators. Only administrators can read reports.",
+        "summary": "Report a person, a dog, a walk, or a piece of content you can read, to the administrators. Only administrators can read reports.",
         "operationId": "createReport",
         "requestBody": {
           "content": {
@@ -4569,6 +4569,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4824,7 +4834,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "List reports in one status (Open by default), oldest first, with the reporter and what they are about.",
+        "summary": "List reports in one status (Open by default), oldest first, with the reporter, what they are about, and for content its copy and current state.",
         "operationId": "adminListReports",
         "parameters": [
           {
@@ -4900,6 +4910,71 @@
       }
     },
     "/api/v1/admin/reports/{id}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Read a report, with the copy of its content and the content's current state.",
+        "operationId": "adminGetReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
       "patch": {
         "tags": [
           "Admin"
@@ -4970,6 +5045,180 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reports/{id}/remove-content": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Remove the reported content: hidden from everyone at once; its author is told the reason, never who reported it. Idempotent: a second removal changes nothing and notifies no one.",
+        "operationId": "adminRemoveReportContent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemoveContentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/reports/{id}/restore-content": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Restore removed content, while its files still exist. Idempotent.",
+        "operationId": "adminRestoreReportContent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5185,6 +5434,43 @@
           }
         }
       },
+      "AdminReportContentResponse": {
+        "required": [
+          "exists",
+          "removedAt",
+          "purged",
+          "currentText",
+          "photos"
+        ],
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "removedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "purged": {
+            "type": "boolean"
+          },
+          "currentText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoResponse"
+            }
+          }
+        }
+      },
       "AdminReportResponse": {
         "required": [
           "id",
@@ -5196,7 +5482,11 @@
           "reporter",
           "targetUser",
           "targetDog",
-          "walk"
+          "walk",
+          "contentKind",
+          "contentId",
+          "contentSnapshot",
+          "content"
         ],
         "type": "object",
         "properties": {
@@ -5260,6 +5550,39 @@
               },
               {
                 "$ref": "#/components/schemas/ReportWalkResponse"
+              }
+            ]
+          },
+          "contentKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReportContentKind"
+              }
+            ]
+          },
+          "contentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "contentSnapshot": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "content": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdminReportContentResponse"
               }
             ]
           }
@@ -5478,6 +5801,23 @@
             "format": "uuid"
           },
           "walkId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "contentKind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReportContentKind"
+              }
+            ]
+          },
+          "contentId": {
             "type": [
               "null",
               "string"
@@ -6325,7 +6665,8 @@
           "text",
           "createdAt",
           "author",
-          "isMine"
+          "isMine",
+          "removed"
         ],
         "type": "object",
         "properties": {
@@ -6351,6 +6692,9 @@
             ]
           },
           "isMine": {
+            "type": "boolean"
+          },
+          "removed": {
             "type": "boolean"
           }
         }
@@ -6933,6 +7277,29 @@
         ],
         "type": "string"
       },
+      "RemoveContentRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportContentKind": {
+        "enum": [
+          "Message",
+          "Souvenir",
+          "Photo",
+          "Comment",
+          "CareRequest",
+          "Review",
+          "FriendRequest"
+        ],
+        "type": "string"
+      },
       "ReportDogResponse": {
         "required": [
           "id",
@@ -6986,7 +7353,11 @@
           "IncidentNoInjury",
           "Altercation",
           "BiteOrInjury",
-          "HumanBehavior"
+          "HumanBehavior",
+          "InappropriateContent",
+          "Spam",
+          "Harassment",
+          "PrivacyViolation"
         ],
         "type": "string"
       },

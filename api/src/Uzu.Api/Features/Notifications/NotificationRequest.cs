@@ -56,9 +56,15 @@ public enum NotificationType
 
     /// <summary>
     /// To the administrators (except the reporter): a report was created (ADR 0036). Not a walk
-    /// notification: sent whatever the preferences, without deep link (no screen in V1).
+    /// notification: sent whatever the preferences, with a link to the moderation screen (ADR 0049).
     /// </summary>
     ReportCreated,
+
+    /// <summary>
+    /// To the author of content an administrator removed (V2 spec §4.3, §4.15): the detail is the reason. Sent
+    /// whatever the preferences, without link (removed content no longer opens); never names the reporter.
+    /// </summary>
+    ContentRemoved,
 }
 
 /// <summary>What a notification is about; becomes <c>data</c> and the deep link opened by the app.</summary>
@@ -73,9 +79,13 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
     public static NotificationSubject ForOrganization(Organization organization) =>
         new("organizationId", organization.Id, $"organizations/{organization.Id}", organization.Name);
 
-    /// <summary>A report: no link, and only its category in the texts (shown on the lock screen).</summary>
+    /// <summary>A report: a link to its moderation screen, and only its category in the texts (shown on the lock screen).</summary>
     public static NotificationSubject ForReport(Report report) =>
-        new("reportId", report.Id, null, NotificationTexts.ReportTypeLabel(report.Type));
+        new("reportId", report.Id, $"admin/reports/{report.Id}", NotificationTexts.ReportTypeLabel(report.Type));
+
+    /// <summary>Removed content: no link, and nothing about the report or the reporter.</summary>
+    public static NotificationSubject ForRemovedContent(ReportContentKind kind, Guid contentId) =>
+        new("contentId", contentId, null, kind.ToString());
 }
 
 /// <summary>

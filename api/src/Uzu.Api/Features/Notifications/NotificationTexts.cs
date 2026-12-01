@@ -10,7 +10,7 @@ public enum NotificationCategory
     Messages,
     Reminders,
 
-    /// <summary>Notifications to administrators; not a user preference, always sent.</summary>
+    /// <summary>Notifications of the administration (to administrators, or about a removal); not a user preference, always sent.</summary>
     Administration,
 }
 
@@ -50,6 +50,8 @@ internal static class NotificationTexts
         [NotificationType.OrganizationApproved] = (NotificationCategory.Registrations, c => new("Organisation validée", $"« {c.Subject.Name} » est validée : tu peux y proposer des balades.")),
         // Shown on the lock screen: the category only, never the facts nor who is involved.
         [NotificationType.ReportCreated] = (NotificationCategory.Administration, c => new("Nouveau signalement", $"Un signalement « {c.Subject.Name} » attend d'être examiné.")),
+        // The administrator's reason, never the reporter (V2 spec §4.3); its final full stop is the text's.
+        [NotificationType.ContentRemoved] = (NotificationCategory.Administration, c => new("Contenu retiré", $"Un de tes contenus a été retiré : {(c.Detail ?? "").Trim().TrimEnd('.')}.")),
     };
 
     /// <summary>French labels of the report categories (spec §2).</summary>
@@ -59,6 +61,10 @@ internal static class NotificationTexts
         [ReportType.Altercation] = "Altercation",
         [ReportType.BiteOrInjury] = "Morsure ou blessure",
         [ReportType.HumanBehavior] = "Comportement d'un humain",
+        [ReportType.InappropriateContent] = "Contenu inapproprié",
+        [ReportType.Spam] = "Spam",
+        [ReportType.Harassment] = "Harcèlement",
+        [ReportType.PrivacyViolation] = "Atteinte à la vie privée",
     };
 
     public static string ReportTypeLabel(ReportType type) => ReportTypeLabels.GetValueOrDefault(type, "Autre");

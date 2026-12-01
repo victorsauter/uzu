@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Uzu.Api.Features.Messages;
 
-/// <summary>A message in a walk's thread (spec §4.4).</summary>
+/// <summary>A message in a walk's thread (V1 spec §4.4), reportable as <c>Message</c> (V2 spec §4.3).</summary>
 public sealed class Message : IHasCreatedAt
 {
     public const int TextMaxLength = 1000;
@@ -23,6 +23,12 @@ public sealed class Message : IHasCreatedAt
     public User? Author { get; init; }
 
     public required string Text { get; init; }
+
+    /// <summary>
+    /// Removal by an administrator (V2 spec §4.3): the message stays in the thread, shown as removed without its
+    /// text or author to everyone; the administrator still reads it through the report.
+    /// </summary>
+    public DateTimeOffset? RemovedAt { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 }

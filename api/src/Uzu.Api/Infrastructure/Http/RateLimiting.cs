@@ -51,6 +51,7 @@ public static class RateLimiting
         "postMessage",
         "requestMembership",
         "createReport",
+        "adminRemoveReportContent",
         "uploadMyPhoto",
         "uploadDogPhoto",
         "uploadDraftPhoto",

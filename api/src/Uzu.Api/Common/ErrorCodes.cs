@@ -83,6 +83,20 @@ public static class ErrorCodes
     public const string AdminForbidden = "admin.forbidden";
     public const string AdminSelfSuspension = "admin.self_suspension";
 
+    // Content reports and removal (V2 spec §4.3).
+    public const string ReportDuplicate = "report.duplicate";
+    public const string ReportNoContent = "report.no_content";
+    public const string ReportContentPurged = "report.content_purged";
+
+    // Unknown or unreadable content, one code per reportable kind (V2 spec §1.1, §4.3); the features that
+    // publish this content (tasks 44 to 67) answer the same codes. photo.not_found is listed with photos.
+    public const string ConversationNotFound = "conversation.not_found";
+    public const string SouvenirNotFound = "souvenir.not_found";
+    public const string CommentNotFound = "comment.not_found";
+    public const string CareNotFound = "care.not_found";
+    public const string ReviewNotFound = "review.not_found";
+    public const string FriendNotFound = "friend.not_found";
+
     // Photos.
     public const string PhotoMissing = "photo.missing";
     public const string PhotoTooLarge = "photo.too_large";

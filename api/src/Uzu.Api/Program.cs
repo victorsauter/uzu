@@ -59,6 +59,11 @@ builder.Services.AddUzuDemoData();
 // Reports tell the administration through an interface: a log line and a push to the administrators (ADR 0036).
 builder.Services.AddScoped<IReportNotifier, AdminReportNotifier>();
 
+// Reportable content (spec §4.3): one registration per kind; tasks 44 to 67 add theirs here.
+builder.Services.AddSingleton<IReportableContent, MessageReportableContent>();
+builder.Services.AddSingleton<IReportableContent, PhotoReportableContent>();
+builder.Services.AddSingleton<ReportableContentRegistry>();
+
 // Notifications: in-process queue read by a background dispatcher (ADR 0019).
 builder.Services.AddSingleton<NotificationQueue>();
 builder.Services.AddScoped<NotificationService>();

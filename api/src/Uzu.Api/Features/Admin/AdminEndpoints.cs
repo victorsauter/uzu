@@ -12,8 +12,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Uzu.Api.Features.Admin;
 
 /// <summary>
-/// Administration (spec §4.7, ADR 0020): approving organisations, handling reports, suspending
-/// accounts. No screen in V1; every endpoint answers 403 <c>admin.forbidden</c> to non-administrators.
+/// Administration (spec §4.7, ADR 0020): approving organisations, handling reports and removing reported content
+/// (V2 spec §4.3, ADR 0049), suspending accounts. Every endpoint answers 403 <c>admin.forbidden</c> to
+/// non-administrators.
 /// </summary>
 public static class AdminEndpoints
 {
@@ -46,8 +47,26 @@ public static class AdminEndpoints
 
         group.MapGet("/reports", ListReports)
             .WithName("adminListReports")
-            .WithSummary("List reports in one status (Open by default), oldest first, with the reporter and what they are about.")
+            .WithSummary("List reports in one status (Open by default), oldest first, with the reporter, what they are about, and for content its copy and current state.")
             .ProducesValidationProblem();
+
+        group.MapGet("/reports/{id:guid}", GetReport)
+            .WithName("adminGetReport")
+            .WithSummary("Read a report, with the copy of its content and the content's current state.")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/reports/{id:guid}/remove-content", RemoveContent)
+            .WithName("adminRemoveReportContent")
+            .WithSummary("Remove the reported content: hidden from everyone at once; its author is told the reason, never who reported it. Idempotent: a second removal changes nothing and notifies no one.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/reports/{id:guid}/restore-content", RestoreContent)
+            .WithName("adminRestoreReportContent")
+            .WithSummary("Restore removed content, while its files still exist. Idempotent.")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPatch("/reports/{id:guid}", UpdateReport)
             .WithName("adminUpdateReport")
@@ -126,6 +145,7 @@ public static class AdminEndpoints
 
     private static async Task<Ok<List<AdminReportResponse>>> ListReports(
         UzuDbContext db,
+        ReportableContentRegistry registry,
         CancellationToken cancellationToken,
         ReportStatus status = ReportStatus.Open,
         [Range(1, MaxListLimit)] int limit = DefaultListLimit)
@@ -135,16 +155,102 @@ public static class AdminEndpoints
             .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id)
             .Take(limit)
             .ToListAsync(cancellationToken);
-        return TypedResults.Ok(reports.Select(AdminReportResponse.From).ToList());
+        var contents = await registry.FindItemsAsync(db, reports, cancellationToken);
+        return TypedResults.Ok(reports.Select(r => AdminReportResponse.From(r, ContentOf(r, contents))).ToList());
+    }
+
+    private static async Task<Results<Ok<AdminReportResponse>, ProblemHttpResult>> GetReport(
+        Guid id, UzuDbContext db, ReportableContentRegistry registry, CancellationToken cancellationToken)
+    {
+        var report = await WithReferences(db.Reports.AsNoTracking()).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        return report is null ? ReportNotFound() : TypedResults.Ok(await ToResponseAsync(db, registry, report, cancellationToken));
+    }
+
+    /// <summary>
+    /// Spec §4.3: sets the removal date of the reported content and tells its author, with the reason, only when
+    /// this call removed it. 409 <c>report.no_content</c> for a V1 report or content that no longer exists.
+    /// </summary>
+    private static async Task<Results<Ok<AdminReportResponse>, ProblemHttpResult>> RemoveContent(
+        Guid id,
+        RemoveContentRequest request,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        ReportableContentRegistry registry,
+        NotificationQueue notifications,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var report = await WithReferences(db.Reports.AsNoTracking()).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        if (report is null)
+        {
+            return ReportNotFound();
+        }
+
+        var (content, item) = await FindContentAsync(db, registry, report, cancellationToken);
+        if (content is null || item is null)
+        {
+            return NoReportContent();
+        }
+
+        var contentId = report.ContentId!.Value;
+        if (await content.RemoveAsync(db, contentId, clock.GetUtcNow(), cancellationToken) && item.AuthorId is { } authorId)
+        {
+            // The reporter is never named; the reason is the administrator's, sent as is.
+            notifications.Enqueue(new NotificationRequest(
+                NotificationType.ContentRemoved,
+                NotificationSubject.ForRemovedContent(content.Kind, contentId),
+                principal.GetUserId(),
+                [authorId],
+                request.Reason.Trim()));
+        }
+
+        return TypedResults.Ok(await ToResponseAsync(db, registry, report, cancellationToken));
+    }
+
+    /// <summary>
+    /// Spec §4.3: clears the removal date. 409 <c>report.no_content</c> as for removal, 409
+    /// <c>report.content_purged</c> once the files of the removed content are erased.
+    /// </summary>
+    private static async Task<Results<Ok<AdminReportResponse>, ProblemHttpResult>> RestoreContent(
+        Guid id, UzuDbContext db, ReportableContentRegistry registry, CancellationToken cancellationToken)
+    {
+        var report = await WithReferences(db.Reports.AsNoTracking()).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        if (report is null)
+        {
+            return ReportNotFound();
+        }
+
+        var (content, item) = await FindContentAsync(db, registry, report, cancellationToken);
+        if (content is null || item is null)
+        {
+            return NoReportContent();
+        }
+
+        if (!await content.RestoreAsync(db, report.ContentId!.Value, cancellationToken))
+        {
+            // Not restored: already visible (idempotent), or deleted or purged since it was read.
+            var current = await registry.FindItemAsync(db, content.Kind, report.ContentId.Value, cancellationToken);
+            if (current is null)
+            {
+                return NoReportContent();
+            }
+
+            if (current.PurgedAt is not null)
+            {
+                return Problems.Conflict(ErrorCodes.ReportContentPurged, "The files of this content were erased: it can no longer be restored.");
+            }
+        }
+
+        return TypedResults.Ok(await ToResponseAsync(db, registry, report, cancellationToken));
     }
 
     private static async Task<Results<Ok<AdminReportResponse>, ProblemHttpResult>> UpdateReport(
-        Guid id, UpdateReportRequest request, UzuDbContext db, CancellationToken cancellationToken)
+        Guid id, UpdateReportRequest request, UzuDbContext db, ReportableContentRegistry registry, CancellationToken cancellationToken)
     {
         var report = await WithReferences(db.Reports).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
         if (report is null)
         {
-            return Problems.NotFound(ErrorCodes.ReportNotFound, "The report does not exist.");
+            return ReportNotFound();
         }
 
         if (request.Status is { } status)
@@ -158,7 +264,7 @@ public static class AdminEndpoints
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok(AdminReportResponse.From(report));
+        return TypedResults.Ok(await ToResponseAsync(db, registry, report, cancellationToken));
     }
 
     private static async Task<Results<Ok<AdminUserResponse>, ProblemHttpResult>> SuspendUser(
@@ -217,6 +323,39 @@ public static class AdminEndpoints
 
     private static IQueryable<Report> WithReferences(IQueryable<Report> reports) =>
         reports.Include(r => r.Reporter).Include(r => r.TargetUser).Include(r => r.TargetDog).ThenInclude(d => d!.Members).ThenInclude(m => m.User).Include(r => r.Walk);
+
+    /// <summary>
+    /// The registered kind and the current state of a report's content; both null for a V1 report, an unregistered
+    /// kind or deleted content.
+    /// </summary>
+    private static async Task<(IReportableContent? Content, ReportableItem? Item)> FindContentAsync(
+        UzuDbContext db, ReportableContentRegistry registry, Report report, CancellationToken cancellationToken)
+    {
+        if (report.ContentKind is not { } kind || report.ContentId is not { } contentId || registry.Find(kind) is not { } content)
+        {
+            return (null, null);
+        }
+
+        var item = await registry.FindItemAsync(db, kind, contentId, cancellationToken);
+        return item is null ? (null, null) : (content, item);
+    }
+
+    private static async Task<AdminReportResponse> ToResponseAsync(
+        UzuDbContext db, ReportableContentRegistry registry, Report report, CancellationToken cancellationToken)
+    {
+        var content = report.ContentKind is { } kind && report.ContentId is { } contentId
+            ? await registry.FindItemAsync(db, kind, contentId, cancellationToken)
+            : null;
+        return AdminReportResponse.From(report, content);
+    }
+
+    private static ReportableItem? ContentOf(Report report, Dictionary<(ReportContentKind Kind, Guid Id), ReportableItem> contents) =>
+        report.ContentKind is { } kind && report.ContentId is { } contentId ? contents.GetValueOrDefault((kind, contentId)) : null;
+
+    private static ProblemHttpResult ReportNotFound() => Problems.NotFound(ErrorCodes.ReportNotFound, "The report does not exist.");
+
+    private static ProblemHttpResult NoReportContent() =>
+        Problems.Conflict(ErrorCodes.ReportNoContent, "This report targets no content, or its content no longer exists.");
 
     private static ProblemHttpResult UserNotFound() => Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
 }

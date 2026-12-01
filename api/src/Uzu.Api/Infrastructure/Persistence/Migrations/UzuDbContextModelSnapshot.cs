@@ -289,6 +289,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
                     b.Property<string>("Text")
                         .IsRequired()
                         .HasMaxLength(1000)
@@ -545,6 +549,20 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("admin_note");
 
+                    b.Property<Guid?>("ContentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("content_id");
+
+                    b.Property<string>("ContentKind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("content_kind");
+
+                    b.Property<string>("ContentSnapshot")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("content_snapshot");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -597,6 +615,9 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WalkId")
                         .HasDatabaseName("ix_reports_walk_id");
+
+                    b.HasIndex("ContentKind", "ContentId")
+                        .HasDatabaseName("ix_reports_content_kind_content_id");
 
                     b.HasIndex("Status", "CreatedAt")
                         .HasDatabaseName("ix_reports_status_created_at");

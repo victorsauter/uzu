@@ -176,8 +176,9 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
         Assert.Contains(registrations, r => r.Status == RegistrationStatus.Accepted
             && blocks.Any(b => b.BlockedId == r.UserId && walks.Single(w => w.Id == r.WalkId) is var walk && walk.StartsAt > now && walk.OrganizerId != b.BlockerId));
 
-        // Reports: one target at least, never oneself, the four types.
-        Assert.Equal(Enum.GetValues<ReportType>().Order(), reports.Select(r => r.Type).Order());
+        // Reports: one target at least, never oneself, the four V1 types (V2 content reports join the demo data in task 62).
+        ReportType[] v1Types = [ReportType.IncidentNoInjury, ReportType.Altercation, ReportType.BiteOrInjury, ReportType.HumanBehavior];
+        Assert.Equal(v1Types.Order(), reports.Select(r => r.Type).Order());
         Assert.Equal(3, reports.Select(r => r.Status).Distinct().Count());
         Assert.All(reports, r =>
         {

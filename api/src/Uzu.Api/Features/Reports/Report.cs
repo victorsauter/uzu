@@ -13,6 +13,12 @@ public enum ReportType
     Altercation,
     BiteOrInjury,
     HumanBehavior,
+
+    // V2 (spec §2): accepted with every target, like the V1 values.
+    InappropriateContent,
+    Spam,
+    Harassment,
+    PrivacyViolation,
 }
 
 public enum ReportStatus
@@ -23,14 +29,15 @@ public enum ReportStatus
 }
 
 /// <summary>
-/// A report about a person, a dog or a walk (spec §4.7), readable by administrators only.
-/// Every reference is cleared rather than the report deleted when what it points to disappears.
+/// A report about a person, a dog or a walk (V1 spec §4.7), or about a piece of content (V2 spec §4.3), readable by
+/// administrators only. Every reference is cleared rather than the report deleted when what it points to disappears.
 /// </summary>
 public sealed class Report : IHasCreatedAt
 {
     public const int FactsMinLength = 10;
     public const int FactsMaxLength = 4000;
     public const int AdminNoteMaxLength = 2000;
+    public const int ContentSnapshotMaxLength = 2000;
 
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
@@ -50,6 +57,21 @@ public sealed class Report : IHasCreatedAt
     public Guid? WalkId { get; init; }
 
     public Walk? Walk { get; init; }
+
+    /// <summary>
+    /// The kind of the reported content (V2 spec §4.3); null for a V1 report. Set together with
+    /// <see cref="ContentId"/>, exclusive of <see cref="TargetDogId"/> and <see cref="WalkId"/>.
+    /// </summary>
+    public ReportContentKind? ContentKind { get; init; }
+
+    /// <summary>The reported content, of <see cref="ContentKind"/>. No foreign key: the target is polymorphic.</summary>
+    public Guid? ContentId { get; init; }
+
+    /// <summary>
+    /// Copy of the content taken when the report was created (the text, and for a photo its file names), truncated
+    /// to <see cref="ContentSnapshotMaxLength"/>. Never changes afterwards, even if the content is edited or deleted.
+    /// </summary>
+    public string? ContentSnapshot { get; init; }
 
     public ReportType Type { get; init; }
 
@@ -73,6 +95,10 @@ internal sealed class ReportConfiguration : IEntityTypeConfiguration<Report>
         builder.HasIndex(r => r.TargetUserId);
         builder.HasIndex(r => r.TargetDogId);
         builder.HasIndex(r => r.WalkId);
+        builder.Property(r => r.ContentSnapshot).HasMaxLength(Report.ContentSnapshotMaxLength);
+
+        // Reports on one piece of content: the duplicate rule and the administrator's view.
+        builder.HasIndex(r => new { r.ContentKind, r.ContentId });
 
         builder.HasOne(r => r.Reporter).WithMany().HasForeignKey(r => r.ReporterId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne(r => r.TargetUser).WithMany().HasForeignKey(r => r.TargetUserId).OnDelete(DeleteBehavior.SetNull);

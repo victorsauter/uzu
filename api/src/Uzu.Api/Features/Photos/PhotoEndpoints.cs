@@ -91,8 +91,9 @@ public static class PhotoEndpoints
         IPhotoStorage storage,
         IOptions<AdminOptions> admin,
         IOptions<PhotoProcessingOptions> processing,
+        HomeAreaGrid homeAreaGrid,
         CancellationToken cancellationToken) =>
-        ReplaceUserFileAsync(file, UserFile.Avatar, principal, db, storage, admin.Value, processing.Value, cancellationToken);
+        ReplaceUserFileAsync(file, UserFile.Avatar, principal, db, storage, admin.Value, processing.Value, homeAreaGrid, cancellationToken);
 
     private static Task<Results<Ok<MeResponse>, ProblemHttpResult>> UploadMyCover(
         IFormFile? file,
@@ -101,8 +102,9 @@ public static class PhotoEndpoints
         IPhotoStorage storage,
         IOptions<AdminOptions> admin,
         IOptions<PhotoProcessingOptions> processing,
+        HomeAreaGrid homeAreaGrid,
         CancellationToken cancellationToken) =>
-        ReplaceUserFileAsync(file, UserFile.Cover, principal, db, storage, admin.Value, processing.Value, cancellationToken);
+        ReplaceUserFileAsync(file, UserFile.Cover, principal, db, storage, admin.Value, processing.Value, homeAreaGrid, cancellationToken);
 
     private static Task<Results<NoContent, ProblemHttpResult>> DeleteMyPhoto(
         ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken) =>
@@ -327,6 +329,7 @@ public static class PhotoEndpoints
         IPhotoStorage storage,
         AdminOptions admin,
         PhotoProcessingOptions processing,
+        HomeAreaGrid homeAreaGrid,
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
@@ -369,7 +372,7 @@ public static class PhotoEndpoints
         }
 
         await DeleteFilesAsync(storage, [previous], cancellationToken);
-        return TypedResults.Ok(MeResponse.From(user, admin));
+        return TypedResults.Ok(MeResponse.From(user, admin, homeAreaGrid));
     }
 
     /// <summary>Clears the avatar or the cover, then erases the file after the commit; nothing to clear is a success too.</summary>

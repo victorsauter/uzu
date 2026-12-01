@@ -607,6 +607,109 @@
         ]
       }
     },
+    "/api/v1/me/home-area": {
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Set or replace the signed-in user's area: the position is rounded to the centre of its grid cell before anything is stored; returns the cell centre and the radius of the circle that contains the cell.",
+        "operationId": "setMyHomeArea",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeAreaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeAreaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Clear the signed-in user's area and its label; does nothing when there is none.",
+        "operationId": "deleteMyHomeArea",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/me/dogs": {
       "get": {
         "tags": [
@@ -5961,6 +6064,57 @@
           }
         }
       },
+      "HomeAreaRequest": {
+        "required": [
+          "latitude",
+          "longitude",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number",
+            "format": "double"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "HomeAreaResponse": {
+        "required": [
+          "label",
+          "latitude",
+          "longitude",
+          "radiusMeters"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "radiusMeters": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "required": [
           "code"
@@ -6039,6 +6193,7 @@
           "bio",
           "photoUrl",
           "coverUrl",
+          "homeArea",
           "email",
           "status",
           "isAdmin",
@@ -6066,6 +6221,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "homeArea": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HomeAreaResponse"
+              }
             ]
           },
           "email": {
@@ -6642,6 +6807,7 @@
           "bio",
           "photoUrl",
           "coverUrl",
+          "homeAreaLabel",
           "dogs"
         ],
         "type": "object",
@@ -6663,6 +6829,12 @@
             ]
           },
           "coverUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homeAreaLabel": {
             "type": [
               "null",
               "string"

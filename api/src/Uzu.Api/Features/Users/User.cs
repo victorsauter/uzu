@@ -2,6 +2,7 @@ using Uzu.Api.Features.Dogs;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using NetTopologySuite.Geometries;
 
 namespace Uzu.Api.Features.Users;
 
@@ -22,6 +23,8 @@ public sealed class User : IHasCreatedAt
 {
     public const int DisplayNameMaxLength = 50;
     public const int BioMaxLength = 500;
+    public const int HomeAreaLabelMinLength = 2;
+    public const int HomeAreaLabelMaxLength = 80;
 
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
@@ -42,6 +45,16 @@ public sealed class User : IHasCreatedAt
     /// <summary>Cover photo, file name in <see cref="Infrastructure.Storage.IPhotoStorage"/>; exposed as <c>coverUrl</c> (ADR 0046).</summary>
     public string? CoverPhotoFileName { get; set; }
 
+    /// <summary>
+    /// Centre of the grid cell of the person's area (X = longitude, Y = latitude), <c>geography(Point, 4326)</c>; never
+    /// the point sent by the phone (spec §4.2, ADR 0047, <see cref="HomeAreaGrid"/>). Set if and only if
+    /// <see cref="HomeAreaLabel"/> is (database check).
+    /// </summary>
+    public Point? HomeArea { get; set; }
+
+    /// <summary>Commune of the area, the only part of it shown to others (<c>homeAreaLabel</c>).</summary>
+    public string? HomeAreaLabel { get; set; }
+
     public UserStatus Status { get; set; } = UserStatus.Active;
 
     public DateTimeOffset CreatedAt { get; set; }
@@ -60,6 +73,10 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Bio).HasMaxLength(User.BioMaxLength);
         builder.Property(u => u.PhotoFileName).HasMaxLength(64);
         builder.Property(u => u.CoverPhotoFileName).HasMaxLength(64);
+        builder.Property(u => u.HomeArea).HasColumnType("geography(Point, 4326)");
+        builder.Property(u => u.HomeAreaLabel).HasMaxLength(User.HomeAreaLabelMaxLength);
+        builder.ToTable(table => table.HasCheckConstraint(
+            "ck_users_home_area_label_with_point", "(home_area IS NULL) = (home_area_label IS NULL)"));
         builder.HasIndex(u => new { u.Provider, u.ProviderSubject }).IsUnique();
     }
 }

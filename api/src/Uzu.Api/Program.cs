@@ -44,6 +44,7 @@ builder.Services.AddUzuPersistence();
 builder.Services.AddUzuAuth();
 builder.Services.AddUzuPhotoStorage();
 builder.Services.AddUzuPhotoProcessing();
+builder.Services.AddUzuHomeArea();
 
 builder.Services.AddUzuPush();
 
@@ -108,6 +109,7 @@ if (mapDemoData)
 // Everything else requires a valid access token (fallback authorization policy).
 var authenticated = api.MapGroup("").ProducesProblem(StatusCodes.Status401Unauthorized);
 authenticated.MapUserEndpoints();
+authenticated.MapHomeAreaEndpoints();
 authenticated.MapDogEndpoints();
 authenticated.MapDogInvitationEndpoints();
 authenticated.MapPhotoEndpoints();

@@ -637,6 +637,15 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(320)")
                         .HasColumnName("email");
 
+                    b.Property<Point>("HomeArea")
+                        .HasColumnType("geography(Point, 4326)")
+                        .HasColumnName("home_area");
+
+                    b.Property<string>("HomeAreaLabel")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("home_area_label");
+
                     b.Property<string>("PhotoFileName")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -667,7 +676,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_users_provider_provider_subject");
 
-                    b.ToTable("users", (string)null);
+                    b.ToTable("users", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_users_home_area_label_with_point", "(home_area IS NULL) = (home_area_label IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Walks.Registration", b =>

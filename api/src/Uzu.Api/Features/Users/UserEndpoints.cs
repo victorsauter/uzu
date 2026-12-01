@@ -39,16 +39,16 @@ public static class UserEndpoints
     }
 
     private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> GetMe(
-        ClaimsPrincipal principal, UzuDbContext db, IOptions<AdminOptions> admin, CancellationToken cancellationToken)
+        ClaimsPrincipal principal, UzuDbContext db, IOptions<AdminOptions> admin, HomeAreaGrid homeAreaGrid, CancellationToken cancellationToken)
     {
         var user = await db.Users.FindAsync([principal.GetUserId()], cancellationToken);
         return user is null
             ? Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.")
-            : TypedResults.Ok(MeResponse.From(user, admin.Value));
+            : TypedResults.Ok(MeResponse.From(user, admin.Value, homeAreaGrid));
     }
 
     private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> UpdateMe(
-        UpdateMeRequest request, ClaimsPrincipal principal, UzuDbContext db, IOptions<AdminOptions> admin, CancellationToken cancellationToken)
+        UpdateMeRequest request, ClaimsPrincipal principal, UzuDbContext db, IOptions<AdminOptions> admin, HomeAreaGrid homeAreaGrid, CancellationToken cancellationToken)
     {
         var user = await db.Users.FindAsync([principal.GetUserId()], cancellationToken);
         if (user is null)
@@ -67,7 +67,7 @@ public static class UserEndpoints
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok(MeResponse.From(user, admin.Value));
+        return TypedResults.Ok(MeResponse.From(user, admin.Value, homeAreaGrid));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteMe(

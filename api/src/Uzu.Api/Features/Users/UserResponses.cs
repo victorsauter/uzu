@@ -11,17 +11,19 @@ public sealed record MeResponse(
     string Bio,
     string? PhotoUrl,
     string? CoverUrl,
+    HomeAreaResponse? HomeArea,
     string? Email,
     UserStatus Status,
     bool IsAdmin,
     DateTimeOffset CreatedAt)
 {
-    public static MeResponse From(User user, AdminOptions admin) => new(
+    public static MeResponse From(User user, AdminOptions admin, HomeAreaGrid grid) => new(
         user.Id,
         user.DisplayName,
         user.Bio,
         PhotoUrls.For(user.PhotoFileName),
         PhotoUrls.For(user.CoverPhotoFileName),
+        HomeAreaResponse.From(user, grid),
         user.Email,
         user.Status,
         // The full rule (ADR 0031): a suspended account, or a dev account outside Development
@@ -30,13 +32,17 @@ public sealed record MeResponse(
         user.CreatedAt);
 }
 
-/// <summary>Public profile of a user with their dogs (<c>GET /users/{id}</c>). Never contains the e-mail.</summary>
+/// <summary>
+/// Public profile of a user with their dogs (<c>GET /users/{id}</c>). Never contains the e-mail, nor the point of the
+/// area: only its commune (<c>homeAreaLabel</c>, spec §4.2).
+/// </summary>
 public sealed record PublicUserResponse(
     Guid Id,
     string DisplayName,
     string Bio,
     string? PhotoUrl,
     string? CoverUrl,
+    string? HomeAreaLabel,
     IReadOnlyList<DogResponse> Dogs)
 {
     public static PublicUserResponse From(User user, IEnumerable<Dog> dogs) => new(
@@ -45,6 +51,7 @@ public sealed record PublicUserResponse(
         user.Bio,
         PhotoUrls.For(user.PhotoFileName),
         PhotoUrls.For(user.CoverPhotoFileName),
+        user.HomeAreaLabel,
         dogs.Select(DogResponse.From).ToList());
 }
 

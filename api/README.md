@@ -112,6 +112,35 @@ curl -s -X DELETE http://localhost:5080/api/v1/me/cover -H "Authorization: Beare
 
 Tests: `dotnet test --filter "FullyQualifiedName~Photos"` (`PhotoDraftTests`, `PhotoThumbnailTests`, `PhotoRemovalTests`, and the S3 cases of `S3PhotoApiTests`).
 
+### Approximate area (V2, [ADR 0047](../docs/adr/0047-approximate-area-for-individuals.md))
+
+A human may set an area: a commune (label) and a point. **The server never keeps the point it receives**: it snaps it to the centre of a cell of a fixed grid before anything is written, and only that centre is stored (`users.home_area`, `geography(Point, 4326)`), returned or used later (feed, map, care requests).
+
+- `PUT /api/v1/me/home-area` `{ "latitude", "longitude", "label" }` → 200 `HomeAreaResponse { label, latitude, longitude, radiusMeters }`: the cell centre, and the radius of the circle to draw around it. Latitude in [-90, 90], longitude in [-180, 180], label of 2 to 80 characters once trimmed (stored trimmed; the API does not check it is a real commune). Otherwise 400 `validation.failed`, whose messages never contain the value sent. Setting it again replaces both.
+- `DELETE /api/v1/me/home-area` → 204: clears the point and the label; idempotent. Task 40 adds turning « show me on the map » off in the same request.
+- `MeResponse.homeArea` (null without an area) gives the person their centre and radius; `PublicUserResponse.homeAreaLabel` gives others **the label only**, never a coordinate.
+- The point and the label are set together or not at all: both are written by one `UPDATE`, and a database check (`ck_users_home_area_label_with_point`) refuses one without the other.
+- Suspended account: the area is kept, changes get 403 `account.suspended`. Account deletion: the area goes with the `users` row.
+- **Nothing raw in the logs.** No code logs the request; validation and JSON errors name the field without its value; EF Core runs without sensitive data logging. `HomeAreaTests` captures every log entry (Trace level, all categories) around accepted, refused and unreadable requests and looks for the digits of the sent position, as it does in the responses and in the database.
+
+**Grid** (`Features/Users/HomeArea.cs`, `HomeAreaGrid`). Rows: latitude step = `HomeArea:CellSizeKm / 111.32` degrees, counted from the equator; the rows touching a pole stop at the pole. Columns: longitude step = `size / (111.32 × cos φ)` computed on the row's centre latitude, then widened just enough for a whole number of columns to fill the 360° of the row (at most +0.01 % at the pilot's latitude): columns meet exactly at the antimeridian, so 180° and -180° fall in the same cell, and a row near a pole is a single cell. The centre depends only on the row and column numbers: every point of a cell gives exactly the same centre, and two points of the same cell cannot be told apart. `radiusMeters` is half the cell diagonal, measured on the WGS 84 ellipsoid with the largest metres-per-degree found in the cell and rounded up to the metre, so the circle always contains the cell, hence the true position: about 1,414 m for 2 km (1,415 m at Seppois-le-Haut, 1,410 m at the equator).
+
+**Settings**, read and brought back into range at startup (an unreadable value prevents the start):
+
+| Key | Default | Purpose |
+| --- | --- | --- |
+| `HomeArea:CellSizeKm` | 2 (1 to 10, clamped) | Side of a cell. Changing it only affects later writes: stored centres stay those of the old grid, and their `radiusMeters` is computed with the current size |
+| `Map:DefaultLatitude`, `Map:DefaultLongitude` | 47.5339, 7.1844 (Seppois-le-Haut) | Reader's point without a position or an area; used by the feed and the map (tasks 46 and 59), nothing reads it yet |
+
+```bash
+curl -s -X PUT http://localhost:5080/api/v1/me/home-area -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"latitude":47.5312,"longitude":7.1859,"label":"Seppois-le-Haut"}'
+# 200 {"label":"Seppois-le-Haut","latitude":47.5296…,"longitude":7.1845…,"radiusMeters":1415}  (cell centre, not the point sent)
+curl -s -X DELETE http://localhost:5080/api/v1/me/home-area -H "Authorization: Bearer $TOKEN"   # 204
+```
+
+Tests: `dotnet test --filter "FullyQualifiedName~HomeArea"` (`HomeAreaTests`: endpoints, storage, logs, deletion, suspension, settings, migration; `HomeAreaGridTests`: the grid, with distances measured by PostGIS on the ellipsoid).
+
 Photos are served without authentication at `/photos/{fichier}` (outside `/api/v1`, random names impossible to guess) with `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`. **`photoUrl` is a path relative to the API origin**, for example `/photos/3f2a….jpg`: the app prefixes it with the API base URL (`http://localhost:5080` + `photoUrl`). Files are written to `Storage:Local:Path` (`./data/photos` by default, relative to `src/Uzu.Api/`, ignored by git), or to an S3 bucket with `Storage:Provider=S3` (see « S3 photo storage »). Deleting a file never throws an exception (`IPhotoStorage.DeleteAsync`): a failure is logged as a warning and the file stays on disk, without making the request fail.
 
 ### Walks and registrations (lot 2)

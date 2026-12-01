@@ -3,12 +3,12 @@
 - **Status:** Accepted
 - **Date:** 18/11/2026
 - **Note:** accepted by the orchestrator, by delegation, to start development; to be confirmed.
-- **Refined by:** [ADR 0041](0041-nom-de-l-application-uzu.md): the link scheme is `uzu://`.
-- **Refined by:** [ADR 0017](0017-ecrans-empiles-sur-les-onglets.md), [ADR 0025](0025-pages-legales-hors-garde.md) and [ADR 0026](0026-ordre-de-declaration-des-ecrans.md): screen structure, `/mine` address.
+- **Refined by:** [ADR 0041](0041-app-name-uzu.md): the link scheme is `uzu://`.
+- **Refined by:** [ADR 0017](0017-screens-stacked-above-tabs.md), [ADR 0025](0025-legal-pages-outside-auth-guard.md) and [ADR 0026](0026-screen-declaration-order.md): screen structure, `/mine` address.
 
 ## Context
 
-The application has about ten screens in V1, split between a part reserved for signed-in people and a sign-in screen. Notifications (batch 3) must open the right walk directly, which requires deep links (`dogo://`). Several agents will add screens following the same model.
+The application has about ten screens in V1, split between a part reserved for signed-in people and a sign-in screen. Notifications (lot 3) must open the right walk directly, which requires deep links (`dogo://`). Several agents will add screens following the same model.
 
 ## Decision
 

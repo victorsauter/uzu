@@ -1,7 +1,7 @@
 /**
  * Provisional legal texts (terms of use and privacy policy), in French.
  * They describe what the app really does today; a lawyer must review and
- * complete them before publication (perimetre-v1.md, « Sécurité et signalements »).
+ * complete them before publication (scope-v1.md, « Sécurité et signalements »).
  * Placeholders between square brackets are deliberate: no company name, address
  * or contact e-mail is invented here.
  */

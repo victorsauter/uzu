@@ -1,4 +1,4 @@
-# EXEMPLE : serveur unique avec Docker Compose (docs/deploiement.md, option « serveur privé virtuel »).
+# EXEMPLE : serveur unique avec Docker Compose (docs/deployment.md, option « serveur privé virtuel »).
 # À copier et à adapter, pas à lancer tel quel : aucun secret ici, les valeurs viennent du fichier .env
 # placé à côté (modèle : api/.env.example pour les réglages de l'API, plus les trois variables ci-dessous).
 #
@@ -8,7 +8,7 @@
 #   DOGO_VERSION       étiquette de l'image : l'identifiant court du commit, par exemple
 #                      DOGO_VERSION=$(git rev-parse --short HEAD) ; sert aussi au retour arrière
 #
-# Première mise en ligne et mises à jour : docs/deploiement.md. En bref, depuis api/deploy/ :
+# Première mise en ligne et mises à jour : docs/deployment.md. En bref, depuis api/deploy/ :
 #   docker compose -f docker-compose.production.example.yml build api
 #   docker compose -f docker-compose.production.example.yml up -d db
 #   docker compose -f docker-compose.production.example.yml run --rm migrate

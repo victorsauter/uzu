@@ -77,7 +77,7 @@ Also settled on 01/12/2026:
 - **Read before coding**: `CLAUDE.md`, `docs/specification-v2.md` (written in task 32, awaiting the owner's review), ADRs 0046 to 0056, the folder's `README.md`.
 - **Language**: documentation, code, identifiers, file names, comments, log messages and commit messages are in English (Conventional Commits, `type: summary`). Only text shown to app users is in French, using "tu", in `mobile/src/strings/fr.ts` (one block per feature) or in `NotificationTexts.cs` on the API side. This overrides the French rule of the repo's `CLAUDE.md`, by decision of the project owner on 01/12/2026.
 - **One side only**: an `api` task does not touch `mobile/`, a `mobile` task does not touch `api/`. `docs` tasks do not touch code.
-- **Do not modify** `docs/perimetre-v1.md`, `docs/plan.md`, `docs/scope-v2.md`, `docs/plan-v2.md`. An accepted ADR is not rewritten (only a "Refined by" line is added).
+- **Do not modify** `docs/scope-v1.md`, `docs/plan.md`, `docs/scope-v2.md`, `docs/plan-v2.md`. An accepted ADR is not rewritten (only a "Refined by" line is added).
 - **Migrations**: one EF Core migration per API task, named in the task (`dotnet ef migrations add <Name> --project src/Uzu.Api --output-dir Infrastructure/Persistence/Migrations`). No production data: a migration may transform local data, with a rollback.
 - **New writes**: those that notify someone or store a file go into `RateLimiting.SensitiveEndpoints` (`api/src/Uzu.Api/Infrastructure/Http/RateLimiting.cs`); `Common/RateLimitingTests.cs` checks that each name exists. Beyond the limit: 429 `rate_limit.exceeded`.
 - **Notifications**: each type is a row of `NotificationTexts.cs` and a value of `NotificationType` (`Features/Notifications/NotificationRequest.cs`); on the mobile side, an entry of `src/notifications/routing.ts`. Each type has its preference as set in section 4.15 of the specification.
@@ -166,7 +166,7 @@ Each task adds a targeted command (`dotnet test --filter …`, `npm test -- …`
 ### Task 33 — Write ADRs 0046 to 0056
 
 - **Side:** `docs` · **Depends on:** 32 (drafting in parallel possible, review afterwards) · **Model:** Opus · **Status:** written, awaiting review
-- **Files:** create the eleven ADR files below from `0000-modele.md`; add the rows to `docs/adr/README.md`; add "Refined by" or "Partly replaced by" under the header of the ADRs affected (0008, 0010, 0020, 0021, 0026, 0028, 0030, 0032, 0036, 0037, 0042, 0043).
+- **Files:** create the eleven ADR files below from `0000-template.md`; add the rows to `docs/adr/README.md`; add "Refined by" or "Partly replaced by" under the header of the ADRs affected (0008, 0010, 0020, 0021, 0026, 0028, 0030, 0032, 0036, 0037, 0042, 0043).
 - **Content of each ADR (status "Proposed"):**
 
 | No. | File | Title | Must decide |
@@ -196,7 +196,7 @@ Each task adds a targeted command (`dotnet test --filter …`, `npm test -- …`
 
 - **Side:** `api` · **Depends on:** 32, 33 · **Model:** Opus
 - **Create:** `api/src/Uzu.Api/Features/Photos/Photo.cs` (entity and configuration), `Features/Photos/PhotoContracts.cs`, `Features/Photos/DraftPhotoPurgeJob.cs`, migration `AddPhotosAndCovers`, tests `api/tests/Uzu.Api.Tests/Photos/PhotoDraftTests.cs`, `Photos/PhotoThumbnailTests.cs`, `Photos/PhotoRemovalTests.cs`.
-- **Modify:** `Features/Photos/PhotoEndpoints.cs`, `PhotoProcessor.cs`, `PhotoProcessingOptions.cs`, `PhotoUrls.cs`, `Features/Users/User.cs`, `UserResponses.cs`, `AccountDeletion.cs`, `Infrastructure/Persistence/UzuDbContext.cs`, `Infrastructure/Jobs/BackgroundJobsService.cs`, `Infrastructure/Http/RateLimiting.cs`, `Program.cs`, `api/README.md`, `docs/deploiement.md` (S3 storage in production, `Storage__*` variables), `api/deploy/docker-compose.production.example.yml`.
+- **Modify:** `Features/Photos/PhotoEndpoints.cs`, `PhotoProcessor.cs`, `PhotoProcessingOptions.cs`, `PhotoUrls.cs`, `Features/Users/User.cs`, `UserResponses.cs`, `AccountDeletion.cs`, `Infrastructure/Persistence/UzuDbContext.cs`, `Infrastructure/Jobs/BackgroundJobsService.cs`, `Infrastructure/Http/RateLimiting.cs`, `Program.cs`, `api/README.md`, `docs/deployment.md` (S3 storage in production, `Storage__*` variables), `api/deploy/docker-compose.production.example.yml`.
 - **Interfaces:**
   - `Photo`: `Id`, `UploaderId` (null if account deleted), `FileName` (cleaned original), `ThumbnailFileName`, `Width`, `Height` (of the original after processing), `Position`, `CreatedAt`, `RemovedAt` (removal by an administrator), `PurgedAt` (internal: files erased after a removal, set by the job of task 62); the attachments (`SouvenirId`, `OrganizationId`; at most one of the two) arrive in tasks 44 and 58. No attachment = draft. Index on (`UploaderId`, `CreatedAt`) for drafts.
   - `User.CoverPhotoFileName`; `MeResponse` and `PublicUserResponse` gain `coverUrl`. The cover (`PUT /me/cover`) and the avatar (`PUT /me/photo`, V1) remain `User` fields, with no `Photo` entity and no thumbnail; a dog's photo remains the V1 field `Dog.photoFileName`.
@@ -470,7 +470,8 @@ Tasks 67 and 68 (friends) have out-of-order numbers: see the introduction. They 
 
 | Rule | Test |
 | --- | --- |
-| 1 to 6 photos, all drafts of the author; otherwise 404 `photo.not_found` or 400 `validation.failed` | `SouvenirTests.Photos_must_be_own_drafts` |
+| No photo, or more than 6: 400 `validation.failed` | `SouvenirTests.Photo_count_is_bounded` |
+| A photo id that is not a draft of the author, or is already attached: 404 `photo.not_found` | `SouvenirTests.Photos_must_be_own_drafts` |
 | One may only tag dogs one is allowed to tag: 403 `dog.forbidden` (more than 10 dogs: 400 `validation.failed`) | `SouvenirTagTests.Can_tag_only_allowed_dogs` |
 | An owner (primary or co-owner) of a tagged dog can remove the tag, like the author; anyone else: 403 `souvenir.forbidden` | `SouvenirTagTests.Owner_can_untag_dog` |
 | Linked walk only if the author was a member of it (organizer or `Accepted` human) and it has started: otherwise 409 `souvenir.walk_not_attended` | `SouvenirTests.Walk_link_requires_attendance` |
@@ -802,7 +803,7 @@ Tasks 67 and 68 (friends) have out-of-order numbers: see the introduction. They 
 
 ## Lot 6 — Unified map
 
-**Done when:** the first tab is called « Carte » and shows walks, available carers (circles, never an address point), kennels and professionals, clubs and educators, care requests; the chips filter; each pin opens its page.
+**Done when:** the first tab is called « Carte » and shows walks, available carers and care requests (approximate circles, never an address point), kennels and other professionals, clubs and educators; the chips filter; each pin opens its page.
 
 ### Task 58 — Typed organizations and showcase pages
 
@@ -826,14 +827,15 @@ Tasks 67 and 68 (friends) have out-of-order numbers: see the introduction. They 
 - **Side:** `api` · **Depends on:** 58 · **Model:** Sonnet (high effort)
 - **Create:** `Features/Places/PlaceEndpoints.cs`, `PlaceContracts.cs`, `PlaceQueries.cs`, tests `Places/PlacesTests.cs`, `Places/PlacesPrivacyTests.cs`.
 - **Modify:** `Program.cs`, `api/README.md`.
-- **Interfaces:** `GET /places?lat&lng&radiusKm&kinds=Carer,Kennel,Professional,Club,CareRequest&limit` → `[PlaceResponse { kind, id, title, subtitle, latitude, longitude, approximate, radiusMeters?, photoUrl?, userId?, organizationId?, careRequestId? }]`, sorted by distance. Walks stay on `GET /walks`. `radiusKm` defaults to 15, 100 at most; `limit` 200 at most; `kinds` filters (all by default); without `lat` and `lng`, the default point (`Map:DefaultLatitude`, `Map:DefaultLongitude`).
+- **Interfaces:** `GET /places?lat&lng&radiusKm&kinds=Carer,Kennel,Professional,Club,CareRequest&limit` → `[PlaceResponse { kind, id, title, subtitle, latitude, longitude, approximate, radiusMeters?, photoUrl?, userId?, organizationId?, careRequestId? }]`, sorted by distance. `radiusMeters` is set for the `Carer` and `CareRequest` kinds (cell center, half the cell diagonal) and null for exact points (`Club`, `Kennel`, `Professional`). Walks stay on `GET /walks`. `radiusKm` defaults to 15, 100 at most; `limit` 200 at most; `kinds` filters (all by default); without `lat` and `lng`, the default point (`Map:DefaultLatitude`, `Map:DefaultLongitude`).
 
 | Rule | Test |
 | --- | --- |
 | Carer: available profile, `ShowOnMap`, area set, active account, not hidden; point = cell center, `approximate = true`, `radiusMeters` = half the cell diagonal | `PlacesTests.Carer_pins` |
-| No point of an individual is anything other than a cell center | `PlacesPrivacyTests.Individuals_are_cell_centers_only` |
+| No point of an individual is anything other than a cell center, and `Carer` and `CareRequest` pins always carry `radiusMeters` (approximate circle, never an address) | `PlacesPrivacyTests.Individuals_are_cell_centers_only` |
 | Organization: `Approved` with a point; `Club` and `Educator` → `Club`, `Kennel` → `Kennel`, `OtherProfessional` → `Professional`; exact point | `PlacesTests.Organization_pins_by_kind` |
-| Care request: published, `Open`, upcoming, not removed, creator active and not hidden; copied cell, `approximate = true` | `PlacesTests.Care_request_pins` |
+| Care request: published, `Open`, upcoming, not removed, creator active and not hidden; copied cell center, `approximate = true`, `radiusMeters` = half the cell diagonal | `PlacesTests.Care_request_pins` |
+| Organization pins: exact point, `approximate = false`, `radiusMeters` null | `PlacesTests.Organization_pins_by_kind` |
 | Suspended account: its carer pin and requests are absent | `PlacesPrivacyTests.Suspended_accounts_are_absent` |
 | `radiusKm` above 100 or `limit` above 200: 400 `validation.failed`; radius ≤ 100 km, 200 results at most, `kinds` filter | `PlacesTests.Radius_limit_and_filter` |
 
@@ -843,9 +845,9 @@ Tasks 67 and 68 (friends) have out-of-order numbers: see the introduction. They 
 ### Task 60 — Mobile: the map of everything
 
 - **Side:** `mobile` · **Depends on:** 58, 59 merged · **In parallel with:** 61 · **Model:** Opus
-- **Create:** `src/api/places.ts`, `src/lib/mapKinds.ts`, `src/components/PlacePin.tsx`, `src/components/ApproxZone.tsx` (`Circle` of `react-native-maps`), `src/components/MapFilterChips.tsx`, `src/components/PlaceCard.tsx`, tests `src/__tests__/unified-map.test.tsx`.
+- **Create:** `src/api/places.ts`, `src/lib/mapKinds.ts`, `src/components/PlacePin.tsx`, `src/components/ApproxZone.tsx` (`Circle` of `react-native-maps`, radius `radiusMeters`, with a glyph), `src/components/MapFilterChips.tsx`, `src/components/PlaceCard.tsx`, tests `src/__tests__/unified-map.test.tsx`.
 - **Modify:** `src/components/WalksMap.tsx`, `src/discover/PanelLayout.tsx`, `src/discover/ListLayout.tsx`, `src/discover/shared.tsx`, `src/app/(app)/(tabs)/index.tsx`, `src/app/(app)/(tabs)/_layout.tsx` (`tabs.discover` becomes « Carte »), `src/components/Icon.tsx` (house, building, school), `src/theme/tokens.ts` (color per pin kind), `src/theme/__tests__/theme.test.ts`, `src/strings/fr.ts` (`map` block), `src/__tests__/discover-layouts.test.tsx`, `jest.setup.ts` (mock of `Circle`).
-- **Rules and tests:** « Tout » by default, one chip per kind (`unified-map.test.tsx`); a carer is shown as a circle, never as an address pin (`unified-map.test.tsx`); the List view shows the filtered kinds, sorted by distance (`discover-layouts.test.tsx`); contrasts of the new tokens in light and dark (`theme.test.ts`).
+- **Rules and tests:** « Tout » by default (every family), then five chips: walks (`GET /walks`), carers (`Carer`), kennels and other professionals (one chip covering both `Kennel` and `Professional`), clubs and educators (`Club`), care requests (`CareRequest`), combined with `kinds` when calling `GET /places` (`unified-map.test.tsx`); a carer and a care request are each shown as an approximate circle of `radiusMeters` with a glyph, never as a pin at an address; exact points (`Club`, `Kennel`, `Professional`) are pins (`unified-map.test.tsx`); the List view shows the filtered kinds, sorted by distance (`discover-layouts.test.tsx`); contrasts of the new tokens in light and dark (`theme.test.ts`).
 - **Validation:** standard mobile; `npm test -- unified-map discover theme`.
 - **Done when:** lot 6 scenario played on iPhone; Android checked in the emulator.
 
@@ -868,7 +870,7 @@ Tasks 67 and 68 (friends) have out-of-order numbers: see the introduction. They 
 
 - **Side:** `api` · **Depends on:** 59, 67 (and 36, 44, 58, whose removable content it purges) · **Model:** Sonnet
 - **Create:** `Features/DemoData/DemoSouvenirs.cs`, `DemoCare.cs`, `DemoProfessionals.cs`, `DemoFriends.cs`, `Features/Photos/RemovedContentPurgeJob.cs` (see below), tests `Users/AccountDeletionV2Tests.cs`, `Photos/RemovedContentPurgeTests.cs`.
-- **Modify:** `Features/DemoData/DemoPeople.cs` (members without a dog, carers, areas), `DemoCommunity.cs`, `DemoConversations.cs`, `DemoWalks.cs`, `DemoDataBuilder.cs`, `DemoDataService.cs` (deletion of the whole set), `Infrastructure/Jobs/BackgroundJobsService.cs`, `api/tests/Uzu.Api.Tests/DemoData/DemoDataInvariantTests.cs`, `api/README.md`, `docs/deploiement.md`.
+- **Modify:** `Features/DemoData/DemoPeople.cs` (members without a dog, carers, areas), `DemoCommunity.cs`, `DemoConversations.cs`, `DemoWalks.cs`, `DemoDataBuilder.cs`, `DemoDataService.cs` (deletion of the whole set), `Infrastructure/Jobs/BackgroundJobsService.cs`, `api/tests/Uzu.Api.Tests/DemoData/DemoDataInvariantTests.cs`, `api/README.md`, `docs/deployment.md`.
 - **Purge of removed files (decision):** the specification (§4.3, §6) names this job ("purge of removed files", setting `Photos:RemovedRetention`, `Photo.PurgedAt`) but assigns it to no task. Task 36 cannot carry it (in lot 1 the only removable content, a message, has no file) and removable content with files only exists after tasks 44 and 58; it is therefore **placed here, in task 62**, the last API task. `RemovedContentPurgeJob` erases the files of removed content (souvenir photos, photos) when all its reports are `Closed`, and at the latest `Photos:RemovedRetention` (90 days) after the removal, keeps the text copy with the report, sets `PurgedAt`, and never erases twice after a restart (ADR 0019). Content deleted by its author is not concerned: it is erased at once, files included (tasks 36 and 44).
 
 | Rule | Test |
@@ -931,7 +933,7 @@ Each question has a default value: without an answer, the V2 specification retai
 | 7 | Who can tag a dog? | Its owners (primary and co-owners), its regular carers, its one-off carer during the care (+ 24 h); an owner of a tagged dog, like the author, removes a tag |
 | 8 | Feed radius and definition of buddies? | 15 km, adjustable (`Feed:RadiusKm`); buddy = present on the same walk done, with no date limit; my friends' souvenirs show at any distance |
 | 9 | Size of the approximate area and label? | Cell of about 2 km; the circle shown has the radius of half the cell diagonal and always contains the true position; label suggested by the phone's reverse geocoding, editable; clearing the area also turns off "show me on the map" |
-| 10 | Published care requests on the map? | Yes, a separate pin with its « Demandes » chip, included in « Tout » |
+| 10 | Published care requests on the map? | Yes, a separate pin family (approximate circle with a glyph, never an address) with its own chip, included in « Tout » |
 | 11 | Rights of a one-off carer: exact window? | Registration for walks that start during the care; tagging during the care and 24 h after; cancelling the care = the carer's upcoming registrations cancelled |
 | 12 | Do carer links count in the 20 dogs? | No; separate cap of 30 |
 | 13 | Review format? | Rating from 1 to 5 and text of 10 to 500 characters, both ways, one per request, published double blind within 14 days |

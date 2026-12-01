@@ -13,11 +13,11 @@ Uzu is a mobile app for finding and organising walks between dogs. The repositor
 
 - **Language.** Everything that is committed is in English: code, identifiers, file names, comments, log messages, documentation, commit messages, pull request titles and descriptions. Only text shown to app users is in French.
 - **Scope.** Do only the tasks you were asked to do. What is not in the specification is not coded; note it in your report.
-- **Folders.** An API agent does not modify `mobile/`, and the reverse. Do not modify `docs/perimetre-v1.md`, `docs/plan.md`, `docs/scope-v2.md` or `docs/plan-v2.md`.
+- **Folders.** An API agent does not modify `mobile/`, and the reverse. Do not modify `docs/scope-v1.md`, `docs/plan.md`, `docs/scope-v2.md` or `docs/plan-v2.md`.
 - **Secrets.** No secret, key or token in the repository. Sensitive configuration values go through environment variables, with an example file.
 - **Dependencies.** Stable, recent versions. Check the official documentation instead of relying on memory, especially for Expo and .NET 10.
 - **Tests.** Every business rule of the specification has at least one test. A change without a test for what it adds is not finished.
-- **Decisions.** A structural technical decision is written in a new ADR (`docs/adr/`, template `0000-modele.md`), with the matching line in the index.
+- **Decisions.** A structural technical decision is written in a new ADR (`docs/adr/`, template `0000-template.md`), with the matching line in the index.
 - **Commits.** Messages in English, in the Conventional Commits format `type: summary` (`feat`, `fix`, `docs`, `test`, `chore`). Do not push and do not open a pull request: the orchestrator does it.
 
 ## Done means

@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 01/12/2026
-- **Refines:** [ADR 0037](0037-organisations-gelees-et-blocage-indiscernable.md) (the indistinguishable block no longer targets walk registration only).
+- **Refines:** [ADR 0037](0037-frozen-organizations-indistinguishable-block.md) (the indistinguishable block no longer targets walk registration only).
 
 ## Context
 

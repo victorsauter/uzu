@@ -62,7 +62,7 @@ ENV ASPNETCORE_ENVIRONMENT=Production \
 
 # Dossier des photos (ADR 0010) : propriété de l'utilisateur « app » avant la déclaration du volume,
 # pour qu'un volume nommé vide en hérite. Un dossier de l'hôte monté à cet endroit doit appartenir
-# à l'uid 1654 (voir docs/deploiement.md).
+# à l'uid 1654 (voir docs/deployment.md).
 RUN mkdir -p /data/photos && chown -R app:app /data
 VOLUME ["/data/photos"]
 

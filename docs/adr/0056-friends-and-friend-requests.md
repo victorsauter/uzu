@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 01/12/2026
 - **Note:** friends by mutual request, a single kind of request that also governs who can write to whom, and asymmetric "follow" postponed to V3 are decisions of the project owner ([V2 scope](../scope-v2.md), question 1 of the [V2 plan](../plan-v2.md)).
-- **Refines:** [ADR 0037](0037-organisations-gelees-et-blocage-indiscernable.md) (blocking deletes the friendship and stays indistinguishable from an ignored request).
+- **Refines:** [ADR 0037](0037-frozen-organizations-indistinguishable-block.md) (blocking deletes the friendship and stays indistinguishable from an ignored request).
 
 ## Context
 

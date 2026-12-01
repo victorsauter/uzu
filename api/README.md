@@ -50,7 +50,7 @@ api/
 └── tests/Uzu.Api.Tests/              # integration tests, one folder per feature
 ```
 
-Adding a feature: see [ADR 0011](../docs/adr/0011-conventions-api.md). In short, a folder under `Features/` with the entity and its EF configuration, an `XxxEndpoints.MapXxxEndpoints()` class called from `Program.cs`, responses built by `Problems` with a code from `ErrorCodes`, and its tests under `tests/Uzu.Api.Tests/<Feature>/`, inheriting from `ApiTestBase`.
+Adding a feature: see [ADR 0011](../docs/adr/0011-api-conventions.md). In short, a folder under `Features/` with the entity and its EF configuration, an `XxxEndpoints.MapXxxEndpoints()` class called from `Program.cs`, responses built by `Problems` with a code from `ErrorCodes`, and its tests under `tests/Uzu.Api.Tests/<Feature>/`, inheriting from `ApiTestBase`.
 
 ## API conventions
 
@@ -88,17 +88,17 @@ curl -s -X POST http://localhost:5080/api/v1/dog-invitations/<token>/accept -H "
 
 `PUT /api/v1/me/photo` and `PUT /api/v1/dogs/{id}/photo` receive a multipart form with a `file` field: JPEG, PNG or WebP, 5 MB at most, format checked on the content. **HEIC is refused** (the mobile app always sends JPEG). Errors: 413 `photo.too_large` (over 5 MB, or over 25 megapixels), 415 `photo.unsupported_type` (unknown format, HEIC, file that does not decode or is truncated), 400 `validation.failed` if the file is missing.
 
-**Cleaning** ([ADR 0032](../docs/adr/0032-nettoyage-des-photos.md)). The server decodes each photo then rewrites it from its pixels with SkiaSharp: no metadata survives (EXIF including the GPS position, XMP, IPTC, comments) and no content hidden behind a valid header. The original color profile is removed; SkiaSharp does, however, write a standard sRGB profile into the served file (about 470 bytes, no personal data) behind a valid header. The EXIF orientation is applied to the pixels, the image is reduced if its long side exceeds 2,048 px, the format stays that of the file (JPEG quality 90, WebP quality 85, lossless PNG; animated images: first frame). The same processing applies to the photos of the demo data. Optional settings, through configuration or environment variables: `Photos:MaxPixels` (25,000,000), `Photos:MaxSide` (2048), `Photos:JpegQuality` (90), `Photos:WebpQuality` (85). They are read at startup (`PhotoProcessingOptions`, registered with the other options): an out-of-range value is brought back into range, an unreadable value (`Photos__MaxSide=grand`) prevents startup. **Memory**: only one cleaning at a time; JPEG and WebP are decoded at reduced size (the full resolution is never allocated), PNG is decoded in full (4 bytes per pixel, hence the 25 Mpx limit). Peak measured per 5,000 × 5,000 px upload on Linux arm64 (container limited to 512 MB, runtime included): JPEG 66 MB, WebP 51 MB, PNG 157 MB; the worst case is a 25 Mpx PNG, about 160 MB. Code: `Features/Photos/PhotoProcessor.cs`. On Linux, `SkiaSharp.NativeAssets.Linux.NoDependencies` only needs libc: the `mcr.microsoft.com/dotnet/aspnet` image is enough, with no system package (without this variant, `libfontconfig1` would be needed).
+**Cleaning** ([ADR 0032](../docs/adr/0032-photo-cleaning.md)). The server decodes each photo then rewrites it from its pixels with SkiaSharp: no metadata survives (EXIF including the GPS position, XMP, IPTC, comments) and no content hidden behind a valid header. The original color profile is removed; SkiaSharp does, however, write a standard sRGB profile into the served file (about 470 bytes, no personal data) behind a valid header. The EXIF orientation is applied to the pixels, the image is reduced if its long side exceeds 2,048 px, the format stays that of the file (JPEG quality 90, WebP quality 85, lossless PNG; animated images: first frame). The same processing applies to the photos of the demo data. Optional settings, through configuration or environment variables: `Photos:MaxPixels` (25,000,000), `Photos:MaxSide` (2048), `Photos:JpegQuality` (90), `Photos:WebpQuality` (85). They are read at startup (`PhotoProcessingOptions`, registered with the other options): an out-of-range value is brought back into range, an unreadable value (`Photos__MaxSide=grand`) prevents startup. **Memory**: only one cleaning at a time; JPEG and WebP are decoded at reduced size (the full resolution is never allocated), PNG is decoded in full (4 bytes per pixel, hence the 25 Mpx limit). Peak measured per 5,000 × 5,000 px upload on Linux arm64 (container limited to 512 MB, runtime included): JPEG 66 MB, WebP 51 MB, PNG 157 MB; the worst case is a 25 Mpx PNG, about 160 MB. Code: `Features/Photos/PhotoProcessor.cs`. On Linux, `SkiaSharp.NativeAssets.Linux.NoDependencies` only needs libc: the `mcr.microsoft.com/dotnet/aspnet` image is enough, with no system package (without this variant, `libfontconfig1` would be needed).
 
 Photos are served without authentication at `/photos/{fichier}` (outside `/api/v1`, random names impossible to guess) with `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`. **`photoUrl` is a path relative to the API origin**, for example `/photos/3f2a….jpg`: the app prefixes it with the API base URL (`http://localhost:5080` + `photoUrl`). Files are written to `Storage:Local:Path` (`./data/photos` by default, relative to `src/Uzu.Api/`, ignored by git), or to an S3 bucket with `Storage:Provider=S3` (see « S3 photo storage »). Deleting a file never throws an exception (`IPhotoStorage.DeleteAsync`): a failure is logged as a warning and the file stays on disk, without making the request fail.
 
-### Walks and registrations (batch 2)
+### Walks and registrations (lot 2)
 
 - **Location.** `location` is `{ "latitude": …, "longitude": … }` in WGS 84 degrees; stored as `geography(Point, 4326)` with a GiST index. The search filters and sorts in PostGIS (`ST_DWithin`, `ST_Distance`, in meters).
 - **Search** `GET /walks?lat&lng` (required) `&radiusKm` (10 by default, 100 at most) `&from&to` (ISO 8601 **with an explicit offset**, `Z` or `±hh:mm`, `+` encoded as `%2B`; without an offset: 400 `validation.failed` on the parameter, as for `startsAt`) `&size&limit`: `Scheduled` walks that have not started yet, sorted by start then by distance, with `distanceMeters` and `acceptedDogsCount`.
 - **My walks** `GET /me/walks?role=Organizer|Participant&when=Upcoming|Past`: enumeration values in PascalCase as everywhere; cancelled walks included; `myRegistrations` gives the status of my registrations on each walk.
 - **Detail** `GET /walks/{id}`: `participants` (`Accepted` registrations), `myRegistrations` (mine, any status), `pendingRegistrations` (filled for the organizer only). A cancelled or past walk stays readable.
-- **Fields of later batches**: `repeatsWeekly` (batch 3), `isProfessional`, `organization` and `hasBlockedParticipant` (batch 4) are filled by `LaterLotFields.For`. `organizer` is `null` when the organizer's account has been deleted (ADR 0023).
+- **Fields of later lots**: `repeatsWeekly` (lot 3), `isProfessional`, `organization` and `hasBlockedParticipant` (lot 4) are filled by `LaterLotFields.For`. `organizer` is `null` when the organizer's account has been deleted (ADR 0023).
 - **Creation and update.** `title`: 3 to 80 characters excluding leading and trailing spaces (same rule as an organization's name). `startsAt`: ISO 8601 **with an explicit offset** (`Z` or `±hh:mm`, otherwise 400 `validation.failed`), in the future, **and at most one year ahead** (a limit outside the specification).
 - **Registrations** `POST /walks/{id}/registrations` `{ "dogIds": [...] }` (1 to 10): all or nothing, 201 with the registrations created. Checks in the order of the table in §4.3: walk open (`walk.not_open`, also for a walk whose organization is no longer approved), dogs (404), size, duplicate, places **and blocking** (`walk.full` in both cases), membership. Any owner of the dog registers it, and becomes the human of the registration (`userId`). `DELETE …/registrations/{registrationId}` (its author or any owner of the dog, 204; cancelled by someone other than the author, it notifies the author: `registration_cancelled_by_owner`), `…/accept` and `…/decline` (organizer, 200). Acceptance re-checks the organization, the size, the capacity and the author's membership.
 - **Registered dogs.** `PATCH /dogs/{id}` refuses a size change (409 `dog.size_in_use`) while the dog has a `Pending` or `Accepted` registration for a scheduled, upcoming walk that does not allow the new size.
@@ -118,7 +118,7 @@ curl -s -X POST http://localhost:5080/api/v1/walks/<walkId>/registrations -H "Au
   -H 'Content-Type: application/json' -d '{"dogIds":["<dogId>"]}'
 ```
 
-### Feed, notifications and series (batch 3)
+### Feed, notifications and series (lot 3)
 
 - **Feed** `GET /walks/{id}/messages?before&limit` and `POST /walks/{id}/messages` `{ "text": "…" }` (1 to 1,000 characters once leading and trailing spaces are removed). Reserved for the organizer and the owners of an `Accepted` registration (a registration whose dog has been deleted does not count): otherwise 403 `message.forbidden`. Writing on a cancelled walk: 409 `walk.not_open`; reading stays allowed, including after the walk.
 - **Feed pagination.** Response `{ "items": [...], "hasMore": bool }`: the `limit` (50 by default, 100 at most) most recent messages, or those older than the message with id `before`, ordered from oldest to newest. `hasMore` is true if older ones exist: call again with `before=<id of the first item>`. An unknown `before`, or one from another walk: 400 `validation.failed`. Each message: `id`, `text`, `createdAt`, `author` (`{ id, displayName, photoUrl }`, `null` if the account no longer exists), `isMine`.
@@ -174,7 +174,7 @@ curl -s -X POST http://localhost:5080/api/v1/walks/<walkId>/messages -H "Authori
 # the API log shows: Push notification (not sent, log provider) to user <Alice's id>: …
 ```
 
-### Organizations, blocks, reports, administration and account deletion (batch 4)
+### Organizations, blocks, reports, administration and account deletion (lot 4)
 
 #### Organizations and memberships
 
@@ -247,7 +247,7 @@ curl -s -X DELETE http://localhost:5080/api/v1/me -H "Authorization: Bearer $BOB
 
 ## Demo data (development)
 
-To try the app with a realistic community, the API can create a fictional data set around Seppois-le-Haut (Haut-Rhin): 50 owners and 95 dogs, 10 dog educators, 4 approved organizations and 1 pending, 45 walks within a 12 km radius (25 upcoming over three weeks, 20 past over six weeks, including 5 weekly series, one full walk and one cancelled), their registrations, about twenty discussion threads, 3 blocks and 4 reports. See [ADR 0027](../docs/adr/0027-donnees-de-demonstration.md).
+To try the app with a realistic community, the API can create a fictional data set around Seppois-le-Haut (Haut-Rhin): 50 owners and 95 dogs, 10 dog educators, 4 approved organizations and 1 pending, 45 walks within a 12 km radius (25 upcoming over three weeks, 20 past over six weeks, including 5 weekly series, one full walk and one cancelled), their registrations, about twenty discussion threads, 3 blocks and 4 reports. See [ADR 0027](../docs/adr/0027-demo-data.md).
 
 **Activation.** `DemoData:Enabled` is `true` in `appsettings.Development.json`, `false` everywhere else (the hosted demo sets it to `true` through an environment variable, see « Demo environment »). When disabled, the routes answer 404 like the test sign-in. The API refuses to start if `DemoData:Enabled` is true outside Development, Testing and Demo (allowlist, ADR 0031 and 0043), or if the test sign-in (`Auth:AllowDevLogin`) is off: the demo accounts sign in through it.
 
@@ -314,7 +314,7 @@ Beyond that: 429 `application/problem+json` with `code` = `rate_limit.exceeded` 
 
 ## S3 photo storage
 
-`Storage:Provider` chooses the implementation of `IPhotoStorage`: `Local` (default, a folder on the server, [ADR 0010](../docs/adr/0010-stockage-des-photos.md)) or `S3` (objects in a bucket of an S3-compatible service: Supabase Storage, MinIO, AWS S3; [ADR 0043](../docs/adr/0043-demo-hebergee.md)). This is what makes a host with an ephemeral disk possible, such as the hosted demo.
+`Storage:Provider` chooses the implementation of `IPhotoStorage`: `Local` (default, a folder on the server, [ADR 0010](../docs/adr/0010-photo-storage.md)) or `S3` (objects in a bucket of an S3-compatible service: Supabase Storage, MinIO, AWS S3; [ADR 0043](../docs/adr/0043-hosted-demo.md)). This is what makes a host with an ephemeral disk possible, such as the hosted demo.
 
 - **Settings**: `Storage:S3:ServiceUrl`, `Bucket`, `Region`, `AccessKeyId`, `SecretAccessKey`, all required with `Provider=S3`: otherwise the API refuses to start, naming each missing value (`Storage:S3:Bucket is empty but Storage:Provider is S3…`). A `ServiceUrl` that is not an http or https URL is refused too. The values are not tried on the network at startup: a missing bucket or wrong keys show up at the first photo (500), in the logs. The secret is never written in a file of the repository (`Storage__S3__SecretAccessKey`).
 - **Nothing changes for the client**: `/photos/{fichier}` and `photoUrl` are unchanged, the API relays the bytes and the bucket stays private. An invalid name or a missing object answers 404 as with the disk; an error from the storage service (network, permissions) answers 500, it does not pose as a missing photo.
@@ -326,7 +326,7 @@ Beyond that: 429 `application/problem+json` with `code` = `rate_limit.exceeded` 
 
 ## Demo environment (hosted demo)
 
-`ASPNETCORE_ENVIRONMENT=Demo` opens the development tools (test sign-in, demo data) on an online server: a free demo to show the app without the developer's computer running. [ADR 0043](../docs/adr/0043-demo-hebergee.md); step-by-step guide: [`docs/demo-hebergee.md`](../docs/demo-hebergee.md).
+`ASPNETCORE_ENVIRONMENT=Demo` opens the development tools (test sign-in, demo data) on an online server: a free demo to show the app without the developer's computer running. [ADR 0043](../docs/adr/0043-hosted-demo.md); step-by-step guide: [`docs/hosted-demo.md`](../docs/hosted-demo.md).
 
 - **Open**: `Demo` is in the allowlist of development tools (`UzuEnvironments.DevToolEnvironments`), like `Development` and `Testing`: `Auth:AllowDevLogin` and `DemoData:Enabled` can be true there, the `/auth/dev` and `/dev/demo-data` routes are declared if their option is true (otherwise 404 as elsewhere), and a test account can be an administrator there if its email is in `Admin:Emails`. **Do not fill in `Admin:Emails` in the demo**: anyone could then sign in through the test sign-in with this email and be an administrator.
 - **Unchanged, as in production**: the committed development signing key stays refused (a real key is required), the connection string and the `Europe/Paris` time zone are required, HSTS is sent on HTTPS responses, `AllowedHosts` and rate limiting apply.
@@ -342,7 +342,7 @@ dotnet tool restore
 dotnet ef migrations add <Name> --project src/Uzu.Api --output-dir Infrastructure/Persistence/Migrations
 ```
 
-Outside Development and Demo, migrations are not applied at startup. **In production, use the migrations bundle** contained in the image (`/app/efbundle`, [ADR 0038](../docs/adr/0038-image-et-migrations-en-production.md)):
+Outside Development and Demo, migrations are not applied at startup. **In production, use the migrations bundle** contained in the image (`/app/efbundle`, [ADR 0038](../docs/adr/0038-production-image-and-migrations.md)):
 
 ```bash
 docker run --rm --entrypoint ./efbundle -e "ConnectionStrings__Dogo=Host=…;Database=dogo;Username=…;Password=…" dogo-api:<tag>
@@ -366,7 +366,7 @@ cd api
 docker build -t dogo-api:local .   # production image: user « app », port 8080, volume /data/photos
 ```
 
-Free online demo (Render and Supabase, `Demo` environment): [guide](../docs/demo-hebergee.md). The image contains the API and the migrations bundle. Building the image does not write `openapi.json` (`OpenApiGenerateDocuments=false` in the `Dockerfile` only). Full procedure (architecture, variables, backups, hosts, checklist): [deployment guide](../docs/deploiement.md). Production Docker Compose example: [`deploy/docker-compose.production.example.yml`](deploy/docker-compose.production.example.yml).
+Free online demo (Render and Supabase, `Demo` environment): [guide](../docs/hosted-demo.md). The image contains the API and the migrations bundle. Building the image does not write `openapi.json` (`OpenApiGenerateDocuments=false` in the `Dockerfile` only). Full procedure (architecture, variables, backups, hosts, checklist): [deployment guide](../docs/deployment.md). Production Docker Compose example: [`deploy/docker-compose.production.example.yml`](deploy/docker-compose.production.example.yml).
 
 ## OpenAPI description
 

@@ -3,13 +3,13 @@
 - **Status:** Proposed
 - **Date:** 01/12/2026
 - **Note:** decisions of the project owner. The three levels and the rights matrix were confirmed, cell by cell, on 01/12/2026 (question 2 of the [V2 plan](../plan-v2.md)).
-- **Partly supersedes:** [ADR 0042](0042-chien-relie-a-plusieurs-humains.md): decision 2 ("equal rights between owners") and the rejected alternative "primary owner and co-owners with reduced rights"; also refines its decisions 1, 3, 4, 5 and 6 and answers three of its open questions.
+- **Partly supersedes:** [ADR 0042](0042-dog-linked-to-several-humans.md): decision 2 ("equal rights between owners") and the rejected alternative "primary owner and co-owners with reduced rights"; also refines its decisions 1, 3, 4, 5 and 6 and answers three of its open questions.
 
 ## Context
 
 ADR 0042 links a dog to several humans through `DogMember` links (`DogId`, `UserId`, `Role`, `CreatedAt`). A single role exists, `Owner`. All owners have the same rights: edit the dog, register it, invite. The ADR explicitly rejected a "primary owner": it would have had to be designated, its departure handled, and it would have been hard to explain why one owner had fewer rights than another. It announced a `Trusted` role (« Personne de confiance », registers the dog without editing it) for a phase 2, without detail. Deleting the dog is reserved to the last owner (`dog.has_other_owners`); nobody can remove another owner.
 
-**History of the decision.** ADR 0042 recorded equal rights on 20/11/2026. Later, in the [open points](../points-ouverts.md) ("Retirer un autre propriétaire d'un chien"), the owner answered: have a primary owner, always the first to create the dog, then co-owners. That note contradicts decision 2 of ADR 0042. The [V2 scope](../scope-v2.md) and the V2 plan took it over. On 01/12/2026, the owner confirmed three levels and validated the matrix below cell by cell.
+**History of the decision.** ADR 0042 recorded equal rights on 20/11/2026. Later, in the [open points](../open-questions.md) ("Retirer un autre propriétaire d'un chien"), the owner answered: have a primary owner, always the first to create the dog, then co-owners. That note contradicts decision 2 of ADR 0042. The [V2 scope](../scope-v2.md) and the V2 plan took it over. On 01/12/2026, the owner confirmed three levels and validated the matrix below cell by cell.
 
 V2 also needs the announced role: a relative or a carer who walks the dog every week must be able to register it for a walk and publish a souvenir, without being able to edit it, entrust it to someone else or invite anyone. And a one-off care (ADR 0053) grants rights for a limited time.
 

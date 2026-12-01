@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 01/12/2026
 - **Note:** "an individual is never shown at home" and "appearing on the map is off by default" are decisions of the project owner ([V2 scope](../scope-v2.md), question 24 of the [V2 plan](../plan-v2.md)).
-- **Refines:** [ADR 0021](0021-carte-et-position-mobile.md) (the phone's position was only used on the spot; a rounded area is now stored).
+- **Refines:** [ADR 0021](0021-map-and-mobile-location.md) (the phone's position was only used on the spot; a rounded area is now stored).
 
 ## Context
 

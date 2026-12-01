@@ -2,13 +2,13 @@
 
 **Version:** 0.3 · 20/11/2026
 
-This document turns the [V1 scope](perimetre-v1.md) into a data model, rules and endpoints. It is the contract between the API and the mobile app. Code identifiers are in English; displayed texts are in French.
+This document turns the [V1 scope](scope-v1.md) into a data model, rules and endpoints. It is the contract between the API and the mobile app. Code identifiers are in English; displayed texts are in French.
 
 The choices made here without explicit validation are listed at the end, in the section "Choices made autonomously". The exact shape of the responses (fields, types, status codes) is the one in [`api/openapi.json`](../api/openapi.json), which is authoritative; this document gives the rules.
 
 Version 0.2 carries over the decisions of the V1 review (ADR 0031 to 0037). These ADRs are "Proposed" until the project owner has validated them.
 
-Version 0.3 allows a dog to be linked to several humans (ADR 0042, also "Proposed"): `Dog.ownerId` goes away in favor of `DogMember` links, with invitation by link. The sections affected are the model (§3), the rules for dogs (§4.1), registrations (§4.3), notifications (§4.4), blocking (§4.7), account deletion (§4.8) and the batch 1 endpoints (§5).
+Version 0.3 allows a dog to be linked to several humans (ADR 0042, also "Proposed"): `Dog.ownerId` goes away in favor of `DogMember` links, with invitation by link. The sections affected are the model (§3), the rules for dogs (§4.1), registrations (§4.3), notifications (§4.4), blocking (§4.7), account deletion (§4.8) and the lot 1 endpoints (§5).
 
 ## 1. API conventions
 
@@ -49,14 +49,14 @@ Version 0.3 allows a dog to be linked to several humans (ADR 0042, also "Propose
 
 ## 3. Data model
 
-| Entity | Batch | Fields |
+| Entity | Lot | Fields |
 | --- | --- | --- |
 | `User` | 1 | `id`, `provider` (`Apple`, `Google`, `Dev`), `providerSubject`, `email` (private, optional), `displayName`, `bio`, `photoUrl`, `status`, `createdAt` |
 | `RefreshToken` | 1 | `id`, `userId`, `familyId`, `tokenHash`, `expiresAt`, `revokedAt`, `replacedAt` |
 | `Dog` | 1 | `id`, `name`, `photoUrl`, `size`, `birthDate` (optional), `breed` (optional), `sociability`, `reactivity`, `leashHabit`, `description`, `createdAt` |
 | `DogMember` | 1 | `dogId`, `userId`, `role` (`DogMemberRole`), `createdAt`; unique key (`dogId`, `userId`); deleted with the dog or with the user |
 | `DogInvitation` | 1 | `id`, `dogId`, `createdById` (null if account deleted), `role`, `tokenHash`, `expiresAt`, `usedAt`, `usedById` (null if account deleted), `revokedAt`, `createdAt`; deleted with the dog |
-| `Walk` | 2 | `id`, `organizerId`, `title`, `description`, `startsAt`, `durationMinutes`, `location` (geographic point), `locationLabel`, `maxDogs`, `allowedSizes` (at least one), `leashRule`, `rules`, `access`, `status`, `organizationId` (batch 4), `seriesId` (batch 3), `reminderSentAt` (internal, not exposed), `createdAt` |
+| `Walk` | 2 | `id`, `organizerId`, `title`, `description`, `startsAt`, `durationMinutes`, `location` (geographic point), `locationLabel`, `maxDogs`, `allowedSizes` (at least one), `leashRule`, `rules`, `access`, `status`, `organizationId` (lot 4), `seriesId` (lot 3), `reminderSentAt` (internal, not exposed), `createdAt` |
 | `Registration` | 2 | `id`, `walkId`, `dogId`, `userId`, `status`, `createdAt` |
 | `WalkSeries` | 3 | `id`, `organizerId`, `timeZone` (`Europe/Paris`), `active`, `createdAt` |
 | `Message` | 3 | `id`, `walkId`, `authorId` (null if account deleted), `text` (1,000 characters at most), `createdAt` |
@@ -206,7 +206,7 @@ After a deletion or a suspension, the still-valid access token stops working imm
 
 All under `/api/v1`.
 
-### Batch 1
+### Lot 1
 
 | Method and path | Purpose |
 | --- | --- |
@@ -229,7 +229,7 @@ All under `/api/v1`.
 | `GET /users/{id}` | Public profile and the dogs the user owns |
 | `GET /health` | Service status |
 
-### Batch 2
+### Lot 2
 
 | Method and path | Purpose |
 | --- | --- |
@@ -242,7 +242,7 @@ All under `/api/v1`.
 | `DELETE /walks/{id}/registrations/{registrationId}` | Cancel a registration (its author or an owner of the dog) |
 | `POST /walks/{id}/registrations/{registrationId}/accept` and `/decline` | Organizer's decision |
 
-### Batch 3
+### Lot 3
 
 | Method and path | Purpose |
 | --- | --- |
@@ -252,7 +252,7 @@ All under `/api/v1`.
 | `POST /walks` with `repeatWeekly` | Create a weekly walk |
 | `POST /walks/{id}/stop-series` | Stop the series |
 
-### Batch 4
+### Lot 4
 
 | Method and path | Purpose |
 | --- | --- |
@@ -325,4 +325,4 @@ These points were not settled in the scope. They are easy to change as long as t
 | Default map center | Seppois-le-Haut, adjustable by configuration | It is the pilot area |
 | Demonstration data | Fictional dataset around Seppois-le-Haut, can be enabled in development only (ADR 0027) | Try the app without waiting for real users |
 
-Hosting (server, database, backups) is not chosen: see the [deployment guide](deploiement.md).
+Hosting (server, database, backups) is not chosen: see the [deployment guide](deployment.md).

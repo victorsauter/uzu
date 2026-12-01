@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 01/12/2026
 - **Note:** S3-compatible object storage hosted in the European Union is a decision of the project owner (question 3 of the [V2 plan](../plan-v2.md)); only the hosting provider remains to be chosen, at publication.
-- **Refines:** [ADR 0010](0010-stockage-des-photos.md) (one photo per profile and per dog, local disk only), [ADR 0032](0032-nettoyage-des-photos.md) (the thumbnail is produced in the same pass as the cleaning) and [ADR 0043](0043-demo-hebergee.md) (S3 storage also serves production).
+- **Refines:** [ADR 0010](0010-photo-storage.md) (one photo per profile and per dog, local disk only), [ADR 0032](0032-photo-cleaning.md) (the thumbnail is produced in the same pass as the cleaning) and [ADR 0043](0043-hosted-demo.md) (S3 storage also serves production).
 
 ## Context
 
@@ -44,7 +44,7 @@ In production, the local disk forces a single instance and a backed-up volume (A
 - **Cost.** Each upload writes two files. The thumbnail adds a second encoding, of at most 640 × 640 pixels, to the memory peak measured by ADR 0032: a few MB more, with no new decoding.
 - **Still a single instance.** Object storage lifts the disk constraint (ADR 0010). The notification queue and the scheduled jobs remain in memory (ADR 0019): running several instances will need another ADR.
 - **Tests.** Draft and thumbnail cases also run on S3 (`S3PhotoApiTests`, against MinIO). The quirks of the chosen provider will only be checked at go-live.
-- **Documentation.** `docs/deploiement.md` and the `docker-compose.production.example.yml` example describe production S3 storage and the `Storage__*` variables.
+- **Documentation.** `docs/deployment.md` and the `docker-compose.production.example.yml` example describe production S3 storage and the `Storage__*` variables.
 - **Refined ADRs.** ADR 0010: several photos per content, object storage in production. ADR 0032: the same pass produces two images. ADR 0043: `S3PhotoStorage` is no longer reserved to the demo.
 
 ## Open questions

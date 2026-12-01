@@ -4,7 +4,7 @@
 
 V1 is developed in four lots, split into 31 tasks spread over six waves of work. Each task has a difficulty, and each group of tasks is given to a subagent whose model is chosen according to that difficulty.
 
-This plan applies the [V1 scope](perimetre-v1.md) and the [technical specification](specification-v1.md). The technical choices are justified in the [ADRs](adr/README.md).
+This plan applies the [V1 scope](scope-v1.md) and the [technical specification](specification-v1.md). The technical choices are justified in the [ADRs](adr/README.md).
 
 ## Status as of 19/11/2026
 
@@ -22,25 +22,25 @@ All 31 tasks are done and merged into `main`, with the demonstration data, the t
 | M4 | Walk thread, notifications, repetition | Sonnet | [#9](https://github.com/victorsauter/dogo/pull/9) |
 | M5 | Organisations, blocking, reporting, account, legal texts | Sonnet | [#10](https://github.com/victorsauter/dogo/pull/10) |
 | Acceptance testing | Full journey in the simulator and fixes | Opus | [#11](https://github.com/victorsauter/dogo/pull/11) |
-| Follow-ups | Getting-started guide, demonstration data, Walks tab in Panel and List views ([dedicated plan](plan-panneau-balades.md)), "Uzu" identity | — | [#12](https://github.com/victorsauter/dogo/pull/12) to [#16](https://github.com/victorsauter/dogo/pull/16) |
+| Follow-ups | Getting-started guide, demonstration data, Walks tab in Panel and List views ([dedicated plan](plan-walks-panel.md)), "Uzu" identity | — | [#12](https://github.com/victorsauter/dogo/pull/12) to [#16](https://github.com/victorsauter/dogo/pull/16) |
 
 ### General review before testing
 
-A general review (security, business rules, mobile app, documentation, acceptance testing) followed. Its findings, its fixes and its verdict are in [`revue-v1.md`](revue-v1.md).
+A general review (security, business rules, mobile app, documentation, acceptance testing) followed. Its findings, its fixes and its verdict are in [`review-v1.md`](review-v1.md).
 
-The fixes are gathered on the branch `integration/revue-v1`, merged into `main` by a single pull request:
+The fixes are gathered on the branch `integration/review-v1`, merged into `main` by a single pull request:
 
 | Lot | Content | ADR |
 | --- | --- | --- |
 | 1 | API hardening: allow-listed environments, rate limiting, headers, startup checks | 0031 |
 | 2 | Photos rewritten without metadata | 0032 |
 | 3 | Sessions and robustness: mobile (session, network, screens, synchronisation with the API) and API (tokens, suspension, reports, business rules) | 0033 to 0037, 0040 |
-| 4 | Deployment preparation: Docker image, migrations, `eas.json`, [procedure](deploiement.md) | 0038, 0039 |
+| 4 | Deployment preparation: Docker image, migrations, `eas.json`, [procedure](deployment.md) | 0038, 0039 |
 | 5 | Documentation: specification 0.2, old ADRs annotated | — |
 | 6 | Renaming to Uzu: displayed name, `com.victorsauter.uzu`, `uzu://` links; the repository and the code keep the name `dogo` | 0041 |
 | 7 | Defects found by the final acceptance testing | 0040 revised |
 
-**Checks on `integration/revue-v1`:** 631 tests on the API side against a real PostGIS database (448 before the review), 821 tests on the mobile side (541 before). Acceptance testing replayed in full on the iOS simulator and, for the first time, on an Android emulator. The API Docker image was built and run locally.
+**Checks on `integration/review-v1`:** 631 tests on the API side against a real PostGIS database (448 before the review), 821 tests on the mobile side (541 before). Acceptance testing replayed in full on the iOS simulator and, for the first time, on an Android emulator. The API Docker image was built and run locally.
 
 **Known defects of the previous version of this plan:**
 
@@ -48,7 +48,7 @@ The fixes are gathered on the branch `integration/revue-v1`, merged into `main` 
 - The registrations of a member who leaves an organisation: decided (they are cancelled) and fixed.
 - Without real time, a change made by someone else appears only on returning to the screen, by pulling to refresh, or every 15 seconds in the thread: unchanged, this is the intended behaviour in V1. The app now signals when a refresh fails.
 
-**What remains before the first testers** (details in [`revue-v1.md`](revue-v1.md) and [`deploiement.md`](deploiement.md)): merge the branch, choose the host, create the Apple, Google and Expo accounts, provide the legal texts.
+**What remains before the first testers** (details in [`review-v1.md`](review-v1.md) and [`deployment.md`](deployment.md)): merge the branch, choose the host, create the Apple, Google and Expo accounts, provide the legal texts.
 
 **Never tried, for lack of accounts or a device:** Apple and Google sign-in, receiving a notification, the camera, the app on a physical device, the automatic creation of the next walk of a series over time.
 

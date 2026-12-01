@@ -2,11 +2,11 @@
 
 Mobile app to find and organise dog walks, knowing in advance which dogs will be there.
 
-The product, the repository, the folders, the .NET projects and the namespaces are all called Uzu ([ADR 0041](docs/adr/0041-nom-de-l-application-uzu.md), [ADR 0045](docs/adr/0045-renommage-du-code-en-uzu.md)). A few infrastructure values keep `dogo` (database, Docker containers, configuration variables, tokens): ADR 0045 gives the list and the reasons.
+The product, the repository, the folders, the .NET projects and the namespaces are all called Uzu ([ADR 0041](docs/adr/0041-app-name-uzu.md), [ADR 0045](docs/adr/0045-code-renamed-to-uzu.md)). A few infrastructure values keep `dogo` (database, Docker containers, configuration variables, tokens): ADR 0045 gives the list and the reasons.
 
 ## Status
 
-V1 is built: an API (`api/`) and an iOS and Android app (`mobile/`). It runs locally and has been tried in the iOS simulator. A demo API can be put online for free, with an iPhone build signed by a free Apple ID ([hosted demo guide](docs/demo-hebergee.md), [ADR 0043](docs/adr/0043-demo-hebergee.md)). The app is not published on any store and the production API is not hosted; the remaining steps are listed in the [plan](docs/plan.md#ce-que-ce-plan-ne-couvre-pas).
+V1 is built: an API (`api/`) and an iOS and Android app (`mobile/`). It runs locally and has been tried in the iOS simulator. A demo API can be put online for free, with an iPhone build signed by a free Apple ID ([hosted demo guide](docs/hosted-demo.md), [ADR 0043](docs/adr/0043-hosted-demo.md)). The app is not published on any store and the production API is not hosted; the remaining steps are listed in the [plan](docs/plan.md#what-this-plan-does-not-cover).
 
 ## Prerequisites
 
@@ -64,9 +64,9 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081"
 
 The sign-in screen then offers a « Connexion de test » (test sign-in): each identifier you type creates a separate account, so you can play several people.
 
-To see the app with walks, dogs and messages, the same card offers fictional demo data around Seppois-le-Haut, which you can generate and delete in one tap. It is only allowed in development; see [`mobile/README.md`](mobile/README.md#données-de-démonstration-développement) and [`api/README.md`](api/README.md#données-de-démonstration-développement).
+To see the app with walks, dogs and messages, the same card offers fictional demo data around Seppois-le-Haut, which you can generate and delete in one tap. It is only allowed in development; see [`mobile/README.md`](mobile/README.md#demo-data-development) and [`api/README.md`](api/README.md#demo-data-development).
 
-Organisations are approved with a test administrator account; the steps are in the [API README](api/README.md#agir-en-administrateur-en-local).
+Organisations are approved with a test administrator account; the steps are in the [API README](api/README.md#acting-as-an-administrator-locally).
 
 Android emulator or phone: the API address changes (`10.0.2.2` for the emulator, the Mac's IP address for a phone); see [`mobile/README.md`](mobile/README.md) and the comments in `mobile/.env.example`.
 
@@ -84,9 +84,9 @@ The API tests start their own PostgreSQL database and a MinIO storage in Docker 
 
 ## Change an API endpoint
 
-1. Change the API, then run `dotnet build` in `api/`: `api/openapi.json` is regenerated ([details](api/README.md#description-openapi)).
+1. Change the API, then run `dotnet build` in `api/`: `api/openapi.json` is regenerated ([details](api/README.md#openapi-description)).
 2. **Restart the API** (`Ctrl+C`, then `dotnet run --project src/Uzu.Api`): `dotnet run` does not reload the code, while the mobile app reloads by itself and would call the old contract.
-3. In `mobile/`, regenerate the client: `npm run api:generate && npm run typecheck` ([details](mobile/README.md#régénérer-le-client-dapi)).
+3. In `mobile/`, regenerate the client: `npm run api:generate && npm run typecheck` ([details](mobile/README.md#regenerate-the-api-client)).
 4. Commit `api/openapi.json` and `mobile/src/api/schema.d.ts` in the same commit: CI fails if `openapi.json` is not up to date.
 
 ## Troubleshooting
@@ -110,12 +110,12 @@ Other API-specific cases (Testcontainers, MinIO, slow first start): [API README]
 
 | Document | Content |
 | --- | --- |
-| [V1 scope](docs/perimetre-v1.md) | What V1 does and what it leaves out |
+| [V1 scope](docs/scope-v1.md) | What V1 does and what it leaves out |
 | [Technical specification](docs/specification-v1.md) | Data model, business rules, endpoints |
 | [Development plan](docs/plan.md) | The tasks, their status, and what remains to be done |
-| [Plan: views of the Walks tab](docs/plan-panneau-balades.md) | Sliding panel and list; what remains to be done |
+| [Plan: views of the Walks tab](docs/plan-walks-panel.md) | Sliding panel and list; what remains to be done |
 | [Architecture decisions](docs/adr/README.md) | One file per technical decision |
-| [Deployment guide](docs/deploiement.md) | Putting the API online: image, migrations, backups, hosts |
-| [Hosted demo](docs/demo-hebergee.md) | Putting the demo API online for free and showing it from an iPhone |
-| [V1 review](docs/revue-v1.md) | Findings of the general review and follow-up |
+| [Deployment guide](docs/deployment.md) | Putting the API online: image, migrations, backups, hosts |
+| [Hosted demo](docs/hosted-demo.md) | Putting the demo API online for free and showing it from an iPhone |
+| [V1 review](docs/review-v1.md) | Findings of the general review and follow-up |
 | [API](api/README.md) and [mobile](mobile/README.md) | Commands, configuration and conventions of each part |

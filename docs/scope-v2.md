@@ -4,11 +4,11 @@
 
 ## What changes since V1
 
-V1 stays frozen as it is built: its documents ([scope](perimetre-v1.md), [specification](specification-v1.md), [plan](plan.md)) are the record of what exists. Everything below is **V2**, and the first published version of the app will be V2.
+V1 stays frozen as it is built: its documents ([scope](scope-v1.md), [specification](specification-v1.md), [plan](plan.md)) are the record of what exists. Everything below is **V2**, and the first published version of the app will be V2.
 
 - **A single public release, complete.** The project owner wants an app that is visually stable from day one: no navigation to relearn after a few weeks.
 - **Six blocks added**: rich profiles and friends, souvenirs and news feed, care and walks between members, unified messaging, unified map, and moderation sized for this content.
-- **Care enters the product.** V1 put it under "later"; the project owner decided to include it from the start so that people see the potential of the app immediately ([open points](points-ouverts.md), section 4).
+- **Care enters the product.** V1 put it under "later"; the project owner decided to include it from the start so that people see the potential of the app immediately ([open points](open-questions.md), section 4).
 - **V3 = payment** and everything that depends on it (booking, calendars, insurance).
 - **Five tabs** instead of three: Map, Feed, Agenda, Discussions, Profile.
 
@@ -18,7 +18,7 @@ V2 fits in one sentence: find trustworthy people around you to walk, go out with
 
 - **Audience:** dog owners in the pilot area, members **without a dog** who like dogs and can look after them, and professionals of the sector (clubs, educators, kennels).
 - **Pilot area:** Seppois-le-Haut and its surroundings (Haut-Rhin), unchanged.
-- **First partner:** the company Energy Dog, on Android and iPhone at the same time ([open points](points-ouverts.md)).
+- **First partner:** the company Energy Dog, on Android and iPhone at the same time ([open points](open-questions.md)).
 - **Success criterion:** one organization with 3 educators and at least 20 active clients in the app (project owner's decision). Additional indicators tracked: souvenirs published per week, cares agreed, share of discussions that stayed in Uzu.
 - **Free of charge:** all of V2 is free. Care between members is **unpaid**; no money goes through the app.
 
@@ -29,7 +29,7 @@ V2 fits in one sentence: find trustworthy people around you to walk, go out with
 - **Show everything, then filter.** One map, one feed, one discussion inbox, with filter chips.
 - **An individual is never shown at home.** Only an approximate area is stored and displayed; only professionals have an exact point.
 - **Uzu connects people, nothing more.** The app guarantees neither the people nor the dogs, and says so clearly at each step of a care.
-- **No real time.** Refresh and push notifications, as in V1 ([ADR 0008](adr/0008-notifications-sans-temps-reel.md)).
+- **No real time.** Refresh and push notifications, as in V1 ([ADR 0008](adr/0008-notifications-without-real-time.md)).
 - **Friends, not followers.** One becomes a friend through a request that the other person accepts or silently ignores: the link is mutual. Friends prevent spam, create bonds and build trust ("we have 2 friends in common", "he did 2 walks with someone I know"). One does not "follow" an individual.
 
 ## V2 scope
@@ -47,7 +47,7 @@ V2 fits in one sentence: find trustworthy people around you to walk, go out with
 
 **Navigation.** Five tabs: **Map**, **Feed**, **Agenda** (my walks and my cares), **Discussions**, **Profile**.
 
-**Decisions already noted by the project owner and carried over to V2** ([open points](points-ouverts.md)): primary owner of a dog (its creator) then co-owners, at most 10 pending invitations per dog, mention of a dog's category 1 or 2 with a muzzle reminder, administration screen. They contradict or refine existing ADRs: see "Differences from V1".
+**Decisions already noted by the project owner and carried over to V2** ([open points](open-questions.md)): primary owner of a dog (its creator) then co-owners, at most 10 pending invitations per dog, mention of a dog's category 1 or 2 with a muzzle reminder, administration screen. They contradict or refine existing ADRs: see "Differences from V1".
 
 **Rights on a dog: three levels.** The project owner does not want equal rights between owners: the note in the open points (primary owner, always the creator of the dog, then co-owners) takes precedence over ADR 0042. Displayed labels: « Propriétaire », « Copropriétaire », « Gardien régulier » (and « Garde en cours » for a one-off care).
 
@@ -81,7 +81,7 @@ Nothing is abandoned: each subject is filed, with the reason for the postponemen
 | Real time in discussions | After V2 | ADR 0008 maintained; to review if refreshing gets in the way in use |
 | Photos in private messages | After V2 | Photos go through souvenirs, which are already moderated; avoids a second circuit |
 | Educator certification, coaching, AI assistance | Later | Verification process not defined |
-| Tablet view, foldables, web version (administration, organizations) | After V2 | Noted in the [open points](points-ouverts.md); V2 stays usable on these screens without a dedicated layout |
+| Tablet view, foldables, web version (administration, organizations) | After V2 | Noted in the [open points](open-questions.md); V2 stays usable on these screens without a dedicated layout |
 | Equine app | Off the roadmap | Separate app (project owner's decision) |
 
 ## Bootstrapping
@@ -100,7 +100,7 @@ V2 multiplies the content published by members (photos, comments, private messag
 
 - **Report** a souvenir, a comment, a message, a review, a care request, in addition to a person, a dog or a walk. The report keeps a copy of the content at the time of reporting.
 - **Remove**: the administrator hides content at once; the author is told, with the reason.
-- **Block** hides, both ways, the profile, souvenirs, comments, conversations and presence on the map. The blocked person is not told and cannot guess (same principle as [ADR 0037](adr/0037-organisations-gelees-et-blocage-indiscernable.md)).
+- **Block** hides, both ways, the profile, souvenirs, comments, conversations and presence on the map. The blocked person is not told and cannot guess (same principle as [ADR 0037](adr/0037-frozen-organizations-indistinguishable-block.md)).
 - **Delete a single photo**: avatar, cover, a dog's photo, a souvenir's photo.
 - **Friend requests**: ignoring is silent; a person who blocks or is blocked cannot be told apart from an ignored request; blocking deletes the friendship; at most 30 pending sent requests per person, plus a rate limit as for any sensitive write (against spam).
 - **Care**: a clear warning before the first request (« Uzu met en relation… »), a walk suggested before entrusting a dog to a stranger (neither a friend nor a walk buddy), reviews only after a completed care.
@@ -118,7 +118,7 @@ V2 multiplies the content published by members (photos, comments, private messag
 
 ## Points for the lawyer
 
-To be scoped before publication, in addition to the three points of the [V1 scope](perimetre-v1.md):
+To be scoped before publication, in addition to the three points of the [V1 scope](scope-v1.md):
 
 - **Liability during a care**: bite, escape, accident, veterinary costs. Who is responsible for the animal during the care (owner or carer) and what the terms of use must say so that Uzu remains a simple intermediary.
 - **Category 1 and 2 dogs**: who may walk or look after them (conditions imposed on the person who holds or walks them), and whether the optional mention of the category on the page is allowed and sufficient.
@@ -162,17 +162,17 @@ V2 changes rules written in ADRs. Each difference gives rise to a new ADR (lot 0
 
 | Difference | ADR affected | Proposed resolution |
 | --- | --- | --- |
-| Galleries and thumbnails; object storage in production | [0010](adr/0010-stockage-des-photos.md), [0032](adr/0032-nettoyage-des-photos.md), [0043](adr/0043-demo-hebergee.md) | [ADR 0046](adr/0046-multiple-photos-and-object-storage.md) |
-| A home area is stored (V1 kept no position) | [0021](adr/0021-carte-et-position-mobile.md) | [ADR 0047](adr/0047-approximate-area-for-individuals.md) |
-| Blocking also hides profiles, content and map, both ways | [0037](adr/0037-organisations-gelees-et-blocage-indiscernable.md), specification §4.7 | [ADR 0048](adr/0048-mutual-blocking-and-content-hiding.md) |
-| Content reports, removal, moderation screen | [0020](adr/0020-administration-par-e-mails-configures.md), [0036](adr/0036-suspension-et-signalements.md) | [ADR 0049](adr/0049-content-reports-and-moderation.md) |
-| Role `Trusted` renamed regular carer; three levels of rights (primary, co-owner, carer), whereas ADR 0042 gives owners equal rights and rejects a "primary"; only the primary invites or removes a co-owner, deletes the dog and hands over their role | [0042](adr/0042-chien-relie-a-plusieurs-humains.md) | [ADR 0050](adr/0050-dog-roles-three-levels.md) |
+| Galleries and thumbnails; object storage in production | [0010](adr/0010-photo-storage.md), [0032](adr/0032-photo-cleaning.md), [0043](adr/0043-hosted-demo.md) | [ADR 0046](adr/0046-multiple-photos-and-object-storage.md) |
+| A home area is stored (V1 kept no position) | [0021](adr/0021-map-and-mobile-location.md) | [ADR 0047](adr/0047-approximate-area-for-individuals.md) |
+| Blocking also hides profiles, content and map, both ways | [0037](adr/0037-frozen-organizations-indistinguishable-block.md), specification §4.7 | [ADR 0048](adr/0048-mutual-blocking-and-content-hiding.md) |
+| Content reports, removal, moderation screen | [0020](adr/0020-admin-by-configured-emails.md), [0036](adr/0036-suspension-and-reports.md) | [ADR 0049](adr/0049-content-reports-and-moderation.md) |
+| Role `Trusted` renamed regular carer; three levels of rights (primary, co-owner, carer), whereas ADR 0042 gives owners equal rights and rejects a "primary"; only the primary invites or removes a co-owner, deletes the dog and hands over their role | [0042](adr/0042-dog-linked-to-several-humans.md) | [ADR 0050](adr/0050-dog-roles-three-levels.md) |
 | Souvenirs and a feed computed on read; audience « Tous les membres » or « Amis seulement »; friends' souvenirs in the feed | — | [ADR 0051](adr/0051-souvenirs-and-feed.md) |
-| Messages attached to a conversation, no longer only to a walk; a private conversation opens between friends or between people who share a walk or a care | [0008](adr/0008-notifications-sans-temps-reel.md) (confirmed), specification §4.4 | [ADR 0052](adr/0052-unified-messaging.md) |
+| Messages attached to a conversation, no longer only to a walk; a private conversation opens between friends or between people who share a walk or a care | [0008](adr/0008-notifications-without-real-time.md) (confirmed), specification §4.4 | [ADR 0052](adr/0052-unified-messaging.md) |
 | Cares, temporary rights, reviews | specification §4.3 (registration by a non-owner) | [ADR 0053](adr/0053-care-between-members.md) |
-| A map of everything; typed organizations with an exact point | [0021](adr/0021-carte-et-position-mobile.md), [0028](adr/0028-balades-carte-et-panneau-coulissant.md), [0030](adr/0030-charte-graphique-uzu.md) | [ADR 0054](adr/0054-unified-map-and-typed-organizations.md) |
-| Five tabs; the "walk thread" becomes "walk discussion" so as not to be confused with the Feed tab | [0026](adr/0026-ordre-de-declaration-des-ecrans.md), [0028](adr/0028-balades-carte-et-panneau-coulissant.md) | [ADR 0055](adr/0055-five-tab-navigation.md) |
-| A mutual relation between members (friends), requests silently ignored, social proof; blocking deletes the friendship and stays indistinguishable | [0037](adr/0037-organisations-gelees-et-blocage-indiscernable.md), specification §4.7 | [ADR 0056](adr/0056-friends-and-friend-requests.md) |
+| A map of everything; typed organizations with an exact point | [0021](adr/0021-map-and-mobile-location.md), [0028](adr/0028-walks-map-and-sliding-panel.md), [0030](adr/0030-uzu-visual-identity.md) | [ADR 0054](adr/0054-unified-map-and-typed-organizations.md) |
+| Five tabs; the "walk thread" becomes "walk discussion" so as not to be confused with the Feed tab | [0026](adr/0026-screen-declaration-order.md), [0028](adr/0028-walks-map-and-sliding-panel.md) | [ADR 0055](adr/0055-five-tab-navigation.md) |
+| A mutual relation between members (friends), requests silently ignored, social proof; blocking deletes the friendship and stays indistinguishable | [0037](adr/0037-frozen-organizations-indistinguishable-block.md), specification §4.7 | [ADR 0056](adr/0056-friends-and-friend-requests.md) |
 
 ## Risks
 

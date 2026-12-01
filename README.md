@@ -8,6 +8,44 @@ Le produit, le dépôt, les dossiers, les projets .NET et les namespaces s'appel
 
 La V1 est développée : une API (`api/`) et une application iOS et Android (`mobile/`). Elle tourne en local et a été essayée dans le simulateur iOS. Une API de démonstration peut être mise en ligne gratuitement, avec une build pour iPhone signée par un Apple ID gratuit ([guide de la démo hébergée](docs/demo-hebergee.md), [ADR 0043](docs/adr/0043-demo-hebergee.md)). L'application n'est publiée sur aucun magasin et l'API de production n'est pas hébergée ; les étapes restantes sont listées dans le [plan](docs/plan.md#ce-que-ce-plan-ne-couvre-pas).
 
+## 🧱 Stack technique
+
+```mermaid
+flowchart TB
+    idp["🔐 Apple et Google<br/>connexion"]
+    app["📱 Application mobile<br/>Expo · React Native · TypeScript"]
+    contract["📄 api/openapi.json<br/>contrat généré à la compilation"]
+    api["⚙️ API<br/>.NET 10 · ASP.NET Core · EF Core"]
+    db[("🗄️ PostgreSQL + PostGIS")]
+    photos[("🖼️ Photos<br/>disque du serveur ou stockage S3")]
+    push["🔔 Service de notifications d'Expo"]
+
+    app -- "jeton d'identité" --> idp
+    app -- "HTTPS, jeton d'accès JWT" --> api
+    api -. "génère" .-> contract
+    contract -. "types TypeScript" .-> app
+    api --> db
+    api --> photos
+    api -- "notifications push" --> push
+    push --> app
+```
+
+| Couche | Choix | Décisions |
+| --- | --- | --- |
+| 📱 Application mobile | Expo SDK 58, React Native, React, TypeScript strict | [0003](docs/adr/0003-mobile-react-native-expo.md) |
+| 🧭 Navigation | Expo Router (un fichier par écran) | [0012](docs/adr/0012-navigation-expo-router.md) |
+| 🔄 Données côté mobile | TanStack Query et `openapi-fetch`, types générés depuis `api/openapi.json` | [0007](docs/adr/0007-client-api-openapi.md), [0013](docs/adr/0013-client-api-et-donnees.md) |
+| 🗺️ Carte et position | `react-native-maps`, `expo-location` | [0021](docs/adr/0021-carte-et-position-mobile.md) |
+| ⚙️ API | .NET 10, ASP.NET Core (minimal API), EF Core | [0004](docs/adr/0004-api-dotnet.md), [0011](docs/adr/0011-conventions-api.md) |
+| 🗄️ Base de données | PostgreSQL 18 avec PostGIS | [0005](docs/adr/0005-postgresql-postgis.md) |
+| 🔐 Connexion et session | Apple ou Google uniquement ; jeton d'accès JWT court et jeton de rafraîchissement rotatif | [0006](docs/adr/0006-connexion-apple-google.md), [0009](docs/adr/0009-jetons-de-session.md), [0014](docs/adr/0014-session-mobile.md) |
+| 🖼️ Photos | Disque du serveur ou stockage S3, réencodage par SkiaSharp | [0010](docs/adr/0010-stockage-des-photos.md), [0032](docs/adr/0032-nettoyage-des-photos.md), [0043](docs/adr/0043-demo-hebergee.md) |
+| 🔔 Notifications | Push par le service d'Expo, sans temps réel | [0008](docs/adr/0008-notifications-sans-temps-reel.md), [0022](docs/adr/0022-notifications-push-mobile.md) |
+| 🧪 Tests | API : xUnit et Testcontainers ; mobile : Jest et React Native Testing Library | [0011](docs/adr/0011-conventions-api.md) |
+| 🚀 Livraison | Image Docker avec bundle de migrations EF Core, builds EAS, GitHub Actions, Dependabot | [0038](docs/adr/0038-image-et-migrations-en-production.md), [0039](docs/adr/0039-profils-de-build-eas.md) |
+
+Les versions exactes sont dans [`mobile/package.json`](mobile/package.json) et [`api/Directory.Packages.props`](api/Directory.Packages.props). Le détail de chaque partie est dans le [README de l'API](api/README.md) et le [README du mobile](mobile/README.md).
+
 ## Prérequis
 
 Sur un Mac :

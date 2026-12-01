@@ -1,149 +1,149 @@
-# Uzu — Périmètre V1 (v0.3)
+# Uzu — V1 scope (v0.3)
 
-**Version :** 0.3 · 18/11/2026
+**Version:** 0.3 · 18/11/2026
 
-## Ce qui change depuis la v0.2
+## What changes since v0.2
 
-La v0.3 ne garde qu'un produit, l'application canine, et qu'une promesse : des balades sociales sûres dans une zone pilote. Les décisions prises le 18/11/2026 sont listées plus bas ; le reste est une proposition à valider.
+v0.3 keeps only one product, the dog app, and only one promise: safe social walks in a pilot zone. The decisions taken on 18/11/2026 are listed below; the rest is a proposal to be validated.
 
-- **Application équine sortie de la feuille de route.** Elle reste en note à la fin du document.
-- **Espace pros réduit** à l'organisation, ses membres et ses balades réservées. Paiement, prestations et agenda sont repoussés.
-- **Les pros deviennent le canal d'amorçage**, intégrés à la V1 plutôt que livrés après.
-- **Évaluations et badges en V1.1.** La v0.2 les plaçait à la fois dans le MVP (2.2) et en V1.1 (§5).
-- **Modération à la main** : blocage et signalement privé, sans procédure outillée dans l'application.
-- **Deux ajouts** : fil de discussion par balade et balades récurrentes.
+- **Horse app removed from the roadmap.** It stays as a note at the end of the document.
+- **Pro space reduced** to the organisation, its members and its reserved walks. Payment, services and calendar are postponed.
+- **Pros become the bootstrap channel**, built into V1 rather than delivered afterwards.
+- **Ratings and badges in V1.1.** v0.2 placed them both in the MVP (2.2) and in V1.1 (§5).
+- **Manual moderation**: blocking and private reporting, with no tooled procedure in the app.
+- **Two additions**: a message thread per walk and recurring walks.
 
-## Promesse et cible de la V1
+## V1 promise and target
 
-La V1 tient en une phrase : trouver et rejoindre une balade tranquille près de chez soi, en sachant quels chiens seront là.
+V1 fits in one sentence: find and join a quiet walk near home, knowing which dogs will be there.
 
-- **Public :** les propriétaires de chiens d'une seule zone pilote, et 1 à 3 éducateurs ou clubs partenaires de cette zone.
-- **Zone pilote :** Seppois-le-Haut et ses environs (Haut-Rhin).
-- **Critère de réussite :** à fixer après les entretiens, une fois le nombre de partenaires connu. Point de départ : 10 balades par semaine pendant 4 semaines, dont la moitié créées par des particuliers.
-- **Gratuité :** toute la V1 est gratuite, pour les particuliers comme pour les éducateurs.
+- **Audience:** dog owners of a single pilot zone, and 1 to 3 trainers or partner clubs in that zone.
+- **Pilot zone:** Seppois-le-Haut and its surroundings (Haut-Rhin).
+- **Success criterion:** to be set after the interviews, once the number of partners is known. Starting point: 10 walks per week for 4 weeks, half of them created by individuals.
+- **Free of charge:** all of V1 is free, for individuals and trainers alike.
 
-## Périmètre V1
+## V1 scope
 
-La V1 retient douze briques, contre vingt et une dans la v0.2 (MVP et espace pros) : les dix ci-dessous, plus le blocage et le signalement.
+V1 keeps twelve building blocks, against twenty-one in v0.2 (MVP and pro space): the ten below, plus blocking and reporting.
 
-| Module | Ce qu'il fait en V1 |
+| Module | What it does in V1 |
 | --- | --- |
-| Comptes | Un profil humain, plusieurs chiens par propriétaire |
-| Profil chien | Photo, nom, gabarit, âge, sociabilité, réactivité, habitudes en laisse ; race facultative |
-| Découverte | Balades proches sur carte et en liste ; filtres par date et par gabarit admis |
-| Création de balade | Date, heure, point de rendez-vous, description, nombre maximum de chiens, gabarits admis, règles (laisse) |
-| Récurrence | Une balade peut se répéter chaque semaine ; les inscrits sont prévenus de la suivante |
-| Accès | Inscription ouverte ou sur approbation de l'organisateur |
-| Participants visibles | Profils des chiens déjà inscrits consultables avant de rejoindre |
-| Lieu | Point de rendez-vous exact visible par tous, sur la carte et dans la liste |
-| Fil de balade | Messages entre inscrits, sans temps réel ni photos ; notifications d'inscription, d'approbation, de changement et de rappel |
-| Organisations | Fiche, éducateurs rattachés, adhésion sur demande, balades réservées aux membres et marquées comme professionnelles |
+| Accounts | One human profile, several dogs per owner |
+| Dog profile | Photo, name, size, age, sociability, reactivity, leash habits; breed optional |
+| Discovery | Nearby walks on a map and in a list; filters by date and by accepted size |
+| Walk creation | Date, time, meeting point, description, maximum number of dogs, accepted sizes, rules (leash) |
+| Recurrence | A walk can repeat every week; registered participants are notified of the next one |
+| Access | Open registration or registration subject to the organiser's approval |
+| Visible participants | Profiles of the dogs already registered can be viewed before joining |
+| Place | Exact meeting point visible to everyone, on the map and in the list |
+| Walk thread | Messages between registered participants, with no real time or photos; notifications for registration, approval, change and reminder |
+| Organisations | Page, attached trainers, membership on request, walks reserved for members and marked as professional |
 
-Le blocage et le signalement font aussi partie de la V1 ; ils sont décrits dans la section Sécurité. Les balades professionnelles sont payées hors application.
+Blocking and reporting are also part of V1; they are described in the Safety section. Professional walks are paid outside the app.
 
-## Hors V1
+## Out of V1
 
-Rien n'est abandonné : chaque sujet est rangé dans une étape ultérieure, avec la raison du report.
+Nothing is abandoned: each topic is placed in a later stage, with the reason for the postponement.
 
-| Sujet | Repoussé à | Raison |
+| Topic | Postponed to | Reason |
 | --- | --- | --- |
-| Mini-évaluation après-balade, badges communautaires | V1.1 | Demande du volume, et un seuil minimal de réponses pour préserver l'anonymat |
-| Favoris et affinités entre chiens | V1.1 | Utile seulement quand les gens se sont déjà croisés |
-| Paiement par chien à l'inscription | Lot pros 2 | Prestataire, remboursements, annulations et commission non définis |
-| Catalogue de prestations, agenda, réservation | Lot pros 2 | Un produit en soi ; à lancer quand des éducateurs utilisent déjà les balades |
-| Tableau de bord pro (présence, encaissements) | Lot pros 2 | Dépend du paiement |
-| Certification des éducateurs, badges éducateurs | Plus tard | Processus de vérification non défini |
-| Modération outillée : restrictions graduées, contestation dans l'application | Quand le volume l'exige | Traitable à la main à l'échelle d'une zone pilote |
-| Accompagnement des chiens en difficulté, IA d'assistance | Plus tard | Suppose des éducateurs certifiés et un historique d'incidents |
-| Santé, garde, pensions, activités sportives | Plus tard | Hors de la promesse initiale |
+| Short post-walk rating, community badges | V1.1 | Needs volume, and a minimum number of answers to preserve anonymity |
+| Favourites and affinities between dogs | V1.1 | Useful only once people have already met |
+| Per-dog payment at registration | Pro lot 2 | Provider, refunds, cancellations and commission not defined |
+| Service catalogue, calendar, booking | Pro lot 2 | A product in itself; to launch when trainers already use the walks |
+| Pro dashboard (attendance, payments received) | Pro lot 2 | Depends on payment |
+| Trainer certification, trainer badges | Later | Verification process not defined |
+| Tooled moderation: graded restrictions, appeal in the app | When volume requires it | Can be handled by hand at the scale of a pilot zone |
+| Support for dogs with difficulties, AI assistance | Later | Requires certified trainers and an incident history |
+| Health, pet sitting, boarding, sports activities | Later | Outside the initial promise |
 
-## Amorçage
+## Bootstrapping
 
-La carte vide se règle en recrutant les éducateurs avant les particuliers : chacun amène ses clients et organise déjà des balades.
+The empty map is solved by recruiting trainers before individuals: each one brings their clients and already organises walks.
 
-1. **Zone pilote choisie** : Seppois-le-Haut et ses environs.
-2. **Convaincre 1 à 3 éducateurs ou clubs.** Ce qu'ils gagnent en V1 : remplacer leur groupe Facebook ou WhatsApp, voir la liste des inscrits par balade, fixer capacité et gabarits admis.
-3. **Faire entrer leurs membres.** Chaque membre crée son compte et le profil de ses chiens, ce qui constitue la première base locale.
-4. **Ouvrir les balades communautaires** dans la même zone, et en organiser quelques-unes soi-même les premières semaines.
+1. **Pilot zone chosen**: Seppois-le-Haut and its surroundings.
+2. **Convince 1 to 3 trainers or clubs.** What they gain in V1: replace their Facebook or WhatsApp group, see the list of registered participants per walk, set capacity and accepted sizes.
+3. **Bring in their members.** Each member creates their account and the profile of their dogs, which forms the first local base.
+4. **Open community walks** in the same zone, and organise a few yourself in the first weeks.
 
-Le risque principal est qu'un éducateur refuse sans paiement intégré. Si c'est le cas en entretien, le lot pros 2 passe avant la V1.1.
+The main risk is that a trainer refuses without built-in payment. If that happens in an interview, pro lot 2 comes before V1.1.
 
-## Sécurité et signalements en V1
+## Safety and reports in V1
 
-La V1 repose sur trois mécanismes simples ; le reste se traite à la main tant que le volume le permet.
+V1 relies on three simple mechanisms; the rest is handled by hand as long as the volume allows.
 
-- **Transparence avant la balade.** Profils des chiens inscrits visibles, gabarits admis et capacité maximale fixés par l'organisateur.
-- **Blocage individuel.** Une personne bloquée ne peut plus s'inscrire aux balades que j'organise. Les balades où elle est inscrite me sont signalées avant que je rejoigne. Elle n'est pas prévenue.
-- **Signalement privé.** Un formulaire avec le type (incident sans blessure, altercation, morsure ou blessure, comportement d'un humain) et les faits observés. Il arrive chez toi, et tu peux suspendre un compte à la main.
+- **Transparency before the walk.** Profiles of registered dogs visible, accepted sizes and maximum capacity set by the organiser.
+- **Individual blocking.** A blocked person can no longer register for the walks I organise. The walks where they are registered are flagged to me before I join. They are not notified.
+- **Private report.** A form with the type (incident without injury, altercation, bite or injury, behaviour of a human) and the facts observed. It reaches you, and you can suspend an account by hand.
 
-Les principes de la v0.2 restent : pas d'étiquette publique, pas de sanction automatique, examen humain, droit de réponse. En V1, ce droit de réponse passe par e-mail.
+The principles of v0.2 remain: no public label, no automatic sanction, human review, right of reply. In V1, this right of reply goes through email.
 
-Trois points sont à faire cadrer par un juriste avant le lancement :
+Three points must be framed by a lawyer before launch:
 
-- **Responsabilité** de la plateforme si un chien déjà signalé blesse ensuite, et conditions d'utilisation correspondantes.
-- **Données personnelles** : les signalements sont nominatifs. Il faut fixer leur durée de conservation et la réponse à une demande d'accès de la personne visée.
-- **Règles françaises** sur les chiens de 1re et 2e catégorie (laisse et muselière dans les lieux publics), à reprendre dans les règles des balades.
+- **Liability** of the platform if a dog that was already reported later causes injury, and the corresponding terms of use.
+- **Personal data**: reports name individuals. Their retention period must be set, along with the response to an access request from the person concerned.
+- **French rules** on category 1 and 2 dogs (leash and muzzle in public places), to be included in the walk rules.
 
-## Décisions
+## Decisions
 
-Douze décisions sont prises ; une reste ouverte et dépend des éducateurs partenaires.
+Twelve decisions are taken; one remains open and depends on the partner trainers.
 
-| Décision prise | Choix |
+| Decision taken | Choice |
 | --- | --- |
-| Nom et dépôt | L'application s'appelle Uzu depuis le 19/11/2026 ([ADR 0041](adr/0041-nom-de-l-application-uzu.md)) et vit dans le dépôt `dogo` ; `DogoMeet` est conservé à part |
-| Zone pilote | Seppois-le-Haut et ses environs (Haut-Rhin) |
-| Paiement des balades professionnelles | Hors application en V1 |
-| Pays du pilote | France |
-| Forme de l'application | Application native iOS et Android |
-| Technologie mobile | React Native avec Expo |
-| Connexion | Apple ou Google uniquement, sans mot de passe |
-| Visibilité du lieu | Point de rendez-vous exact visible par tous |
-| Fil de balade | Fil simple intégré à l'application |
-| Création d'une organisation | Sur demande, validée à la main par toi |
-| Rythme | Seul, sur ton temps libre, avec l'aide de Claude |
-| Démarrage | Le code d'abord |
+| Name and repository | The app has been called Uzu since 19/11/2026 ([ADR 0041](adr/0041-nom-de-l-application-uzu.md)) and lives in the `dogo` repository; `DogoMeet` is kept apart |
+| Pilot zone | Seppois-le-Haut and its surroundings (Haut-Rhin) |
+| Payment for professional walks | Outside the app in V1 |
+| Pilot country | France |
+| Form of the app | Native iOS and Android app |
+| Mobile technology | React Native with Expo |
+| Sign-in | Apple or Google only, no password |
+| Place visibility | Exact meeting point visible to everyone |
+| Walk thread | Simple thread built into the app |
+| Creating an organisation | On request, validated by hand by you |
+| Pace | Alone, in your free time, with the help of Claude |
+| Start | Code first |
 
-| Décision ouverte | Piste | Ce qu'elle bloque |
+| Open decision | Lead | What it blocks |
 | --- | --- | --- |
-| Critère de réussite du pilote | À fixer avec les éducateurs partenaires | Décision de passer à la suite |
+| Pilot success criterion | To be set with the partner trainers | Decision to move on to what follows |
 
-Le natif impose une publication sur l'App Store et Google Play : comptes développeur et validation avant chaque sortie. Expo permet ensuite de corriger le code applicatif sans repasser par cette validation.
+Native requires publishing on the App Store and Google Play: developer accounts and review before each release. Expo then makes it possible to fix the app code without going through that review again.
 
-## Feuille de route révisée
+## Revised roadmap
 
-Le développement commence maintenant, en quatre lots courts ; les éducateurs que tu connais voient l'application dès le lot 2.
+Development starts now, in four short lots; the trainers you know see the app from lot 2.
 
-1. **Lot 1 — Socle.** API, base de données, application Expo, connexion Apple ou Google, compte et profils chiens.
-2. **Lot 2 — Balades.** Création, carte et liste, inscription ouverte ou sur approbation, participants visibles. Sortie : démonstration aux éducateurs que tu connais, dont les retours ajustent la suite.
-3. **Lot 3 — Vie de la balade.** Fil simple, notifications, récurrence hebdomadaire.
-4. **Lot 4 — Organisations et sécurité.** Fiche, membres, balades réservées, blocage et signalement. Sortie : publication sur les stores et ouverture du pilote.
-5. **Pilote.** À Seppois-le-Haut et dans ses environs, avec le critère de réussite fixé avec les éducateurs.
-6. **V1.1.** Mini-évaluation après-balade, badges communautaires, affinités entre chiens.
-7. **Lot pros 2.** Paiement par chien, catalogue de prestations, agenda et réservation. Il passe avant la V1.1 si les éducateurs en font une condition.
-8. **Ensuite.** Certification des éducateurs, accompagnement, services, santé.
+1. **Lot 1 — Foundation.** API, database, Expo app, Apple or Google sign-in, account and dog profiles.
+2. **Lot 2 — Walks.** Creation, map and list, open or approval-based registration, visible participants. Output: demonstration to the trainers you know, whose feedback adjusts what follows.
+3. **Lot 3 — Life of the walk.** Simple thread, notifications, weekly recurrence.
+4. **Lot 4 — Organisations and safety.** Page, members, reserved walks, blocking and reporting. Output: publication on the stores and opening of the pilot.
+5. **Pilot.** In Seppois-le-Haut and its surroundings, with the success criterion set with the trainers.
+6. **V1.1.** Short post-walk rating, community badges, affinities between dogs.
+7. **Pro lot 2.** Per-dog payment, service catalogue, calendar and booking. It comes before V1.1 if the trainers make it a condition.
+8. **Afterwards.** Trainer certification, support, services, health.
 
-Le blocage et le signalement ne peuvent pas attendre après le lot 4 : l'App Store les exige de toute application où les utilisateurs publient du contenu.
+Blocking and reporting cannot wait until after lot 4: the App Store requires them of any app where users publish content.
 
-## Technique
+## Technical
 
-L'application s'appelle Uzu et se développe dans le dépôt `dogo` ; le dépôt `DogoMeet` est conservé tel quel, à part.
+The app is called Uzu and is developed in the `dogo` repository; the `DogoMeet` repository is kept as is, apart.
 
-- **Nom.** Uzu, depuis le 19/11/2026 ([ADR 0041](adr/0041-nom-de-l-application-uzu.md)). Le nom précédent, dogo, reste celui du dépôt et du code.
-- **Dépôt `DogoMeet`.** Premier développement en .NET (utilisateur, chien, balade). Il n'est ni modifié ni déplacé.
-- **API.** .NET 10 en minimal API, PostgreSQL avec PostGIS pour la recherche géographique, migrations EF Core.
-- **Organisation du code.** Par fonctionnalité (comptes, chiens, balades, inscriptions, organisations, signalements) ; voir l'ADR 0004.
-- **Tests.** Dès le départ sur les règles d'inscription : capacité, gabarits admis, approbation, blocage, réservation aux membres.
-- **Client mobile.** Application native iOS et Android, connexion Apple ou Google ; développée avec React Native et Expo. L'API publie une description OpenAPI pour générer le client.
-- **Pas de mutualisation.** Aucun paquet commun avec une future application équine tant qu'il n'y a qu'un produit.
+- **Name.** Uzu, since 19/11/2026 ([ADR 0041](adr/0041-nom-de-l-application-uzu.md)). The previous name, dogo, remains that of the repository and the code.
+- **`DogoMeet` repository.** First development in .NET (user, dog, walk). It is neither modified nor moved.
+- **API.** .NET 10 minimal API, PostgreSQL with PostGIS for geographic search, EF Core migrations.
+- **Code organisation.** By feature (accounts, dogs, walks, registrations, organisations, reports); see ADR 0004.
+- **Tests.** From the start on the registration rules: capacity, accepted sizes, approval, blocking, member-only booking.
+- **Mobile client.** Native iOS and Android app, Apple or Google sign-in; developed with React Native and Expo. The API publishes an OpenAPI description to generate the client.
+- **No sharing.** No common package with a future horse app as long as there is only one product.
 
-Le détail est dans la [spécification technique](specification-v1.md), le [plan de développement](plan.md) et les [décisions d'architecture](adr/README.md).
+The details are in the [technical specification](specification-v1.md), the [development plan](plan.md) and the [architecture decisions](adr/README.md).
 
-## Mis de côté
+## Set aside
 
-L'application équine sort de la feuille de route jusqu'à ce que la V1 canine ait atteint son critère de réussite.
+The horse app is removed from the roadmap until the dog V1 has reached its success criterion.
 
-- **Référence.** La section 3 de la v0.2 reste le point de départ ; rien n'y est modifié.
-- **Raison.** C'est un comparateur d'écuries, avec d'autres utilisateurs et d'autres parcours. Seul le socle technique serait commun.
-- **Idée à conserver.** Distinguer ce qui est déclaré par l'écurie de ce qui est confirmé par les clients.
+- **Reference.** Section 3 of v0.2 remains the starting point; nothing in it is modified.
+- **Reason.** It is a stable comparison tool, with other users and other journeys. Only the technical foundation would be common.
+- **Idea to keep.** Distinguish what is declared by the stable from what is confirmed by customers.
 
-Les extensions canines de la v0.2 (section 2.6) sont réparties dans le tableau Hors V1.
+The dog extensions of v0.2 (section 2.6) are distributed in the Out of V1 table.

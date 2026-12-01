@@ -1,25 +1,25 @@
-# ADR 0007 — Client mobile généré depuis la description OpenAPI
+# ADR 0007 — Mobile client generated from the OpenAPI description
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Note :** accepté par l'orchestrateur, sur délégation, pour lancer le développement ; à confirmer.
-- **Précisé par :** [ADR 0013](0013-client-api-et-donnees.md) : l'outil de génération du client est choisi.
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Note:** accepted by the orchestrator, by delegation, to start development; to be confirmed.
+- **Refined by:** [ADR 0013](0013-client-api-et-donnees.md): the tool that generates the client is chosen.
 
-## Contexte
+## Context
 
-L'API est en C# et l'application mobile en TypeScript. Les modèles ne peuvent pas être partagés directement, et les recopier à la main finit par les désaccorder.
+The API is in C# and the mobile application in TypeScript. The models cannot be shared directly, and copying them by hand ends up making them diverge.
 
-## Décision
+## Decision
 
-L'API publie une description OpenAPI. Le client TypeScript de l'application mobile, avec ses types, est généré à partir de cette description. L'outil de génération est à choisir au lot 1.
+The API publishes an OpenAPI description. The TypeScript client of the mobile application, with its types, is generated from this description. The generation tool is to be chosen in batch 1.
 
-## Conséquences
+## Consequences
 
-- Un changement de l'API qui casse le mobile se voit à la vérification des types, dans la CI.
-- Le client généré est régénéré à chaque évolution de l'API.
-- La description OpenAPI doit rester exacte : elle devient une partie du contrat.
+- An API change that breaks the mobile app shows up in the type check, in the CI.
+- The generated client is regenerated each time the API changes.
+- The OpenAPI description must stay accurate: it becomes part of the contract.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Écrire le client à la main.** Simple au début, mais chaque oubli devient une erreur à l'exécution.
-- **Partager du code entre serveur et mobile.** Impossible entre C# et TypeScript.
+- **Write the client by hand.** Simple at first, but each omission becomes a runtime error.
+- **Share code between server and mobile.** Not possible between C# and TypeScript.

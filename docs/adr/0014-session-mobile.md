@@ -1,31 +1,31 @@
-# ADR 0014 — Session mobile : stockage sécurisé et renouvellement unique du jeton
+# ADR 0014 — Mobile session: secure storage and single token renewal
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Note :** accepté par l'orchestrateur, sur délégation, pour lancer le développement ; à confirmer.
-- **Précisé par :** [ADR 0022](0022-notifications-push-mobile.md) et [ADR 0033](0033-fin-de-session-et-delais-reseau.md).
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Note:** accepted by the orchestrator, by delegation, to start development; to be confirmed.
+- **Refined by:** [ADR 0022](0022-notifications-push-mobile.md) and [ADR 0033](0033-fin-de-session-et-delais-reseau.md).
 
-## Contexte
+## Context
 
-L'API émet un jeton d'accès de 15 minutes et un jeton de rafraîchissement de 30 jours, renouvelé à chaque usage (spécification §1). Si deux requêtes simultanées renouvellent la session avec le même jeton de rafraîchissement, la seconde présente un jeton déjà consommé. La personne doit rester connectée après un redémarrage, et ne pas être déconnectée parce qu'elle est hors ligne.
+The API issues a 15-minute access token and a 30-day refresh token, renewed at each use (specification §1). If two simultaneous requests renew the session with the same refresh token, the second one presents an already consumed token. The person must stay signed in after a restart, and must not be signed out because they are offline.
 
-## Décision
+## Decision
 
-- La session (jetons, échéance, utilisateur) est conservée dans `expo-secure-store` (trousseau iOS, Keystore Android), dans un magasin indépendant de React (`src/auth/sessionStore.ts`), lu par `SessionProvider` / `useSession()`.
-- Toutes les requêtes passent par un `fetch` enveloppé (`src/api/authFetch.ts`) qui ajoute le jeton, le renouvelle une minute avant l'échéance et après une réponse 401, puis rejoue la requête une fois.
-- Un seul renouvellement à la fois : les requêtes concurrentes attendent la même promesse.
-- La session est fermée seulement quand l'API refuse le renouvellement (4xx). Une erreur réseau ou 5xx garde la session.
-- La déconnexion efface d'abord la session sur l'appareil, puis révoque le jeton auprès de l'API sans attendre, et vide le cache des données.
+- The session (tokens, expiry, user) is kept in `expo-secure-store` (iOS keychain, Android Keystore), in a store independent of React (`src/auth/sessionStore.ts`), read by `SessionProvider` / `useSession()`.
+- All requests go through a wrapped `fetch` (`src/api/authFetch.ts`) that adds the token, renews it one minute before expiry and after a 401 response, then replays the request once.
+- Only one renewal at a time: concurrent requests wait for the same promise.
+- The session is closed only when the API refuses the renewal (4xx). A network or 5xx error keeps the session.
+- Sign-out first clears the session on the device, then revokes the token with the API without waiting, and empties the data cache.
 
-## Conséquences
+## Consequences
 
-- Les écrans n'ont jamais à gérer l'expiration du jeton.
-- Les points d'entrée `/auth/*` ne reçoivent jamais le jeton d'accès et ne déclenchent pas de renouvellement.
-- L'appel de renouvellement et celui de déconnexion sont écrits à la main, avec des types locaux (`src/api/types.ts`), car ils doivent exister avant le schéma généré.
-- L'utilisateur gardé dans la session est celui de la dernière connexion ou du dernier renouvellement ; les écrans de profil lisent `GET /me` par une requête.
+- Screens never have to handle token expiry.
+- The `/auth/*` endpoints never receive the access token and do not trigger a renewal.
+- The renewal call and the sign-out call are written by hand, with local types (`src/api/types.ts`), because they must exist before the generated schema.
+- The user kept in the session is the one from the last sign-in or the last renewal; profile screens read `GET /me` through a query.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **AsyncStorage.** Non chiffré : inadapté à un jeton valable 30 jours.
-- **Renouvellement dans un intercepteur par requête, sans partage.** Provoque des renouvellements concurrents qui s'invalident.
-- **Déconnecter à tout échec de renouvellement.** Déconnecterait les personnes dans une zone sans réseau, fréquent en balade.
+- **AsyncStorage.** Not encrypted: unsuited to a token valid for 30 days.
+- **Renewal in a per-request interceptor, without sharing.** Causes concurrent renewals that invalidate each other.
+- **Sign out on any renewal failure.** Would sign people out in an area with no network, which is common on a walk.

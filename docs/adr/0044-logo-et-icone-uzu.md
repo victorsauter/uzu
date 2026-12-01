@@ -1,32 +1,32 @@
-# ADR 0044 — Logo, icône et écran de démarrage : la tête d'Uzu en aplats, sur fond sable
+# ADR 0044 — Logo, icon and splash screen: Uzu's head in flat shapes, on a sand background
 
-- **Statut :** Accepté
-- **Date :** 22/11/2026
-- **Note :** décision du porteur du projet, sur esquisses.
-- **Précise :** [ADR 0030](0030-charte-graphique-uzu.md) (le logo y était renvoyé à plus tard).
+- **Status:** Accepted
+- **Date:** 22/11/2026
+- **Note:** decision of the project owner, from sketches.
+- **Refines:** [ADR 0030](0030-charte-graphique-uzu.md) (the logo was postponed there).
 
-## Contexte
+## Context
 
-L'application livrait encore l'icône et l'écran de démarrage du modèle d'Expo. L'ADR 0030 prévoyait un logo dessiné d'après la chienne du porteur du produit, une Jack Russell, à partir de photos. Il faut une icône iOS (1024 px, sans transparence), une icône adaptative Android (avant-plan dans un cercle sûr, couche monochrome pour les icônes à thème), une image d'écran de démarrage lisible en clair et en sombre, et un favicon, dans la palette « Uzu ».
+The app still shipped the icon and splash screen of the Expo template. ADR 0030 planned a logo drawn from the product owner's dog, a Jack Russell, from photos. An iOS icon (1024 px, without transparency), an Android adaptive icon (foreground in a safe circle, monochrome layer for themed icons), a splash screen image readable in light and dark, and a favicon are needed, in the "Uzu" palette.
 
-## Décision
+## Decision
 
-Le logo est la tête de la chienne, de face, dessinée en **aplats géométriques** d'après une photo : ses taches réelles (calotte noire, liste blanche du front à la truffe, joues fauves, oreille gauche tombante et oreille droite relevée), un visage arrondi qui s'affine vers le museau, des yeux avec un reflet et un petit sourire. Il est posé sur le **sable** de la palette (`#E9C9A0`, jeton `infoSoft`), seule couleur sur laquelle le blanc, le fauve et le noir de la tête ressortent tous les trois. Pas de texte dans l'icône, pas de collier.
+The logo is the dog's head, seen from the front, drawn in **geometric flat shapes** from a photo: her real markings (black cap, white blaze from the forehead to the nose, tan cheeks, drooping left ear and raised right ear), a rounded face that narrows toward the muzzle, eyes with a highlight and a small smile. It is placed on the **sand** of the palette (`#E9C9A0`, token `infoSoft`), the only color on which the white, the tan and the black of the head all stand out. No text in the icon, no collar.
 
-- La source est un SVG versionné (`mobile/assets/brand/uzu-head.svg`). Toutes les images en sont exportées par un script (`npm run brand:export`, `@resvg/resvg-js` en dépendance de développement), qui vérifie les règles des plateformes avant d'écrire : icône iOS sans canal alpha, dessin dans le cercle de 66 dp sur 108 de l'icône adaptative, dessin dans les deux tiers centraux de l'image de démarrage.
-- L'icône adaptative Android prend le sable en couleur de fond (`BRAND.iconBackground`) ; sa couche monochrome est la silhouette de la tête et des oreilles, yeux, truffe et bouche découpés.
-- L'écran de démarrage montre un disque sable avec la tête, sur le fond blanc cassé en clair et noir chaud en sombre : une seule image pour les deux thèmes, largeur 200.
+- The source is a versioned SVG (`mobile/assets/brand/uzu-head.svg`). All the images are exported from it by a script (`npm run brand:export`, `@resvg/resvg-js` as a development dependency), which checks the platform rules before writing: iOS icon without alpha channel, drawing within the 66 dp circle out of 108 of the adaptive icon, drawing within the central two thirds of the splash image.
+- The Android adaptive icon takes sand as its background color (`BRAND.iconBackground`); its monochrome layer is the silhouette of the head and ears, with eyes, nose and mouth cut out.
+- The splash screen shows a sand disc with the head, on the off-white background in light and warm black in dark: a single image for both themes, width 200.
 
-## Conséquences
+## Consequences
 
-- Changer le logo, c'est éditer le SVG puis relancer l'export ; un test vérifie la taille et la transparence de chaque image et la présence des parties du SVG utilisées par le script.
-- Le mot « Uzu » n'apparaît pas sur l'écran de démarrage : Android 12 et plus ne montre que le cercle central de l'image, le texte y serait coupé.
-- L'écran de démarrage n'est fidèle que sur une build de distribution ; Expo Go montre l'icône à la place (documentation d'`expo-splash-screen`). Le rendu sur un lanceur Android réel n'a pas été vérifié.
-- L'icône de notification Android (`notification-icon.png`, silhouette blanche) n'est pas tirée du logo dans cette décision.
+- Changing the logo means editing the SVG then rerunning the export; a test checks the size and transparency of each image and the presence of the SVG parts used by the script.
+- The word "Uzu" does not appear on the splash screen: Android 12 and later shows only the central circle of the image, the text would be cut there.
+- The splash screen is faithful only on a distribution build; Expo Go shows the icon instead (`expo-splash-screen` documentation). The rendering on a real Android launcher was not verified.
+- The Android notification icon (`notification-icon.png`, white silhouette) is not derived from the logo in this decision.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Silhouette de profil** et **monogramme « u » à oreilles** : plus sobres, mais moins liés à la chienne.
-- **Dessin fidèle à la photo** (premier jet) : ressemblant, mais trop proche pour ne pas décevoir (« ça ressemble à mon chien, mais ce n'est pas mon chien »).
-- **Variantes plus abstraites** : tête parfaitement ronde, ou réduite aux taches sans yeux ; jugées moins sympathiques. La tête en carré arrondi, plus mignonne, a été affinée vers le museau à la demande du porteur du produit.
-- **Fonds blanc cassé, fauve ou noir** : la tête blanche, les joues fauves ou la calotte noire s'y perdaient.
+- **Side-view silhouette** and **"u" monogram with ears**: more sober, but less tied to the dog.
+- **Drawing faithful to the photo** (first draft): lifelike, but too close not to disappoint ("it looks like my dog, but it is not my dog").
+- **More abstract variants**: perfectly round head, or reduced to the markings without eyes; judged less likable. The rounded-square head, cuter, was refined toward the muzzle at the product owner's request.
+- **Off-white, tan or black backgrounds**: the white head, the tan cheeks or the black cap got lost in them.

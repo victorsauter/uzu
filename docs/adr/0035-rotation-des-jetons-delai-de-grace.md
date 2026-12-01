@@ -1,38 +1,38 @@
-# ADR 0035 — Rotation des jetons de rafraîchissement : familles, délai de grâce, révocation par famille et purge ; précise l'ADR 0009
+# ADR 0035 — Refresh token rotation: families, grace period, revocation by family and purge; refines ADR 0009
 
-- **Statut :** Proposé
-- **Date :** 19/11/2026
+- **Status:** Proposed
+- **Date:** 19/11/2026
 
-## Contexte
+## Context
 
-L'ADR 0009 révoque tous les jetons d'un utilisateur dès qu'un jeton déjà révoqué est présenté, et ne laisse réussir qu'un seul de deux renouvellements simultanés. Une revue de sécurité a relevé deux effets indésirables. Sur réseau mobile, la réponse de `POST /auth/refresh` se perd parfois après que le serveur a fait la rotation : au lancement suivant, l'application renvoie l'ancien jeton, et la personne est déconnectée de tous ses appareils. Deux renouvellements partis en même temps (deux écrans, une reprise d'arrière-plan) se révoquent l'un l'autre de la même façon. Par ailleurs, aucun jeton n'est jamais supprimé : la table grossit sans fin.
+ADR 0009 revokes all of a user's tokens as soon as an already revoked token is presented, and lets only one of two simultaneous renewals succeed. A security review found two undesirable effects. On a mobile network, the response of `POST /auth/refresh` is sometimes lost after the server has done the rotation: at the next launch, the app sends the old token again, and the person is signed out of all their devices. Two renewals sent at the same time (two screens, a return from the background) revoke each other in the same way. Also, no token is ever deleted: the table grows endlessly.
 
-Les jetons sont stockés hachés : le serveur ne peut pas renvoyer « le même successeur » sans conserver sa valeur en clair, ce qu'on refuse.
+Tokens are stored hashed: the server cannot return "the same successor" without keeping its value in clear, which we refuse.
 
-## Décision
+## Decision
 
-- **Familles.** Chaque jeton porte `family_id` : l'identifiant du premier jeton émis par la connexion, recopié à chaque rotation. Une rotation marque l'ancien jeton `revoked_at` et `replaced_at` (même instant) ; une révocation pour une autre raison (déconnexion, suspension, alerte) ne remplit que `revoked_at`.
-- **Délai de grâce.** Un jeton remplacé depuis moins de `Auth:Jwt:RefreshTokenGracePeriod` (60 s par défaut, entre 0 et 5 minutes, démarrage refusé sinon) donne une **nouvelle** session de la même famille, à condition que la famille ait encore un jeton vivant (ni déconnectée ni révoquée) et que le compte ne soit pas suspendu. Le successeur déjà émis reste valable : le client garde la réponse qu'il a lue, quelle qu'elle soit. Deux renouvellements simultanés réussissent donc tous les deux.
-- **Alerte hors délai.** Au-delà du délai, présenter un jeton révoqué reste une alerte (journal en avertissement) mais ne révoque que **sa famille** : la session de cet appareil, pas celles des autres appareils de la personne.
-- **Sérialisation.** Rotation, rejeu dans le délai, révocation de famille et déconnexion prennent un verrou consultatif PostgreSQL de transaction sur la famille (`pg_advisory_xact_lock`, clé tirée de la moitié aléatoire de l'identifiant) et relisent l'état du jeton sous ce verrou. Une révocation de famille ne peut donc pas manquer un jeton émis au même moment.
-- **Déconnexion.** `POST /auth/logout` révoque toute la famille du jeton présenté, y compris les jetons émis pendant un délai de grâce.
-- **Purge.** `RefreshTokenPurgeJob`, dans la boucle des tâches de fond (toutes les `BackgroundJobs:PurgeInterval`, une heure), supprime les jetons expirés ou révoqués depuis plus de `Auth:Jwt:RefreshTokenRetention` (30 jours), par lots de 1 000 pris avec `FOR UPDATE SKIP LOCKED` : plusieurs instances se partagent le travail sans s'attendre ni bloquer un renouvellement. Avec la valeur par défaut, un jeton révoqué a toujours expiré avant d'être supprimé : la détection de réutilisation n'est pas affaiblie.
-- **Migration.** `AddRefreshTokenFamilies` ajoute `family_id` (les jetons existants deviennent chacun leur propre famille) et `replaced_at`, avec des index sur `family_id` et `expires_at`.
+- **Families.** Each token carries `family_id`: the identifier of the first token issued by the sign-in, copied at each rotation. A rotation marks the old token `revoked_at` and `replaced_at` (same instant); a revocation for another reason (sign-out, suspension, alert) fills only `revoked_at`.
+- **Grace period.** A token replaced less than `Auth:Jwt:RefreshTokenGracePeriod` ago (60 s by default, between 0 and 5 minutes, startup refused otherwise) gives a **new** session of the same family, provided the family still has a live token (neither signed out nor revoked) and the account is not suspended. The successor already issued stays valid: the client keeps the response it read, whichever it is. Two simultaneous renewals therefore both succeed.
+- **Alert outside the period.** Beyond the period, presenting a revoked token is still an alert (warning in the log) but revokes only **its family**: the session of this device, not those of the person's other devices.
+- **Serialization.** Rotation, replay within the period, family revocation and sign-out take a PostgreSQL transaction advisory lock on the family (`pg_advisory_xact_lock`, key taken from the random half of the identifier) and reread the token state under this lock. A family revocation therefore cannot miss a token issued at the same time.
+- **Sign-out.** `POST /auth/logout` revokes the whole family of the presented token, including the tokens issued during a grace period.
+- **Purge.** `RefreshTokenPurgeJob`, in the background task loop (every `BackgroundJobs:PurgeInterval`, one hour), deletes the tokens expired or revoked for more than `Auth:Jwt:RefreshTokenRetention` (30 days), in batches of 1,000 taken with `FOR UPDATE SKIP LOCKED`: several instances share the work without waiting for each other or blocking a renewal. With the default value, a revoked token has always expired before being deleted: the reuse detection is not weakened.
+- **Migration.** `AddRefreshTokenFamilies` adds `family_id` (existing tokens each become their own family) and `replaced_at`, with indexes on `family_id` and `expires_at`.
 
-## Conséquences
+## Consequences
 
-- Une réponse perdue ou deux renouvellements simultanés ne déconnectent plus personne, tant que le rejeu arrive dans le délai.
-- Un rejeu après le délai (application relancée des heures plus tard avec l'ancien jeton) déconnecte seulement l'appareil concerné. Le délai ne couvre pas ce cas ; la révocation par famille en limite les dégâts.
-- Un voleur qui présente un jeton dans les 60 secondes qui suivent sa rotation obtient une session, au même titre que le titulaire ; elle tombe avec la famille à la prochaine alerte ou déconnexion. C'est le prix de la tolérance, borné par la durée du délai et par la limitation de débit de `/auth` (ADR 0031).
-- Pendant un délai de grâce, une famille peut avoir plusieurs jetons vivants.
-- Une alerte ne révoque plus les autres appareils : un vol détecté sur l'un ne coupe pas les sessions des autres, qui n'ont pas été exposées par ce jeton.
-- La table des jetons reste bornée ; la purge est sans effet visible pour l'application.
+- A lost response or two simultaneous renewals no longer sign anyone out, as long as the replay arrives within the period.
+- A replay after the period (app relaunched hours later with the old token) signs out only the device concerned. The period does not cover this case; revocation by family limits the damage.
+- A thief who presents a token within the 60 seconds after its rotation gets a session, like the holder; it falls with the family at the next alert or sign-out. This is the price of the tolerance, bounded by the length of the period and by the rate limiting of `/auth` (ADR 0031).
+- During a grace period, a family can have several live tokens.
+- An alert no longer revokes the other devices: a theft detected on one does not cut the sessions of the others, which were not exposed by this token.
+- The token table stays bounded; the purge has no visible effect for the app.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Renvoyer le même successeur pendant le délai.** Demande de garder sa valeur en clair (ou chiffrée de façon réversible) : une fuite de la base redonnerait des jetons utilisables.
-- **Révoquer le successeur précédent à chaque rejeu.** De deux réponses simultanées, le client peut garder celle dont le jeton vient d'être révoqué ; il serait déconnecté au renouvellement suivant.
-- **Garder la révocation de tous les jetons de l'utilisateur.** Déconnecte tous les appareils pour un incident de réseau sur un seul.
-- **Délai de grâce long (plusieurs heures).** Couvrirait l'application relancée tard, mais laisserait un jeton volé utilisable trop longtemps.
-- **Verrou de ligne (`SELECT … FOR UPDATE`) sur les jetons vivants de la famille.** Ne voit pas les lignes insérées pendant l'attente ; le verrou consultatif couvre toute la famille.
-- **Purge par une seule requête `DELETE` sans lots.** Plus simple, mais une première purge sur une grosse table tiendrait de longs verrous.
+- **Return the same successor during the period.** Requires keeping its value in clear (or reversibly encrypted): a database leak would give back usable tokens.
+- **Revoke the previous successor at each replay.** Of two simultaneous responses, the client may keep the one whose token has just been revoked; it would be signed out at the next renewal.
+- **Keep the revocation of all the user's tokens.** Signs out all devices for a network incident on one.
+- **Long grace period (several hours).** Would cover the app relaunched late, but would leave a stolen token usable for too long.
+- **Row lock (`SELECT … FOR UPDATE`) on the family's live tokens.** Does not see rows inserted during the wait; the advisory lock covers the whole family.
+- **Purge with a single `DELETE` query without batches.** Simpler, but a first purge on a large table would hold long locks.

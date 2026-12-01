@@ -1,47 +1,47 @@
-# ADR 0036 — Suspension d'un compte (geler, annuler, laisser partir) et notification push des signalements ; précise les ADR 0020 et 0023
+# ADR 0036 — Account suspension (freeze, cancel, let go) and push notification of reports; refines ADRs 0020 and 0023
 
-- **Statut :** Proposé
-- **Date :** 19/11/2026
+- **Status:** Proposed
+- **Date:** 19/11/2026
 - **Refined by:** [ADR 0049](0049-content-reports-and-moderation.md) (`report_created` carries a link to the moderation screen; a suspension also hides published content).
 
-## Contexte
+## Context
 
-Jusqu'ici, suspendre un compte (ADR 0020) refusait ses écritures et révoquait ses jetons, sans plus. Ses balades à venir restaient affichées et ouvertes aux inscriptions alors que l'organisateur ne pouvait plus les gérer, ses séries hebdomadaires continuaient d'en créer, ses appareils recevaient encore des notifications, et ses inscriptions bloquaient des places. Un compte suspendu ne pouvait pas non plus se supprimer (ADR 0023, conséquence notée « à revoir »), ce qui le privait de son droit à l'effacement.
+Until now, suspending an account (ADR 0020) refused its writes and revoked its tokens, nothing more. Its upcoming walks stayed displayed and open to registrations although the organizer could no longer manage them, its weekly series kept creating some, its devices still received notifications, and its registrations blocked spots. A suspended account also could not delete itself (ADR 0023, consequence noted "to review"), which deprived it of its right to erasure.
 
-Pour les signalements, l'ADR 0020 prévoyait un e-mail à `Admin:ReportEmail` ; faute de fournisseur, l'implémentation ne faisait que journaliser. Sans écran d'administration, personne ne voyait arriver un signalement.
+For reports, ADR 0020 planned an e-mail to `Admin:ReportEmail`; for lack of a provider, the implementation only logged. Without an administration screen, nobody saw a report arrive.
 
-Le porteur du projet a tranché : à la suspension, « geler, annuler, laisser partir » ; pour les signalements, une notification push aux administrateurs.
+The project owner decided: on suspension, "freeze, cancel, let go"; for reports, a push notification to the administrators.
 
-## Décision
+## Decision
 
-**Suspension**, en une transaction (`AccountSuspension`, `Features/Users/`), qui verrouille la ligne de l'utilisateur :
+**Suspension**, in one transaction (`AccountSuspension`, `Features/Users/`), which locks the user's row:
 
-- **geler** : statut `Suspended` (écritures refusées aussitôt par `AccountStatusMiddleware`), jetons de rafraîchissement révoqués ;
-- **annuler** : séries hebdomadaires arrêtées (`active = false`, la tâche des séries relit ce champ sous le verrou de la série) ; balades `Scheduled` non commencées passées à `Cancelled`, inscrits `Accepted` et `Pending` prévenus (`walk_cancelled`) après la validation, exactement comme une annulation par l'organisateur. Ce code est partagé avec la suppression de compte (`UpcomingWalksCancellation`) ;
-- appareils de notification supprimés : plus rien n'atteint le compte ;
-- **extension**, non demandée mot pour mot et isolée pour pouvoir être retirée : ses inscriptions `Pending` et `Accepted` aux balades non commencées des autres passent à `Cancelled`, sous le verrou des balades (ADR 0015, pris dans l'ordre des identifiants), ce qui libère les places ; sans notification, comme une annulation par la personne ;
-- **laisser partir** : `DELETE /me` est la seule écriture permise à un compte suspendu (métadonnée `AllowWhileSuspended` lue par le middleware). La suppression conserve les signalements qui le concernent, sans auteur ni cible (ADR 0023).
+- **freeze**: status `Suspended` (writes refused right away by `AccountStatusMiddleware`), refresh tokens revoked;
+- **cancel**: weekly series stopped (`active = false`, the series task rereads this field under the series lock); unstarted `Scheduled` walks set to `Cancelled`, `Accepted` and `Pending` registrations notified (`walk_cancelled`) after the commit, exactly like a cancellation by the organizer. This code is shared with account deletion (`UpcomingWalksCancellation`);
+- notification devices deleted: nothing reaches the account any more;
+- **extension**, not requested word for word and isolated so that it can be removed: its `Pending` and `Accepted` registrations to others' unstarted walks go to `Cancelled`, under the walks lock (ADR 0015, taken in identifier order), which frees the spots; without notification, like a cancellation by the person;
+- **let go**: `DELETE /me` is the only write allowed to a suspended account (`AllowWhileSuspended` metadata read by the middleware). The deletion keeps the reports that concern it, without author or target (ADR 0023).
 
-Restent intacts : balades passées, chiens, messages, adhésions, signalements. **Rétablir** (`unsuspend`) remet seulement le statut à `Active` et ne restaure rien. La suspension reste idempotente.
+Left intact: past walks, dogs, messages, memberships, reports. **Reinstating** (`unsuspend`) only puts the status back to `Active` and restores nothing. Suspension stays idempotent.
 
-**Signalements.** `AdminReportNotifier` remplace `LoggingReportNotifier`. Une fois le signalement enregistré, il garde la ligne de journal (identifiant, type) et dépose dans la file des notifications (ADR 0019) une notification `report_created` pour chaque administrateur, selon la règle complète de l'ADR 0031 (compte actif, e-mail listé, compte de test seulement en Development et Testing), sauf le signalant. Le texte (« Nouveau signalement » ; « Un signalement « {catégorie} » attend d'être examiné. ») ne donne que la catégorie, jamais les faits ni les personnes, puisqu'il s'affiche sur l'écran verrouillé. Cette notification ne dépend d'aucune préférence (catégorie `Administration`, toujours permise). Elle ne porte pas de champ `url` : l'application mobile affiche la notification et ignore le toucher (`targetForNotification` renvoie `null` sans lien), faute d'écran d'administration. `Admin:ReportEmail` reste inutilisée.
+**Reports.** `AdminReportNotifier` replaces `LoggingReportNotifier`. Once the report is saved, it keeps the log line (identifier, type) and puts in the notification queue (ADR 0019) a `report_created` notification for each administrator, following the full rule of ADR 0031 (active account, listed e-mail, test account only in Development and Testing), except the reporter. The text ("Nouveau signalement", "New report"; "Un signalement « {catégorie} » attend d'être examiné.", "A report « {category} » is waiting to be reviewed.") gives only the category, never the facts or the people, since it is displayed on the lock screen. This notification depends on no preference (`Administration` category, always allowed). It carries no `url` field: the mobile app displays the notification and ignores the tap (`targetForNotification` returns `null` without a link), for lack of an administration screen. `Admin:ReportEmail` stays unused.
 
-**Administrateur affiché.** `isAdmin` de `GET /me` et des sessions suit désormais la même règle complète (levée de la limite notée dans l'ADR 0031).
+**Administrator displayed.** `isAdmin` of `GET /me` and of the sessions now follows the same full rule (lifting the limit noted in ADR 0031).
 
-## Conséquences
+## Consequences
 
-- Une suspension a des effets visibles pour les autres : balades annulées et notifiées, places libérées. Un rétablissement ne les défait pas ; l'organisateur rétabli recrée ses balades et ses séries, se reconnecte, et l'application réenregistre son appareil.
-- Les organisateurs dont un participant est suspendu voient sa place libérée sans notification, comme pour une suppression de compte.
-- Un compte suspendu peut toujours lire et se supprimer ; rien d'autre.
-- Les administrateurs doivent avoir l'application installée et les notifications autorisées pour être prévenus ; sinon, `GET /admin/reports` reste le seul moyen de voir les signalements.
-- Le type `report_created` est nouveau pour l'application : elle ne le connaît pas (`notificationTypes`) et l'ignore proprement ; un écran d'administration pourra plus tard lui donner un lien.
+- A suspension has visible effects for others: walks cancelled and notified, spots freed. A reinstatement does not undo them; the reinstated organizer recreates their walks and series, signs in again, and the app registers their device again.
+- Organizers whose participant is suspended see the spot freed without a notification, as with an account deletion.
+- A suspended account can still read and delete itself; nothing else.
+- Administrators must have the app installed and notifications allowed to be notified; otherwise, `GET /admin/reports` remains the only way to see the reports.
+- The `report_created` type is new for the app: it does not know it (`notificationTypes`) and cleanly ignores it; an administration screen could later give it a link.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Suspension qui ne fait que geler.** Laisse des balades fantômes ouvertes aux inscriptions et des séries qui continuent.
-- **Supprimer les séries comme la suppression de compte.** Rien à garder pour un compte supprimé ; pour un compte suspendu, les désactiver suffit et garde le lien des balades à leur série.
-- **Rétablissement qui restaure.** Les inscrits ont été prévenus de l'annulation et ont pu s'organiser autrement ; rouvrir des balades sans eux serait trompeur.
-- **Refuser la suppression à un compte suspendu.** Prive la personne du droit à l'effacement ; l'historique utile (signalements) est de toute façon conservé.
-- **Faits ou nom de la personne visée dans la notification.** Exposés sur l'écran verrouillé d'un téléphone.
-- **Lien vers un écran qui n'existe pas.** L'application l'ignorerait ou afficherait une page introuvable.
-- **E-mail à `Admin:ReportEmail`.** Aucun fournisseur choisi ; le push réutilise un mécanisme existant.
+- **Suspension that only freezes.** Leaves ghost walks open to registrations and series that keep going.
+- **Delete the series like an account deletion.** Nothing to keep for a deleted account; for a suspended account, deactivating them is enough and keeps the link of the walks to their series.
+- **Reinstatement that restores.** The registered people were told of the cancellation and could organize otherwise; reopening walks without them would be misleading.
+- **Refuse deletion to a suspended account.** Deprives the person of the right to erasure; the useful history (reports) is kept anyway.
+- **Facts or name of the targeted person in the notification.** Exposed on a phone's lock screen.
+- **Link to a screen that does not exist.** The app would ignore it or display a not-found page.
+- **E-mail to `Admin:ReportEmail`.** No provider chosen; push reuses an existing mechanism.

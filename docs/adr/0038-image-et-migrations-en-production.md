@@ -1,46 +1,46 @@
-# ADR 0038 — Image de l'API et migrations en production : image .NET Ubuntu non root, bundle EF Core à lancer à chaque déploiement
+# ADR 0038 — API image and migrations in production: non-root .NET Ubuntu image, EF Core bundle to run at each deployment
 
-- **Statut :** Proposé
-- **Date :** 19/11/2026
-- **Précisé par :** [ADR 0043](0043-demo-hebergee.md) (migrations au démarrage dans l'environnement `Demo` seulement).
+- **Status:** Proposed
+- **Date:** 19/11/2026
+- **Refined by:** [ADR 0043](0043-demo-hebergee.md) (migrations at startup in the `Demo` environment only).
 
-## Contexte
+## Context
 
-Rien n'existait pour déployer l'API : pas d'image, et `MigrateAsync` ne tourne qu'en Development (`Program.cs`). L'hébergeur n'est pas choisi ; l'API doit pouvoir tourner sur un serveur Docker comme sur une plateforme de conteneurs. Contraintes déjà décidées : PostgreSQL avec PostGIS (ADR 0005) ; photos sur un disque local, donc une seule instance en écriture et un volume sauvegardé (ADR 0010) ; file de notifications en mémoire (ADR 0019) ; l'API écoute en HTTP derrière un proxy qui termine TLS et refuse de démarrer hors Development si sa configuration n'est pas sûre (ADR 0031) ; le fuseau `Europe/Paris` doit exister ; SkiaSharp avec `SkiaSharp.NativeAssets.Linux.NoDependencies` (ADR 0032).
+Nothing existed to deploy the API: no image, and `MigrateAsync` only runs in Development (`Program.cs`). The host is not chosen; the API must be able to run on a Docker server as well as on a container platform. Constraints already decided: PostgreSQL with PostGIS (ADR 0005); photos on a local disk, so a single writing instance and a backed-up volume (ADR 0010); in-memory notification queue (ADR 0019); the API listens in HTTP behind a proxy that terminates TLS and refuses to start outside Development if its configuration is not safe (ADR 0031); the `Europe/Paris` time zone must exist; SkiaSharp with `SkiaSharp.NativeAssets.Linux.NoDependencies` (ADR 0032).
 
-## Décision
+## Decision
 
-**Image.** `api/Dockerfile`, en deux étapes, sur les images officielles `mcr.microsoft.com/dotnet/sdk:10.0-noble` (construction) et `aspnet:10.0-noble` (exécution). Ubuntu 24.04 est la distribution par défaut des images .NET 10 ; on la nomme dans l'étiquette pour qu'un changement de base ne passe pas inaperçu. Les images « chiseled » sont écartées : elles n'ont ni tzdata (Europe/Paris est obligatoire) ni shell. Le contexte de construction est `api/`.
+**Image.** `api/Dockerfile`, in two stages, on the official images `mcr.microsoft.com/dotnet/sdk:10.0-noble` (build) and `aspnet:10.0-noble` (runtime). Ubuntu 24.04 is the default distribution of the .NET 10 images; it is named in the tag so that a base change does not go unnoticed. The "chiseled" images are ruled out: they have neither tzdata (Europe/Paris is mandatory) nor a shell. The build context is `api/`.
 
-- **Utilisateur** : `app` (uid 1654), fourni par l'image ; l'API écoute sur le port 8080 (`ASPNETCORE_HTTP_PORTS`), sans privilège.
-- **Environnement** : `ASPNETCORE_ENVIRONMENT=Production` dans l'image ; `appsettings.Development.json` n'y est pas copié.
-- **Volume** : `/data/photos`, propriété de `app`, déclaré `VOLUME` et réglé par `Storage__Local__Path` ; un volume nommé vide en hérite les droits, un dossier de l'hôte doit appartenir à l'uid 1654.
-- **Taille** : seules les bibliothèques natives Linux x64 et arm64 de SkiaSharp sont gardées (le paquet apporte aussi Windows, macOS, Android : près de 480 Mo). Mesuré le 19/11/2026 : image de 376 Mo en arm64 (publication : 36 Mo ; bundle : 50 Mo).
-- **Génération d'`openapi.json`** : la construction du projet l'écrit deux dossiers au-dessus du projet, hors du contexte. Dans l'image, elle est neutralisée par `OpenApiGenerateDocuments=false`, posé dans l'environnement de l'étape de construction ; rien ne change en local ni en CI.
-- **Contrôle de santé** : `GET /api/v1/health` par une requête HTTP/1.0 écrite avec `bash` (l'image n'a ni curl ni wget). HTTP/1.0 n'envoie pas d'en-tête `Host`, que `AllowedHosts` accepte.
-- **tini comme processus 1.** Constaté : lorsque la configuration est refusée au démarrage, .NET se termine par `SIGABRT`, que le noyau ignore pour le processus 1 d'un conteneur ; le processus tournait alors à 100 % du processeur au lieu de quitter (essai : plus de 60 s en cours, état « running »). Avec `tini` (paquet Ubuntu, 1 Mo), le conteneur s'arrête en quelques secondes (code 134) et la politique de redémarrage peut jouer ; `SIGTERM` est transmis et l'arrêt dure une seconde.
+- **User**: `app` (uid 1654), provided by the image; the API listens on port 8080 (`ASPNETCORE_HTTP_PORTS`), unprivileged.
+- **Environment**: `ASPNETCORE_ENVIRONMENT=Production` in the image; `appsettings.Development.json` is not copied there.
+- **Volume**: `/data/photos`, owned by `app`, declared `VOLUME` and set by `Storage__Local__Path`; an empty named volume inherits its permissions, a host folder must belong to uid 1654.
+- **Size**: only the Linux x64 and arm64 native libraries of SkiaSharp are kept (the package also brings Windows, macOS, Android: nearly 480 MB). Measured on 19/11/2026: image of 376 MB on arm64 (publish: 36 MB; bundle: 50 MB).
+- **`openapi.json` generation**: building the project writes it two folders above the project, outside the context. In the image, it is neutralized by `OpenApiGenerateDocuments=false`, set in the environment of the build stage; nothing changes locally or in CI.
+- **Health check**: `GET /api/v1/health` through an HTTP/1.0 request written with `bash` (the image has neither curl nor wget). HTTP/1.0 sends no `Host` header, which `AllowedHosts` accepts.
+- **tini as process 1.** Observed: when the configuration is refused at startup, .NET ends with `SIGABRT`, which the kernel ignores for the process 1 of a container; the process then ran at 100% CPU instead of quitting (test: more than 60 s running, state "running"). With `tini` (Ubuntu package, 1 MB), the container stops in a few seconds (code 134) and the restart policy can kick in; `SIGTERM` is forwarded and the shutdown takes one second.
 
-**Migrations : un bundle EF Core, construit dans la même image et lancé à chaque déploiement.** `dotnet ef migrations bundle` produit à l'étape de construction `/app/efbundle`, un exécutable qui applique les migrations sans SDK ni outil EF. Il est dans l'image de l'API : une étiquette désigne toujours un code et le schéma qui va avec. Lancement : `docker run --rm --entrypoint ./efbundle -e ConnectionStrings__Dogo=… dogo-api:<étiquette>` (ou le service `migrate` de l'exemple Compose), après l'arrêt de l'ancienne API et avant le démarrage de la nouvelle. La chaîne de connexion se passe par la variable `ConnectionStrings__Dogo` (la même que celle de l'API) : l'option `--connection` du bundle ne suffit pas, parce que l'application crée son `DbContext` avec la configuration avant de l'appliquer (essai : « Value cannot be null (Parameter 'Host') »). Le bundle est construit avec `ASPNETCORE_ENVIRONMENT=Production` et une chaîne factice (l'outil crée un contexte ; elle n'est pas embarquée).
+**Migrations: an EF Core bundle, built in the same image and run at each deployment.** `dotnet ef migrations bundle` produces at the build stage `/app/efbundle`, an executable that applies the migrations without the SDK or any EF tool. It is in the API image: a tag always designates a code and the schema that goes with it. Launch: `docker run --rm --entrypoint ./efbundle -e ConnectionStrings__Dogo=… dogo-api:<tag>` (or the `migrate` service of the Compose example), after the old API is stopped and before the new one starts. The connection string is passed through the variable `ConnectionStrings__Dogo` (the same as the API's): the bundle's `--connection` option is not enough, because the application creates its `DbContext` with the configuration before applying it (test: "Value cannot be null (Parameter 'Host')"). The bundle is built with `ASPNETCORE_ENVIRONMENT=Production` and a dummy string (the tool creates a context; it is not embedded).
 
-Vérifié le 19/11/2026 sur une base vide créée dans le PostgreSQL de développement : les 4 migrations s'appliquent, le schéma obtenu est identique à celui du script SQL idempotent (comparaison de `pg_dump`), un second lancement répond « No migrations were applied », PostGIS 3.6.4 est actif.
+Verified on 19/11/2026 on an empty database created in the development PostgreSQL: the 4 migrations apply, the resulting schema is identical to that of the idempotent SQL script (`pg_dump` comparison), a second run answers "No migrations were applied", PostGIS 3.6.4 is active.
 
-## Conséquences
+## Consequences
 
-- Le déploiement est : sauvegarde, image, arrêt de l'API, bundle, démarrage, vérifications ([guide](../deploiement.md)). Il y a une courte interruption, normale avec une seule instance.
-- Le bundle peut tourner avec un autre rôle PostgreSQL que l'API (celui du schéma) : recommandé par la documentation d'EF Core, possible ici sans changer le code. Pour le pilote, un seul rôle suffit.
-- La première migration exécute `CREATE EXTENSION IF NOT EXISTS postgis` : sur une base gérée, activer d'abord PostGIS avec le compte administrateur du fournisseur ; la commande ne demande alors plus de droit.
-- Le bundle ne montre pas le SQL qu'il exécutera : pour le relire, générer un script (`dotnet ef migrations script --idempotent`), qui reste une alternative documentée.
-- Aucune modification de `Program.cs` : `MigrateAsync` reste réservé à Development.
-- L'image se construit pour l'architecture de la machine qui la construit ; la base PostGIS officielle n'existe qu'en amd64, un serveur x86 est donc le choix simple.
-- Les journaux d'une base vide contiennent une erreur apparente (lecture de `__EFMigrationsHistory` avant sa création) et un message `libgssapi_krb5.so.2` : sans conséquence.
-- Si le refus de démarrer d'un autre hôte de conteneurs ne quitte pas non plus (plateforme sans `tini`), c'est l'image qui le garantit : ne pas remplacer son `ENTRYPOINT`.
+- The deployment is: backup, image, stop the API, bundle, start, checks ([guide](../deploiement.md)). There is a short interruption, normal with a single instance.
+- The bundle can run with a different PostgreSQL role than the API (the schema's one): recommended by the EF Core documentation, possible here without changing the code. For the pilot, a single role is enough.
+- The first migration runs `CREATE EXTENSION IF NOT EXISTS postgis`: on a managed database, enable PostGIS first with the provider's administrator account; the command then requires no more rights.
+- The bundle does not show the SQL it will run: to review it, generate a script (`dotnet ef migrations script --idempotent`), which stays a documented alternative.
+- No change to `Program.cs`: `MigrateAsync` stays reserved to Development.
+- The image is built for the architecture of the machine that builds it; the official PostGIS database exists only on amd64, so an x86 server is the simple choice.
+- The logs of an empty database contain an apparent error (reading `__EFMigrationsHistory` before its creation) and a `libgssapi_krb5.so.2` message: harmless.
+- If refusing to start on another container host does not quit either (platform without `tini`), it is the image that guarantees it: do not replace its `ENTRYPOINT`.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Script SQL idempotent.** Relisible et sans outil à l'exécution, mais exécuté hors d'EF Core (pas de verrou de migration, comportement des transactions et des erreurs laissé à `psql`), et il faut un client SQL et un fichier à transporter. Gardé comme outil de relecture, pas comme moyen de déploiement.
-- **Mode « migration » de l'exécutable** (`Dogo.Api.dll --migrate`) ou `MigrateAsync` au démarrage en Production. Zéro artefact en plus, mais modifie `Program.cs`, oblige l'API à utiliser un rôle propriétaire du schéma, et ferait migrer chaque instance au démarrage ; la documentation d'EF Core le déconseille pour l'automatisation. Le verrou d'EF Core 9 limite le danger, pas les droits de l'API.
-- **Bundle dans une image séparée.** Respecte à la lettre « une image pour l'API, une pour la migration », mais deux étiquettes à garder alignées, et une erreur d'alignement applique le mauvais schéma. 50 Mo de plus dans l'image de l'API sont un moindre mal.
-- **Bundle autonome (`--self-contained`).** Inutile : l'image de l'API contient déjà le runtime.
-- **Images « chiseled » ou Alpine.** Plus petites, mais sans tzdata (chiseled) ou avec une libc différente (Alpine) ; l'image Ubuntu standard reste la seule qui garantit le fuseau et SkiaSharp sans réglage.
-- **`--init` de Docker ou `init: true` de Compose.** Corrige le même défaut, mais seulement là où on y pense : une plateforme qui lance l'image sans cette option retrouverait le processus qui ne quitte pas. `tini` dans l'image protège partout.
-- **Registre d'images.** Aucun registre n'est choisi ni utilisé : l'image se construit sur la machine de déploiement. À décider avec l'hébergeur.
+- **Idempotent SQL script.** Reviewable and no tool at runtime, but run outside EF Core (no migration lock, transaction and error behavior left to `psql`), and it requires a SQL client and a file to carry. Kept as a review tool, not as a deployment means.
+- **"Migration" mode of the executable** (`Dogo.Api.dll --migrate`) or `MigrateAsync` at startup in Production. Zero extra artifact, but changes `Program.cs`, forces the API to use a role that owns the schema, and would make each instance migrate at startup; the EF Core documentation advises against it for automation. The EF Core 9 lock limits the danger, not the API's rights.
+- **Bundle in a separate image.** Follows to the letter "one image for the API, one for the migration", but two tags to keep aligned, and an alignment error applies the wrong schema. 50 MB more in the API image is the lesser evil.
+- **Self-contained bundle (`--self-contained`).** Useless: the API image already contains the runtime.
+- **"Chiseled" or Alpine images.** Smaller, but without tzdata (chiseled) or with a different libc (Alpine); the standard Ubuntu image remains the only one that guarantees the time zone and SkiaSharp without tuning.
+- **Docker's `--init` or Compose's `init: true`.** Fixes the same defect, but only where it is thought of: a platform that launches the image without this option would find the process that does not quit again. `tini` in the image protects everywhere.
+- **Image registry.** No registry is chosen or used: the image is built on the deployment machine. To decide with the host.

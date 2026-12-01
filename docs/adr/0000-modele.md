@@ -1,20 +1,20 @@
-# ADR NNNN — Titre de la décision
+# ADR NNNN — Title of the decision
 
-- **Statut :** Proposé
-- **Date :** JJ/MM/AAAA
+- **Status:** Proposed
+- **Date:** DD/MM/YYYY
 
-## Contexte
+## Context
 
-Le problème à résoudre et les contraintes qui pèsent sur le choix.
+The problem to solve and the constraints on the choice.
 
-## Décision
+## Decision
 
-Ce qui est retenu, en une ou deux phrases.
+What is chosen, in one or two sentences.
 
-## Conséquences
+## Consequences
 
-Ce que la décision rend plus simple, plus difficile, ou oblige à faire.
+What the decision makes simpler, harder, or forces us to do.
 
-## Alternatives écartées
+## Rejected alternatives
 
-Chaque autre option envisagée, avec la raison pour laquelle elle n'est pas retenue.
+Each other option considered, with the reason it is not chosen.

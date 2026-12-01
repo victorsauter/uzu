@@ -1,158 +1,158 @@
-# Uzu — Plan de développement
+# Uzu — Development plan
 
-**Version :** 0.4 · 19/11/2026
+**Version:** 0.4 · 19/11/2026
 
-La V1 se développe en quatre lots, découpés en 31 tâches réparties sur six vagues de travail. Chaque tâche a une difficulté, et chaque groupe de tâches est confié à un sous-agent dont le modèle est choisi selon cette difficulté.
+V1 is developed in four lots, split into 31 tasks spread over six waves of work. Each task has a difficulty, and each group of tasks is given to a subagent whose model is chosen according to that difficulty.
 
-Ce plan applique le [périmètre V1](perimetre-v1.md) et la [spécification technique](specification-v1.md). Les choix techniques sont justifiés dans les [ADR](adr/README.md).
+This plan applies the [V1 scope](perimetre-v1.md) and the [technical specification](specification-v1.md). The technical choices are justified in the [ADRs](adr/README.md).
 
-## État au 19/11/2026
+## Status as of 19/11/2026
 
-Les 31 tâches sont réalisées et fusionnées dans `main`, avec les données de démonstration, les deux vues de l'onglet Balades et la charte graphique « Uzu ». La V1 tourne en local ; elle n'est ni hébergée ni publiée.
+All 31 tasks are done and merged into `main`, with the demonstration data, the two views of the Walks tab and the "Uzu" graphic identity. V1 runs locally; it is neither hosted nor published.
 
-| Groupe | Contenu | Modèle | Demande de fusion |
+| Group | Content | Model | Pull request |
 | --- | --- | --- | --- |
-| A1 | Socle de l'API : connexion, profil, chiens, photos | Opus | [#3](https://github.com/victorsauter/dogo/pull/3) |
-| M1 | Socle de l'application mobile | Opus | [#2](https://github.com/victorsauter/dogo/pull/2) |
-| A2 | Balades, recherche géographique, inscriptions | Opus | [#5](https://github.com/victorsauter/dogo/pull/5) |
-| M2 | Connexion, profil, chiens | Sonnet | [#4](https://github.com/victorsauter/dogo/pull/4) |
-| A3 | Fil de balade, notifications, rappels, séries | Opus | [#6](https://github.com/victorsauter/dogo/pull/6) |
-| M3 | Carte, balades, inscriptions | Opus | [#7](https://github.com/victorsauter/dogo/pull/7) |
-| A4 | Organisations, blocage, signalement, administration, suppression de compte | Opus | [#8](https://github.com/victorsauter/dogo/pull/8) |
-| M4 | Fil de balade, notifications, répétition | Sonnet | [#9](https://github.com/victorsauter/dogo/pull/9) |
-| M5 | Organisations, blocage, signalement, compte, textes légaux | Sonnet | [#10](https://github.com/victorsauter/dogo/pull/10) |
-| Recette | Parcours complet dans le simulateur et correctifs | Opus | [#11](https://github.com/victorsauter/dogo/pull/11) |
-| Suites | Guide de démarrage, données de démonstration, onglet Balades en Panneau et en Liste ([plan dédié](plan-panneau-balades.md)), charte « Uzu » | — | [#12](https://github.com/victorsauter/dogo/pull/12) à [#16](https://github.com/victorsauter/dogo/pull/16) |
+| A1 | API foundation: sign-in, profile, dogs, photos | Opus | [#3](https://github.com/victorsauter/dogo/pull/3) |
+| M1 | Mobile app foundation | Opus | [#2](https://github.com/victorsauter/dogo/pull/2) |
+| A2 | Walks, geographic search, registrations | Opus | [#5](https://github.com/victorsauter/dogo/pull/5) |
+| M2 | Sign-in, profile, dogs | Sonnet | [#4](https://github.com/victorsauter/dogo/pull/4) |
+| A3 | Walk thread, notifications, reminders, series | Opus | [#6](https://github.com/victorsauter/dogo/pull/6) |
+| M3 | Map, walks, registrations | Opus | [#7](https://github.com/victorsauter/dogo/pull/7) |
+| A4 | Organisations, blocking, reporting, administration, account deletion | Opus | [#8](https://github.com/victorsauter/dogo/pull/8) |
+| M4 | Walk thread, notifications, repetition | Sonnet | [#9](https://github.com/victorsauter/dogo/pull/9) |
+| M5 | Organisations, blocking, reporting, account, legal texts | Sonnet | [#10](https://github.com/victorsauter/dogo/pull/10) |
+| Acceptance testing | Full journey in the simulator and fixes | Opus | [#11](https://github.com/victorsauter/dogo/pull/11) |
+| Follow-ups | Getting-started guide, demonstration data, Walks tab in Panel and List views ([dedicated plan](plan-panneau-balades.md)), "Uzu" identity | — | [#12](https://github.com/victorsauter/dogo/pull/12) to [#16](https://github.com/victorsauter/dogo/pull/16) |
 
-### Revue générale avant mise en test
+### General review before testing
 
-Une revue générale (sécurité, règles métier, application mobile, documentation, recette) a suivi. Ses constats, ses corrections et son verdict sont dans [`revue-v1.md`](revue-v1.md).
+A general review (security, business rules, mobile app, documentation, acceptance testing) followed. Its findings, its fixes and its verdict are in [`revue-v1.md`](revue-v1.md).
 
-Les corrections sont réunies sur la branche `integration/revue-v1`, fusionnée dans `main` par une seule demande de fusion :
+The fixes are gathered on the branch `integration/revue-v1`, merged into `main` by a single pull request:
 
-| Lot | Contenu | ADR |
+| Lot | Content | ADR |
 | --- | --- | --- |
-| 1 | Durcissement de l'API : environnements en liste blanche, limitation de débit, en-têtes, contrôles au démarrage | 0031 |
-| 2 | Photos réécrites sans métadonnées | 0032 |
-| 3 | Sessions et robustesse : mobile (session, réseau, écrans, synchronisation avec l'API) et API (jetons, suspension, signalements, règles métier) | 0033 à 0037, 0040 |
-| 4 | Préparation du déploiement : image Docker, migrations, `eas.json`, [marche à suivre](deploiement.md) | 0038, 0039 |
-| 5 | Documentation : spécification 0.2, anciens ADR annotés | — |
-| 6 | Renommage en Uzu : nom affiché, `com.victorsauter.uzu`, liens `uzu://` ; le dépôt et le code gardent le nom `dogo` | 0041 |
-| 7 | Défauts trouvés par la recette finale | 0040 révisé |
+| 1 | API hardening: allow-listed environments, rate limiting, headers, startup checks | 0031 |
+| 2 | Photos rewritten without metadata | 0032 |
+| 3 | Sessions and robustness: mobile (session, network, screens, synchronisation with the API) and API (tokens, suspension, reports, business rules) | 0033 to 0037, 0040 |
+| 4 | Deployment preparation: Docker image, migrations, `eas.json`, [procedure](deploiement.md) | 0038, 0039 |
+| 5 | Documentation: specification 0.2, old ADRs annotated | — |
+| 6 | Renaming to Uzu: displayed name, `com.victorsauter.uzu`, `uzu://` links; the repository and the code keep the name `dogo` | 0041 |
+| 7 | Defects found by the final acceptance testing | 0040 revised |
 
-**Vérifications sur `integration/revue-v1` :** 631 tests côté API sur une vraie base PostGIS (448 avant la revue), 821 tests côté mobile (541 avant). Recette rejouée en entier sur simulateur iOS et, pour la première fois, sur émulateur Android. L'image Docker de l'API a été construite et lancée en local.
+**Checks on `integration/revue-v1`:** 631 tests on the API side against a real PostGIS database (448 before the review), 821 tests on the mobile side (541 before). Acceptance testing replayed in full on the iOS simulator and, for the first time, on an Android emulator. The API Docker image was built and run locally.
 
-**Défauts connus de la version précédente de ce plan :**
+**Known defects of the previous version of this plan:**
 
-- L'invitation à ajouter un chien après le premier profil : corrigé.
-- Les inscriptions d'un membre qui quitte une organisation : tranché (elles sont annulées) et corrigé.
-- Sans temps réel, un changement fait par quelqu'un d'autre n'apparaît qu'au retour sur l'écran, en tirant pour rafraîchir, ou toutes les 15 secondes dans le fil : inchangé, c'est le fonctionnement prévu en V1. L'application signale désormais quand un rafraîchissement échoue.
+- The invitation to add a dog after the first profile: fixed.
+- The registrations of a member who leaves an organisation: decided (they are cancelled) and fixed.
+- Without real time, a change made by someone else appears only on returning to the screen, by pulling to refresh, or every 15 seconds in the thread: unchanged, this is the intended behaviour in V1. The app now signals when a refresh fails.
 
-**Ce qui reste avant les premiers testeurs** (détail dans [`revue-v1.md`](revue-v1.md) et [`deploiement.md`](deploiement.md)) : fusionner la branche, choisir l'hébergeur, créer les comptes Apple, Google et Expo, fournir les textes légaux.
+**What remains before the first testers** (details in [`revue-v1.md`](revue-v1.md) and [`deploiement.md`](deploiement.md)): merge the branch, choose the host, create the Apple, Google and Expo accounts, provide the legal texts.
 
-**Jamais essayé, faute de comptes ou d'appareil :** la connexion Apple et Google, la réception d'une notification, l'appareil photo, l'application sur un appareil physique, la création automatique de la balade suivante d'une série dans la durée.
+**Never tried, for lack of accounts or a device:** Apple and Google sign-in, receiving a notification, the camera, the app on a physical device, the automatic creation of the next walk of a series over time.
 
-## Organisation du travail
+## Organisation of the work
 
-- **Un orchestrateur** découpe le travail, rédige les consignes, relit chaque changement, lance les vérifications et fusionne.
-- **Des sous-agents** écrivent le code, chacun dans sa copie de travail et sur sa branche.
-- **Une demande de fusion par groupe de tâches**, fusionnée seulement si la compilation, les tests et le lint passent.
-- **L'API précède le mobile d'une vague** : le mobile se construit sur la description OpenAPI de l'API déjà fusionnée.
+- **An orchestrator** splits the work, writes the instructions, reviews each change, runs the checks and merges.
+- **Subagents** write the code, each in its own working copy and on its own branch.
+- **One pull request per group of tasks**, merged only if the build, the tests and the lint pass.
+- **The API is one wave ahead of the mobile app**: the mobile app is built on the OpenAPI description of the API that is already merged.
 
-| Difficulté | Signification | Modèle |
+| Difficulty | Meaning | Model |
 | --- | --- | --- |
-| Faible | Suit un modèle déjà présent dans le code | Sonnet |
-| Moyenne | Plusieurs fichiers, quelques règles, peu d'inconnues | Sonnet |
-| Élevée | Pose une fondation, règles métier croisées, concurrence ou intégration native | Opus |
+| Low | Follows a pattern already present in the code | Sonnet |
+| Medium | Several files, a few rules, few unknowns | Sonnet |
+| High | Lays a foundation, crossed business rules, concurrency or native integration | Opus |
 
-Un groupe prend le modèle de sa tâche la plus difficile.
+A group takes the model of its most difficult task.
 
-## Vagues
+## Waves
 
-| Vague | API | Mobile |
+| Wave | API | Mobile |
 | --- | --- | --- |
-| 1 | Groupe A1 — Socle (Opus) | Groupe M1 — Socle (Opus) |
-| 2 | Groupe A2 — Balades (Opus) | Groupe M2 — Connexion, profil, chiens (Sonnet) |
-| 3 | Groupe A3 — Fil, notifications, récurrence (Opus) | Groupe M3 — Balades (Opus) |
-| 4 | Groupe A4 — Organisations et sécurité (Opus) | Groupe M4 — Fil, notifications, récurrence (Sonnet) |
-| 5 | — | Groupe M5 — Organisations et sécurité (Sonnet) |
-| 6 | Vérification de bout en bout par l'orchestrateur | |
+| 1 | Group A1 — Foundation (Opus) | Group M1 — Foundation (Opus) |
+| 2 | Group A2 — Walks (Opus) | Group M2 — Sign-in, profile, dogs (Sonnet) |
+| 3 | Group A3 — Thread, notifications, recurrence (Opus) | Group M3 — Walks (Opus) |
+| 4 | Group A4 — Organisations and safety (Opus) | Group M4 — Thread, notifications, recurrence (Sonnet) |
+| 5 | — | Group M5 — Organisations and safety (Sonnet) |
+| 6 | End-to-end verification by the orchestrator | |
 
-## Lot 1 — Socle
+## Lot 1 — Foundation
 
-**Terminé quand :** sur un téléphone de test, on se connecte, on crée son profil et deux chiens, et on les retrouve après réinstallation.
+**Done when:** on a test phone, you sign in, create your profile and two dogs, and find them again after reinstalling.
 
-| N° | Tâche | Difficulté | Groupe |
+| No. | Task | Difficulty | Group |
 | --- | --- | --- | --- |
-| 1 | Solution .NET 10, structure par fonctionnalité, erreurs normalisées, état du service, description OpenAPI générée | Moyenne | A1 |
-| 2 | EF Core, PostgreSQL et PostGIS, migrations, Docker Compose, tests d'intégration sur une vraie base | Élevée | A1 |
-| 3 | Connexion : vérification des jetons Apple et Google, jetons de session et de rafraîchissement, connexion de test | Élevée | A1 |
-| 4 | Profil et chiens : lecture, création, modification, suppression, droits du propriétaire | Faible | A1 |
-| 5 | Photos : envoi, contrôle du format, stockage derrière une interface | Moyenne | A1 |
-| 6 | CI de l'API : compilation et tests | Faible | A1 |
-| 7 | Projet Expo, navigation, thème et composants de base, textes français, lint, tests, CI | Élevée | M1 |
-| 8 | Client d'API généré depuis OpenAPI, session en stockage sécurisé, renouvellement automatique du jeton | Élevée | M1 |
-| 9 | Écrans de connexion Apple, Google et de test | Moyenne | M2 |
-| 10 | Écran de profil, avec photo | Faible | M2 |
-| 11 | Liste des chiens et formulaire de chien, avec photo | Moyenne | M2 |
+| 1 | .NET 10 solution, feature-based structure, normalised errors, service status, generated OpenAPI description | Medium | A1 |
+| 2 | EF Core, PostgreSQL and PostGIS, migrations, Docker Compose, integration tests on a real database | High | A1 |
+| 3 | Sign-in: verification of Apple and Google tokens, session and refresh tokens, test sign-in | High | A1 |
+| 4 | Profile and dogs: read, create, update, delete, owner rights | Low | A1 |
+| 5 | Photos: upload, format check, storage behind an interface | Medium | A1 |
+| 6 | API CI: build and tests | Low | A1 |
+| 7 | Expo project, navigation, theme and base components, French texts, lint, tests, CI | High | M1 |
+| 8 | API client generated from OpenAPI, session in secure storage, automatic token renewal | High | M1 |
+| 9 | Apple, Google and test sign-in screens | Medium | M2 |
+| 10 | Profile screen, with photo | Low | M2 |
+| 11 | Dog list and dog form, with photo | Medium | M2 |
 
-## Lot 2 — Balades
+## Lot 2 — Walks
 
-**Terminé quand :** avec deux comptes, l'un crée une balade, l'autre la trouve sur la carte, voit les chiens inscrits et s'inscrit.
+**Done when:** with two accounts, one creates a walk, the other finds it on the map, sees the registered dogs and registers.
 
-| N° | Tâche | Difficulté | Groupe |
+| No. | Task | Difficulty | Group |
 | --- | --- | --- | --- |
-| 12 | Balades : création, modification, annulation par l'organisateur | Moyenne | A2 |
-| 13 | Recherche par proximité, période et gabarit, avec distance et places prises | Élevée | A2 |
-| 14 | Inscriptions : règles de capacité, gabarit, doublon ; accès ouvert ou sur approbation ; sans dépassement en cas de demandes simultanées | Élevée | A2 |
-| 15 | Fiche avec participants, « mes balades » | Faible | A2 |
-| 16 | Carte et liste des balades proches, filtres | Élevée | M3 |
-| 17 | Fiche d'une balade et inscription de ses chiens | Moyenne | M3 |
-| 18 | Création et modification d'une balade, avec choix du point sur la carte | Élevée | M3 |
-| 19 | Côté organisateur : demandes à approuver, inscrits ; écran « mes balades » | Moyenne | M3 |
+| 12 | Walks: creation, update, cancellation by the organiser | Medium | A2 |
+| 13 | Search by proximity, period and size, with distance and places taken | High | A2 |
+| 14 | Registrations: capacity, size and duplicate rules; open or approval-based access; no overrun in case of simultaneous requests | High | A2 |
+| 15 | Page with participants, "my walks" | Low | A2 |
+| 16 | Map and list of nearby walks, filters | High | M3 |
+| 17 | Walk page and registration of its dogs | Medium | M3 |
+| 18 | Creating and updating a walk, with choice of the point on the map | High | M3 |
+| 19 | Organiser side: requests to approve, registered participants; "my walks" screen | Medium | M3 |
 
-## Lot 3 — Vie de la balade
+## Lot 3 — Life of the walk
 
-**Terminé quand :** un message dans le fil déclenche une notification chez les inscrits, et une balade hebdomadaire crée la suivante.
+**Done when:** a message in the thread triggers a notification for the registered participants, and a weekly walk creates the next one.
 
-| N° | Tâche | Difficulté | Groupe |
+| No. | Task | Difficulty | Group |
 | --- | --- | --- | --- |
-| 20 | Fil de messages par balade, réservé aux inscrits | Faible | A3 |
-| 21 | Appareils, préférences, envoi par le service d'Expo derrière une interface | Moyenne | A3 |
-| 22 | Notifications sur les événements d'inscription, de changement et de message | Moyenne | A3 |
-| 23 | Rappels et récurrence hebdomadaire par tâches planifiées, sans doublon, changements d'heure compris | Élevée | A3 |
-| 24 | Fil de la balade | Faible | M4 |
-| 25 | Notifications : autorisation, enregistrement de l'appareil, ouverture de la bonne balade | Moyenne | M4 |
-| 26 | Option « répéter chaque semaine », arrêt de la série, réglage des notifications | Faible | M4 |
+| 20 | Message thread per walk, reserved for registered participants | Low | A3 |
+| 21 | Devices, preferences, sending through the Expo service behind an interface | Medium | A3 |
+| 22 | Notifications on registration, change and message events | Medium | A3 |
+| 23 | Reminders and weekly recurrence through scheduled tasks, without duplicates, clock changes included | High | A3 |
+| 24 | Walk thread | Low | M4 |
+| 25 | Notifications: permission, device registration, opening the right walk | Medium | M4 |
+| 26 | "Repeat every week" option, stopping the series, notification settings | Low | M4 |
 
-## Lot 4 — Organisations et sécurité
+## Lot 4 — Organisations and safety
 
-**Terminé quand :** un éducateur d'une organisation validée crée une balade réservée à ses membres, et tout utilisateur peut bloquer, signaler et supprimer son compte.
+**Done when:** a trainer of a validated organisation creates a walk reserved for its members, and any user can block, report and delete their account.
 
-| N° | Tâche | Difficulté | Groupe |
+| No. | Task | Difficulty | Group |
 | --- | --- | --- | --- |
-| 27 | Organisations, adhésions, rôles, balades professionnelles réservées aux membres | Élevée | A4 |
-| 28 | Blocage et ses effets sur les inscriptions et l'affichage | Moyenne | A4 |
-| 29 | Signalements et administration : validation des organisations, suspension | Moyenne | A4 |
-| 30 | Suppression de compte | Moyenne | A4 |
-| 31 | Écrans d'organisation, blocage, signalement, suppression de compte, conditions d'utilisation | Moyenne | M5 |
+| 27 | Organisations, memberships, roles, professional walks reserved for members | High | A4 |
+| 28 | Blocking and its effects on registrations and display | Medium | A4 |
+| 29 | Reports and administration: validation of organisations, suspension | Medium | A4 |
+| 30 | Account deletion | Medium | A4 |
+| 31 | Screens for organisation, blocking, reporting, account deletion, terms of use | Medium | M5 |
 
-## Ce que ce plan ne couvre pas
+## What this plan does not cover
 
-Ces étapes demandent des comptes, des paiements ou des choix qui t'appartiennent ; l'application est écrite pour s'y brancher par simple configuration.
+These steps need accounts, payments or choices that belong to you; the app is written to plug into them by simple configuration.
 
-| Étape | Ce qu'il faut | Effet tant que ce n'est pas fait |
+| Step | What is needed | Effect until it is done |
 | --- | --- | --- |
-| Connexion Apple | Compte Apple Developer (payant, annuel) | La connexion Apple ne peut pas être essayée ; la connexion de test la remplace |
-| Connexion Google | Projet Google Cloud et identifiants | Idem |
-| Notifications réelles | Compte et projet Expo, appareil physique | Les notifications sont journalisées côté serveur, pas reçues |
-| Carte sur Android | Clé Google Maps | La carte ne s'affiche que sur iPhone |
-| Hébergement | Choix d'un hébergeur proposant PostGIS | L'API tourne en local |
-| Publication | Comptes des stores, fiches, validation | L'application s'installe en version de développement |
-| Juridique | Conditions d'utilisation, données personnelles | Les textes fournis sont provisoires |
+| Apple sign-in | Apple Developer account (paid, yearly) | Apple sign-in cannot be tried; the test sign-in replaces it |
+| Google sign-in | Google Cloud project and credentials | Same |
+| Real notifications | Expo account and project, physical device | Notifications are logged on the server side, not received |
+| Map on Android | Google Maps key | The map displays only on iPhone |
+| Hosting | Choice of a host offering PostGIS | The API runs locally |
+| Publication | Store accounts, listings, review | The app installs as a development build |
+| Legal | Terms of use, personal data | The texts provided are provisional |
 
-## Risques
+## Risks
 
-- **Délais des stores.** Chaque première publication passe par une validation. Google Play impose en plus une période de test fermé aux nouveaux comptes personnels ; les conditions exactes sont à vérifier à la création du compte.
-- **Exigences de l'App Store.** Le blocage, le signalement et la suppression de compte sont exigés d'une application où les utilisateurs publient du contenu et créent un compte.
-- **Code non essayé sur appareil réel.** La connexion Apple et Google et les notifications ne peuvent être vérifiées qu'avec les comptes ci-dessus.
+- **Store delays.** Each first publication goes through a review. Google Play also imposes a closed testing period on new personal accounts; the exact conditions must be checked when the account is created.
+- **App Store requirements.** Blocking, reporting and account deletion are required of an app where users publish content and create an account.
+- **Code not tried on a real device.** Apple and Google sign-in and notifications can be verified only with the accounts above.

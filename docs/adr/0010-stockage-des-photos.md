@@ -1,32 +1,32 @@
-# ADR 0010 — Photos stockées sur le disque du serveur, derrière une interface
+# ADR 0010 — Photos stored on the server disk, behind an interface
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Note :** accepté par l'orchestrateur, sur délégation, pour lancer le développement ; à confirmer.
-- **Précisé par :** [ADR 0032](0032-nettoyage-des-photos.md) et [ADR 0038](0038-image-et-migrations-en-production.md) : HEIC refusé, nettoyage des images, cache privé (0032), volume du disque en production (0038).
-- **Précisé par :** [ADR 0043](0043-demo-hebergee.md) (stockage S3 des photos, choisi par configuration).
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Note:** accepted by the orchestrator, by delegation, to start development; to be confirmed.
+- **Refined by:** [ADR 0032](0032-nettoyage-des-photos.md) and [ADR 0038](0038-image-et-migrations-en-production.md): HEIC refused, image cleanup, private cache (0032), disk volume in production (0038).
+- **Refined by:** [ADR 0043](0043-demo-hebergee.md) (S3 storage of photos, chosen by configuration).
 - **Refined by:** [ADR 0046](0046-multiple-photos-and-object-storage.md) (several photos per content, thumbnails, S3 object storage in production).
 
-## Contexte
+## Context
 
-Les profils et les chiens ont une photo. L'hébergement n'est pas choisi (spécification, section 7) ; aucun service de stockage d'objets n'est donc disponible. Les photos viennent de téléphones : JPEG, PNG, WebP et HEIC pour les iPhone.
+Profiles and dogs have a photo. Hosting is not chosen (specification, section 7); so no object storage service is available. Photos come from phones: JPEG, PNG, WebP and HEIC for iPhones.
 
-## Décision
+## Decision
 
-- Les photos sont stockées par l'interface `IPhotoStorage` ; la seule implémentation, `LocalPhotoStorage`, écrit dans un dossier local (`Storage:Local:Path`, `./data/photos` par défaut).
-- Chaque fichier reçoit un nom aléatoire (128 bits) avec l'extension du format détecté ; l'ancien fichier est supprimé au remplacement et à la suppression du chien.
-- Le format est reconnu sur le contenu (octets de signature), jamais sur le type déclaré ; 5 Mo au plus. Aucune transformation d'image n'est faite.
-- Les photos sont servies sans authentification sur `/photos/{fichier}`, avec un cache long. La base garde le nom du fichier ; les réponses exposent `photoUrl`, chemin relatif à l'origine de l'API (`/photos/…`).
+- Photos are stored through the `IPhotoStorage` interface; the only implementation, `LocalPhotoStorage`, writes to a local folder (`Storage:Local:Path`, `./data/photos` by default).
+- Each file gets a random name (128 bits) with the extension of the detected format; the old file is deleted on replacement and when the dog is deleted.
+- The format is recognized from the content (signature bytes), never from the declared type; 5 MB at most. No image transformation is done.
+- Photos are served without authentication at `/photos/{fichier}`, with a long cache. The database keeps the file name; responses expose `photoUrl`, a path relative to the origin of the API (`/photos/…`).
 
-## Conséquences
+## Consequences
 
-- Aucun compte ni service externe pour développer et tester.
-- L'API n'est pas sans état : en production, le dossier doit être sur un volume persistant et sauvegardé, et une seule instance peut écrire. Passer à un stockage d'objets revient à écrire une autre implémentation de `IPhotoStorage` et éventuellement à changer le calcul de `photoUrl`.
-- Les photos sont accessibles à qui connaît l'URL. C'est un écart assumé avec « tout exige une authentification » (spécification, section 1) : les composants d'image du mobile chargent des URL simples, et les noms ne se devinent pas.
-- Les photos HEIC ne s'affichent pas partout (Android ancien) ; une conversion côté mobile ou serveur pourra être ajoutée.
+- No external account or service is needed to develop and test.
+- The API is not stateless: in production, the folder must be on a persistent, backed-up volume, and only one instance can write. Moving to object storage amounts to writing another implementation of `IPhotoStorage` and possibly changing how `photoUrl` is computed.
+- Photos are accessible to anyone who knows the URL. This is an accepted deviation from "everything requires authentication" (specification, section 1): the mobile image components load plain URLs, and the names cannot be guessed.
+- HEIC photos do not display everywhere (older Android); a conversion on the mobile or server side can be added.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Stockage d'objets (S3 ou équivalent) dès maintenant.** Demande un compte et un choix d'hébergeur, hors périmètre.
-- **Photos en base de données.** Alourdit les sauvegardes et les requêtes pour un gain nul à cette échelle.
-- **Photos servies avec authentification.** Oblige le mobile à joindre l'en-tête `Authorization` à chaque image et empêche le cache partagé.
+- **Object storage (S3 or equivalent) right now.** Needs an account and a choice of host, out of scope.
+- **Photos in the database.** Makes backups and queries heavier for no gain at this scale.
+- **Photos served with authentication.** Forces the mobile app to attach the `Authorization` header to each image and prevents shared caching.

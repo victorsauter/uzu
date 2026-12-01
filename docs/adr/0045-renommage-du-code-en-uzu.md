@@ -1,62 +1,62 @@
-# ADR 0045 — Renommage du code en Uzu
+# ADR 0045 — Renaming the code to Uzu
 
-- **Statut :** Accepté
-- **Date :** 30/11/2026
-- **Note :** décision du porteur du projet.
-- **Remplace en partie :** [ADR 0002](0002-depot-dogo.md) et [ADR 0041](0041-nom-de-l-application-uzu.md), qui gardaient le nom `dogo` pour le dépôt et le code.
+- **Status:** Accepted
+- **Date:** 30/11/2026
+- **Note:** decision of the project owner.
+- **Partly supersedes:** [ADR 0002](0002-depot-dogo.md) and [ADR 0041](0041-nom-de-l-application-uzu.md), which kept the name `dogo` for the repository and the code.
 
-## Contexte
+## Context
 
-L'ADR 0041 a donné son nom définitif au produit, Uzu, mais a gardé `dogo` pour le dépôt, les dossiers, les projets .NET, les namespaces et les classes, afin de limiter le risque. Depuis, le dépôt GitHub a été renommé `victorsauter/uzu`. Deux noms pour la même chose, `Uzu` dans l'application et `Dogo.Api` dans le code, prêtent à confusion pour les personnes comme pour les agents : on ne sait plus lequel écrire dans un nouveau fichier, ni si une occurrence de `dogo` est un oubli ou un choix.
+ADR 0041 gave the product its final name, Uzu, but kept `dogo` for the repository, the folders, the .NET projects, the namespaces and the classes, to limit the risk. Since then, the GitHub repository has been renamed `victorsauter/uzu`. Two names for the same thing, `Uzu` in the app and `Dogo.Api` in the code, are confusing for people and for agents alike: it is no longer clear which to write in a new file, nor whether an occurrence of `dogo` is an oversight or a choice.
 
-Le renommage du code est sans effet pour l'utilisateur et sans effet sur les données : le risque se limite à ce qui est déjà déployé ou déjà stocké, qui est listé ci-dessous.
+Renaming the code has no effect on the user and none on the data: the risk is limited to what is already deployed or already stored, which is listed below.
 
-## Décision
+## Decision
 
-Le code, les noms de projets et de fichiers, les namespaces et la documentation passent de `Dogo` / `dogo` à `Uzu` / `uzu`. Les valeurs d'infrastructure déjà déployées ou déjà stockées gardent `dogo`.
+The code, the names of projects and files, the namespaces and the documentation go from `Dogo` / `dogo` to `Uzu` / `uzu`. The infrastructure values already deployed or already stored keep `dogo`.
 
-**Ce qui est renommé.**
+**What is renamed.**
 
-| Avant | Après |
+| Before | After |
 | --- | --- |
 | `api/Dogo.slnx` | `api/Uzu.slnx` |
 | `api/src/Dogo.Api/Dogo.Api.csproj` | `api/src/Uzu.Api/Uzu.Api.csproj` |
 | `api/tests/Dogo.Api.Tests/Dogo.Api.Tests.csproj` | `api/tests/Uzu.Api.Tests/Uzu.Api.Tests.csproj` |
 | Namespaces `Dogo.Api*`, `InternalsVisibleTo`, `RootNamespace` | `Uzu.Api*` |
 | `DogoDbContext`, `DogoDbContextModelSnapshot`, `DogoEnvironments`, `DogoApiFactory` | `UzuDbContext`, `UzuDbContextModelSnapshot`, `UzuEnvironments`, `UzuApiFactory` |
-| Méthodes d'extension `AddDogo…` et `UseDogo…` | `AddUzu…` et `UseUzu…` |
-| `api/Dockerfile` : chemins du projet, `dotnet publish`, `--project src/Uzu.Api`, `ENTRYPOINT … Uzu.Api.dll` | Les mêmes, sous le nom `Uzu.Api` |
-| Documentation (`README.md`, `api/README.md`, `mobile/README.md`, `CLAUDE.md`, `docs/`) : chemins, commandes, noms de projets | `Uzu` |
-| Dossier local `~/dev/dogo` | `~/dev/uzu` |
+| Extension methods `AddDogo…` and `UseDogo…` | `AddUzu…` and `UseUzu…` |
+| `api/Dockerfile`: project paths, `dotnet publish`, `--project src/Uzu.Api`, `ENTRYPOINT … Uzu.Api.dll` | The same, under the name `Uzu.Api` |
+| Documentation (`README.md`, `api/README.md`, `mobile/README.md`, `CLAUDE.md`, `docs/`): paths, commands, project names | `Uzu` |
+| Local folder `~/dev/dogo` | `~/dev/uzu` |
 
-Les migrations EF Core suivent le renommage pour leurs namespaces, l'attribut `[DbContext(typeof(UzuDbContext))]` et le nom de la classe d'instantané ; **leurs identifiants et leurs noms de fichiers ne changent pas**, et aucune migration n'est ajoutée : le modèle est le même.
+The EF Core migrations follow the renaming for their namespaces, the `[DbContext(typeof(UzuDbContext))]` attribute and the name of the snapshot class; **their identifiers and file names do not change**, and no migration is added: the model is the same.
 
-**Ce qui garde `dogo`.**
+**What keeps `dogo`.**
 
-| Valeur | Raison |
+| Value | Reason |
 | --- | --- |
-| Clé de configuration `ConnectionStrings:Dogo`, variable `ConnectionStrings__Dogo`, `DOGO_VERSION` et les autres noms de variables ou de sections existants | Déjà posés sur les hébergeurs (variables d'environnement de Render, de Supabase, fichier `.env` des serveurs) : les renommer casserait le démarrage tant que chaque hébergeur n'est pas mis à jour, sans rien apporter. |
-| Émetteur et audience des jetons d'accès : `dogo-api`, `dogo-app` | Les changer invaliderait les sessions ouvertes (déjà décidé dans l'ADR 0041). |
-| Base, utilisateur et mot de passe PostgreSQL `dogo`, projet Compose `name: dogo`, volume `dogo-db`, noms de conteneurs | Renommer le projet Compose ou le volume crée une base vide à côté de l'ancienne : les données locales de développement seraient perdues. |
-| Étiquette d'image locale `dogo-api` (Compose, commentaires du Dockerfile, CI `dogo-api:ci`) | Simple étiquette, référencée par les exemples de déploiement et les sauvegardes ; sans effet sur le code. |
-| Adresses d'exemple `admin@dogo.local` (développement) et adresses de test `…@dogo.test` | Données de développement et de test, sans effet hors de la machine. |
-| Identifiant des secrets utilisateur (`UserSecretsId` : `dogo-api`) et clé de verrou des données de démonstration (`"dogodemo"`) | Le premier renommé ferait perdre les secrets locaux déjà enregistrés ; la seconde est une valeur stockée côté base, qui doit rester la même d'une version à l'autre. |
-| Identifiants de l'application mobile (déjà renommés par l'ADR 0041) | Rien à faire : `uzu.` pour les clés de stockage, `com.victorsauter.uzu`, `uzu://`. |
+| Configuration key `ConnectionStrings:Dogo`, variable `ConnectionStrings__Dogo`, `DOGO_VERSION` and the other existing variable or section names | Already set on the hosts (environment variables of Render, of Supabase, `.env` file of the servers): renaming them would break startup until each host is updated, for no benefit. |
+| Issuer and audience of the access tokens: `dogo-api`, `dogo-app` | Changing them would invalidate the open sessions (already decided in ADR 0041). |
+| PostgreSQL database, user and password `dogo`, Compose project `name: dogo`, volume `dogo-db`, container names | Renaming the Compose project or the volume creates an empty database next to the old one: the local development data would be lost. |
+| Local image tag `dogo-api` (Compose, Dockerfile comments, CI `dogo-api:ci`) | Simple tag, referenced by the deployment examples and the backups; no effect on the code. |
+| Example addresses `admin@dogo.local` (development) and test addresses `…@dogo.test` | Development and test data, no effect outside the machine. |
+| User secrets identifier (`UserSecretsId`: `dogo-api`) and lock key of the demo data (`"dogodemo"`) | Renaming the first would lose the local secrets already saved; the second is a value stored on the database side, which must stay the same from one version to the next. |
+| Mobile app identifiers (already renamed by ADR 0041) | Nothing to do: `uzu.` for the storage keys, `com.victorsauter.uzu`, `uzu://`. |
 
-Quand un identifiant C# contient `Dogo` mais ne fait que porter une de ces valeurs, l'identifiant est renommé et la valeur reste telle quelle (par exemple, la constante `PersistenceSetup.ConnectionStringName` vaut toujours `"Dogo"`).
+When a C# identifier contains `Dogo` but only carries one of these values, the identifier is renamed and the value stays as is (for example, the constant `PersistenceSetup.ConnectionStringName` still equals `"Dogo"`).
 
-## Conséquences
+## Consequences
 
-- Le dossier local devient `~/dev/uzu`. Les terminaux, les éditeurs et les sessions d'agents ouverts sur l'ancien chemin sont à rouvrir.
-- Les variables d'environnement configurées sur Render et Supabase ne changent pas.
-- L'image Docker construite par l'hébergeur lance désormais `Uzu.Api.dll`. Le seul endroit du dépôt qui nomme le fichier, le projet ou son dossier est `api/Dockerfile`. La démonstration hébergée ([ADR 0043](0043-demo-hebergee.md), `docs/demo-hebergee.md`) a été relue : Render construit l'image du Dockerfile (Root Directory `api`, Dockerfile Path `./Dockerfile`), sans commande de démarrage ni chemin de projet saisi à la main ; **rien ne change côté Render**. Ses variables d'environnement (`ConnectionStrings__Dogo`, `Storage__S3__*`, `Auth__Jwt__*`…) et le bucket Supabase `photos` gardent leurs valeurs. Le guide de déploiement (`docs/deploiement.md`) ne cite que le dossier des migrations, mis à jour. Seul le nom du dépôt GitHub (`uzu`) est corrigé dans `docs/demo-hebergee.md`.
-- L'historique Git garde les anciens chemins : `git log --follow` suit les fichiers renommés. Les ADR plus anciens gardent leur texte d'origine, qui cite `Dogo.Api` ou `dogo://` ; ils sont à lire comme de l'histoire.
-- Les demandes de fusion et les branches en cours, ouvertes avant ce renommage, touchent des chemins qui n'existent plus : elles seront à rebaser, Git suit en général les fichiers déplacés.
-- `api/openapi.json` ne change pas (le titre de l'API est déjà « Uzu API ») ; le client TypeScript du mobile n'est donc pas à régénérer.
-- Le test mobile `strings.test.ts` lit désormais `api/src/Uzu.Api/Common/ErrorCodes.cs`.
+- The local folder becomes `~/dev/uzu`. Terminals, editors and agent sessions open on the old path are to be reopened.
+- The environment variables configured on Render and Supabase do not change.
+- The Docker image built by the host now launches `Uzu.Api.dll`. The only place in the repository that names the file, the project or its folder is `api/Dockerfile`. The hosted demo ([ADR 0043](0043-demo-hebergee.md), `docs/demo-hebergee.md`) was reread: Render builds the Dockerfile image (Root Directory `api`, Dockerfile Path `./Dockerfile`), with no start command or project path typed by hand; **nothing changes on the Render side**. Its environment variables (`ConnectionStrings__Dogo`, `Storage__S3__*`, `Auth__Jwt__*`…) and the Supabase bucket `photos` keep their values. The deployment guide (`docs/deploiement.md`) only cites the migrations folder, which is updated. Only the name of the GitHub repository (`uzu`) is corrected in `docs/demo-hebergee.md`.
+- The Git history keeps the old paths: `git log --follow` follows the renamed files. Older ADRs keep their original text, which cites `Dogo.Api` or `dogo://`; they are to be read as history.
+- Pull requests and branches in progress, opened before this rename, touch paths that no longer exist: they will have to be rebased, Git generally follows moved files.
+- `api/openapi.json` does not change (the API title is already "Uzu API"); the mobile TypeScript client therefore does not need to be regenerated.
+- The mobile test `strings.test.ts` now reads `api/src/Uzu.Api/Common/ErrorCodes.cs`.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Renommer aussi l'infrastructure** (base, conteneurs, volumes, variables de configuration, jetons). Risque réel (variables d'environnement des hébergeurs à changer en même temps que le code, sessions ouvertes invalidées, données locales de développement laissées dans l'ancien volume) pour un bénéfice nul : personne ne voit ces noms.
-- **Garder `dogo` dans le code** (l'état de l'ADR 0041). Les deux noms continueraient de se croiser dans chaque fichier et dans chaque conversation avec un agent.
-- **Renommer le projet sans les namespaces.** Un projet `Uzu.Api` dont les types vivent dans `Dogo.Api` cumule les défauts des deux options.
+- **Also rename the infrastructure** (database, containers, volumes, configuration variables, tokens). Real risk (hosts' environment variables to change at the same time as the code, open sessions invalidated, local development data left in the old volume) for zero benefit: nobody sees these names.
+- **Keep `dogo` in the code** (the state of ADR 0041). The two names would keep crossing in every file and in every conversation with an agent.
+- **Rename the project without the namespaces.** An `Uzu.Api` project whose types live in `Dogo.Api` combines the flaws of both options.

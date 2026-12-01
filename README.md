@@ -1,25 +1,25 @@
 # Uzu
 
-Application mobile pour trouver et organiser des balades entre chiens, en sachant à l'avance quels chiens seront là.
+Mobile app to find and organise dog walks, knowing in advance which dogs will be there.
 
-Le produit, le dépôt, les dossiers, les projets .NET et les namespaces s'appellent Uzu ([ADR 0041](docs/adr/0041-nom-de-l-application-uzu.md), [ADR 0045](docs/adr/0045-renommage-du-code-en-uzu.md)). Quelques valeurs d'infrastructure gardent `dogo` (base, conteneurs Docker, variables de configuration, jetons) : l'ADR 0045 en donne la liste et les raisons.
+The product, the repository, the folders, the .NET projects and the namespaces are all called Uzu ([ADR 0041](docs/adr/0041-nom-de-l-application-uzu.md), [ADR 0045](docs/adr/0045-renommage-du-code-en-uzu.md)). A few infrastructure values keep `dogo` (database, Docker containers, configuration variables, tokens): ADR 0045 gives the list and the reasons.
 
-## État
+## Status
 
-La V1 est développée : une API (`api/`) et une application iOS et Android (`mobile/`). Elle tourne en local et a été essayée dans le simulateur iOS. Une API de démonstration peut être mise en ligne gratuitement, avec une build pour iPhone signée par un Apple ID gratuit ([guide de la démo hébergée](docs/demo-hebergee.md), [ADR 0043](docs/adr/0043-demo-hebergee.md)). L'application n'est publiée sur aucun magasin et l'API de production n'est pas hébergée ; les étapes restantes sont listées dans le [plan](docs/plan.md#ce-que-ce-plan-ne-couvre-pas).
+V1 is built: an API (`api/`) and an iOS and Android app (`mobile/`). It runs locally and has been tried in the iOS simulator. A demo API can be put online for free, with an iPhone build signed by a free Apple ID ([hosted demo guide](docs/demo-hebergee.md), [ADR 0043](docs/adr/0043-demo-hebergee.md)). The app is not published on any store and the production API is not hosted; the remaining steps are listed in the [plan](docs/plan.md#ce-que-ce-plan-ne-couvre-pas).
 
-## Prérequis
+## Prerequisites
 
-Sur un Mac :
+On a Mac:
 
-| Outil | Version | Rôle |
+| Tool | Version | Role |
 | --- | --- | --- |
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | récent, **lancé** | Base PostgreSQL + PostGIS, et tests de l'API |
-| [SDK .NET](https://dotnet.microsoft.com/download/dotnet/10.0) | 10.0.400 ou plus récent en 10.0 (`api/global.json`) | API |
-| [Node.js](https://nodejs.org/) avec npm | 22.13 ou plus récent (développé avec Node 26) | Application mobile |
-| Xcode, avec un simulateur iOS | 26.4 ou plus récent | Simulateur iOS |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | recent, **running** | PostgreSQL + PostGIS database, and API tests |
+| [SDK .NET](https://dotnet.microsoft.com/download/dotnet/10.0) | 10.0.400 or newer in 10.0 (`api/global.json`) | API |
+| [Node.js](https://nodejs.org/) with npm | 22.13 or newer (developed with Node 26) | Mobile app |
+| Xcode, with an iOS simulator | 26.4 or newer | iOS simulator |
 
-Vérifier :
+Check:
 
 ```bash
 docker info > /dev/null && echo "Docker OK"
@@ -28,11 +28,11 @@ node -v
 xcodebuild -version
 ```
 
-Au premier lancement de Xcode, accepter la licence et installer un simulateur iOS (Xcode > Settings > Components).
+The first time you start Xcode, accept the license and install an iOS simulator (Xcode > Settings > Components).
 
-## Essayer en local
+## Try it locally
 
-Lancer la base de données et l'API (sur `http://localhost:5080`) :
+Start the database and the API (on `http://localhost:5080`):
 
 ```bash
 cd api
@@ -40,9 +40,9 @@ docker compose up -d --wait
 dotnet run --project src/Uzu.Api
 ```
 
-Le premier `docker compose up` télécharge l'image PostGIS ; sur un Mac Apple silicon, elle tourne en émulation amd64, ce qui peut prendre une à deux minutes. L'API applique les migrations de la base au démarrage : rien d'autre à configurer en développement (les valeurs de dev sont dans `api/src/Uzu.Api/appsettings.Development.json`). Laisser ce terminal ouvert.
+The first `docker compose up` downloads the PostGIS image; on an Apple silicon Mac, it runs under amd64 emulation, which can take one to two minutes. The API applies the database migrations at startup: there is nothing else to configure in development (the dev values are in `api/src/Uzu.Api/appsettings.Development.json`). Leave this terminal open.
 
-Dans un autre terminal, préparer l'application :
+In another terminal, prepare the app:
 
 ```bash
 cd mobile
@@ -50,27 +50,27 @@ npm ci
 cp .env.example .env
 ```
 
-Dans `mobile/.env`, retirer le `#` devant `EXPO_PUBLIC_DEV_LOGIN=true` pour afficher la connexion de test, puis lancer :
+In `mobile/.env`, remove the `#` in front of `EXPO_PUBLIC_DEV_LOGIN=true` to show the test sign-in, then run:
 
 ```bash
 npm start
 ```
 
-Appuyer sur `i` ouvre l'application dans le simulateur iOS, avec Expo Go (installé automatiquement au premier lancement). Si une build de développement d'Uzu est déjà installée sur le simulateur, c'est elle qui s'ouvre. Si rien ne s'ouvre, démarrer le simulateur puis lancer :
+Press `i` to open the app in the iOS simulator, with Expo Go (installed automatically on first launch). If a development build of Uzu is already installed on the simulator, that one opens. If nothing opens, start the simulator, then run:
 
 ```bash
 xcrun simctl openurl booted "exp://127.0.0.1:8081"
 ```
 
-L'écran de connexion propose alors une « Connexion de test » : chaque identifiant saisi crée un compte distinct, ce qui permet de jouer plusieurs personnes.
+The sign-in screen then offers a « Connexion de test » (test sign-in): each identifier you type creates a separate account, so you can play several people.
 
-Pour voir l'application avec des balades, des chiens et des messages, la même carte propose des données de démonstration fictives autour de Seppois-le-Haut, à générer et à supprimer d'un geste. Elles ne sont permises qu'en développement ; voir [`mobile/README.md`](mobile/README.md#données-de-démonstration-développement) et [`api/README.md`](api/README.md#données-de-démonstration-développement).
+To see the app with walks, dogs and messages, the same card offers fictional demo data around Seppois-le-Haut, which you can generate and delete in one tap. It is only allowed in development; see [`mobile/README.md`](mobile/README.md#données-de-démonstration-développement) and [`api/README.md`](api/README.md#données-de-démonstration-développement).
 
-Les organisations se valident avec un compte administrateur de test ; la marche à suivre est dans le [README de l'API](api/README.md#agir-en-administrateur-en-local).
+Organisations are approved with a test administrator account; the steps are in the [API README](api/README.md#agir-en-administrateur-en-local).
 
-Émulateur Android ou téléphone : l'adresse de l'API change (`10.0.2.2` pour l'émulateur, l'adresse IP du Mac pour un téléphone) ; voir [`mobile/README.md`](mobile/README.md) et les commentaires de `mobile/.env.example`.
+Android emulator or phone: the API address changes (`10.0.2.2` for the emulator, the Mac's IP address for a phone); see [`mobile/README.md`](mobile/README.md) and the comments in `mobile/.env.example`.
 
-## Vérifier
+## Verify
 
 ```bash
 cd api && dotnet test
@@ -80,42 +80,42 @@ cd api && dotnet test
 cd mobile && npm run typecheck && npm run lint && npm test
 ```
 
-Les tests de l'API démarrent leur propre base PostgreSQL et un stockage MinIO dans Docker (Testcontainers) : Docker doit être lancé, et le premier passage télécharge les images.
+The API tests start their own PostgreSQL database and a MinIO storage in Docker (Testcontainers): Docker must be running, and the first run downloads the images.
 
-## Modifier un point d'entrée de l'API
+## Change an API endpoint
 
-1. Modifier l'API, puis `dotnet build` dans `api/` : `api/openapi.json` est régénéré ([détails](api/README.md#description-openapi)).
-2. **Relancer l'API** (`Ctrl+C` puis `dotnet run --project src/Uzu.Api`) : `dotnet run` ne recharge pas le code, alors que l'application mobile, elle, se recharge seule et appellerait l'ancien contrat.
-3. Dans `mobile/`, régénérer le client : `npm run api:generate && npm run typecheck` ([détails](mobile/README.md#régénérer-le-client-dapi)).
-4. Versionner `api/openapi.json` et `mobile/src/api/schema.d.ts` dans le même commit : la CI échoue si `openapi.json` n'est pas à jour.
+1. Change the API, then run `dotnet build` in `api/`: `api/openapi.json` is regenerated ([details](api/README.md#description-openapi)).
+2. **Restart the API** (`Ctrl+C`, then `dotnet run --project src/Uzu.Api`): `dotnet run` does not reload the code, while the mobile app reloads by itself and would call the old contract.
+3. In `mobile/`, regenerate the client: `npm run api:generate && npm run typecheck` ([details](mobile/README.md#régénérer-le-client-dapi)).
+4. Commit `api/openapi.json` and `mobile/src/api/schema.d.ts` in the same commit: CI fails if `openapi.json` is not up to date.
 
-## Dépannage
+## Troubleshooting
 
-| Symptôme | Cause probable et solution |
+| Symptom | Likely cause and fix |
 | --- | --- |
-| `docker compose` : « Cannot connect to the Docker daemon » | Docker Desktop n'est pas lancé. |
-| `docker compose` : port `54329` déjà utilisé | Une autre base occupe le port : l'arrêter, ou `docker ps` pour la trouver. |
-| `dotnet run` : adresse `5080` déjà utilisée | Une API tourne déjà dans un autre terminal : l'arrêter (`lsof -i :5080`). |
-| `dotnet run` : erreur de connexion à la base | La base n'est pas démarrée ou pas prête : `docker compose up -d --wait` dans `api/`. |
-| `npm ci` échoue sur la version de Node | Node trop ancien : installer Node 22.13 ou plus récent. |
-| L'application affiche des erreurs réseau | L'API n'est pas lancée, ou `EXPO_PUBLIC_API_URL` dans `mobile/.env` ne pointe pas vers elle. |
-| Un écran plante juste après un changement de l'API | L'API n'a pas été relancée : voir « Modifier un point d'entrée de l'API ». |
-| Pas de « Connexion de test » | `EXPO_PUBLIC_DEV_LOGIN=true` manque dans `mobile/.env` ; relancer `npm start -- --clear`. |
-| Comportement étrange après un changement de `.env` | Cache de Metro : `npm start -- --clear`. |
-| `xcrun simctl` : « No devices are booted » | Ouvrir l'app Simulator (ou appuyer sur `i` dans `npm start`). |
+| `docker compose` : « Cannot connect to the Docker daemon » | Docker Desktop is not running. |
+| `docker compose` : port `54329` already in use | Another database is using the port: stop it, or use `docker ps` to find it. |
+| `dotnet run` : address `5080` already in use | An API is already running in another terminal: stop it (`lsof -i :5080`). |
+| `dotnet run` : database connection error | The database is not started or not ready: run `docker compose up -d --wait` in `api/`. |
+| `npm ci` fails on the Node version | Node is too old: install Node 22.13 or newer. |
+| The app shows network errors | The API is not running, or `EXPO_PUBLIC_API_URL` in `mobile/.env` does not point to it. |
+| A screen crashes right after an API change | The API was not restarted: see « Change an API endpoint » above. |
+| No « Connexion de test » | `EXPO_PUBLIC_DEV_LOGIN=true` is missing in `mobile/.env`; restart with `npm start -- --clear`. |
+| Strange behaviour after a `.env` change | Metro cache: `npm start -- --clear`. |
+| `xcrun simctl` : « No devices are booted » | Open the Simulator app (or press `i` in `npm start`). |
 
-Autres cas propres à l'API (Testcontainers, MinIO, premier démarrage lent) : [README de l'API](api/README.md).
+Other API-specific cases (Testcontainers, MinIO, slow first start): [API README](api/README.md).
 
 ## Documentation
 
-| Document | Contenu |
+| Document | Content |
 | --- | --- |
-| [Périmètre V1](docs/perimetre-v1.md) | Ce que fait la V1 et ce qui en est exclu |
-| [Spécification technique](docs/specification-v1.md) | Modèle de données, règles métier, points d'entrée |
-| [Plan de développement](docs/plan.md) | Les tâches, leur état, et ce qu'il reste à faire |
-| [Plan : vues de l'onglet Balades](docs/plan-panneau-balades.md) | Panneau coulissant et liste ; ce qui reste à faire |
-| [Décisions d'architecture](docs/adr/README.md) | Un fichier par décision technique |
-| [Guide de déploiement](docs/deploiement.md) | Mettre l'API en ligne : image, migrations, sauvegardes, hébergeurs |
-| [Démo hébergée](docs/demo-hebergee.md) | Mettre l'API de démonstration en ligne gratuitement et la montrer depuis un iPhone |
-| [Revue de la V1](docs/revue-v1.md) | Constats de la revue générale et suites données |
-| [API](api/README.md) et [mobile](mobile/README.md) | Commandes, configuration et conventions de chaque partie |
+| [V1 scope](docs/perimetre-v1.md) | What V1 does and what it leaves out |
+| [Technical specification](docs/specification-v1.md) | Data model, business rules, endpoints |
+| [Development plan](docs/plan.md) | The tasks, their status, and what remains to be done |
+| [Plan: views of the Walks tab](docs/plan-panneau-balades.md) | Sliding panel and list; what remains to be done |
+| [Architecture decisions](docs/adr/README.md) | One file per technical decision |
+| [Deployment guide](docs/deploiement.md) | Putting the API online: image, migrations, backups, hosts |
+| [Hosted demo](docs/demo-hebergee.md) | Putting the demo API online for free and showing it from an iPhone |
+| [V1 review](docs/revue-v1.md) | Findings of the general review and follow-up |
+| [API](api/README.md) and [mobile](mobile/README.md) | Commands, configuration and conventions of each part |

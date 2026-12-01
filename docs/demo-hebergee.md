@@ -1,89 +1,89 @@
-# Uzu — Mettre la démo en ligne gratuitement (Render + Supabase)
+# Uzu — Putting the demo online for free (Render + Supabase)
 
-**Version :** 0.1 · 20/11/2026 · pour montrer Uzu depuis un iPhone, sans que l'ordinateur tourne
+**Version:** 0.1 · 20/11/2026 · to show Uzu from an iPhone, without the computer running
 
-Ce guide s'adresse à une personne qui le fait pour la première fois. Il met en ligne une **API de démonstration** avec des données fictives, **gratuitement**, et suit l'[ADR 0043](adr/0043-demo-hebergee.md). Ce n'est **pas** un guide de production : pour une vraie mise en ligne, voir le [guide de déploiement](deploiement.md). La partie iPhone (build Xcode) est dans le [README du mobile](../mobile/README.md#build-de-démo-sur-un-iphone-avec-un-apple-id-gratuit).
+This guide is for someone doing it for the first time. It puts a **demonstration API** online with fictional data, **for free**, and follows [ADR 0043](adr/0043-demo-hebergee.md). It is **not** a production guide: for a real deployment, see the [deployment guide](deploiement.md). The iPhone part (Xcode build) is in the [mobile README](../mobile/README.md#build-de-démo-sur-un-iphone-avec-un-apple-id-gratuit).
 
-**Mentions « non vérifié ».** La démo a été mise en ligne le 22/11/2026 en suivant ce guide, mais les mentions ci-dessous n'ont pas été relues depuis. À l'écriture du guide, aucun compte n'avait été créé ni rien déployé. Ce qui vient de la documentation officielle est lié à sa source ; ce que je n'ai pas pu confirmer est marqué **non vérifié** : les noms exacts des boutons peuvent avoir changé, et chaque plan gratuit peut évoluer. En cas de doute, la page officielle prime.
+**"Not verified" notes.** The demo was put online on 22/11/2026 by following this guide, but the notes below have not been re-read since. When the guide was written, no account had been created and nothing had been deployed. What comes from the official documentation is linked to its source; what I could not confirm is marked **not verified**: the exact button names may have changed, and each free plan may change. When in doubt, the official page wins.
 
-## 0. Vue d'ensemble
+## 0. Overview
 
 ```
-iPhone (build Release, Apple ID gratuit)
+iPhone (Release build, free Apple ID)
         │ HTTPS
         ▼
-Render, service gratuit ── API .NET, ASPNETCORE_ENVIRONMENT=Demo
+Render, free service ── API .NET, ASPNETCORE_ENVIRONMENT=Demo
         │                         │
         ▼                         ▼
-Supabase Postgres + PostGIS    Supabase Storage (API S3) : photos
+Supabase Postgres + PostGIS    Supabase Storage (S3 API): photos
         ▲
-cron-job.org ── GET /api/v1/health toutes les 10 minutes
+cron-job.org ── GET /api/v1/health every 10 minutes
 ```
 
-Ce qu'il faut avoir : un compte **GitHub** avec le dépôt `uzu` et la branche `feat/demo-hebergee` poussée, une adresse e-mail pour les trois comptes à créer (Supabase, Render, cron-job.org), `curl` et `openssl` dans le terminal du Mac, `jq` (facultatif, pour lire les réponses). Prévoir une heure la première fois, dont plusieurs minutes d'attente pendant la construction de l'image.
+What you need: a **GitHub** account with the `uzu` repository and the `feat/demo-hebergee` branch pushed, an email address for the three accounts to create (Supabase, Render, cron-job.org), `curl` and `openssl` in the Mac terminal, and `jq` (optional, to read the responses). Plan for one hour the first time, including several minutes of waiting while the image is built.
 
-À garder dans un gestionnaire de mots de passe, **jamais dans le dépôt ni dans une conversation** : le mot de passe de la base, les clés S3, la clé de signature des jetons.
+Keep these in a password manager, **never in the repository or in a conversation**: the database password, the S3 keys, the token signing key.
 
-## 1. Supabase : la base et les photos
+## 1. Supabase: the database and the photos
 
-Dans l'ordre :
+In order:
 
-### 1.1 Créer le projet
+### 1.1 Create the project
 
-1. Créer un compte sur [supabase.com](https://supabase.com), puis un projet **dans une région de l'Union européenne** (Francfort, `eu-central-1`, est la plus proche de Render, qu'on mettra aussi à Francfort).
-2. Choisir un mot de passe de base de données **sans caractères spéciaux** (lettres et chiffres, 24 caractères : `openssl rand -hex 12`) : il se retrouve dans une chaîne de connexion où `;` et `=` posent problème. Le noter.
-3. Noter la **référence du projet** (une suite de lettres, visible dans l'adresse du tableau de bord et dans les réglages) : on l'appelle `<ref>` plus bas.
+1. Create an account on [supabase.com](https://supabase.com), then a project **in a European Union region** (Frankfurt, `eu-central-1`, is the closest to Render, which will also be set to Frankfurt).
+2. Choose a database password **without special characters** (letters and digits, 24 characters: `openssl rand -hex 12`): it ends up in a connection string where `;` and `=` cause problems. Write it down.
+3. Note the **project reference** (a string of letters, visible in the dashboard address and in the settings): it is called `<ref>` below.
 
-Le plan gratuit permet deux projets actifs, 500 Mo de base, 1 Go de stockage ([facturation Supabase](https://supabase.com/docs/guides/platform/billing-on-supabase)).
+The free plan allows two active projects, 500 MB of database, 1 GB of storage ([Supabase billing](https://supabase.com/docs/guides/platform/billing-on-supabase)).
 
-### 1.2 Activer PostGIS
+### 1.2 Enable PostGIS
 
-L'API en a besoin ; sa première migration exécute `CREATE EXTENSION IF NOT EXISTS postgis`, qui ne demande alors aucun droit de plus ([ADR 0038](adr/0038-image-et-migrations-en-production.md)). Dans le tableau de bord, **SQL Editor**, exécuter :
+The API needs it; its first migration runs `CREATE EXTENSION IF NOT EXISTS postgis`, which then needs no extra rights ([ADR 0038](adr/0038-image-et-migrations-en-production.md)). In the dashboard, **SQL Editor**, run:
 
 ```sql
 create extension if not exists postgis with schema extensions;
 ```
 
-(ou Database > Extensions > `postgis`, en gardant le schéma `extensions` proposé ; [documentation PostGIS de Supabase](https://supabase.com/docs/guides/database/extensions/postgis)). Vérifier : `select postgis_version();` répond un numéro de version.
+(or Database > Extensions > `postgis`, keeping the proposed `extensions` schema; [Supabase PostGIS documentation](https://supabase.com/docs/guides/database/extensions/postgis)). Check: `select postgis_version();` returns a version number.
 
-> **Non vérifié.** Avec PostGIS dans le schéma `extensions`, les migrations de l'API créent des colonnes de type `geography` sans nom de schéma : cela marche si `extensions` est dans le `search_path` du rôle qui se connecte, ce qui est le réglage habituel de Supabase mais que je n'ai pas essayé avec le rôle du pooler. Si la première migration échoue avec « type "geography" does not exist », exécuter dans le SQL Editor `alter database postgres set search_path to "$user", public, extensions;` puis redémarrer le service Render (section 2.5).
+> **Not verified.** With PostGIS in the `extensions` schema, the API migrations create `geography` columns without a schema name: this works if `extensions` is in the `search_path` of the connecting role, which is the usual Supabase setting but which I did not try with the pooler role. If the first migration fails with "type "geography" does not exist", run `alter database postgres set search_path to "$user", public, extensions;` in the SQL Editor, then restart the Render service (section 2.5).
 
-### 1.3 Le bucket des photos et les clés S3
+### 1.3 The photos bucket and the S3 keys
 
-1. **Storage** > nouveau bucket nommé `photos`, **privé** (ne pas cocher « public ») : l'API relaie les octets, le bucket n'a pas à être lisible de l'extérieur.
-2. Page des réglages du stockage (`/dashboard/project/_/storage/settings`) : créer une **clé d'accès S3** (« S3 Access Keys » ; le libellé exact est **non vérifié**). Noter l'**Access Key ID** et la **Secret Access Key** : la clé secrète ne s'affiche qu'une fois.
-3. Page de configuration S3 (`/dashboard/project/_/storage/s3`) : noter l'**adresse du point d'accès (endpoint)** et la **région**. L'adresse a la forme `https://<ref>.storage.supabase.co/storage/v1/s3` ([documentation S3 de Supabase](https://supabase.com/docs/guides/storage/s3/authentication)) ; la région est celle du projet, par exemple `eu-central-1`.
+1. **Storage** > new bucket named `photos`, **private** (do not tick "public"): the API relays the bytes, so the bucket does not need to be readable from outside.
+2. Storage settings page (`/dashboard/project/_/storage/settings`): create an **S3 access key** ("S3 Access Keys"; the exact label is **not verified**). Note the **Access Key ID** and the **Secret Access Key**: the secret key is shown only once.
+3. S3 configuration page (`/dashboard/project/_/storage/s3`): note the **endpoint address** and the **region**. The address has the form `https://<ref>.storage.supabase.co/storage/v1/s3` ([Supabase S3 documentation](https://supabase.com/docs/guides/storage/s3/authentication)); the region is the project's region, for example `eu-central-1`.
 
-Cette clé donne **tous les droits sur tous les buckets** du projet et ignore les règles d'accès (RLS) : elle ne doit se trouver que dans la configuration de Render.
+This key gives **full rights on all buckets** of the project and ignores the access rules (RLS): it must only be in the Render configuration.
 
-### 1.4 La chaîne de connexion à la base
+### 1.4 The database connection string
 
-1. Bouton **Connect** du tableau de bord, onglet des chaînes de connexion : choisir le **Session pooler** (port **5432**). Pourquoi pas la « connexion directe » : sur le plan gratuit elle n'est joignable qu'en IPv6, alors que le pooler de session l'est en IPv4 ; et pas le « Transaction pooler » (port 6543), qui ne convient pas à une API qui garde ses connexions ([documentation](https://supabase.com/docs/guides/database/connecting-to-postgres)). Je ne sais pas si Render sait joindre de l'IPv6 : **non vérifié**, d'où le pooler.
-2. Copier l'**hôte** tel qu'il s'affiche : `aws-<n>-<région>.pooler.supabase.com`, dont le numéro `<n>` ne se devine pas.
-3. Écrire la chaîne pour l'API (format Npgsql, pas l'URL `postgresql://` de Supabase) :
+1. **Connect** button in the dashboard, connection strings tab: choose the **Session pooler** (port **5432**). Why not the "direct connection": on the free plan it is reachable only over IPv6, while the session pooler is reachable over IPv4; and not the "Transaction pooler" (port 6543), which does not suit an API that keeps its connections ([documentation](https://supabase.com/docs/guides/database/connecting-to-postgres)). I do not know whether Render can reach IPv6: **not verified**, hence the pooler.
+2. Copy the **host** as displayed: `aws-<n>-<region>.pooler.supabase.com`, whose number `<n>` cannot be guessed.
+3. Write the string for the API (Npgsql format, not the Supabase `postgresql://` URL):
 
 ```
 Host=aws-0-eu-central-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<mot de passe>;SSL Mode=Require;Trust Server Certificate=true
 ```
 
-L'utilisateur est `postgres.<ref>` (avec le point et la référence), pas `postgres`. `SSL Mode=Require` chiffre la connexion ; `Trust Server Certificate=true` évite que l'API refuse le certificat de Supabase, qui n'est pas signé par une autorité connue du système ([Npgsql : sécurité](https://www.npgsql.org/doc/security.html), [Supabase : SSL](https://supabase.com/docs/guides/platform/ssl-enforcement)). **Non vérifié** : je n'ai pas essayé la connexion ; si l'API se plaint du certificat sans cette option, c'est qu'elle manquait ; c'est la chaîne la plus simple, mais elle ne vérifie pas l'identité du serveur. La variante stricte serait de fournir le certificat de Supabase par `Root Certificate=…` : elle demande de l'embarquer dans l'image, hors périmètre d'une démo.
+The user is `postgres.<ref>` (with the dot and the reference), not `postgres`. `SSL Mode=Require` encrypts the connection; `Trust Server Certificate=true` prevents the API from rejecting the Supabase certificate, which is not signed by an authority known to the system ([Npgsql: security](https://www.npgsql.org/doc/security.html), [Supabase: SSL](https://supabase.com/docs/guides/platform/ssl-enforcement)). **Not verified**: I did not try the connection; if the API complains about the certificate without this option, it was missing; this is the simplest string, but it does not check the identity of the server. The strict variant would be to provide the Supabase certificate through `Root Certificate=…`: it requires embedding it in the image, which is out of scope for a demo.
 
-### 1.5 (Facultatif) Fermer l'API de données de Supabase
+### 1.5 (Optional) Close the Supabase data API
 
-Supabase expose par défaut une API REST sur les tables du schéma `public`, ce qui inclut celles de l'API Uzu. Nous ne nous en servons pas : dans les réglages du projet, section API (« Data API »), la désactiver si l'option est proposée (libellé **non vérifié**). Les données sont fictives, mais autant ne pas laisser une porte inutile.
+By default, Supabase exposes a REST API on the tables of the `public` schema, which includes those of the Uzu API. We do not use it: in the project settings, API section ("Data API"), disable it if the option is offered (label **not verified**). The data is fictional, but there is no reason to leave an unneeded door open.
 
-## 2. Render : l'API
+## 2. Render: the API
 
-### 2.1 Créer le service
+### 2.1 Create the service
 
-1. Créer un compte sur [render.com](https://render.com) et lui donner accès au dépôt GitHub `uzu` (Render propose d'installer son application GitHub sur le dépôt). Le plan gratuit peut demander une carte bancaire à l'inscription : **non vérifié**.
-2. **New** > **Web Service** > dépôt `uzu`. Remplir (libellés **non vérifiés** à la lettre) :
+1. Create an account on [render.com](https://render.com) and give it access to the `uzu` GitHub repository (Render offers to install its GitHub app on the repository). The free plan may ask for a bank card at sign-up: **not verified**.
+2. **New** > **Web Service** > `uzu` repository. Fill in (labels **not verified** to the letter):
 
-| Champ | Valeur |
+| Field | Value |
 | --- | --- |
-| Name | `uzu-demo` (donne l'adresse `https://uzu-demo.onrender.com`, ou voisine si le nom est pris) |
+| Name | `uzu-demo` (gives the address `https://uzu-demo.onrender.com`, or a similar one if the name is taken) |
 | Language / Runtime | **Docker** |
-| Branch | `feat/demo-hebergee` (ou la branche à montrer) |
+| Branch | `feat/demo-hebergee` (or the branch to show) |
 | Region | **Frankfurt (EU Central)** |
 | Root Directory | `api` |
 | Dockerfile Path | `./Dockerfile` |
@@ -91,147 +91,147 @@ Supabase expose par défaut une API REST sur les tables du schéma `public`, ce 
 | Instance Type | **Free** |
 | Health Check Path (Advanced) | `/api/v1/health` |
 
-**Pourquoi ces valeurs.** Le Dockerfile et son contexte sont le dossier `api/` ([ADR 0038](adr/0038-image-et-migrations-en-production.md)) ; Render évalue le chemin du Dockerfile et le contexte **relativement au Root Directory** ([Render : dépôts multiples](https://render.com/docs/monorepo-support)). Le contrôle de santé lance une requête GET toutes les quelques secondes et attend un code 2xx ou 3xx en moins de 5 secondes ; au bout de 60 secondes d'échecs, Render redémarre l'instance ([Render : contrôles de santé](https://render.com/docs/health-checks)). Il utilise l'adresse `onrender.com` du service comme en-tête `Host`.
+**Why these values.** The Dockerfile and its context are the `api/` folder ([ADR 0038](adr/0038-image-et-migrations-en-production.md)); Render evaluates the Dockerfile path and the context **relative to the Root Directory** ([Render: monorepo support](https://render.com/docs/monorepo-support)). The health check sends a GET request every few seconds and expects a 2xx or 3xx code in under 5 seconds; after 60 seconds of failures, Render restarts the instance ([Render: health checks](https://render.com/docs/health-checks)). It uses the service's `onrender.com` address as the `Host` header.
 
-3. Ne pas cliquer sur « Create » avant la section suivante : les variables d'environnement se posent à la création (sinon le premier démarrage échoue, ce qui est sans gravité mais fait perdre cinq minutes).
+3. Do not click "Create" before the next section: the environment variables are set at creation (otherwise the first start fails, which is harmless but wastes five minutes).
 
-### 2.2 Les variables d'environnement
+### 2.2 The environment variables
 
-Dans la section **Environment Variables** (marquer les secrets comme tels si Render le propose). Les clés sont celles de [`api/.env.example`](../api/.env.example) :
+In the **Environment Variables** section (mark the secrets as such if Render offers it). The keys are those of [`api/.env.example`](../api/.env.example):
 
-| Variable | Valeur | Remarque |
+| Variable | Value | Note |
 | --- | --- | --- |
-| `ASPNETCORE_ENVIRONMENT` | `Demo` | Exactement ce mot. L'image fixe `Production` : cette variable l'emporte. |
-| `PORT` | `8080` | L'image écoute sur 8080 ; Render route vers `PORT` (10000 par défaut), il faut donc l'aligner ([Render : ports](https://render.com/docs/web-services)). |
-| `ConnectionStrings__Dogo` | la chaîne de la section 1.4 | Secret. |
-| `Auth__Jwt__SigningKey` | une clé aléatoire | `openssl rand -base64 48` dans le terminal. Secret, 32 octets au moins. La clé de développement du dépôt est refusée. |
-| `Auth__AllowDevLogin` | `true` | Active la connexion de test, que l'appli de démo utilise (« Se connecter comme… »). |
-| `DemoData__Enabled` | `true` | Active `/dev/demo-data`. Exige `Auth__AllowDevLogin=true`. |
+| `ASPNETCORE_ENVIRONMENT` | `Demo` | Exactly this word. The image sets `Production`: this variable takes precedence. |
+| `PORT` | `8080` | The image listens on 8080; Render routes to `PORT` (10000 by default), so it must be aligned ([Render: ports](https://render.com/docs/web-services)). |
+| `ConnectionStrings__Dogo` | the string from section 1.4 | Secret. |
+| `Auth__Jwt__SigningKey` | a random key | `openssl rand -base64 48` in the terminal. Secret, at least 32 bytes. The repository's development key is rejected. |
+| `Auth__AllowDevLogin` | `true` | Enables the test login, which the demo app uses ("Se connecter comme…", i.e. "Sign in as…"). |
+| `DemoData__Enabled` | `true` | Enables `/dev/demo-data`. Requires `Auth__AllowDevLogin=true`. |
 | `Storage__Provider` | `S3` | |
-| `Storage__S3__ServiceUrl` | l'adresse de la section 1.3 | `https://<ref>.storage.supabase.co/storage/v1/s3` |
+| `Storage__S3__ServiceUrl` | the address from section 1.3 | `https://<ref>.storage.supabase.co/storage/v1/s3` |
 | `Storage__S3__Bucket` | `photos` | |
-| `Storage__S3__Region` | la région de la section 1.3 | par exemple `eu-central-1` |
-| `Storage__S3__AccessKeyId` | l'Access Key ID | Secret. |
-| `Storage__S3__SecretAccessKey` | la Secret Access Key | Secret. |
+| `Storage__S3__Region` | the region from section 1.3 | for example `eu-central-1` |
+| `Storage__S3__AccessKeyId` | the Access Key ID | Secret. |
+| `Storage__S3__SecretAccessKey` | the Secret Access Key | Secret. |
 
-**À ne pas poser** :
+**Do not set**:
 
-- `Admin__Emails__*` : en démo, n'importe qui peut se connecter par la connexion de test **avec l'e-mail de son choix** ; avec une adresse listée, il serait administrateur. Sans cette variable, personne ne l'est.
-- `Notifications__Provider`, `Auth__Apple__Audiences__*`, `Auth__Google__Audiences__*` : inutiles en `Demo` (les notifications restent dans les journaux, la connexion Apple est retirée de l'appli de démo).
-- `ASPNETCORE_URLS`, `ASPNETCORE_FORWARDEDHEADERS_ENABLED` : voir le [guide de déploiement](deploiement.md#2-variables-denvironnement).
-- `AllowedHosts` : facultatif ; le laisser à sa valeur par défaut évite tout risque que le contrôle de santé de Render soit refusé (400). Si on le pose, mettre exactement `<service>.onrender.com`.
+- `Admin__Emails__*`: in the demo, anyone can sign in through the test login **with the email of their choice**; with a listed address, they would be an administrator. Without this variable, nobody is.
+- `Notifications__Provider`, `Auth__Apple__Audiences__*`, `Auth__Google__Audiences__*`: useless in `Demo` (notifications stay in the logs, Apple sign-in is removed from the demo app).
+- `ASPNETCORE_URLS`, `ASPNETCORE_FORWARDEDHEADERS_ENABLED`: see the [deployment guide](deploiement.md#2-variables-denvironnement).
+- `AllowedHosts`: optional; leaving it at its default value avoids any risk that the Render health check is rejected (400). If you set it, use exactly `<service>.onrender.com`.
 
-**Le proxy de Render (`Proxy__*`).** Render termine HTTPS et transmet à l'API en HTTP. L'API ne lit `X-Forwarded-For` que d'un proxy déclaré ([ADR 0031](adr/0031-durcissement-de-l-api.md)), et je n'ai **pas pu vérifier** quelle adresse ou quel réseau Render utilise pour joindre un service ni s'il envoie bien cet en-tête (la page de Render sur les en-têtes de requête est introuvable). **Ne pas poser `Proxy__*` pour la démo.** Conséquence, acceptable pour quelques personnes : l'API voit une seule adresse pour tous, donc la limitation de débit par adresse (`/auth`, 60 requêtes par minute) est **partagée** entre tous les visiteurs, et HSTS n'est pas envoyé (l'API ne sait pas que la requête était en HTTPS ; sans effet pour une appli native). Si des 429 apparaissent pendant une démonstration à plusieurs, relever la limite : `RateLimiting__Auth__PermitLimit=300`. Ne jamais déclarer `0.0.0.0/0` comme réseau de confiance : n'importe quel client choisirait son adresse.
+**The Render proxy (`Proxy__*`).** Render terminates HTTPS and forwards to the API over HTTP. The API reads `X-Forwarded-For` only from a declared proxy ([ADR 0031](adr/0031-durcissement-de-l-api.md)), and I was **not able to verify** which address or network Render uses to reach a service, nor whether it does send this header (Render's page on request headers cannot be found). **Do not set `Proxy__*` for the demo.** Consequence, acceptable for a few people: the API sees a single address for everyone, so the per-address rate limit (`/auth`, 60 requests per minute) is **shared** among all visitors, and HSTS is not sent (the API does not know the request was over HTTPS; no effect for a native app). If 429 errors appear during a demonstration with several people, raise the limit: `RateLimiting__Auth__PermitLimit=300`. Never declare `0.0.0.0/0` as a trusted network: any client would choose its own address.
 
-### 2.3 Créer, attendre, vérifier
+### 2.3 Create, wait, check
 
-1. Cliquer sur **Create Web Service**. Render construit l'image du Dockerfile : **plusieurs minutes** (SDK .NET, publication, bundle de migrations). Les journaux défilent dans l'onglet Logs.
-2. Au premier démarrage, l'API **applique les migrations** (`Applying migration…` dans les journaux) puis écoute. Le service passe à « Live » quand le contrôle de santé répond.
-3. Si le déploiement échoue, lire le début des journaux : l'API nomme les erreurs de configuration (variable manquante, clé trop courte, `Storage:S3:Bucket is empty but Storage:Provider is S3`…).
+1. Click **Create Web Service**. Render builds the Dockerfile image: **several minutes** (.NET SDK, publish, migration bundle). The logs scroll in the Logs tab.
+2. On the first start, the API **applies the migrations** (`Applying migration…` in the logs) and then listens. The service becomes "Live" when the health check answers.
+3. If the deployment fails, read the start of the logs: the API names configuration errors (missing variable, key too short, `Storage:S3:Bucket is empty but Storage:Provider is S3`…).
 
-### 2.4 Mises à jour
+### 2.4 Updates
 
-Par défaut, Render redéploie à chaque poussée sur la branche choisie. Les migrations suivantes s'appliquent au démarrage. Pour redéployer à la main : **Manual Deploy** > **Deploy latest commit**, ou **Restart** pour redémarrer sans reconstruire.
+By default, Render redeploys on every push to the chosen branch. Later migrations are applied at startup. To redeploy by hand: **Manual Deploy** > **Deploy latest commit**, or **Restart** to restart without rebuilding.
 
-### 2.5 En cas de problème au démarrage
+### 2.5 If there is a problem at startup
 
-| Symptôme dans les journaux | Cause probable |
+| Symptom in the logs | Likely cause |
 | --- | --- |
-| `ConnectionStrings:Dogo is empty` | variable absente ou mal nommée (deux soulignés). |
-| `Auth:Jwt:SigningKey is missing…` | clé absente ou de moins de 32 octets. |
-| `Storage:S3:… is empty but Storage:Provider is S3` | une des cinq valeurs S3 manque. |
-| `Auth:AllowDevLogin must not be enabled in the '…' environment` | `ASPNETCORE_ENVIRONMENT` n'est pas exactement `Demo`. |
-| Erreur de certificat ou d'authentification SSL vers la base | `Trust Server Certificate=true` absent de la chaîne (section 1.4). |
-| `password authentication failed` | mot de passe ou utilisateur (`postgres.<ref>`) faux. |
-| `type "geography" does not exist` | voir la note de la section 1.2. |
-| Render ne détecte pas de port ouvert (message exact **non vérifié**) | `PORT` différent de 8080. |
+| `ConnectionStrings:Dogo is empty` | variable missing or misnamed (two underscores). |
+| `Auth:Jwt:SigningKey is missing…` | key missing or shorter than 32 bytes. |
+| `Storage:S3:… is empty but Storage:Provider is S3` | one of the five S3 values is missing. |
+| `Auth:AllowDevLogin must not be enabled in the '…' environment` | `ASPNETCORE_ENVIRONMENT` is not exactly `Demo`. |
+| SSL certificate or authentication error towards the database | `Trust Server Certificate=true` missing from the string (section 1.4). |
+| `password authentication failed` | wrong password or user (`postgres.<ref>`). |
+| `type "geography" does not exist` | see the note in section 1.2. |
+| Render detects no open port (exact message **not verified**) | `PORT` different from 8080. |
 
-## 3. cron-job.org : garder l'API éveillée
+## 3. cron-job.org: keeping the API awake
 
-Sans visite pendant **15 minutes**, un service gratuit de Render s'endort ; le réveil prend **environ une minute** ([Render : plan gratuit](https://render.com/docs/free)). Un appel toutes les 10 minutes l'évite, et comme `GET /api/v1/health` interroge la base, il y maintient aussi une activité (voir « Limites »).
+With no visit for **15 minutes**, a free Render service goes to sleep; waking it takes **about one minute** ([Render: free plan](https://render.com/docs/free)). A call every 10 minutes avoids this, and since `GET /api/v1/health` queries the database, it also keeps some activity there (see "Limits").
 
-1. Créer un compte gratuit sur [cron-job.org](https://cron-job.org) (je n'ai pas lu sa documentation : les libellés ci-dessous sont **non vérifiés**).
-2. **Create cronjob** : titre `Uzu démo`, adresse `https://<service>.onrender.com/api/v1/health`, exécution **toutes les 10 minutes**, méthode GET, 200 attendu.
-3. Activer l'avertissement par e-mail en cas d'échec répété : utile pour savoir qu'une base est en pause ou qu'un déploiement est cassé.
+1. Create a free account on [cron-job.org](https://cron-job.org) (I did not read its documentation: the labels below are **not verified**).
+2. **Create cronjob**: title `Uzu démo`, address `https://<service>.onrender.com/api/v1/health`, run **every 10 minutes**, GET method, 200 expected.
+3. Enable the email warning on repeated failure: useful to know that a database is paused or that a deployment is broken.
 
-Le premier appel après un long sommeil peut dépasser le délai de cron-job.org : il suffit à réveiller le service, le suivant passera. La documentation de Render ne mentionne pas les appels de maintien en éveil ; elle dit seulement que tout trafic entrant remet le compteur à zéro. Quota : un service allumé en permanence consomme environ 744 heures par mois sur les **750** du plan gratuit, qui sont **partagées par tous les services gratuits** du compte : n'en avoir qu'un seul.
+The first call after a long sleep may exceed the cron-job.org timeout: it is enough to wake the service, and the next one will pass. Render's documentation does not mention keep-awake calls; it only says that any incoming traffic resets the counter. Quota: a service that is always on uses about 744 hours per month out of the **750** of the free plan, which are **shared by all free services** of the account: have only one.
 
-## 4. Vérifications avec curl
+## 4. Checks with curl
 
-Remplacer l'adresse. Si le service dormait, la première commande peut mettre une minute.
+Replace the address. If the service was asleep, the first command may take a minute.
 
 ```bash
 API=https://<service>.onrender.com
 
-# 1. L'API répond et la base est jointe (attendu : 200 et {"status":"Healthy"}).
+# 1. The API answers and the database is reached (expected: 200 and {"status":"Healthy"}).
 curl -sS -i $API/api/v1/health
 
-# 2. La connexion de test existe (attendu : 200 et un accessToken). Le préfixe « demo- » est réservé aux comptes générés.
+# 2. The test login exists (expected: 200 and an accessToken). The "demo-" prefix is reserved for generated accounts.
 curl -sS -X POST $API/api/v1/auth/dev -H 'Content-Type: application/json' \
   -d '{"subject":"essai","displayName":"Essai"}' | jq '{ok: (.accessToken != null), user: .user.displayName}'
 
-# 3. Générer les données de démonstration, photos comprises (attendu : des « counts » non nuls et photosStored > 0).
-#    Compter jusqu'à une ou deux minutes : les photos sont téléchargées puis rangées dans le bucket.
+# 3. Generate the demonstration data, photos included (expected: non-zero "counts" and photosStored > 0).
+#    Allow up to a minute or two: the photos are downloaded then stored in the bucket.
 curl -sS -X POST $API/api/v1/dev/demo-data -H 'Content-Type: application/json' -d '{"photos":true}' \
   --max-time 300 | jq
 
-# 4. Une photo est servie par l'API (attendu : 200 et un type image/…).
+# 4. A photo is served by the API (expected: 200 and an image/… type).
 PHOTO=$(curl -sS $API/api/v1/dev/demo-data | jq -r '[.accounts[] | select(.photoUrl != null)][0].photoUrl')
 echo $PHOTO
 curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' "$API$PHOTO"
 ```
 
-Puis le test qui prouve que les photos ne sont pas sur le disque éphémère de Render :
+Then the test that proves the photos are not on Render's ephemeral disk:
 
 ```bash
-# 5. Dans Render : Manual Deploy > Restart, attendre « Live », puis refaire la commande 4 avec le même $PHOTO.
-#    Attendu : toujours 200. Les données (commande 3) sont encore là : GET $API/api/v1/dev/demo-data donne "exists": true.
+# 5. In Render: Manual Deploy > Restart, wait for "Live", then run command 4 again with the same $PHOTO.
+#    Expected: still 200. The data (command 3) is still there: GET $API/api/v1/dev/demo-data gives "exists": true.
 curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' "$API$PHOTO"
 ```
 
-Autres contrôles utiles :
+Other useful checks:
 
 ```bash
-# 6. Une route protégée exige un jeton (attendu : 401).
+# 6. A protected route requires a token (expected: 401).
 curl -sS -o /dev/null -w '%{http_code}\n' $API/api/v1/me
 
-# 7. Une photo inconnue : 404.
+# 7. An unknown photo: 404.
 curl -sS -o /dev/null -w '%{http_code}\n' $API/photos/00000000000000000000000000000000.jpg
 ```
 
-Dans le tableau de bord de Supabase, **Storage** > `photos` doit montrer des fichiers aux noms de 32 caractères après la commande 3.
+In the Supabase dashboard, **Storage** > `photos` should show files with 32-character names after command 3.
 
-Ensuite, côté iPhone : [README du mobile](../mobile/README.md#build-de-démo-sur-un-iphone-avec-un-apple-id-gratuit) avec `EXPO_PUBLIC_API_URL=https://<service>.onrender.com`.
+Then, on the iPhone side: [mobile README](../mobile/README.md#build-de-démo-sur-un-iphone-avec-un-apple-id-gratuit) with `EXPO_PUBLIC_API_URL=https://<service>.onrender.com`.
 
-## 5. Limites à connaître
+## 5. Limits to know
 
-- **Réveil.** Sans appel, l'API s'endort après 15 minutes et met environ une minute à revenir. Avec le ping de la section 3, c'est rare. Render peut aussi **redémarrer** un service gratuit à tout moment : l'appli doit tolérer une première requête lente ou en erreur.
-- **Pause de la base.** Un projet Supabase gratuit **sans activité pendant une semaine est mis en pause** ([Supabase : pause des projets](https://supabase.com/docs/guides/platform/free-project-pausing)). Le ping appelle `/health`, qui ouvre une connexion à la base : cela devrait compter comme de l'activité, **non vérifié** (selon une réponse d'un membre de Supabase relevée en recherche, ce sont des requêtes réelles qui comptent, pas les simples connexions). Une base en pause fait répondre 503 à `/health` et Render finit par redémarrer l'API en boucle : réactiver le projet depuis le tableau de bord de Supabase.
-- **Quotas.** 750 heures de service par mois chez Render (un service allumé en continu en prend environ 744), 500 Mo de base et 1 Go de stockage chez Supabase. Render peut **suspendre** un service gratuit dont le trafic sortant est inhabituellement élevé (appels vers des bases ou du stockage d'objets compris), et suspend tous les services gratuits quand les heures ou la bande passante gratuites sont épuisées ([Render : plan gratuit](https://render.com/docs/free)).
-- **Disque éphémère.** Tout fichier local de l'API disparaît à chaque redéploiement ou redémarrage : c'est pourquoi les photos sont dans Supabase Storage. La file de notifications en mémoire est perdue aussi (déjà le cas ailleurs).
-- **L'API est ouverte à quiconque connaît son adresse.** La connexion de test laisse n'importe qui se connecter sous n'importe quel nom, et `/dev/demo-data` est anonyme : n'importe qui peut générer ou supprimer les données de démonstration, ou remplir la base. Ne mettre **que des données fictives**, ne pas diffuser l'adresse, ne jamais y inviter de vraies personnes. Pour fermer : supprimer le service Render (ou poser `Auth__AllowDevLogin=false` et `DemoData__Enabled=false`, mais l'appli de démo ne pourra plus se connecter).
-- **Limitation de débit partagée** (voir la section 2.2, proxy).
-- **Photos de démonstration.** Les images des comptes générés viennent de DiceBear et de Wikimedia Commons, certaines sous licence CC BY ou CC BY-SA ([README de l'API](../api/README.md#données-de-démonstration-développement)) : elles restent dans cette démo privée et ne se publient pas.
-- **Apple ID gratuit.** La build iPhone cesse de s'ouvrir après 7 jours : voir le README du mobile.
-- **Les plans changent.** Relire les pages liées avant de s'engager.
+- **Wake-up.** Without calls, the API goes to sleep after 15 minutes and takes about one minute to come back. With the ping from section 3, this is rare. Render may also **restart** a free service at any time: the app must tolerate a slow or failing first request.
+- **Database pause.** A free Supabase project **with no activity for one week is paused** ([Supabase: pausing projects](https://supabase.com/docs/guides/platform/free-project-pausing)). The ping calls `/health`, which opens a connection to the database: this should count as activity, **not verified** (according to an answer from a Supabase team member found while searching, real queries count, not mere connections). A paused database makes `/health` answer 503 and Render ends up restarting the API in a loop: reactivate the project from the Supabase dashboard.
+- **Quotas.** 750 service hours per month at Render (a service that is always on takes about 744), 500 MB of database and 1 GB of storage at Supabase. Render may **suspend** a free service whose outbound traffic is unusually high (calls to databases or object storage included), and suspends all free services when the free hours or bandwidth are used up ([Render: free plan](https://render.com/docs/free)).
+- **Ephemeral disk.** Any local file of the API disappears at each redeploy or restart: this is why the photos are in Supabase Storage. The in-memory notification queue is lost too (already the case elsewhere).
+- **The API is open to anyone who knows its address.** The test login lets anyone sign in under any name, and `/dev/demo-data` is anonymous: anyone can generate or delete the demonstration data, or fill the database. Put **only fictional data**, do not share the address, never invite real people. To close it: delete the Render service (or set `Auth__AllowDevLogin=false` and `DemoData__Enabled=false`, but the demo app will no longer be able to sign in).
+- **Shared rate limit** (see section 2.2, proxy).
+- **Demonstration photos.** The images of the generated accounts come from DiceBear and Wikimedia Commons, some under a CC BY or CC BY-SA licence ([API README](../api/README.md#données-de-démonstration-développement)): they stay in this private demo and are not to be published.
+- **Free Apple ID.** The iPhone build stops opening after 7 days: see the mobile README.
+- **Plans change.** Re-read the linked pages before committing.
 
-## 6. Tout arrêter
+## 6. Stopping everything
 
-Supprimer le service dans Render, la tâche dans cron-job.org, mettre le projet Supabase en pause ou le supprimer, et supprimer la clé S3 (Storage > réglages). Rien de tout cela ne touche au dépôt.
+Delete the service in Render, the job in cron-job.org, pause or delete the Supabase project, and delete the S3 key (Storage > settings). None of this touches the repository.
 
-## 7. Ce qui n'a pas pu être vérifié
+## 7. What could not be verified
 
-- Tout le parcours réel : comptes Supabase, Render et cron-job.org, construction de l'image chez Render, première migration sur Supabase, photos dans Supabase Storage. Seul le stockage S3 a été essayé, **contre un MinIO local** (tests automatisés) ; Supabase Storage peut avoir des particularités que MinIO n'a pas.
-- Les noms exacts des boutons et champs de Supabase, Render et cron-job.org.
-- `Trust Server Certificate=true` pour la base de Supabase (section 1.4) et la résolution de `geography` avec PostGIS dans le schéma `extensions` (section 1.2).
-- Le réseau et l'en-tête `X-Forwarded-For` du proxy de Render (section 2.2), donc aucune configuration `Proxy__*`.
-- Que le ping de santé suffise à éviter la pause de la base de Supabase.
-- Si Render demande une carte bancaire pour le plan gratuit.
-- Les noms de propriétés `RequestChecksumCalculation` et `ResponseChecksumValidation` du kit AWS pour .NET : ils sont ceux de la version 4.1.2, avec laquelle le projet compile et dont les tests passent ; leur page de documentation n'a pas pu être lue.
+- The whole real path: Supabase, Render and cron-job.org accounts, image build at Render, first migration on Supabase, photos in Supabase Storage. Only S3 storage was tried, **against a local MinIO** (automated tests); Supabase Storage may have particularities that MinIO does not.
+- The exact names of the buttons and fields in Supabase, Render and cron-job.org.
+- `Trust Server Certificate=true` for the Supabase database (section 1.4) and the resolution of `geography` with PostGIS in the `extensions` schema (section 1.2).
+- The network and the `X-Forwarded-For` header of the Render proxy (section 2.2), hence no `Proxy__*` configuration.
+- Whether the health ping is enough to avoid the pause of the Supabase database.
+- Whether Render asks for a bank card for the free plan.
+- The property names `RequestChecksumCalculation` and `ResponseChecksumValidation` of the AWS SDK for .NET: they are those of version 4.1.2, with which the project compiles and whose tests pass; their documentation page could not be read.
 
 ## Sources
 
-- Render : [plan gratuit](https://render.com/docs/free), [services web et ports](https://render.com/docs/web-services), [Docker](https://render.com/docs/docker), [dépôts multiples et dossier racine](https://render.com/docs/monorepo-support), [contrôles de santé](https://render.com/docs/health-checks).
-- Supabase : [connexion à Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres), [PostGIS](https://supabase.com/docs/guides/database/extensions/postgis), [S3 : authentification et adresse](https://supabase.com/docs/guides/storage/s3/authentication), [pause des projets gratuits](https://supabase.com/docs/guides/platform/free-project-pausing), [facturation et limites](https://supabase.com/docs/guides/platform/billing-on-supabase), [SSL](https://supabase.com/docs/guides/platform/ssl-enforcement).
-- Npgsql : [sécurité et SSL](https://www.npgsql.org/doc/security.html), [paramètres de connexion](https://www.npgsql.org/doc/connection-string-parameters.html).
-- [cron-job.org](https://cron-job.org) (documentation non lue).
+- Render: [free plan](https://render.com/docs/free), [web services and ports](https://render.com/docs/web-services), [Docker](https://render.com/docs/docker), [monorepos and root directory](https://render.com/docs/monorepo-support), [health checks](https://render.com/docs/health-checks).
+- Supabase: [connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres), [PostGIS](https://supabase.com/docs/guides/database/extensions/postgis), [S3: authentication and address](https://supabase.com/docs/guides/storage/s3/authentication), [pausing free projects](https://supabase.com/docs/guides/platform/free-project-pausing), [billing and limits](https://supabase.com/docs/guides/platform/billing-on-supabase), [SSL](https://supabase.com/docs/guides/platform/ssl-enforcement).
+- Npgsql: [security and SSL](https://www.npgsql.org/doc/security.html), [connection parameters](https://www.npgsql.org/doc/connection-string-parameters.html).
+- [cron-job.org](https://cron-job.org) (documentation not read).

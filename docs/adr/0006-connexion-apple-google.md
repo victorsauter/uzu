@@ -1,28 +1,28 @@
-# ADR 0006 — Connexion par Apple ou Google uniquement
+# ADR 0006 — Sign-in with Apple or Google only
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Précisé par :** [ADR 0009](0009-jetons-de-session.md) et [ADR 0035](0035-rotation-des-jetons-delai-de-grace.md) : mécanisme de session (jeton rotatif, familles, délai de grâce).
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Refined by:** [ADR 0009](0009-jetons-de-session.md) and [ADR 0035](0035-rotation-des-jetons-delai-de-grace.md): session mechanism (rotating token, families, grace period).
 
-## Contexte
+## Context
 
-Chaque utilisateur a un compte, avec un profil et un ou plusieurs chiens. L'application est native, sur iOS et Android.
+Each user has an account, with a profile and one or more dogs. The application is native, on iOS and Android.
 
-## Décision
+## Decision
 
-La connexion se fait uniquement avec un compte Apple ou un compte Google. Il n'y a ni mot de passe ni lien envoyé par e-mail.
+Sign-in is done only with an Apple account or a Google account. There is no password and no link sent by e-mail.
 
-L'application obtient un jeton d'identité auprès d'Apple ou de Google ; l'API le vérifie, crée le compte au premier passage et émet son propre jeton de session. Ce mécanisme est à préciser au lot 1.
+The application obtains an identity token from Apple or Google; the API verifies it, creates the account on the first sign-in and issues its own session token. This mechanism is to be detailed in batch 1.
 
-## Conséquences
+## Consequences
 
-- Aucun mot de passe à stocker, à réinitialiser ou à protéger.
-- Une personne sans compte Apple ni Google ne peut pas s'inscrire.
-- La connexion Apple demande un compte Apple Developer ; la connexion Google demande un projet Google Cloud.
-- L'App Store impose de proposer la connexion Apple dès qu'une autre connexion tierce existe : c'est le cas ici.
-- L'App Store impose aussi de pouvoir supprimer son compte depuis l'application ; la tâche est dans le lot 4.
+- No password to store, reset or protect.
+- A person without an Apple or Google account cannot register.
+- Apple sign-in requires an Apple Developer account; Google sign-in requires a Google Cloud project.
+- The App Store requires offering Apple sign-in as soon as another third-party sign-in exists: this is the case here.
+- The App Store also requires that users can delete their account from the application; the task is in batch 4.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Lien par e-mail en plus d'Apple et Google.** Couvre tout le monde, mais demande un envoi d'e-mails fiable dès le premier jour.
-- **E-mail et mot de passe.** Familier, mais ajoute la gestion des mots de passe oubliés et de leur sécurité.
+- **E-mail link in addition to Apple and Google.** Covers everyone, but needs reliable e-mail sending from day one.
+- **E-mail and password.** Familiar, but adds the handling of forgotten passwords and their security.

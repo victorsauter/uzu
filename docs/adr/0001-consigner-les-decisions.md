@@ -1,23 +1,23 @@
-# ADR 0001 — Consigner les décisions d'architecture dans des ADR
+# ADR 0001 — Record architecture decisions in ADRs
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
+- **Status:** Accepted
+- **Date:** 18/11/2026
 
-## Contexte
+## Context
 
-Le projet est développé par une seule personne, sur son temps libre, avec l'aide d'un assistant. Entre deux séances de travail, les raisons d'un choix technique se perdent vite.
+The project is developed by one person, in their free time, with the help of an assistant. Between two work sessions, the reasons for a technical choice are quickly lost.
 
-## Décision
+## Decision
 
-Chaque décision technique structurante est écrite dans un fichier court du dossier `docs/adr/`, numéroté et daté.
+Each structuring technical decision is written in a short, numbered and dated file in the `docs/adr/` folder.
 
-## Conséquences
+## Consequences
 
-- Une décision se retrouve sans relire tout l'historique du dépôt.
-- Les recommandations non validées restent visibles, avec le statut « Proposé ».
-- Il faut écrire un nouveau fichier à chaque changement d'avis, au lieu de modifier l'ancien.
+- A decision can be found without reading the whole history of the repository.
+- Recommendations that are not yet validated stay visible, with the status "Proposed".
+- A new file must be written each time we change our mind, instead of editing the old one.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Tout garder dans le document de périmètre.** Il mélangerait produit et technique, et deviendrait trop long.
-- **Ne rien écrire.** Les choix seraient rediscutés à chaque reprise du projet.
+- **Keep everything in the scope document.** It would mix product and technical content, and would become too long.
+- **Write nothing.** The choices would be discussed again each time the project is picked up.

@@ -1,29 +1,29 @@
-# ADR 0002 — Développer l'application dans le dépôt `dogo`
+# ADR 0002 — Develop the application in the `dogo` repository
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Précisé par :** [ADR 0041](0041-nom-de-l-application-uzu.md) : le produit s'appelle désormais Uzu ; le dépôt garde le nom `dogo`.
-- **Remplacé en partie par :** [ADR 0045](0045-renommage-du-code-en-uzu.md) : le dépôt, les dossiers, le code et les namespaces s'appellent aussi Uzu.
-- **Précisé par :** l'arborescence proposée (`api/`, `mobile/`, `docs/`) est en place depuis le 18/11/2026.
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Refined by:** [ADR 0041](0041-nom-de-l-application-uzu.md): the product is now called Uzu; the repository keeps the name `dogo`.
+- **Partly superseded by:** [ADR 0045](0045-renommage-du-code-en-uzu.md): the repository, the folders, the code and the namespaces are also called Uzu.
+- **Refined by:** the proposed layout (`api/`, `mobile/`, `docs/`) has been in place since 18/11/2026.
 
-## Contexte
+## Context
 
-Un premier développement existe dans le dépôt `DogoMeet` : une API .NET avec les utilisateurs, les chiens et les balades. Le nom retenu pour l'application est dogo, plus simple à retenir.
+A first development exists in the `DogoMeet` repository: a .NET API with users, dogs and walks. The name chosen for the application is dogo, which is easier to remember.
 
-## Décision
+## Decision
 
-L'application se développe dans le dépôt `dogo`. Le dépôt `DogoMeet` est conservé tel quel, sans modification ni déplacement.
+The application is developed in the `dogo` repository. The `DogoMeet` repository is kept as it is, without modification or move.
 
-L'API, l'application mobile et la documentation partagent ce dépôt, dans les dossiers `api/`, `mobile/` et `docs/`. Cette arborescence est une proposition, détaillée dans le plan.
+The API, the mobile application and the documentation share this repository, in the `api/`, `mobile/` and `docs/` folders. This layout is a proposal, detailed in the plan.
 
-## Conséquences
+## Consequences
 
-- Le nom du dépôt, celui de l'application et celui des stores sont alignés.
-- Une modification qui touche l'API et le mobile tient dans une seule demande de fusion.
-- La CI doit distinguer les deux parties pour ne pas tout reconstruire à chaque fois.
-- Ce qui est repris de `DogoMeet` se décide au cas par cas ; voir l'ADR 0004.
+- The name of the repository, the name of the application and the name in the stores are aligned.
+- A change that touches both the API and the mobile app fits in a single pull request.
+- The CI must tell the two parts apart so as not to rebuild everything each time.
+- What is taken over from `DogoMeet` is decided case by case; see ADR 0004.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Continuer dans `DogoMeet`.** Le dépôt garderait l'ancien nom, et son code existant doit rester intact.
-- **Un dépôt par partie (API, mobile).** Plus de coordination pour une seule personne, sans bénéfice à cette taille.
+- **Keep working in `DogoMeet`.** The repository would keep the old name, and its existing code must stay intact.
+- **One repository per part (API, mobile).** More coordination for a single person, with no benefit at this size.

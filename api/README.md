@@ -1,30 +1,30 @@
 # Uzu — API
 
-API .NET 10 (minimal API) de l'application Uzu. Le code (`Uzu.Api`) s'appelle Uzu (ADR 0045) ; la base, les conteneurs, les variables de configuration et les jetons gardent le nom `dogo`. Le contrat est dans [`docs/specification-v1.md`](../docs/specification-v1.md) ; les décisions techniques dans [`docs/adr/`](../docs/adr/).
+.NET 10 API (minimal API) of the Uzu app. The code (`Uzu.Api`) is called Uzu (ADR 0045); the database, the containers, the configuration variables and the tokens keep the name `dogo`. The contract is in [`docs/specification-v1.md`](../docs/specification-v1.md); the technical decisions are in [`docs/adr/`](../docs/adr/).
 
-## Prérequis
+## Prerequisites
 
-- SDK .NET 10 (`global.json` : 10.0.400 ou plus récent dans la même bande).
-- Docker (base locale et tests d'intégration). L'image `postgis/postgis` n'existe qu'en amd64 : sur un Mac Apple silicon elle tourne en émulation, c'est plus lent mais fonctionnel.
+- .NET 10 SDK (`global.json`: 10.0.400 or newer in the same band).
+- Docker (local database and integration tests). The `postgis/postgis` image only exists for amd64: on an Apple silicon Mac it runs under emulation, which is slower but works.
 
-## Démarrer en local
+## Start locally
 
 ```bash
 cd api
-docker compose up -d --wait        # PostgreSQL + PostGIS sur localhost:54329 (projet compose « dogo »)
-dotnet run --project src/Uzu.Api  # API sur http://localhost:5080, environnement Development
+docker compose up -d --wait        # PostgreSQL + PostGIS on localhost:54329 (compose project « dogo »)
+dotnet run --project src/Uzu.Api  # API on http://localhost:5080, Development environment
 ```
 
-En Development, les migrations s'appliquent au démarrage, la connexion de test `POST /api/v1/auth/dev` est active, l'adresse `admin@dogo.local` est administratrice (voir « Agir en administrateur en local »), les données de démonstration sont disponibles (voir « Données de démonstration ») et la description OpenAPI est servie sur `http://localhost:5080/openapi/v1.json`.
+In Development, migrations are applied at startup, the test sign-in `POST /api/v1/auth/dev` is active, the address `admin@dogo.local` is an administrator (see « Acting as an administrator locally »), the demo data is available (see « Demo data ») and the OpenAPI description is served at `http://localhost:5080/openapi/v1.json`.
 
-Arrêter la base sans perdre les données : `docker compose -p dogo down` (le volume `dogo_dogo-db` est conservé ; `down -v` le supprime).
+Stop the database without losing the data: `docker compose -p dogo down` (the volume `dogo_dogo-db` is kept; `down -v` deletes it).
 
-Essai rapide :
+Quick try:
 
 ```bash
 curl -s -X POST http://localhost:5080/api/v1/auth/dev \
   -H 'Content-Type: application/json' -d '{"subject":"alice","displayName":"Alice"}'
-# puis : -H "Authorization: Bearer <accessToken>" sur les autres routes
+# then: -H "Authorization: Bearer <accessToken>" on the other routes
 ```
 
 ## Tests
@@ -34,80 +34,80 @@ cd api
 dotnet test
 ```
 
-Les tests d'intégration démarrent un conteneur PostGIS avec Testcontainers (un seul pour toute la série ; chaque test repart d'une base vide). Ils tournent dans l'environnement `Testing`, qui autorise comme `Development` la connexion de test et les données de démonstration ; la limitation de débit y est coupée, sauf dans `RateLimitingTests` et `HttpHardeningTests`, qui démarrent leur propre hôte. Seul Docker est nécessaire (un second conteneur, MinIO, ne démarre que pour les tests du stockage S3 des photos : image `chainguard/minio`, voir « Dépannage ») : les jetons Apple et Google sont validés par un faux validateur, les notifications et les signalements sont enregistrés par des faux, les sources de photos des données de démonstration sont simulées (`FakeDemoPhotoServer`), aucun test n'appelle le réseau. Les tâches planifiées sont éteintes dans les tests, qui les appellent avec une horloge contrôlée.
+The integration tests start a PostGIS container with Testcontainers (a single one for the whole run; each test starts from an empty database). They run in the `Testing` environment, which, like `Development`, allows the test sign-in and the demo data; rate limiting is switched off there, except in `RateLimitingTests` and `HttpHardeningTests`, which start their own host. Only Docker is needed (a second container, MinIO, starts only for the S3 photo storage tests: image `chainguard/minio`, see « Troubleshooting »): Apple and Google tokens are validated by a fake validator, notifications and reports are recorded by fakes, the photo sources of the demo data are simulated (`FakeDemoPhotoServer`), and no test calls the network. Scheduled jobs are switched off in the tests, which call them with a controlled clock.
 
-## Organisation du code
+## Code layout
 
 ```
 api/
-├── Uzu.slnx, Directory.Build.props, Directory.Packages.props (versions centralisées), global.json
-├── openapi.json                      # généré à la compilation, versionné
+├── Uzu.slnx, Directory.Build.props, Directory.Packages.props (centralized versions), global.json
+├── openapi.json                      # generated at build time, committed
 ├── src/Uzu.Api/
-│   ├── Program.cs                    # composition : services, middlewares, groupes de routes
-│   ├── Common/                       # erreurs (Problems, ErrorCodes), validation, OpenAPI
+│   ├── Program.cs                    # composition: services, middlewares, route groups
+│   ├── Common/                       # errors (Problems, ErrorCodes), validation, OpenAPI
 │   ├── Infrastructure/               # Persistence (DbContext, migrations), Auth, Storage, Push, Jobs
-│   └── Features/<Fonctionnalité>/    # entités, points d'entrée, requêtes/réponses, règles
-└── tests/Uzu.Api.Tests/              # tests d'intégration, un dossier par fonctionnalité
+│   └── Features/<Feature>/           # entities, endpoints, requests/responses, rules
+└── tests/Uzu.Api.Tests/              # integration tests, one folder per feature
 ```
 
-Ajouter une fonctionnalité : voir l'[ADR 0011](../docs/adr/0011-conventions-api.md). En résumé, un dossier sous `Features/` avec l'entité et sa configuration EF, une classe `XxxEndpoints.MapXxxEndpoints()` appelée depuis `Program.cs`, des réponses construites par `Problems` avec un code de `ErrorCodes`, et ses tests sous `tests/Uzu.Api.Tests/<Fonctionnalité>/` en héritant de `ApiTestBase`.
+Adding a feature: see [ADR 0011](../docs/adr/0011-conventions-api.md). In short, a folder under `Features/` with the entity and its EF configuration, an `XxxEndpoints.MapXxxEndpoints()` class called from `Program.cs`, responses built by `Problems` with a code from `ErrorCodes`, and its tests under `tests/Uzu.Api.Tests/<Feature>/`, inheriting from `ApiTestBase`.
 
-## Conventions de l'API
+## API conventions
 
-- **Routes de développement.** `POST /auth/dev` et `/dev/demo-data` ne sont déclarées que si l'environnement les autorise (`Development`, `Testing`) et que `Auth:AllowDevLogin` / `DemoData:Enabled` est vrai. Sinon elles n'existent pas : réponse identique à celle de n'importe quelle route inconnue (401 sans jeton, 404 avec un jeton), quel que soit le corps, jamais de 400 de validation.
-- Toutes les routes sont sous `/api/v1`. Tout exige un jeton d'accès (`Authorization: Bearer …`) sauf `/api/v1/auth/*`, `/api/v1/health` et les photos.
-- JSON en camelCase, énumérations en chaînes, dates en ISO 8601 UTC (`+00:00`), `birthDate` au format `AAAA-MM-JJ`.
-- **Dates avec décalage.** Une date en paramètre de requête suit la règle des corps : sans décalage explicite, 400 `validation.failed` sur le paramètre. Seule la recherche de balades (`from`, `to`) en prend ; filtre : `ExplicitOffsetQueryValidation` dans `Common/StrictValues.cs`, posé sur tout `/api/v1`.
-- **Énumérations par leur nom seulement.** Dans un corps, un entier (`"size": 1`) ou une chaîne numérique est refusé (400 `validation.failed` sur le champ) ; dans un paramètre de requête, seule une valeur nommée passe (`size=7` ou `size=Small,Large` : 400 `validation.failed` ; mauvaise casse ou valeur vide : 400 `request.invalid`, comme avant). Filtre : `Common/StrictValues.cs`, posé sur tout `/api/v1`.
-- **Plafonds.** 20 chiens par humain, chiens partagés compris, comptés sur ses liens (409 `dog.limit_reached` à la création et à l'acceptation d'une invitation, constante `Dog.MaxPerOwner`), ce qui borne aussi les chiens du profil public `GET /users/{id}`. Les listes prennent `limit` (50 par défaut, 100 au plus).
-- Erreurs au format `application/problem+json` (RFC 9457) avec une extension `code` stable (`dog.not_found`, `validation.failed`, `account.suspended`, `auth.invalid_token`…). Les erreurs de validation listent les champs fautifs dans `errors`, par nom JSON. Liste complète : `src/Uzu.Api/Common/ErrorCodes.cs`.
-- `PATCH` modifie seulement les propriétés envoyées ; `null` laisse un champ obligatoire inchangé mais efface `birthDate` et `breed` ; une chaîne vide efface `bio`, `description` et `rules`.
-- Trop de requêtes : 429 `rate_limit.exceeded`, avec l'en-tête `Retry-After` (secondes entières). Voir « Durcissement ».
-- Corps de requête limité à 256 Ko (413 `request.too_large`), sauf le téléversement de photos (6 Mo).
-- Toute écriture d'un compte suspendu renvoie 403 `account.suspended`, sauf `DELETE /me` (droit à l'effacement, ADR 0036), et toute requête d'un compte qui n'existe plus (supprimé avec un jeton d'accès encore valide) renvoie 401 `auth.invalid_token` : un middleware global (`AccountStatusMiddleware`) relit le compte à chaque requête authentifiée. Une route s'ouvre aux comptes suspendus par `.AllowWhileSuspended()` ; seule `DELETE /me` l'utilise.
-- **Sessions** (ADR 0009, précisé par l'ADR 0035). `POST /auth/refresh` remplace le jeton de rafraîchissement à chaque usage ; les jetons issus d'une même connexion forment une famille. Représenter un jeton remplacé depuis moins de `Auth:Jwt:RefreshTokenGracePeriod` (60 s) rend une nouvelle session de la même famille, sans rien révoquer : réponse perdue, ou deux renouvellements simultanés (les deux réussissent). Après ce délai, c'est une alerte (journal en avertissement) : la famille entière est révoquée, les autres appareils de la personne restent connectés. `POST /auth/logout` révoque toute la famille du jeton. Les jetons expirés ou révoqués depuis plus de `Auth:Jwt:RefreshTokenRetention` (30 jours) sont purgés (voir « Tâches planifiées »).
+- **Development routes.** `POST /auth/dev` and `/dev/demo-data` are declared only if the environment allows it (`Development`, `Testing`) and `Auth:AllowDevLogin` / `DemoData:Enabled` is true. Otherwise they do not exist: the response is identical to that of any unknown route (401 without a token, 404 with a token), whatever the body, never a validation 400.
+- All routes are under `/api/v1`. Everything requires an access token (`Authorization: Bearer …`) except `/api/v1/auth/*`, `/api/v1/health` and the photos.
+- JSON in camelCase, enumerations as strings, dates in ISO 8601 UTC (`+00:00`), `birthDate` in the format `AAAA-MM-JJ`.
+- **Dates with offset.** A date in a query parameter follows the same rule as bodies: without an explicit offset, 400 `validation.failed` on the parameter. Only the walk search (`from`, `to`) takes one; filter: `ExplicitOffsetQueryValidation` in `Common/StrictValues.cs`, applied to all of `/api/v1`.
+- **Enumerations by name only.** In a body, an integer (`"size": 1`) or a numeric string is refused (400 `validation.failed` on the field); in a query parameter, only a named value is accepted (`size=7` or `size=Small,Large`: 400 `validation.failed`; wrong case or empty value: 400 `request.invalid`, as before). Filter: `Common/StrictValues.cs`, applied to all of `/api/v1`.
+- **Limits.** 20 dogs per human, shared dogs included, counted on their links (409 `dog.limit_reached` on creation and on accepting an invitation, constant `Dog.MaxPerOwner`), which also bounds the dogs of the public profile `GET /users/{id}`. Lists take `limit` (50 by default, 100 at most).
+- Errors in `application/problem+json` format (RFC 9457) with a stable `code` extension (`dog.not_found`, `validation.failed`, `account.suspended`, `auth.invalid_token`…). Validation errors list the faulty fields in `errors`, by JSON name. Full list: `src/Uzu.Api/Common/ErrorCodes.cs`.
+- `PATCH` changes only the properties sent; `null` leaves a required field unchanged but clears `birthDate` and `breed`; an empty string clears `bio`, `description` and `rules`.
+- Too many requests: 429 `rate_limit.exceeded`, with the `Retry-After` header (whole seconds). See « Hardening ».
+- Request body limited to 256 KB (413 `request.too_large`), except photo upload (6 MB).
+- Every write by a suspended account returns 403 `account.suspended`, except `DELETE /me` (right to erasure, ADR 0036), and every request from an account that no longer exists (deleted, with an access token still valid) returns 401 `auth.invalid_token`: a global middleware (`AccountStatusMiddleware`) re-reads the account on every authenticated request. A route is opened to suspended accounts by `.AllowWhileSuspended()`; only `DELETE /me` uses it.
+- **Sessions** (ADR 0009, clarified by ADR 0035). `POST /auth/refresh` replaces the refresh token on each use; tokens issued from the same sign-in form a family. Presenting a token replaced less than `Auth:Jwt:RefreshTokenGracePeriod` (60 s) ago returns a new session of the same family, without revoking anything: lost response, or two simultaneous renewals (both succeed). After this delay, it is an alert (warning in the log): the whole family is revoked, and the person's other devices stay signed in. `POST /auth/logout` revokes the token's whole family. Tokens expired or revoked for more than `Auth:Jwt:RefreshTokenRetention` (30 days) are purged (see « Scheduled jobs »).
 
-### Chiens partagés et invitations (ADR 0042)
+### Shared dogs and invitations (ADR 0042)
 
-Un chien est relié à un ou plusieurs humains par des liens `DogMember` (table `dog_members`, rôle `Owner` seulement en V1.x). `DogResponse.members` liste `{ user, role }` du lien le plus ancien au plus récent ; `GET /me/dogs` et `GET /users/{id}` renvoient les chiens dont l'humain est propriétaire, chacun avec tous ses humains (une seule requête SQL, pas de N+1).
+A dog is linked to one or more humans by `DogMember` links (table `dog_members`, role `Owner` only in V1.x). `DogResponse.members` lists `{ user, role }` from the oldest link to the newest; `GET /me/dogs` and `GET /users/{id}` return the dogs the human owns, each with all its humans (a single SQL query, no N+1).
 
-- **Droits égaux.** Tout propriétaire modifie le chien (`PATCH`), change sa photo, l'inscrit à une balade et invite. Sinon 403 `dog.forbidden` (404 `dog.not_found` si le chien n'existe pas).
-- **Inviter.** `POST /dogs/{id}/invitations` `{ "role": "Owner" }` → 201 `{ id, dogId, role, token, link, expiresAt, createdAt }`, avec `link` = `uzu://invitation/{token}`. Le jeton (32 octets aléatoires, base64url, 43 caractères) n'est renvoyé qu'ici : seule son empreinte SHA-256 est stockée. Usage unique, valable 7 jours. Un autre rôle : 400 `validation.failed` sur `role`. `GET /dogs/{id}/invitations` → invitations en attente `[{ id, role, createdBy, expiresAt, createdAt }]`, sans jeton ; `DELETE /dogs/{id}/invitations/{invitationId}` → 204 (idempotent), 409 `invitation.already_used`, 404 `invitation.not_found`.
-- **Consulter, accepter.** `GET /dog-invitations/{token}` → `{ dog, invitedBy, role, expiresAt }` (aucun droit donné) ; `POST /dog-invitations/{token}/accept` → 200 avec le chien. Contrôles dans l'ordre : 404 `invitation.not_found` (inconnue, mal formée ou révoquée), 409 `invitation.already_used`, 410 `invitation.expired`, puis à l'acceptation seulement 409 `dog.already_owner` et 409 `dog.limit_reached`. Une invitation reste valable si son auteur quitte le chien ou supprime son compte (`createdBy` devient `null`).
-- **Quitter, supprimer.** `DELETE /dogs/{id}/members/me` → 204 ; 409 `dog.last_owner` pour le dernier propriétaire. Les inscriptions déjà faites par celui qui part restent. `DELETE /dogs/{id}` est réservé au dernier propriétaire : 409 `dog.has_other_owners` sinon.
-- **Concurrence.** Créer un chien et accepter une invitation verrouillent la ligne du compte (plafond) ; quitter, supprimer et accepter verrouillent le chien (`FOR UPDATE`), pour que l'invariant « au moins un propriétaire » tienne ; ordre : compte, chiens, balades (ADR 0037). Tests : `SharedDogTests`, `DogInvitationTests`, `DogLimitTests`.
+- **Equal rights.** Any owner edits the dog (`PATCH`), changes its photo, registers it for a walk and invites. Otherwise 403 `dog.forbidden` (404 `dog.not_found` if the dog does not exist).
+- **Invite.** `POST /dogs/{id}/invitations` `{ "role": "Owner" }` → 201 `{ id, dogId, role, token, link, expiresAt, createdAt }`, with `link` = `uzu://invitation/{token}`. The token (32 random bytes, base64url, 43 characters) is returned only here: only its SHA-256 hash is stored. Single use, valid for 7 days. Any other role: 400 `validation.failed` on `role`. `GET /dogs/{id}/invitations` → pending invitations `[{ id, role, createdBy, expiresAt, createdAt }]`, without a token; `DELETE /dogs/{id}/invitations/{invitationId}` → 204 (idempotent), 409 `invitation.already_used`, 404 `invitation.not_found`.
+- **View, accept.** `GET /dog-invitations/{token}` → `{ dog, invitedBy, role, expiresAt }` (grants no right); `POST /dog-invitations/{token}/accept` → 200 with the dog. Checks in order: 404 `invitation.not_found` (unknown, malformed or revoked), 409 `invitation.already_used`, 410 `invitation.expired`, then on acceptance only 409 `dog.already_owner` and 409 `dog.limit_reached`. An invitation stays valid if its author leaves the dog or deletes their account (`createdBy` becomes `null`).
+- **Leave, delete.** `DELETE /dogs/{id}/members/me` → 204; 409 `dog.last_owner` for the last owner. Registrations already made by the person leaving stay. `DELETE /dogs/{id}` is reserved for the last owner: 409 `dog.has_other_owners` otherwise.
+- **Concurrency.** Creating a dog and accepting an invitation lock the account row (limit); leaving, deleting and accepting lock the dog (`FOR UPDATE`), so that the invariant « at least one owner » holds; order: account, dogs, walks (ADR 0037). Tests: `SharedDogTests`, `DogInvitationTests`, `DogLimitTests`.
 
 ```bash
-# Victor invite Camille sur son chien, Camille accepte
+# Victor invites Camille to his dog, Camille accepts
 curl -s -X POST http://localhost:5080/api/v1/dogs/<dogId>/invitations \
-  -H "Authorization: Bearer <jeton de Victor>" -H 'Content-Type: application/json' -d '{"role":"Owner"}' | jq -r .token
-curl -s -X POST http://localhost:5080/api/v1/dog-invitations/<token>/accept -H "Authorization: Bearer <jeton de Camille>"
+  -H "Authorization: Bearer <Victor's token>" -H 'Content-Type: application/json' -d '{"role":"Owner"}' | jq -r .token
+curl -s -X POST http://localhost:5080/api/v1/dog-invitations/<token>/accept -H "Authorization: Bearer <Camille's token>"
 ```
 
 ### Photos
 
-`PUT /api/v1/me/photo` et `PUT /api/v1/dogs/{id}/photo` reçoivent un formulaire multipart avec un champ `file` : JPEG, PNG ou WebP, 5 Mo au plus, format vérifié sur le contenu. **HEIC est refusé** (l'application mobile envoie toujours du JPEG). Erreurs : 413 `photo.too_large` (plus de 5 Mo, ou plus de 25 mégapixels), 415 `photo.unsupported_type` (format inconnu, HEIC, fichier qui ne se décode pas ou tronqué), 400 `validation.failed` si le fichier manque.
+`PUT /api/v1/me/photo` and `PUT /api/v1/dogs/{id}/photo` receive a multipart form with a `file` field: JPEG, PNG or WebP, 5 MB at most, format checked on the content. **HEIC is refused** (the mobile app always sends JPEG). Errors: 413 `photo.too_large` (over 5 MB, or over 25 megapixels), 415 `photo.unsupported_type` (unknown format, HEIC, file that does not decode or is truncated), 400 `validation.failed` if the file is missing.
 
-**Nettoyage** ([ADR 0032](../docs/adr/0032-nettoyage-des-photos.md)). Le serveur décode chaque photo puis la réécrit à partir de ses pixels avec SkiaSharp : aucune métadonnée ne survit (EXIF dont la position GPS, XMP, IPTC, commentaires) et aucun contenu caché derrière un en-tête valide. Le profil de couleur d'origine est supprimé ; SkiaSharp écrit en revanche dans le fichier servi un profil sRGB standard (environ 470 octets, sans donnée personnelle) derrière un en-tête valide. L'orientation EXIF est appliquée aux pixels, l'image est réduite si son grand côté dépasse 2 048 px, le format reste celui du fichier (JPEG qualité 90, WebP qualité 85, PNG sans perte ; images animées : première image). Le même traitement s'applique aux photos des données de démonstration. Réglages facultatifs, par configuration ou variables d'environnement : `Photos:MaxPixels` (25 000 000), `Photos:MaxSide` (2048), `Photos:JpegQuality` (90), `Photos:WebpQuality` (85). Ils sont lus au démarrage (`PhotoProcessingOptions`, enregistrées avec les autres options) : une valeur hors plage est ramenée dans la plage, une valeur illisible (`Photos__MaxSide=grand`) empêche le démarrage. **Mémoire** : un seul nettoyage à la fois ; le JPEG et le WebP sont décodés à taille réduite (la pleine résolution n'est jamais allouée), le PNG est décodé en entier (4 octets par pixel, d'où la limite de 25 Mpx). Pic mesuré par téléversement de 5 000 × 5 000 px sous Linux arm64 (conteneur limité à 512 Mo, runtime compris) : JPEG 66 Mo, WebP 51 Mo, PNG 157 Mo ; le pire cas est un PNG de 25 Mpx, environ 160 Mo. Code : `Features/Photos/PhotoProcessor.cs`. Sous Linux, `SkiaSharp.NativeAssets.Linux.NoDependencies` ne demande que la libc : l'image `mcr.microsoft.com/dotnet/aspnet` suffit, sans paquet système (sans cette variante, il faudrait `libfontconfig1`).
+**Cleaning** ([ADR 0032](../docs/adr/0032-nettoyage-des-photos.md)). The server decodes each photo then rewrites it from its pixels with SkiaSharp: no metadata survives (EXIF including the GPS position, XMP, IPTC, comments) and no content hidden behind a valid header. The original color profile is removed; SkiaSharp does, however, write a standard sRGB profile into the served file (about 470 bytes, no personal data) behind a valid header. The EXIF orientation is applied to the pixels, the image is reduced if its long side exceeds 2,048 px, the format stays that of the file (JPEG quality 90, WebP quality 85, lossless PNG; animated images: first frame). The same processing applies to the photos of the demo data. Optional settings, through configuration or environment variables: `Photos:MaxPixels` (25,000,000), `Photos:MaxSide` (2048), `Photos:JpegQuality` (90), `Photos:WebpQuality` (85). They are read at startup (`PhotoProcessingOptions`, registered with the other options): an out-of-range value is brought back into range, an unreadable value (`Photos__MaxSide=grand`) prevents startup. **Memory**: only one cleaning at a time; JPEG and WebP are decoded at reduced size (the full resolution is never allocated), PNG is decoded in full (4 bytes per pixel, hence the 25 Mpx limit). Peak measured per 5,000 × 5,000 px upload on Linux arm64 (container limited to 512 MB, runtime included): JPEG 66 MB, WebP 51 MB, PNG 157 MB; the worst case is a 25 Mpx PNG, about 160 MB. Code: `Features/Photos/PhotoProcessor.cs`. On Linux, `SkiaSharp.NativeAssets.Linux.NoDependencies` only needs libc: the `mcr.microsoft.com/dotnet/aspnet` image is enough, with no system package (without this variant, `libfontconfig1` would be needed).
 
-Les photos sont servies sans authentification sur `/photos/{fichier}` (hors `/api/v1`, noms aléatoires impossibles à deviner) avec `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff` et `Content-Security-Policy: default-src 'none'; sandbox`. **`photoUrl` est un chemin relatif à l'origine de l'API**, par exemple `/photos/3f2a….jpg` : l'application le préfixe par l'URL de base de l'API (`http://localhost:5080` + `photoUrl`). Les fichiers sont écrits dans `Storage:Local:Path` (`./data/photos` par défaut, relatif à `src/Uzu.Api/`, ignoré par git), ou dans un bucket S3 avec `Storage:Provider=S3` (voir « Stockage S3 des photos »). Supprimer un fichier ne lève jamais d'exception (`IPhotoStorage.DeleteAsync`) : un échec est journalisé en avertissement et le fichier reste sur le disque, sans faire échouer la requête.
+Photos are served without authentication at `/photos/{fichier}` (outside `/api/v1`, random names impossible to guess) with `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`. **`photoUrl` is a path relative to the API origin**, for example `/photos/3f2a….jpg`: the app prefixes it with the API base URL (`http://localhost:5080` + `photoUrl`). Files are written to `Storage:Local:Path` (`./data/photos` by default, relative to `src/Uzu.Api/`, ignored by git), or to an S3 bucket with `Storage:Provider=S3` (see « S3 photo storage »). Deleting a file never throws an exception (`IPhotoStorage.DeleteAsync`): a failure is logged as a warning and the file stays on disk, without making the request fail.
 
-### Balades et inscriptions (lot 2)
+### Walks and registrations (batch 2)
 
-- **Lieu.** `location` vaut `{ "latitude": …, "longitude": … }` en degrés WGS 84 ; stocké en `geography(Point, 4326)` avec un index GiST. La recherche filtre et trie dans PostGIS (`ST_DWithin`, `ST_Distance`, en mètres).
-- **Recherche** `GET /walks?lat&lng` (obligatoires) `&radiusKm` (10 par défaut, 100 au plus) `&from&to` (ISO 8601 **avec décalage explicite**, `Z` ou `±hh:mm`, `+` encodé en `%2B` ; sans décalage : 400 `validation.failed` sur le paramètre, comme pour `startsAt`) `&size&limit` : balades `Scheduled` pas encore commencées, triées par début puis par distance, avec `distanceMeters` et `acceptedDogsCount`.
-- **Mes balades** `GET /me/walks?role=Organizer|Participant&when=Upcoming|Past` : valeurs d'énumération en PascalCase comme partout ; balades annulées comprises ; `myRegistrations` donne le statut de mes inscriptions sur chaque balade.
-- **Fiche** `GET /walks/{id}` : `participants` (inscriptions `Accepted`), `myRegistrations` (les miennes, tout statut), `pendingRegistrations` (rempli pour l'organisateur seulement). Une balade annulée ou passée reste lisible.
-- **Champs des lots suivants** : `repeatsWeekly` (lot 3), `isProfessional`, `organization` et `hasBlockedParticipant` (lot 4) sont remplis par `LaterLotFields.For`. `organizer` vaut `null` quand le compte de l'organisateur a été supprimé (ADR 0023).
-- **Création et modification.** `title` : 3 à 80 caractères hors espaces de début et de fin (même règle que le nom d'une organisation). `startsAt` : ISO 8601 **avec un décalage explicite** (`Z` ou `±hh:mm`, sinon 400 `validation.failed`), dans le futur, **et à un an au plus** (borne hors spécification).
-- **Inscriptions** `POST /walks/{id}/registrations` `{ "dogIds": [...] }` (1 à 10) : tout ou rien, 201 avec les inscriptions créées. Contrôles dans l'ordre du tableau du §4.3 : balade ouverte (`walk.not_open`, aussi pour une balade dont l'organisation n'est plus validée), chiens (404), gabarit, doublon, places **et blocage** (`walk.full` dans les deux cas), adhésion. Tout propriétaire du chien l'inscrit, et devient l'humain de l'inscription (`userId`). `DELETE …/registrations/{registrationId}` (son auteur ou tout propriétaire du chien, 204 ; annulée par un autre que l'auteur, elle notifie l'auteur : `registration_cancelled_by_owner`), `…/accept` et `…/decline` (organisateur, 200). L'acceptation revérifie l'organisation, le gabarit, la capacité et l'adhésion de l'auteur.
-- **Chiens inscrits.** `PATCH /dogs/{id}` refuse un changement de taille (409 `dog.size_in_use`) tant que le chien a une inscription `Pending` ou `Accepted` à une balade prévue et à venir qui n'admet pas la nouvelle taille.
-- **Concurrence.** Toute écriture qui dépend de la capacité verrouille la ligne de la balade (`SELECT … FOR UPDATE`, ADR 0015) ; un index unique partiel interdit deux inscriptions actives d'un même chien. Les changements de statut (accepter, refuser, annuler une inscription ; accepter, refuser une adhésion) sont des `UPDATE` conditionnels sur le statut attendu : aucun n'écrase l'autre (ADR 0037). Le chien est verrouillé pour être modifié ou supprimé, et partagé pendant une inscription ou une acceptation ; ordre des verrous : **chiens, puis balade** (la suspension d'un compte prend sa ligne en `FOR NO KEY UPDATE`, ADR 0037). Tests : `RegistrationConcurrencyTests`, `WriteRaceTests`, `DogSizeTests`, `DogLimitTests`.
-- **Supprimer un chien** (dernier propriétaire seulement) annule ses inscriptions à venir, quel que soit l'humain qui les a faites ; celles des balades passées sont gardées avec `dogId` à `null`.
-- **Fiche d'une balade.** `GET /walks/{id}` renvoie, en plus de `myRegistrations` (mes inscriptions, tout statut), `myDogsRegistrations` : les inscriptions `Pending` et `Accepted` des chiens dont je suis propriétaire, quel que soit l'humain qui les a faites, `[{ id, dogId, status, registeredBy: { id, displayName, photoUrl } }]`, de la plus ancienne à la plus récente. C'est ce qui permet d'afficher « Déjà inscrit par Camille » et d'annuler cette inscription. Une inscription `Pending` est visible de l'organisateur, de son auteur et des propriétaires du chien.
-- **Erreurs** (409 sauf mention) : `walk.not_found` (404), `walk.forbidden` (403), `walk.not_open`, `walk.full`, `walk.size_not_allowed`, `walk.capacity_below_registered`, `walk.size_in_use`, `registration.not_found` (404), `registration.forbidden` (403), `registration.duplicate`, `registration.not_active`, `dog.size_in_use`, `dog.limit_reached`, et `dog.not_found` (404) pour un chien inconnu ou d'un autre utilisateur.
+- **Location.** `location` is `{ "latitude": …, "longitude": … }` in WGS 84 degrees; stored as `geography(Point, 4326)` with a GiST index. The search filters and sorts in PostGIS (`ST_DWithin`, `ST_Distance`, in meters).
+- **Search** `GET /walks?lat&lng` (required) `&radiusKm` (10 by default, 100 at most) `&from&to` (ISO 8601 **with an explicit offset**, `Z` or `±hh:mm`, `+` encoded as `%2B`; without an offset: 400 `validation.failed` on the parameter, as for `startsAt`) `&size&limit`: `Scheduled` walks that have not started yet, sorted by start then by distance, with `distanceMeters` and `acceptedDogsCount`.
+- **My walks** `GET /me/walks?role=Organizer|Participant&when=Upcoming|Past`: enumeration values in PascalCase as everywhere; cancelled walks included; `myRegistrations` gives the status of my registrations on each walk.
+- **Detail** `GET /walks/{id}`: `participants` (`Accepted` registrations), `myRegistrations` (mine, any status), `pendingRegistrations` (filled for the organizer only). A cancelled or past walk stays readable.
+- **Fields of later batches**: `repeatsWeekly` (batch 3), `isProfessional`, `organization` and `hasBlockedParticipant` (batch 4) are filled by `LaterLotFields.For`. `organizer` is `null` when the organizer's account has been deleted (ADR 0023).
+- **Creation and update.** `title`: 3 to 80 characters excluding leading and trailing spaces (same rule as an organization's name). `startsAt`: ISO 8601 **with an explicit offset** (`Z` or `±hh:mm`, otherwise 400 `validation.failed`), in the future, **and at most one year ahead** (a limit outside the specification).
+- **Registrations** `POST /walks/{id}/registrations` `{ "dogIds": [...] }` (1 to 10): all or nothing, 201 with the registrations created. Checks in the order of the table in §4.3: walk open (`walk.not_open`, also for a walk whose organization is no longer approved), dogs (404), size, duplicate, places **and blocking** (`walk.full` in both cases), membership. Any owner of the dog registers it, and becomes the human of the registration (`userId`). `DELETE …/registrations/{registrationId}` (its author or any owner of the dog, 204; cancelled by someone other than the author, it notifies the author: `registration_cancelled_by_owner`), `…/accept` and `…/decline` (organizer, 200). Acceptance re-checks the organization, the size, the capacity and the author's membership.
+- **Registered dogs.** `PATCH /dogs/{id}` refuses a size change (409 `dog.size_in_use`) while the dog has a `Pending` or `Accepted` registration for a scheduled, upcoming walk that does not allow the new size.
+- **Concurrency.** Any write that depends on capacity locks the walk row (`SELECT … FOR UPDATE`, ADR 0015); a partial unique index forbids two active registrations of the same dog. Status changes (accept, decline, cancel a registration; accept, decline a membership) are `UPDATE`s conditional on the expected status: none overwrites another (ADR 0037). The dog is locked to be edited or deleted, and shared during a registration or an acceptance; lock order: **dogs, then walk** (suspending an account takes its row with `FOR NO KEY UPDATE`, ADR 0037). Tests: `RegistrationConcurrencyTests`, `WriteRaceTests`, `DogSizeTests`, `DogLimitTests`.
+- **Deleting a dog** (last owner only) cancels its upcoming registrations, whichever human made them; those of past walks are kept with `dogId` set to `null`.
+- **Walk detail.** `GET /walks/{id}` returns, in addition to `myRegistrations` (my registrations, any status), `myDogsRegistrations`: the `Pending` and `Accepted` registrations of the dogs I own, whichever human made them, `[{ id, dogId, status, registeredBy: { id, displayName, photoUrl } }]`, from oldest to newest. This is what allows showing « Déjà inscrit par Camille » (Already registered by Camille) and cancelling that registration. A `Pending` registration is visible to the organizer, to its author and to the owners of the dog.
+- **Errors** (409 unless noted): `walk.not_found` (404), `walk.forbidden` (403), `walk.not_open`, `walk.full`, `walk.size_not_allowed`, `walk.capacity_below_registered`, `walk.size_in_use`, `registration.not_found` (404), `registration.forbidden` (403), `registration.duplicate`, `registration.not_active`, `dog.size_in_use`, `dog.limit_reached`, and `dog.not_found` (404) for an unknown dog or one belonging to another user.
 
-Essai rapide (après la connexion de test de deux comptes) :
+Quick try (after the test sign-in of two accounts):
 
 ```bash
 curl -s -X POST http://localhost:5080/api/v1/walks -H "Authorization: Bearer $ALICE" -H 'Content-Type: application/json' \
@@ -118,49 +118,49 @@ curl -s -X POST http://localhost:5080/api/v1/walks/<walkId>/registrations -H "Au
   -H 'Content-Type: application/json' -d '{"dogIds":["<dogId>"]}'
 ```
 
-### Fil, notifications et séries (lot 3)
+### Feed, notifications and series (batch 3)
 
-- **Fil** `GET /walks/{id}/messages?before&limit` et `POST /walks/{id}/messages` `{ "text": "…" }` (1 à 1 000 caractères une fois les espaces de début et de fin retirés). Réservé à l'organisateur et aux propriétaires d'une inscription `Accepted` (une inscription dont le chien a été supprimé ne compte pas) : sinon 403 `message.forbidden`. Écrire sur une balade annulée : 409 `walk.not_open` ; la lecture reste permise, y compris après la balade.
-- **Pagination du fil.** Réponse `{ "items": [...], "hasMore": bool }` : les `limit` (50 par défaut, 100 au plus) messages les plus récents, ou ceux plus anciens que le message d'id `before`, rangés du plus ancien au plus récent. `hasMore` vaut vrai s'il en existe de plus anciens : rappeler avec `before=<id du premier élément>`. Un `before` inconnu ou d'une autre balade : 400 `validation.failed`. Chaque message : `id`, `text`, `createdAt`, `author` (`{ id, displayName, photoUrl }`, `null` si le compte n'existe plus), `isMine`.
-- **Appareils** `PUT /me/devices` `{ "expoPushToken": "ExponentPushToken[…]", "platform": "Ios" | "Android" }` → 200 `{ expoPushToken, platform, updatedAt }`. Le jeton doit avoir le format d'Expo (même règle que `Expo.isExpoPushToken` du SDK serveur) : `ExponentPushToken[…]` ou `ExpoPushToken[…]`, sans espace ni crochet à l'intérieur, ou l'ancienne forme UUID ; sinon 400 `validation.failed` sur `expoPushToken`. Un jeton appartient à un seul compte : l'enregistrer depuis un autre compte le déplace. Dix appareils au plus par compte : en enregistrer un de plus supprime celui dont l'enregistrement est le plus ancien (une réinstallation ou un nouveau téléphone donne un nouveau jeton, et l'application ne retire jamais l'ancien). `DELETE /me/devices/{token}` (jeton encodé dans l'URL) → 204, toujours, et ne retire que ses propres appareils.
-- **Préférences** `GET /me/notification-preferences` et `PUT` (les quatre champs obligatoires) : `{ "registrations", "walkChanges", "messages", "reminders" }`, tous vrais tant que l'utilisateur ne les a pas changés (aucune ligne en base avant).
-- **Séries.** `POST /walks` accepte `"repeatWeekly": true` (faux par défaut) : la balade appartient à une série (`Europe/Paris`) et `repeatsWeekly` vaut vrai dans les réponses tant que la série est active. `POST /walks/{id}/stop-series` (organisateur, depuis n'importe quelle balade de la série, idempotent) l'arrête : 403 `walk.forbidden`, 404 `walk.not_found`, 409 `walk.not_in_series`. Annuler une balade n'arrête pas la série.
+- **Feed** `GET /walks/{id}/messages?before&limit` and `POST /walks/{id}/messages` `{ "text": "…" }` (1 to 1,000 characters once leading and trailing spaces are removed). Reserved for the organizer and the owners of an `Accepted` registration (a registration whose dog has been deleted does not count): otherwise 403 `message.forbidden`. Writing on a cancelled walk: 409 `walk.not_open`; reading stays allowed, including after the walk.
+- **Feed pagination.** Response `{ "items": [...], "hasMore": bool }`: the `limit` (50 by default, 100 at most) most recent messages, or those older than the message with id `before`, ordered from oldest to newest. `hasMore` is true if older ones exist: call again with `before=<id of the first item>`. An unknown `before`, or one from another walk: 400 `validation.failed`. Each message: `id`, `text`, `createdAt`, `author` (`{ id, displayName, photoUrl }`, `null` if the account no longer exists), `isMine`.
+- **Devices** `PUT /me/devices` `{ "expoPushToken": "ExponentPushToken[…]", "platform": "Ios" | "Android" }` → 200 `{ expoPushToken, platform, updatedAt }`. The token must have the Expo format (same rule as `Expo.isExpoPushToken` of the server SDK): `ExponentPushToken[…]` or `ExpoPushToken[…]`, with no space or bracket inside, or the old UUID form; otherwise 400 `validation.failed` on `expoPushToken`. A token belongs to a single account: registering it from another account moves it. Ten devices at most per account: registering one more deletes the one with the oldest registration (a reinstall or a new phone gives a new token, and the app never removes the old one). `DELETE /me/devices/{token}` (token encoded in the URL) → 204, always, and removes only its own devices.
+- **Preferences** `GET /me/notification-preferences` and `PUT` (the four fields are required): `{ "registrations", "walkChanges", "messages", "reminders" }`, all true until the user changes them (no row in the database before).
+- **Series.** `POST /walks` accepts `"repeatWeekly": true` (false by default): the walk belongs to a series (`Europe/Paris`) and `repeatsWeekly` is true in responses while the series is active. `POST /walks/{id}/stop-series` (organizer, from any walk of the series, idempotent) stops it: 403 `walk.forbidden`, 404 `walk.not_found`, 409 `walk.not_in_series`. Cancelling a walk does not stop the series.
 
 #### Notifications
 
-Chaque événement est déposé dans une file en mémoire **après** la validation de la transaction ; un service d'arrière-plan l'envoie (ADR 0019). La requête n'attend jamais l'envoi et n'échoue jamais à cause de lui ; les échecs sont journalisés. Le service retire l'auteur de l'action et les doublons, applique les préférences, puis envoie une notification par appareil. `data` vaut `{ "type": "<type>", "walkId": "<id>", "url": "uzu://walks/<id>" }` pour une balade, `{ "type": "<type>", "organizationId": "<id>", "url": "uzu://organizations/<id>" }` pour une organisation, `{ "type": "report_created", "reportId": "<id>" }` pour un signalement (sans `url` : aucun écran ne l'affiche, l'application montre la notification et ignore le toucher).
+Each event is put in an in-memory queue **after** the transaction is committed; a background service sends it (ADR 0019). The request never waits for the sending and never fails because of it; failures are logged. The service removes the author of the action and duplicates, applies the preferences, then sends one notification per device. `data` is `{ "type": "<type>", "walkId": "<id>", "url": "uzu://walks/<id>" }` for a walk, `{ "type": "<type>", "organizationId": "<id>", "url": "uzu://organizations/<id>" }` for an organization, `{ "type": "report_created", "reportId": "<id>" }` for a report (without `url`: no screen shows it, the app displays the notification and ignores the tap).
 
-| `type` | Destinataires | Préférence | Titre | Texte |
+| `type` | Recipients | Preference | Title | Text |
 | --- | --- | --- | --- | --- |
-| `registration_created` | Organisateur (balade `Open`) | `registrations` | Nouvelle inscription | « {nom} participera à « {titre} ». » |
-| `registration_requested` | Organisateur (balade `Approval`) | `registrations` | Nouvelle demande | « {nom} demande à participer à « {titre} ». » |
-| `registration_accepted` | Auteur de l'inscription | `registrations` | Inscription acceptée | « Ta participation à « {titre} » est confirmée. » |
-| `registration_declined` | Auteur (refus ou retrait) | `registrations` | Inscription refusée | « Ton inscription à « {titre} » n'a pas été retenue. » |
-| `registration_cancelled_by_owner` | Auteur de l'inscription, quand un autre propriétaire du chien l'annule | `registrations` | Inscription annulée | « {nom} a annulé l'inscription de {chien} à « {titre} ». » |
-| `walk_updated` | Inscrits `Accepted` et `Pending` | `walkChanges` | Balade modifiée | « « {titre} » a changé : prévue le {jour date à HH:MM}. » |
-| `walk_cancelled` | Inscrits `Accepted` et `Pending` | `walkChanges` | Balade annulée | « « {titre} », prévue le {…}, est annulée. » |
-| `message_posted` | Organisateur et inscrits `Accepted`, sauf l'auteur | `messages` | {titre} | « {nom} : {début du message, 120 caractères} » |
-| `walk_reminder` | Organisateur et inscrits `Accepted` | `reminders` | Balade bientôt | « « {titre} » commence à {HH:MM}. » |
-| `series_walk_created` | Inscrits `Accepted` de la balade précédente | `walkChanges` | Nouvelle date | « « {titre} » revient le {…}. Inscris-toi à nouveau pour y participer. » |
-| `membership_requested` | Responsable et éducateurs de l'organisation | `registrations` | Nouvelle demande d'adhésion | « {nom} demande à rejoindre « {organisation} ». » |
-| `membership_accepted` | Auteur de la demande | `registrations` | Adhésion acceptée | « Tu fais maintenant partie de « {organisation} ». » |
-| `organization_approved` | Responsable de l'organisation | `registrations` | Organisation validée | « « {organisation} » est validée : tu peux y proposer des balades. » |
-| `report_created` | Administrateurs, sauf le signalant | aucune (toujours envoyée) | Nouveau signalement | « Un signalement « {catégorie} » attend d'être examiné. » |
+| `registration_created` | Organizer (`Open` walk) | `registrations` | Nouvelle inscription | « {nom} participera à « {titre} ». » |
+| `registration_requested` | Organizer (`Approval` walk) | `registrations` | Nouvelle demande | « {nom} demande à participer à « {titre} ». » |
+| `registration_accepted` | Registration author | `registrations` | Inscription acceptée | « Ta participation à « {titre} » est confirmée. » |
+| `registration_declined` | Author (refusal or withdrawal) | `registrations` | Inscription refusée | « Ton inscription à « {titre} » n'a pas été retenue. » |
+| `registration_cancelled_by_owner` | Registration author, when another owner of the dog cancels it | `registrations` | Inscription annulée | « {nom} a annulé l'inscription de {chien} à « {titre} ». » |
+| `walk_updated` | `Accepted` and `Pending` registrants | `walkChanges` | Balade modifiée | « « {titre} » a changé : prévue le {jour date à HH:MM}. » |
+| `walk_cancelled` | `Accepted` and `Pending` registrants | `walkChanges` | Balade annulée | « « {titre} », prévue le {…}, est annulée. » |
+| `message_posted` | Organizer and `Accepted` registrants, except the author | `messages` | {titre} | « {nom} : {début du message, 120 caractères} » |
+| `walk_reminder` | Organizer and `Accepted` registrants | `reminders` | Balade bientôt | « « {titre} » commence à {HH:MM}. » |
+| `series_walk_created` | `Accepted` registrants of the previous walk | `walkChanges` | Nouvelle date | « « {titre} » revient le {…}. Inscris-toi à nouveau pour y participer. » |
+| `membership_requested` | Owner and educators of the organization | `registrations` | Nouvelle demande d'adhésion | « {nom} demande à rejoindre « {organisation} ». » |
+| `membership_accepted` | Author of the request | `registrations` | Adhésion acceptée | « Tu fais maintenant partie de « {organisation} ». » |
+| `organization_approved` | Owner of the organization | `registrations` | Organisation validée | « « {organisation} » est validée : tu peux y proposer des balades. » |
+| `report_created` | Administrators, except the reporter | none (always sent) | Nouveau signalement | « Un signalement « {catégorie} » attend d'être examiné. » |
 
-Une suppression de compte et une suspension envoient aussi `walk_cancelled` aux inscrits des balades à venir de la personne. `report_created` ne donne que la catégorie (libellé français de `ReportType`) : ni les faits ni les personnes, puisque le texte s'affiche sur l'écran verrouillé. Une demande d'adhésion refusée n'est pas notifiée. Les heures sont données dans le fuseau `Europe/Paris`. Les textes sont tous dans `Features/Notifications/NotificationTexts.cs` : ajouter un type, c'est une valeur de `NotificationType` et une ligne dans ce fichier. Une modification (`PATCH`) ne notifie que si une valeur change réellement.
+An account deletion and a suspension also send `walk_cancelled` to the registrants of the person's upcoming walks. `report_created` gives only the category (French label of `ReportType`): neither the facts nor the people, since the text is shown on the lock screen. A refused membership request is not notified. Times are given in the `Europe/Paris` time zone. All the texts are in `Features/Notifications/NotificationTexts.cs`: adding a type means one value of `NotificationType` and one line in this file. An update (`PATCH`) notifies only if a value actually changes.
 
-**Envoi.** `Notifications:Provider` vaut `Log` (par défaut : le titre et les données sont écrits dans le journal au niveau Information, le texte seulement au niveau Debug, jamais le jeton ; refusé en Production) ou `Expo` (envoi par `https://exp.host/--/api/v2/push/send`, par lots de 100, un message par appareil ; un appareil signalé `DeviceNotRegistered` est supprimé). Pour activer l'envoi réel : `Notifications__Provider=Expo`, et `Notifications__Expo__AccessToken=<jeton>` seulement si la « sécurité renforcée des notifications » est activée dans le projet Expo. Les accusés de réception d'Expo ne sont pas consultés ; un échec HTTP (429, 5xx) ou une réponse illisible (page d'erreur d'un proxy) est journalisé sans nouvel essai. Les jetons cités par Expo dans ses réponses sont masqués dans le journal (`ExponentPushToken[***]`). Les tests remplacent l'envoi par un faux qui enregistre les messages : aucun test n'envoie de notification.
+**Sending.** `Notifications:Provider` is `Log` (default: the title and data are written to the log at Information level, the text only at Debug level, never the token; refused in Production) or `Expo` (sending through `https://exp.host/--/api/v2/push/send`, in batches of 100, one message per device; a device reported as `DeviceNotRegistered` is deleted). To enable real sending: `Notifications__Provider=Expo`, and `Notifications__Expo__AccessToken=<token>` only if « enhanced push security » is enabled in the Expo project. Expo's delivery receipts are not checked; an HTTP failure (429, 5xx) or an unreadable response (a proxy's error page) is logged with no retry. The tokens quoted by Expo in its responses are masked in the log (`ExponentPushToken[***]`). The tests replace sending with a fake that records the messages: no test sends a notification.
 
-#### Tâches planifiées
+#### Scheduled jobs
 
-`BackgroundJobsService` appelle toutes les `BackgroundJobs:Interval` (une minute par défaut) le rappel et les séries, et toutes les `BackgroundJobs:PurgeInterval` (une heure) la purge des jetons, chacun dans sa portée ; une exception est journalisée et la boucle continue. Chaque passage dure au plus `BackgroundJobs:JobTimeout` (2 minutes) : au-delà, son jeton d'annulation est déclenché et la boucle cesse de l'attendre, même s'il l'ignore (erreur journalisée). `BackgroundJobs:Enabled=false` l'éteint (c'est le cas dans les tests, qui appellent les services directement avec une horloge `FakeTimeProvider`).
+`BackgroundJobsService` calls the reminder and the series every `BackgroundJobs:Interval` (one minute by default) and the token purge every `BackgroundJobs:PurgeInterval` (one hour), each in its own scope; an exception is logged and the loop continues. Each run lasts at most `BackgroundJobs:JobTimeout` (2 minutes): beyond that, its cancellation token is triggered and the loop stops waiting for it, even if it ignores it (error logged). `BackgroundJobs:Enabled=false` switches it off (this is the case in the tests, which call the services directly with a `FakeTimeProvider` clock).
 
-- **Purge des jetons** (`RefreshTokenPurgeJob`) : supprime par lots de 1 000 les jetons de rafraîchissement expirés ou révoqués depuis plus de `Auth:Jwt:RefreshTokenRetention`. Les lignes sont prises avec `FOR UPDATE SKIP LOCKED` : plusieurs instances se partagent le travail sans s'attendre (ADR 0035).
+- **Token purge** (`RefreshTokenPurgeJob`): deletes, in batches of 1,000, the refresh tokens expired or revoked for more than `Auth:Jwt:RefreshTokenRetention`. Rows are taken with `FOR UPDATE SKIP LOCKED`: several instances share the work without waiting for each other (ADR 0035).
 
-- **Rappel** (`WalkReminderJob`) : deux heures avant le début, pour les balades `Scheduled` pas encore commencées. Chaque rappel est réservé en base avant l'envoi (`UPDATE … SET reminder_sent_at … WHERE reminder_sent_at IS NULL … RETURNING`) : au plus un envoi, même avec plusieurs instances ou après un redémarrage. Changer l'heure de début d'une balade rend son rappel de nouveau dû : un second rappel part pour la nouvelle heure, même si le premier est déjà parti. Une balade créée moins de deux heures avant son début reçoit son rappel au passage suivant.
-- **Série** (`WalkSeriesJob`) : quand la dernière balade d'une série active a commencé (annulée ou non), crée la suivante sept jours plus tard à la même heure locale `Europe/Paris` (10:00 reste 10:00 aux changements d'heure ; une heure inexistante est avancée d'une heure, une heure ambiguë prend sa première occurrence). Après une longue interruption, seule la première occurrence future est créée. Les champs sont copiés, pas les inscriptions ; les inscrits `Accepted` de la précédente sont prévenus. La ligne de la série est verrouillée (`FOR UPDATE`) et la condition revérifiée : jamais plus d'une balade à venir par série. Pour une balade professionnelle, la tâche vérifie aussi, sous ce verrou, que l'organisation est `Approved` et que l'organisateur en est encore responsable ou éducateur accepté ; sinon la série s'arrête (inactive) sans créer de balade (ADR 0037).
+- **Reminder** (`WalkReminderJob`): two hours before the start, for `Scheduled` walks that have not started yet. Each reminder is reserved in the database before sending (`UPDATE … SET reminder_sent_at … WHERE reminder_sent_at IS NULL … RETURNING`): at most one sending, even with several instances or after a restart. Changing a walk's start time makes its reminder due again: a second reminder goes out for the new time, even if the first has already gone out. A walk created less than two hours before its start gets its reminder on the next run.
+- **Series** (`WalkSeriesJob`): when the last walk of an active series has started (cancelled or not), creates the next one seven days later at the same local `Europe/Paris` time (10:00 stays 10:00 across clock changes; a non-existent time is moved forward by one hour, an ambiguous time takes its first occurrence). After a long interruption, only the first future occurrence is created. Fields are copied, not registrations; the `Accepted` registrants of the previous walk are notified. The series row is locked (`FOR UPDATE`) and the condition re-checked: never more than one upcoming walk per series. For a professional walk, the job also checks, under this lock, that the organization is `Approved` and that the organizer is still its owner or an accepted educator; otherwise the series stops (inactive) without creating a walk (ADR 0037).
 
-Essai rapide (balade hebdomadaire et fil) :
+Quick try (weekly walk and feed):
 
 ```bash
 curl -s -X PUT http://localhost:5080/api/v1/me/devices -H "Authorization: Bearer $ALICE" \
@@ -168,56 +168,56 @@ curl -s -X PUT http://localhost:5080/api/v1/me/devices -H "Authorization: Bearer
 curl -s -X POST http://localhost:5080/api/v1/walks -H "Authorization: Bearer $ALICE" -H 'Content-Type: application/json' \
   -d '{"title":"Tour du lac","startsAt":"2030-05-04T08:00:00Z","location":{"latitude":47.5324,"longitude":7.1858},
        "locationLabel":"Parking de la mairie","maxDogs":5,"allowedSizes":["Small","Medium"],"leashRule":"LeashRequired","access":"Open","repeatWeekly":true}'
-# après l'inscription d'un chien de Bob :
+# after one of Bob's dogs is registered:
 curl -s -X POST http://localhost:5080/api/v1/walks/<walkId>/messages -H "Authorization: Bearer $BOB" \
   -H 'Content-Type: application/json' -d '{"text":"On se retrouve au portail ?"}'
-# le journal de l'API affiche : Push notification (not sent, log provider) to user <id d'Alice>: …
+# the API log shows: Push notification (not sent, log provider) to user <Alice's id>: …
 ```
 
-### Organisations, blocages, signalements, administration et suppression de compte (lot 4)
+### Organizations, blocks, reports, administration and account deletion (batch 4)
 
-#### Organisations et adhésions
+#### Organizations and memberships
 
-- **Créer** `POST /organizations` `{ "name" (3 à 80), "description"? (2 000 au plus), "city"? (80 au plus) }` → 201, organisation `Pending`, le créateur en est `Owner` (adhésion `Accepted`). Trois organisations `Pending` au plus par personne : 409 `organization.too_many_pending`.
-- **Chercher** `GET /organizations?query&limit` : organisations `Approved` seulement, `query` sur le nom ou la ville sans tenir compte de la casse (`%` et `_` pris littéralement), triées par nom. Chaque élément : `{ id, name, description, city, status, memberCount, createdAt }` (`memberCount` : adhésions `Accepted`, tous rôles).
-- **Lire** `GET /organizations/{id}` : `{ id, name, description, city, status, createdAt, memberCount, educators: [{ user, role }], myMembership: { id, role, status } | null, upcomingWalks: [...] }`. `educators` : le responsable puis les éducateurs ; `upcomingWalks` : ses 20 prochaines balades `Scheduled`, mêmes champs qu'un résultat de recherche sans `distanceMeters`. Une organisation non `Approved` n'est visible que de ses membres acceptés et des administrateurs : 404 `organization.not_found` pour les autres, comme si elle n'existait pas.
-- **Modifier** `PATCH /organizations/{id}` (responsable seulement ; chaîne vide pour effacer `description` ou `city`) : 403 `organization.forbidden`, 409 `organization.closed`.
-- **Mes organisations** `GET /me/organizations` : `[{ organization: {…résumé}, membership: { id, role, status } }]`, toutes mes adhésions quel que soit leur statut, y compris mes organisations en attente.
-- **Adhésions** sous `/organizations/{id}/memberships` :
-  - `POST` : demande `Pending` (rôle `Member`) sur une organisation `Approved` → 201 `{ id, organizationId, user, role, status, createdAt }`. 409 `membership.duplicate` si une adhésion ou une demande est en cours (une demande refusée peut être refaite), 409 `organization.not_approved` pour un administrateur ou un membre sur une organisation non validée.
-  - `GET ?limit` (responsable et éducateurs) : `{ members: [...], requests: [...] }`, `limit` (50 par défaut, 100 au plus) appliqué à chacune des deux listes ; 403 `organization.forbidden` pour les autres.
-  - `POST /{membershipId}/accept` et `/decline` (responsable ou éducateur, idempotents) : 409 `membership.not_pending` sur une adhésion déjà décidée dans l'autre sens, 404 `membership.not_found` si elle a été retirée entre-temps.
-  - `PATCH /{membershipId}` `{ "role": "Member" | "Educator" }` (responsable seulement) : 400 si `Owner`, 409 `membership.owner_role` sur le responsable, 409 `membership.not_accepted` sur une demande.
-  - `DELETE /{membershipId}` → 204 : quitter ou retirer sa demande (quel que soit le statut de l'organisation) ; le responsable ou un éducateur retire un `Member` ; seul le responsable retire un `Educator` ; personne ne retire le responsable ; le seul responsable ne peut pas partir (409 `membership.sole_owner`) ; deux retraits simultanés : le second reçoit 404 `membership.not_found`. **Partir ou être retiré annule** les inscriptions `Pending` et `Accepted` de cette personne aux balades à venir de l'organisation (sauf celles qu'elle organise), ce qui libère les places ; sans notification.
-- **Balades professionnelles.** `POST /walks` accepte `"organizationId"` : seuls le responsable et les éducateurs d'une organisation `Approved` peuvent le donner (sinon 403 `walk.organization_forbidden`, y compris pour une organisation inconnue). La balade a alors `isProfessional: true` et `organization: { id, name }` partout. S'y inscrire demande une adhésion `Accepted` (tout rôle ; l'organisateur inscrit ses chiens librement) : sinon 403 `walk.members_only`. `PATCH /walks/{id}` ignore `organizationId` ; la balade suivante d'une série reprend l'organisation.
-- **Organisation gelée** (ADR 0037). Si l'organisation n'est plus `Approved` (fermée à la suppression du compte de son seul responsable, ou refusée par un administrateur), ses balades restent telles quelles avec leurs inscriptions acceptées, mais n'en prennent plus de nouvelle (409 `walk.not_open`, acceptation comprise) ; leurs séries s'arrêtent à la prochaine échéance ; l'organisateur peut les annuler.
+- **Create** `POST /organizations` `{ "name" (3 to 80), "description"? (2,000 at most), "city"? (80 at most) }` → 201, `Pending` organization, the creator is its `Owner` (`Accepted` membership). Three `Pending` organizations at most per person: 409 `organization.too_many_pending`.
+- **Search** `GET /organizations?query&limit`: `Approved` organizations only, `query` on the name or city, case-insensitive (`%` and `_` taken literally), sorted by name. Each item: `{ id, name, description, city, status, memberCount, createdAt }` (`memberCount`: `Accepted` memberships, all roles).
+- **Read** `GET /organizations/{id}`: `{ id, name, description, city, status, createdAt, memberCount, educators: [{ user, role }], myMembership: { id, role, status } | null, upcomingWalks: [...] }`. `educators`: the owner then the educators; `upcomingWalks`: its next 20 `Scheduled` walks, same fields as a search result without `distanceMeters`. An organization that is not `Approved` is visible only to its accepted members and to administrators: 404 `organization.not_found` for everyone else, as if it did not exist.
+- **Update** `PATCH /organizations/{id}` (owner only; empty string to clear `description` or `city`): 403 `organization.forbidden`, 409 `organization.closed`.
+- **My organizations** `GET /me/organizations`: `[{ organization: {…summary}, membership: { id, role, status } }]`, all my memberships whatever their status, including my pending organizations.
+- **Memberships** under `/organizations/{id}/memberships`:
+  - `POST`: `Pending` request (role `Member`) on an `Approved` organization → 201 `{ id, organizationId, user, role, status, createdAt }`. 409 `membership.duplicate` if a membership or a request is in progress (a refused request can be made again), 409 `organization.not_approved` for an administrator or a member on an organization that is not approved.
+  - `GET ?limit` (owner and educators): `{ members: [...], requests: [...] }`, `limit` (50 by default, 100 at most) applied to each of the two lists; 403 `organization.forbidden` for the others.
+  - `POST /{membershipId}/accept` and `/decline` (owner or educator, idempotent): 409 `membership.not_pending` on a membership already decided the other way, 404 `membership.not_found` if it was removed in the meantime.
+  - `PATCH /{membershipId}` `{ "role": "Member" | "Educator" }` (owner only): 400 if `Owner`, 409 `membership.owner_role` on the owner, 409 `membership.not_accepted` on a request.
+  - `DELETE /{membershipId}` → 204: leave or withdraw one's request (whatever the organization's status); the owner or an educator removes a `Member`; only the owner removes an `Educator`; nobody removes the owner; the sole owner cannot leave (409 `membership.sole_owner`); two simultaneous removals: the second gets 404 `membership.not_found`. **Leaving or being removed cancels** the `Pending` and `Accepted` registrations of this person to the organization's upcoming walks (except those they organize), which frees the places; no notification.
+- **Professional walks.** `POST /walks` accepts `"organizationId"`: only the owner and the educators of an `Approved` organization can provide it (otherwise 403 `walk.organization_forbidden`, including for an unknown organization). The walk then has `isProfessional: true` and `organization: { id, name }` everywhere. Registering for it requires an `Accepted` membership (any role; the organizer registers their dogs freely): otherwise 403 `walk.members_only`. `PATCH /walks/{id}` ignores `organizationId`; the next walk of a series keeps the organization.
+- **Frozen organization** (ADR 0037). If the organization is no longer `Approved` (closed when the account of its sole owner is deleted, or rejected by an administrator), its walks stay as they are with their accepted registrations, but take no new ones (409 `walk.not_open`, acceptance included); their series stop at the next due date; the organizer can cancel them.
 
-#### Blocages
+#### Blocks
 
-- `POST /blocks` `{ "userId" }` → 200 `{ user, createdAt }`, idempotent ; 400 `block.self`, 404 `user.not_found`. `GET /me/blocks` → `[{ user, createdAt }]`, les plus récents d'abord. `DELETE /blocks/{userId}` → 204, idempotent.
-- Une personne bloquée ne peut plus s'inscrire aux balades de celle qui l'a bloquée : elle reçoit **exactement la réponse d'une balade complète** (409 `walk.full`, même titre, même place dans l'ordre des contrôles ; ADR 0037). Le code `walk.not_allowed` n'existe plus. Ses inscriptions existantes restent ; l'organisateur peut encore accepter une demande en attente. Limite connue : la fiche montre les places libres, la personne peut donc remarquer qu'une balade « complète » ne l'est pas.
-- `hasBlockedParticipant` (recherche, fiche, mes balades) vaut vrai quand l'organisateur ou le propriétaire d'un chien `Accepted` fait partie des personnes que **j'ai** bloquées ; calculé en SQL (sous-requête sur `blocks`).
-- La personne bloquée n'est pas prévenue : aucune réponse ne dépend des blocages des autres, sauf ce refus d'inscription, identique à celui d'une balade complète.
+- `POST /blocks` `{ "userId" }` → 200 `{ user, createdAt }`, idempotent; 400 `block.self`, 404 `user.not_found`. `GET /me/blocks` → `[{ user, createdAt }]`, most recent first. `DELETE /blocks/{userId}` → 204, idempotent.
+- A blocked person can no longer register for the walks of the person who blocked them: they get **exactly the response of a full walk** (409 `walk.full`, same title, same place in the order of checks; ADR 0037). The code `walk.not_allowed` no longer exists. Their existing registrations stay; the organizer can still accept a pending request. Known limit: the detail shows the free places, so the person may notice that a « full » walk is not.
+- `hasBlockedParticipant` (search, detail, my walks) is true when the organizer or the owner of an `Accepted` dog is among the people **I** have blocked; computed in SQL (subquery on `blocks`).
+- The blocked person is not told: no response depends on other people's blocks, except this registration refusal, identical to that of a full walk.
 
-#### Signalements
+#### Reports
 
-- `POST /reports` `{ "type": "IncidentNoInjury" | "Altercation" | "BiteOrInjury" | "HumanBehavior", "facts" (10 à 4 000), "targetUserId"?, "targetDogId"?, "walkId"? }` → 201 `{ id, createdAt }`. Au moins une cible (400 `validation.failed` sur `target`), chacune doit exister (404 `user.not_found`, `dog.not_found`, `walk.not_found`), pas soi-même (400 `report.self`).
-- Un signalement n'est lisible que par les administrateurs. Une fois enregistré, `IReportNotifier` prévient l'administration (ADR 0036) : `AdminReportNotifier` journalise l'identifiant et le type, et envoie la notification `report_created` à chaque administrateur (même règle que les routes `/admin`), sauf au signalant, quelles que soient ses préférences. Ni le journal ni la notification ne contiennent les faits ou les personnes. Aucun e-mail n'est envoyé : `Admin:ReportEmail` reste inutilisée (aucun fournisseur d'e-mails n'est choisi). Un administrateur sans appareil enregistré ne voit les signalements qu'avec `GET /admin/reports`.
+- `POST /reports` `{ "type": "IncidentNoInjury" | "Altercation" | "BiteOrInjury" | "HumanBehavior", "facts" (10 to 4,000), "targetUserId"?, "targetDogId"?, "walkId"? }` → 201 `{ id, createdAt }`. At least one target (400 `validation.failed` on `target`), each must exist (404 `user.not_found`, `dog.not_found`, `walk.not_found`), not oneself (400 `report.self`).
+- A report is readable only by administrators. Once recorded, `IReportNotifier` informs the administration (ADR 0036): `AdminReportNotifier` logs the identifier and the type, and sends the `report_created` notification to each administrator (same rule as the `/admin` routes), except the reporter, whatever their preferences. Neither the log nor the notification contains the facts or the people. No email is sent: `Admin:ReportEmail` stays unused (no email provider has been chosen). An administrator with no registered device sees reports only through `GET /admin/reports`.
 
 #### Administration
 
-Les administrateurs sont les comptes actifs dont l'e-mail (vérifié par Apple ou Google) figure dans `Admin:Emails` (ADR 0020). Un compte suspendu n'est plus administrateur ; un compte de la connexion de test ne l'est qu'en Development et Testing (ADR 0031). Le champ `isAdmin` de `GET /me` et des sessions suit la même règle. Tout `/admin/*` répond 403 `admin.forbidden` aux autres. Pas d'écran : ces routes s'appellent avec curl.
+Administrators are the active accounts whose email (verified by Apple or Google) is in `Admin:Emails` (ADR 0020). A suspended account is no longer an administrator; a test sign-in account is one only in Development and Testing (ADR 0031). The `isAdmin` field of `GET /me` and of sessions follows the same rule. Every `/admin/*` answers 403 `admin.forbidden` to the others. No screen: these routes are called with curl.
 
-- `GET /admin/organizations?status&limit` (`Pending` par défaut, plus anciennes d'abord) → `[{ id, name, description, city, status, createdBy, memberCount, createdAt }]`.
-- `POST /admin/organizations/{id}/approve` (notifie le responsable) et `/reject` (aussi pour retirer une organisation validée), idempotents ; 409 `organization.closed`.
-- `GET /admin/reports?status&limit` (`Open` par défaut) → `[{ id, type, facts, status, adminNote, createdAt, reporter, targetUser, targetDog: { id, name, members }, walk: { id, title, startsAt } }]` (références nulles si absentes ou supprimées). `PATCH /admin/reports/{id}` `{ "status"?, "adminNote"? }` (chaîne vide pour effacer la note) ; 404 `report.not_found`.
-- `POST /admin/users/{id}/suspend` et `/unsuspend` → `{ id, displayName, status }`, idempotents ; 409 `admin.self_suspension`, 404 `user.not_found`.
-- **Suspendre** (ADR 0036, « geler, annuler, laisser partir ») fait, en une transaction (`AccountSuspension`) : le compte passe à `Suspended` (écritures refusées aussitôt, sauf `DELETE /me`) et ses jetons de rafraîchissement sont révoqués ; ses séries hebdomadaires s'arrêtent (`active = false`) ; ses balades à venir passent à `Cancelled`, inscrits `Accepted` et `Pending` prévenus (`walk_cancelled`) après la validation, comme pour une annulation par l'organisateur ; ses appareils de notification sont supprimés ; ses inscriptions `Pending` et `Accepted` aux balades non commencées des autres passent à `Cancelled`, ce qui libère les places (sans notification, comme une annulation par la personne). Ses balades passées, ses chiens (ses liens avec eux : les autres propriétaires d'un chien partagé peuvent continuer à l'inscrire), ses messages, ses adhésions et les signalements restent.
-- **Rétablir** remet seulement le compte à `Active` : rien n'est restauré (séries arrêtées, balades et inscriptions annulées, appareils et sessions supprimés). La personne se reconnecte et l'application réenregistre son appareil.
+- `GET /admin/organizations?status&limit` (`Pending` by default, oldest first) → `[{ id, name, description, city, status, createdBy, memberCount, createdAt }]`.
+- `POST /admin/organizations/{id}/approve` (notifies the owner) and `/reject` (also to withdraw an approved organization), idempotent; 409 `organization.closed`.
+- `GET /admin/reports?status&limit` (`Open` by default) → `[{ id, type, facts, status, adminNote, createdAt, reporter, targetUser, targetDog: { id, name, members }, walk: { id, title, startsAt } }]` (null references if absent or deleted). `PATCH /admin/reports/{id}` `{ "status"?, "adminNote"? }` (empty string to clear the note); 404 `report.not_found`.
+- `POST /admin/users/{id}/suspend` and `/unsuspend` → `{ id, displayName, status }`, idempotent; 409 `admin.self_suspension`, 404 `user.not_found`.
+- **Suspending** (ADR 0036, « freeze, cancel, let go ») does, in one transaction (`AccountSuspension`): the account becomes `Suspended` (writes refused immediately, except `DELETE /me`) and its refresh tokens are revoked; its weekly series stop (`active = false`); its upcoming walks become `Cancelled`, `Accepted` and `Pending` registrants notified (`walk_cancelled`) after the commit, as for a cancellation by the organizer; its notification devices are deleted; its `Pending` and `Accepted` registrations to other people's walks that have not started become `Cancelled`, which frees the places (no notification, like a cancellation by the person). Its past walks, its dogs (its links with them: the other owners of a shared dog can keep registering it), its messages, its memberships and the reports stay.
+- **Restoring** only puts the account back to `Active`: nothing is restored (series stopped, walks and registrations cancelled, devices and sessions deleted). The person signs in again and the app re-registers their device.
 
-#### Agir en administrateur en local
+#### Acting as an administrator locally
 
-`appsettings.Development.json` déclare `admin@dogo.local` dans `Admin:Emails`. La connexion de test accepte un champ `email` facultatif (seulement sur `/auth/dev`, tenu pour vérifié) :
+`appsettings.Development.json` declares `admin@dogo.local` in `Admin:Emails`. The test sign-in accepts an optional `email` field (only on `/auth/dev`, treated as verified):
 
 ```bash
 ADMIN=$(curl -s -X POST http://localhost:5080/api/v1/auth/dev -H 'Content-Type: application/json' \
@@ -226,18 +226,18 @@ curl -s http://localhost:5080/api/v1/admin/organizations -H "Authorization: Bear
 curl -s -X POST http://localhost:5080/api/v1/admin/organizations/<id>/approve -H "Authorization: Bearer $ADMIN"
 ```
 
-#### Suppression de compte
+#### Account deletion
 
-`DELETE /me` → 204, en une transaction (spécification §4.8, ADR 0023) : ses balades à venir passent à `Cancelled` (inscrits `Accepted` et `Pending` prévenus après la validation) et toutes ses balades restent, avec `organizer: null` ; ses séries s'arrêtent ; ses liens avec ses chiens sont supprimés, et un chien l'est aussi (inscriptions à venir annulées, photo effacée) seulement s'il en était le dernier propriétaire : un chien partagé reste à ses autres propriétaires ; ses inscriptions, appareils, préférences, adhésions, blocages (dans les deux sens) et jetons sont supprimés, ainsi que ses fichiers de photos ; les invitations de chien qu'il a créées ou acceptées restent, sans auteur ; les organisations dont il était le seul responsable passent à `Closed` ; ses messages et ses signalements restent sans auteur, et les signalements qui le visaient perdent cette cible. Ensuite, son jeton d'accès encore valide reçoit 401 `auth.invalid_token` partout. Un compte suspendu peut se supprimer : c'est la seule écriture qui lui reste (droit à l'effacement, ADR 0036) ; les signalements qui le visent sont conservés, sans cette cible.
+`DELETE /me` → 204, in one transaction (specification §4.8, ADR 0023): its upcoming walks become `Cancelled` (`Accepted` and `Pending` registrants notified after the commit) and all its walks stay, with `organizer: null`; its series stop; its links with its dogs are deleted, and a dog is deleted too (upcoming registrations cancelled, photo erased) only if the person was its last owner: a shared dog stays with its other owners; its registrations, devices, preferences, memberships, blocks (in both directions) and tokens are deleted, as well as its photo files; the dog invitations it created or accepted stay, without an author; the organizations of which it was the sole owner become `Closed`; its messages and its reports stay without an author, and the reports that targeted it lose this target. After that, its still-valid access token gets 401 `auth.invalid_token` everywhere. A suspended account can delete itself: it is the only write that remains to it (right to erasure, ADR 0036); the reports that target it are kept, without this target.
 
-Essai rapide (comptes de test, `$ADMIN` comme ci-dessus) :
+Quick try (test accounts, `$ADMIN` as above):
 
 ```bash
 OWNER=$(curl -s -X POST http://localhost:5080/api/v1/auth/dev -H 'Content-Type: application/json' -d '{"subject":"olga","displayName":"Olga"}' | jq -r .accessToken)
 ORG=$(curl -s -X POST http://localhost:5080/api/v1/organizations -H "Authorization: Bearer $OWNER" -H 'Content-Type: application/json' \
   -d '{"name":"Club canin du lac","city":"Annecy"}' | jq -r .id)
 curl -s -X POST http://localhost:5080/api/v1/admin/organizations/$ORG/approve -H "Authorization: Bearer $ADMIN"
-curl -s -X POST http://localhost:5080/api/v1/organizations/$ORG/memberships -H "Authorization: Bearer $BOB"   # puis accept par $OWNER
+curl -s -X POST http://localhost:5080/api/v1/organizations/$ORG/memberships -H "Authorization: Bearer $BOB"   # then accept by $OWNER
 curl -s -X POST http://localhost:5080/api/v1/walks -H "Authorization: Bearer $OWNER" -H 'Content-Type: application/json' \
   -d '{"title":"Cours collectif","startsAt":"2030-05-01T09:00:00Z","location":{"latitude":45.9,"longitude":6.13},
        "locationLabel":"Pâquier","maxDogs":8,"allowedSizes":["Small","Medium","Large"],"leashRule":"LeashRequired","access":"Open","organizationId":"'$ORG'"}'
@@ -245,179 +245,179 @@ curl -s -X POST http://localhost:5080/api/v1/blocks -H "Authorization: Bearer $O
 curl -s -X DELETE http://localhost:5080/api/v1/me -H "Authorization: Bearer $BOB"
 ```
 
-## Données de démonstration (développement)
+## Demo data (development)
 
-Pour essayer l'application avec une communauté réaliste, l'API sait créer un jeu de données fictif autour de Seppois-le-Haut (Haut-Rhin) : 50 propriétaires et 95 chiens, 10 éducateurs canins, 4 organisations validées et 1 en attente, 45 balades dans un rayon de 12 km (25 à venir sur trois semaines, 20 passées sur six semaines, dont 5 séries hebdomadaires, une balade complète et une annulée), leurs inscriptions, une vingtaine de fils de discussion, 3 blocages et 4 signalements. Voir l'[ADR 0027](../docs/adr/0027-donnees-de-demonstration.md).
+To try the app with a realistic community, the API can create a fictional data set around Seppois-le-Haut (Haut-Rhin): 50 owners and 95 dogs, 10 dog educators, 4 approved organizations and 1 pending, 45 walks within a 12 km radius (25 upcoming over three weeks, 20 past over six weeks, including 5 weekly series, one full walk and one cancelled), their registrations, about twenty discussion threads, 3 blocks and 4 reports. See [ADR 0027](../docs/adr/0027-donnees-de-demonstration.md).
 
-**Activation.** `DemoData:Enabled` vaut `true` dans `appsettings.Development.json`, `false` partout ailleurs (la démo hébergée le pose à `true` par variable d'environnement, voir « Environnement Demo »). Désactivées, les routes répondent 404 comme la connexion de test. L'API refuse de démarrer si `DemoData:Enabled` est vrai hors de Development, Testing et Demo (liste blanche, ADR 0031 et 0043), ou si la connexion de test (`Auth:AllowDevLogin`) est coupée : les comptes de démonstration se connectent par elle.
+**Activation.** `DemoData:Enabled` is `true` in `appsettings.Development.json`, `false` everywhere else (the hosted demo sets it to `true` through an environment variable, see « Demo environment »). When disabled, the routes answer 404 like the test sign-in. The API refuses to start if `DemoData:Enabled` is true outside Development, Testing and Demo (allowlist, ADR 0031 and 0043), or if the test sign-in (`Auth:AllowDevLogin`) is off: the demo accounts sign in through it.
 
-| Route (anonyme) | Rôle |
+| Route (anonymous) | Role |
 | --- | --- |
-| `POST /api/v1/dev/demo-data` `{ "photos": true }` | Supprime les données de démonstration existantes puis recrée le jeu complet, en une transaction ; répond `{ counts, photosRequested, photosStored, photosFailed }`. `photos` vaut `true` par défaut (corps facultatif). |
-| `GET /api/v1/dev/demo-data` | `{ exists, counts, accounts }` : chaque compte a `subject`, `displayName`, `photoUrl`, `kind` (`Owner` ou `Educator`), `dogNames` et `organizationName` (l'organisation qu'un éducateur dirige ou anime, sinon `null`). |
-| `DELETE /api/v1/dev/demo-data` | Supprime les comptes de démonstration et tout ce qui leur appartient, fichiers de photos compris → 204. |
+| `POST /api/v1/dev/demo-data` `{ "photos": true }` | Deletes the existing demo data then recreates the full set, in one transaction; answers `{ counts, photosRequested, photosStored, photosFailed }`. `photos` is `true` by default (optional body). |
+| `GET /api/v1/dev/demo-data` | `{ exists, counts, accounts }`: each account has `subject`, `displayName`, `photoUrl`, `kind` (`Owner` or `Educator`), `dogNames` and `organizationName` (the organization an educator runs or leads, otherwise `null`). |
+| `DELETE /api/v1/dev/demo-data` | Deletes the demo accounts and everything that belongs to them, photo files included → 204. |
 
 ```bash
 curl -s -X POST http://localhost:5080/api/v1/dev/demo-data -H 'Content-Type: application/json' -d '{"photos":true}'
 curl -s http://localhost:5080/api/v1/dev/demo-data | jq '.accounts[] | {subject, displayName, kind}'
-# se connecter comme un compte de démonstration : la connexion de test avec son subject
+# sign in as a demo account: test sign-in with its subject
 curl -s -X POST http://localhost:5080/api/v1/auth/dev -H 'Content-Type: application/json' \
   -d '{"subject":"demo-marie-schmitt","displayName":"Marie Schmitt"}' | jq -r .accessToken
 curl -s -X DELETE http://localhost:5080/api/v1/dev/demo-data
 ```
 
-Comptes intéressants : `demo-marie-schmitt` (organise la balade complète, une série et plusieurs fils), `demo-thomas-haas` (a bloqué deux personnes : l'avertissement « Participant bloqué » apparaît sur plusieurs balades), `demo-sandrine-gutzwiller` (responsable du Club canin du Sundgau : membres et demandes), `demo-lucie-reinhard` (organisation en attente de validation), `demo-romain-gasser` et `demo-laura-petit` (partagent Oscar ; Laura l'a inscrit à « Cani-balade au lever du soleil » : connecté en Romain, la fiche montre l'inscription dans `myDogsRegistrations`, « Déjà inscrit par Laura »). Pour les signalements, se connecter en administrateur (`admin@dogo.local`) et lire `GET /admin/reports`.
+Interesting accounts: `demo-marie-schmitt` (organizes the full walk, a series and several threads), `demo-thomas-haas` (has blocked two people: the « Participant bloqué » (blocked participant) warning appears on several walks), `demo-sandrine-gutzwiller` (owner of the Club canin du Sundgau: members and requests), `demo-lucie-reinhard` (organization awaiting approval), `demo-romain-gasser` and `demo-laura-petit` (share Oscar; Laura registered him for « Cani-balade au lever du soleil »: signed in as Romain, the detail shows the registration in `myDogsRegistrations`, « Déjà inscrit par Laura »). For reports, sign in as an administrator (`admin@dogo.local`) and read `GET /admin/reports`.
 
-**Ce qui est touché.** Un compte de démonstration est un compte `Dev` dont le `providerSubject` commence par `demo-` (préfixe réservé). Générer ou supprimer ne modifie jamais un autre compte, ni ses chiens, balades, organisations ou messages : une balade de démonstration où un autre compte s'est inscrit ou a écrit est conservée comme celle d'un compte supprimé (annulée si elle est à venir, sans organisateur), de même qu'une organisation de démonstration qui a un autre membre. Seuls disparaissent, comme à toute suppression de compte, les blocages d'un compte de démonstration posés par un autre compte. Les dates sont relatives au moment de la génération : régénérer remet les balades « à venir » dans le futur. Le contenu est déterministe (mêmes noms, mêmes balades, mêmes fils à chaque génération). Le générateur (`Features/DemoData/`) sépare les tables (`DemoPeople`, `DemoBreeds`, `DemoPlaces`, `DemoCommunity`, `DemoWalks`, `DemoConversations`) de la logique (`DemoDataBuilder`) ; il écrit directement par le `DbContext` (balades passées, messages antidatés), en respectant toutes les règles de la spécification (un test les vérifie).
+**What is touched.** A demo account is a `Dev` account whose `providerSubject` starts with `demo-` (reserved prefix). Generating or deleting never changes another account, nor its dogs, walks, organizations or messages: a demo walk where another account registered or wrote is kept like that of a deleted account (cancelled if upcoming, without an organizer), as is a demo organization that has another member. Only the blocks of a demo account placed by another account disappear, as on any account deletion. Dates are relative to the time of generation: regenerating puts the « upcoming » walks back in the future. The content is deterministic (same names, same walks, same threads at each generation). The generator (`Features/DemoData/`) separates the tables (`DemoPeople`, `DemoBreeds`, `DemoPlaces`, `DemoCommunity`, `DemoWalks`, `DemoConversations`) from the logic (`DemoDataBuilder`); it writes directly through the `DbContext` (past walks, backdated messages), respecting all the rules of the specification (a test checks them).
 
-**Photos.** La moitié des personnes reçoit un avatar illustré et la moitié des chiens une photo de sa race (un chien par race, pour qu'aucune photo ne soit partagée), téléchargés au moment de la génération et rangés par `IPhotoStorage` après les mêmes contrôles qu'une photo envoyée (5 Mo au plus, format réel JPEG, PNG ou WebP, nettoyage des métadonnées). Rien n'est versionné.
+**Photos.** Half of the people get an illustrated avatar and half of the dogs a photo of their breed (one dog per breed, so that no photo is shared), downloaded at generation time and stored by `IPhotoStorage` after the same checks as an uploaded photo (5 MB at most, real format JPEG, PNG or WebP, metadata cleaning). Nothing is versioned.
 
-| Pour | Source | Licence |
+| For | Source | License |
 | --- | --- | --- |
-| Personnes | [DiceBear](https://www.dicebear.com/), style « Notionists » (`https://api.dicebear.com/9.x/notionists/png?seed=demo-…`) : avatars dessinés, aucune photo de personne réelle | Style sous CC0 1.0 (remix de « Notionists » de Zoish) ; l'API HTTP est gratuite, sans clé, pour un usage non commercial et raisonnable (10 avatars PNG par seconde au plus) |
-| Chiens | Photo principale de l'article Wikipédia anglais de la race (API MediaWiki `prop=pageimages`), gardée seulement si le fichier est sur Wikimedia Commons sous licence libre (vérifiée par l'API de Commons : CC0, domaine public, CC BY, CC BY-SA, « copyrighted free use ») | Licence propre à chaque fichier, consultable sur sa page Commons. Les licences CC BY et CC BY-SA demandent de créditer l'auteur en cas de diffusion : ces photos restent dans la base de développement et ne doivent pas être publiées telles quelles |
+| People | [DiceBear](https://www.dicebear.com/), « Notionists » style (`https://api.dicebear.com/9.x/notionists/png?seed=demo-…`): drawn avatars, no photo of a real person | Style under CC0 1.0 (remix of « Notionists » by Zoish); the HTTP API is free, with no key, for reasonable non-commercial use (10 PNG avatars per second at most) |
+| Dogs | Main photo of the English Wikipedia article of the breed (MediaWiki API `prop=pageimages`), kept only if the file is on Wikimedia Commons under a free license (checked through the Commons API: CC0, public domain, CC BY, CC BY-SA, « copyrighted free use ») | License specific to each file, viewable on its Commons page. CC BY and CC BY-SA licenses require crediting the author on distribution: these photos stay in the development database and must not be published as they are |
 
-Les requêtes ne transportent aucune donnée d'utilisateur : un agent utilisateur générique (`DemoData:Photos:UserAgent`), la graine d'avatar est le `subject` fictif. Téléchargement parallèle (4 au plus, avatars espacés de 150 ms), 10 s par image, 60 s au total ; une réponse 429 est retentée une fois. Une erreur réseau, un délai dépassé ou une image refusée n'empêche jamais la génération : la photo est sautée et comptée dans `photosFailed`. Wikimedia limite les clients anonymes sans contact dans l'agent utilisateur ; quelques photos peuvent donc manquer si l'on régénère très souvent. Mesuré en local : environ 0,5 s sans photos, 5 à 7 s avec photos.
+The requests carry no user data: a generic user agent (`DemoData:Photos:UserAgent`), the avatar seed is the fictional `subject`. Parallel download (4 at most, avatars spaced 150 ms apart), 10 s per image, 60 s in total; a 429 response is retried once. A network error, a timeout or a rejected image never prevents generation: the photo is skipped and counted in `photosFailed`. Wikimedia limits anonymous clients with no contact in the user agent; a few photos may therefore be missing if you regenerate very often. Measured locally: about 0.5 s without photos, 5 to 7 s with photos.
 
-## Durcissement (ADR 0031)
+## Hardening (ADR 0031)
 
-**Environnements.** La connexion de test (`Auth:AllowDevLogin`) et les données de démonstration (`DemoData:Enabled`) ne sont admises qu'en `Development`, `Testing` (environnement des tests automatisés) et `Demo` (démo hébergée, ADR 0043) : dans tout autre environnement (`Staging`, `Production`, une faute de frappe…), l'API refuse de démarrer si l'une est active. Ne jamais déployer un serveur en `Development` ou `Testing` ; `Demo` ne sert qu'à une démo à données fictives (voir « Environnement Demo »).
+**Environments.** The test sign-in (`Auth:AllowDevLogin`) and the demo data (`DemoData:Enabled`) are allowed only in `Development`, `Testing` (environment of the automated tests) and `Demo` (hosted demo, ADR 0043): in any other environment (`Staging`, `Production`, a typo…), the API refuses to start if either is active. Never deploy a server in `Development` or `Testing`; `Demo` is only for a demo with fictional data (see « Demo environment »).
 
-**Contrôles au démarrage.** Hors Development (donc aussi en Demo), l'API refuse de démarrer si :
-- `Auth:Jwt:SigningKey` est la clé de développement versionnée dans `appsettings.Development.json` ;
-- `ConnectionStrings:Dogo` est vide ;
-- le fuseau `Europe/Paris` est introuvable (image sans `tzdata` : installer le paquet) ; les séries et les textes des notifications en dépendent.
+**Startup checks.** Outside Development (so also in Demo), the API refuses to start if:
+- `Auth:Jwt:SigningKey` is the development key committed in `appsettings.Development.json`;
+- `ConnectionStrings:Dogo` is empty;
+- the `Europe/Paris` time zone cannot be found (image without `tzdata`: install the package); series and notification texts depend on it.
 
-En Production seulement (pas en Demo), elle refuse aussi `Notifications:Provider=Log` (aucune notification ne partirait) et des audiences Apple et Google toutes deux vides (toute connexion serait refusée).
+In Production only (not in Demo), it also refuses `Notifications:Provider=Log` (no notification would go out) and Apple and Google audiences that are both empty (every sign-in would be refused).
 
-**Limitation de débit.** Compteurs en mémoire, par instance, fenêtres fixes, sans file d'attente :
+**Rate limiting.** In-memory counters, per instance, fixed windows, no queue:
 
-| Limite | Portée | Clé | Défaut |
+| Limit | Scope | Key | Default |
 | --- | --- | --- | --- |
-| `RateLimiting:Auth` | `/api/v1/auth/*` (toutes méthodes) | adresse IP du client (IPv6 : par /64) | 60 par minute |
-| `RateLimiting:Writes` | toute écriture (POST, PUT, PATCH, DELETE) hors `/auth` | utilisateur connecté, sinon adresse IP | 60 par minute |
-| `RateLimiting:SensitiveWrites` | en plus : inscriptions, messages, demandes d'adhésion, signalements, photos, enregistrement d'appareil, création d'invitation de chien, et consultation et acceptation d'une invitation par son jeton (y compris le `GET`) | utilisateur connecté, sinon adresse IP | 30 par 10 minutes |
+| `RateLimiting:Auth` | `/api/v1/auth/*` (all methods) | client IP address (IPv6: per /64) | 60 per minute |
+| `RateLimiting:Writes` | any write (POST, PUT, PATCH, DELETE) outside `/auth` | signed-in user, otherwise IP address | 60 per minute |
+| `RateLimiting:SensitiveWrites` | in addition: registrations, messages, membership requests, reports, photos, device registration, dog invitation creation, and viewing and accepting an invitation by its token (including the `GET`) | signed-in user, otherwise IP address | 30 per 10 minutes |
 
-Au-delà : 429 `application/problem+json` avec `code` = `rate_limit.exceeded` et l'en-tête `Retry-After` (secondes). Les requêtes sensibles sont reconnues par le nom de leur point d'entrée, quelle que soit la méthode (`RateLimiting.SensitiveEndpoints`, un test vérifie que chaque nom existe) : une nouvelle écriture qui notifie quelqu'un ou stocke un fichier, ou une route qui prend un jeton, doit y être ajoutée. `RateLimiting:Enabled=false` coupe tout (c'est le cas dans la suite de tests).
+Beyond that: 429 `application/problem+json` with `code` = `rate_limit.exceeded` and the `Retry-After` header (seconds). Sensitive requests are recognized by the name of their endpoint, whatever the method (`RateLimiting.SensitiveEndpoints`, a test checks that every name exists): a new write that notifies someone or stores a file, or a route that takes a token, must be added to it. `RateLimiting:Enabled=false` switches everything off (this is the case in the test suite).
 
-**Proxy inverse.** Par défaut, l'API ignore `X-Forwarded-For` et `X-Forwarded-Proto` : sans proxy, un client pourrait y écrire l'adresse de son choix. Derrière un proxy, poser `Proxy__Enabled=true` et l'adresse du proxy (`Proxy__KnownProxies__0=10.0.0.2`) ou son réseau (`Proxy__KnownNetworks__0=10.0.0.0/24`) ; seuls ces émetteurs (et la boucle locale) sont crus, et seule l'entrée la plus à droite est lue (`Proxy:ForwardLimit`, 1 par défaut, à augmenter seulement pour une chaîne de proxys de confiance). Ne pas utiliser la variable `ASPNETCORE_FORWARDEDHEADERS_ENABLED` : elle fait confiance à n'importe quel émetteur.
+**Reverse proxy.** By default, the API ignores `X-Forwarded-For` and `X-Forwarded-Proto`: without a proxy, a client could write any address it likes there. Behind a proxy, set `Proxy__Enabled=true` and the proxy's address (`Proxy__KnownProxies__0=10.0.0.2`) or its network (`Proxy__KnownNetworks__0=10.0.0.0/24`); only these senders (and the loopback) are trusted, and only the rightmost entry is read (`Proxy:ForwardLimit`, 1 by default, to be raised only for a chain of trusted proxies). Do not use the `ASPNETCORE_FORWARDEDHEADERS_ENABLED` variable: it trusts any sender.
 
-**En-têtes et taille.** `X-Content-Type-Options: nosniff` sur toutes les réponses ; `Strict-Transport-Security` (un an, sans sous-domaines) sur les réponses HTTPS hors Development. Corps de requête limité à 256 Ko (413 `request.too_large`), sauf les photos qui gardent leur limite de 6 Mo.
+**Headers and size.** `X-Content-Type-Options: nosniff` on all responses; `Strict-Transport-Security` (one year, no subdomains) on HTTPS responses outside Development. Request body limited to 256 KB (413 `request.too_large`), except photos, which keep their 6 MB limit.
 
-**`AllowedHosts`.** Vaut `*` dans `appsettings.json`. En production, le fixer au nom public de l'API, par exemple `AllowedHosts=api.example.com` (plusieurs noms séparés par `;`) : une requête avec un autre en-tête `Host` reçoit 400.
+**`AllowedHosts`.** Is `*` in `appsettings.json`. In production, set it to the public name of the API, for example `AllowedHosts=api.example.com` (several names separated by `;`): a request with another `Host` header gets 400.
 
-**Journaux.** Le fournisseur `Log` n'écrit le texte des notifications (extrait des messages du fil) qu'au niveau Debug ; l'envoi par Expo masque les jetons d'appareil et tronque les réponses journalisées à 500 caractères.
+**Logs.** The `Log` provider writes the text of notifications (an excerpt of feed messages) only at Debug level; sending through Expo masks device tokens and truncates logged responses to 500 characters.
 
-**Administrateur affiché.** Le champ `isAdmin` renvoyé par `GET /me` et les sessions suit la règle complète (compte actif, compte de test seulement en Development et Testing), comme les routes `/admin`.
+**Displayed administrator.** The `isAdmin` field returned by `GET /me` and by sessions follows the full rule (active account, test account only in Development and Testing), like the `/admin` routes.
 
-**Jetons d'identité.** Seul RS256 est accepté pour les jetons Apple et Google (`ValidAlgorithms`), le seul algorithme que publient leurs configurations OpenID.
+**Identity tokens.** Only RS256 is accepted for Apple and Google tokens (`ValidAlgorithms`), the only algorithm their OpenID configurations publish.
 
-## Stockage S3 des photos
+## S3 photo storage
 
-`Storage:Provider` choisit l'implémentation de `IPhotoStorage` : `Local` (par défaut, dossier du serveur, [ADR 0010](../docs/adr/0010-stockage-des-photos.md)) ou `S3` (objets d'un bucket d'un service compatible S3 : Supabase Storage, MinIO, AWS S3 ; [ADR 0043](../docs/adr/0043-demo-hebergee.md)). C'est ce qui permet un hébergeur au disque éphémère, comme la démo hébergée.
+`Storage:Provider` chooses the implementation of `IPhotoStorage`: `Local` (default, a folder on the server, [ADR 0010](../docs/adr/0010-stockage-des-photos.md)) or `S3` (objects in a bucket of an S3-compatible service: Supabase Storage, MinIO, AWS S3; [ADR 0043](../docs/adr/0043-demo-hebergee.md)). This is what makes a host with an ephemeral disk possible, such as the hosted demo.
 
-- **Réglages** : `Storage:S3:ServiceUrl`, `Bucket`, `Region`, `AccessKeyId`, `SecretAccessKey`, tous obligatoires avec `Provider=S3` : sinon l'API refuse de démarrer en nommant chaque valeur manquante (`Storage:S3:Bucket is empty but Storage:Provider is S3…`). Une `ServiceUrl` qui n'est pas une URL http ou https est refusée aussi. Les valeurs ne sont pas essayées sur le réseau au démarrage : un bucket inexistant ou de mauvaises clés se voient à la première photo (500), dans les journaux. Le secret ne s'écrit jamais dans un fichier du dépôt (`Storage__S3__SecretAccessKey`).
-- **Rien ne change pour le client** : `/photos/{fichier}` et `photoUrl` sont inchangés, l'API relaie les octets et le bucket reste privé. Un nom invalide ou un objet absent répond 404 comme avec le disque ; une erreur du service de stockage (réseau, droits) répond 500, elle ne se déguise pas en photo absente.
-- **Noms** : les mêmes que sur disque (32 caractères hexadécimaux et l'extension), validés par la même fonction (`PhotoFileNames`) avant tout appel au bucket. Le type de contenu de l'objet suit l'extension.
-- **Suppression** : idempotente et sans exception (S3 répond un succès pour une clé absente) ; un échec est journalisé en avertissement et l'objet reste dans le bucket.
-- **Client** (`S3PhotoStorage.CreateClient`) : AWSSDK.S3, adresse de service explicite, adressage par chemin (`ForcePathStyle` : le bucket est dans le chemin et non dans le nom d'hôte), région de signature réglable, et sommes de contrôle seulement quand le protocole les exige (`RequestChecksumCalculation` et `ResponseChecksumValidation` à `WHEN_REQUIRED`) : depuis la version 4 du kit, il en ajoute par défaut à chaque envoi, et plusieurs services compatibles S3 les refusent. Les noms de ces propriétés sont ceux du kit 4.1.2 (le projet compile avec) ; seul MinIO a été essayé, pas Supabase.
-- **Mémoire** : une photo est lue en entier en mémoire avant d'être servie (5 Mo au plus, souvent bien moins après nettoyage) : aucune connexion au stockage ne reste ouverte pendant qu'un client télécharge.
-- **Essayer en local** : un MinIO suffit (conteneur `server /data` avec `MINIO_ROOT_USER` et `MINIO_ROOT_PASSWORD`, port 9000), un bucket créé avec `mc` ou le kit AWS, puis `Storage__Provider=S3`, `Storage__S3__ServiceUrl=http://localhost:9000`, `Storage__S3__Region=us-east-1` et les clés du conteneur. Les tests (`S3PhotoStorageTests`, `S3PhotoApiTests`) font la même chose avec Testcontainers.
+- **Settings**: `Storage:S3:ServiceUrl`, `Bucket`, `Region`, `AccessKeyId`, `SecretAccessKey`, all required with `Provider=S3`: otherwise the API refuses to start, naming each missing value (`Storage:S3:Bucket is empty but Storage:Provider is S3…`). A `ServiceUrl` that is not an http or https URL is refused too. The values are not tried on the network at startup: a missing bucket or wrong keys show up at the first photo (500), in the logs. The secret is never written in a file of the repository (`Storage__S3__SecretAccessKey`).
+- **Nothing changes for the client**: `/photos/{fichier}` and `photoUrl` are unchanged, the API relays the bytes and the bucket stays private. An invalid name or a missing object answers 404 as with the disk; an error from the storage service (network, permissions) answers 500, it does not pose as a missing photo.
+- **Names**: the same as on disk (32 hexadecimal characters and the extension), validated by the same function (`PhotoFileNames`) before any call to the bucket. The object's content type follows the extension.
+- **Deletion**: idempotent and without exception (S3 answers success for a missing key); a failure is logged as a warning and the object stays in the bucket.
+- **Client** (`S3PhotoStorage.CreateClient`): AWSSDK.S3, explicit service address, path-style addressing (`ForcePathStyle`: the bucket is in the path and not in the host name), adjustable signing region, and checksums only when the protocol requires them (`RequestChecksumCalculation` and `ResponseChecksumValidation` set to `WHEN_REQUIRED`): since version 4 of the SDK, it adds them by default to every upload, and several S3-compatible services refuse them. The names of these properties are those of SDK 4.1.2 (the project compiles with it); only MinIO has been tried, not Supabase.
+- **Memory**: a photo is read entirely into memory before being served (5 MB at most, often much less after cleaning): no connection to the storage stays open while a client downloads.
+- **Trying it locally**: a MinIO is enough (container `server /data` with `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD`, port 9000), a bucket created with `mc` or the AWS SDK, then `Storage__Provider=S3`, `Storage__S3__ServiceUrl=http://localhost:9000`, `Storage__S3__Region=us-east-1` and the container's keys. The tests (`S3PhotoStorageTests`, `S3PhotoApiTests`) do the same with Testcontainers.
 
-## Environnement Demo (démo hébergée)
+## Demo environment (hosted demo)
 
-`ASPNETCORE_ENVIRONMENT=Demo` ouvre les outils de développement (connexion de test, données de démonstration) sur un serveur en ligne : une démo gratuite pour montrer l'application sans que l'ordinateur du développeur tourne. [ADR 0043](../docs/adr/0043-demo-hebergee.md) ; guide pas à pas : [`docs/demo-hebergee.md`](../docs/demo-hebergee.md).
+`ASPNETCORE_ENVIRONMENT=Demo` opens the development tools (test sign-in, demo data) on an online server: a free demo to show the app without the developer's computer running. [ADR 0043](../docs/adr/0043-demo-hebergee.md); step-by-step guide: [`docs/demo-hebergee.md`](../docs/demo-hebergee.md).
 
-- **Ouvert** : `Demo` est dans la liste blanche des outils de développement (`UzuEnvironments.DevToolEnvironments`), comme `Development` et `Testing` : `Auth:AllowDevLogin` et `DemoData:Enabled` peuvent y être vrais, les routes `/auth/dev` et `/dev/demo-data` sont déclarées si leur option est vraie (sinon 404 comme ailleurs), et un compte de test peut y être administrateur si son e-mail figure dans `Admin:Emails`. **Ne pas renseigner `Admin:Emails` en démo** : n'importe qui pourrait alors se connecter par la connexion de test avec cet e-mail et être administrateur.
-- **Inchangé, comme en production** : la clé de signature de développement versionnée reste refusée (une vraie clé est obligatoire), la chaîne de connexion et le fuseau `Europe/Paris` sont exigés, HSTS est envoyé sur les réponses HTTPS, `AllowedHosts` et la limitation de débit s'appliquent.
-- **Autre différence** : les migrations s'appliquent au démarrage, comme en Development (l'hébergeur gratuit n'a pas d'étape avant le déploiement). Ailleurs, c'est le bundle de migrations (voir « Migrations »).
-- **Non exigé** : les contrôles propres à `Production` (fournisseur de notifications autre que `Log`, audiences Apple ou Google) ne s'appliquent pas : les notifications restent dans les journaux.
-- **À savoir** : l'API de démonstration est ouverte à quiconque connaît son adresse ; elle ne doit contenir que des données fictives et jetables.
+- **Open**: `Demo` is in the allowlist of development tools (`UzuEnvironments.DevToolEnvironments`), like `Development` and `Testing`: `Auth:AllowDevLogin` and `DemoData:Enabled` can be true there, the `/auth/dev` and `/dev/demo-data` routes are declared if their option is true (otherwise 404 as elsewhere), and a test account can be an administrator there if its email is in `Admin:Emails`. **Do not fill in `Admin:Emails` in the demo**: anyone could then sign in through the test sign-in with this email and be an administrator.
+- **Unchanged, as in production**: the committed development signing key stays refused (a real key is required), the connection string and the `Europe/Paris` time zone are required, HSTS is sent on HTTPS responses, `AllowedHosts` and rate limiting apply.
+- **Other difference**: migrations are applied at startup, as in Development (the free host has no step before deployment). Elsewhere, it is the migrations bundle (see « Migrations »).
+- **Not required**: the checks specific to `Production` (a notification provider other than `Log`, Apple or Google audiences) do not apply: notifications stay in the logs.
+- **Good to know**: the demo API is open to anyone who knows its address; it must contain only fictional, disposable data.
 
 ## Migrations
 
 ```bash
 cd api
 dotnet tool restore
-dotnet ef migrations add <Nom> --project src/Uzu.Api --output-dir Infrastructure/Persistence/Migrations
+dotnet ef migrations add <Name> --project src/Uzu.Api --output-dir Infrastructure/Persistence/Migrations
 ```
 
-Hors Development et Demo, les migrations ne s'appliquent pas au démarrage. **En production, on utilise le bundle de migrations** que contient l'image (`/app/efbundle`, [ADR 0038](../docs/adr/0038-image-et-migrations-en-production.md)) :
+Outside Development and Demo, migrations are not applied at startup. **In production, use the migrations bundle** contained in the image (`/app/efbundle`, [ADR 0038](../docs/adr/0038-image-et-migrations-en-production.md)):
 
 ```bash
-docker run --rm --entrypoint ./efbundle -e "ConnectionStrings__Dogo=Host=…;Database=dogo;Username=…;Password=…" dogo-api:<étiquette>
+docker run --rm --entrypoint ./efbundle -e "ConnectionStrings__Dogo=Host=…;Database=dogo;Username=…;Password=…" dogo-api:<tag>
 ```
 
-Pour une base de développement ou la relecture du SQL, au choix :
+For a development database or to review the SQL, either of these:
 
 ```bash
-# directement sur une base
+# directly on a database
 ConnectionStrings__Dogo="Host=…;Database=dogo;Username=…;Password=…" \
   dotnet ef database update --project src/Uzu.Api
 
-# ou un script SQL idempotent à relire puis exécuter
+# or an idempotent SQL script to review then run
 dotnet ef migrations script --idempotent --project src/Uzu.Api --output migrate.sql
 ```
 
-## Image et déploiement
+## Image and deployment
 
 ```bash
 cd api
-docker build -t dogo-api:local .   # image de production : utilisateur « app », port 8080, volume /data/photos
+docker build -t dogo-api:local .   # production image: user « app », port 8080, volume /data/photos
 ```
 
-Démo gratuite en ligne (Render et Supabase, environnement `Demo`) : [guide](../docs/demo-hebergee.md). L'image contient l'API et le bundle de migrations. La construction de l'image n'écrit pas `openapi.json` (`OpenApiGenerateDocuments=false` dans le `Dockerfile` seulement). Procédure complète (architecture, variables, sauvegardes, hébergeurs, liste de contrôle) : [guide de déploiement](../docs/deploiement.md). Exemple Docker Compose de production : [`deploy/docker-compose.production.example.yml`](deploy/docker-compose.production.example.yml).
+Free online demo (Render and Supabase, `Demo` environment): [guide](../docs/demo-hebergee.md). The image contains the API and the migrations bundle. Building the image does not write `openapi.json` (`OpenApiGenerateDocuments=false` in the `Dockerfile` only). Full procedure (architecture, variables, backups, hosts, checklist): [deployment guide](../docs/deploiement.md). Production Docker Compose example: [`deploy/docker-compose.production.example.yml`](deploy/docker-compose.production.example.yml).
 
-## Description OpenAPI
+## OpenAPI description
 
-`api/openapi.json` est régénéré à chaque `dotnet build` (paquet `Microsoft.Extensions.ApiDescription.Server`) et doit être versionné : la CI échoue s'il n'est pas à jour. Le client TypeScript du mobile est généré à partir de ce fichier. Chaque point d'entrée déclare un `operationId` (`WithName`), un tag, un résumé et toutes ses réponses, y compris d'erreur.
+`api/openapi.json` is regenerated on every `dotnet build` (package `Microsoft.Extensions.ApiDescription.Server`) and must be committed: CI fails if it is not up to date. The mobile TypeScript client is generated from this file. Each endpoint declares an `operationId` (`WithName`), a tag, a summary and all its responses, including errors.
 
 ## Configuration
 
-| Clé | Variable d'environnement | Défaut | Rôle |
+| Key | Environment variable | Default | Role |
 | --- | --- | --- | --- |
-| `ConnectionStrings:Dogo` | `ConnectionStrings__Dogo` | — (Development : base Docker) | Base PostgreSQL + PostGIS |
-| `Auth:Jwt:SigningKey` | `Auth__Jwt__SigningKey` | — (Development : valeur de dev) | Clé HMAC des jetons d'accès, 32 octets au moins ; démarrage refusé sinon, ou si c'est la clé de développement hors Development |
-| `Auth:Jwt:Issuer`, `Auth:Jwt:Audience` | `Auth__Jwt__Issuer`, `Auth__Jwt__Audience` | `dogo-api`, `dogo-app` | Émetteur et audience des jetons d'accès |
-| `Auth:AllowDevLogin` | `Auth__AllowDevLogin` | `false` (Development : `true`) | Active `POST /auth/dev` ; démarrage refusé si vrai hors de Development, Testing et Demo |
-| `Auth:Apple:Audiences` | `Auth__Apple__Audiences__0`, … | vide | Identifiants acceptés comme audience des jetons Apple (bundle id) |
-| `Auth:Google:Audiences` | `Auth__Google__Audiences__0`, … | vide | Identifiants client OAuth acceptés pour Google ; en Production, démarrage refusé si Apple et Google sont tous deux vides |
-| `Admin:Emails` | `Admin__Emails__0`, … | vide (Development : `admin@dogo.local`) | E-mails des administrateurs (`isAdmin`, routes `/admin`), ADR 0020 |
-| `Admin:ReportEmail` | `Admin__ReportEmail` | vide | Adresse à prévenir de chaque signalement ; pas encore utilisée (signalements journalisés et notifiés aux administrateurs par push) |
-| `Auth:Jwt:RefreshTokenGracePeriod` | `Auth__Jwt__RefreshTokenGracePeriod` | `00:01:00` | Délai pendant lequel un jeton de rafraîchissement remplacé est encore accepté (ADR 0035) ; entre 0 (désactivé) et 5 minutes, démarrage refusé sinon |
-| `Auth:Jwt:RefreshTokenRetention` | `Auth__Jwt__RefreshTokenRetention` | `30.00:00:00` | Durée de conservation des jetons expirés ou révoqués avant la purge |
-| `Storage:Provider` | `Storage__Provider` | `Local` | `Local` (dossier) ou `S3` (bucket compatible S3) ; ADR 0043 |
-| `Storage:Local:Path` | `Storage__Local__Path` | `./data/photos` | Dossier des photos avec `Local` |
-| `Storage:S3:ServiceUrl` | `Storage__S3__ServiceUrl` | vide | Avec `S3` : adresse de l'API S3 (URL http ou https), obligatoire |
-| `Storage:S3:Bucket` | `Storage__S3__Bucket` | vide | Avec `S3` : nom du bucket (privé), obligatoire |
-| `Storage:S3:Region` | `Storage__S3__Region` | vide | Avec `S3` : région de signature, par exemple `eu-central-1` ; obligatoire |
-| `Storage:S3:AccessKeyId`, `Storage:S3:SecretAccessKey` | `Storage__S3__AccessKeyId`, `Storage__S3__SecretAccessKey` | vide | Avec `S3` : clés d'accès, obligatoires ; la secrète jamais dans un fichier du dépôt |
-| `Photos:MaxPixels` | `Photos__MaxPixels` | `25000000` | Pixels décodés au plus par photo (413 `photo.too_large` au-delà) ; ADR 0032 |
-| `Photos:MaxSide` | `Photos__MaxSide` | `2048` | Grand côté conservé en pixels (réduction au-delà) ; ramené entre 16 et 16 384 |
-| `Photos:JpegQuality`, `Photos:WebpQuality` | `Photos__JpegQuality`, `Photos__WebpQuality` | `90`, `85` | Qualité des JPEG et des WebP réécrits ; ramenée entre 1 et 100 |
-| `Notifications:Provider` | `Notifications__Provider` | `Log` | `Log` (journal seulement) ou `Expo` (envoi réel) ; `Log` refusé en Production |
-| `Notifications:Expo:AccessToken` | `Notifications__Expo__AccessToken` | vide | Jeton d'accès Expo, seulement si la sécurité renforcée des notifications est activée |
-| `DemoData:Enabled` | `DemoData__Enabled` | `false` (Development : `true`) | Active `/dev/demo-data` ; démarrage refusé si vrai hors de Development, Testing et Demo ou sans `Auth:AllowDevLogin` (ADR 0027, 0031, 0043) |
-| `DemoData:Photos:UserAgent` | `DemoData__Photos__UserAgent` | `uzu-demo-data/1.0 (development seed data)` | Agent utilisateur des téléchargements de photos de démonstration |
-| `DemoData:Photos:Timeout`, `TotalTimeout` | `DemoData__Photos__Timeout`, … | `00:00:10`, `00:01:00` | Délai par image et pour l'ensemble des photos |
-| `DemoData:Photos:MaxParallelDownloads` | `DemoData__Photos__MaxParallelDownloads` | `4` | Téléchargements simultanés |
-| `RateLimiting:Enabled` | `RateLimiting__Enabled` | `true` | Limitation de débit (voir « Durcissement ») |
-| `RateLimiting:Auth:PermitLimit`, `Window` | `RateLimiting__Auth__PermitLimit`, … | `60`, `00:01:00` | Requêtes `/auth` par adresse IP et par fenêtre |
-| `RateLimiting:Writes:PermitLimit`, `Window` | `RateLimiting__Writes__PermitLimit`, … | `60`, `00:01:00` | Écritures par utilisateur et par fenêtre |
-| `RateLimiting:SensitiveWrites:PermitLimit`, `Window` | `RateLimiting__SensitiveWrites__PermitLimit`, … | `30`, `00:10:00` | Écritures sensibles par utilisateur et par fenêtre |
-| `Proxy:Enabled` | `Proxy__Enabled` | `false` | Lit `X-Forwarded-For` et `X-Forwarded-Proto` des proxys de confiance |
-| `Proxy:KnownProxies`, `Proxy:KnownNetworks` | `Proxy__KnownProxies__0`, `Proxy__KnownNetworks__0`, … | vide (boucle locale seulement) | Adresses IP et réseaux CIDR des proxys de confiance ; démarrage refusé si une valeur est invalide |
-| `Proxy:ForwardLimit` | `Proxy__ForwardLimit` | `1` | Nombre de proxys entre le client et l'API |
-| `AllowedHosts` | `AllowedHosts` | `*` | Noms d'hôte acceptés (séparés par `;`) ; en production, le nom public de l'API |
-| `BackgroundJobs:Enabled` | `BackgroundJobs__Enabled` | `true` | Fait tourner les rappels, les séries et la purge des jetons dans cette instance |
-| `BackgroundJobs:Interval` | `BackgroundJobs__Interval` | `00:01:00` | Intervalle entre deux passages des tâches |
-| `BackgroundJobs:PurgeInterval` | `BackgroundJobs__PurgeInterval` | `01:00:00` | Intervalle entre deux purges des jetons de rafraîchissement |
-| `BackgroundJobs:JobTimeout` | `BackgroundJobs__JobTimeout` | `00:02:00` | Durée maximale d'un passage d'une tâche ; au-delà, elle est annulée et la boucle continue |
+| `ConnectionStrings:Dogo` | `ConnectionStrings__Dogo` | — (Development: Docker database) | PostgreSQL + PostGIS database |
+| `Auth:Jwt:SigningKey` | `Auth__Jwt__SigningKey` | — (Development: dev value) | HMAC key of the access tokens, 32 bytes at least; startup refused otherwise, or if it is the development key outside Development |
+| `Auth:Jwt:Issuer`, `Auth:Jwt:Audience` | `Auth__Jwt__Issuer`, `Auth__Jwt__Audience` | `dogo-api`, `dogo-app` | Issuer and audience of the access tokens |
+| `Auth:AllowDevLogin` | `Auth__AllowDevLogin` | `false` (Development: `true`) | Enables `POST /auth/dev`; startup refused if true outside Development, Testing and Demo |
+| `Auth:Apple:Audiences` | `Auth__Apple__Audiences__0`, … | empty | Identifiers accepted as the audience of Apple tokens (bundle id) |
+| `Auth:Google:Audiences` | `Auth__Google__Audiences__0`, … | empty | OAuth client identifiers accepted for Google; in Production, startup refused if Apple and Google are both empty |
+| `Admin:Emails` | `Admin__Emails__0`, … | empty (Development: `admin@dogo.local`) | Emails of the administrators (`isAdmin`, `/admin` routes), ADR 0020 |
+| `Admin:ReportEmail` | `Admin__ReportEmail` | empty | Address to notify of each report; not used yet (reports are logged and notified to administrators by push) |
+| `Auth:Jwt:RefreshTokenGracePeriod` | `Auth__Jwt__RefreshTokenGracePeriod` | `00:01:00` | Time during which a replaced refresh token is still accepted (ADR 0035); between 0 (disabled) and 5 minutes, startup refused otherwise |
+| `Auth:Jwt:RefreshTokenRetention` | `Auth__Jwt__RefreshTokenRetention` | `30.00:00:00` | How long expired or revoked tokens are kept before the purge |
+| `Storage:Provider` | `Storage__Provider` | `Local` | `Local` (folder) or `S3` (S3-compatible bucket); ADR 0043 |
+| `Storage:Local:Path` | `Storage__Local__Path` | `./data/photos` | Photo folder with `Local` |
+| `Storage:S3:ServiceUrl` | `Storage__S3__ServiceUrl` | empty | With `S3`: address of the S3 API (http or https URL), required |
+| `Storage:S3:Bucket` | `Storage__S3__Bucket` | empty | With `S3`: bucket name (private), required |
+| `Storage:S3:Region` | `Storage__S3__Region` | empty | With `S3`: signing region, for example `eu-central-1`; required |
+| `Storage:S3:AccessKeyId`, `Storage:S3:SecretAccessKey` | `Storage__S3__AccessKeyId`, `Storage__S3__SecretAccessKey` | empty | With `S3`: access keys, required; the secret never in a file of the repository |
+| `Photos:MaxPixels` | `Photos__MaxPixels` | `25000000` | Decoded pixels at most per photo (413 `photo.too_large` beyond); ADR 0032 |
+| `Photos:MaxSide` | `Photos__MaxSide` | `2048` | Long side kept, in pixels (reduction beyond); brought back between 16 and 16,384 |
+| `Photos:JpegQuality`, `Photos:WebpQuality` | `Photos__JpegQuality`, `Photos__WebpQuality` | `90`, `85` | Quality of rewritten JPEGs and WebPs; brought back between 1 and 100 |
+| `Notifications:Provider` | `Notifications__Provider` | `Log` | `Log` (log only) or `Expo` (real sending); `Log` refused in Production |
+| `Notifications:Expo:AccessToken` | `Notifications__Expo__AccessToken` | empty | Expo access token, only if enhanced push security is enabled |
+| `DemoData:Enabled` | `DemoData__Enabled` | `false` (Development: `true`) | Enables `/dev/demo-data`; startup refused if true outside Development, Testing and Demo or without `Auth:AllowDevLogin` (ADR 0027, 0031, 0043) |
+| `DemoData:Photos:UserAgent` | `DemoData__Photos__UserAgent` | `uzu-demo-data/1.0 (development seed data)` | User agent of the demo photo downloads |
+| `DemoData:Photos:Timeout`, `TotalTimeout` | `DemoData__Photos__Timeout`, … | `00:00:10`, `00:01:00` | Timeout per image and for all the photos |
+| `DemoData:Photos:MaxParallelDownloads` | `DemoData__Photos__MaxParallelDownloads` | `4` | Simultaneous downloads |
+| `RateLimiting:Enabled` | `RateLimiting__Enabled` | `true` | Rate limiting (see « Hardening ») |
+| `RateLimiting:Auth:PermitLimit`, `Window` | `RateLimiting__Auth__PermitLimit`, … | `60`, `00:01:00` | `/auth` requests per IP address and per window |
+| `RateLimiting:Writes:PermitLimit`, `Window` | `RateLimiting__Writes__PermitLimit`, … | `60`, `00:01:00` | Writes per user and per window |
+| `RateLimiting:SensitiveWrites:PermitLimit`, `Window` | `RateLimiting__SensitiveWrites__PermitLimit`, … | `30`, `00:10:00` | Sensitive writes per user and per window |
+| `Proxy:Enabled` | `Proxy__Enabled` | `false` | Reads `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies |
+| `Proxy:KnownProxies`, `Proxy:KnownNetworks` | `Proxy__KnownProxies__0`, `Proxy__KnownNetworks__0`, … | empty (loopback only) | IP addresses and CIDR networks of trusted proxies; startup refused if a value is invalid |
+| `Proxy:ForwardLimit` | `Proxy__ForwardLimit` | `1` | Number of proxies between the client and the API |
+| `AllowedHosts` | `AllowedHosts` | `*` | Accepted host names (separated by `;`); in production, the public name of the API |
+| `BackgroundJobs:Enabled` | `BackgroundJobs__Enabled` | `true` | Runs reminders, series and token purge in this instance |
+| `BackgroundJobs:Interval` | `BackgroundJobs__Interval` | `00:01:00` | Interval between two runs of the jobs |
+| `BackgroundJobs:PurgeInterval` | `BackgroundJobs__PurgeInterval` | `01:00:00` | Interval between two purges of refresh tokens |
+| `BackgroundJobs:JobTimeout` | `BackgroundJobs__JobTimeout` | `00:02:00` | Maximum duration of one run of a job; beyond that, it is cancelled and the loop continues |
 
-Exemple complet : [`.env.example`](.env.example). Durées par défaut : jeton d'accès 15 minutes, jeton de rafraîchissement 30 jours, renouvelé à chaque usage (ADR 0009), rejeu accepté 60 secondes (ADR 0035).
+Full example: [`.env.example`](.env.example). Default durations: access token 15 minutes, refresh token 30 days, renewed on each use (ADR 0009), replay accepted for 60 seconds (ADR 0035).
 
-## Dépannage
+## Troubleshooting
 
-- **Testcontainers ne trouve pas Docker ou reste bloqué au téléchargement de l'image** : vérifier `docker info`. Dans un environnement où l'assistant d'identifiants Docker (`credsStore`) n'est pas accessible, télécharger l'image une fois avec `docker pull --platform linux/amd64 postgis/postgis:18-3.6`.
-- **Les tests du stockage S3 échouent au démarrage du conteneur MinIO** : ils utilisent l'image `chainguard/minio:latest` (MinIO ne publie plus d'image utilisable sur Docker Hub ni Quay ; celle-ci existe en amd64 et arm64 et seul `latest` y est conservé). Vérifier `docker pull chainguard/minio:latest`. Le module `Testcontainers.Minio` n'est pas utilisé : il s'arrête à la version 4.15.0 et ne tourne pas avec le noyau 4.17.0 que `Testcontainers.PostgreSql` impose (`MissingMethodException`).
-- **Le premier démarrage de la base est long** sur Apple silicon (émulation amd64) : `--wait` attend qu'elle soit prête.
+- **Testcontainers cannot find Docker or hangs on the image download**: check `docker info`. In an environment where Docker's credentials helper (`credsStore`) is not reachable, download the image once with `docker pull --platform linux/amd64 postgis/postgis:18-3.6`.
+- **The S3 storage tests fail when the MinIO container starts**: they use the `chainguard/minio:latest` image (MinIO no longer publishes a usable image on Docker Hub or Quay; this one exists for amd64 and arm64 and only `latest` is kept there). Check `docker pull chainguard/minio:latest`. The `Testcontainers.Minio` module is not used: it stops at version 4.15.0 and does not run with the 4.17.0 core that `Testcontainers.PostgreSql` requires (`MissingMethodException`).
+- **The first start of the database is slow** on Apple silicon (amd64 emulation): `--wait` waits until it is ready.

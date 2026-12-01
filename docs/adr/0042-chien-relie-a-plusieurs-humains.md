@@ -1,76 +1,76 @@
-# ADR 0042 — Un chien relié à plusieurs humains : liens `DogMember`, invitation par lien, droits égaux
+# ADR 0042 — A dog linked to several humans: `DogMember` links, invitation by link, equal rights
 
-- **Statut :** Proposé
-- **Date :** 20/11/2026
-- **Note :** décisions du porteur du projet ; à confirmer à l'implémentation.
-- **Précise :** [ADR 0023](0023-suppression-de-compte.md) (suppression d'un chien à la suppression du compte) et [ADR 0037](0037-organisations-gelees-et-blocage-indiscernable.md) (plafond de 20 chiens et verrous sur les chiens).
+- **Status:** Proposed
+- **Date:** 20/11/2026
+- **Note:** decisions of the project owner; to be confirmed at implementation.
+- **Refines:** [ADR 0023](0023-suppression-de-compte.md) (deleting a dog when the account is deleted) and [ADR 0037](0037-organisations-gelees-et-blocage-indiscernable.md) (20-dog cap and locks on dogs).
 - **Partly superseded by:** [ADR 0050](0050-dog-roles-three-levels.md) (three levels of rights: primary owner, co-owner, regular carer; decision 2 "equal rights" and the rejected "primary owner" alternative are superseded).
 
-## Contexte
+## Context
 
-Un chien n'a aujourd'hui qu'un seul propriétaire (`Dog.OwnerId`, clé étrangère en cascade ; `DogResponse.ownerId`). Cela ne correspond pas à la vie réelle : Victor a Uzu, sa femme Camille a Noux, mais les deux chiens sont à eux deux. Victor doit pouvoir emmener Noux à une balade sans Camille, sans que Noux existe en double sur deux comptes.
+A dog today has a single owner (`Dog.OwnerId`, cascading foreign key; `DogResponse.ownerId`). This does not match real life: Victor has Uzu, his wife Camille has Noux, but both dogs belong to both of them. Victor must be able to take Noux to a walk without Camille, without Noux existing twice on two accounts.
 
-À terme, d'autres rôles se rattacheront au chien : une personne de confiance, un éducateur canin.
+Over time, other roles will attach to the dog: a trusted person, a dog trainer.
 
-La V1 n'est pas déployée : il n'y a aucune donnée de production à reprendre.
+V1 is not deployed: there is no production data to carry over.
 
-Dans le code actuel, l'inscription (`Registration`) porte déjà `DogId` et `UserId` (l'humain qui amène le chien), avec un index unique partiel (`WalkId`, `DogId`) sur les statuts `Pending` et `Accepted` : un chien n'a qu'une inscription active par balade, quel que soit l'humain. Les notifications, le fil de messages et le blocage passent par `Registration.UserId`, et le blocage vise toujours un humain, jamais un chien.
+In the current code, the registration (`Registration`) already carries `DogId` and `UserId` (the human who brings the dog), with a partial unique index (`WalkId`, `DogId`) on the `Pending` and `Accepted` statuses: a dog has only one active registration per walk, whatever the human. Notifications, the message thread and blocking go through `Registration.UserId`, and a block always targets a human, never a dog.
 
-## Décision
+## Decision
 
-1. **Modèle.** Relation plusieurs-à-plusieurs entre `User` et `Dog` par une entité de lien `DogMember` (table `dog_members` : `DogId`, `UserId`, `Role`, `CreatedAt` ; clé unique (`DogId`, `UserId`)). `Dog.OwnerId` disparaît. Le rôle est une énumération `DogMemberRole`. En V1.x, un seul rôle existe : `Owner` (« Propriétaire »). `Trusted` (« Personne de confiance » : inscrit le chien aux balades sans pouvoir le modifier) et `Educator` (« Éducateur » : affiché sur le profil, sans droits) sont une évolution prévue (phase 2), non spécifiée en détail ; l'API ne les accepte pas encore.
-2. **Droits égaux entre propriétaires.** Tout propriétaire modifie le chien, change sa photo, l'inscrit à une balade et invite un autre humain. Il n'y a pas de propriétaire « principal ».
-3. **Invitation.** Un propriétaire crée une invitation pour un chien et un rôle (entité `DogInvitation`). Elle prend la forme d'un lien à partager (`uzu://invitation/{jeton}`), à usage unique, qui expire après 7 jours. La personne invitée doit l'accepter, connectée ; accepter crée le lien. Le jeton est aléatoire, seule son empreinte est gardée (comme les jetons de rafraîchissement, ADR 0035) et il n'est renvoyé qu'à la création. Points d'entrée : `POST /dogs/{id}/invitations`, `GET /dogs/{id}/invitations`, `DELETE /dogs/{id}/invitations/{invitationId}`, `GET /dog-invitations/{token}`, `POST /dog-invitations/{token}/accept`. Erreurs : 404 `invitation.not_found`, 409 `invitation.already_used`, 410 `invitation.expired`, 409 `dog.already_owner`, 409 `dog.limit_reached`. Une invitation appartient au chien : elle reste valable si son auteur quitte le chien ou supprime son compte (`createdById` devient nul).
-4. **Quitter, supprimer.** Un propriétaire peut « ne plus s'occuper » du chien (`DELETE /dogs/{id}/members/me`, il supprime son lien) s'il reste au moins un autre propriétaire ; sinon 409 `dog.last_owner`. Supprimer le chien n'est possible que pour le dernier propriétaire ; sinon 409 `dog.has_other_owners`. Un propriétaire ne peut pas retirer un autre propriétaire (question ouverte ci-dessous). Quitter un chien ne touche pas aux inscriptions déjà faites.
-5. **Suppression de compte.** Elle supprime le lien de l'utilisateur à chacun de ses chiens. Un chien n'est supprimé, avec ses effets actuels (inscriptions à venir annulées, photo effacée), que si l'utilisateur en était le dernier propriétaire.
-6. **Inscription à une balade.** Tout propriétaire du chien peut l'inscrire ; `Registration.UserId` reste l'humain qui vient avec le chien. Un chien déjà inscrit (`Pending` ou `Accepted`) par un autre propriétaire ne peut pas l'être une seconde fois : la règle de doublon est inchangée, et le client affiche « Déjà inscrit par {prénom} ». Les inscriptions `Pending` deviennent visibles des propriétaires du chien, pour que ce message soit possible. Notifications, fil de messages et blocage continuent de viser l'humain de l'inscription. Conséquence assumée : si un organisateur a bloqué Camille, Victor peut quand même inscrire Noux.
-7. **Annulation d'une inscription.** L'auteur de l'inscription ou tout propriétaire du chien peut l'annuler. Quand l'annulation vient d'un autre propriétaire, l'auteur de l'inscription reçoit une notification (préférence `registrations`) : il ne doit pas venir à la balade en croyant le chien inscrit. Décision du porteur du projet.
-8. **Limite de 20 chiens.** Elle se compte par humain, chiens partagés compris, sur ses liens `DogMember`. Elle s'applique à la création d'un chien et à l'acceptation d'une invitation.
-9. **Contrat d'API.** `DogResponse` remplace `ownerId` par `members` : liste de `{ user: UserSummaryResponse, role }`, du lien le plus ancien au plus récent. `GET /me/dogs` et le profil public (`GET /users/{id}`) renvoient les chiens dont l'humain est propriétaire. `ReportDogResponse` (administration) remplace aussi `ownerId` par `members`, pour que l'administrateur voie tous les humains d'un chien signalé.
+1. **Model.** Many-to-many relationship between `User` and `Dog` through a link entity `DogMember` (table `dog_members`: `DogId`, `UserId`, `Role`, `CreatedAt`; unique key (`DogId`, `UserId`)). `Dog.OwnerId` disappears. The role is an enumeration `DogMemberRole`. In V1.x, a single role exists: `Owner` (« Propriétaire », "Owner"). `Trusted` (« Personne de confiance », "Trusted person": registers the dog for walks without being able to edit it) and `Educator` (« Éducateur », "Educator": displayed on the profile, without rights) are a planned evolution (phase 2), not specified in detail; the API does not accept them yet.
+2. **Equal rights between owners.** Any owner edits the dog, changes its photo, registers it for a walk and invites another human. There is no "primary" owner.
+3. **Invitation.** An owner creates an invitation for a dog and a role (entity `DogInvitation`). It takes the form of a link to share (`uzu://invitation/{jeton}`), single-use, which expires after 7 days. The invited person must accept it, signed in; accepting creates the link. The token is random, only its fingerprint is kept (like the refresh tokens, ADR 0035) and it is returned only at creation. Endpoints: `POST /dogs/{id}/invitations`, `GET /dogs/{id}/invitations`, `DELETE /dogs/{id}/invitations/{invitationId}`, `GET /dog-invitations/{token}`, `POST /dog-invitations/{token}/accept`. Errors: 404 `invitation.not_found`, 409 `invitation.already_used`, 410 `invitation.expired`, 409 `dog.already_owner`, 409 `dog.limit_reached`. An invitation belongs to the dog: it stays valid if its author leaves the dog or deletes their account (`createdById` becomes null).
+4. **Leave, delete.** An owner can "stop looking after" the dog (`DELETE /dogs/{id}/members/me`, which deletes their link) if at least one other owner remains; otherwise 409 `dog.last_owner`. Deleting the dog is possible only for the last owner; otherwise 409 `dog.has_other_owners`. An owner cannot remove another owner (open question below). Leaving a dog does not touch the registrations already made.
+5. **Account deletion.** It deletes the user's link to each of their dogs. A dog is deleted, with its current effects (upcoming registrations cancelled, photo erased), only if the user was its last owner.
+6. **Registration to a walk.** Any owner of the dog can register it; `Registration.UserId` stays the human who comes with the dog. A dog already registered (`Pending` or `Accepted`) by another owner cannot be registered a second time: the duplicate rule is unchanged, and the client displays « Déjà inscrit par {prénom} » ("Already registered by {first name}"). `Pending` registrations become visible to the dog's owners, so that this message is possible. Notifications, the message thread and blocking continue to target the human of the registration. Assumed consequence: if an organizer has blocked Camille, Victor can still register Noux.
+7. **Cancelling a registration.** The author of the registration or any owner of the dog can cancel it. When the cancellation comes from another owner, the author of the registration receives a notification (preference `registrations`): they must not come to the walk believing the dog is registered. Decision of the project owner.
+8. **20-dog limit.** It is counted per human, shared dogs included, on their `DogMember` links. It applies to the creation of a dog and to the acceptance of an invitation.
+9. **API contract.** `DogResponse` replaces `ownerId` with `members`: list of `{ user: UserSummaryResponse, role }`, from the oldest link to the newest. `GET /me/dogs` and the public profile (`GET /users/{id}`) return the dogs the human owns. `ReportDogResponse` (administration) also replaces `ownerId` with `members`, so that the administrator sees all the humans of a reported dog.
 
-**Affichage mobile.** Le profil du chien montre :
+**Mobile display.** The dog profile shows:
 
-- un en-tête : la photo du chien avec les avatars de ses humains accrochés en bas à droite, son nom, sa race, et une ligne « avec Camille et Victor » (ou « avec Camille et toi ») ;
-- puis, dans cet ordre, « Son caractère », « Description » et « Ses humains » : une ligne par humain avec avatar, nom et pastille de rôle, cliquable vers son profil ; pour un propriétaire, une ligne « Ajouter un humain » en fin de carte, qui crée l'invitation et ouvre le partage du lien ;
-- enfin les boutons « Modifier » et « Ne plus m'occuper de {nom} » (ou « Supprimer » pour le dernier propriétaire).
+- a header: the dog's photo with the avatars of its humans attached at the bottom right, its name, its breed, and a line « avec Camille et Victor » ("with Camille and Victor") (or « avec Camille et toi », "with Camille and you");
+- then, in this order, « Son caractère » ("Its character"), « Description » and « Ses humains » ("Its humans"): one row per human with avatar, name and role pill, clickable to their profile; for an owner, an « Ajouter un humain » ("Add a human") row at the end of the card, which creates the invitation and opens the link sharing;
+- finally the buttons « Modifier » ("Edit") and « Ne plus m'occuper de {nom} » ("Stop looking after {name}") (or « Supprimer » ("Delete") for the last owner).
 
-Sur le profil d'un humain, la carte d'un chien partagé affiche « aussi avec {prénom} » avec le petit avatar.
+On a human's profile, the card of a shared dog displays « aussi avec {prénom} » ("also with {first name}") with the small avatar.
 
-**Reporté.** Une galerie de photos du chien façon Instagram (phase 3) ; le détail des rôles `Trusted` et `Educator` (phase 2).
+**Postponed.** An Instagram-style gallery of the dog's photos (phase 3); the detail of the `Trusted` and `Educator` roles (phase 2).
 
-## Conséquences
+## Consequences
 
-- **Migration.** `dogs.owner_id` est remplacé par la table `dog_members`. Comme la V1 n'est pas déployée, la migration n'a pas de données de production à reprendre ; elle reprend toutefois les bases locales (voir « Précisions de l'implémentation »). Un chien créé reçoit son lien `Owner`. Les données de démonstration (`DemoDataBuilder`, `DemoDataService`) et les tests qui lisent `OwnerId` sont à adapter.
-- **Autorisations.** `FindOwnedDogAsync` vérifie un lien `Owner` au lieu de `OwnerId` ; le filtre d'inscription (`RegistrationRules`) fait de même ; l'annulation d'une inscription accepte son auteur ou un propriétaire du chien.
-- **ADR 0037 précisé.** Le plafond de 20 se compte désormais sur les liens de l'humain, pas sur les chiens qu'il a créés. Créer un chien et accepter une invitation verrouillent donc la ligne du compte pour que le plafond tienne. L'ordre des verrous reste : compte, chiens, puis balades. Ne plus s'occuper d'un chien, le supprimer et accepter une invitation verrouillent le chien (`FOR UPDATE`) pour que l'invariant « au moins un propriétaire » tienne quand deux propriétaires partent en même temps.
-- **ADR 0023 précisé.** La suppression de compte supprime des liens, et ne supprime un chien que si l'utilisateur en était le dernier propriétaire. Ses inscriptions sont supprimées comme avant, y compris celles qu'il avait faites pour un chien partagé : l'autre propriétaire peut réinscrire le chien. Les invitations qu'il a créées ou acceptées sont détachées (`createdById` et `usedById` nuls) plutôt que supprimées.
-- **Blocage contournable par un chien partagé.** Un humain bloqué ne peut pas s'inscrire, mais un autre propriétaire de son chien peut l'inscrire. C'est assumé : le blocage vise une personne, pas un chien.
-- **Compte suspendu.** Ses liens sont conservés, les autres propriétaires peuvent continuer à inscrire le chien.
-- **Spécification et contrat.** `docs/specification-v1.md` passe en version 0.3 ; `api/openapi.json` et le client mobile devront être régénérés à l'implémentation.
+- **Migration.** `dogs.owner_id` is replaced by the `dog_members` table. Since V1 is not deployed, the migration has no production data to carry over; it does however carry over local databases (see "Implementation notes (API)"). A created dog receives its `Owner` link. The demo data (`DemoDataBuilder`, `DemoDataService`) and the tests that read `OwnerId` are to be adapted.
+- **Authorizations.** `FindOwnedDogAsync` checks an `Owner` link instead of `OwnerId`; the registration filter (`RegistrationRules`) does the same; cancelling a registration accepts its author or an owner of the dog.
+- **ADR 0037 refined.** The cap of 20 is now counted on the human's links, not on the dogs they created. Creating a dog and accepting an invitation therefore lock the account row so that the cap holds. The lock order stays: account, dogs, then walks. Stopping looking after a dog, deleting it and accepting an invitation lock the dog (`FOR UPDATE`) so that the "at least one owner" invariant holds when two owners leave at the same time.
+- **ADR 0023 refined.** Account deletion deletes links, and deletes a dog only if the user was its last owner. Their registrations are deleted as before, including those they made for a shared dog: the other owner can register the dog again. The invitations they created or accepted are detached (`createdById` and `usedById` null) rather than deleted.
+- **Block bypassable through a shared dog.** A blocked human cannot register, but another owner of their dog can register it. This is assumed: the block targets a person, not a dog.
+- **Suspended account.** Its links are kept, the other owners can continue to register the dog.
+- **Specification and contract.** `docs/specification-v1.md` goes to version 0.3; `api/openapi.json` and the mobile client will have to be regenerated at implementation.
 
-## Précisions de l'implémentation (API)
+## Implementation notes (API)
 
-- **Migration.** La sixième migration (`AddDogMembersAndInvitations`) crée `dog_members` et `dog_invitations`, copie chaque `dogs.owner_id` en lien `Owner` daté comme le chien, puis supprime `owner_id`, son index et sa clé étrangère : les bases locales existantes sont reprises. Le retour arrière remet le propriétaire du lien le plus ancien.
-- **Jeton.** 32 octets d'un générateur cryptographique, encodés en base64url sans remplissage (43 caractères) ; empreinte SHA-256 en hexadécimal, index unique. Un jeton mal formé répond `invitation.not_found`. Réponse de création : `{ id, dogId, role, token, link, expiresAt, createdAt }`.
-- **Verrous.** Accepter prend la ligne du compte (`FOR UPDATE`, plafond), puis celle du chien, puis celle de l'invitation : supprimer un chien verrouille le chien avant que ses invitations ne partent en cascade, l'invitation n'est donc jamais verrouillée en premier. La suppression de compte verrouille ses chiens, par identifiant croissant, juste après la ligne du compte et avant les balades.
-- **Limitation de débit.** La création d'invitation, la consultation et l'acceptation par jeton comptent comme écritures sensibles (ADR 0031) ; la consultation est une lecture, mais elle prend un jeton : la règle « sensible » ne regarde plus la méthode, seulement le nom du point d'entrée.
-- **Fiche d'une balade.** `WalkDetailResponse.myDogsRegistrations` liste les inscriptions `Pending` et `Accepted` des chiens dont l'utilisateur est propriétaire, quel que soit leur auteur : `{ id, dogId, status, registeredBy }`. `myRegistrations` est inchangé. `GET /me/walks?role=Participant` reste fondé sur `Registration.userId` : un chien inscrit par un autre propriétaire n'y figure pas.
-- **Notification.** Type `registration_cancelled_by_owner`, préférence `registrations` : « Inscription annulée » / « {nom} a annulé l'inscription de {chien} à « {titre} ». ».
-- **Données de démonstration.** Romain Gasser et Laura Petit partagent Oscar ; Laura l'inscrit à « Cani-balade au lever du soleil ».
+- **Migration.** The sixth migration (`AddDogMembersAndInvitations`) creates `dog_members` and `dog_invitations`, copies each `dogs.owner_id` into an `Owner` link dated like the dog, then deletes `owner_id`, its index and its foreign key: existing local databases are carried over. The rollback puts back the owner of the oldest link.
+- **Token.** 32 bytes from a cryptographic generator, encoded in base64url without padding (43 characters); SHA-256 fingerprint in hexadecimal, unique index. A malformed token answers `invitation.not_found`. Creation response: `{ id, dogId, role, token, link, expiresAt, createdAt }`.
+- **Locks.** Accepting takes the account row (`FOR UPDATE`, cap), then the dog's, then the invitation's: deleting a dog locks the dog before its invitations leave in cascade, so the invitation is never locked first. Account deletion locks its dogs, by increasing identifier, right after the account row and before the walks.
+- **Rate limiting.** Invitation creation, consultation and acceptance by token count as sensitive writes (ADR 0031); consultation is a read, but it takes a token: the "sensitive" rule no longer looks at the method, only at the endpoint name.
+- **Walk card.** `WalkDetailResponse.myDogsRegistrations` lists the `Pending` and `Accepted` registrations of the dogs the user owns, whoever their author: `{ id, dogId, status, registeredBy }`. `myRegistrations` is unchanged. `GET /me/walks?role=Participant` stays based on `Registration.userId`: a dog registered by another owner does not appear there.
+- **Notification.** Type `registration_cancelled_by_owner`, preference `registrations`: « Inscription annulée » ("Registration cancelled") / « {nom} a annulé l'inscription de {chien} à « {titre} ». » ("{name} cancelled the registration of {dog} to « {title} ».").
+- **Demo data.** Romain Gasser and Laura Petit share Oscar; Laura registers him for "Cani-balade au lever du soleil".
 
-## Précisions de l'implémentation (mobile)
+## Implementation notes (mobile)
 
-- **Lien d'invitation avant la connexion.** Le lien `uzu://invitation/{jeton}` est intercepté par `src/app/+native-intent.ts` (Expo Router), au démarrage comme application ouverte. Le jeton est gardé en mémoire seulement (jamais écrit sur l'appareil, affiché ni journalisé), puis l'écran de l'invitation s'ouvre dès que la personne est connectée. Pour un nouveau compte, l'invitation passe juste après le profil, avant « Ajoute ton premier chien ». Le lien sert une fois et s'efface à la fin d'une session ; il est perdu si le système tue l'application pendant la connexion. Ce mécanisme est distinct de celui des notifications, qui jette au contraire un appui reçu déconnecté pour ne pas le livrer à un autre compte.
+- **Invitation link before sign-in.** The link `uzu://invitation/{jeton}` is intercepted by `src/app/+native-intent.ts` (Expo Router), at startup as with the app open. The token is kept in memory only (never written to the device, displayed or logged), then the invitation screen opens as soon as the person is signed in. For a new account, the invitation comes right after the profile, before "Ajoute ton premier chien" ("Add your first dog"). The link is used once and is erased at the end of a session; it is lost if the system kills the app during sign-in. This mechanism is distinct from that of notifications, which on the contrary throws away a tap received while signed out so as not to deliver it to another account.
 
-## Questions ouvertes
+## Open questions
 
-- **Retirer un autre propriétaire.** Aujourd'hui seul un propriétaire peut se retirer lui-même. Faut-il permettre à un propriétaire d'en retirer un autre (séparation, invitation à la mauvaise personne), et sous quelle protection contre un retrait abusif ?
-- **Rôles de phase 2.** Droits exacts de `Trusted` et `Educator`, qui peut les attribuer, affichage sur le profil, et effet sur les règles d'inscription et de plafond.
-- **Inscriptions d'un humain qui part.** Elles sont conservées quand un propriétaire ne s'occupe plus du chien ; à revoir si cela surprend à l'usage.
-- **Limite d'invitations.** Aucun plafond d'invitations en attente par chien ; à ajouter seulement si un abus apparaît (la limitation de débit de l'ADR 0031 s'applique déjà).
+- **Removing another owner.** Today only an owner can remove themselves. Should an owner be allowed to remove another (separation, invitation to the wrong person), and under what protection against an abusive removal?
+- **Phase 2 roles.** Exact rights of `Trusted` and `Educator`, who can assign them, display on the profile, and effect on the registration and cap rules.
+- **Registrations of a human who leaves.** They are kept when an owner stops looking after the dog; to review if this surprises in use.
+- **Invitation limit.** No cap on pending invitations per dog; to add only if abuse appears (the rate limiting of ADR 0031 already applies).
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Dupliquer le chien sur chaque compte.** Noux existerait en double : deux profils à tenir à jour, deux inscriptions possibles à la même balade pour le même animal, et la capacité d'une balade comptée deux fois. La règle « un chien, une inscription active par balade » n'aurait plus de sens.
-- **Propriétaire principal et co-propriétaires aux droits réduits.** Il faudrait désigner un « principal », gérer son départ ou la transmission, et expliquer pourquoi Camille, propriétaire de Noux, aurait moins de droits que Victor. Cela ne correspond pas au cas d'usage, et les droits réduits sont ce que le futur rôle `Trusted` apportera, pour de bon.
-- **Simple champ `coOwnerId` sur le chien.** Limité à deux humains, sans place pour un rôle ni pour un éducateur, et à remplacer dès la phase 2. La table de liaison coûte à peine plus cher dès maintenant.
+- **Duplicate the dog on each account.** Noux would exist twice: two profiles to keep up to date, two possible registrations to the same walk for the same animal, and the capacity of a walk counted twice. The rule "one dog, one active registration per walk" would no longer make sense.
+- **Primary owner and co-owners with reduced rights.** A "primary" would have to be designated, their departure or the transfer handled, and it would have to be explained why Camille, owner of Noux, would have fewer rights than Victor. This does not match the use case, and reduced rights are what the future `Trusted` role will bring, for real.
+- **Simple `coOwnerId` field on the dog.** Limited to two humans, with no room for a role or for a trainer, and to be replaced from phase 2. The join table costs barely more right now.

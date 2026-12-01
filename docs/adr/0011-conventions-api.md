@@ -1,31 +1,31 @@
-# ADR 0011 — Conventions de code de l'API : fonctionnalités, erreurs, OpenAPI et tests
+# ADR 0011 — API code conventions: features, errors, OpenAPI and tests
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Note :** accepté par l'orchestrateur, sur délégation, pour lancer le développement ; à confirmer.
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Note:** accepted by the orchestrator, by delegation, to start development; to be confirmed.
 
-## Contexte
+## Context
 
-Le lot 1 pose le socle que les lots 2 à 4 recopieront, écrits par d'autres agents. L'ADR 0004 fixe l'organisation par fonctionnalité ; l'ADR 0007 fait de la description OpenAPI une partie du contrat avec le mobile. Il faut des règles assez simples pour être suivies sans relecture de tout le code.
+Batch 1 lays the foundation that batches 2 to 4 will copy, written by other agents. ADR 0004 sets the organization by feature; ADR 0007 makes the OpenAPI description part of the contract with the mobile app. The rules must be simple enough to be followed without rereading all the code.
 
-## Décision
+## Decision
 
-- **Fonctionnalités.** Un dossier par domaine sous `src/Dogo.Api/Features/` : entité et sa configuration EF, `XxxEndpoints.MapXxxEndpoints()` appelée depuis `Program.cs`, requêtes et réponses en `record`, règles. Les gestionnaires utilisent `DogoDbContext` directement ; un service de fonctionnalité (`SessionService`) seulement si la logique est partagée. Ni couche générique, ni AutoMapper, ni MediatR.
-- **Transverse.** `Infrastructure/` pour la persistance, l'authentification et le stockage ; `Common/` pour les erreurs, la validation et OpenAPI.
-- **Erreurs.** Toutes au format problem details (RFC 9457) avec une extension `code` stable `{domaine}.{raison}`, construites par `Problems` avec une constante de `ErrorCodes`. Les erreurs du cadre (validation, 401, 404, exception) reçoivent un code par défaut. Validation par attributs DataAnnotations (validation intégrée de .NET 10), clés d'erreur en camelCase.
-- **Données.** GUID version 7 créés par le code, `CreatedAt` posé à l'enregistrement (`IHasCreatedAt`), noms de tables et colonnes en snake_case, énumérations stockées en texte. Migrations EF versionnées, appliquées au démarrage en Development seulement.
-- **OpenAPI.** Générée à la compilation dans `api/openapi.json` (version 3.1) et versionnée. Chaque point d'entrée déclare `WithName` (operationId en camelCase), un tag par fonctionnalité, un résumé et toutes ses réponses (`Produces…`) ; les codes 401 sont déclarés sur le groupe authentifié.
-- **Tests.** Tests d'intégration avec `WebApplicationFactory` contre une vraie base PostGIS lancée par Testcontainers : un conteneur pour toute la série, tables vidées avant chaque test, tests exécutés en série. Les dépendances externes (fournisseurs d'identité, plus tard notifications et e-mails) sont remplacées par des faux.
+- **Features.** One folder per domain under `src/Dogo.Api/Features/`: entity and its EF configuration, `XxxEndpoints.MapXxxEndpoints()` called from `Program.cs`, requests and responses as `record`, rules. Handlers use `DogoDbContext` directly; a feature service (`SessionService`) only if the logic is shared. No generic layer, no AutoMapper, no MediatR.
+- **Cross-cutting.** `Infrastructure/` for persistence, authentication and storage; `Common/` for errors, validation and OpenAPI.
+- **Errors.** All in problem details format (RFC 9457) with a stable `code` extension `{domaine}.{raison}`, built by `Problems` with a constant from `ErrorCodes`. Framework errors (validation, 401, 404, exception) get a default code. Validation by DataAnnotations attributes (built-in validation of .NET 10), error keys in camelCase.
+- **Data.** Version 7 GUIDs created by the code, `CreatedAt` set at save time (`IHasCreatedAt`), table and column names in snake_case, enumerations stored as text. Versioned EF migrations, applied at startup in Development only.
+- **OpenAPI.** Generated at build time into `api/openapi.json` (version 3.1) and versioned. Each endpoint declares `WithName` (operationId in camelCase), one tag per feature, a summary and all its responses (`Produces…`); the 401 codes are declared on the authenticated group.
+- **Tests.** Integration tests with `WebApplicationFactory` against a real PostGIS database started by Testcontainers: one container for the whole suite, tables emptied before each test, tests run serially. External dependencies (identity providers, later notifications and e-mails) are replaced by fakes.
 
-## Conséquences
+## Consequences
 
-- Ajouter une fonctionnalité touche son dossier, `Program.cs`, `ErrorCodes`, une migration et `openapi.json`.
-- Le client TypeScript reçoit des types exacts (champs requis, nullables, énumérations en chaînes, réponses d'erreur).
-- Les tests sont lents au premier lancement (téléchargement de l'image, émulation amd64 sur Apple silicon) mais vérifient le vrai SQL ; leur exécution en série reste rapide (une centaine de tests en une dizaine de secondes).
+- Adding a feature touches its folder, `Program.cs`, `ErrorCodes`, a migration and `openapi.json`.
+- The TypeScript client gets exact types (required fields, nullables, enumerations as strings, error responses).
+- The tests are slow on first run (image download, amd64 emulation on Apple silicon) but verify the real SQL; running them serially stays fast (about a hundred tests in ten seconds).
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Base en mémoire ou SQLite pour les tests.** Ne vérifie ni PostGIS ni le comportement de PostgreSQL.
-- **Une base par classe de test.** Permettrait le parallélisme, au prix d'une migration par classe ; inutile à ce volume.
-- **FluentValidation.** Une dépendance de plus alors que la validation intégrée de .NET 10 couvre le besoin et alimente la description OpenAPI.
-- **Description OpenAPI écrite à la main.** Se désaccorde du code.
+- **In-memory or SQLite database for tests.** Verifies neither PostGIS nor the behavior of PostgreSQL.
+- **One database per test class.** Would allow parallelism, at the cost of one migration per class; useless at this volume.
+- **FluentValidation.** One more dependency while the built-in validation of .NET 10 covers the need and feeds the OpenAPI description.
+- **Hand-written OpenAPI description.** Drifts from the code.

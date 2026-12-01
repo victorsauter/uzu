@@ -1,30 +1,30 @@
-# ADR 0008 — Notifications push, sans temps réel
+# ADR 0008 — Push notifications, without real time
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Note :** accepté par l'orchestrateur, sur délégation, pour lancer le développement ; à confirmer.
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Note:** accepted by the orchestrator, by delegation, to start development; to be confirmed.
 - **Refined by:** [ADR 0052](0052-unified-messaging.md) (no real time confirmed for V2: unified inbox, 15-second refresh in an open conversation).
 
-## Contexte
+## Context
 
-Le périmètre V1 retient un fil de discussion simple par balade, sans temps réel ni photos. Les inscrits doivent être prévenus d'une inscription, d'une approbation, d'un changement, d'un nouveau message et de l'approche de la balade.
+The V1 scope keeps a simple message thread per walk, with no real time and no photos. Registered participants must be notified of a registration, an approval, a change, a new message and the approach of the walk.
 
-## Décision
+## Decision
 
-L'application n'ouvre pas de connexion permanente avec l'API. Le fil se charge à l'ouverture et se rafraîchit à la demande ; les nouveautés arrivent par notification push.
+The application does not open a permanent connection with the API. The thread loads when opened and refreshes on demand; new items arrive by push notification.
 
-Les notifications passent par le service de notifications d'Expo, qui les relaie vers Apple et Google.
+Notifications go through the Expo notification service, which relays them to Apple and Google.
 
-## Conséquences
+## Consequences
 
-- Pas d'infrastructure de temps réel à héberger ni à surveiller.
-- Un message s'affiche chez les autres après une notification ou un rafraîchissement, pas instantanément.
-- L'API enregistre un jeton par appareil et l'efface quand il n'est plus valide.
-- Les rappels avant balade demandent une tâche planifiée côté serveur.
-- L'envoi dépend d'un service tiers ; le remplacer plus tard ne touche que l'envoi.
+- No real-time infrastructure to host or monitor.
+- A message appears for the others after a notification or a refresh, not instantly.
+- The API stores one token per device and deletes it when it is no longer valid.
+- Reminders before a walk need a scheduled task on the server side.
+- Sending depends on a third-party service; replacing it later only touches the sending.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Messagerie en temps réel.** Plus agréable, mais sort du périmètre et alourdit l'hébergement.
-- **Lien vers un groupe externe.** Rien à construire, mais les échanges quittent l'application.
-- **Envoi direct vers Apple et Google.** Supprime l'intermédiaire, au prix de deux intégrations à maintenir.
+- **Real-time messaging.** Nicer, but outside the scope and makes hosting heavier.
+- **Link to an external group.** Nothing to build, but the conversations leave the application.
+- **Direct sending to Apple and Google.** Removes the intermediary, at the cost of two integrations to maintain.

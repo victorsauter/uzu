@@ -1,25 +1,25 @@
-# ADR 0017 — Écrans empilés au-dessus des onglets
+# ADR 0017 — Screens stacked above the tabs
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Note :** décidé par l'agent mobile M2, sur délégation ; à confirmer.
-- **Précisé par :** [ADR 0041](0041-nom-de-l-application-uzu.md) : le schéma de lien est `uzu://`.
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Note:** decided by the mobile agent M2, by delegation; to be confirmed.
+- **Refined by:** [ADR 0041](0041-nom-de-l-application-uzu.md): the link scheme is `uzu://`.
 
-## Contexte
+## Context
 
-Le profil, les chiens et les profils publics demandent des écrans qui ne sont pas des onglets : modification du profil, fiche d'un chien, formulaire de chien, profil d'un autre membre. L'ADR 0012 ne prévoit que trois onglets dans `(app)`. Avec les onglets JavaScript, tout fichier ajouté à `(app)` deviendrait un onglet, à masquer un par un.
+The profile, the dogs and the public profiles need screens that are not tabs: profile editing, a dog's page, the dog form, another member's profile. ADR 0012 provides only three tabs in `(app)`. With JavaScript tabs, any file added to `(app)` would become a tab, to be hidden one by one.
 
-## Décision
+## Decision
 
-`(app)` devient une pile (`Stack`) qui contient le groupe `(tabs)` (les trois onglets, sans en-tête) et les écrans poussés par-dessus (`edit-profile`, `users/[id]`, `dogs/new`, `dogs/[id]`, `dogs/[id]/edit`). Les adresses ne changent pas : un groupe entre parenthèses n'apparaît pas dans l'URL (`/`, `/profile`, `dogs/{id}` pour `dogo://dogs/{id}`). La modification du profil s'ouvre en modale. L'ouverture automatique de cette modale pour un nouveau membre vit dans la disposition de `(app)`.
+`(app)` becomes a stack (`Stack`) that contains the `(tabs)` group (the three tabs, without header) and the screens pushed on top (`edit-profile`, `users/[id]`, `dogs/new`, `dogs/[id]`, `dogs/[id]/edit`). The addresses do not change: a group in parentheses does not appear in the URL (`/`, `/profile`, `dogs/{id}` for `dogo://dogs/{id}`). Profile editing opens as a modal. The automatic opening of this modal for a new member lives in the layout of `(app)`.
 
-## Conséquences
+## Consequences
 
-- Un écran de détail se crée en ajoutant un fichier sous `(app)/`, jamais dans `(tabs)/`.
-- Les écrans poussés ont l'en-tête et le bouton retour de la pile ; les onglets gardent leur barre.
-- Les liens profonds des notifications (lot 3) vers une balade suivent le même modèle.
+- A detail screen is created by adding a file under `(app)/`, never in `(tabs)/`.
+- Pushed screens have the header and the back button of the stack; the tabs keep their bar.
+- The deep links from notifications (batch 3) to a walk follow the same model.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Masquer chaque écran de détail dans les onglets** (`href: null`) : une ligne de configuration par écran, et le bouton retour n'existe pas.
-- **Un `Stack` par onglet** : plus fidèle à iOS, mais multiplie les dispositions pour une dizaine d'écrans.
+- **Hide each detail screen in the tabs** (`href: null`): one line of configuration per screen, and the back button does not exist.
+- **One `Stack` per tab**: closer to iOS, but multiplies the layouts for about ten screens.

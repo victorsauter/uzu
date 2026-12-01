@@ -1,44 +1,44 @@
-# ADR 0029 — Filtres en pastilles-menus ancrées, menu natif d'iOS par `@expo/ui`, matériaux et retour haptique
+# ADR 0029 — Filters as anchored menu pills, native iOS menu through `@expo/ui`, materials and haptic feedback
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
+- **Status:** Accepted
+- **Date:** 18/11/2026
 
-## Contexte
+## Context
 
-Les filtres de l'onglet Balades s'ouvraient dans une feuille modale qui montait du bas de l'écran, sur un fond grisé, depuis un bouton situé en haut. Le responsable du produit trouve ce mouvement contre-intuitif et l'ensemble peu « natif » : il attend une application qui ressemble à une application iOS écrite en Swift (ce qu'on touche s'ouvre là où on le touche, sans voile, avec des ressorts et un retour haptique). L'application doit continuer à tourner dans Expo Go, sans version de développement.
+The filters of the Walks tab opened in a modal sheet that rose from the bottom of the screen, on a greyed background, from a button at the top. The product owner finds this movement counter-intuitive and the whole thing not very "native": they expect an app that looks like an iOS app written in Swift (what you touch opens where you touch it, without a veil, with springs and haptic feedback). The app must keep running in Expo Go, without a development build.
 
-## Décision
+## Decision
 
-Chaque filtre devient une pastille qui ouvre un menu sous elle-même. Sur iOS, ce menu est le vrai menu du système (SwiftUI `Menu`), fourni par `@expo/ui` (`MenuView`, inclus dans Expo Go pour le SDK 58) ; sur Android, sur le web et dans les tests, c'est un menu de l'application ancré à la pastille (`AnchoredMenu`), sans voile gris. `expo-haptics` donne le retour haptique. Mouvements, ombres et matériaux sont des jetons du thème.
+Each filter becomes a pill that opens a menu under itself. On iOS, this menu is the real system menu (SwiftUI `Menu`), provided by `@expo/ui` (`MenuView`, included in Expo Go for SDK 58); on Android, on the web and in the tests, it is an app menu anchored to the pill (`AnchoredMenu`), without a grey veil. `expo-haptics` gives the haptic feedback. Movements, shadows and materials are theme tokens.
 
-Sur la carte, il n'y a pas de bande d'en-tête : la carte va jusqu'en haut de l'écran et seuls des contrôles individuels flottent dessus, chacun une capsule de la même hauteur (`controlHeight`), du même matériau et de la même ombre : les pastilles à gauche, « Créer » à droite (bouton rond « + », teinté de la couleur principale), « Ma position » sur le bord du panneau. Le titre « Balades » n'est plus affiché en vue Panneau (l'onglet le dit), il reste un en-tête pour les lecteurs d'écran.
+On the map, there is no header strip: the map goes up to the top of the screen and only individual controls float over it, each a capsule of the same height (`controlHeight`), the same material and the same shadow: the pills on the left, "Créer" ("Create") on the right (round "+" button, tinted with the primary color), "Ma position" ("My location") on the edge of the panel. The title "Balades" ("Walks") is no longer displayed in the Panel view (the tab says it), a header stays for screen readers.
 
-Toute la couche flottante (capsules, fiches et messages sur la carte, panneau, menus, barres) passe par un seul composant, `Material` :
+The whole floating layer (capsules, cards and messages on the map, panel, menus, bars) goes through a single component, `Material`:
 
-- sur iOS 26 et plus, le **verre liquide du système** (`GlassView` d'`expo-glass-effect`, inclus dans Expo Go pour le SDK 58), seulement si `isLiquidGlassAvailable()` et `isGlassEffectAPIAvailable()` le confirment ; teinté de la couleur principale pour l'action principale et les filtres actifs ;
-- sur un iOS plus ancien, le flou d'`expo-blur` sous une teinte légère, avec un liseré clair et une ombre douce ;
-- sur Android et le web, un fond du thème presque opaque ;
-- avec « Réduire la transparence », un fond opaque partout ;
-- les barres (sous la barre d'état de la liste) restent sur le flou, comme les barres d'iOS : le verre est réservé aux contrôles.
+- on iOS 26 and later, the **system liquid glass** (`GlassView` from `expo-glass-effect`, included in Expo Go for SDK 58), only if `isLiquidGlassAvailable()` and `isGlassEffectAPIAvailable()` confirm it; tinted with the primary color for the main action and the active filters;
+- on an older iOS, the blur from `expo-blur` under a light tint, with a light edge line and a soft shadow;
+- on Android and the web, an almost opaque theme background;
+- with "Reduce transparency", an opaque background everywhere;
+- the bars (under the status bar of the list) stay on the blur, like the iOS bars: glass is reserved for controls.
 
-Le panneau est sur ce matériau aux positions basse et moyenne et devient opaque en montant vers la position haute, où il porte une longue liste. La marge de la carte (`mapPadding`) suit la position de repos du panneau, pour que le logo « Plans » et la mention légale restent juste au-dessus de lui ; la zone cherchée reste toute la carte, si bien que bouger le panneau ne relance aucune recherche.
+The panel is on this material at the low and middle positions and becomes opaque as it goes up to the high position, where it carries a long list. The map margin (`mapPadding`) follows the resting position of the panel, so that the "Plans" logo and the legal notice stay just above it; the searched area stays the whole map, so moving the panel triggers no search.
 
-## Conséquences
+## Consequences
 
-- Sur iOS, le menu a exactement l'apparence et le comportement du système (Liquid Glass, accessibilité, fermeture) ; il n'est pas testable dans Jest, où le menu de l'application le remplace (`src/components/nativeMenu.ts` est simulé).
-- Deux implémentations du menu à garder cohérentes (mêmes éléments, même coche) ; le menu de l'application reste celui d'Android.
-- Quatre dépendances de plus, toutes incluses dans Expo Go : `@expo/ui`, `expo-blur`, `expo-glass-effect`, `expo-haptics`.
-- Trois rendus du matériau à garder cohérents (verre, flou, fond opaque) ; seul `Material` les connaît. Le verre ne supporte pas une opacité réduite (il cesse de s'afficher) : pour le faire disparaître, on change son style (`hidden`), et rien de ce qui le contient ne doit être estompé. Une vue défilante qui le contient ne doit pas rogner son contenu (`overflow: 'visible'`), sinon sa lumière dessine un rectangle.
-- Le texte sur verre suit les couleurs du thème (texte principal, ou `onPrimary` sur verre teinté) ; le système adapte la luminosité du verre au fond, ce qui ne se vérifie pas par un calcul de contraste mais à l'œil, en clair et en sombre.
-- Sur Android, Google Maps recentre la caméra quand la marge change : la marge du bas y reste celle de la position moyenne du panneau (non vérifié sur un appareil).
-- Dans Jest, le verre est simulé (indisponible par défaut) ; ses rendus sont testés dans `Material.test.tsx`.
-- Reanimated tourne désormais aussi dans les tests (sur son implémentation JavaScript, `resolver` de `jest.config.js`).
+- On iOS, the menu has exactly the appearance and behavior of the system (Liquid Glass, accessibility, closing); it cannot be tested in Jest, where the app menu replaces it (`src/components/nativeMenu.ts` is mocked).
+- Two implementations of the menu to keep consistent (same items, same checkmark); the app menu stays the one for Android.
+- Four more dependencies, all included in Expo Go: `@expo/ui`, `expo-blur`, `expo-glass-effect`, `expo-haptics`.
+- Three renderings of the material to keep consistent (glass, blur, opaque background); only `Material` knows them. Glass does not support a reduced opacity (it stops being displayed): to make it disappear, its style is changed (`hidden`), and nothing that contains it must be faded. A scrolling view that contains it must not clip its content (`overflow: 'visible'`), otherwise its light draws a rectangle.
+- Text on glass follows the theme colors (main text, or `onPrimary` on tinted glass); the system adapts the brightness of the glass to the background, which is not verified by a contrast calculation but by eye, in light and dark.
+- On Android, Google Maps recenters the camera when the margin changes: the bottom margin there stays that of the middle position of the panel (not verified on a device).
+- In Jest, glass is mocked (unavailable by default); its renderings are tested in `Material.test.tsx`.
+- Reanimated now also runs in the tests (on its JavaScript implementation, `resolver` of `jest.config.js`).
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Garder la feuille en la stylant mieux** : le reproche porte sur le mouvement (toucher en haut, ouvrir en bas) et le voile, pas sur le style.
-- **Menu de l'application partout** : réalisable, mais une imitation se remarque à côté des menus du système ; le menu natif est disponible sans version de développement.
-- **Menu natif aussi sur Android (Compose `DropdownMenu` de `@expo/ui`)** : possible, mais non vérifiable ici (pas d'émulateur Android dans la boucle) ; le menu de l'application suit le thème et a été vérifié.
-- **`@react-native-menu/menu`** : demande du code natif absent d'Expo Go.
-- **Garder une bande d'en-tête translucide sur la carte** : jugée « brute » ; iOS 26 (Plans) pose des contrôles isolés sur la carte.
-- **Recalculer la zone cherchée selon la hauteur du panneau** : le compteur et les épingles changeraient à chaque mouvement du panneau et chaque mouvement lancerait une requête ; la zone reste toute la carte.
+- **Keep the sheet and style it better**: the complaint is about the movement (touch at the top, open at the bottom) and the veil, not about the style.
+- **App menu everywhere**: feasible, but an imitation stands out next to the system menus; the native menu is available without a development build.
+- **Native menu on Android too (Compose `DropdownMenu` from `@expo/ui`)**: possible, but not verifiable here (no Android emulator in the loop); the app menu follows the theme and was verified.
+- **`@react-native-menu/menu`**: requires native code absent from Expo Go.
+- **Keep a translucent header strip on the map**: judged "crude"; iOS 26 (Plans) places isolated controls on the map.
+- **Recompute the searched area according to the panel height**: the counter and the pins would change at every panel movement and every movement would trigger a request; the area stays the whole map.

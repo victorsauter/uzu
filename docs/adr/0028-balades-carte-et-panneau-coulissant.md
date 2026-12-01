@@ -1,43 +1,43 @@
-# ADR 0028 — Onglet Balades : deux vues au choix, panneau coulissant par défaut
+# ADR 0028 — Walks tab: two views to choose from, sliding panel by default
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Note :** décision prise par le porteur du produit après avoir essayé deux prototypes sur simulateur et sur iPhone. Les deux vues ont été livrées par les demandes de fusion #15 et #16 ; restent à faire l'essai sur Android, l'écoute au lecteur d'écran et les essais avec de vrais utilisateurs. Voir le [plan](../plan-panneau-balades.md). Le choix d'une vue unique est reporté après les essais avec de vrais utilisateurs.
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Note:** decision made by the product owner after trying two prototypes on the simulator and on an iPhone. Both views were delivered by pull requests #15 and #16; still to do: testing on Android, listening with a screen reader and testing with real users. See the [plan](../plan-panneau-balades.md). The choice of a single view is postponed until after the tests with real users.
 - **Refined by:** [ADR 0054](0054-unified-map-and-typed-organizations.md) (the tab becomes the map of everything, both views kept) and [ADR 0055](0055-five-tab-navigation.md) (renamed « Carte »).
 
-## Contexte
+## Context
 
-L'onglet Balades empile une carte, sur un bon tiers de l'écran, et la liste des balades de la zone visible. La carte est agréable, mais elle occupe cette place en permanence : il ne reste de quoi afficher qu'une balade et demie.
+The Walks tab stacks a map, over a good third of the screen, and the list of walks in the visible area. The map is pleasant, but it takes this space permanently: there is room to display only one and a half walks.
 
-Deux vues de remplacement ont été prototypées et essayées côte à côte, avec les données de démonstration autour de Seppois-le-Haut :
+Two replacement views were prototyped and tried side by side, with the demo data around Seppois-le-Haut:
 
-- **Panneau** : la carte en plein écran, la liste dans un panneau coulissant à trois hauteurs.
-- **Liste** : la liste en plein écran, un bouton « Carte » qui ouvre la carte en plein écran.
+- **Panel**: the map in full screen, the list in a sliding panel with three heights.
+- **List**: the list in full screen, a "Carte" ("Map") button that opens the map in full screen.
 
-L'application vise aussi Android et des personnes peu à l'aise avec un téléphone. On ne sait pas encore laquelle des deux vues leur convient le mieux.
+The app also targets Android and people who are not at ease with a phone. It is not yet known which of the two views suits them best.
 
-## Décision
+## Decision
 
-L'application reste sur Expo, avec un seul code pour iPhone et Android, et garde les deux vues.
+The app stays on Expo, with a single code base for iPhone and Android, and keeps both views.
 
-- La vue **Panneau** est celle par défaut. Elle montre la carte et la liste ensemble dès l'ouverture.
-- La vue **Liste** reste disponible. Le choix se fait dans les réglages du profil, sous un intitulé simple (« Affichage des balades »), et il est mémorisé sur l'appareil.
-- La disposition actuelle, carte et liste empilées, est retirée.
-- Dans la vue Panneau, l'en-tête du panneau est un vrai bouton dont le texte annonce l'action : aucun geste n'est obligatoire.
-- La règle définitive (une seule vue, ou une vue par défaut différente selon le public) sera fixée après les essais avec des utilisateurs.
+- The **Panel** view is the default. It shows the map and the list together from the start.
+- The **List** view stays available. The choice is made in the profile settings, under a simple label ("Affichage des balades", "Walks display"), and it is remembered on the device.
+- The current layout, map and list stacked, is removed.
+- In the Panel view, the panel header is a real button whose text announces the action: no gesture is required.
+- The final rule (a single view, or a different default view depending on the audience) will be set after the tests with users.
 
-## Conséquences
+## Consequences
 
-- Aucune décision irréversible n'est prise avant d'avoir vu des gens utiliser l'application.
-- Deux vues sont à maintenir. Elles partagent la recherche, les filtres, les fiches et la carte ; ce qui est propre à chacune tient en deux fichiers d'environ 280 lignes. Le coût réel est ailleurs : chaque évolution de l'onglet Balades se vérifie deux fois, sur iPhone et sur Android.
-- L'application dépend d'une bibliothèque de panneau (`@gorhom/bottom-sheet`) et, directement, de `react-native-gesture-handler` et `react-native-reanimated`. Leur compatibilité est à revérifier à chaque montée de version d'Expo.
-- Dans la vue Panneau, le geste « tirer pour rafraîchir » disparaît : en position haute, il empêchait de redescendre le panneau. Il faut une autre façon d'actualiser.
-- Deux personnes peuvent avoir deux écrans d'accueil différents, ce qui complique un peu l'explication en groupe.
-- Le comportement sur Android n'a jamais été observé.
+- No irreversible decision is made before seeing people use the app.
+- Two views are to be maintained. They share the search, the filters, the cards and the map; what is specific to each fits in two files of about 280 lines. The real cost is elsewhere: every change to the Walks tab is checked twice, on iPhone and on Android.
+- The app depends on a panel library (`@gorhom/bottom-sheet`) and, directly, on `react-native-gesture-handler` and `react-native-reanimated`. Their compatibility must be rechecked at each Expo version upgrade.
+- In the Panel view, the "pull to refresh" gesture disappears: in the high position, it prevented the panel from going back down. Another way to refresh is needed.
+- Two people can have two different home screens, which makes explaining in a group a bit harder.
+- The behavior on Android has never been observed.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Réécrire l'application iPhone en Swift, avec une version Android plus simple.** Le panneau natif d'iOS serait plus fluide, mais chaque écran serait à écrire, tester et publier deux fois, par une seule personne. Le même résultat, une vue différente selon l'appareil ou le goût de chacun, s'obtient dans le code actuel. À reconsidérer après le pilote si le rendu devient la limite.
-- **Une seule vue dès maintenant.** Panneau seul : préféré par le porteur du produit, plus naturel et plus actuel. Liste seule : recommandée par l'orchestrateur et le sous-agent, plus évidente. Trancher sans utilisateurs serait un pari.
-- **Une vue imposée par plateforme** (panneau sur iPhone, liste sur Android). Repose sur une hypothèse non vérifiée sur le public de chaque plateforme.
-- **Deux onglets, Liste et Carte.** Une place de menu de plus pour deux vues du même contenu.
+- **Rewrite the iPhone app in Swift, with a simpler Android version.** The native iOS panel would be smoother, but each screen would have to be written, tested and published twice, by a single person. The same result, a different view depending on the device or on each person's taste, is obtained in the current code. To reconsider after the pilot if the rendering becomes the limit.
+- **A single view right now.** Panel only: preferred by the product owner, more natural and more current. List only: recommended by the orchestrator and the subagent, more obvious. Deciding without users would be a gamble.
+- **A view imposed per platform** (panel on iPhone, list on Android). Relies on an unverified assumption about the audience of each platform.
+- **Two tabs, List and Map.** One more menu slot for two views of the same content.

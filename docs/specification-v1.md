@@ -1,35 +1,35 @@
-# Uzu — Spécification technique V1
+# Uzu — V1 technical specification
 
-**Version :** 0.3 · 20/11/2026
+**Version:** 0.3 · 20/11/2026
 
-Ce document traduit le [périmètre V1](perimetre-v1.md) en modèle de données, règles et points d'entrée. Il sert de contrat entre l'API et l'application mobile. Les identifiants de code sont en anglais ; les textes affichés sont en français.
+This document turns the [V1 scope](perimetre-v1.md) into a data model, rules and endpoints. It is the contract between the API and the mobile app. Code identifiers are in English; displayed texts are in French.
 
-Les choix faits ici sans validation explicite sont listés à la fin, section « Choix faits en autonomie ». La forme exacte des réponses (champs, types, codes de statut) est celle de [`api/openapi.json`](../api/openapi.json), qui fait foi ; ce document en donne les règles.
+The choices made here without explicit validation are listed at the end, in the section "Choices made autonomously". The exact shape of the responses (fields, types, status codes) is the one in [`api/openapi.json`](../api/openapi.json), which is authoritative; this document gives the rules.
 
-La version 0.2 reporte les décisions de la revue de la V1 (ADR 0031 à 0037). Ces ADR sont « Proposé » tant que le porteur du projet ne les a pas validés.
+Version 0.2 carries over the decisions of the V1 review (ADR 0031 to 0037). These ADRs are "Proposed" until the project owner has validated them.
 
-La version 0.3 permet de relier un chien à plusieurs humains (ADR 0042, « Proposé » lui aussi) : `Dog.ownerId` disparaît au profit des liens `DogMember`, avec invitation par lien. Les sections touchées sont le modèle (§3), les règles des chiens (§4.1), des inscriptions (§4.3), des notifications (§4.4), du blocage (§4.7), de la suppression de compte (§4.8) et les points d'entrée du lot 1 (§5).
+Version 0.3 allows a dog to be linked to several humans (ADR 0042, also "Proposed"): `Dog.ownerId` goes away in favor of `DogMember` links, with invitation by link. The sections affected are the model (§3), the rules for dogs (§4.1), registrations (§4.3), notifications (§4.4), blocking (§4.7), account deletion (§4.8) and the batch 1 endpoints (§5).
 
-## 1. Conventions de l'API
+## 1. API conventions
 
-- **Base :** `/api/v1`. JSON en camelCase. Les énumérations sont sérialisées en chaînes et acceptées seulement sous leur nom, jamais sous leur valeur entière.
-- **Identifiants :** GUID. **Dates :** ISO 8601 ; en sortie en UTC, en entrée avec un décalage explicite obligatoire (`Z` ou `±hh:mm`).
-- **Authentification :** jeton d'accès `Bearer` (JWT, 15 minutes) et jeton de rafraîchissement (30 jours, renouvelé à chaque usage, stocké haché). Tout exige une authentification, sauf `/auth/*`, `/health`, `/dev/demo-data` (développement seulement, ADR 0027) et les fichiers de photos.
-- **Jeton de rafraîchissement :** un jeton remplacé reste accepté 60 secondes et donne alors une nouvelle session de la même famille ; au-delà, le présenter de nouveau révoque la famille de jetons issue de la même connexion, pas toutes les sessions de la personne. La déconnexion révoque la famille (ADR 0035).
-- **Erreurs :** `application/problem+json` (RFC 9457), avec une extension `code` stable, par exemple `walk.full`. Les erreurs de validation listent les champs fautifs.
-- **Photos :** `photoUrl` est un chemin relatif à l'origine du serveur (`/photos/...`), servi sans authentification sous un nom aléatoire ; voir l'ADR 0010. Seuls le JPEG, le PNG et le WebP sont acceptés (le HEIC est refusé). Le serveur réencode l'image et en retire toutes les métadonnées, dont la position GPS ; il refuse plus de 25 mégapixels et réduit à 2 048 pixels le grand côté. Le fichier est servi avec un cache privé d'un jour (ADR 0032).
-- **Listes :** paramètre `limit` (50 par défaut, 100 au plus). Le fil de messages se pagine avec `before`.
-- **Compte suspendu :** toute écriture renvoie 403 avec le code `account.suspended`, sauf `DELETE /me` (ADR 0036).
-- **Limites (ADR 0031) :**
-  - la limitation de débit répond 429 `rate_limit.exceeded` avec un en-tête `Retry-After` ;
-  - un corps de requête fait 256 Ko au plus, hors photos ; au-delà, 413 `request.too_large` ;
-  - un jeton d'appareil doit avoir la forme d'un jeton Expo ;
-  - un compte garde dix appareils au plus : l'enregistrement d'un onzième remplace le plus ancien.
-- **Environnements (ADR 0031) :** la connexion de test et les données de démonstration ne sont permises qu'en `Development` et `Testing`. Tout autre nom d'environnement est traité comme la production, où un compte de test n'est jamais administrateur.
+- **Base:** `/api/v1`. JSON in camelCase. Enumerations are serialized as strings and accepted only by their name, never by their integer value.
+- **Identifiers:** GUID. **Dates:** ISO 8601; in output in UTC, in input with a mandatory explicit offset (`Z` or `±hh:mm`).
+- **Authentication:** `Bearer` access token (JWT, 15 minutes) and refresh token (30 days, renewed on every use, stored hashed). Everything requires authentication, except `/auth/*`, `/health`, `/dev/demo-data` (development only, ADR 0027) and the photo files.
+- **Refresh token:** a replaced token is still accepted for 60 seconds and then gives a new session of the same family; after that, presenting it again revokes the token family issued from the same login, not all of the person's sessions. Logout revokes the family (ADR 0035).
+- **Errors:** `application/problem+json` (RFC 9457), with a stable `code` extension, for example `walk.full`. Validation errors list the faulty fields.
+- **Photos:** `photoUrl` is a path relative to the server origin (`/photos/...`), served without authentication under a random name; see ADR 0010. Only JPEG, PNG and WebP are accepted (HEIC is refused). The server re-encodes the image and removes all metadata from it, including the GPS position; it refuses more than 25 megapixels and reduces the long side to 2,048 pixels. The file is served with a private cache of one day (ADR 0032).
+- **Lists:** `limit` parameter (50 by default, 100 at most). The message thread is paginated with `before`.
+- **Suspended account:** every write returns 403 with the code `account.suspended`, except `DELETE /me` (ADR 0036).
+- **Limits (ADR 0031):**
+  - rate limiting answers 429 `rate_limit.exceeded` with a `Retry-After` header;
+  - a request body is 256 KB at most, photos excluded; beyond that, 413 `request.too_large`;
+  - a device token must have the form of an Expo token;
+  - an account keeps ten devices at most: registering an eleventh replaces the oldest one.
+- **Environments (ADR 0031):** the test login and the demonstration data are allowed only in `Development` and `Testing`. Any other environment name is treated as production, where a test account is never an administrator.
 
-## 2. Énumérations
+## 2. Enumerations
 
-| Énumération | Valeurs | Libellés affichés |
+| Enumeration | Values | Label (French UI) |
 | --- | --- | --- |
 | `DogSize` | `Small`, `Medium`, `Large` | Petit, Moyen, Grand |
 | `Sociability` | `Easygoing`, `Selective`, `Reserved` | À l'aise, Sélectif, Réservé |
@@ -47,282 +47,282 @@ La version 0.3 permet de relier un chien à plusieurs humains (ADR 0042, « Prop
 | `ReportStatus` | `Open`, `Reviewed`, `Closed` | Ouvert, Examiné, Clos |
 | `UserStatus` | `Active`, `Suspended` | Actif, Suspendu |
 
-## 3. Modèle de données
+## 3. Data model
 
-| Entité | Lot | Champs |
+| Entity | Batch | Fields |
 | --- | --- | --- |
-| `User` | 1 | `id`, `provider` (`Apple`, `Google`, `Dev`), `providerSubject`, `email` (privé, facultatif), `displayName`, `bio`, `photoUrl`, `status`, `createdAt` |
+| `User` | 1 | `id`, `provider` (`Apple`, `Google`, `Dev`), `providerSubject`, `email` (private, optional), `displayName`, `bio`, `photoUrl`, `status`, `createdAt` |
 | `RefreshToken` | 1 | `id`, `userId`, `familyId`, `tokenHash`, `expiresAt`, `revokedAt`, `replacedAt` |
-| `Dog` | 1 | `id`, `name`, `photoUrl`, `size`, `birthDate` (facultatif), `breed` (facultatif), `sociability`, `reactivity`, `leashHabit`, `description`, `createdAt` |
-| `DogMember` | 1 | `dogId`, `userId`, `role` (`DogMemberRole`), `createdAt` ; clé unique (`dogId`, `userId`) ; supprimé avec le chien ou avec l'utilisateur |
-| `DogInvitation` | 1 | `id`, `dogId`, `createdById` (nul si compte supprimé), `role`, `tokenHash`, `expiresAt`, `usedAt`, `usedById` (nul si compte supprimé), `revokedAt`, `createdAt` ; supprimée avec le chien |
-| `Walk` | 2 | `id`, `organizerId`, `title`, `description`, `startsAt`, `durationMinutes`, `location` (point géographique), `locationLabel`, `maxDogs`, `allowedSizes` (au moins une), `leashRule`, `rules`, `access`, `status`, `organizationId` (lot 4), `seriesId` (lot 3), `reminderSentAt` (interne, non exposé), `createdAt` |
+| `Dog` | 1 | `id`, `name`, `photoUrl`, `size`, `birthDate` (optional), `breed` (optional), `sociability`, `reactivity`, `leashHabit`, `description`, `createdAt` |
+| `DogMember` | 1 | `dogId`, `userId`, `role` (`DogMemberRole`), `createdAt`; unique key (`dogId`, `userId`); deleted with the dog or with the user |
+| `DogInvitation` | 1 | `id`, `dogId`, `createdById` (null if account deleted), `role`, `tokenHash`, `expiresAt`, `usedAt`, `usedById` (null if account deleted), `revokedAt`, `createdAt`; deleted with the dog |
+| `Walk` | 2 | `id`, `organizerId`, `title`, `description`, `startsAt`, `durationMinutes`, `location` (geographic point), `locationLabel`, `maxDogs`, `allowedSizes` (at least one), `leashRule`, `rules`, `access`, `status`, `organizationId` (batch 4), `seriesId` (batch 3), `reminderSentAt` (internal, not exposed), `createdAt` |
 | `Registration` | 2 | `id`, `walkId`, `dogId`, `userId`, `status`, `createdAt` |
 | `WalkSeries` | 3 | `id`, `organizerId`, `timeZone` (`Europe/Paris`), `active`, `createdAt` |
-| `Message` | 3 | `id`, `walkId`, `authorId` (nul si compte supprimé), `text` (1 000 caractères au plus), `createdAt` |
+| `Message` | 3 | `id`, `walkId`, `authorId` (null if account deleted), `text` (1,000 characters at most), `createdAt` |
 | `Device` | 3 | `id`, `userId`, `expoPushToken`, `platform`, `updatedAt` |
-| `NotificationPreferences` | 3 | `userId`, `registrations`, `walkChanges`, `messages`, `reminders` (booléens, vrais par défaut) |
+| `NotificationPreferences` | 3 | `userId`, `registrations`, `walkChanges`, `messages`, `reminders` (booleans, true by default) |
 | `Organization` | 4 | `id`, `name`, `description`, `city`, `status`, `createdById`, `createdAt` |
 | `Membership` | 4 | `id`, `organizationId`, `userId`, `role`, `status`, `createdAt` |
 | `Block` | 4 | `id`, `blockerId`, `blockedId`, `createdAt` |
-| `Report` | 4 | `id`, `reporterId` (nul si compte supprimé), `targetUserId`, `targetDogId`, `walkId` (tous facultatifs, au moins une cible), `type`, `facts`, `status`, `adminNote`, `createdAt` |
+| `Report` | 4 | `id`, `reporterId` (null if account deleted), `targetUserId`, `targetDogId`, `walkId` (all optional, at least one target), `type`, `facts`, `status`, `adminNote`, `createdAt` |
 
-`MeResponse` (réponse de `GET /me`) contient en plus `email` et `isAdmin`, visibles de la personne elle-même seulement. `DogResponse` remplace `ownerId` par `members` : la liste des `{ user: UserSummaryResponse, role }`, du lien le plus ancien au plus récent. `ReportDogResponse` (administration) remplace de même `ownerId` par `members`. `RefreshToken.familyId` est expliqué par l'ADR 0035 et `Walk.reminderSentAt` par la règle du rappel (§4.4).
+`MeResponse` (the response of `GET /me`) also contains `email` and `isAdmin`, visible only to the person themselves. `DogResponse` replaces `ownerId` with `members`: the list of `{ user: UserSummaryResponse, role }`, from the oldest link to the most recent. `ReportDogResponse` (administration) likewise replaces `ownerId` with `members`. `RefreshToken.familyId` is explained by ADR 0035 and `Walk.reminderSentAt` by the reminder rule (§4.4).
 
-## 4. Règles métier
+## 4. Business rules
 
-### 4.1 Profils
+### 4.1 Profiles
 
-- Un utilisateur ne modifie que son profil et les chiens dont il est propriétaire.
-- Le profil public d'un utilisateur montre `displayName`, `bio`, `photoUrl` et ses chiens, c'est-à-dire ceux dont il est propriétaire, chacun avec ses humains. L'e-mail n'est jamais exposé aux autres ; `GET /me` le renvoie à la personne elle-même, avec `isAdmin`.
-- Un chien est relié à un ou plusieurs humains par des liens `DogMember` (ADR 0042). Le créateur d'un chien en devient propriétaire. En V1.x, le seul rôle est `Owner` (« Propriétaire »). Les rôles `Trusted` (« Personne de confiance ») et `Educator` (« Éducateur ») sont prévus pour la phase 2 et ne sont pas encore acceptés par l'API.
-- Les propriétaires d'un chien ont tous les mêmes droits : modifier le chien, changer sa photo, l'inscrire à une balade, inviter un autre humain. Il n'y a pas de propriétaire « principal ». `GET /me/dogs` renvoie les chiens dont l'utilisateur est propriétaire.
-- Un humain a 20 chiens au plus, chiens partagés compris : le plafond se compte sur ses liens, à la création d'un chien comme à l'acceptation d'une invitation. Au-delà, `dog.limit_reached` (ADR 0037, 0042).
-- Supprimer un chien est réservé à son dernier propriétaire ; cela annule ses inscriptions à venir (quel que soit l'humain qui les a faites) et efface sa photo. Tant qu'un autre propriétaire reste, on ne peut que ne plus s'occuper du chien (voir plus bas).
-- La taille d'un chien ne peut pas changer tant qu'il est inscrit (`Pending` ou `Accepted`) à une balade à venir qui n'admet pas la nouvelle taille : code `dog.size_in_use`.
+- A user edits only their own profile and the dogs they own.
+- A user's public profile shows `displayName`, `bio`, `photoUrl` and their dogs, that is, those they own, each with its humans. The e-mail is never exposed to others; `GET /me` returns it to the person themselves, with `isAdmin`.
+- A dog is linked to one or more humans by `DogMember` links (ADR 0042). The creator of a dog becomes its owner. In V1.x, the only role is `Owner` ("Propriétaire"). The roles `Trusted` ("Personne de confiance") and `Educator` ("Éducateur") are planned for phase 2 and are not yet accepted by the API.
+- The owners of a dog all have the same rights: edit the dog, change its photo, register it for a walk, invite another human. There is no "main" owner. `GET /me/dogs` returns the dogs the user owns.
+- A human has 20 dogs at most, shared dogs included: the cap is counted on their links, both when creating a dog and when accepting an invitation. Beyond that, `dog.limit_reached` (ADR 0037, 0042).
+- Deleting a dog is reserved to its last owner; it cancels its upcoming registrations (whichever human made them) and deletes its photo. As long as another owner remains, one can only stop taking care of the dog (see below).
+- A dog's size cannot change while it is registered (`Pending` or `Accepted`) for an upcoming walk that does not allow the new size: code `dog.size_in_use`.
 
-**Inviter un humain.** Un propriétaire crée une invitation pour un chien et un rôle (`Owner` seulement en V1.x).
+**Inviting a human.** An owner creates an invitation for a dog and a role (`Owner` only in V1.x).
 
-- L'invitation prend la forme d'un lien `uzu://invitation/{jeton}` que le propriétaire partage comme il veut. Le jeton est aléatoire ; le serveur n'en garde que l'empreinte, et ne le renvoie qu'à la création.
-- Elle est à usage unique et expire 7 jours après sa création. Un propriétaire peut la révoquer avant.
-- La personne invitée doit être connectée et accepter : accepter crée son lien avec le chien. Ouvrir le lien ne donne aucun droit ; la consultation montre seulement le chien, l'invitant et le rôle proposé.
-- Une invitation reste valable si son auteur ne s'occupe plus du chien ou supprime son compte : elle appartient au chien.
+- The invitation takes the form of a link `uzu://invitation/{token}` that the owner shares however they like. The token is random; the server keeps only its fingerprint, and returns it only at creation.
+- It is single-use and expires 7 days after its creation. An owner can revoke it before then.
+- The invited person must be logged in and accept: accepting creates their link with the dog. Opening the link gives no right; viewing only shows the dog, the inviter and the proposed role.
+- An invitation remains valid if its author stops taking care of the dog or deletes their account: it belongs to the dog.
 
-| Règle | Code d'erreur |
+| Rule | Error code |
 | --- | --- |
-| Le jeton correspond à une invitation existante et non révoquée | 404 `invitation.not_found` |
-| L'invitation n'a pas déjà servi | 409 `invitation.already_used` |
-| L'invitation n'est pas expirée | 410 `invitation.expired` |
-| L'utilisateur n'est pas déjà propriétaire du chien | 409 `dog.already_owner` |
-| L'utilisateur a moins de 20 chiens | 409 `dog.limit_reached` |
+| The token matches an existing, non-revoked invitation | 404 `invitation.not_found` |
+| The invitation has not already been used | 409 `invitation.already_used` |
+| The invitation has not expired | 410 `invitation.expired` |
+| The user is not already an owner of the dog | 409 `dog.already_owner` |
+| The user has fewer than 20 dogs | 409 `dog.limit_reached` |
 
-Les règles se contrôlent dans cet ordre à l'acceptation ; la consultation ne contrôle que les trois premières. Créer ou révoquer une invitation est réservé aux propriétaires du chien (403 `dog.forbidden` sinon, 404 si le chien n'existe pas), et un rôle autre que `Owner` est refusé comme une erreur de validation du champ `role`.
+The rules are checked in this order on acceptance; viewing checks only the first three. Creating or revoking an invitation is reserved to the owners of the dog (otherwise 403 `dog.forbidden`, 404 if the dog does not exist), and a role other than `Owner` is refused as a validation error on the `role` field.
 
-Précisions de l'implémentation : le jeton compte 256 bits aléatoires, encodés en base64url sans remplissage (43 caractères) ; le serveur en garde l'empreinte SHA-256. Un jeton mal formé répond comme un jeton inconnu (`invitation.not_found`). Révoquer est idempotent ; révoquer une invitation déjà acceptée répond 409 `invitation.already_used`, une invitation inconnue de ce chien 404 `invitation.not_found`. La consultation et l'acceptation par jeton suivent la limite de débit des écritures sensibles, même la consultation qui est une lecture (ADR 0031, 0042).
+Implementation details: the token is 256 random bits, encoded in base64url without padding (43 characters); the server keeps its SHA-256 fingerprint. A malformed token answers like an unknown token (`invitation.not_found`). Revoking is idempotent; revoking an invitation that was already accepted answers 409 `invitation.already_used`, and an invitation unknown to this dog answers 404 `invitation.not_found`. Viewing and accepting by token follow the rate limit of sensitive writes, even viewing, which is a read (ADR 0031, 0042).
 
-**Ne plus s'occuper d'un chien.** Un propriétaire supprime son propre lien avec le chien, à condition qu'il reste au moins un autre propriétaire ; sinon 409 `dog.last_owner` (il peut alors seulement supprimer le chien). Supprimer le chien alors qu'un autre propriétaire reste est refusé : 409 `dog.has_other_owners`. Un propriétaire ne peut pas retirer un autre propriétaire (question ouverte, ADR 0042). Quitter un chien ne touche pas aux inscriptions déjà faites : elles restent à l'humain qui les a créées. Quelqu'un qui n'est pas propriétaire du chien reçoit 403 `dog.forbidden`.
+**Stopping taking care of a dog.** An owner deletes their own link with the dog, provided at least one other owner remains; otherwise 409 `dog.last_owner` (they can then only delete the dog). Deleting the dog while another owner remains is refused: 409 `dog.has_other_owners`. An owner cannot remove another owner (open question, ADR 0042). Leaving a dog does not touch the registrations already made: they stay with the human who created them. Someone who is not an owner of the dog receives 403 `dog.forbidden`.
 
-### 4.2 Balades
+### 4.2 Walks
 
-- Seul l'organisateur modifie ou annule une balade, et seulement avant son début.
-- Le titre compte de 3 à 80 caractères, espaces de début et de fin exclus.
-- Une balade commence au plus un an après sa création ou sa modification. *Règle ajoutée par la revue, à confirmer par le porteur du projet.*
-- `maxDogs` ne peut pas descendre sous le nombre de chiens déjà acceptés : code `walk.capacity_below_registered`.
-- Annuler une balade la passe à `Cancelled` et prévient les inscrits.
-- La recherche renvoie les balades `Scheduled` à venir, dans un rayon autour d'un point, filtrables par période et par gabarit admis. Elle indique pour chacune la distance, le nombre de places prises et si elle est professionnelle.
-- Le point de rendez-vous exact est visible par tous.
-- Retirer un gabarit admis qu'un chien accepté possède est refusé : code `walk.size_in_use`.
+- Only the organizer edits or cancels a walk, and only before it starts.
+- The title is 3 to 80 characters long, leading and trailing spaces excluded.
+- A walk starts one year at most after its creation or modification. *Rule added by the review, to be confirmed by the project owner.*
+- `maxDogs` cannot go below the number of dogs already accepted: code `walk.capacity_below_registered`.
+- Cancelling a walk sets it to `Cancelled` and notifies those registered.
+- The search returns upcoming `Scheduled` walks, within a radius around a point, filterable by period and by allowed size. For each one it gives the distance, the number of places taken and whether it is professional.
+- The exact meeting point is visible to everyone.
+- Removing an allowed size that an accepted dog has is refused: code `walk.size_in_use`.
 
-### 4.3 Inscriptions
+### 4.3 Registrations
 
-Une inscription concerne un chien. On peut inscrire plusieurs de ses chiens en une demande ; elle réussit ou échoue en bloc. Tout propriétaire du chien peut l'inscrire ; `Registration.userId` est l'humain qui vient avec le chien (ADR 0042).
+A registration concerns a dog. Several of one's dogs can be registered in one request; it succeeds or fails as a whole. Any owner of the dog can register it; `Registration.userId` is the human who comes with the dog (ADR 0042).
 
-| Règle | Code d'erreur |
+| Rule | Error code |
 | --- | --- |
-| La balade est `Scheduled`, n'a pas commencé, et son organisation (s'il y en a une) est `Approved` | `walk.not_open` |
-| L'utilisateur est propriétaire du chien | 404 |
-| Le gabarit du chien est admis | `walk.size_not_allowed` |
-| Le chien n'a pas déjà une inscription `Pending` ou `Accepted`, quel que soit l'humain qui l'a faite | `registration.duplicate` |
-| Il reste assez de places (seules les inscriptions `Accepted` comptent) et l'organisateur n'a pas bloqué l'utilisateur | `walk.full` |
-| Balade professionnelle : l'utilisateur est membre accepté de l'organisation | `walk.members_only` |
+| The walk is `Scheduled`, has not started, and its organization (if there is one) is `Approved` | `walk.not_open` |
+| The user is an owner of the dog | 404 |
+| The dog's size is allowed | `walk.size_not_allowed` |
+| The dog does not already have a `Pending` or `Accepted` registration, whichever human made it | `registration.duplicate` |
+| Enough places remain (only `Accepted` registrations count) and the organizer has not blocked the user | `walk.full` |
+| Professional walk: the user is an accepted member of the organization | `walk.members_only` |
 
-- Accès `Open` : l'inscription est `Accepted` tout de suite. Accès `Approval` : elle est `Pending` jusqu'à la décision de l'organisateur.
-- Le blocage par l'organisateur répond exactement comme une balade complète (`walk.full`) : la personne bloquée ne peut pas le deviner (ADR 0037).
-- L'acceptation revérifie le statut de l'organisation, le gabarit, la capacité et l'adhésion.
-- Sur une balade `Approval` déjà complète, une nouvelle demande est refusée avec `walk.full`.
-- L'organisateur peut inscrire ses propres chiens ; ils sont acceptés d'office et comptent dans la capacité.
-- Un chien déjà inscrit par un autre propriétaire ne peut pas l'être une seconde fois (`registration.duplicate`) ; le client affiche « Déjà inscrit par {prénom} ».
-- L'auteur de l'inscription ou tout propriétaire du chien l'annule avant le début ; la place est libérée.
-- L'organisateur peut refuser ou retirer un participant ; l'inscription passe à `Declined`.
-- La fiche d'une balade montre les chiens `Accepted` avec leur profil et l'humain qui vient avec eux. Les inscriptions `Pending` ne sont visibles que de l'organisateur, de leur auteur et des propriétaires du chien.
-- La fiche d'une balade (`WalkDetailResponse`) donne à chacun, en plus de `myRegistrations` (ses propres inscriptions, tout statut), `myDogsRegistrations` : les inscriptions `Pending` et `Accepted` des chiens dont il est propriétaire, quel que soit l'humain qui les a faites, de la plus ancienne à la plus récente. Chaque élément vaut `{ id, dogId, status, registeredBy }`, où `registeredBy` est l'humain de l'inscription (`UserSummaryResponse`). C'est ce qui permet d'afficher « Déjà inscrit par {prénom} » et d'annuler l'inscription (`DELETE /walks/{id}/registrations/{id}`).
-- Le blocage, les notifications et le fil de messages visent l'humain de l'inscription (`Registration.userId`), jamais le chien ni ses autres propriétaires. Conséquence assumée : si un organisateur a bloqué Camille, Victor peut quand même inscrire Noux, leur chien commun.
+- `Open` access: the registration is `Accepted` right away. `Approval` access: it is `Pending` until the organizer decides.
+- A block by the organizer answers exactly like a full walk (`walk.full`): the blocked person cannot guess it (ADR 0037).
+- Acceptance rechecks the organization status, the size, the capacity and the membership.
+- On an `Approval` walk that is already full, a new request is refused with `walk.full`.
+- The organizer can register their own dogs; they are accepted automatically and count toward the capacity.
+- A dog already registered by another owner cannot be registered a second time (`registration.duplicate`); the client displays "Déjà inscrit par {prénom}".
+- The author of the registration or any owner of the dog cancels it before the start; the place is freed.
+- The organizer can decline or remove a participant; the registration becomes `Declined`.
+- A walk's page shows the `Accepted` dogs with their profile and the human who comes with them. `Pending` registrations are visible only to the organizer, to their author and to the owners of the dog.
+- A walk's page (`WalkDetailResponse`) gives each person, in addition to `myRegistrations` (their own registrations, any status), `myDogsRegistrations`: the `Pending` and `Accepted` registrations of the dogs they own, whichever human made them, from the oldest to the most recent. Each item is `{ id, dogId, status, registeredBy }`, where `registeredBy` is the human of the registration (`UserSummaryResponse`). This is what makes it possible to display "Déjà inscrit par {prénom}" and to cancel the registration (`DELETE /walks/{id}/registrations/{id}`).
+- Blocking, notifications and the message thread target the human of the registration (`Registration.userId`), never the dog nor its other owners. Accepted consequence: if an organizer has blocked Camille, Victor can still register Noux, their shared dog.
 
-### 4.4 Fil de balade et notifications
+### 4.4 Walk thread and notifications
 
-- Seuls l'organisateur et les humains des inscriptions `Accepted` (ceux qui viennent avec un chien) lisent et écrivent dans le fil. Un autre propriétaire du chien n'y a pas accès.
-- Les notifications sont envoyées par le service d'Expo, derrière une interface. Chaque type respecte les préférences du destinataire.
+- Only the organizer and the humans of `Accepted` registrations (those who come with a dog) read and write in the thread. Another owner of the dog has no access to it.
+- Notifications are sent by the Expo service, behind an interface. Each type respects the recipient's preferences.
 
-| Événement | Destinataires | Préférence |
+| Event | Recipients | Preference |
 | --- | --- | --- |
-| Nouvelle inscription ou demande | Organisateur | `registrations` |
-| Inscription acceptée ou refusée | Auteur de l'inscription | `registrations` |
-| Inscription annulée par un autre propriétaire du chien (`registration_cancelled_by_owner`) | Auteur de l'inscription | `registrations` |
-| Balade modifiée ou annulée | Inscrits `Accepted` et `Pending` | `walkChanges` |
-| Nouveau message | Organisateur et inscrits `Accepted`, sauf l'auteur | `messages` |
-| Rappel, 2 heures avant le début | Organisateur et inscrits `Accepted` | `reminders` |
-| Prochaine balade d'une série créée | Inscrits `Accepted` de la précédente | `walkChanges` |
-| Signalement créé (`report_created`) | Administrateurs, sauf le signalant | Aucune : toujours envoyée |
-| Demande d'adhésion reçue, adhésion acceptée, organisation validée | Personnes concernées | `registrations` |
+| New registration or request | Organizer | `registrations` |
+| Registration accepted or declined | Author of the registration | `registrations` |
+| Registration cancelled by another owner of the dog (`registration_cancelled_by_owner`) | Author of the registration | `registrations` |
+| Walk modified or cancelled | `Accepted` and `Pending` registered people | `walkChanges` |
+| New message | Organizer and `Accepted` registered people, except the author | `messages` |
+| Reminder, 2 hours before the start | Organizer and `Accepted` registered people | `reminders` |
+| Next walk of a series created | `Accepted` registered people of the previous one | `walkChanges` |
+| Report created (`report_created`) | Administrators, except the reporter | None: always sent |
+| Membership request received, membership accepted, organization approved | People concerned | `registrations` |
 
-- Dans ce tableau, « inscrits » et « auteur de l'inscription » désignent l'humain de l'inscription (`Registration.userId`) ; les autres propriétaires du chien ne sont pas prévenus. Quand un propriétaire annule l'inscription faite par un autre humain, l'auteur de l'inscription est prévenu.
-- Un rappel est envoyé une fois par heure de début, même si le serveur redémarre : déplacer une balade après l'envoi du rappel en déclenche un nouveau.
-- Les notifications sont envoyées au mieux : une notification en file est perdue si le serveur s'arrête, et un rappel n'est jamais envoyé deux fois (ADR 0019).
-- Écrire dans le fil d'une balade annulée est refusé (`walk.not_open`) ; la lecture reste possible.
+- In this table, "registered people" and "author of the registration" mean the human of the registration (`Registration.userId`); the other owners of the dog are not notified. When an owner cancels a registration made by another human, the author of the registration is notified.
+- A reminder is sent once per start time, even if the server restarts: moving a walk after the reminder was sent triggers a new one.
+- Notifications are sent on a best-effort basis: a queued notification is lost if the server stops, and a reminder is never sent twice (ADR 0019).
+- Writing in the thread of a cancelled walk is refused (`walk.not_open`); reading remains possible.
 
-### 4.5 Récurrence
+### 4.5 Recurrence
 
-- Une balade créée avec `repeatWeekly` appartient à une série.
-- Quand une balade de série commence, la suivante est créée sept jours plus tard à la même heure locale (`Europe/Paris`, changements d'heure compris). Il n'existe jamais plus d'une balade à venir par série.
-- Les inscriptions ne sont pas reportées ; les inscrits de la précédente sont prévenus.
-- L'organisateur peut arrêter la série. Annuler une balade n'arrête pas la série.
-- La balade suivante reprend l'heure locale de la dernière balade de la série : modifier l'heure d'une balade décale les suivantes.
+- A walk created with `repeatWeekly` belongs to a series.
+- When a walk of a series starts, the next one is created seven days later at the same local time (`Europe/Paris`, clock changes included). There is never more than one upcoming walk per series.
+- Registrations are not carried over; the people registered for the previous walk are notified.
+- The organizer can stop the series. Cancelling a walk does not stop the series.
+- The next walk takes the local time of the last walk of the series: changing the time of one walk shifts the following ones.
 
-### 4.6 Organisations
+### 4.6 Organizations
 
-- Tout utilisateur peut demander la création d'une organisation. Elle est `Pending` jusqu'à validation par un administrateur ; son créateur en est `Owner`.
-- Seule une organisation `Approved` est visible des autres utilisateurs et peut porter des balades.
-- Un utilisateur demande à rejoindre ; un `Owner` ou un `Educator` accepte ou refuse. L'`Owner` peut nommer un membre `Educator`.
-- Une balade professionnelle porte un `organizationId`. Seuls l'`Owner` et les `Educator` d'une organisation `Approved` en créent. Elle est visible de tous et marquée comme professionnelle, mais l'inscription est réservée aux membres acceptés.
-- La liste des membres n'est visible que de l'`Owner` et des `Educator`.
-- Un utilisateur ne peut pas avoir plus de trois organisations `Pending` à la fois. Le seul `Owner` ne peut pas quitter son organisation.
-- Une balade dont l'organisation n'est plus `Approved` (fermée ou refusée) est gelée : elle reste, avec ses inscriptions, mais n'en accepte plus (`walk.not_open`) ; l'organisateur peut l'annuler. Sa série s'arrête à la prochaine échéance. Une série s'arrête aussi quand son organisateur n'est plus responsable ni éducateur accepté de l'organisation.
-- Quitter une organisation ou en être retiré annule les inscriptions à venir de la personne aux balades de cette organisation, sauf à celles qu'elle organise, sans notification (ADR 0037).
+- Any user can request the creation of an organization. It is `Pending` until an administrator approves it; its creator is its `Owner`.
+- Only an `Approved` organization is visible to other users and can hold walks.
+- A user asks to join; an `Owner` or an `Educator` accepts or declines. The `Owner` can appoint a member as `Educator`.
+- A professional walk carries an `organizationId`. Only the `Owner` and the `Educator`s of an `Approved` organization create them. It is visible to everyone and marked as professional, but registration is reserved to accepted members.
+- The list of members is visible only to the `Owner` and the `Educator`s.
+- A user cannot have more than three `Pending` organizations at a time. The sole `Owner` cannot leave their organization.
+- A walk whose organization is no longer `Approved` (closed or rejected) is frozen: it remains, with its registrations, but accepts no more (`walk.not_open`); the organizer can cancel it. Its series stops at the next occurrence. A series also stops when its organizer is no longer an owner or an accepted educator of the organization.
+- Leaving an organization or being removed from it cancels the person's upcoming registrations for walks of that organization, except those they organize, without notification (ADR 0037).
 
-### 4.7 Blocage, signalement, administration
+### 4.7 Blocking, reporting, administration
 
-- Bloquer une personne l'empêche de s'inscrire aux balades que j'organise ; le blocage vise l'humain, pas ses chiens : un chien qu'elle partage peut être inscrit par un autre de ses propriétaires (§4.3). Elle n'est pas prévenue et la réponse est exactement celle d'une balade complète (`walk.full`, §4.3).
-- La fiche et la liste des balades indiquent `hasBlockedParticipant` quand l'organisateur ou un inscrit `Accepted` fait partie des personnes que j'ai bloquées.
-- Un signalement vise une personne, un chien ou une balade. Il n'est visible que des administrateurs. À sa création, les administrateurs reçoivent une notification push qui ne donne que la catégorie, jamais les faits ni les personnes, et le signalement est journalisé (ADR 0036). Aucun e-mail n'est envoyé.
-- Les administrateurs sont les comptes dont l'e-mail vérifié figure dans la configuration `Admin:Emails` (ADR 0020). En développement, la connexion de test accepte un e-mail pour créer un compte administrateur. Ils valident ou refusent les organisations, lisent et classent les signalements, suspendent ou rétablissent un compte.
-- Suspendre un compte (ADR 0036) : arrête ses séries, annule ses balades à venir en prévenant les inscrits, supprime ses appareils et annule ses inscriptions à venir aux balades des autres. Ses liens avec ses chiens sont conservés : les autres propriétaires d'un chien partagé peuvent continuer à l'inscrire. Rétablir un compte remet seulement son statut à `Active` et ne restaure rien. Un compte suspendu n'est pas administrateur.
+- Blocking a person prevents them from registering for the walks I organize; the block targets the human, not their dogs: a dog they share can be registered by another of its owners (§4.3). They are not notified and the response is exactly that of a full walk (`walk.full`, §4.3).
+- A walk's page and the list of walks indicate `hasBlockedParticipant` when the organizer or an `Accepted` registered person is among the people I have blocked.
+- A report targets a person, a dog or a walk. It is visible only to administrators. When it is created, the administrators receive a push notification that gives only the category, never the facts or the people, and the report is logged (ADR 0036). No e-mail is sent.
+- Administrators are the accounts whose verified e-mail appears in the `Admin:Emails` configuration (ADR 0020). In development, the test login accepts an e-mail to create an administrator account. They approve or reject organizations, read and sort reports, and suspend or reinstate an account.
+- Suspending an account (ADR 0036): stops its series, cancels its upcoming walks while notifying those registered, deletes its devices and cancels its upcoming registrations for other people's walks. Its links with its dogs are kept: the other owners of a shared dog can keep registering it. Reinstating an account only sets its status back to `Active` and restores nothing. A suspended account is not an administrator.
 
-### 4.8 Suppression de compte
+### 4.8 Account deletion
 
-Un compte suspendu peut supprimer son compte : c'est la seule écriture qui lui reste permise (ADR 0036).
+A suspended account can delete its account: this is the only write still allowed to it (ADR 0036).
 
-Supprimer son compte :
+Deleting one's account:
 
-- annule ses balades à venir et prévient les inscrits ;
-- supprime son lien avec chacun de ses chiens, et supprime un chien (avec ses inscriptions à venir annulées et sa photo effacée) seulement si l'utilisateur en était le dernier propriétaire ; un chien partagé reste à ses autres propriétaires ;
-- supprime ses inscriptions, appareils, adhésions, blocages et jetons ;
-- ferme (`Closed`) les organisations dont il était le seul `Owner` ;
-- conserve ses messages et ses signalements, sans auteur, et les invitations de chien qu'il a créées ou acceptées, sans auteur (`createdById` et `usedById` nuls) ;
-- conserve les balades qu'il a organisées, sans organisateur : `organizer` peut donc être nul dans les réponses (ADR 0023).
+- cancels its upcoming walks and notifies those registered;
+- deletes its link with each of its dogs, and deletes a dog (with its upcoming registrations cancelled and its photo deleted) only if the user was its last owner; a shared dog stays with its other owners;
+- deletes its registrations, devices, memberships, blocks and tokens;
+- closes (`Closed`) the organizations of which it was the sole `Owner`;
+- keeps its messages and its reports, without an author, and the dog invitations it created or accepted, without an author (`createdById` and `usedById` null);
+- keeps the walks it organized, without an organizer: `organizer` can therefore be null in the responses (ADR 0023).
 
-Après une suppression ou une suspension, le jeton d'accès encore valide cesse de fonctionner immédiatement : le compte est relu à chaque requête.
+After a deletion or a suspension, the still-valid access token stops working immediately: the account is reloaded on every request.
 
-## 5. Points d'entrée
+## 5. Endpoints
 
-Tous sous `/api/v1`.
+All under `/api/v1`.
 
-### Lot 1
+### Batch 1
 
-| Méthode et chemin | Rôle |
+| Method and path | Purpose |
 | --- | --- |
-| `POST /auth/apple` | Échange un jeton d'identité Apple contre une session ; crée le compte au premier passage |
-| `POST /auth/google` | Idem avec un jeton d'identité Google |
-| `POST /auth/dev` | Session pour un compte de test ; actif seulement si `Auth:AllowDevLogin` vaut vrai, et seulement en `Development` ou `Testing` |
-| `POST /auth/refresh` | Renouvelle la session |
-| `POST /auth/logout` | Révoque la famille du jeton de rafraîchissement |
-| `GET /me`, `PATCH /me` | Lire et modifier son profil |
-| `PUT /me/photo` | Envoyer sa photo (multipart) |
-| `GET /me/dogs`, `POST /dogs` | Lister les chiens dont on est propriétaire, créer un chien (on en devient propriétaire) |
-| `GET /dogs/{id}`, `PATCH /dogs/{id}`, `DELETE /dogs/{id}` | Lire un chien avec ses humains ; le modifier (tout propriétaire) ; le supprimer (dernier propriétaire seulement, sinon `dog.has_other_owners`) |
-| `DELETE /dogs/{id}/members/me` | Ne plus s'occuper du chien ; `dog.last_owner` si l'on est le dernier propriétaire |
-| `POST /dogs/{id}/invitations` | Créer une invitation (corps : `role`) ; renvoie le jeton, le lien `uzu://invitation/{jeton}` et `expiresAt`, une seule fois |
-| `GET /dogs/{id}/invitations` | Invitations en attente du chien (propriétaires) : identifiant, rôle, auteur, `expiresAt`, sans jeton |
-| `DELETE /dogs/{id}/invitations/{invitationId}` | Révoquer une invitation en attente |
-| `GET /dog-invitations/{token}` | Consulter une invitation : chien, invitant, rôle, `expiresAt` ; `invitation.not_found`, `invitation.already_used` ou `invitation.expired` |
-| `POST /dog-invitations/{token}/accept` | Accepter l'invitation connecté : crée le lien et renvoie le chien ; erreurs de §4.1 |
-| `PUT /dogs/{id}/photo` | Envoyer la photo d'un chien |
-| `GET /users/{id}` | Profil public et chiens dont l'utilisateur est propriétaire |
-| `GET /health` | État du service |
+| `POST /auth/apple` | Exchanges an Apple identity token for a session; creates the account on first use |
+| `POST /auth/google` | Same with a Google identity token |
+| `POST /auth/dev` | Session for a test account; active only if `Auth:AllowDevLogin` is true, and only in `Development` or `Testing` |
+| `POST /auth/refresh` | Renews the session |
+| `POST /auth/logout` | Revokes the refresh token family |
+| `GET /me`, `PATCH /me` | Read and edit one's profile |
+| `PUT /me/photo` | Upload one's photo (multipart) |
+| `GET /me/dogs`, `POST /dogs` | List the dogs one owns, create a dog (one becomes its owner) |
+| `GET /dogs/{id}`, `PATCH /dogs/{id}`, `DELETE /dogs/{id}` | Read a dog with its humans; edit it (any owner); delete it (last owner only, otherwise `dog.has_other_owners`) |
+| `DELETE /dogs/{id}/members/me` | Stop taking care of the dog; `dog.last_owner` if one is the last owner |
+| `POST /dogs/{id}/invitations` | Create an invitation (body: `role`); returns the token, the link `uzu://invitation/{token}` and `expiresAt`, only once |
+| `GET /dogs/{id}/invitations` | Pending invitations of the dog (owners): identifier, role, author, `expiresAt`, without the token |
+| `DELETE /dogs/{id}/invitations/{invitationId}` | Revoke a pending invitation |
+| `GET /dog-invitations/{token}` | View an invitation: dog, inviter, role, `expiresAt`; `invitation.not_found`, `invitation.already_used` or `invitation.expired` |
+| `POST /dog-invitations/{token}/accept` | Accept the invitation while logged in: creates the link and returns the dog; errors from §4.1 |
+| `PUT /dogs/{id}/photo` | Upload a dog's photo |
+| `GET /users/{id}` | Public profile and the dogs the user owns |
+| `GET /health` | Service status |
 
-### Lot 2
+### Batch 2
 
-| Méthode et chemin | Rôle |
+| Method and path | Purpose |
 | --- | --- |
-| `POST /walks` | Créer une balade |
-| `GET /walks?lat&lng&radiusKm&from&to&size` | Rechercher les balades proches |
-| `GET /walks/{id}` | Fiche, avec les participants, mes inscriptions et les inscriptions actives de mes chiens (`myDogsRegistrations`, §4.3) |
-| `PATCH /walks/{id}`, `POST /walks/{id}/cancel` | Modifier, annuler |
-| `GET /me/walks?role&when` | Mes balades : `role` vaut `Organizer` ou `Participant`, `when` vaut `Upcoming` ou `Past` |
-| `POST /walks/{id}/registrations` | Inscrire un ou plusieurs chiens |
-| `DELETE /walks/{id}/registrations/{registrationId}` | Annuler une inscription (son auteur ou un propriétaire du chien) |
-| `POST /walks/{id}/registrations/{registrationId}/accept` et `/decline` | Décision de l'organisateur |
+| `POST /walks` | Create a walk |
+| `GET /walks?lat&lng&radiusKm&from&to&size` | Search nearby walks |
+| `GET /walks/{id}` | Page, with the participants, my registrations and the active registrations of my dogs (`myDogsRegistrations`, §4.3) |
+| `PATCH /walks/{id}`, `POST /walks/{id}/cancel` | Edit, cancel |
+| `GET /me/walks?role&when` | My walks: `role` is `Organizer` or `Participant`, `when` is `Upcoming` or `Past` |
+| `POST /walks/{id}/registrations` | Register one or more dogs |
+| `DELETE /walks/{id}/registrations/{registrationId}` | Cancel a registration (its author or an owner of the dog) |
+| `POST /walks/{id}/registrations/{registrationId}/accept` and `/decline` | Organizer's decision |
 
-### Lot 3
+### Batch 3
 
-| Méthode et chemin | Rôle |
+| Method and path | Purpose |
 | --- | --- |
-| `GET /walks/{id}/messages?before&limit`, `POST /walks/{id}/messages` | Lire et écrire dans le fil |
-| `PUT /me/devices`, `DELETE /me/devices/{token}` | Enregistrer ou retirer un appareil |
-| `GET /me/notification-preferences`, `PUT /me/notification-preferences` | Préférences de notification |
-| `POST /walks` avec `repeatWeekly` | Créer une balade hebdomadaire |
-| `POST /walks/{id}/stop-series` | Arrêter la série |
+| `GET /walks/{id}/messages?before&limit`, `POST /walks/{id}/messages` | Read and write in the thread |
+| `PUT /me/devices`, `DELETE /me/devices/{token}` | Register or remove a device |
+| `GET /me/notification-preferences`, `PUT /me/notification-preferences` | Notification preferences |
+| `POST /walks` with `repeatWeekly` | Create a weekly walk |
+| `POST /walks/{id}/stop-series` | Stop the series |
 
-### Lot 4
+### Batch 4
 
-| Méthode et chemin | Rôle |
+| Method and path | Purpose |
 | --- | --- |
-| `POST /organizations`, `GET /organizations?query`, `GET /organizations/{id}`, `PATCH /organizations/{id}` | Demander, chercher, lire, modifier une organisation |
-| `GET /me/organizations` | Mes organisations et mon rôle |
-| `POST /organizations/{id}/memberships` | Demander à rejoindre |
-| `GET /organizations/{id}/memberships?limit` | Membres et demandes |
-| `POST /organizations/{id}/memberships/{membershipId}/accept` et `/decline` | Décision sur une demande |
-| `PATCH /organizations/{id}/memberships/{membershipId}` | Changer le rôle |
-| `DELETE /organizations/{id}/memberships/{membershipId}` | Quitter ou retirer |
-| `POST /blocks`, `GET /me/blocks`, `DELETE /blocks/{userId}` | Bloquer, lister, débloquer |
-| `POST /reports` | Signaler |
-| `GET /admin/organizations?status`, `POST /admin/organizations/{id}/approve` et `/reject` | Valider les organisations |
-| `GET /admin/reports`, `PATCH /admin/reports/{id}` | Traiter les signalements |
-| `POST /admin/users/{id}/suspend` et `/unsuspend` | Suspendre un compte |
-| `DELETE /me` | Supprimer son compte |
+| `POST /organizations`, `GET /organizations?query`, `GET /organizations/{id}`, `PATCH /organizations/{id}` | Request, search, read, edit an organization |
+| `GET /me/organizations` | My organizations and my role |
+| `POST /organizations/{id}/memberships` | Ask to join |
+| `GET /organizations/{id}/memberships?limit` | Members and requests |
+| `POST /organizations/{id}/memberships/{membershipId}/accept` and `/decline` | Decision on a request |
+| `PATCH /organizations/{id}/memberships/{membershipId}` | Change the role |
+| `DELETE /organizations/{id}/memberships/{membershipId}` | Leave or remove |
+| `POST /blocks`, `GET /me/blocks`, `DELETE /blocks/{userId}` | Block, list, unblock |
+| `POST /reports` | Report |
+| `GET /admin/organizations?status`, `POST /admin/organizations/{id}/approve` and `/reject` | Approve organizations |
+| `GET /admin/reports`, `PATCH /admin/reports/{id}` | Handle reports |
+| `POST /admin/users/{id}/suspend` and `/unsuspend` | Suspend an account |
+| `DELETE /me` | Delete one's account |
 
-### Développement seulement
+### Development only
 
-Permis seulement en `Development` et `Testing`, anonymes (ADR 0027 et 0031).
+Allowed only in `Development` and `Testing`, anonymous (ADR 0027 and 0031).
 
-| Méthode et chemin | Rôle |
+| Method and path | Purpose |
 | --- | --- |
-| `POST /dev/demo-data` | Génère le jeu de données fictif autour de Seppois-le-Haut |
-| `GET /dev/demo-data` | Dit si le jeu de démonstration est présent |
-| `DELETE /dev/demo-data` | Supprime le jeu de démonstration |
+| `POST /dev/demo-data` | Generates the fictional dataset around Seppois-le-Haut |
+| `GET /dev/demo-data` | Tells whether the demonstration dataset is present |
+| `DELETE /dev/demo-data` | Deletes the demonstration dataset |
 
-Les listes (`/me/dogs`, `/walks`, `/me/walks`, `/organizations`, `/me/organizations`, `/me/blocks` et les listes d'administration) acceptent toutes `limit` (§1).
+The lists (`/me/dogs`, `/walks`, `/me/walks`, `/organizations`, `/me/organizations`, `/me/blocks` and the administration lists) all accept `limit` (§1).
 
 ## 6. Architecture
 
 ### API (`api/`)
 
-- .NET 10, minimal API, un dossier par fonctionnalité sous `src/Uzu.Api/Features/`.
-- EF Core avec Npgsql et NetTopologySuite ; migrations versionnées.
-- Tests d'intégration contre une vraie base PostgreSQL avec PostGIS, lancée par Testcontainers.
-- `docker-compose.yml` pour la base locale, sur un port non standard.
-- La description OpenAPI est générée à la compilation et versionnée dans `api/openapi.json`.
-- Stockage des photos, envoi des notifications et envoi des e-mails derrière des interfaces, avec une implémentation locale ou de journalisation.
+- .NET 10, minimal API, one folder per feature under `src/Uzu.Api/Features/`.
+- EF Core with Npgsql and NetTopologySuite; versioned migrations.
+- Integration tests against a real PostgreSQL database with PostGIS, started by Testcontainers.
+- `docker-compose.yml` for the local database, on a non-standard port.
+- The OpenAPI description is generated at build time and versioned in `api/openapi.json`.
+- Photo storage, notification sending and e-mail sending behind interfaces, with a local or logging implementation.
 
 ### Mobile (`mobile/`)
 
-- Expo, TypeScript strict, navigation par fichiers.
-- Client d'API et types générés depuis `api/openapi.json`.
-- Session conservée dans le stockage sécurisé de l'appareil ; renouvellement automatique du jeton d'accès.
-- Carte, notifications, appareil photo et connexion Apple/Google par les modules Expo ou compatibles.
-- Un bouton de connexion de test apparaît seulement si `EXPO_PUBLIC_DEV_LOGIN` vaut `true`.
-- Tous les textes affichés sont en français, regroupés dans un module.
+- Expo, strict TypeScript, file-based navigation.
+- API client and types generated from `api/openapi.json`.
+- Session kept in the device's secure storage; automatic renewal of the access token.
+- Map, notifications, camera and Apple/Google login through Expo or compatible modules.
+- A test login button appears only if `EXPO_PUBLIC_DEV_LOGIN` is `true`.
+- All displayed texts are in French, grouped in one module.
 
-## 7. Choix faits en autonomie
+## 7. Choices made autonomously
 
-Ces points n'étaient pas tranchés dans le périmètre. Ils sont faciles à changer tant que le pilote n'a pas commencé.
+These points were not settled in the scope. They are easy to change as long as the pilot has not started.
 
-| Sujet | Choix | Pourquoi |
+| Subject | Choice | Why |
 | --- | --- | --- |
-| Catégories de gabarit | Petit, Moyen, Grand | Le périmètre demande au minimum petit et grand |
-| Échelles de sociabilité et de réactivité | Trois niveaux chacune | Assez pour filtrer, sans prétendre à un diagnostic |
-| Choix du lieu | L'organisateur pose un point sur la carte et écrit un libellé | Évite de dépendre d'un service de recherche d'adresses |
-| Rappel | 2 heures avant le début | Assez tôt pour s'organiser, assez tard pour être utile |
-| Connexion de test | Point d'entrée `/auth/dev`, désactivé par défaut | Permet de tester sans comptes Apple ni Google |
-| Photos | Fichiers sur le disque du serveur | L'hébergement n'est pas choisi |
-| Alerte de signalement | Notification push aux administrateurs, sans e-mail (ADR 0036) | Aucun fournisseur d'e-mails n'est choisi |
-| Administration | Points d'entrée `/admin`, sans écran | Suffisant à l'échelle d'un pilote |
-| Nom de l'application | Uzu (nom affiché), slug Expo `uzu` | Décision du porteur du projet (ADR 0041) ; le dépôt et le code s'appellent aussi Uzu depuis l'ADR 0045 (la base, les conteneurs et les variables de configuration gardent `dogo`) |
-| Identifiant de l'application | `com.victorsauter.uzu` (bundle iOS et paquet Android), schéma de lien `uzu://` | Figé au premier envoi à un store (ADR 0039, 0041) |
-| Invitation de chien | Lien `uzu://invitation/{jeton}`, jeton gardé haché, à usage unique, 7 jours, révocable, valable même si son auteur quitte le chien | Décidé par le porteur du projet (ADR 0042) ; forme du lien, hachage et survie à l'auteur choisis par l'agent |
-| Départ d'un propriétaire | Ses inscriptions déjà faites pour le chien restent | Évite d'annuler en silence ce qu'un humain a organisé ; à confirmer |
-| Inscriptions des chiens partagés sur la fiche | Liste `myDogsRegistrations` à côté de `myRegistrations`, sans changer cette dernière | Le client affiche « Déjà inscrit par {prénom} » sans recouper les participants ; `myRegistrations` garde son sens (choix de l'agent API) |
-| Fuseau des séries | `Europe/Paris` | Le pilote est en France |
-| Centre de la carte par défaut | Seppois-le-Haut, réglable par configuration | C'est la zone pilote |
-| Données de démonstration | Jeu fictif autour de Seppois-le-Haut, activable en développement seulement (ADR 0027) | Essayer l'application sans attendre de vrais utilisateurs |
+| Size categories | Petit, Moyen, Grand | The scope asks for at least small and large |
+| Sociability and reactivity scales | Three levels each | Enough to filter, without claiming a diagnosis |
+| Choice of place | The organizer drops a point on the map and writes a label | Avoids depending on an address search service |
+| Reminder | 2 hours before the start | Early enough to get organized, late enough to be useful |
+| Test login | `/auth/dev` endpoint, disabled by default | Allows testing without Apple or Google accounts |
+| Photos | Files on the server's disk | Hosting is not chosen |
+| Report alert | Push notification to administrators, no e-mail (ADR 0036) | No e-mail provider is chosen |
+| Administration | `/admin` endpoints, no screen | Sufficient at the scale of a pilot |
+| App name | Uzu (display name), Expo slug `uzu` | Decision of the project owner (ADR 0041); the repository and the code are also called Uzu since ADR 0045 (the database, the containers and the configuration variables keep `dogo`) |
+| App identifier | `com.victorsauter.uzu` (iOS bundle and Android package), link scheme `uzu://` | Frozen at the first upload to a store (ADR 0039, 0041) |
+| Dog invitation | Link `uzu://invitation/{token}`, token kept hashed, single-use, 7 days, revocable, valid even if its author leaves the dog | Decided by the project owner (ADR 0042); form of the link, hashing and survival after the author chosen by the agent |
+| Departure of an owner | Their registrations already made for the dog stay | Avoids silently cancelling what a human organized; to be confirmed |
+| Registrations of shared dogs on the walk page | List `myDogsRegistrations` next to `myRegistrations`, without changing the latter | The client displays "Déjà inscrit par {prénom}" without cross-checking the participants; `myRegistrations` keeps its meaning (choice of the API agent) |
+| Time zone of series | `Europe/Paris` | The pilot is in France |
+| Default map center | Seppois-le-Haut, adjustable by configuration | It is the pilot area |
+| Demonstration data | Fictional dataset around Seppois-le-Haut, can be enabled in development only (ADR 0027) | Try the app without waiting for real users |
 
-L'hébergement (serveur, base, sauvegardes) n'est pas choisi : voir le [guide de déploiement](deploiement.md).
+Hosting (server, database, backups) is not chosen: see the [deployment guide](deploiement.md).

@@ -1,80 +1,80 @@
-# Uzu — Plan : onglet Balades, vues Panneau et Liste
+# Uzu — Plan: Walks tab, Panel and List views
 
-**Version :** 0.2 · 18/11/2026 · **État :** premier lot livré sur iPhone (demandes de fusion #15 et #16) ; Android, lecteur d'écran et essais restent à faire
+**Version:** 0.2 · 18/11/2026 · **Status:** first lot delivered on iPhone (pull requests #15 and #16); Android, screen reader and trials remain to be done
 
-L'onglet Balades propose deux vues au choix : la carte en plein écran avec un panneau coulissant, par défaut, et une liste en plein écran ([ADR 0028](adr/0028-balades-carte-et-panneau-coulissant.md)). Le choix d'une vue unique attend les essais avec des utilisateurs. Ce document liste ce qu'il fallait faire pour passer du prototype à l'application, et où en est chaque tâche.
+The Walks tab offers two views to choose from: the full-screen map with a sliding panel, by default, and a full-screen list ([ADR 0028](adr/0028-balades-carte-et-panneau-coulissant.md)). The choice of a single view waits for trials with users. This document lists what had to be done to go from the prototype to the app, and where each task stands.
 
-## D'où on part
+## Where we start from
 
-Un prototype existait sur la branche locale `proto/balades-dispositions`. Son code est maintenant dans `main`.
+A prototype existed on the local branch `proto/balades-dispositions`. Its code is now in `main`.
 
-- **Contenu :** les vues Panneau et Liste et le réglage « Affichage des balades » du profil. Le code est dans `mobile/src/discover/`.
-- **Vérifié :** essai sur simulateur iOS en mode clair et sombre ; essai sur un iPhone réel.
-- **Jamais vérifié :** Android, un lecteur d'écran, un petit écran avec un texte agrandi, des personnes extérieures au projet.
+- **Content:** the Panel and List views and the "Affichage des balades" (walks display) setting in the profile. The code is in `mobile/src/discover/`.
+- **Verified:** tried on the iOS simulator in light and dark mode; tried on a real iPhone.
+- **Never verified:** Android, a screen reader, a small screen with enlarged text, people outside the project.
 
-## Ce qui est déjà tranché
+## What is already decided
 
-| Sujet | Choix |
+| Topic | Choice |
 | --- | --- |
-| Technologie | Expo, un seul code pour iPhone et Android |
-| Vues | Panneau par défaut, Liste au choix ; la disposition actuelle est retirée |
-| Choix de la vue | Dans les réglages du profil, « Affichage des balades », mémorisé sur l'appareil |
-| Positions du panneau | Basse, milieu, haute ; ouverture au milieu |
-| Sans geste | L'en-tête du panneau est un bouton qui change sa hauteur |
-| Épingle touchée | Le panneau remonte, la balade passe en tête, mise en évidence |
-| Recherche | Panneau : la zone visible de la carte. Liste : autour de soi, dans un rayon de 5, 10 ou 25 km |
+| Technology | Expo, a single codebase for iPhone and Android |
+| Views | Panel by default, List as an option; the current layout is removed |
+| Choice of view | In the profile settings, "Affichage des balades", remembered on the device |
+| Panel positions | Low, middle, high; opens at the middle |
+| Without gestures | The panel header is a button that changes its height |
+| Pin tapped | The panel rises, the walk moves to the top, highlighted |
+| Search | Panel: the visible area of the map. List: around the user, within a radius of 5, 10 or 25 km |
 
-## Travaux
+## Work
 
-| N° | Tâche | Difficulté | État |
+| No. | Task | Difficulty | Status |
 | --- | --- | --- | --- |
-| 1 | Reprendre les vues Panneau et Liste du prototype ; retirer la disposition actuelle et le sélecteur provisoire | Moyenne | Faite |
-| 1 bis | Réglage « Affichage des balades » dans le profil : deux choix illustrés, Panneau par défaut, effet immédiat | Faible | Faite |
-| 2 | Vue Panneau : actualiser sans tirer, au retour sur l'onglet et par un moyen explicite | Faible | Faite |
-| 3 | Filtres compacts, communs aux deux vues : une seule rangée, le reste derrière un bouton « Filtres » | Moyenne | Faite autrement : une rangée de pastilles-menus (ADR 0029), sans bouton « Filtres » |
-| 4 | Bouton « Ma position » pour recentrer la carte | Faible | Faite |
-| 5 | Vue Panneau : dire que la liste dépend de la carte, « N balades dans cette zone », et un état vide qui invite à déplacer la carte | Faible | Faite ; le plafond de 100 résultats est maintenant signalé |
-| 6 | Petits écrans et texte agrandi : règles de repli quand le milieu laisse trop peu de carte | Moyenne | Partielle : jamais vérifiée sur petit écran avec un texte agrandi ; une recette a relevé des textes tronqués en très grande police |
-| 7 | Android : émulateur et appareil réel, gestes du panneau, bouton retour de la carte vers la liste, carte Google | Élevée | Non faite : Android n'a jamais été validé |
-| 8 | Lecteur d'écran : en-tête du panneau, fiches, ordre de lecture entre carte et liste | Moyenne | Partielle : libellés posés, jamais écoutés avec un lecteur d'écran |
-| 9 | Essai des deux vues avec des personnes peu à l'aise avec un téléphone, sans aide, puis règle définitive | Hors code | Non faite |
-| 10 | Nettoyage : tests, README mobile, suppression de la branche du prototype ; retrait de la vue non retenue si une seule est gardée | Faible | Non faite |
+| 1 | Take over the Panel and List views from the prototype; remove the current layout and the temporary selector | Medium | Done |
+| 1 bis | "Affichage des balades" setting in the profile: two illustrated choices, Panel by default, immediate effect | Low | Done |
+| 2 | Panel view: refresh without pulling, on returning to the tab and by an explicit means | Low | Done |
+| 3 | Compact filters, shared by both views: a single row, the rest behind a "Filtres" (Filters) button | Medium | Done differently: a row of menu chips (ADR 0029), without a "Filtres" button |
+| 4 | "Ma position" (My location) button to recentre the map | Low | Done |
+| 5 | Panel view: say that the list depends on the map, "N balades dans cette zone" (N walks in this area), and an empty state that invites moving the map | Low | Done; the 100-result cap is now flagged |
+| 6 | Small screens and enlarged text: fallback rules when the middle position leaves too little map | Medium | Partial: never verified on a small screen with enlarged text; acceptance testing found truncated texts at a very large font size |
+| 7 | Android: emulator and real device, panel gestures, back button from map to list, Google map | High | Not done: Android has never been validated |
+| 8 | Screen reader: panel header, cards, reading order between map and list | Medium | Partial: labels set, never listened to with a screen reader |
+| 9 | Trial of both views with people not comfortable with a phone, without help, then final rule | Outside code | Not done |
+| 10 | Cleanup: tests, mobile README, deletion of the prototype branch; removal of the view not kept if only one is kept | Low | Not done |
 
-Les tâches 1 à 5 formaient le premier lot, livré sur iPhone avec les deux vues. Les tâches 6 à 8 demandent des appareils ou des réglages qu'on n'a pas encore. La tâche 9 peut se faire dès maintenant.
+Tasks 1 to 5 made up the first lot, delivered on iPhone with both views. Tasks 6 to 8 need devices or settings we do not have yet. Task 9 can be done right now.
 
-### Détail de l'essai (tâche 9)
+### Trial details (task 9)
 
-Trois consignes, données sans explication :
+Three instructions, given without explanation:
 
-1. Trouve la balade la plus proche de chez toi.
-2. Montre-moi toutes les balades de la semaine.
-3. Ouvre une balade et dis-moi combien de chiens sont inscrits.
+1. Find the walk closest to your home.
+2. Show me all the walks of the week.
+3. Open a walk and tell me how many dogs are registered.
 
-Chaque personne essaie une vue, puis l'autre, dans un ordre qui alterne d'une personne à la suivante. On note où elle hésite, si elle fait glisser le panneau ou utilise le bouton, si elle comprend que déplacer la carte change la liste, et laquelle elle préfère.
+Each person tries one view, then the other, in an order that alternates from one person to the next. We note where they hesitate, whether they drag the panel or use the button, whether they understand that moving the map changes the list, and which one they prefer.
 
-## Terminé quand
+## Done when
 
-- En vue Panneau, à l'ouverture, sur un iPhone récent, la carte et au moins deux fiches sont visibles.
-- Le réglage change la vue tout de suite, et le choix est conservé au redémarrage.
-- Chaque action se fait sans glisser.
-- La recherche par zone, les filtres, la création d'une balade et les états vide, erreur et chargement fonctionnent comme aujourd'hui.
-- Les deux vues ont tourné sur un iPhone, un simulateur et un appareil Android.
-- Les personnes de l'essai réussissent les trois consignes sans aide, ou les blocages constatés sont corrigés.
-- La règle définitive est écrite dans un nouvel ADR : une seule vue, ou les deux avec leur vue par défaut.
+- In Panel view, on opening, on a recent iPhone, the map and at least two cards are visible.
+- The setting changes the view immediately, and the choice is kept after a restart.
+- Every action can be done without dragging.
+- Search by area, filters, walk creation and the empty, error and loading states work as they do today.
+- Both views have run on an iPhone, a simulator and an Android device.
+- The people in the trial succeed at the three instructions without help, or the blockages observed are fixed.
+- The final rule is written in a new ADR: a single view, or both with their default view.
 
-## Risques
+## Risks
 
-- **Bibliothèque du panneau.** La documentation de `@gorhom/bottom-sheet` 5 ne couvre que Reanimated 3 et Gesture Handler 2. Le prototype tourne avec les versions 4 et 3 livrées par Expo SDK 58, mais c'est à revérifier à chaque montée de version.
-- **Android.** Rien n'y a été observé, et les gestes y sont moins éprouvés.
-- **Petits écrans.** Sur un iPhone SE avec un texte agrandi, les filtres prennent environ 300 points et le milieu ne laisse qu'environ 80 points de carte.
-- **Compréhension.** En vue Panneau, la carte pilote la liste sans le dire. C'est l'objet de la tâche 5 et de l'essai.
-- **Deux vues à maintenir.** Le code propre à chacune est petit, mais chaque évolution de l'onglet se vérifie deux fois. Ce coût cesse si l'essai conduit à n'en garder qu'une.
+- **Panel library.** The documentation of `@gorhom/bottom-sheet` 5 covers only Reanimated 3 and Gesture Handler 2. The prototype runs with versions 4 and 3 shipped by Expo SDK 58, but this must be re-checked at each version upgrade.
+- **Android.** Nothing has been observed there, and the gestures are less proven.
+- **Small screens.** On an iPhone SE with enlarged text, the filters take about 300 points and the middle position leaves only about 80 points of map.
+- **Comprehension.** In Panel view, the map drives the list without saying so. This is the purpose of task 5 and of the trial.
+- **Two views to maintain.** The code specific to each is small, but every change to the tab is verified twice. This cost ends if the trial leads to keeping only one.
 
-## Questions ouvertes
+## Open questions
 
-| Question | Piste |
+| Question | Lead |
 | --- | --- |
-| Position du panneau à l'ouverture quand aucune balade n'est proche | Basse, pour montrer la carte et inviter à la déplacer |
-| Moyen d'actualiser | Automatique au retour sur l'onglet, plus un bouton discret dans l'en-tête du panneau |
-| Choisir la vue depuis l'onglet Balades lui-même | Plus tard, si le réglage du profil est trop caché : une icône discrète dans l'en-tête |
-| Vue par défaut selon l'appareil | À décider après l'essai, pas avant |
+| Panel position on opening when no walk is nearby | Low, to show the map and invite moving it |
+| Means of refreshing | Automatic on returning to the tab, plus a discreet button in the panel header |
+| Choosing the view from the Walks tab itself | Later, if the profile setting is too hidden: a discreet icon in the header |
+| Default view depending on the device | To be decided after the trial, not before |

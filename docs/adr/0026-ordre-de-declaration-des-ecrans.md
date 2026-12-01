@@ -1,27 +1,27 @@
-# ADR 0026 — Écrans déclarés dans l'ordre de tri d'Expo Router
+# ADR 0026 — Screens declared in the Expo Router sort order
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Note :** décidé par l'agent mobile M5, sur délégation ; à confirmer.
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Note:** decided by the mobile agent M5, by delegation; to be confirmed.
 - **Refined by:** [ADR 0055](0055-five-tab-navigation.md) (five tab files: `index`, `feed`, `mine`, `inbox`, `profile`).
 
-## Contexte
+## Context
 
-Au lancement en développement, une fenêtre rouge affichait « The action 'ROUTE_NAMES_CHANGED' with payload … was not handled by any navigator », une fois pour les onglets et une fois pour la pile `(app)`. Expo Router 58 construit l'état initial d'un navigateur avec les routes triées à sa façon (`index` et groupes d'abord, puis routes statiques par longueur de nom, puis routes dynamiques par ordre alphabétique). Quand les `Screen` déclarés dans la disposition sont dans un autre ordre, le navigateur monté constate que les noms de routes ont changé d'ordre, met en file une action `ROUTE_NAMES_CHANGED` et la signale comme non traitée. Rien ne casse, mais l'avertissement masque les vrais problèmes.
+When launching in development, a red window displayed "The action 'ROUTE_NAMES_CHANGED' with payload … was not handled by any navigator", once for the tabs and once for the `(app)` stack. Expo Router 58 builds the initial state of a navigator with the routes sorted its own way (`index` and groups first, then static routes by name length, then dynamic routes in alphabetical order). When the `Screen`s declared in the layout are in another order, the mounted navigator notices that the route names changed order, queues a `ROUTE_NAMES_CHANGED` action and reports it as not handled. Nothing breaks, but the warning hides the real problems.
 
-## Décision
+## Decision
 
-- Les `Stack.Screen` et `Tabs.Screen` d'une disposition sont déclarés **dans l'ordre de tri d'Expo Router**. Un commentaire au-dessus de la disposition le rappelle.
-- Pour les onglets, l'ordre déclaré est aussi l'ordre affiché : l'onglet « Mes balades » passe de `my-walks` à `mine` (4 lettres, avant `profile`) pour rester entre « Balades » et « Profil ». L'adresse interne passe de `/my-walks` à `/mine` ; aucun lien profond ni notification ne la visait.
-- Un test compare, pour chaque disposition, l'ordre déclaré à l'ordre de tri calculé depuis les fichiers de `src/app/` ; il échoue aussi si un écran n'est pas déclaré. Le rendu de test ne reproduit pas l'avertissement, d'où cette vérification statique de la règle observée sur le simulateur.
+- The `Stack.Screen` and `Tabs.Screen` of a layout are declared **in the Expo Router sort order**. A comment above the layout reminds of it.
+- For the tabs, the declared order is also the displayed order: the "Mes balades" ("My walks") tab goes from `my-walks` to `mine` (4 letters, before `profile`) to stay between "Balades" ("Walks") and "Profil" ("Profile"). The internal address goes from `/my-walks` to `/mine`; no deep link or notification targeted it.
+- A test compares, for each layout, the declared order with the sort order computed from the files of `src/app/`; it also fails if a screen is not declared. The test rendering does not reproduce the warning, hence this static check of the rule observed on the simulator.
 
-## Conséquences
+## Consequences
 
-- Ajouter un écran demande de le placer au bon rang ; le test dit tout de suite quand ce n'est pas le cas.
-- Si une version d'Expo Router traite ce changement d'ordre sans avertissement, l'ADR pourra être remplacé.
+- Adding a screen requires placing it at the right rank; the test says right away when it is not.
+- If a version of Expo Router handles this order change without a warning, the ADR can be replaced.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Ne pas déclarer les écrans.** Les titres et les options (modale, en-tête caché) se déclareraient dans chaque écran.
-- **Réordonner les onglets pour suivre le tri.** Changerait l'ordre affiché pour une raison technique.
-- **Ignorer l'avertissement.** Une erreur rouge à chaque lancement habitue à ne plus les lire.
+- **Do not declare the screens.** Titles and options (modal, hidden header) would be declared in each screen.
+- **Reorder the tabs to follow the sort.** Would change the displayed order for a technical reason.
+- **Ignore the warning.** A red error at every launch teaches people to stop reading them.

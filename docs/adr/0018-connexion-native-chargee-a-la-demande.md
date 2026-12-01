@@ -1,27 +1,27 @@
-# ADR 0018 — Connexion Apple et Google : modules natifs chargés à la demande
+# ADR 0018 — Apple and Google sign-in: native modules loaded on demand
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
-- **Note :** décidé par l'agent mobile M2, sur délégation ; à confirmer.
+- **Status:** Accepted
+- **Date:** 18/11/2026
+- **Note:** decided by the mobile agent M2, by delegation; to be confirmed.
 
-## Contexte
+## Context
 
-Aucun compte Apple Developer ni projet Google Cloud n'existe encore, et l'application doit rester utilisable dans Expo Go et le simulateur iOS avec la connexion de test. La connexion Google demande du code natif absent d'Expo Go. La documentation d'Expo propose deux bibliothèques : `react-native-nitro-google-signin` et `@react-native-google-signin/google-signin`.
+No Apple Developer account or Google Cloud project exists yet, and the application must stay usable in Expo Go and the iOS simulator with the test sign-in. Google sign-in needs native code that is absent from Expo Go. The Expo documentation offers two libraries: `react-native-nitro-google-signin` and `@react-native-google-signin/google-signin`.
 
-## Décision
+## Decision
 
-- Google utilise `@react-native-google-signin/google-signin` (version gratuite : écran Google classique, jeton d'identité envoyé à `POST /auth/google`). Apple utilise `expo-apple-authentication`, qui fonctionne dans Expo Go sur iOS.
-- Les deux modules sont chargés par `require` dans un `try/catch` au moment de l'usage (`src/auth/providers/`), jamais à l'import : un module absent donne un bouton masqué, pas un plantage.
-- Le bouton Google n'apparaît que si `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` est défini (et `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` sur iOS) et que le module est présent. Le bouton Apple n'apparaît que sur iOS quand `isAvailableAsync()` répond vrai.
-- Le plugin de configuration de Google n'est ajouté à `app.config.ts` que si l'identifiant iOS est défini, pour ne pas casser Expo Go ni `expo export`.
+- Google uses `@react-native-google-signin/google-signin` (free version: classic Google screen, identity token sent to `POST /auth/google`). Apple uses `expo-apple-authentication`, which works in Expo Go on iOS.
+- Both modules are loaded by `require` in a `try/catch` at the time of use (`src/auth/providers/`), never at import: a missing module gives a hidden button, not a crash.
+- The Google button appears only if `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is defined (and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` on iOS) and the module is present. The Apple button appears only on iOS when `isAvailableAsync()` answers true.
+- The Google configuration plugin is added to `app.config.ts` only if the iOS identifier is defined, so as not to break Expo Go or `expo export`.
 
-## Conséquences
+## Consequences
 
-- La connexion Google se teste uniquement dans une version de développement (`expo prebuild` / EAS), ce qui n'est pas fait ici.
-- L'API doit accepter l'identifiant client web (le jeton d'identité a cet audience) dans `Auth:Google:Audiences`.
-- Passer à `react-native-nitro-google-signin` plus tard (Credential Manager Android) ne touche que `providers/google.ts`.
+- Google sign-in can only be tested in a development build (`expo prebuild` / EAS), which is not done here.
+- The API must accept the web client identifier (the identity token has this audience) in `Auth:Google:Audiences`.
+- Moving to `react-native-nitro-google-signin` later (Android Credential Manager) only touches `providers/google.ts`.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **`expo-auth-session`** : fonctionne dans Expo Go, mais n'est plus la voie que la documentation d'Expo met en avant pour Google.
-- **Import statique des modules natifs** : plante au lancement dans Expo Go.
+- **`expo-auth-session`**: works in Expo Go, but is no longer the path that the Expo documentation promotes for Google.
+- **Static import of the native modules**: crashes at launch in Expo Go.

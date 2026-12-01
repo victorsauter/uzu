@@ -4,7 +4,7 @@ import { type ConfigPlugin, withEntitlementsPlist } from 'expo/config-plugins';
 /**
  * Identity of the app (ADR 0041: the product is called Uzu; ADR 0045: the code, the
  * namespaces and the folder are called Uzu too). This is the main place to change when the app is
- * renamed (see "Construire une version de test" in mobile/README.md for what else
+ * renamed (see "Building a test version" in mobile/README.md for what else
  * follows: the Apple audience of the API, the OAuth clients of Google, the store
  * listings; the deep link scheme is also written in `src/lib/appLinks.ts`, which a
  * test keeps equal to `urlScheme`). The bundle identifier and the package name are

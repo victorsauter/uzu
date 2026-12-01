@@ -1,8 +1,8 @@
 version: 2
 
-# Mises à jour hebdomadaires, une demande de fusion par groupe plutôt qu'une par paquet.
+# Weekly updates, one pull request per group rather than one per package.
 updates:
-  # API : paquets NuGet (versions centralisées dans api/Directory.Packages.props).
+  # API: NuGet packages (versions centralised in api/Directory.Packages.props).
   - package-ecosystem: nuget
     directory: /api
     schedule:
@@ -15,24 +15,24 @@ updates:
       api-minor-patch:
         update-types: [minor, patch]
     ignore:
-      # L'API vise .NET 10 : un saut de version majeure de la plate-forme (EF Core 11, ASP.NET Core 11...)
-      # est une migration à planifier, pas une mise à jour de routine.
+      # The API targets .NET 10: a major version jump of the platform (EF Core 11, ASP.NET Core 11...)
+      # is a migration to plan, not a routine update.
       - dependency-name: "Microsoft.AspNetCore.*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.EntityFrameworkCore*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
-      # Outil local (api/.config/dotnet-tools.json) : il reste aligné sur la version majeure d'EF Core.
+      # Local tool (api/.config/dotnet-tools.json): it stays aligned with the major version of EF Core.
       - dependency-name: "dotnet-ef"
         update-types: ["version-update:semver-major"]
 
-  # Application mobile : paquets npm. Les versions de React Native, de React et de tous les paquets
-  # Expo (expo, expo-*, @expo/*, react-native-* livrés avec le SDK) sont dictées par le SDK Expo : on
-  # les change avec « npx expo install --fix » à chaque montée de SDK, pas avec un robot, qui proposerait
-  # des versions incompatibles entre elles. Ils sont donc ignorés ici ; le reste est groupé.
-  # La liste vient de node_modules/expo/bundledNativeModules.json (paquets de la V1 concernés :
-  # voir mobile/package.json). Après toute mise à jour : « npx expo install --check ».
+  # Mobile app: npm packages. The versions of React Native, React and all the Expo packages
+  # (expo, expo-*, @expo/*, react-native-* shipped with the SDK) are dictated by the Expo SDK: they
+  # are changed with `npx expo install --fix` at each SDK upgrade, not by a bot, which would propose
+  # versions that are incompatible with each other. They are therefore ignored here; the rest is grouped.
+  # The list comes from node_modules/expo/bundledNativeModules.json (V1 packages concerned:
+  # see mobile/package.json). After any update: `npx expo install --check`.
   - package-ecosystem: npm
     directory: /mobile
     schedule:
@@ -56,13 +56,13 @@ updates:
       - dependency-name: "react-native"
       - dependency-name: "react-native-*"
       - dependency-name: "@react-native-community/*"
-      # Les versions majeures de TypeScript et d'ESLint suivent le SDK Expo (TypeScript 7 et ESLint 10 ont cassé la CI).
+      # The major versions of TypeScript and ESLint follow the Expo SDK (TypeScript 7 and ESLint 10 broke the CI).
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
 
-  # Workflows GitHub Actions.
+  # GitHub Actions workflows.
   - package-ecosystem: github-actions
     directory: /
     schedule:

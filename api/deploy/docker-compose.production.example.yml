@@ -1,50 +1,50 @@
-# EXEMPLE : serveur unique avec Docker Compose (docs/deployment.md, option « serveur privé virtuel »).
-# À copier et à adapter, pas à lancer tel quel : aucun secret ici, les valeurs viennent du fichier .env
-# placé à côté (modèle : api/.env.example pour les réglages de l'API, plus les trois variables ci-dessous).
+# EXAMPLE: single server with Docker Compose (docs/deployment.md, "virtual private server" option).
+# To be copied and adapted, not run as is: no secret here, the values come from the .env file
+# placed next to it (template: api/.env.example for the API settings, plus the three variables below).
 #
-#   POSTGRES_PASSWORD  mot de passe de la base ; des lettres et chiffres seulement (il entre dans une
-#                      chaîne de connexion) : openssl rand -hex 24
-#   API_DOMAIN         nom public de l'API, par exemple api.example.com (enregistrement DNS vers le serveur)
-#   DOGO_VERSION       étiquette de l'image : l'identifiant court du commit, par exemple
-#                      DOGO_VERSION=$(git rev-parse --short HEAD) ; sert aussi au retour arrière
+#   POSTGRES_PASSWORD  database password; letters and digits only (it goes into a
+#                      connection string): openssl rand -hex 24
+#   API_DOMAIN         public name of the API, for example api.example.com (DNS record pointing to the server)
+#   DOGO_VERSION       image tag: the short commit id, for example
+#                      DOGO_VERSION=$(git rev-parse --short HEAD); also used for rollback
 #
-# Première mise en ligne et mises à jour : docs/deployment.md. En bref, depuis api/deploy/ :
+# First deployment and updates: docs/deployment.md. In short, from api/deploy/:
 #   docker compose -f docker-compose.production.example.yml build api
 #   docker compose -f docker-compose.production.example.yml up -d db
 #   docker compose -f docker-compose.production.example.yml run --rm migrate
 #   docker compose -f docker-compose.production.example.yml up -d api caddy
 #
-# Une seule instance de l'API (photos sur disque, limitation de débit et file de notifications en
-# mémoire : ADR 0010, 0019, 0031) : ne pas ajouter de réplicas.
+# A single instance of the API (photos on disk, rate limiting and notification queue in
+# memory: ADR 0010, 0019, 0031): do not add replicas.
 
 name: dogo-production
 
 services:
   db:
-    # Image PostGIS officielle, étiquette fixée comme dans api/docker-compose.yml. Publiée en amd64
-    # seulement : choisir un serveur x86 (pas ARM).
+    # Official PostGIS image, tag pinned as in api/docker-compose.yml. Published for amd64
+    # only: choose an x86 server (not ARM).
     image: postgis/postgis:18-3.6
     platform: linux/amd64
     restart: unless-stopped
     environment:
       POSTGRES_DB: dogo
       POSTGRES_USER: dogo
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - db-data:/var/lib/postgresql
-    # Aucun port publié : seule l'API, sur le réseau interne, joint la base.
+    # No published port: only the API, on the internal network, reaches the database.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U dogo -d dogo"]
       interval: 10s
       timeout: 5s
       retries: 10
 
-  # Migrations : tâche ponctuelle, lancée à la main à chaque déploiement, avant de démarrer la nouvelle
-  # API : docker compose run --rm migrate. Même image que l'API (bundle EF Core, ADR 0038).
-  # À terme, l'API peut utiliser un rôle PostgreSQL limité aux données et ce service un rôle
-  # propriétaire du schéma ; pour un pilote, le même rôle sert aux deux.
+  # Migrations: one-off task, run by hand at each deployment, before starting the new
+  # API: docker compose run --rm migrate. Same image as the API (EF Core bundle, ADR 0038).
+  # Eventually, the API can use a PostgreSQL role limited to data and this service a role
+  # that owns the schema; for a pilot, the same role serves both.
   migrate:
-    image: dogo-api:${DOGO_VERSION:?définir DOGO_VERSION dans .env}
+    image: dogo-api:${DOGO_VERSION:?set DOGO_VERSION in .env}
     build:
       context: ..
     profiles: ["tools"]
@@ -58,7 +58,7 @@ services:
     restart: "no"
 
   api:
-    image: dogo-api:${DOGO_VERSION:?définir DOGO_VERSION dans .env}
+    image: dogo-api:${DOGO_VERSION:?set DOGO_VERSION in .env}
     build:
       context: ..
     restart: unless-stopped
@@ -66,24 +66,24 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Dogo: Host=db;Database=dogo;Username=dogo;Password=${POSTGRES_PASSWORD}
-      AllowedHosts: ${API_DOMAIN:?définir API_DOMAIN dans .env}
-      # Seul le proxy (réseau interne ci-dessous) est cru pour X-Forwarded-For et X-Forwarded-Proto.
+      AllowedHosts: ${API_DOMAIN:?set API_DOMAIN in .env}
+      # Only the proxy (internal network below) is trusted for X-Forwarded-For and X-Forwarded-Proto.
       Proxy__Enabled: "true"
       Proxy__KnownNetworks__0: 172.30.0.0/24
     volumes:
-      # Volume nommé : vide à sa création, il reprend les droits de l'utilisateur « app » de l'image.
-      # Avec un dossier de l'hôte à la place : chown 1654:1654 sur ce dossier.
+      # Named volume: empty when created, it takes over the permissions of the image's "app" user.
+      # With a host folder instead: chown 1654:1654 on that folder.
       - photos:/data/photos
     depends_on:
       db:
         condition: service_healthy
-    # Pas de ports publiés : le proxy y accède par le réseau interne. Le contrôle de santé est celui
-    # de l'image (/api/v1/health).
+    # No published ports: the proxy reaches it over the internal network. The health check is the one
+    # from the image (/api/v1/health).
     expose:
       - "8080"
 
-  # Proxy inverse : certificat TLS obtenu et renouvelé automatiquement (Let's Encrypt). Les ports 80 et 443
-  # doivent être ouverts sur le serveur et le DNS de API_DOMAIN pointer dessus avant le premier démarrage.
+  # Reverse proxy: TLS certificate obtained and renewed automatically (Let's Encrypt). Ports 80 and 443
+  # must be open on the server and the DNS of API_DOMAIN must point to it before the first start.
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -91,12 +91,12 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      API_DOMAIN: ${API_DOMAIN:?définir API_DOMAIN dans .env}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
     configs:
       - source: caddyfile
         target: /etc/caddy/Caddyfile
     volumes:
-      - caddy-data:/data   # certificats : à conserver (limites de Let's Encrypt)
+      - caddy-data:/data   # certificates: keep them (Let's Encrypt limits)
       - caddy-config:/config
     depends_on:
       - api
@@ -106,7 +106,7 @@ configs:
     content: |
       {$$API_DOMAIN} {
           encode zstd gzip
-          # Les photos font jusqu'à 5 Mo : ne pas limiter le corps en dessous de 6 Mo (nginx, lui, limite à 1 Mo par défaut).
+          # Photos are up to 5 MB: do not limit the body below 6 MB (nginx, for its part, limits to 1 MB by default).
           reverse_proxy api:8080
       }
 
@@ -118,7 +118,7 @@ volumes:
 
 networks:
   default:
-    # Sous-réseau fixé pour que Proxy__KnownNetworks__0 le désigne sans ambiguïté.
+    # Subnet pinned so that Proxy__KnownNetworks__0 designates it unambiguously.
     ipam:
       config:
         - subnet: 172.30.0.0/24

@@ -4,6 +4,7 @@
 - **Date :** 20/11/2026
 - **Note :** décisions du porteur du projet ; à confirmer à l'implémentation.
 - **Précise :** [ADR 0023](0023-suppression-de-compte.md) (suppression d'un chien à la suppression du compte) et [ADR 0037](0037-organisations-gelees-et-blocage-indiscernable.md) (plafond de 20 chiens et verrous sur les chiens).
+- **Partly superseded by:** [ADR 0050](0050-dog-roles-three-levels.md) (three levels of rights: primary owner, co-owner, regular carer; decision 2 "equal rights" and the rejected "primary owner" alternative are superseded).
 
 ## Contexte
 

@@ -3,6 +3,7 @@
 - **Statut :** Proposé
 - **Date :** 20/11/2026
 - **Précise :** [ADR 0010](0010-stockage-des-photos.md) (une seconde implémentation de `IPhotoStorage`), [ADR 0027](0027-donnees-de-demonstration.md) et [ADR 0031](0031-durcissement-de-l-api.md) (un troisième environnement admis pour les outils de développement), [ADR 0038](0038-image-et-migrations-en-production.md) (migrations au démarrage dans cet environnement seulement).
+- **Refined by:** [ADR 0046](0046-multiple-photos-and-object-storage.md) (S3 photo storage, hosted in the EU, also used in production).
 
 ## Contexte
 

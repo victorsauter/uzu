@@ -2,6 +2,7 @@
 
 - **Statut :** Proposé
 - **Date :** 19/11/2026
+- **Refined by:** [ADR 0049](0049-content-reports-and-moderation.md) (`report_created` carries a link to the moderation screen; a suspension also hides published content).
 
 ## Contexte
 

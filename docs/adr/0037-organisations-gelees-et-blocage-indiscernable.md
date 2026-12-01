@@ -4,6 +4,7 @@
 - **Date :** 19/11/2026
 - **Note :** les règles 1 et 2 sont des décisions du porteur du projet ; le mécanisme anti-course est un choix de l'agent API.
 - **Précisé par :** [ADR 0042](0042-chien-relie-a-plusieurs-humains.md) (le plafond de 20 chiens se compte sur les liens de l'humain, chiens partagés compris).
+- **Refined by:** [ADR 0048](0048-mutual-blocking-and-content-hiding.md) (blocking hides profiles and content both ways) and [ADR 0056](0056-friends-and-friend-requests.md) (blocking deletes friendship, indistinguishable from an ignored request).
 
 ## Contexte
 

@@ -5,6 +5,7 @@
 - **Note :** accepté par l'orchestrateur, sur délégation, pour lancer le développement ; à confirmer.
 - **Précisé par :** [ADR 0032](0032-nettoyage-des-photos.md) et [ADR 0038](0038-image-et-migrations-en-production.md) : HEIC refusé, nettoyage des images, cache privé (0032), volume du disque en production (0038).
 - **Précisé par :** [ADR 0043](0043-demo-hebergee.md) (stockage S3 des photos, choisi par configuration).
+- **Refined by:** [ADR 0046](0046-multiple-photos-and-object-storage.md) (several photos per content, thumbnails, S3 object storage in production).
 
 ## Contexte
 

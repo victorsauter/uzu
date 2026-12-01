@@ -47,6 +47,17 @@ Chaque fichier consigne une décision technique : son contexte, ce qui est déci
 | [0043](0043-demo-hebergee.md) | Démo hébergée gratuitement : environnement `Demo`, photos en stockage S3, Render et Supabase ; précise les ADR 0010, 0027, 0031 et 0038 | Proposé |
 | [0044](0044-logo-et-icone-uzu.md) | Logo, icône et écran de démarrage : la tête de la Jack Russell du porteur du produit en aplats, sur fond sable ; source SVG et export vérifié par script ; précise l'ADR 0030 | Accepté |
 | [0045](0045-renommage-du-code-en-uzu.md) | Renommage du code en Uzu : namespaces, projets .NET, fichiers et dossier local ; la base, les conteneurs, les variables de configuration et les jetons gardent `dogo` ; remplace en partie les ADR 0002 et 0041 | Accepté |
+| [0046](0046-multiple-photos-and-object-storage.md) | Multiple photos, thumbnails and object storage in production: `Photo` entity, drafts purged after 24 h, 640 px thumbnail, EU-hosted S3 storage in production; refines ADRs 0010, 0032 and 0043 | Proposed |
+| [0047](0047-approximate-area-for-individuals.md) | Approximate area for individuals: server-rounded grid cell (`HomeArea:CellSizeKm`), raw position never stored or logged, circle display, opt-in map presence; refines ADR 0021 | Proposed |
+| [0048](0048-mutual-blocking-and-content-hiding.md) | Mutual blocking and content hiding: both directions, indistinguishable 404 answers, walks keep the V1 rule, blocking deletes friendship; refines ADR 0037 | Proposed |
+| [0049](0049-content-reports-and-moderation.md) | Content reports, reversible removal and in-app moderation screen: polymorphic target with snapshot, reason sent to the author, `report_created` link; refines ADRs 0020 and 0036 | Proposed |
+| [0050](0050-dog-roles-three-levels.md) | Dog roles, three levels: primary owner (creator), co-owner, regular carer (`Carer`), nine-row rights matrix, role passes to the oldest co-owner; partly supersedes ADR 0042 | Proposed |
+| [0051](0051-souvenirs-and-feed.md) | Souvenirs and a feed computed on read: single content object, `Members` or `Friends` audience, no fan-out, cursor-paginated union of queries, automatic cards | Proposed |
+| [0052](0052-unified-messaging.md) | Unified messaging: `Conversation` and `ConversationMember`, direct conversation between friends or people sharing a walk or care request, read markers; ADR 0008 confirmed; refines ADR 0008 | Proposed |
+| [0053](0053-care-between-members.md) | Care between members: requests, applications, confirmed cares, temporary rights, weekly series, automatic completion, lock on acceptance, double-blind reviews | Proposed |
+| [0054](0054-unified-map-and-typed-organizations.md) | Unified map and typed organizations: `GET /places` next to `GET /walks`, pin types and color tokens, `OrganizationKind` with exact point, Panel and List views kept; refines ADRs 0021, 0028 and 0030 | Proposed |
+| [0055](0055-five-tab-navigation.md) | Five-tab navigation: `index`, `feed`, `mine`, `inbox`, `profile` in Expo Router sort order; walk thread renamed walk discussion; refines ADRs 0026 and 0028 | Proposed |
+| [0056](0056-friends-and-friend-requests.md) | Friends and friend requests: `Friendship` by mutual request, silent ignore, blocking indistinguishable, social proof, suggestions, single kind of request; "follow" postponed to V3; refines ADR 0037 | Proposed |
 
 Les numéros 0016 et 0024 n'ont jamais été attribués : il n'y a pas d'ADR manquant.
 

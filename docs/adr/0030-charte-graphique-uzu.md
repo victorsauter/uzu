@@ -3,6 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 18/11/2026
 - **Précisé par :** [ADR 0044](0044-logo-et-icone-uzu.md) (logo, icône et écran de démarrage).
+- **Refined by:** [ADR 0054](0054-unified-map-and-typed-organizations.md) (one color token per map pin type).
 
 ## Contexte
 

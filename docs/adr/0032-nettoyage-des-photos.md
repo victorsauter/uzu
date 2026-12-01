@@ -3,6 +3,7 @@
 - **Statut :** Proposé
 - **Date :** 18/11/2026
 - **Précise :** [ADR 0010](0010-stockage-des-photos.md) (« aucune transformation d'image n'est faite » et « cache long » ne sont plus vrais).
+- **Refined by:** [ADR 0046](0046-multiple-photos-and-object-storage.md) (a 640 px thumbnail is produced in the same cleaning pass).
 
 ## Contexte
 

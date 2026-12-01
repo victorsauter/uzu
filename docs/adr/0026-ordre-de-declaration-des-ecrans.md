@@ -3,6 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 18/11/2026
 - **Note :** décidé par l'agent mobile M5, sur délégation ; à confirmer.
+- **Refined by:** [ADR 0055](0055-five-tab-navigation.md) (five tab files: `index`, `feed`, `mine`, `inbox`, `profile`).
 
 ## Contexte
 

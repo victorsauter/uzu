@@ -3,6 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 18/11/2026
 - **Note :** décision prise par le porteur du produit après avoir essayé deux prototypes sur simulateur et sur iPhone. Les deux vues ont été livrées par les demandes de fusion #15 et #16 ; restent à faire l'essai sur Android, l'écoute au lecteur d'écran et les essais avec de vrais utilisateurs. Voir le [plan](../plan-panneau-balades.md). Le choix d'une vue unique est reporté après les essais avec de vrais utilisateurs.
+- **Refined by:** [ADR 0054](0054-unified-map-and-typed-organizations.md) (the tab becomes the map of everything, both views kept) and [ADR 0055](0055-five-tab-navigation.md) (renamed « Carte »).
 
 ## Contexte
 

@@ -3,6 +3,7 @@
 - **Statut :** Accepté
 - **Date :** 18/11/2026
 - **Note :** accepté par l'orchestrateur, sur délégation, pour lancer le développement ; à confirmer.
+- **Refined by:** [ADR 0052](0052-unified-messaging.md) (no real time confirmed for V2: unified inbox, 15-second refresh in an open conversation).
 
 ## Contexte
 

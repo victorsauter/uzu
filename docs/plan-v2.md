@@ -1,45 +1,47 @@
-# Uzu — Plan de développement V2
+# Uzu — V2 development plan
 
-**Version :** 0.2 · 01/12/2026
+**Version:** 0.3 · 01/12/2026
 
-Ce plan applique le [périmètre V2](perimetre-v2.md). Il suit les conventions du [plan V1](plan.md) : un orchestrateur, des sous-agents par côté (`api` ou `mobile`), une demande de fusion par groupe, l'API une vague devant le mobile. Les numéros de tâche continuent ceux de la V1 (1 à 31) : la V2 va de **32 à 68**, soit 37 tâches. Les tâches **67 et 68** (amis) ont été ajoutées après coup, dans le lot 2 ; elles gardent les deux derniers numéros pour ne pas renuméroter les tâches existantes, d'où leur place hors ordre : elles s'exécutent après la 41 (API) et après la 42 (mobile).
+This plan applies the [V2 scope](scope-v2.md). It follows the conventions of the [V1 plan](plan.md): one orchestrator, sub-agents per side (`api` or `mobile`), one pull request per group, the API one wave ahead of the mobile app. Task numbers continue those of V1 (1 to 31): V2 runs from **32 to 68**, that is 37 tasks. Tasks **67 and 68** (friends) were added afterwards, in lot 2; they keep the last two numbers so that existing tasks are not renumbered, hence their out-of-order place: they run after 41 (API) and after 42 (mobile).
 
-# Partie 1 — Résumé pour le porteur
+The [V2 specification](specification-v2.md) (v0.1, written in lot 0) is the contract for tasks 34 to 68: where a task of this plan and the specification differ, the specification wins, and the task has been aligned with it in this version.
 
-## 🎯 But
+# Part 1 — Summary for the project owner
 
-- Sortir une **première version publique complète** : profils riches et amis, souvenirs et fil, garde entre membres, discussions, carte de tout, modération.
-- Garder l'application **utilisable à la fin de chaque lot** : on peut s'arrêter, montrer, reprendre.
+## 🎯 Goal
 
-## 🧱 Changements clés
+- Ship a **complete first public version**: rich profiles and friends, souvenirs and feed, care between members, discussions, a map of everything, moderation.
+- Keep the app **usable at the end of each lot**: we can stop, show, resume.
 
-- **Lot 0** : spécification V2 et onze ADR, avant toute ligne de code.
-- **Lot 1** : galeries de photos et stockage objet, zone approximative (jamais l'adresse), signalement de contenus, blocage qui masque tout.
-- **Lots 2 à 4** : profils riches et **amis** (demandes d'ami, amis en commun, suggestions), souvenirs et fil (audience « Tous les membres » ou « Amis seulement »), gardes et trois niveaux de droits sur un chien.
-- **Amis** : ils règlent aussi « qui peut écrire à qui » : conversation ouverte entre amis et entre personnes qui partagent une balade ou une garde, sinon demande d'ami avec un court message.
-- **Lots 5 et 6** : onglet Discussions, puis carte de tout avec filtres.
-- **Lot 7** : accueil des membres sans chien, écran de modération, données de démonstration, recette.
-- **Navigation finale** : Carte · Fil · Agenda · Discussions · Profil, posée onglet par onglet (Fil au lot 3, Agenda au lot 4, Discussions au lot 5, Carte au lot 6).
+## 🧱 Key changes
+
+- **Lot 0**: V2 specification and eleven ADRs, before any line of code.
+- **Lot 1**: photo galleries and object storage, approximate area (never the address), content reports, blocking that hides everything.
+- **Lots 2 to 4**: rich profiles and **friends** (friend requests, friends in common, suggestions), souvenirs and feed (audience « Tous les membres » or « Amis seulement »), cares and three levels of rights on a dog.
+- **Friends**: they also settle "who can write to whom": a conversation is open between friends and between people who share a walk or a care, otherwise a friend request with a short message.
+- **Lots 5 and 6**: Discussions tab, then the map of everything with filters.
+- **Lot 7**: welcome for members without a dog, moderation screen, demo data, acceptance testing.
+- **Final navigation**: Map · Feed · Agenda · Discussions · Profile, built tab by tab (Feed in lot 3, Agenda in lot 4, Discussions in lot 5, Map in lot 6).
 
 ## ✅ Validation
 
-- Chaque tâche : `dotnet build` sans nouvel avertissement, `dotnet test` vert, `openapi.json` à jour ; côté mobile, types, lint et tests verts.
-- Chaque règle métier a son test, nommé dans la tâche.
-- Chaque lot finit par un scénario « Terminé quand », joué dans le simulateur par l'orchestrateur.
-- Recette complète (iPhone et Android) avant la publication.
+- Each task: `dotnet build` with no new warning, `dotnet test` green, `openapi.json` up to date; on the mobile side, types, lint and tests green.
+- Each business rule has its test, named in the task.
+- Each lot ends with a "Done when" scenario, played in the simulator by the orchestrator.
+- Full acceptance testing (iPhone and Android) before publication.
 
-## 🗺️ Lots et dépendances
+## 🗺️ Lots and dependencies
 
 ```mermaid
 flowchart TD
-    L0["Lot 0 · Cadrage<br/>spécification V2, ADR 0046-0056"]
-    L1["Lot 1 · Fondations<br/>photos, zone, signalements, blocage"]
-    L2["Lot 2 · Profils riches et amis"]
-    L3["Lot 3 · Souvenirs et fil<br/>onglet Fil"]
-    L4["Lot 4 · Garde<br/>onglet Agenda"]
-    L5["Lot 5 · Discussions<br/>onglet Discussions"]
-    L6["Lot 6 · Carte unifiée<br/>onglet Carte"]
-    L7["Lot 7 · Finitions<br/>accueil, modération, démo, recette"]
+    L0["Lot 0 · Scoping<br/>V2 specification, ADR 0046-0056"]
+    L1["Lot 1 · Foundations<br/>photos, area, reports, blocking"]
+    L2["Lot 2 · Rich profiles and friends"]
+    L3["Lot 3 · Souvenirs and feed<br/>Feed tab"]
+    L4["Lot 4 · Care<br/>Agenda tab"]
+    L5["Lot 5 · Discussions<br/>Discussions tab"]
+    L6["Lot 6 · Unified map<br/>Map tab"]
+    L7["Lot 7 · Finishing<br/>welcome, moderation, demo, acceptance"]
     L0 --> L1 --> L2
     L2 --> L3
     L2 --> L4
@@ -50,871 +52,943 @@ flowchart TD
     L6 --> L7
 ```
 
-- L'API avance lot par lot (une migration par tâche, donc pas deux tâches API en parallèle).
-- Le mobile d'un lot tourne en même temps que l'API du lot suivant.
-- Si le temps manque : le lot 6 peut sortir en dernier ; seules les données de démonstration (tâche 62) en dépendent.
+- The API advances lot by lot (one migration per task, so no two API tasks in parallel).
+- The mobile side of a lot runs at the same time as the API of the next lot.
+- If time runs short: lot 6 can come out last; only the demo data (task 62) depends on it.
 
-## ✅ Décisions prises avant le lot 0
+## ✅ Decisions taken before lot 0
 
-Déjà tranché par toi et intégré au plan : le **système d'amis** (tâches 67 et 68, qui règle aussi « qui peut écrire à qui »), les **trois niveaux de droits sur un chien** (tâche 49) et le **stockage objet S3 dans l'Union européenne** (seul le choix de l'hébergeur reste à faire, à la publication).
+Already settled by the project owner and built into the plan: the **friends system** (tasks 67 and 68, which also settles "who can write to whom"), the **three levels of rights on a dog** (task 49) and **S3 object storage in the European Union** (only the choice of hosting provider remains, at publication time).
 
-Tranché aussi le 01/12/2026 :
+Also settled on 01/12/2026:
 
-1. **Matrice des droits sur un chien** : validée case par case (tableau de la tâche 49).
-2. **Particulier disponible pour garder** : il n'apparaît sur la carte qu'après son accord, désactivé par défaut.
-3. **Audience par défaut d'un souvenir** : « Tous les membres » ; « Amis seulement » reste au choix de l'auteur à chaque publication.
+1. **Rights matrix on a dog**: validated cell by cell (table of task 49).
+2. **Individual available to look after dogs**: appears on the map only after their agreement, off by default.
+3. **Default audience of a souvenir**: « Tous les membres »; « Amis seulement » stays the author's choice at each publication.
 
-**Plus rien ne bloque le lot 0.** Les questions restantes ont une valeur par défaut (section « Questions ouvertes »).
+**Nothing blocks lot 0 any more.** The remaining questions have a default value (section "Open questions").
 
 ---
 
-# Partie 2 — Détail pour les agents
+# Part 2 — Detail for the agents
 
-## Règles communes à toutes les tâches
+## Common rules for all tasks
 
-- **Lire avant de coder** : `CLAUDE.md`, `docs/specification-v2.md` (écrite à la tâche 32), les ADR 0046 à 0056, le `README.md` du dossier.
-- **Côté unique** : une tâche `api` ne touche pas `mobile/`, une tâche `mobile` ne touche pas `api/`. Les tâches `docs` ne touchent pas au code.
-- **Ne pas modifier** `docs/perimetre-v1.md`, `docs/plan.md`, `docs/perimetre-v2.md`, `docs/plan-v2.md`. Un ADR accepté ne se réécrit pas (ajout d'une ligne « Précisé par » seulement).
-- **Textes** : code et identifiants en anglais ; textes affichés en français, au tutoiement, dans `mobile/src/strings/fr.ts` (un bloc par fonctionnalité) ou dans `NotificationTexts.cs` côté API.
-- **Migrations** : une migration EF Core par tâche API, nommée dans la tâche (`dotnet ef migrations add <Nom> --project src/Uzu.Api --output-dir Infrastructure/Persistence/Migrations`). Pas de données de production : une migration peut transformer les données locales, avec retour arrière.
-- **Nouvelles écritures** : celles qui notifient quelqu'un ou stockent un fichier vont dans `RateLimiting.SensitiveEndpoints` (`api/src/Uzu.Api/Infrastructure/Http/RateLimiting.cs`) ; `Common/RateLimitingTests.cs` vérifie que chaque nom existe.
-- **Notifications** : chaque type est une ligne de `NotificationTexts.cs` et une valeur de `NotificationType` (`Features/Notifications/NotificationRequest.cs`) ; côté mobile, une entrée de `src/notifications/routing.ts`.
-- **Suppression et suspension de compte** : toute tâche qui ajoute une donnée liée à un humain dit ce qu'elle devient (`Features/Users/AccountDeletion.cs`, `AccountSuspension.cs`) et le teste.
-- **Blocage** : toute lecture de contenu passe par `BlockQueries` (tâche 37).
-- **Amitié** : tout test « est-ce un ami ? » et toute audience « Amis seulement » passent par `FriendQueries` (tâche 67).
-- **Signalement** : tout nouveau contenu publié s'enregistre comme type signalable (tâche 36).
-- **Ordre des écrans** : toute route ajoutée sous `mobile/src/app/` est déclarée dans l'ordre de tri d'Expo Router (ADR 0026) ; `src/__tests__/navigation-order.test.ts` le vérifie.
-- **Compte rendu** : fait, pas fait, non vérifié, écarts avec la spécification.
+- **Read before coding**: `CLAUDE.md`, `docs/specification-v2.md` (written in task 32, awaiting the owner's review), ADRs 0046 to 0056, the folder's `README.md`.
+- **Language**: documentation, code, identifiers, file names, comments, log messages and commit messages are in English (Conventional Commits, `type: summary`). Only text shown to app users is in French, using "tu", in `mobile/src/strings/fr.ts` (one block per feature) or in `NotificationTexts.cs` on the API side. This overrides the French rule of the repo's `CLAUDE.md`, by decision of the project owner on 01/12/2026.
+- **One side only**: an `api` task does not touch `mobile/`, a `mobile` task does not touch `api/`. `docs` tasks do not touch code.
+- **Do not modify** `docs/perimetre-v1.md`, `docs/plan.md`, `docs/scope-v2.md`, `docs/plan-v2.md`. An accepted ADR is not rewritten (only a "Refined by" line is added).
+- **Migrations**: one EF Core migration per API task, named in the task (`dotnet ef migrations add <Name> --project src/Uzu.Api --output-dir Infrastructure/Persistence/Migrations`). No production data: a migration may transform local data, with a rollback.
+- **New writes**: those that notify someone or store a file go into `RateLimiting.SensitiveEndpoints` (`api/src/Uzu.Api/Infrastructure/Http/RateLimiting.cs`); `Common/RateLimitingTests.cs` checks that each name exists. Beyond the limit: 429 `rate_limit.exceeded`.
+- **Notifications**: each type is a row of `NotificationTexts.cs` and a value of `NotificationType` (`Features/Notifications/NotificationRequest.cs`); on the mobile side, an entry of `src/notifications/routing.ts`. Each type has its preference as set in section 4.15 of the specification.
+- **Pagination**: the new lists (feed, souvenirs, galleries, comments, friends, friend requests, conversations, reviews, care journal) use an opaque cursor: `before` and `limit` in, `{ items, next }` out; a malformed cursor or one from another list gives 400 `request.invalid`. Conversation messages keep the V1 contract (`before` = message id, `MessagePageResponse { items, hasMore }`).
+- **Account deletion and suspension**: every task that adds data linked to a human says what becomes of it (`Features/Users/AccountDeletion.cs`, `AccountSuspension.cs`) and tests it, following the table of section 4.16 of the specification. A suspended account keeps its public profile visible as in V1; its V2 contents (souvenirs, comments, reviews, care requests, map presence) are hidden; its messages in conversations stay visible.
+- **Blocking**: every content read goes through `BlockQueries` (task 37).
+- **Friendship**: every "is this a friend?" test and every « Amis seulement » audience goes through `FriendQueries` (task 67).
+- **Reports**: every new published content registers as a reportable kind (task 36).
+- **Screen order**: every route added under `mobile/src/app/` is declared in Expo Router's sort order (ADR 0026); `src/__tests__/navigation-order.test.ts` checks it.
+- **Report back**: done, not done, not verified, differences from the specification.
 
-### Validation standard
+### Standard validation
 
-**API** (Docker doit tourner pour Testcontainers) :
+**API** (Docker must be running for Testcontainers):
 
 ```sh
 cd api
-dotnet build                       # attendu : « Build succeeded », aucun avertissement nouveau
-dotnet test                        # attendu : tous les tests passent
-git diff --stat -- openapi.json    # attendu : modifié si le contrat change, puis versionné avec la tâche
+dotnet build                       # expected: "Build succeeded", no new warning
+dotnet test                        # expected: all tests pass
+git diff --stat -- openapi.json    # expected: modified if the contract changes, then versioned with the task
 ```
 
-**Mobile** :
+**Mobile**:
 
 ```sh
 cd mobile
-npm run api:generate               # si api/openapi.json a changé ; met à jour src/api/schema.d.ts
-npm run typecheck                  # attendu : aucune erreur
-npm run lint                       # attendu : aucune erreur
-npm run format:check               # attendu : aucun fichier à reformater
-npm test                           # attendu : tous les tests passent
+npm run api:generate               # if api/openapi.json changed; updates src/api/schema.d.ts
+npm run typecheck                  # expected: no error
+npm run lint                       # expected: no error
+npm run format:check               # expected: no file to reformat
+npm test                           # expected: all tests pass
 ```
 
-Chaque tâche ajoute une commande ciblée (`dotnet test --filter …`, `npm test -- …`) pour ses propres tests.
+Each task adds a targeted command (`dotnet test --filter …`, `npm test -- …`) for its own tests.
 
-### Modèles des agents
+### Agent models
 
-| Modèle | Quand |
+| Model | When |
 | --- | --- |
-| Haiku (effort élevé) | Travail mécanique qui suit un modèle présent |
-| Sonnet | Développement courant : plusieurs fichiers, règles connues |
-| Opus | Fondation, règles croisées, concurrence, vie privée, requêtes complexes |
+| Haiku (high effort) | Mechanical work that follows an existing pattern |
+| Sonnet | Regular development: several files, known rules |
+| Opus | Foundation, cross-cutting rules, concurrency, privacy, complex queries |
 
-### Vagues
+### Waves
 
-| Vague | API | Mobile |
+| Wave | API | Mobile |
 | --- | --- | --- |
-| 1 | Lot 0 (`docs`) : 32, 33 | — |
-| 2 | Lot 1 : 34 → 35 → 36 → 37 | — |
-| 3 | Lot 2 : 40 → 41 → 67 | Lot 1 : 38 ∥ 39 |
-| 4 | Lot 3 : 44 → 45 → 46 | Lot 2 : 42 ∥ 43, puis 68 |
-| 5 | Lot 4 : 49 → 50 → 51 → 52 | Lot 3 : 47 → 48 |
-| 6 | Lot 5 : 56 | Lot 4 : 53 ∥ 54, puis 55 |
-| 7 | Lot 6 : 58 → 59 | Lot 5 : 57 |
-| 8 | Lot 7 : 62 | Lot 6 : 60 ∥ 61 |
-| 9 | — | Lot 7 : 63 ∥ 64, puis 65 |
-| 10 | Recette : 66 | |
+| 1 | Lot 0 (`docs`): 32, 33 | — |
+| 2 | Lot 1: 34 → 35 → 36 → 37 | — |
+| 3 | Lot 2: 40 → 41 → 67 | Lot 1: 38 ∥ 39 |
+| 4 | Lot 3: 44 → 45 → 46 | Lot 2: 42 ∥ 43, then 68 |
+| 5 | Lot 4: 49 → 50 → 51 → 52 | Lot 3: 47 → 48 |
+| 6 | Lot 5: 56 | Lot 4: 53 ∥ 54, then 55 |
+| 7 | Lot 6: 58 → 59 | Lot 5: 57 |
+| 8 | Lot 7: 62 | Lot 6: 60 ∥ 61 |
+| 9 | — | Lot 7: 63 ∥ 64, then 65 |
+| 10 | Acceptance testing: 66 | |
 
-`→` : à la suite ; `∥` : en parallèle, dans des copies de travail séparées. La 68 attend la 42 (elles modifient toutes deux `users/[id].tsx`) et la 67 fusionnée. Deux tâches mobiles parallèles régénèrent le même `schema.d.ts` (fichier identique) et ajoutent chacune leur propre bloc dans `fr.ts` ; l'orchestrateur fusionne.
-
----
-
-## Lot 0 — Cadrage
-
-**Terminé quand :** la spécification V2 et les ADR 0046 à 0056 sont relus et validés par le porteur ; les questions ouvertes ci-dessous ont une réponse ou gardent leur valeur par défaut.
-
-### Tâche 32 — Écrire `docs/specification-v2.md`
-
-- **Côté :** `docs` · **Dépend de :** décisions du porteur sur les amis, la matrice des droits, l'audience des souvenirs et la carte (toutes prises : questions 1, 2, 3, 5 et 24) · **Modèle :** Opus
-- **Fichiers :** créer `docs/specification-v2.md` ; ajouter une ligne dans `docs/README.md`.
-- **Forme :** même structure que `specification-v1.md` (conventions, énumérations, modèle, règles, points d'entrée, architecture, choix faits en autonomie). Elle **complète** la V1 : ce qui ne change pas renvoie à la section V1, ce qui change est réécrit en entier.
-- **Contenu obligatoire :**
-  1. **Conventions** : pagination par curseur `before` pour le fil, les souvenirs, les commentaires, les conversations ; codes d'erreur nouveaux (liste complète, tirée des tâches 34 à 59 et 67).
-  2. **Énumérations nouvelles** avec libellés : `InterestTag`, `Housing`, `CareKind` (`OneOffWalk` Promenade, `DayCare` Garde à la journée, `OvernightCare` Garde avec nuits), `CarePlace` (`CarerHome` Chez le gardien, `OwnerHome` Chez le propriétaire), `CareRequestStatus`, `CareApplicationOrigin`, `CareApplicationStatus`, `CareStatus`, `DogLegalCategory`, `DogMemberRole` + `Carer` (Gardien régulier), `DogMyRole` (`PrimaryOwner` Propriétaire, `CoOwner` Copropriétaire, `Carer` Gardien régulier), `BroughtAs`, `OrganizationKind`, `ConversationKind`, `FriendshipStatus` (`Pending`, `Accepted`), `FriendshipState` (`None`, `RequestSent`, `RequestReceived`, `Friend`), `SouvenirAudience` (`Members` Tous les membres, `Friends` Amis seulement), `FeedFilter` (`All`, `Nearby` Autour de moi, `Friends` Mes amis), `ReportContentKind`, `ReportType` + `InappropriateContent`, `Spam`, `Harassment`, `PrivacyViolation`, `FeedItemKind`, `PlaceKind`.
-  3. **Modèle** : chaque entité nouvelle ou modifiée des tâches 34 à 59 et 67, avec champs, longueurs, clés, suppressions en cascade ou détachements.
-  4. **Règles** : une section par bloc (photos, zone, signalement et retrait, blocage, profils, amis, souvenirs, fil, rôles du chien avec la matrice des droits à neuf lignes de la tâche 49, gardes, avis, conversations, carte), chaque règle avec son code d'erreur.
-  5. **Suppression et suspension de compte** : tableau complet de ce que devient chaque donnée V2.
-  6. **Notifications** : tableau complet (événement, destinataires, préférence, texte), avec les préférences nouvelles `care` et `social` (la préférence `social` couvre aussi les notifications d'amis).
-  7. **Points d'entrée** : tableau par lot, comme la V1.
-  8. **Choix faits en autonomie** : chaque valeur par défaut retenue pour une question ouverte de ce plan.
-- **Validation :** relecture par l'orchestrateur ; chaque règle a un code d'erreur ou un comportement observable ; aucun lien cassé (`grep -o '](.*)' docs/specification-v2.md` à vérifier à la main).
-- **Terminé quand :** le porteur valide le document ; les tâches 34 à 68 s'y réfèrent sans contradiction.
-
-### Tâche 33 — Écrire les ADR 0046 à 0056
-
-- **Côté :** `docs` · **Dépend de :** 32 (rédaction en parallèle possible, relecture après) · **Modèle :** Opus
-- **Fichiers :** créer `docs/adr/0046-…` à `docs/adr/0056-…` depuis `0000-modele.md` ; ajouter les lignes dans `docs/adr/README.md` ; ajouter « Précisé par » ou « Remplacé en partie par » sous l'en-tête des ADR touchés (0008, 0010, 0020, 0021, 0026, 0028, 0030, 0032, 0036, 0037, 0042, 0043).
-- **Contenu de chaque ADR (statut « Proposé ») :**
-
-| N° | Titre | Doit décider |
-| --- | --- | --- |
-| 0046 | Photos multiples, miniatures et stockage objet en production | Entité `Photo` ; brouillons purgés après 24 h ; miniature de 640 px ; S3 en production, disque en développement et tests ; photos toujours servies par l'API sans authentification (noms aléatoires) ; galeries dérivées des souvenirs. Précise 0010, 0032, 0043 |
-| 0047 | Zone approximative des particuliers | Commune + point arrondi par le serveur sur une grille d'environ 2 km (`HomeArea:CellSizeKm`) ; position brute jamais stockée ni journalisée ; libellé proposé par le géocodage inverse du téléphone ; affichage en cercle ; consentement. Précise 0021 |
-| 0048 | Blocage réciproque et masquage des contenus | Masquage dans les deux sens (profil, chiens dont tous les humains sont masqués, souvenirs, commentaires, conversations, carte) ; réponses indiscernables (404 comme un compte supprimé) ; les balades gardent la règle V1 ; le blocage supprime l'amitié (ADR 0056). Précise 0037 |
-| 0049 | Signalement de contenus, retrait et écran de modération | Cible polymorphe (`contentKind`, `contentId`) avec copie du contenu ; retrait réversible (`removedAt`) ; motif envoyé à l'auteur ; conservation ; écran réservé aux administrateurs ; lien de la notification `report_created`. Précise 0020, 0036 |
-| 0050 | Rôles d'un chien : trois niveaux de droits | `Carer` remplace `Trusted` ; trois niveaux (propriétaire principal = créateur, copropriétaire, gardien régulier) et matrice des droits à neuf lignes (`DogAccess`, tâche 49) ; seul le principal invite ou retire un copropriétaire, supprime le chien et transmet son rôle, qui passe au copropriétaire le plus ancien s'il part ; droits temporaires d'une garde ; 10 invitations en attente par chien ; plafond des liens de gardien. Remplace en partie 0042 (décision 2 « droits égaux » et alternative « propriétaire principal » écartée) |
-| 0051 | Souvenirs et fil calculé à la lecture | Un objet unique ; audience `Members` ou `Friends` choisie par l'auteur ; pas de copie par abonné (fan-out) ; union de requêtes avec curseur ; souvenirs des amis à toute distance, filtres `Nearby` et `Friends` ; cartes automatiques ; rayon par défaut. — |
-| 0052 | Messagerie unifiée | Entités `Conversation` et `ConversationMember` ; messages rattachés à une conversation ; règle d'ouverture d'une conversation privée (amis, ou balade ou demande de garde en commun ; sinon demande d'ami, ADR 0056, sans « demande de message » à part) ; marqueurs de lecture ; **ADR 0008 confirmé** (rafraîchissement 15 s dans une conversation ouverte, au retour sur l'onglet, push). Précise 0008 |
-| 0053 | Gardes entre membres | Demande, candidatures, garde confirmée ; récurrence hebdomadaire par la logique de `WeeklyRecurrence` ; fin automatique par tâche planifiée ; verrou de la demande à l'acceptation ; avis en double aveugle. — |
-| 0054 | Carte unifiée et organisations typées | Point d'entrée `GET /places` à côté de `GET /walks` ; types d'épingles et jetons de couleur ; `OrganizationKind` avec point exact ; vues Panneau et Liste conservées. Précise 0021, 0028, 0030 |
-| 0055 | Navigation à cinq onglets | Fichiers `index` (Carte), `feed` (Fil), `mine` (Agenda), `inbox` (Discussions), `profile` ; ordre de tri vérifié ; « fil de balade » renommé « discussion de la balade ». Précise 0026, 0028 |
-| 0056 | Amis et demandes d'ami | Entité `Friendship` (demandeur, destinataire, statut `Pending` ou `Accepted`, message ≤ 300) ; une demande par paire ; ignorer en silence (`IgnoredAt`) ; bloqué ou bloquant indiscernable d'ignoré ; le blocage supprime l'amitié ; au plus 30 demandes envoyées en attente ; preuve sociale (amis en commun, balades ensemble, « a marché avec ») ; suggestions ; liste visible des amis seulement, nombre public ; une seule sorte de demande, qui remplace la demande de message ; « suivre » reporté à la V3 (pages de professionnels). Précise 0037 |
-
-- **Validation :** chaque ADR a les quatre sections et au moins une alternative écartée ; l'index liste 0046 à 0056 ; les ADR touchés portent la ligne de renvoi.
-- **Terminé quand :** le porteur a relu ; les ADR restent « Proposé » jusqu'à sa validation.
+`→`: one after the other; `∥`: in parallel, in separate working copies. Task 68 waits for 42 (both modify `users/[id].tsx`) and for 67 to be merged. Two parallel mobile tasks regenerate the same `schema.d.ts` (identical file) and each adds its own block to `fr.ts`; the orchestrator merges.
 
 ---
 
-## Lot 1 — Fondations
-
-**Terminé quand :** dans le simulateur, on ajoute une couverture puis on la supprime, on supprime sa photo de profil, on règle sa zone (seule la commune s'affiche), on signale un message d'une discussion de balade, l'administrateur le retire, et un utilisateur bloqué ne voit plus le profil de celui qui l'a bloqué.
-
-### Tâche 34 — Photos multiples, miniatures, suppression d'une photo
-
-- **Côté :** `api` · **Dépend de :** 32, 33 · **Modèle :** Opus
-- **Créer :** `api/src/Uzu.Api/Features/Photos/Photo.cs` (entité et configuration), `Features/Photos/PhotoContracts.cs`, `Features/Photos/DraftPhotoPurgeJob.cs`, migration `AddPhotosAndCovers`, tests `api/tests/Uzu.Api.Tests/Photos/PhotoDraftTests.cs`, `Photos/PhotoThumbnailTests.cs`, `Photos/PhotoRemovalTests.cs`.
-- **Modifier :** `Features/Photos/PhotoEndpoints.cs`, `PhotoProcessor.cs`, `PhotoProcessingOptions.cs`, `PhotoUrls.cs`, `Features/Users/User.cs`, `UserResponses.cs`, `AccountDeletion.cs`, `Infrastructure/Persistence/UzuDbContext.cs`, `Infrastructure/Jobs/BackgroundJobsService.cs`, `Infrastructure/Http/RateLimiting.cs`, `Program.cs`, `api/README.md`, `docs/deploiement.md` (stockage S3 en production, variables `Storage__*`), `api/deploy/docker-compose.production.example.yml`.
-- **Interfaces :**
-  - `Photo` : `Id`, `UploaderId` (nul si compte supprimé), `FileName`, `ThumbnailFileName`, `Width`, `Height`, `Position`, `CreatedAt`, `RemovedAt` ; les rattachements (`SouvenirId`, `OrganizationId`) arrivent aux tâches 44 et 58. Sans rattachement = brouillon.
-  - `User.CoverPhotoFileName` ; `MeResponse` et `PublicUserResponse` gagnent `coverUrl`.
-  - `PhotoResponse { id, url, thumbnailUrl, width, height }`.
-  - `POST /photos` (multipart, crée un brouillon), `DELETE /photos/{id}` (brouillon de l'auteur), `PUT /me/cover`, `DELETE /me/cover`, `DELETE /me/photo`, `DELETE /dogs/{id}/photo`.
-  - `Photos:ThumbnailSide` (640) ; `Photos:DraftLifetime` (24 h) ; `Photos:MaxDraftsPerUser` (20).
-- **Étapes :** 1. entité et migration ; 2. miniature produite par `PhotoProcessor` dans le même passage que le nettoyage (ADR 0032), sous la même limite d'un traitement à la fois ; 3. points d'entrée ; 4. tâche de purge ajoutée à `BackgroundJobsService` ; 5. `uploadDraftPhoto` et `uploadMyCover` dans `SensitiveEndpoints` ; 6. README et guide de déploiement.
-
-| Règle | Test |
-| --- | --- |
-| Un brouillon non rattaché est supprimé (ligne et fichiers) après 24 h | `PhotoDraftTests.Draft_older_than_lifetime_is_purged` |
-| 21e brouillon en attente : 409 `photo.draft_limit` | `PhotoDraftTests.Twenty_first_draft_is_refused` |
-| La miniature a au plus 640 px de grand côté et garde les proportions | `PhotoThumbnailTests.Thumbnail_fits_side_and_keeps_ratio` |
-| La miniature est sans métadonnées, comme l'original | `PhotoThumbnailTests.Thumbnail_has_no_metadata` |
-| Supprimer le brouillon d'un autre : 404 `photo.not_found` | `PhotoRemovalTests.Cannot_delete_someone_elses_draft` |
-| `DELETE /me/photo` et `DELETE /me/cover` vident le champ et effacent le fichier après validation | `PhotoRemovalTests.Deleting_avatar_and_cover_removes_files` |
-| `DELETE /dogs/{id}/photo` réservé aux propriétaires (403 `dog.forbidden`) | `PhotoRemovalTests.Only_owner_deletes_dog_photo` |
-| La suppression de compte efface couverture et brouillons | `PhotoRemovalTests.Account_deletion_removes_cover_and_drafts` |
-| Même comportement avec le stockage S3 | `S3PhotoApiTests` (cas ajoutés pour brouillon et miniature) |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Photos"` → vert.
-- **Terminé quand :** tests verts, `openapi.json` régénéré, README décrit brouillons, miniatures et purge.
-
-### Tâche 35 — Zone approximative
-
-- **Côté :** `api` · **Dépend de :** 34 · **Modèle :** Opus
-- **Créer :** `Features/Users/HomeArea.cs` (arrondi sur la grille), `Features/Users/HomeAreaOptions.cs`, `Features/Users/HomeAreaEndpoints.cs`, `Features/Users/HomeAreaContracts.cs`, migration `AddHomeArea`, tests `Users/HomeAreaTests.cs`, `Users/HomeAreaGridTests.cs`.
-- **Modifier :** `Features/Users/User.cs` (`HomeArea` en `geography(Point, 4326)`, `HomeAreaLabel`), `UserResponses.cs`, `Program.cs`, `appsettings.json`, `api/README.md`.
-- **Interfaces :**
-  - `PUT /me/home-area { latitude, longitude, label }` → `HomeAreaResponse { label, latitude, longitude, radiusMeters }` (centre de la case) ; `DELETE /me/home-area`.
-  - `MeResponse.homeArea` (centre et rayon) ; `PublicUserResponse.homeAreaLabel` (libellé seulement).
-  - `HomeArea:CellSizeKm` (2, de 1 à 10).
-- **Étapes :** 1. grille déterministe : pas de latitude = taille / 111,32 km ; pas de longitude calculé sur la latitude arrondie, pour que chaque point d'une case donne le même centre ; 2. arrondi avant toute écriture ; 3. aucune coordonnée reçue dans les journaux ni les erreurs de validation (message sans valeur) ; 4. README.
-
-| Règle | Test |
-| --- | --- |
-| Le point stocké est le centre de la case, jamais le point reçu | `HomeAreaTests.Stored_point_is_cell_center` |
-| Deux points de la même case donnent le même centre | `HomeAreaGridTests.Points_in_same_cell_share_center` |
-| Le centre est à moins d'une demi-diagonale du point reçu | `HomeAreaGridTests.Center_is_within_half_diagonal` |
-| Latitude hors [-90, 90] ou longitude hors [-180, 180] : erreur de validation, sans écho de la valeur | `HomeAreaTests.Invalid_coordinates_are_rejected_without_echo` |
-| Libellé de 2 à 80 caractères | `HomeAreaTests.Label_length_is_enforced` |
-| Le profil public ne donne que le libellé | `HomeAreaTests.Public_profile_exposes_label_only` |
-| `DELETE` vide la zone | `HomeAreaTests.Delete_clears_home_area` |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~HomeArea"`.
-- **Terminé quand :** tests verts, contrat régénéré, README décrit la grille et le réglage.
-
-### Tâche 36 — Signalement de contenus et retrait par l'administrateur
-
-- **Côté :** `api` · **Dépend de :** 35 · **Modèle :** Opus
-- **Créer :** `Features/Reports/ReportableContent.cs` (interface `IReportableContent` par type : auteur, copie, visibilité pour le signalant, retrait, rétablissement ; registre), `Features/Reports/MessageReportableContent.cs`, migration `AddContentReports`, tests `Reports/ContentReportTests.cs`, `Admin/ContentRemovalTests.cs`.
-- **Modifier :** `Features/Reports/Report.cs` (`ContentKind`, `ContentId`, `ContentSnapshot` ≤ 2 000, nouveaux `ReportType`), `ReportEndpoints.cs`, `ReportNotifier.cs` (champ `url` `uzu://admin/reports/{id}`), `Features/Admin/AdminEndpoints.cs`, `AdminContracts.cs`, `Features/Messages/Message.cs` (`RemovedAt`), `MessageContracts.cs` (`removed: true`, texte vide), `MessageEndpoints.cs`, `Features/Notifications/NotificationRequest.cs`, `NotificationTexts.cs`, `Common/ErrorCodes.cs`, `Program.cs`.
-- **Interfaces :**
-  - `POST /reports` accepte en plus `{ contentKind, contentId }` ; `targetUserId` est alors rempli avec l'auteur du contenu.
-  - `GET /admin/reports` et `GET /admin/reports/{id}` (nouveau) renvoient la copie et l'état actuel du contenu.
-  - `POST /admin/reports/{id}/remove-content { reason }`, `POST /admin/reports/{id}/restore-content`.
-  - Notification `content_removed` à l'auteur : « Contenu retiré » / « Un de tes contenus a été retiré : {motif}. » (catégorie `Administration`, toujours envoyée).
-- **Étapes :** 1. registre des types, seul `Message` en lot 1 ; 2. copie prise à la création du signalement ; 3. retrait réversible ; 4. le retrait cache le contenu à tous sauf aux administrateurs.
-
-| Règle | Test |
-| --- | --- |
-| Signaler un contenu qu'on ne peut pas lire : 404 | `ContentReportTests.Cannot_report_unreadable_content` |
-| Un seul signalement ouvert par personne et par contenu : 409 `report.duplicate` | `ContentReportTests.Second_open_report_is_refused` |
-| La copie garde le texte au moment du signalement | `ContentReportTests.Snapshot_keeps_original_text` |
-| Signaler son propre contenu : 409 `report.self` | `ContentReportTests.Cannot_report_own_content` |
-| Un message retiré s'affiche `removed`, sans texte, pour tous | `ContentRemovalTests.Removed_message_is_hidden_to_members` |
-| L'auteur reçoit `content_removed` avec le motif, jamais le signalant | `ContentRemovalTests.Author_is_told_without_reporter` |
-| Rétablir rend le contenu ; retirer deux fois est idempotent | `ContentRemovalTests.Restore_and_idempotent_remove` |
-| Un non-administrateur reçoit 403 `admin.forbidden` | `ContentRemovalTests.Non_admin_cannot_remove` |
-| `report_created` porte le lien vers le signalement | `ContentReportTests.Admin_notification_has_link` |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Report|FullyQualifiedName~ContentRemoval"`.
-- **Terminé quand :** tests verts ; la spécification liste les types signalables ajoutés par les tâches 44, 45, 50, 52 et 67.
-
-### Tâche 37 — Blocage réciproque
-
-- **Côté :** `api` · **Dépend de :** 36 · **Modèle :** Sonnet (effort élevé)
-- **Créer :** `Features/Blocks/BlockQueries.cs` (`IsBlockedEitherWayAsync(db, a, b)`, `HiddenUserIds(db, viewerId)` en `IQueryable<Guid>`), tests `Blocks/BlockVisibilityTests.cs`.
-- **Modifier :** `Features/Users/UserEndpoints.cs`, `Features/Dogs/DogEndpoints.cs`, `DogResponse.cs`, `Features/Messages/MessageEndpoints.cs`, `MessageContracts.cs` (`hidden: true` pour le lecteur qui a bloqué l'auteur ou a été bloqué), `api/README.md`.
-
-| Règle | Test |
-| --- | --- |
-| `GET /users/{id}` : 404 `user.not_found` si l'un a bloqué l'autre, dans les deux sens | `BlockVisibilityTests.Profile_is_hidden_both_ways` |
-| `GET /dogs/{id}` : les humains masqués disparaissent de `members` ; 404 si tous le sont | `BlockVisibilityTests.Dog_hides_blocked_humans` |
-| Messages d'une personne masquée : `hidden`, sans texte ni auteur | `BlockVisibilityTests.Messages_of_hidden_user_are_masked` |
-| Les règles V1 des balades sont inchangées (`hasBlockedParticipant`, `walk.full`) | tests existants `BlockTests` verts |
-| Débloquer rend tout visible | `BlockVisibilityTests.Unblock_restores_visibility` |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Block"`.
-- **Terminé quand :** tests verts ; `BlockQueries` documenté dans le README comme passage obligé.
-
-### Tâche 38 — Mobile : photos, couverture, suppression d'une photo
-
-- **Côté :** `mobile` · **Dépend de :** 34 à 37 fusionnées · **Parallèle avec :** 39 · **Modèle :** Sonnet
-- **Créer :** `mobile/src/api/photos.ts`, `src/components/PhotoGrid.tsx`, `src/components/PhotoViewer.tsx` (plein écran, balayage, actions « Supprimer » et « Signaler » selon les droits), tests `src/components/__tests__/PhotoGrid.test.tsx`, `src/components/__tests__/PhotoViewer.test.tsx`.
-- **Modifier :** `src/api/schema.d.ts` (régénéré), `src/api/types.ts`, `src/api/photoUpload.ts`, `src/lib/photoPicker.ts` (sélection multiple bornée), `src/components/PhotoPicker.tsx` (action « Supprimer la photo »), `src/components/index.ts`, `src/app/(app)/edit-profile.tsx` (couverture), `src/components/DogForm.tsx` (supprimer la photo), `src/strings/fr.ts` (bloc `photo`), `src/__tests__/profile.test.tsx`, `src/lib/__tests__/` (test du sélecteur).
-- **Règles et tests :** supprimer demande confirmation (`PhotoViewer.test.tsx`) ; la sélection multiple s'arrête à la limite passée (`photoPicker` test) ; erreur `photo.draft_limit` traduite (`profile.test.tsx`) ; la grille affiche les miniatures et ouvre l'original (`PhotoGrid.test.tsx`).
-- **Validation :** standard mobile ; `npm test -- Photo profile`.
-- **Terminé quand :** couverture ajoutée et supprimée dans le simulateur ; avatar et photo de chien supprimables.
-
-### Tâche 39 — Mobile : zone, signalement d'un message, profil masqué
-
-- **Côté :** `mobile` · **Dépend de :** 34 à 37 fusionnées · **Parallèle avec :** 38 · **Modèle :** Sonnet
-- **Créer :** `src/app/(app)/home-area.tsx` (carte avec `MeetingPointPicker`, libellé proposé, cercle de la zone enregistrée, explication de vie privée), `src/api/homeArea.ts`, `src/lib/reverseGeocode.ts` (`expo-location` `reverseGeocodeAsync`, sans service tiers ; libellé modifiable), tests `src/__tests__/home-area.test.tsx`, `src/lib/__tests__/report.test.ts`.
-- **Modifier :** `src/lib/report.ts` (types de contenu, d'abord `message`), `src/app/(app)/report.tsx` (catégories de contenu), `src/api/reports.ts`, `src/app/(app)/walks/[id]/messages.tsx` (appui long : « Signaler » ; messages `removed` et `hidden`), `src/components/MessageBubble.tsx`, `src/app/(app)/users/[id].tsx` (404 : « Ce profil n'est pas disponible »), `src/app/(app)/(tabs)/profile.tsx` (entrée « Ma zone »), `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (blocs `homeArea`, `report`), `src/__tests__/moderation.test.tsx`, `src/__tests__/thread.test.tsx`.
-- **Règles et tests :** la position envoyée n'est jamais affichée telle quelle, seul le cercle revenu de l'API l'est (`home-area.test.tsx`) ; refus de localisation : la carte reste utilisable (`home-area.test.tsx`) ; message retiré : « Message retiré par la modération » (`thread.test.tsx`) ; message masqué : « Message masqué » (`thread.test.tsx`).
-- **Validation :** standard mobile ; `npm test -- home-area moderation thread report`.
-- **Terminé quand :** scénario du lot 1 joué dans le simulateur.
-
----
-
-## Lot 2 — Profils riches et amis
-
-**Terminé quand :** un membre sans chien remplit son profil (couverture, à propos, centres d'intérêt, commune) et son bloc « Je peux garder des chiens » ; un autre membre voit ce profil avec « Membre depuis », « Actif récemment », le nombre de balades et de compagnons ; la page d'un chien montre « Il adore », ses compagnons de balade et son anniversaire ; un membre envoie une demande d'ami avec un court message, l'autre l'accepte depuis « Mes amis », puis un troisième membre voit sur leur profil le nombre d'amis en commun, les balades faites ensemble et « a marché avec {ami} ».
-
-Les tâches 67 et 68 (amis) portent des numéros hors ordre : voir l'introduction. Elles sont écrites après la tâche 43.
-
-### Tâche 40 — Profil humain enrichi et profil de gardien
-
-- **Côté :** `api` · **Dépend de :** 37 · **Modèle :** Opus
-- **Créer :** `Features/Users/InterestTag.cs`, `Features/Users/CarerProfile.cs`, `Features/Users/CarerProfileEndpoints.cs`, `Features/Users/CarerProfileContracts.cs`, `Features/Users/UserStats.cs` (balades faites, compagnons de balade), migration `AddRichProfiles`, tests `Users/RichProfileTests.cs`, `Users/CarerProfileTests.cs`, `Users/UserStatsTests.cs`, `Users/LastActiveTests.cs`.
-- **Modifier :** `Features/Users/User.cs` (`InterestTags`, `LastActiveOn`, `ShowLastActive`, `Bio` porté à 1 000), `UpdateMeRequest.cs`, `UserResponses.cs`, `UserEndpoints.cs`, `Infrastructure/Auth/AccountStatusMiddleware.cs` (mise à jour de `LastActiveOn` au plus une fois par jour), `AccountDeletion.cs`, `Program.cs`, `api/README.md`.
-- **Interfaces :**
-  - `CarerProfile` : `UserId` (clé), `IsAvailable`, `ShowOnMap`, `CareKinds` (liste de `CareKind`), `Places` (liste de `CarePlace`), `AcceptedSizes` (liste de `DogSize`), `Housing` (`House`, `Apartment`, `Other`), `HasEnclosedGarden`, `OtherAnimals` (≤ 200), `UsualDays` (liste de jours), `Note` (≤ 500), `UpdatedAt`.
-  - `GET /me/carer-profile`, `PUT /me/carer-profile`, `DELETE /me/carer-profile`.
-  - `PATCH /me` : `bio`, `interestTags` (≤ 8, sans doublon), `showLastActive`.
-  - `PublicUserResponse` : `coverUrl`, `bio`, `interestTags`, `homeAreaLabel`, `memberSince`, `activeRecently` (booléen), `stats { walksDone, walkBuddies }`, `carerProfile` (nul si absent ou indisponible). Les avis arrivent à la tâche 52.
-  - `GET /me/walk-buddies?limit` : humains avec qui j'ai marché, triés par balades partagées (visible de soi seulement).
-
-| Règle | Test |
-| --- | --- |
-| Balade faite = commencée, non annulée, la personne en est l'organisateur ou l'humain d'une inscription `Accepted` | `UserStatsTests.Walk_done_definition` |
-| Compagnon = autre humain présent sur une balade faite ; comptes supprimés et masqués exclus | `UserStatsTests.Buddies_exclude_deleted_and_hidden` |
-| `activeRecently` vrai si actif dans les 7 jours et `showLastActive` vrai ; jamais de date exacte exposée | `LastActiveTests.Active_recently_is_coarse_and_optional` |
-| `LastActiveOn` écrit au plus une fois par jour | `LastActiveTests.Last_active_written_once_a_day` |
-| `ShowOnMap` sans zone : 409 `carer.home_area_required` | `CarerProfileTests.Show_on_map_requires_home_area` |
-| Disponible sans gabarit ni type de garde : erreur de validation | `CarerProfileTests.Available_requires_sizes_and_kinds` |
-| Plus de 8 centres d'intérêt ou un doublon : erreur de validation | `RichProfileTests.Interest_tags_are_bounded` |
-| Supprimer le compte supprime le profil de gardien | `CarerProfileTests.Account_deletion_removes_carer_profile` |
-| Profil d'une personne masquée : 404 (tâche 37) | `RichProfileTests.Hidden_user_profile_is_not_found` |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Users"`.
-- **Terminé quand :** tests verts ; liste `InterestTag` identique à la spécification.
-
-### Tâche 41 — Profil chien enrichi
-
-- **Côté :** `api` · **Dépend de :** 40 · **Modèle :** Sonnet
-- **Créer :** `Features/Dogs/DogBuddies.cs`, migration `AddDogFavorites`, tests `Dogs/DogFavoritesTests.cs`, `Dogs/DogBuddiesTests.cs`.
-- **Modifier :** `Features/Dogs/Dog.cs` (`FavoriteToy`, `FavoriteTreat`, `FavoriteTerrain` ≤ 60 chacun, `LegalCategory` `None`/`Category1`/`Category2`), `DogRequests.cs`, `DogResponse.cs`, `DogEndpoints.cs`, `api/README.md`.
-- **Interfaces :** `GET /dogs/{id}/buddies?limit=6` → `[{ dog: DogSummaryResponse, sharedWalks }]`.
-
-| Règle | Test |
-| --- | --- |
-| Compagnon = autre chien `Accepted` sur une balade faite ; tri par balades partagées puis la plus récente | `DogBuddiesTests.Buddies_ranked_by_shared_walks` |
-| Un chien dont tous les humains sont masqués n'apparaît pas | `DogBuddiesTests.Hidden_dogs_are_excluded` |
-| Champs « Il adore » facultatifs, 60 caractères au plus | `DogFavoritesTests.Favorites_are_bounded` |
-| `LegalCategory` modifiable par un propriétaire (principal ou copropriétaire) seulement | `DogFavoritesTests.Only_owner_sets_category` |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Dogs"`.
-- **Terminé quand :** tests verts, contrat régénéré.
-
-### Tâche 42 — Mobile : profil humain et profil de gardien
-
-- **Côté :** `mobile` · **Dépend de :** 40, 41 fusionnées · **Parallèle avec :** 43 · **Modèle :** Sonnet
-- **Créer :** `src/components/ProfileHeader.tsx` (couverture, avatar, nom, commune, membre depuis, actif récemment), `src/components/ProfileStats.tsx`, `src/components/CarerCard.tsx`, `src/components/TagList.tsx`, `src/app/(app)/carer-profile.tsx`, tests `src/__tests__/rich-profile.test.tsx`, `src/__tests__/carer-profile.test.tsx`.
-- **Modifier :** `src/app/(app)/users/[id].tsx`, `src/app/(app)/(tabs)/profile.tsx`, `src/app/(app)/edit-profile.tsx` (à propos, centres d'intérêt, « Montrer quand je suis actif »), `src/api/profile.ts`, `src/api/enums.ts`, `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (blocs `profile`, `carer`).
-- **Règles et tests :** le profil sans chien montre le bloc gardien en premier (`rich-profile.test.tsx`) ; « Me montrer sur la carte » désactivé sans zone, avec lien vers « Ma zone » (`carer-profile.test.tsx`) ; libellés de tous les `InterestTag` présents (`src/strings/__tests__`).
-- **Validation :** standard mobile ; `npm test -- rich-profile carer-profile`.
-- **Terminé quand :** profil humain du scénario du lot 2 conforme, en clair et en sombre. Le bouton d'ami et la preuve sociale de ce même écran arrivent à la tâche 68.
-
-### Tâche 43 — Mobile : page du chien enrichie
-
-- **Côté :** `mobile` · **Dépend de :** 40, 41 fusionnées · **Parallèle avec :** 42 · **Modèle :** Sonnet
-- **Créer :** `src/components/DogBuddies.tsx`, `src/components/BirthdayBadge.tsx`, tests `src/__tests__/dog-profile.test.tsx`.
-- **Modifier :** `src/app/(app)/dogs/[id]/index.tsx`, `src/components/DogForm.tsx`, `src/components/DogCard.tsx`, `src/components/ParticipantRow.tsx` (pastille « Catégorie 1/2 · muselière »), `src/api/dogs.ts`, `src/lib/age.ts` (anniversaire aujourd'hui, cette semaine), `src/api/enums.ts`, `src/strings/fr.ts` (bloc `dog`), `src/lib/__tests__/age.test.ts`.
-- **Règles et tests :** anniversaire du 29 février affiché le 28 les années non bissextiles (`age.test.ts`) ; rappel « Laisse et muselière obligatoires » affiché pour un chien de catégorie 1 ou 2 (`dog-profile.test.tsx`).
-- **Validation :** standard mobile ; `npm test -- dog-profile age`.
-- **Terminé quand :** page du chien du scénario du lot 2 conforme.
-
-### Tâche 67 — Amis : demandes, liste, suggestions, preuve sociale
-
-- **Côté :** `api` · **Dépend de :** 37 (blocage), 40 (profil riche), 41 (elle passe après dans la file API du lot 2) · **Modèle :** Opus
-- **Pourquoi ce numéro :** tâche ajoutée au lot 2 après la rédaction du plan ; elle s'exécute avant la 44, qui en dépend.
-- **Créer :** `api/src/Uzu.Api/Features/Friends/Friendship.cs` (entité, énumération `FriendshipStatus`, configuration), `FriendEndpoints.cs`, `FriendContracts.cs`, `FriendOptions.cs`, `FriendQueries.cs` (`FriendIdsOf(db, userId)`, `AreFriendsAsync(db, a, b)` : passage obligé, comme `BlockQueries`, qui écarte déjà les masqués), `SocialProof.cs`, `FriendSuggestions.cs`, `FriendRequestReportableContent.cs`, migration `AddFriendships` (avec index sur le destinataire et le demandeur par statut), tests `api/tests/Uzu.Api.Tests/Friends/FriendRequestTests.cs`, `FriendRemovalTests.cs`, `FriendBlockTests.cs`, `FriendSuggestionTests.cs`, `SocialProofTests.cs`, `FriendNotificationTests.cs`, `FriendAccountTests.cs`.
-- **Modifier :** `Features/Users/UserResponses.cs`, `UserEndpoints.cs`, `AccountDeletion.cs`, `AccountSuspension.cs`, `Features/Blocks/BlockEndpoints.cs` (le blocage agit sur l'amitié), `Features/Notifications/NotificationRequest.cs`, `NotificationTexts.cs`, `NotificationPreferences.cs` (préférence `Social`, que la tâche 45 réutilise), `NotificationContracts.cs`, `Features/Reports/ReportableContent.cs` (type `FriendRequest`), `Infrastructure/Http/RateLimiting.cs` (`sendFriendRequest`, `acceptFriendRequest` dans `SensitiveEndpoints`), `Infrastructure/Persistence/UzuDbContext.cs`, `Program.cs`, `appsettings.json` (`Friends:MaxPendingSent` 30), `Common/ErrorCodes.cs`, `api/README.md`.
-- **Interfaces :**
-  - `Friendship` : `Id`, `RequesterId`, `AddresseeId`, `PairKey` (paire triée, unique : une seule ligne par paire), `Status` (`Pending`, `Accepted`), `Message?` (≤ 300), `CreatedAt`, `AcceptedAt?`, `IgnoredAt?` (demande ignorée par son destinataire, ou créée déjà ignorée quand l'un a bloqué l'autre ; elle disparaît de la liste du destinataire, l'expéditeur la voit toujours « envoyée »).
-  - `POST /friend-requests { userId, message? }` → `{ friendshipId, state }` (`RequestSent` ou `Friend` si la demande croise une demande reçue) ; `POST /friend-requests/{id}/accept` ; `POST /friend-requests/{id}/ignore` ; `DELETE /friend-requests/{id}` (annule une demande envoyée) ; `DELETE /friends/{userId}` (retire un ami).
-  - `GET /me/friends?before&limit`, `GET /users/{id}/friends?before&limit` (amis de la personne, réservé à elle-même et à ses amis), `GET /me/friend-requests?direction=Received|Sent&before&limit` (hors demandes ignorées), `GET /me/friend-suggestions?limit` → `[{ user, reason, walksTogether, mutualFriendCount }]` (`reason` : `WalkedTogether` ou `FriendsOfFriends`).
-  - `PublicUserResponse` gagne `friendCount`, `friendshipState` (`None`, `RequestSent`, `RequestReceived`, `Friend` ; une demande que j'ai ignorée compte pour `None`), `friendshipId?` et `socialProof?` (nul sur son propre profil) : `{ mutualFriendCount, mutualFriends[≤ 3], walksTogether, friendsWhoWalkedWith { count, friends[≤ 3] } }`.
-  - Notifications `friend_request` (« Nouvelle demande d'ami » / « {nom} veut devenir ton ami. ») et `friend_accepted` (« Demande acceptée » / « {nom} et toi êtes amis. »), préférence `social`.
-- **Étapes :** 1. entité, migration, `FriendQueries` ; 2. envoi, acceptation, ignorance, annulation, retrait ; 3. effet du blocage (l'amitié et les demandes entre les deux sont traitées dans `BlockEndpoints`) ; 4. liste, suggestions, preuve sociale ; 5. notifications, limites de débit, signalement du message ; 6. effets de la suspension et de la suppression de compte ; 7. README.
-
-| Règle | Test |
-| --- | --- |
-| Une demande par paire : demander à quelqu'un qui a déjà une demande de moi, ou à un ami : 409 `friend.already_requested` ou `friend.already_friends` | `FriendRequestTests.One_request_per_pair` |
-| Demander à quelqu'un qui m'a déjà demandé en ami : nous devenons amis, et la première personne est notifiée | `FriendRequestTests.Crossing_requests_make_friends` |
-| Demande à soi-même : 409 `friend.self` | `FriendRequestTests.Cannot_request_self` |
-| Message facultatif, 300 caractères au plus ; destinataire inconnu ou supprimé : 404 `user.not_found` | `FriendRequestTests.Message_is_optional_and_bounded` |
-| Accepter : seul le destinataire ; ils deviennent amis ; sinon 404 `friend.not_found` | `FriendRequestTests.Only_addressee_accepts` |
-| Ignorer est silencieux : aucune notification, l'expéditeur voit toujours « envoyée », l'appel est idempotent | `FriendRequestTests.Ignore_is_silent_for_sender` |
-| Après ignorance, l'expéditeur ne peut pas renvoyer (409 `friend.already_requested`) ; le destinataire peut encore accepter en envoyant à son tour une demande | `FriendRequestTests.Ignored_cannot_be_resent_but_crossing_accepts` |
-| 30 demandes envoyées en attente au plus, ignorées comprises : 409 `friend.pending_limit` ; accepter ou annuler en libère une | `FriendRequestTests.Pending_sent_cap` |
-| Annuler une demande envoyée : l'expéditeur seulement (un tiers : 404) ; une nouvelle demande est possible ensuite | `FriendRemovalTests.Sender_cancels_request` |
-| Retirer un ami : l'un ou l'autre, sans notification ; la ligne disparaît | `FriendRemovalTests.Remove_friend_is_silent` |
-| Bloqué ou bloquant : l'envoi répond comme un succès, la ligne est créée déjà ignorée, rien n'est notifié ; indiscernable d'une demande ignorée | `FriendBlockTests.Blocked_request_is_indistinguishable_from_ignored` |
-| Bloquer supprime l'amitié et les demandes du bloqueur ; les demandes du bloqué vers lui passent en ignorées | `FriendBlockTests.Block_removes_friendship_and_requests` |
-| Listes d'amis, comptes et suggestions sans compte supprimé, suspendu ou masqué | `FriendRemovalTests.Lists_exclude_hidden_and_suspended` |
-| `GET /users/{id}/friends` réservé à la personne et à ses amis : sinon 403 `friend.list_private` | `SocialProofTests.Friend_list_is_friends_only` |
-| `friendCount` visible de tous les membres, masqués et suspendus exclus | `SocialProofTests.Friend_count_is_public_and_clean` |
-| Amis en commun = mes amis qui sont aussi ses amis, trois noms au plus | `SocialProofTests.Mutual_friends` |
-| Balades faites ensemble : balades faites (définition de la tâche 40) où nous étions tous deux | `SocialProofTests.Walks_together` |
-| « A marché avec » : mes amis qui ont fait au moins une balade avec cette personne, avec leur nombre, trois noms au plus | `SocialProofTests.Friends_who_walked_with` |
-| Pas de preuve sociale sur son propre profil ; profil masqué : 404 (tâche 37) | `SocialProofTests.No_social_proof_on_own_profile` |
-| Suggestions : personnes avec qui j'ai marché, puis amis d'amis ; hors moi, amis, demandes en cours (envoyées ou reçues, ignorées comprises), masqués, suspendus ; tri par balades ensemble puis amis en commun ; 20 par défaut, 50 au plus | `FriendSuggestionTests.Ranking_and_exclusions` |
-| `friend_request` au destinataire (jamais pour une demande créée ignorée), `friend_accepted` à l'expéditeur ; rien si la préférence `social` est coupée | `FriendNotificationTests.Types_and_preference` |
-| Le message d'une demande est signalable par son destinataire (type `FriendRequest`) | `FriendRequestTests.Request_message_is_reportable` |
-| `sendFriendRequest` et `acceptFriendRequest` sont des écritures sensibles | `Common/RateLimitingTests` (test existant, nom vérifié) |
-| Suppression de compte : amitiés et demandes supprimées des deux côtés | `FriendAccountTests.Account_deletion_removes_friendships` |
-| Suspension : le compte disparaît des listes, comptes, suggestions et preuves sociales des autres, ses demandes sont gardées sans notification ; le rétablissement remet tout | `FriendAccountTests.Suspension_hides_and_restores` |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Friends|FullyQualifiedName~Block"` ; plan d'exécution de la preuve sociale relu sur le jeu de démonstration (`EXPLAIN ANALYZE`, noté dans le compte rendu).
-- **Terminé quand :** tests verts, contrat régénéré ; `FriendQueries` documenté dans le README comme passage obligé ; préférence `social` exposée par `GET /me/notification-preferences`.
-
-### Tâche 68 — Mobile : amis, preuve sociale, écran « Mes amis »
-
-- **Côté :** `mobile` · **Dépend de :** 67 fusionnée, et 42 (elles modifient toutes deux `users/[id].tsx`) · **Modèle :** Sonnet
-- **Créer :** `src/api/friends.ts`, `src/app/(app)/friends.tsx` (« Mes amis » : sections Demandes reçues, Suggestions, Mes amis, Demandes envoyées ; avec un paramètre `userId`, la liste d'amis d'un autre membre), `src/components/FriendButton.tsx`, `src/components/SocialProof.tsx`, `src/components/FriendRow.tsx`, tests `src/__tests__/friends.test.tsx`, `src/__tests__/friend-profile.test.tsx`, `src/components/__tests__/FriendButton.test.tsx`.
-- **Modifier :** `src/app/(app)/users/[id].tsx` (bouton d'ami, bloc de preuve sociale, nombre d'amis qui ouvre la liste quand elle est visible), `src/app/(app)/(tabs)/profile.tsx` (entrée « Mes amis » avec le nombre de demandes reçues), `src/api/notifications.ts` (`preferenceNames` gagne `social`), `src/api/enums.ts`, `src/api/types.ts`, `src/api/schema.d.ts` (régénéré), `src/notifications/routing.ts` (`friend_request` ouvre « Mes amis », `friend_accepted` ouvre le profil de l'ami), `src/app/(app)/_layout.tsx`, `src/components/index.ts`, `src/strings/fr.ts` (bloc `friends` ; bloc `notifications` pour la préférence `social`), `src/__tests__/notification-settings.test.tsx`.
-- **Règles et tests :** le bouton suit `friendshipState` : « Ajouter en ami » (champ de message facultatif de 300 caractères), « Demande envoyée » (appui : annuler), « Accepter » et « Ignorer », « Ami » (retirer, avec confirmation) (`FriendButton.test.tsx`) ; une demande ignorée disparaît de la liste sans rien dire (`friends.test.tsx`) ; le profil d'un autre membre montre « {n} amis en commun » avec trois noms et avatars, « {n} balades ensemble » et « A marché avec {prénom} » (`friend-profile.test.tsx`) ; aucun de ces blocs sur son propre profil (`friend-profile.test.tsx`) ; le nombre d'amis d'un non-ami n'ouvre pas la liste (`friend-profile.test.tsx`) ; erreurs `friend.pending_limit`, `friend.already_requested`, `friend.list_private` traduites (`friends.test.tsx`) ; les notifications `friend_request` et `friend_accepted` ouvrent le bon écran (`src/notifications/__tests__`) ; la préférence `social` s'affiche dans les réglages de notification (`notification-settings.test.tsx`).
-- **Validation :** standard mobile ; `npm test -- friends friend-profile FriendButton routing notification-settings navigation-order`.
-- **Terminé quand :** scénario d'amis du lot 2 joué dans le simulateur, en clair et en sombre.
-
----
-
-## Lot 3 — Souvenirs et fil
-
-**Terminé quand :** après une balade, un membre publie un souvenir avec deux photos et deux chiens identifiés ; il apparaît sur son profil, la page des deux chiens et le fil d'un voisin, qui met une patte et commente ; l'auteur est notifié ; le fil d'un nouveau compte montre au moins les cartes automatiques ; un souvenir « Amis seulement » n'est vu que par les amis de l'auteur, et la pastille « Mes amis » du fil le montre à un ami éloigné.
-
-### Tâche 44 — Souvenirs et galeries
-
-- **Côté :** `api` · **Dépend de :** 41, 67 (amis, pour l'audience) · **Modèle :** Opus
-- **Créer :** `Features/Souvenirs/Souvenir.cs` (`Souvenir`, `SouvenirDog`, énumération `SouvenirAudience`), `Features/Souvenirs/SouvenirContracts.cs`, `SouvenirEndpoints.cs`, `SouvenirQueries.cs` (visibilité : retiré, auteur masqué ou suspendu, audience via `FriendQueries`), `SouvenirReportableContent.cs`, `Features/Dogs/DogAccess.cs` (première version : `CanTagAsync` = propriétaire ; étendu à la tâche 49), migration `AddSouvenirs`, tests `Souvenirs/SouvenirTests.cs`, `Souvenirs/SouvenirTagTests.cs`, `Souvenirs/SouvenirVisibilityTests.cs`, `Souvenirs/GalleryTests.cs`.
-- **Modifier :** `Features/Photos/Photo.cs` (`SouvenirId`), `Infrastructure/Persistence/UzuDbContext.cs`, `Program.cs`, `RateLimiting.cs` (`createSouvenir`), `AccountDeletion.cs`, `Features/Reports/ReportableContent.cs` (type `Souvenir`, `Photo`), `api/README.md`.
-- **Interfaces :**
-  - `Souvenir` : `Id`, `AuthorId`, `Text` (≤ 1 000), `WalkId?`, `CareId?` (colonne ajoutée à la tâche 51), `ShowInFeed`, `Audience` (`Members` « Tous les membres », par défaut ; `Friends` « Amis seulement »), `Area` (point de case, nul possible), `CreatedAt`, `EditedAt?`, `RemovedAt?`. `SouvenirDog` : `SouvenirId`, `DogId`, `TaggedById`.
-  - `POST /souvenirs { text, photoIds[1..6], dogIds[0..10], walkId?, showInFeed, audience }` ; `GET /souvenirs/{id}` ; `PATCH /souvenirs/{id} { text, showInFeed, audience }` ; `DELETE /souvenirs/{id}` ; `DELETE /souvenirs/{id}/photos/{photoId}` ; `DELETE /souvenirs/{id}/dogs/{dogId}`.
-  - `GET /users/{id}/souvenirs`, `GET /dogs/{id}/souvenirs`, `GET /users/{id}/photos`, `GET /dogs/{id}/photos` (galeries dérivées), avec `before` et `limit`.
-  - `SouvenirResponse { id, author, text, photos[], dogs[], walk?, createdAt, editedAt?, showInFeed, audience }`.
-
-| Règle | Test |
-| --- | --- |
-| 1 à 6 photos, toutes des brouillons de l'auteur ; sinon `photo.not_found` ou erreur de validation | `SouvenirTests.Photos_must_be_own_drafts` |
-| On n'identifie que les chiens auxquels on est lié : 403 `dog.forbidden` | `SouvenirTagTests.Can_tag_only_linked_dogs` |
-| Un propriétaire d'un chien identifié peut retirer l'identification | `SouvenirTagTests.Owner_can_untag_dog` |
-| Balade liée seulement si l'auteur y était et qu'elle a commencé : 409 `souvenir.walk_not_attended` | `SouvenirTests.Walk_link_requires_attendance` |
-| Retirer la dernière photo : 409 `souvenir.last_photo` | `SouvenirTests.Cannot_remove_last_photo` |
-| Zone = case du lieu de la balade liée, sinon zone de l'auteur, sinon aucune | `SouvenirTests.Area_comes_from_walk_then_home` |
-| Souvenir d'une personne masquée, retiré ou d'un compte suspendu : 404 et absent des listes | `SouvenirVisibilityTests.Hidden_souvenirs_are_not_listed` |
-| Audience `Members` par défaut ; l'auteur la change après coup, l'effet est immédiat | `SouvenirTests.Audience_defaults_to_members_and_can_change` |
-| Audience `Friends` : visible de l'auteur, de ses amis et des humains des chiens identifiés (ils sont prévenus par `dog_tagged`) ; pour tout autre, 404 et absent des listes | `SouvenirVisibilityTests.Friends_only_visibility` |
-| Retirer un ami cache ses souvenirs « Amis seulement » ; redevenir ami les rend | `SouvenirVisibilityTests.Unfriend_hides_friends_only` |
-| Les photos d'un souvenir « Amis seulement » restent hors des galeries vues par un non-ami | `GalleryTests.Friends_only_photos_are_not_in_public_galleries` |
-| Supprimer un souvenir efface ses fichiers après validation | `SouvenirTests.Delete_removes_files` |
-| Suppression de compte : souvenirs et photos supprimés ; identifications de ses chiens supprimées | `SouvenirTests.Account_deletion_removes_souvenirs` |
-| Galerie d'un chien = photos des souvenirs visibles qui l'identifient | `GalleryTests.Dog_gallery_is_derived` |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Souvenirs"`.
-- **Terminé quand :** tests verts ; type `Souvenir` signalable.
-
-### Tâche 45 — Pattes et commentaires
-
-- **Côté :** `api` · **Dépend de :** 44 · **Modèle :** Sonnet (effort élevé)
-- **Créer :** `Features/Souvenirs/SouvenirReaction.cs`, `Features/Souvenirs/Comment.cs`, `CommentEndpoints.cs`, `CommentContracts.cs`, `ReactionEndpoints.cs`, `CommentReportableContent.cs`, migration `AddReactionsAndComments`, tests `Souvenirs/ReactionTests.cs`, `Souvenirs/CommentTests.cs`, `Notifications/SocialNotificationTests.cs`.
-- **Modifier :** `SouvenirContracts.cs` (`pawCount`, `pawedByMe`, `commentCount`), `Features/Notifications/NotificationRequest.cs`, `NotificationTexts.cs`, `NotificationPreferences.cs` (`Social`, déjà ajoutée par la tâche 67 : seul le texte des nouveaux types est ajouté), `NotificationContracts.cs`, `RateLimiting.cs` (`createComment`, `pawSouvenir`), `AccountDeletion.cs`, `ReportableContent.cs` (type `Comment`).
-- **Interfaces :** `PUT /souvenirs/{id}/paw`, `DELETE /souvenirs/{id}/paw`, `GET /souvenirs/{id}/paws`, `GET /souvenirs/{id}/comments?before&limit`, `POST /souvenirs/{id}/comments { text }`, `DELETE /souvenirs/{id}/comments/{commentId}`. Notifications `souvenir_pawed`, `souvenir_commented`, `dog_tagged` (préférence `social`).
-
-| Règle | Test |
-| --- | --- |
-| Une patte par personne et par souvenir ; `PUT` et `DELETE` idempotents | `ReactionTests.Paw_is_idempotent` |
-| Souvenir invisible pour moi : 404 pour patte et commentaire | `CommentTests.Cannot_act_on_hidden_souvenir` |
-| Commentaire de 1 à 500 caractères | `CommentTests.Comment_length` |
-| L'auteur du commentaire ou du souvenir le supprime ; sinon 403 `comment.forbidden` | `CommentTests.Who_can_delete_comment` |
-| Au plus une notification de patte par souvenir et par heure, regroupée (« Camille et 2 autres ») | `SocialNotificationTests.Paws_are_grouped_hourly` |
-| Personne n'est notifié de sa propre action | `SocialNotificationTests.No_self_notification` |
-| Identifier un chien notifie ses autres humains | `SocialNotificationTests.Tag_notifies_dog_humans` |
-| Suppression de compte : pattes supprimées, commentaires gardés sans auteur | `CommentTests.Account_deletion_keeps_comments_anonymous` |
-| Commentaires d'une personne masquée absents | `CommentTests.Hidden_authors_comments_are_excluded` |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Reaction|FullyQualifiedName~Comment|FullyQualifiedName~Social"`.
-- **Terminé quand :** tests verts ; la préférence `social` (tâche 67) couvre aussi ces trois types.
-
-### Tâche 46 — Fil d'actualité
-
-- **Côté :** `api` · **Dépend de :** 45 (et 67, par la 44) · **Modèle :** Opus
-- **Créer :** `Features/Feed/FeedEndpoints.cs`, `FeedContracts.cs`, `FeedQueries.cs`, `FeedOptions.cs`, `FeedCursor.cs`, tests `Feed/FeedTests.cs`, `Feed/FeedCardsTests.cs`, `Feed/FeedPaginationTests.cs`.
-- **Modifier :** `Program.cs`, `appsettings.json` (`Feed:RadiusKm` 15, `Feed:NewWalkDays` 7, `Feed:NewDogDays` 14), migration `AddFeedIndexes` (index GiST sur `souvenirs.area`, index sur `created_at`), `api/README.md`.
-- **Interfaces :** `GET /feed?lat&lng&filter&before&limit` (`filter` ∈ `All` par défaut, `Nearby` « Autour de moi », `Friends` « Mes amis ») → `{ items: FeedItemResponse[], next }` ; `FeedItemResponse { kind, occurredAt, souvenir?, walk?, dog?, careRequest? }` ; `kind` ∈ `Souvenir`, `NewWalk`, `NewDog`, `DogBirthday` (`CareRequest` ajouté à la tâche 51). Les cartes automatiques n'apparaissent qu'avec `All` et `Nearby`.
-
-| Règle | Test |
-| --- | --- |
-| Souvenir visible si `showInFeed`, audience compatible (tâche 44) et, avec `All` : zone dans le rayon du lecteur, ou auteur compagnon de balade, ou auteur ami | `FeedTests.Souvenirs_local_buddies_and_friends` |
-| `Nearby` : seulement les souvenirs de la zone du lecteur ; un ami éloigné n'y figure pas | `FeedTests.Filter_nearby_excludes_distant_friends` |
-| `Friends` : seulement les souvenirs de mes amis, à toute distance, sans carte automatique | `FeedTests.Filter_friends_ignores_distance` |
-| Le souvenir « Amis seulement » d'un compagnon de balade qui n'est pas ami est absent du fil | `FeedTests.Friends_only_souvenir_needs_friendship` |
-| Point du lecteur : paramètres, sinon sa zone, sinon centre par défaut | `FeedTests.Viewer_point_fallbacks` |
-| Nouvelle balade : créée depuis 7 jours, prévue, à venir, dans le rayon | `FeedCardsTests.New_walk_card` |
-| Nouveau chien : créé depuis 14 jours, un de ses humains a une zone dans le rayon ; seule la commune est montrée | `FeedCardsTests.New_dog_card_shows_commune_only` |
-| Anniversaire : chien dans le rayon, d'un compagnon ou d'un ami, le jour même | `FeedCardsTests.Birthday_card` |
-| Contenus masqués et retirés exclus de toutes les cartes | `FeedTests.Hidden_content_is_excluded` |
-| Pagination stable par (`occurredAt`, `kind`, `id`), sans doublon ni trou | `FeedPaginationTests.Cursor_is_stable` |
-| Curseur invalide : 400 `request.invalid` | `FeedPaginationTests.Invalid_cursor` |
-
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Feed"` ; plan d'exécution relu sur le jeu de démonstration (`EXPLAIN ANALYZE`, noté dans le compte rendu).
-- **Terminé quand :** tests verts ; le fil d'un compte neuf du jeu de démonstration n'est pas vide.
-
-### Tâche 47 — Mobile : souvenirs
-
-- **Côté :** `mobile` · **Dépend de :** 44 à 46 fusionnées · **Modèle :** Sonnet (effort élevé)
-- **Créer :** `src/api/souvenirs.ts`, `src/app/(app)/souvenirs/new.tsx` (photos, texte, chiens, balade liée, audience, « Afficher dans le fil »), `src/app/(app)/souvenirs/[id].tsx` (détail, commentaires), `src/components/SouvenirCard.tsx`, `src/components/PawButton.tsx`, `src/components/CommentRow.tsx`, `src/components/DogTagPicker.tsx`, `src/components/AudiencePicker.tsx` (« Tous les membres » ou « Amis seulement »), tests `src/__tests__/souvenirs.test.tsx`, `src/components/__tests__/SouvenirCard.test.tsx`.
-- **Modifier :** `src/app/(app)/users/[id].tsx`, `src/app/(app)/(tabs)/profile.tsx`, `src/app/(app)/dogs/[id]/index.tsx` (sections Souvenirs et Galerie), `src/app/(app)/walks/[id]/index.tsx` (« Partager un souvenir » après la balade), `src/lib/report.ts` (`souvenir`, `comment`, `photo`), `src/notifications/routing.ts`, `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (bloc `souvenir`).
-- **Règles et tests :** bouton Publier inactif sans photo (`souvenirs.test.tsx`) ; la patte s'affiche aussitôt et revient en arrière sur erreur (`SouvenirCard.test.tsx`) ; souvenir 404 : écran « Ce souvenir n'est plus disponible » (`souvenirs.test.tsx`) ; audience « Tous les membres » par défaut, modifiable avant et après publication (`souvenirs.test.tsx`) ; la carte d'un souvenir « Amis seulement » le signale (`SouvenirCard.test.tsx`) ; notifications `souvenir_pawed`, `souvenir_commented`, `dog_tagged` ouvrent le souvenir (`src/notifications/__tests__`).
-- **Validation :** standard mobile ; `npm test -- souvenirs SouvenirCard routing`.
-- **Terminé quand :** publication du scénario du lot 3 jouée dans le simulateur.
-
-### Tâche 48 — Mobile : onglet Fil
-
-- **Côté :** `mobile` · **Dépend de :** 47 · **Modèle :** Sonnet
-- **Créer :** `src/app/(app)/(tabs)/feed.tsx`, `src/api/feed.ts`, `src/components/FeedCard.tsx` (une variante par `kind`), `src/components/FeedFilterChips.tsx` (pastilles « Autour de moi » et « Mes amis »), tests `src/__tests__/feed.test.tsx`.
-- **Modifier :** `src/app/(app)/(tabs)/_layout.tsx` (onglet `feed` entre `index` et `mine`, icône à ajouter dans `src/components/Icon.tsx`), `src/strings/fr.ts` (`tabs.feed` « Fil », bloc `feed`).
-- **Règles et tests :** ordre des onglets conforme au tri d'Expo Router (`navigation-order.test.ts`) ; chargement de la page suivante en fin de liste (`feed.test.tsx`) ; état vide avec invitation à publier ou à rejoindre une balade (`feed.test.tsx`) ; sans localisation, le fil se charge quand même (`feed.test.tsx`) ; une seule pastille active à la fois, la retoucher revient à tout (`feed.test.tsx`) ; « Mes amis » sans souvenir : « Tes amis n'ont rien publié », avec un lien vers « Mes amis » (`feed.test.tsx`).
-- **Validation :** standard mobile ; `npm test -- feed navigation-order`.
-- **Terminé quand :** quatre onglets (Balades, Fil, Mes balades, Profil), scénario du lot 3 complet.
-
----
-
-## Lot 4 — Garde et gardiens réguliers
-
-**Terminé quand :** Victor invite Thomas comme gardien régulier d'Oslo ; Thomas inscrit Oslo à une balade (« Oslo y va avec Thomas · En garde ») ; Victor publie une promenade chaque jeudi à midi ; Léa, inconnue, postule et se voit proposer une balade d'abord ; Thomas est choisi, publie un souvenir pendant la garde (carnet), la garde se termine seule, les deux laissent un avis visible sur les profils après publication.
-
-### Tâche 49 — Trois niveaux de droits sur un chien : propriétaire principal, copropriétaire, gardien régulier
-
-- **Côté :** `api` · **Dépend de :** 46 · **Modèle :** Opus
-- **Décision du porteur :** pas de droits égaux entre propriétaires. Sa note des points ouverts (un propriétaire principal, toujours le créateur du chien, puis des copropriétaires) l'emporte sur la décision 2 de l'ADR 0042. Libellés affichés : « Propriétaire », « Copropriétaire », « Gardien régulier » (et « Garde en cours » pour un gardien ponctuel, tâche 51).
-- **Matrice des droits** (validée case par case par le porteur, question 2) :
-
-| Action | Propriétaire principal | Copropriétaire | Gardien régulier, ou gardien ponctuel pendant la garde |
+## Lot 0 — Scoping
+
+**Status:** tasks 32 and 33 are **written** (the V2 specification v0.1 and the ADRs 0046 to 0056, "Proposed"), **awaiting the project owner's review**. Their descriptions below are kept as the record of what was asked.
+
+**Done when:** the V2 specification and ADRs 0046 to 0056 are read and validated by the project owner; the open questions below have an answer or keep their default value.
+
+### Task 32 — Write `docs/specification-v2.md`
+
+- **Side:** `docs` · **Depends on:** the project owner's decisions on friends, the rights matrix, the audience of souvenirs and the map (all taken: questions 1, 2, 3, 5 and 24) · **Model:** Opus · **Status:** written, awaiting review
+- **Files:** create `docs/specification-v2.md`; add a row to `docs/README.md`.
+- **Form:** same structure as `specification-v1.md` (conventions, enumerations, model, rules, endpoints, architecture, autonomous choices). It **complements** V1: what does not change refers to the V1 section, what changes is rewritten in full.
+- **Mandatory content:**
+  1. **Conventions**: cursor pagination (`before`) for the feed, souvenirs, comments, conversations; new error codes (complete list, taken from tasks 34 to 59 and 67).
+  2. **New enumerations** with labels: `InterestTag`, `Housing`, `CareKind` (`OneOffWalk` « Promenade », `DayCare` « Garde à la journée », `OvernightCare` « Garde avec nuits »), `CarePlace` (`CarerHome` « Chez le gardien », `OwnerHome` « Chez le propriétaire »), `CareRequestStatus`, `CareApplicationOrigin`, `CareApplicationStatus`, `CareStatus`, `DogLegalCategory`, `DogMemberRole` + `Carer` (« Gardien régulier »), `DogMyRole` (`PrimaryOwner` « Propriétaire », `CoOwner` « Copropriétaire », `Carer` « Gardien régulier »), `BroughtAs`, `OrganizationKind`, `ConversationKind`, `FriendshipStatus` (`Pending`, `Accepted`), `FriendshipState` (`None`, `RequestSent`, `RequestReceived`, `Friend`), `SouvenirAudience` (`Members` « Tous les membres », `Friends` « Amis seulement »), `FeedFilter` (`All`, `Nearby` « Autour de moi », `Friends` « Mes amis »), `ReportContentKind`, `ReportType` + `InappropriateContent`, `Spam`, `Harassment`, `PrivacyViolation`, `FeedItemKind`, `PlaceKind`.
+  3. **Model**: every new or modified entity of tasks 34 to 59 and 67, with fields, lengths, keys, cascading deletes or detachments.
+  4. **Rules**: one section per block (photos, area, reports and removal, blocking, profiles, friends, souvenirs, feed, dog roles with the nine-row rights matrix of task 49, cares, reviews, conversations, map), each rule with its error code.
+  5. **Account deletion and suspension**: a complete table of what becomes of each V2 data item.
+  6. **Notifications**: a complete table (event, recipients, preference, text), with the new preferences `care` and `social` (the `social` preference also covers friend notifications).
+  7. **Endpoints**: one table per lot, as in V1.
+  8. **Autonomous choices**: each default value retained for an open question of this plan.
+- **Validation:** review by the orchestrator; each rule has an error code or an observable behaviour; no broken link (`grep -o '](.*)' docs/specification-v2.md`, to be checked by hand).
+- **Done when:** the project owner validates the document; tasks 34 to 68 refer to it without contradiction.
+
+### Task 33 — Write ADRs 0046 to 0056
+
+- **Side:** `docs` · **Depends on:** 32 (drafting in parallel possible, review afterwards) · **Model:** Opus · **Status:** written, awaiting review
+- **Files:** create the eleven ADR files below from `0000-modele.md`; add the rows to `docs/adr/README.md`; add "Refined by" or "Partly replaced by" under the header of the ADRs affected (0008, 0010, 0020, 0021, 0026, 0028, 0030, 0032, 0036, 0037, 0042, 0043).
+- **Content of each ADR (status "Proposed"):**
+
+| No. | File | Title | Must decide |
 | --- | --- | --- | --- |
-| Modifier la page et les photos du chien | oui | oui | non |
-| Inscrire le chien à des balades | oui | oui | oui |
-| Publier des souvenirs identifiant le chien | oui | oui | oui |
-| Créer une demande de garde ou de promenade | oui | oui | non |
-| Inviter ou retirer un gardien | oui | oui | non |
-| Inviter un copropriétaire | oui | non | non |
-| Retirer un copropriétaire | oui | non | non |
-| Supprimer le chien | oui | non | non |
-| Transmettre le rôle de principal | oui | non | non |
+| 0046 | [`0046-multiple-photos-and-object-storage.md`](adr/0046-multiple-photos-and-object-storage.md) | Multiple photos, thumbnails and object storage in production | `Photo` entity; drafts purged after 24 h; 640 px thumbnail; S3 in production, disk in development and tests; photos always served by the API without authentication (random names); galleries derived from souvenirs. Refines 0010, 0032, 0043 |
+| 0047 | [`0047-approximate-area-for-individuals.md`](adr/0047-approximate-area-for-individuals.md) | Approximate area for individuals | Commune + point rounded by the server on a grid of about 2 km (`HomeArea:CellSizeKm`); raw position never stored or logged; label suggested by the phone's reverse geocoding; display as a circle; consent. Refines 0021 |
+| 0048 | [`0048-mutual-blocking-and-content-hiding.md`](adr/0048-mutual-blocking-and-content-hiding.md) | Mutual blocking and content hiding | Hiding both ways (profile, dogs all of whose humans are hidden, souvenirs, comments, conversations, map); indistinguishable responses (404 like a deleted account); walks keep the V1 rule; blocking deletes the friendship (ADR 0056). Refines 0037 |
+| 0049 | [`0049-content-reports-and-moderation.md`](adr/0049-content-reports-and-moderation.md) | Content reports, removal and moderation screen | Polymorphic target (`contentKind`, `contentId`) with a copy of the content; reversible removal (`removedAt`); reason sent to the author; retention; screen reserved for administrators; link in the `report_created` notification. Refines 0020, 0036 |
+| 0050 | [`0050-dog-roles-three-levels.md`](adr/0050-dog-roles-three-levels.md) | Dog roles: three levels of rights | `Carer` replaces `Trusted`; three levels (primary owner = creator, co-owner, regular carer) and the nine-row rights matrix (`DogAccess`, task 49); only the primary invites or removes a co-owner, deletes the dog and hands over their role, which passes to the oldest co-owner if they leave; temporary rights of a care; 10 pending invitations per dog; cap on carer links. Partly replaces 0042 (decision 2 "equal rights" and the rejected "primary owner" alternative) |
+| 0051 | [`0051-souvenirs-and-feed.md`](adr/0051-souvenirs-and-feed.md) | Souvenirs and a feed computed on read | A single object; audience `Members` or `Friends` chosen by the author; no copy per subscriber (fan-out); union of queries with a cursor; friends' souvenirs at any distance, `Nearby` and `Friends` filters; automatic cards; default radius. — |
+| 0052 | [`0052-unified-messaging.md`](adr/0052-unified-messaging.md) | Unified messaging | `Conversation` and `ConversationMember` entities; messages attached to a conversation; rule for opening a private conversation (friends, or a shared walk or care request; otherwise a friend request, ADR 0056, with no separate "message request"); read markers; **ADR 0008 confirmed** (15 s refresh in an open conversation, on return to the tab, push). Refines 0008 |
+| 0053 | [`0053-care-between-members.md`](adr/0053-care-between-members.md) | Care between members | Request, applications, confirmed care; weekly recurrence through the logic of `WeeklyRecurrence`; automatic end by scheduled job; request lock on acceptance; double-blind reviews. — |
+| 0054 | [`0054-unified-map-and-typed-organizations.md`](adr/0054-unified-map-and-typed-organizations.md) | Unified map and typed organizations | `GET /places` endpoint next to `GET /walks`; pin kinds and color tokens; `OrganizationKind` with an exact point; Panel and List views kept. Refines 0021, 0028, 0030 |
+| 0055 | [`0055-five-tab-navigation.md`](adr/0055-five-tab-navigation.md) | Five-tab navigation | Files `index` (Map), `feed` (Feed), `mine` (Agenda), `inbox` (Discussions), `profile`; sort order checked; "walk thread" renamed "walk discussion". Refines 0026, 0028 |
+| 0056 | [`0056-friends-and-friend-requests.md`](adr/0056-friends-and-friend-requests.md) | Friends and friend requests | `Friendship` entity (requester, addressee, status `Pending` or `Accepted`, message ≤ 300); one request per pair; silent ignoring (`IgnoredAt`); blocked or blocking indistinguishable from ignored; blocking deletes the friendship; at most 30 pending sent requests; social proof (friends in common, walks together, "walked with"); suggestions; list visible to friends only, count public; a single kind of request, which replaces the message request; "follow" postponed to V3 (professional pages). Refines 0037 |
 
-- **Principal :** le créateur du chien. S'il quitte le chien ou supprime son compte, le rôle passe au copropriétaire le plus ancien (lien le plus ancien) ; le chien n'est supprimé que s'il ne reste aucun copropriétaire. Le rôle se transmet aussi explicitement. Un copropriétaire ou un gardien se retire seul à tout moment.
-- **Créer :** migration `AddDogCarerRole` (`dog_members.is_primary`, index unique partiel : un seul principal par chien ; le lien `Owner` le plus ancien de chaque chien devient principal), tests `Dogs/DogRightsMatrixTests.cs`, `Dogs/DogCarerTests.cs`, `Dogs/PrimaryOwnerTests.cs`, `Dogs/DogInvitationLimitTests.cs`, `Walks/CarerRegistrationTests.cs`.
-- **Modifier :** `Features/Dogs/Dog.cs` (`DogMemberRole.Carer`), `DogMember.cs` (`IsPrimary`), `DogAccess.cs` (une méthode par ligne de la matrice : `CanEdit`, `CanRegisterAsync(dog, user, walkStartsAt)`, `CanTagAsync(dog, user, at)`, `CanCreateCareRequest`, `CanManageCarers`, `CanInviteOwner`, `CanRemoveOwner`, `CanDelete`, `CanHandOverPrimary`), `DogEndpoints.cs` (`FindOwnedDogAsync` passe par `DogAccess` ; `GET /me/dogs` renvoie tous les chiens liés avec `myRole` ; `DELETE /dogs/{id}/members/{userId}` ; `POST /dogs/{id}/primary-owner { userId }` transmet le rôle ; `DELETE /dogs/{id}` réservé au principal ; `DELETE /dogs/{id}/members/me` : le principal qui part transmet le rôle), `DogInvitation.cs`, `DogInvitationEndpoints.cs` (rôle `Owner` = copropriétaire : principal seulement ; rôle `Carer` : principal ou copropriétaire), `DogInvitationContracts.cs`, `DogResponse.cs` (`members[].isPrimary`, `myRole` ∈ `PrimaryOwner`, `CoOwner`, `Carer`), `Features/Walks/Registration.cs` (`BroughtAs`), `RegistrationRules.cs`, `RegistrationEndpoints.cs`, `WalkResponses.cs` (`ParticipantResponse.broughtAs`), `Features/Souvenirs/SouvenirEndpoints.cs`, `NotificationRequest.cs`, `NotificationTexts.cs` (`dog_registered_by_carer`, `dog_primary_changed`, `dog_deleted`), `AccountDeletion.cs` (le principal qui supprime son compte transmet son rôle), `Common/ErrorCodes.cs` (`dog.not_primary_owner`, `dog.target_not_owner`, `dog.cannot_remove_primary`, `dog.already_member`, `dog.carer_limit_reached`, `invitation.limit_reached`), tests existants `Dogs/DogInvitationTests.cs` (le rôle `Carer` n'est plus refusé) et les tests V1 de suppression d'un chien (`dog.has_other_owners` est remplacé par `dog.not_primary_owner`).
+- **Validation:** each ADR has the four sections and at least one rejected alternative; the index lists 0046 to 0056; the ADRs affected carry the cross-reference line.
+- **Done when:** the project owner has reviewed; the ADRs stay "Proposed" until their validation.
 
-| Règle | Test |
+---
+
+## Lot 1 — Foundations
+
+**Done when:** in the simulator, one adds a cover then deletes it, deletes one's profile photo, sets one's area (only the commune is displayed), reports a message of a walk discussion, the administrator removes it, and a blocked user no longer sees the profile of the person who blocked them.
+
+### Task 34 — Multiple photos, thumbnails, deletion of a single photo
+
+- **Side:** `api` · **Depends on:** 32, 33 · **Model:** Opus
+- **Create:** `api/src/Uzu.Api/Features/Photos/Photo.cs` (entity and configuration), `Features/Photos/PhotoContracts.cs`, `Features/Photos/DraftPhotoPurgeJob.cs`, migration `AddPhotosAndCovers`, tests `api/tests/Uzu.Api.Tests/Photos/PhotoDraftTests.cs`, `Photos/PhotoThumbnailTests.cs`, `Photos/PhotoRemovalTests.cs`.
+- **Modify:** `Features/Photos/PhotoEndpoints.cs`, `PhotoProcessor.cs`, `PhotoProcessingOptions.cs`, `PhotoUrls.cs`, `Features/Users/User.cs`, `UserResponses.cs`, `AccountDeletion.cs`, `Infrastructure/Persistence/UzuDbContext.cs`, `Infrastructure/Jobs/BackgroundJobsService.cs`, `Infrastructure/Http/RateLimiting.cs`, `Program.cs`, `api/README.md`, `docs/deploiement.md` (S3 storage in production, `Storage__*` variables), `api/deploy/docker-compose.production.example.yml`.
+- **Interfaces:**
+  - `Photo`: `Id`, `UploaderId` (null if account deleted), `FileName` (cleaned original), `ThumbnailFileName`, `Width`, `Height` (of the original after processing), `Position`, `CreatedAt`, `RemovedAt` (removal by an administrator), `PurgedAt` (internal: files erased after a removal, set by the job of task 62); the attachments (`SouvenirId`, `OrganizationId`; at most one of the two) arrive in tasks 44 and 58. No attachment = draft. Index on (`UploaderId`, `CreatedAt`) for drafts.
+  - `User.CoverPhotoFileName`; `MeResponse` and `PublicUserResponse` gain `coverUrl`. The cover (`PUT /me/cover`) and the avatar (`PUT /me/photo`, V1) remain `User` fields, with no `Photo` entity and no thumbnail; a dog's photo remains the V1 field `Dog.photoFileName`.
+  - `PhotoResponse { id, url, thumbnailUrl, width, height }`; URLs are relative paths (`/photos/...`), served without authentication under a random name, as in V1; in production the S3 bucket is private and the API relays the bytes.
+  - `POST /photos` (multipart, creates a draft), `DELETE /photos/{id}` (draft of its uploader), `PUT /me/cover`, `DELETE /me/cover`, `DELETE /me/photo`, `PUT /dogs/{id}/photo` and `DELETE /dogs/{id}/photo`.
+  - Settings `Photos:ThumbnailSide` (640), `Photos:DraftLifetime` (24 h), `Photos:MaxDraftsPerUser` (20), `Photos:RemovedRetention` (90 days; used by the job of task 62).
+- **Steps:** 1. entity and migration; 2. thumbnail produced by `PhotoProcessor` in the same pass as the cleaning (ADR 0032), under the same one-at-a-time processing limit, with the format of the cleaned original and without enlarging an image smaller than 640 px; 3. endpoints; 4. purge job added to `BackgroundJobsService`; 5. `uploadDraftPhoto` and `uploadMyCover` in `SensitiveEndpoints`; 6. README and deployment guide. A file is erased from storage only after the transaction that deletes its reference has committed.
+
+| Rule | Test |
 | --- | --- |
-| Le créateur d'un chien est propriétaire principal ; la migration marque le lien `Owner` le plus ancien | `PrimaryOwnerTests.Creator_is_primary` |
-| Un seul principal par chien | `PrimaryOwnerTests.Single_primary_per_dog` |
-| Chaque cellule de la matrice, pour chacun des trois niveaux (test piloté par les données du tableau) | `DogRightsMatrixTests.Matrix_matches_specification` |
-| Gardien : modifier la page ou les photos du chien : 403 `dog.forbidden` | `DogCarerTests.Carer_cannot_edit_dog` |
-| Gardien : créer une demande de garde ou de promenade : refusé (`CanCreateCareRequest` ; le point d'entrée arrive à la tâche 50, qui le teste aussi) | `DogCarerTests.Carer_cannot_create_care_request` |
-| Gardien : inviter ou retirer un gardien : 403 `dog.forbidden` | `DogCarerTests.Carer_cannot_manage_carers` |
-| Gardien : inviter ou retirer un copropriétaire, supprimer le chien, transmettre le rôle : 403 `dog.forbidden` | `DogCarerTests.Carer_cannot_do_owner_only_actions` |
-| Copropriétaire : inviter un copropriétaire : 403 `dog.not_primary_owner` | `PrimaryOwnerTests.Coowner_cannot_invite_owner` |
-| Copropriétaire : retirer un autre copropriétaire : 403 `dog.not_primary_owner` | `PrimaryOwnerTests.Coowner_cannot_remove_owner` |
-| Copropriétaire : supprimer le chien : 403 `dog.not_primary_owner` | `PrimaryOwnerTests.Coowner_cannot_delete_dog` |
-| Copropriétaire : transmettre le rôle de principal : 403 `dog.not_primary_owner` | `PrimaryOwnerTests.Coowner_cannot_hand_over` |
-| Le principal et le copropriétaire invitent et retirent un gardien | `DogCarerTests.Owners_manage_carers` |
-| Le principal retire un copropriétaire ; se retirer lui-même par cette route : 409 `dog.cannot_remove_primary` | `PrimaryOwnerTests.Primary_removes_coowner` |
-| Le principal supprime le chien même avec des copropriétaires ; les autres humains du chien reçoivent `dog_deleted` | `PrimaryOwnerTests.Primary_deletes_dog_and_others_are_told` |
-| Transmettre : la cible doit être copropriétaire (sinon 409 `dog.target_not_owner`) ; elle devient principal, l'ancien principal devient copropriétaire, la cible est notifiée | `PrimaryOwnerTests.Hand_over_swaps_roles` |
-| Le principal qui quitte le chien transmet son rôle au copropriétaire le plus ancien ; s'il est le seul propriétaire : 409 `dog.last_owner` | `PrimaryOwnerTests.Primary_leaving_passes_role_on` |
-| Suppression du compte du principal : rôle transmis au copropriétaire le plus ancien ; le chien n'est supprimé que s'il n'y en a plus (liens de gardien détachés) | `PrimaryOwnerTests.Account_deletion_passes_role_or_deletes_dog` |
-| Un copropriétaire ou un gardien se retire seul à tout moment | `DogCarerTests.Self_removal` |
-| Les liens de gardien ne comptent pas dans les 20 chiens ; 30 au plus : 409 `dog.carer_limit_reached` | `DogCarerTests.Carer_links_have_own_limit` |
-| Inviter un humain déjà lié : 409 `dog.already_member` | `DogInvitationLimitTests.Already_member_is_refused` |
-| 10 invitations en attente au plus par chien : 409 `invitation.limit_reached` | `DogInvitationLimitTests.Eleventh_pending_invitation_is_refused` |
-| Inscription par un gardien : `broughtAs = RegularCarer`, propriétaires notifiés | `CarerRegistrationTests.Carer_registration_is_marked_and_notified` |
-| Règles d'inscription V1 inchangées pour le gardien (doublon, gabarit, places, blocage de l'humain de l'inscription) | `CarerRegistrationTests.V1_rules_apply_to_carer` |
+| An unattached draft is deleted (row and files) after 24 h | `PhotoDraftTests.Draft_older_than_lifetime_is_purged` |
+| 21st pending draft: 409 `photo.draft_limit` | `PhotoDraftTests.Twenty_first_draft_is_refused` |
+| The thumbnail has at most 640 px on the long side and keeps the proportions | `PhotoThumbnailTests.Thumbnail_fits_side_and_keeps_ratio` |
+| The thumbnail uses the format of the cleaned original | `PhotoThumbnailTests.Thumbnail_keeps_original_format` |
+| An image smaller than 640 px is not enlarged | `PhotoThumbnailTests.Small_image_is_not_enlarged` |
+| The thumbnail has no metadata, like the original | `PhotoThumbnailTests.Thumbnail_has_no_metadata` |
+| Deleting someone else's draft, or a draft that is already attached: 404 `photo.not_found` | `PhotoRemovalTests.Cannot_delete_someone_elses_draft` |
+| `DELETE /me/photo` and `DELETE /me/cover` clear the field and erase the file after commit; they are idempotent | `PhotoRemovalTests.Deleting_avatar_and_cover_removes_files` |
+| `PUT` and `DELETE /dogs/{id}/photo` reserved to the owners (primary owner or co-owner, `CanEdit` of task 49): 403 `dog.forbidden` otherwise | `PhotoRemovalTests.Only_owner_deletes_dog_photo` |
+| Account deletion erases the cover and the drafts, files included | `PhotoRemovalTests.Account_deletion_removes_cover_and_drafts` |
+| Same behaviour with S3 storage | `S3PhotoApiTests` (cases added for draft and thumbnail) |
 
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Dogs|FullyQualifiedName~Registration"`.
-- **Terminé quand :** tests verts, y compris les tests V1 adaptés ; ordre des verrous inchangé (compte, chiens, balades) ; la matrice du tableau figure dans le README et dans la spécification.
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Photos"` → green.
+- **Done when:** tests green, `openapi.json` regenerated, README describes drafts, thumbnails and purge.
 
-### Tâche 50 — Demandes de garde et candidatures
+### Task 35 — Approximate area
 
-- **Côté :** `api` · **Dépend de :** 49, 67 (amis, pour le classement des candidats) · **Modèle :** Opus
-- **Créer :** `Features/Care/CareRequest.cs` (`CareRequest`, `CareRequestDog`, énumérations), `Features/Care/CareApplication.cs`, `Features/Care/Care.cs` (garde confirmée : `Id`, `CareRequestId`, `CarerId`, `StartsAt`, `EndsAt`, `Status`, `CancelledById?`, `CreatedAt`), `CareRequestEndpoints.cs`, `CareApplicationEndpoints.cs`, `CareContracts.cs`, `CareRules.cs`, `CareCandidates.cs`, `CareRequestReportableContent.cs`, migration `AddCareRequests`, tests `Care/CareRequestTests.cs`, `Care/CareApplicationTests.cs`, `Care/CareAcceptConcurrencyTests.cs`, `Care/CareCandidatesTests.cs`.
-- **Modifier :** `UzuDbContext.cs`, `Program.cs`, `RateLimiting.cs` (`createCareRequest`, `applyToCareRequest`), `NotificationRequest.cs`, `NotificationTexts.cs`, `NotificationPreferences.cs` (`Care`), `AccountDeletion.cs`, `AccountSuspension.cs`, `ReportableContent.cs`, `Common/ErrorCodes.cs`, `api/README.md`.
-- **Interfaces :**
-  - `CareRequest` : `Id`, `CreatedById`, `Kind`, `Place`, `StartsAt`, `EndsAt`, `RepeatWeekly`, `RepeatUntil?`, `Note` (≤ 1 000), `TargetUserId?`, `IsPublished`, `Area?`, `Status` (`Open`, `Confirmed`, `Cancelled`, `Expired`, `Completed`), `CreatedAt`.
-  - `CareApplication` : `Id`, `CareRequestId`, `CarerId`, `Origin` (`Invited`, `Applied`), `Message` (≤ 500), `Status` (`Pending`, `Accepted`, `Declined`, `Withdrawn`), `CreatedAt`.
-  - `POST /care-requests`, `GET /care-requests/{id}`, `PATCH /care-requests/{id}` (tant que `Open`), `POST /care-requests/{id}/cancel`, `GET /care-requests?lat&lng&radiusKm&from&to&kind` (publiées), `GET /me/care-requests?role&when`, `POST /care-requests/{id}/applications`, `GET /care-requests/{id}/applications` (triées), `POST /care-requests/{id}/applications/{applicationId}/accept`, `/decline`, `DELETE /care-requests/{id}/applications/{applicationId}`.
-  - `CandidateResponse { application, carer, isFriend, mutualFriendCount, walksTogether, suggestWalkFirst, reviews? }`.
-  - Notifications `care_invited`, `care_application`, `care_accepted`, `care_declined`, `care_request_cancelled` (préférence `care`).
+- **Side:** `api` · **Depends on:** 34 · **Model:** Opus
+- **Create:** `Features/Users/HomeArea.cs` (grid rounding), `Features/Users/HomeAreaOptions.cs`, `Features/Users/HomeAreaEndpoints.cs`, `Features/Users/HomeAreaContracts.cs`, migration `AddHomeArea`, tests `Users/HomeAreaTests.cs`, `Users/HomeAreaGridTests.cs`.
+- **Modify:** `Features/Users/User.cs` (`HomeArea` as `geography(Point, 4326)`, `HomeAreaLabel`; the label is set if and only if the area is), `UserResponses.cs`, `Program.cs`, `appsettings.json`, `api/README.md`.
+- **Interfaces:**
+  - `PUT /me/home-area { latitude, longitude, label }` → `HomeAreaResponse { label, latitude, longitude, radiusMeters }` (cell center); `DELETE /me/home-area`.
+  - `MeResponse.homeArea` (`HomeAreaResponse`, null) ; `PublicUserResponse.homeAreaLabel` (label only).
+  - `radiusMeters` is **half the diagonal of the grid cell** (about 1,414 m for a 2 km cell): the displayed circle always contains the true position.
+  - Settings `HomeArea:CellSizeKm` (2, from 1 to 10), `Map:DefaultLatitude` and `Map:DefaultLongitude` (Seppois-le-Haut: the reader's point when there is neither a position nor an area, used by the feed and the map, tasks 46 and 59).
+- **Steps:** 1. deterministic grid: latitude step = size / 111.32 km; the latitude is snapped to its cell, then the longitude step is computed on the snapped latitude, so that every point of a cell gives the same center; 2. rounding before any write; 3. no received coordinate in logs or validation errors (message without the value); 4. `DELETE /me/home-area` clears the area and the label **and turns "show me on the map" off** (`CarerProfile.ShowOnMap` set back to false; the carer profile arrives in task 40, which adds the test); care requests already published keep their copied cell (task 50); 5. README.
 
-| Règle | Test |
+| Rule | Test |
 | --- | --- |
-| Seul un propriétaire (principal ou copropriétaire) de chaque chien crée la demande (1 à 5 chiens) : 403 `care.forbidden` | `CareRequestTests.Only_owners_create` |
-| Un gardien régulier ou ponctuel ne crée pas de demande : 403 `care.forbidden` | `CareRequestTests.Carer_cannot_create` |
-| Promenade ≤ 3 h ; journée : même date locale, ≤ 14 h ; nuits : de 1 à 30 nuits ; début à venir, au plus 6 mois : `care.invalid_period` | `CareRequestTests.Period_rules_by_kind` |
-| Publier exige une zone : 409 `care.home_area_required` ; la zone publiée est la case du créateur | `CareRequestTests.Publishing_requires_home_area` |
-| Ciblée : une candidature `Invited` est créée pour la cible ; si la cible a bloqué ou est bloquée, rien n'est créé et la réponse est identique | `CareApplicationTests.Blocked_target_is_indistinguishable` |
-| Une candidature par personne et par demande : 409 `care.already_applied` ; un propriétaire des chiens ne postule pas | `CareApplicationTests.One_application_per_carer` |
-| `Invited` : la cible accepte ; `Applied` : le créateur accepte ; sinon 403 | `CareApplicationTests.Who_accepts` |
-| Accepter crée la garde, passe la demande à `Confirmed`, refuse les autres candidatures en attente et les prévient | `CareApplicationTests.Accept_confirms_and_declines_others` |
-| Deux acceptations simultanées : une seule réussit, l'autre 409 `care.not_open` (verrou de la demande) | `CareAcceptConcurrencyTests.Single_winner` |
-| Tri des candidats : amis d'abord, puis plus d'amis en commun avec le créateur, puis balades faites ensemble, puis note moyenne, puis distance | `CareCandidatesTests.Ranking_friends_first` |
-| `suggestWalkFirst` seulement si le candidat n'est pas ami du créateur et n'a fait aucune balade avec lui | `CareCandidatesTests.Walk_first_only_for_strangers` |
-| Demande d'une personne masquée : 404 et absente des listes | `CareRequestTests.Hidden_requests_are_not_listed` |
-| Suspension : demandes ouvertes annulées, candidats prévenus ; suppression : idem, candidatures supprimées | `CareRequestTests.Suspension_and_deletion` |
+| The stored point is the cell center, never the received point | `HomeAreaTests.Stored_point_is_cell_center` |
+| Two points of the same cell give the same center | `HomeAreaGridTests.Points_in_same_cell_share_center` |
+| The center is within half a diagonal of the received point | `HomeAreaGridTests.Center_is_within_half_diagonal` |
+| `radiusMeters` is half the cell diagonal | `HomeAreaGridTests.Radius_is_half_diagonal` |
+| Latitude outside [-90, 90] or longitude outside [-180, 180]: 400 `validation.failed`, without echoing the value | `HomeAreaTests.Invalid_coordinates_are_rejected_without_echo` |
+| Label of 2 to 80 characters | `HomeAreaTests.Label_length_is_enforced` |
+| The public profile gives only the label | `HomeAreaTests.Public_profile_exposes_label_only` |
+| `DELETE` clears the area and the label | `HomeAreaTests.Delete_clears_home_area` |
+| Clearing the area turns "show me on the map" off | `CarerProfileTests.Clearing_area_turns_off_show_on_map` (written in task 40) |
+| Account deletion erases the area and the label | `HomeAreaTests.Account_deletion_erases_area` |
 
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Care"`.
-- **Terminé quand :** tests verts ; type `CareRequest` signalable.
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~HomeArea"`.
+- **Done when:** tests green, contract regenerated, README describes the grid and the settings.
 
-### Tâche 51 — Vie d'une garde : droits temporaires, répétition, fin, carnet
+### Task 36 — Content reports and removal by the administrator
 
-- **Côté :** `api` · **Dépend de :** 50 · **Modèle :** Opus
-- **Créer :** `Features/Care/CareEndpoints.cs`, `Features/Care/CareJob.cs` (fin automatique, occurrence suivante, rappel), `Features/Care/CareCancellation.cs`, migration `AddCareLifecycle` (`souvenirs.care_id`), tests `Care/CareRightsTests.cs`, `Care/CareLifecycleTests.cs`, `Care/CareSeriesTests.cs`, `Care/CareJournalTests.cs`.
-- **Modifier :** `Features/Dogs/DogAccess.cs` (garde active), `Features/Walks/RegistrationRules.cs` (`BroughtAs.OneOffCarer`), `Features/Souvenirs/Souvenir.cs`, `SouvenirEndpoints.cs` (`careId`), `Features/Feed/FeedQueries.cs` (carte `CareRequest`), `Features/Walks/WeeklyRecurrence.cs` (réutilisée, sans changer son comportement), `Infrastructure/Jobs/BackgroundJobsService.cs`, `NotificationTexts.cs` (`care_starting`, `care_cancelled`, `care_completed`), `AccountDeletion.cs`, `AccountSuspension.cs`, `Features/Dogs/DogEndpoints.cs` (suppression d'un chien).
-- **Interfaces :** `GET /cares/{id}`, `POST /cares/{id}/cancel { reason }`, `POST /care-requests/{id}/stop-series`, `GET /cares/{id}/journal?before&limit`, `GET /me/cares?role&when`.
+- **Side:** `api` · **Depends on:** 35 · **Model:** Opus
+- **Create:** `Features/Reports/ReportableContent.cs` (`IReportableContent` interface per kind: author, copy, whether the reporter can read it, removal, restoration; registry), `Features/Reports/MessageReportableContent.cs`, migration `AddContentReports`, tests `Reports/ContentReportTests.cs`, `Admin/ContentRemovalTests.cs`.
+- **Modify:** `Features/Reports/Report.cs` (`ContentKind`, `ContentId` without a foreign key, `ContentSnapshot` ≤ 2,000, new `ReportType` values `InappropriateContent`, `Spam`, `Harassment`, `PrivacyViolation`; index on (`ContentKind`, `ContentId`)), `ReportEndpoints.cs`, `ReportNotifier.cs` (`url` field `uzu://admin/reports/{id}`), `Features/Admin/AdminEndpoints.cs`, `AdminContracts.cs` (`AdminReportResponse` gains `contentKind`, `contentId`, `contentSnapshot`, `content { exists, removedAt, purged, currentText, photos[] }`, null without content), `Features/Messages/Message.cs` (`RemovedAt`), `MessageContracts.cs` (`removed: true`, empty text), `MessageEndpoints.cs`, `Features/Notifications/NotificationRequest.cs`, `NotificationTexts.cs`, `Common/ErrorCodes.cs`, `Program.cs`.
+- **Interfaces:**
+  - `POST /reports` additionally accepts `{ contentKind, contentId }`, which is exclusive of the V1 targets (`targetUserId`, `targetDogId`, `walkId`; both forms together: 400 `validation.failed`); `targetUserId` is then filled with the content author; every `ReportType` is accepted with every target.
+  - `GET /admin/reports` and `GET /admin/reports/{id}` (new) return the copy and the current state of the content.
+  - `POST /admin/reports/{id}/remove-content { reason }` (reason of 3 to 500 characters), `POST /admin/reports/{id}/restore-content`.
+  - Notification `content_removed` to the author: « Contenu retiré » / « Un de tes contenus a été retiré : {motif}. » (category `Administration`, always sent, no link).
+  - Reportable kinds (`ReportContentKind`): `Message` (this task), then `Souvenir` and `Photo` (task 44), `Comment` (45), `CareRequest` (50), `Review` (52), `FriendRequest` (67) and, for the photos of an organization, `Photo` again (task 58).
+- **Steps:** 1. registry of kinds, only `Message` in lot 1; 2. copy taken at report creation (the text, and for a photo its file names; it never changes afterwards, even if the author edits or deletes the content; an administrator reads a private message only through a report that targets it); 3. reversible removal; 4. removal hides the content from everyone except administrators; removing twice is idempotent and notifies once; 5. retention: the files of removed content are erased when all its reports are `Closed`, at the latest 90 days (`Photos:RemovedRetention`) after the removal, and the text copy stays with the report; the job that does this is **not in this task**: lot 1 has no removable content with files (a message has none), and the specification does not place it in a task of its own, so it is written in **task 62** (see there); this task only provides `report.content_purged` and the `purged` flag of the content, tested by setting `PurgedAt` directly; 6. content deleted by its author is erased at once, files included, and only the text copy remains (the 90-day retention concerns content removed by an administrator only).
 
-| Règle | Test |
+| Rule | Test |
 | --- | --- |
-| Le gardien ponctuel inscrit le chien seulement à une balade qui commence pendant la garde (`StartsAt` à `EndsAt`), garde `Scheduled` | `CareRightsTests.Registration_window` |
-| Il identifie le chien pendant la garde et 24 h après | `CareRightsTests.Tag_window` |
-| Aucun droit avant, après, ni sur une garde annulée | `CareRightsTests.No_rights_outside_window` |
-| La tâche passe la garde à `Completed` à sa fin, une seule fois, même après un redémarrage | `CareLifecycleTests.Completion_is_once` |
-| Annuler (propriétaire ou gardien, avant la fin) annule les inscriptions à venir faites par le gardien pour ces chiens et prévient l'autre partie | `CareLifecycleTests.Cancel_cleans_registrations` |
-| Hebdomadaire : l'occurrence suivante est créée au début de la précédente, même heure locale, même gardien, jusqu'à `RepeatUntil` ou l'arrêt ; jamais deux occurrences à venir | `CareSeriesTests.Next_occurrence_like_walk_series` |
-| Rappel 2 h avant le début, au gardien et au créateur, une seule fois | `CareLifecycleTests.Reminder_once` |
-| Carnet = souvenirs liés à la garde, visibles des humains des chiens et du gardien, quelle que soit l'audience du souvenir | `CareJournalTests.Journal_lists_linked_souvenirs` |
-| Un souvenir « Amis seulement » lié à la garde reste visible des deux parties, même non amies | `CareJournalTests.Parties_see_friends_only_journal_entries` |
-| Lier un souvenir à une garde : réservé au gardien et aux propriétaires (principal ou copropriétaire) : 403 `care.forbidden` | `CareJournalTests.Only_parties_link` |
-| Gardien suspendu ou supprimé : gardes à venir annulées, propriétaires prévenus | `CareLifecycleTests.Carer_suspension_cancels` |
-| Chien supprimé : retiré des gardes ; garde annulée s'il était le seul | `CareLifecycleTests.Dog_deletion` |
-| Carte du fil pour une demande publiée ouverte dans le rayon | `Feed/FeedCardsTests.Care_request_card` |
+| Reporting content one cannot read (hidden, removed, invisible): 404 with the code of the content kind: `conversation.not_found` (`Message`), `souvenir.not_found`, `photo.not_found`, `comment.not_found`, `care.not_found` (`CareRequest`), `review.not_found`, `friend.not_found` (`FriendRequest`); each code is added with its kind | `ContentReportTests.Cannot_report_unreadable_content` |
+| One open report (`Open` or `Reviewed`) per person and per content: 409 `report.duplicate` | `ContentReportTests.Second_open_report_is_refused` |
+| The copy keeps the text at report time | `ContentReportTests.Snapshot_keeps_original_text` |
+| Reporting one's own content: 409 `report.self` | `ContentReportTests.Cannot_report_own_content` |
+| Content target together with a V1 target: 400 `validation.failed` | `ContentReportTests.Content_and_v1_targets_are_exclusive` |
+| A removed message shows as `removed`, without text, for everyone | `ContentRemovalTests.Removed_message_is_hidden_to_members` |
+| The author receives `content_removed` with the reason, never the reporter | `ContentRemovalTests.Author_is_told_without_reporter` |
+| Restoring gives the content back; removing twice is idempotent | `ContentRemovalTests.Restore_and_idempotent_remove` |
+| Removing or restoring when the report targets no content, or the content no longer exists: 409 `report.no_content` | `ContentRemovalTests.No_content_is_refused` |
+| Restoring content whose files are already erased: 409 `report.content_purged` | `ContentRemovalTests.Restore_after_purge_is_refused` |
+| A non-administrator gets 403 `admin.forbidden` | `ContentRemovalTests.Non_admin_cannot_remove` |
+| `report_created` carries the link to the report and still gives only the category | `ContentReportTests.Admin_notification_has_link` |
 
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Care|FullyQualifiedName~Feed"`.
-- **Terminé quand :** tests verts ; changement d'heure couvert comme pour les séries de balades.
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Report|FullyQualifiedName~ContentRemoval"`.
+- **Done when:** tests green; the specification lists the reportable kinds added by tasks 44, 45, 50, 52, 58 and 67.
 
-### Tâche 52 — Avis après une garde
+### Task 37 — Mutual blocking
 
-- **Côté :** `api` · **Dépend de :** 51 · **Modèle :** Sonnet (effort élevé)
-- **Créer :** `Features/Care/CareReview.cs`, `CareReviewEndpoints.cs`, `CareReviewContracts.cs`, `CareReviewReportableContent.cs`, migration `AddCareReviews`, tests `Care/CareReviewTests.cs`.
-- **Modifier :** `Features/Users/UserResponses.cs` (`reviews { count, average }`), `Features/Care/CareJob.cs` (publication à l'échéance), `CareContracts.cs` (`CandidateResponse.reviews`), `NotificationTexts.cs` (`review_published`), `RateLimiting.cs` (`createCareReview`), `AccountDeletion.cs`, `ReportableContent.cs`.
-- **Interfaces :** `CareReview` : `Id`, `CareRequestId`, `AuthorId?`, `SubjectUserId`, `Rating` (1 à 5), `Text` (10 à 500), `CreatedAt`, `PublishedAt?`, `RemovedAt?`. `POST /care-requests/{id}/reviews`, `GET /users/{id}/reviews?before&limit`.
+- **Side:** `api` · **Depends on:** 36 · **Model:** Sonnet (high effort)
+- **Create:** `Features/Blocks/BlockQueries.cs` (`IsBlockedEitherWayAsync(db, a, b)`, `HiddenUserIds(db, viewerId)` as `IQueryable<Guid>`), tests `Blocks/BlockVisibilityTests.cs`.
+- **Modify:** `Features/Users/UserEndpoints.cs`, `Features/Dogs/DogEndpoints.cs`, `DogResponse.cs`, `Features/Messages/MessageEndpoints.cs`, `MessageContracts.cs` (`hidden: true` for the reader who blocked the author or was blocked), `api/README.md`.
+- **Scope:** a block hides, both ways, the profile, souvenirs, comments, paws, reviews, care requests, direct and care conversations, friend lists, suggestions, social proof and presence on the map; the blocked person is not told and cannot guess (responses are those of a deleted account or of non-existent content). Tasks 40 to 59 and 67 apply it through `BlockQueries`. Walks keep the V1 rule (`hasBlockedParticipant`, registration refused with `walk.full`, walk discussion readable by its members); only the messages of a hidden person are masked there.
 
-| Règle | Test |
+| Rule | Test |
 | --- | --- |
-| Avis possible seulement après au moins une garde `Completed` de la demande | `CareReviewTests.Requires_completed_care` |
-| Le créateur note le gardien, le gardien note le créateur ; personne d'autre : 403 | `CareReviewTests.Only_parties_review` |
-| Un avis par auteur et par demande (série comprise) : 409 `review.duplicate` | `CareReviewTests.One_per_request` |
-| Dans les 14 jours après la fin de la dernière garde : sinon 409 `review.window_closed` | `CareReviewTests.Window` |
-| Publié quand les deux ont écrit, ou à l'échéance ; invisible avant | `CareReviewTests.Double_blind_publication` |
-| Avis masqués, retirés exclus de la moyenne | `CareReviewTests.Hidden_reviews_excluded` |
-| Suppression du compte auteur : avis gardé sans auteur ; du compte noté : avis reçus supprimés | `CareReviewTests.Account_deletion` |
+| `GET /users/{id}`: 404 `user.not_found` if either has blocked the other, both ways | `BlockVisibilityTests.Profile_is_hidden_both_ways` |
+| `GET /dogs/{id}`: hidden humans disappear from `members`; 404 `dog.not_found` if all are hidden | `BlockVisibilityTests.Dog_hides_blocked_humans` |
+| Messages of a hidden person: `hidden`, without text or author | `BlockVisibilityTests.Messages_of_hidden_user_are_masked` |
+| V1 rules for walks unchanged (`hasBlockedParticipant`, `walk.full`) | existing `BlockTests` green |
+| Unblocking makes everything visible again | `BlockVisibilityTests.Unblock_restores_visibility` |
 
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~CareReview"`.
-- **Terminé quand :** tests verts ; type `Review` signalable.
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Block"`.
+- **Done when:** tests green; `BlockQueries` documented in the README as the mandatory path.
 
-### Tâche 53 — Mobile : trois niveaux de droits sur un chien
+### Task 38 — Mobile: photos, cover, deletion of a single photo
 
-- **Côté :** `mobile` · **Dépend de :** 49 à 52 fusionnées · **Parallèle avec :** 54 · **Modèle :** Sonnet
-- **Créer :** tests `src/__tests__/dog-carer.test.tsx`, `src/__tests__/dog-owners.test.tsx`.
-- **Modifier :** `src/app/(app)/dogs/[id]/invite.tsx` (rôle « Gardien régulier » actif, plus de « Bientôt » ; le rôle « Copropriétaire » n'est proposé qu'au propriétaire principal), `src/app/(app)/dogs/[id]/index.tsx` (pastilles « Propriétaire », « Copropriétaire », « Gardien régulier » ; actions selon `myRole` : retirer, « Transmettre le rôle de propriétaire à {prénom} » avec confirmation, « Supprimer » réservé au propriétaire), `src/app/(app)/invitation/[token].tsx`, `src/lib/dogMembers.ts`, `src/components/ParticipantRow.tsx` (« Oslo y va avec Thomas · En garde »), `src/components/WalkRegistrationPanel.tsx`, `src/api/dogs.ts`, `src/api/enums.ts`, `src/strings/fr.ts` (bloc `dogInvitation` ; « Garde en cours » pour un gardien ponctuel), `src/__tests__/dog-humans.test.tsx`.
-- **Règles et tests :** un gardien ne voit ni « Modifier », ni « Ajouter un humain », ni « Supprimer » (`dog-carer.test.tsx`) ; libellé « En garde » pour `RegularCarer` et `OneOffCarer` (`dog-carer.test.tsx`) ; un copropriétaire voit « Modifier » mais ni « Inviter un copropriétaire », ni « Retirer » un copropriétaire, ni « Supprimer », ni « Transmettre » (`dog-owners.test.tsx`) ; le propriétaire voit toutes ces actions (`dog-owners.test.tsx`) ; erreurs `dog.not_primary_owner`, `dog.target_not_owner`, `invitation.limit_reached` traduites (`dog-humans.test.tsx`).
-- **Validation :** standard mobile ; `npm test -- dog-carer dog-owners dog-humans`.
-- **Terminé quand :** partie « gardien régulier » du scénario du lot 4 jouée ; les trois niveaux vérifiés avec trois comptes dans le simulateur.
+- **Side:** `mobile` · **Depends on:** 34 to 37 merged · **In parallel with:** 39 · **Model:** Sonnet
+- **Create:** `mobile/src/api/photos.ts`, `src/components/PhotoGrid.tsx`, `src/components/PhotoViewer.tsx` (full screen, swipe, « Supprimer » and « Signaler » actions depending on rights), tests `src/components/__tests__/PhotoGrid.test.tsx`, `src/components/__tests__/PhotoViewer.test.tsx`.
+- **Modify:** `src/api/schema.d.ts` (regenerated), `src/api/types.ts`, `src/api/photoUpload.ts`, `src/lib/photoPicker.ts` (bounded multiple selection), `src/components/PhotoPicker.tsx` (« Supprimer la photo » action), `src/components/index.ts`, `src/app/(app)/edit-profile.tsx` (cover), `src/components/DogForm.tsx` (delete the photo), `src/strings/fr.ts` (`photo` block), `src/__tests__/profile.test.tsx`, `src/lib/__tests__/` (picker test).
+- **Rules and tests:** deleting asks for confirmation (`PhotoViewer.test.tsx`); multiple selection stops at the limit passed (`photoPicker` test); error `photo.draft_limit` translated (`profile.test.tsx`); the grid shows thumbnails and opens the original (`PhotoGrid.test.tsx`).
+- **Validation:** standard mobile; `npm test -- Photo profile`.
+- **Done when:** cover added and deleted in the simulator; avatar and dog photo deletable.
 
-### Tâche 54 — Mobile : demandes de garde et onglet Agenda
+### Task 39 — Mobile: area, reporting a message, hidden profile
 
-- **Côté :** `mobile` · **Dépend de :** 49 à 52 fusionnées · **Parallèle avec :** 53 · **Modèle :** Opus
-- **Créer :** `src/api/care.ts`, `src/app/(app)/care-requests/new.tsx`, `src/app/(app)/care-requests/[id]/index.tsx` (vue du créateur : candidats triés, « Proposer une balade d'abord » qui ouvre `walks/new` ; vue du gardien : postuler, retirer), `src/app/(app)/cares/[id]/index.tsx`, `src/components/CareRequestForm.tsx`, `src/components/CareCard.tsx`, `src/components/CandidateRow.tsx`, `src/components/CareDisclaimer.tsx` (« Uzu met en relation… », à accepter avant la première demande ou candidature), tests `src/__tests__/care-request.test.tsx`, `src/__tests__/agenda.test.tsx`.
-- **Modifier :** `src/app/(app)/(tabs)/mine.tsx` (devient Agenda : segments Balades et Gardes, à venir et passées), `src/app/(app)/(tabs)/_layout.tsx` (`tabs.agenda` « Agenda »), `src/app/(app)/users/[id].tsx` (« Demander une garde » si le profil de gardien est disponible), `src/notifications/routing.ts`, `src/app/(app)/_layout.tsx`, `src/api/enums.ts`, `src/strings/fr.ts` (blocs `care`, `agenda`).
-- **Règles et tests :** formulaire : durées par type et répétition (`care-request.test.tsx`) ; avertissement montré une fois puis mémorisé sur l'appareil (`care-request.test.tsx`) ; Agenda mélange balades et gardes par date (`agenda.test.tsx`) ; « Demander une garde » et le formulaire sont absents pour qui n'est propriétaire ou copropriétaire d'aucun chien (`care-request.test.tsx`) ; notifications `care_*` ouvrent la demande ou la garde (`src/notifications/__tests__`).
-- **Validation :** standard mobile ; `npm test -- care-request agenda routing navigation-order`.
-- **Terminé quand :** partie « demande, candidature, choix » du scénario du lot 4 jouée.
+- **Side:** `mobile` · **Depends on:** 34 to 37 merged · **In parallel with:** 38 · **Model:** Sonnet
+- **Create:** `src/app/(app)/home-area.tsx` (map with `MeetingPointPicker`, suggested label, circle of the saved area, privacy explanation), `src/api/homeArea.ts`, `src/lib/reverseGeocode.ts` (`expo-location` `reverseGeocodeAsync`, no third-party service; editable label), tests `src/__tests__/home-area.test.tsx`, `src/lib/__tests__/report.test.ts`.
+- **Modify:** `src/lib/report.ts` (content kinds, `message` first), `src/app/(app)/report.tsx` (content categories), `src/api/reports.ts`, `src/app/(app)/walks/[id]/messages.tsx` (long press: « Signaler »; `removed` and `hidden` messages), `src/components/MessageBubble.tsx`, `src/app/(app)/users/[id].tsx` (404: « Ce profil n'est pas disponible »), `src/app/(app)/(tabs)/profile.tsx` (« Ma zone » entry), `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (`homeArea`, `report` blocks), `src/__tests__/moderation.test.tsx`, `src/__tests__/thread.test.tsx`.
+- **Rules and tests:** the position sent is never displayed as such, only the circle returned by the API is (`home-area.test.tsx`); location refused: the map stays usable (`home-area.test.tsx`); removed message: « Message retiré par la modération » (`thread.test.tsx`); hidden message: « Message masqué » (`thread.test.tsx`).
+- **Validation:** standard mobile; `npm test -- home-area moderation thread report`.
+- **Done when:** lot 1 scenario played in the simulator.
 
-### Tâche 55 — Mobile : carnet de garde et avis
+---
 
-- **Côté :** `mobile` · **Dépend de :** 53, 54 · **Modèle :** Sonnet
-- **Créer :** `src/app/(app)/cares/[id]/journal.tsx`, `src/app/(app)/care-requests/[id]/review.tsx`, `src/app/(app)/reviews/[userId].tsx`, `src/components/ReviewRow.tsx`, `src/components/RatingInput.tsx`, tests `src/__tests__/care-journal.test.tsx`, `src/__tests__/reviews.test.tsx`.
-- **Modifier :** `src/app/(app)/souvenirs/new.tsx` (paramètre `careId`), `src/app/(app)/cares/[id]/index.tsx` (lien carnet, « Laisser un avis »), `src/app/(app)/users/[id].tsx` (section Avis), `src/lib/report.ts` (`review`), `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (bloc `review`).
-- **Règles et tests :** « Laisser un avis » visible seulement dans la fenêtre (`reviews.test.tsx`) ; avis en attente : « Ton avis sera publié quand … » (`reviews.test.tsx`) ; souvenir publié depuis la garde apparaît dans le carnet (`care-journal.test.tsx`).
-- **Validation :** standard mobile ; `npm test -- care-journal reviews`.
-- **Terminé quand :** scénario complet du lot 4 joué.
+## Lot 2 — Rich profiles and friends
+
+**Done when:** a member without a dog fills in their profile (cover, « À propos », interests, commune) and their « Je peux garder des chiens » block; another member sees this profile with « Membre depuis », « Actif récemment », the number of walks and of walk buddies; a dog's page shows « Il adore », its walk buddies and its birthday; a member sends a friend request with a short message, the other accepts it from « Mes amis », then a third member sees on their profile the number of friends in common, the walks done together and « a marché avec {friend} ».
+
+Tasks 67 and 68 (friends) have out-of-order numbers: see the introduction. They are written after task 43.
+
+### Task 40 — Rich human profile and carer profile
+
+- **Side:** `api` · **Depends on:** 37 · **Model:** Opus
+- **Create:** `Features/Users/InterestTag.cs`, `Features/Users/CarerProfile.cs`, `Features/Users/CarerProfileEndpoints.cs`, `Features/Users/CarerProfileContracts.cs`, `Features/Users/UserStats.cs` (walks done, walk buddies), migration `AddRichProfiles`, tests `Users/RichProfileTests.cs`, `Users/CarerProfileTests.cs`, `Users/UserStatsTests.cs`, `Users/LastActiveTests.cs`.
+- **Modify:** `Features/Users/User.cs` (`InterestTags`, `LastActiveOn`, `ShowLastActive` true by default, `Bio` raised to 1,000), `UpdateMeRequest.cs`, `UserResponses.cs`, `UserEndpoints.cs`, `Infrastructure/Auth/AccountStatusMiddleware.cs` (`LastActiveOn` updated at most once a day), `AccountDeletion.cs`, `AccountSuspension.cs`, `Program.cs`, `api/README.md`.
+- **Interfaces:**
+  - `InterestTag`: twelve values, identical to the specification (§2): `Hiking`, `Canicross`, `Training`, `Agility`, `Swimming`, `Nature`, `CityWalks`, `Puppies`, `SeniorDogs`, `Adoption`, `Photography`, `DogSports`.
+  - `CarerProfile` (deleted with the human): `UserId` (key), `IsAvailable`, `ShowOnMap` (false by default, requires an area), `CareKinds` (list of `CareKind`), `Places` (list of `CarePlace`, optional), `AcceptedSizes` (list of `DogSize`), `Housing` (`House`, `Apartment`, `Other`; null), `HasEnclosedGarden`, `OtherAnimals` (≤ 200), `UsualDays` (list of .NET `DayOfWeek`, serialized by name, no duplicates), `Note` (≤ 500), `UpdatedAt`. `CarerProfileResponse` is every field except `UserId`.
+  - `GET /me/carer-profile` (an empty profile, `isAvailable` false, if none exists: no error), `PUT /me/carer-profile` (replaces it entirely), `DELETE /me/carer-profile`.
+  - `PATCH /me`: `bio`, `interestTags` (≤ 8, no duplicate), `showLastActive`.
+  - `PublicUserResponse`: `coverUrl`, `bio`, `interestTags`, `homeAreaLabel`, `memberSince` (account creation date), `activeRecently` (boolean), `stats { walksDone, walkBuddies }`, `carerProfile` (null if absent, unavailable, or if the account is suspended), and the dogs the person owns (primary owner or co-owner), each with its humans. Reviews arrive in task 52, friends and social proof in task 67, `canMessage` in task 56.
+  - `GET /me/walk-buddies?limit` (20 by default, 50 at most) → `WalkBuddyResponse { user, sharedWalks }`: humans I walked with, sorted by shared walks (visible to oneself only).
+
+| Rule | Test |
+| --- | --- |
+| Walk done = started, not cancelled, and the person is its organizer or the human of an `Accepted` registration | `UserStatsTests.Walk_done_definition` |
+| Buddy = another human present on a walk done, with no date limit; deleted and hidden accounts excluded | `UserStatsTests.Buddies_exclude_deleted_and_hidden` |
+| `activeRecently` true if active within 7 days and `showLastActive` true; no exact date ever exposed | `LastActiveTests.Active_recently_is_coarse_and_optional` |
+| `LastActiveOn` written at most once a day | `LastActiveTests.Last_active_written_once_a_day` |
+| `ShowOnMap` without an area: 409 `carer.home_area_required` | `CarerProfileTests.Show_on_map_requires_home_area` |
+| Clearing the area (task 35) turns `ShowOnMap` back off | `CarerProfileTests.Clearing_area_turns_off_show_on_map` |
+| Available without a size or a care kind: 400 `validation.failed` | `CarerProfileTests.Available_requires_sizes_and_kinds` |
+| `GET` without a profile gives an empty profile; the public profile shows `carerProfile` only if it exists and is available | `CarerProfileTests.Empty_profile_and_public_visibility` |
+| More than 8 interests, or a duplicate: 400 `validation.failed` | `RichProfileTests.Interest_tags_are_bounded` |
+| Account deletion deletes the carer profile and erases interests and last-active data | `CarerProfileTests.Account_deletion_removes_carer_profile` |
+| Suspension: the profile stays visible as in V1, the carer profile is kept but absent from the profile and the map | `CarerProfileTests.Suspension_hides_carer_profile` |
+| Profile of a hidden person: 404 `user.not_found` (task 37) | `RichProfileTests.Hidden_user_profile_is_not_found` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Users"`.
+- **Done when:** tests green; `InterestTag` list identical to the specification.
+
+### Task 41 — Rich dog profile
+
+- **Side:** `api` · **Depends on:** 40 · **Model:** Sonnet
+- **Create:** `Features/Dogs/DogBuddies.cs`, migration `AddDogFavorites`, tests `Dogs/DogFavoritesTests.cs`, `Dogs/DogBuddiesTests.cs`.
+- **Modify:** `Features/Dogs/Dog.cs` (`FavoriteToy`, `FavoriteTreat`, `FavoriteTerrain` ≤ 60 each, `LegalCategory` `None` by default / `Category1` / `Category2`), `DogRequests.cs`, `DogResponse.cs`, `DogEndpoints.cs`, `api/README.md`.
+- **Interfaces:**
+  - `DogSummaryResponse { id, name, photoUrl, size, legalCategory }` (new; the category drives the muzzle reminder shown by the app).
+  - `DogResponse` gains `favoriteToy`, `favoriteTreat`, `favoriteTerrain`, `legalCategory` (`myRole` and `members[].isPrimary` arrive in task 49).
+  - `GET /dogs/{id}/buddies?limit` (6 by default, 20 at most) → `[DogBuddyResponse { dog: DogSummaryResponse, sharedWalks }]`.
+
+| Rule | Test |
+| --- | --- |
+| Buddy = another `Accepted` dog on a walk done where this dog was `Accepted`; sorted by shared walks then most recent | `DogBuddiesTests.Buddies_ranked_by_shared_walks` |
+| A dog all of whose humans are hidden does not appear | `DogBuddiesTests.Hidden_dogs_are_excluded` |
+| « Il adore » fields optional, 60 characters at most (400 `validation.failed` beyond) | `DogFavoritesTests.Favorites_are_bounded` |
+| `LegalCategory` editable by an owner (primary or co-owner) only; a carer gets 403 `dog.forbidden` once task 49 exists | `DogFavoritesTests.Only_owner_sets_category` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Dogs"`.
+- **Done when:** tests green, contract regenerated.
+
+### Task 42 — Mobile: human profile and carer profile
+
+- **Side:** `mobile` · **Depends on:** 40, 41 merged · **In parallel with:** 43 · **Model:** Sonnet
+- **Create:** `src/components/ProfileHeader.tsx` (cover, avatar, name, commune, member since, recently active), `src/components/ProfileStats.tsx`, `src/components/CarerCard.tsx`, `src/components/TagList.tsx`, `src/app/(app)/carer-profile.tsx`, tests `src/__tests__/rich-profile.test.tsx`, `src/__tests__/carer-profile.test.tsx`.
+- **Modify:** `src/app/(app)/users/[id].tsx`, `src/app/(app)/(tabs)/profile.tsx`, `src/app/(app)/edit-profile.tsx` (« À propos », interests, « Montrer quand je suis actif »), `src/api/profile.ts`, `src/api/enums.ts`, `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (`profile`, `carer` blocks).
+- **Rules and tests:** a profile without a dog shows the carer block first (`rich-profile.test.tsx`); « Me montrer sur la carte » disabled without an area, with a link to « Ma zone » (`carer-profile.test.tsx`); labels of all `InterestTag` values present (`src/strings/__tests__`).
+- **Validation:** standard mobile; `npm test -- rich-profile carer-profile`.
+- **Done when:** human profile of the lot 2 scenario conforming, in light and dark. The friend button and the social proof of this same screen arrive in task 68.
+
+### Task 43 — Mobile: enriched dog page
+
+- **Side:** `mobile` · **Depends on:** 40, 41 merged · **In parallel with:** 42 · **Model:** Sonnet
+- **Create:** `src/components/DogBuddies.tsx`, `src/components/BirthdayBadge.tsx`, tests `src/__tests__/dog-profile.test.tsx`.
+- **Modify:** `src/app/(app)/dogs/[id]/index.tsx`, `src/components/DogForm.tsx`, `src/components/DogCard.tsx`, `src/components/ParticipantRow.tsx` (badge « Catégorie 1/2 · muselière »), `src/api/dogs.ts`, `src/lib/age.ts` (birthday today, this week), `src/api/enums.ts`, `src/strings/fr.ts` (`dog` block), `src/lib/__tests__/age.test.ts`.
+- **Rules and tests:** a 29 February birthday shown on the 28th in non-leap years (`age.test.ts`); the reminder « Laisse et muselière obligatoires » shown for a category 1 or 2 dog (`dog-profile.test.tsx`).
+- **Validation:** standard mobile; `npm test -- dog-profile age`.
+- **Done when:** dog page of the lot 2 scenario conforming.
+
+### Task 67 — Friends: requests, list, suggestions, social proof
+
+- **Side:** `api` · **Depends on:** 37 (blocking), 40 (rich profile), 41 (it comes after in the lot 2 API queue) · **Model:** Opus
+- **Why this number:** task added to lot 2 after the plan was written; it runs before 44, which depends on it.
+- **Create:** `api/src/Uzu.Api/Features/Friends/Friendship.cs` (entity, `FriendshipStatus` enumeration, configuration), `FriendEndpoints.cs`, `FriendContracts.cs`, `FriendOptions.cs`, `FriendQueries.cs` (`FriendIdsOf(db, userId)`, `AreFriendsAsync(db, a, b)`: mandatory path, like `BlockQueries`, which already exclude deleted, suspended and hidden accounts), `SocialProof.cs`, `FriendSuggestions.cs`, `FriendRequestReportableContent.cs`, migration `AddFriendships` (with indexes on addressee and requester by status), tests `api/tests/Uzu.Api.Tests/Friends/FriendRequestTests.cs`, `FriendRemovalTests.cs`, `FriendBlockTests.cs`, `FriendSuggestionTests.cs`, `SocialProofTests.cs`, `FriendNotificationTests.cs`, `FriendAccountTests.cs`.
+- **Modify:** `Features/Users/UserResponses.cs`, `UserEndpoints.cs`, `AccountDeletion.cs`, `AccountSuspension.cs`, `Features/Blocks/BlockEndpoints.cs` (blocking acts on friendship), `Features/Notifications/NotificationRequest.cs`, `NotificationTexts.cs`, `NotificationPreferences.cs` (`Social` preference, which task 45 reuses), `NotificationContracts.cs`, `Features/Reports/ReportableContent.cs` (`FriendRequest` kind), `Infrastructure/Http/RateLimiting.cs` (`sendFriendRequest`, `acceptFriendRequest` in `SensitiveEndpoints`), `Infrastructure/Persistence/UzuDbContext.cs`, `Program.cs`, `appsettings.json` (`Friends:MaxPendingSent` 30), `Common/ErrorCodes.cs`, `api/README.md`.
+- **Interfaces:**
+  - `Friendship`: `Id`, `RequesterId`, `AddresseeId` (deleted with either human), `PairKey` (both ids sorted, `{smaller}_{larger}`, `N` format, unique: one row per pair), `Status` (`Pending`, `Accepted`), `Message?` (≤ 300), `MessageRemovedAt?` (message removed by an administrator: the request stays, without its message), `CreatedAt`, `AcceptedAt?`, `IgnoredAt?` (request ignored by its addressee, or created already ignored when either has blocked the other; it disappears from the addressee's received requests, the sender still sees it "sent").
+  - `POST /friend-requests { userId, message? }` → `FriendRequestResultResponse { friendshipId, state }` (`RequestSent`, or `Friend` if the request crosses a received one); `POST /friend-requests/{id}/accept`; `POST /friend-requests/{id}/ignore`; `DELETE /friend-requests/{id}` (cancels a sent request); `DELETE /friends/{userId}` (removes a friend).
+  - Lists (opaque cursor, `{ items, next }`): `GET /me/friends` and `GET /users/{id}/friends` (the person's friends, reserved to the person and their friends) → `FriendResponse { friendshipId, user, friendsSince }`, sorted by most recent friendship; `GET /me/friend-requests?direction=Received|Sent` → `FriendRequestResponse { id, direction, user (the other person), message (null, and null if removed), createdAt }`: **`Received` excludes ignored requests, `Sent` includes them** (the sender must not see the difference); `GET /me/friend-suggestions?limit` (20 by default, 50 at most) → `[FriendSuggestionResponse { user, reason, walksTogether, mutualFriendCount }]` (`reason`: `WalkedTogether` or `FriendsOfFriends`).
+  - `PublicUserResponse` gains `friendCount`, `friendshipState` (`None`, `RequestSent`, `RequestReceived`, `Friend`; a request I ignored counts as `None`), `friendshipId?` and `socialProof?` (null on one's own profile): `{ mutualFriendCount, mutualFriends[≤ 3], walksTogether, friendsWhoWalkedWith { count, friends[≤ 3] } }`.
+  - Notifications `friend_request` (« Nouvelle demande d'ami » / « {nom} veut devenir ton ami. », link `uzu://friends`) and `friend_accepted` (« Demande acceptée » / « {nom} et toi êtes amis. », link `uzu://users/{id}`), preference `social`.
+- **Steps:** 1. entity, migration, `FriendQueries`; 2. send, accept, ignore, cancel, remove; 3. effect of blocking (friendship and requests between the two are handled in `BlockEndpoints`); 4. list, suggestions, social proof; 5. notifications, rate limits, reporting of the message; 6. effects of account suspension and deletion; 7. README.
+
+| Rule | Test |
+| --- | --- |
+| One request per pair: asking someone who already has a request from me (ignored included) gives 409 `friend.already_requested`; asking a friend gives 409 `friend.already_friends` | `FriendRequestTests.One_request_per_pair` |
+| Asking someone who already asked me: we become friends at once (`state = Friend`), and the first person is notified (`friend_accepted`) | `FriendRequestTests.Crossing_requests_make_friends` |
+| Request to oneself: 409 `friend.self` | `FriendRequestTests.Cannot_request_self` |
+| Message optional, 300 characters at most (400 `validation.failed` beyond); addressee unknown, deleted or hidden: 404 `user.not_found` | `FriendRequestTests.Message_is_optional_and_bounded` |
+| Accepting: the addressee only; they become friends; otherwise (unknown request, not the addressee) 404 `friend.not_found` | `FriendRequestTests.Only_addressee_accepts` |
+| Ignoring is silent: no notification, the sender still sees "sent", the call is idempotent | `FriendRequestTests.Ignore_is_silent_for_sender` |
+| After ignoring, the sender cannot send again (409 `friend.already_requested`); the addressee can still accept the request they ignored (directly, or by sending a request in turn, which is a crossing) | `FriendRequestTests.Ignored_cannot_be_resent_but_addressee_can_accept` |
+| `GET /me/friend-requests`: `Received` excludes ignored requests, `Sent` includes them | `FriendRequestTests.Directions_and_ignored_visibility` |
+| At most 30 pending sent requests, ignored included: 31st gives 409 `friend.pending_limit`; accepting or cancelling frees one | `FriendRequestTests.Pending_sent_cap` |
+| Cancelling a sent request: the sender only (a third party: 404 `friend.not_found`); a new request is possible afterwards; cancel-then-resend creates a new notified request, bounded by the rate limit and by the cap of 30 pending requests | `FriendRemovalTests.Sender_cancels_request_and_can_resend` |
+| Removing a friend: either of the two, without notification; the row disappears; removing someone who is not a friend: 404 `friend.not_found` | `FriendRemovalTests.Remove_friend_is_silent` |
+| Blocked or blocking, sending: responds as a success (`RequestSent`), the row is created already ignored, nothing is notified, no friendship is created even if a request from the other person already exists (it stays ignored); indistinguishable from an ignored request | `FriendBlockTests.Blocked_request_is_indistinguishable_from_ignored` |
+| Blocked or blocking, accepting: 404 `friend.not_found` | `FriendBlockTests.Accept_with_block_is_not_found` |
+| Blocking deletes the friendship and the blocker's requests; the blocked person's requests to the blocker become ignored; unblocking recreates nothing | `FriendBlockTests.Block_removes_friendship_and_requests` |
+| Friend lists, counts and suggestions exclude deleted, suspended and hidden accounts | `FriendRemovalTests.Lists_exclude_hidden_and_suspended` |
+| `GET /users/{id}/friends` reserved to the person and their friends: otherwise 403 `friend.list_private` | `SocialProofTests.Friend_list_is_friends_only` |
+| `friendCount` visible to all members, hidden and suspended accounts excluded | `SocialProofTests.Friend_count_is_public_and_clean` |
+| Friends in common = my friends who are also their friends, three names at most | `SocialProofTests.Mutual_friends` |
+| Walks done together: walks done (definition of task 40) where we were both present | `SocialProofTests.Walks_together` |
+| "Walked with": my friends who did at least one walk with this person, with their count, three names at most | `SocialProofTests.Friends_who_walked_with` |
+| No social proof on one's own profile; hidden profile: 404 (task 37) | `SocialProofTests.No_social_proof_on_own_profile` |
+| Suggestions: people I walked with, then friends of friends; excluding me, my friends, requests in progress in either direction (ignored included), hidden persons and suspended accounts; sorted by walks together then friends in common; 20 by default, 50 at most; no hiding of a suggestion in V2 | `FriendSuggestionTests.Ranking_and_exclusions` |
+| `friend_request` to the addressee (never for a request created ignored), `friend_accepted` to the sender; nothing if the `social` preference is off | `FriendNotificationTests.Types_and_preference` |
+| A request's message is reportable by its addressee (kind `FriendRequest`); once removed by an administrator, the request stays without its message (`messageRemovedAt`) | `FriendRequestTests.Request_message_is_reportable_and_removable` |
+| `sendFriendRequest` and `acceptFriendRequest` are sensitive writes | `Common/RateLimitingTests` (existing test, name checked) |
+| Account deletion: friendships and requests deleted on both sides | `FriendAccountTests.Account_deletion_removes_friendships` |
+| Suspension: the account disappears from others' lists, counts, suggestions and social proof, its requests are kept without notification; reinstatement restores everything | `FriendAccountTests.Suspension_hides_and_restores` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Friends|FullyQualifiedName~Block"`; execution plan of the social proof reviewed on the demo set (`EXPLAIN ANALYZE`, noted in the report).
+- **Done when:** tests green, contract regenerated; `FriendQueries` documented in the README as the mandatory path; `social` preference exposed by `GET /me/notification-preferences`.
+
+### Task 68 — Mobile: friends, social proof, « Mes amis » screen
+
+- **Side:** `mobile` · **Depends on:** 67 merged, and 42 (both modify `users/[id].tsx`) · **Model:** Sonnet
+- **Create:** `src/api/friends.ts`, `src/app/(app)/friends.tsx` (« Mes amis »: sections Demandes reçues, Suggestions, Mes amis, Demandes envoyées; with a `userId` parameter, another member's friend list), `src/components/FriendButton.tsx`, `src/components/SocialProof.tsx`, `src/components/FriendRow.tsx`, tests `src/__tests__/friends.test.tsx`, `src/__tests__/friend-profile.test.tsx`, `src/components/__tests__/FriendButton.test.tsx`.
+- **Modify:** `src/app/(app)/users/[id].tsx` (friend button, social proof block, friend count that opens the list when it is visible), `src/app/(app)/(tabs)/profile.tsx` (« Mes amis » entry with the number of received requests), `src/api/notifications.ts` (`preferenceNames` gains `social`), `src/api/enums.ts`, `src/api/types.ts`, `src/api/schema.d.ts` (regenerated), `src/notifications/routing.ts` (`friend_request` opens « Mes amis », `friend_accepted` opens the friend's profile), `src/app/(app)/_layout.tsx`, `src/components/index.ts`, `src/strings/fr.ts` (`friends` block; `notifications` block for the `social` preference), `src/__tests__/notification-settings.test.tsx`.
+- **Rules and tests:** the button follows `friendshipState`: « Ajouter en ami » (optional message field of 300 characters), « Demande envoyée » (tap: cancel), « Accepter » and « Ignorer », « Ami » (remove, with confirmation) (`FriendButton.test.tsx`); an ignored request disappears from the list without any message (`friends.test.tsx`); another member's profile shows « {n} amis en commun » with three names and avatars, « {n} balades ensemble » and « A marché avec {prénom} » (`friend-profile.test.tsx`); none of these blocks on one's own profile (`friend-profile.test.tsx`); the friend count of a non-friend does not open the list (`friend-profile.test.tsx`); errors `friend.pending_limit`, `friend.already_requested`, `friend.list_private` translated (`friends.test.tsx`); the `friend_request` and `friend_accepted` notifications open the right screen (`src/notifications/__tests__`); the `social` preference appears in the notification settings (`notification-settings.test.tsx`).
+- **Validation:** standard mobile; `npm test -- friends friend-profile FriendButton routing notification-settings navigation-order`.
+- **Done when:** lot 2 friends scenario played in the simulator, in light and dark.
+
+---
+
+## Lot 3 — Souvenirs and feed
+
+**Done when:** after a walk, a member publishes a souvenir with two photos and two tagged dogs; it appears on their profile, on the page of both dogs and in a neighbour's feed, who adds a paw and comments; the author is notified; the feed of a new account shows at least the automatic cards; a « Amis seulement » souvenir is seen only by the author's friends, and the « Mes amis » chip of the feed shows it to a distant friend.
+
+### Task 44 — Souvenirs and galleries
+
+- **Side:** `api` · **Depends on:** 41, 67 (friends, for the audience) · **Model:** Opus
+- **Create:** `Features/Souvenirs/Souvenir.cs` (`Souvenir`, `SouvenirDog`, `SouvenirAudience` enumeration), `Features/Souvenirs/SouvenirContracts.cs`, `SouvenirEndpoints.cs`, `SouvenirQueries.cs` (visibility: removed, author hidden or suspended, audience through `FriendQueries`), `SouvenirReportableContent.cs`, `Features/Dogs/DogAccess.cs` (first version: `CanTagAsync` = owner; extended in task 49), migration `AddSouvenirs`, tests `Souvenirs/SouvenirTests.cs`, `Souvenirs/SouvenirTagTests.cs`, `Souvenirs/SouvenirVisibilityTests.cs`, `Souvenirs/GalleryTests.cs`.
+- **Modify:** `Features/Photos/Photo.cs` (`SouvenirId`; a photo takes its `Position` from its order in `photoIds`), `Infrastructure/Persistence/UzuDbContext.cs`, `Program.cs`, `RateLimiting.cs` (`createSouvenir`), `AccountDeletion.cs`, `AccountSuspension.cs`, `Features/Reports/ReportableContent.cs` (kinds `Souvenir` and `Photo`), `api/README.md`.
+- **Interfaces:**
+  - `Souvenir`: `Id`, `AuthorId` (deleted with the author), `Text` (≤ 1,000, optional), `WalkId?`, `CareId?` (column added in task 51), at most one of the two, `ShowInFeed` (true by default), `Audience` (`Members` « Tous les membres », default; `Friends` « Amis seulement »), `Area` (cell center, may be null; GiST index), `CreatedAt` (indexed), `EditedAt?` (set when the text changes), `RemovedAt?`, `PawNotifiedAt?` (internal, task 45). `SouvenirDog`: `SouvenirId`, `DogId` (composite key; deleted with the souvenir or the dog), `TaggedById` (null if account deleted), `CreatedAt`; ten dogs at most per souvenir.
+  - `POST /souvenirs { text, photoIds[1..6], dogIds[0..10], walkId?, careId?, showInFeed, audience }`; `GET /souvenirs/{id}`; `PATCH /souvenirs/{id} { text, showInFeed, audience }`; `DELETE /souvenirs/{id}`; `DELETE /souvenirs/{id}/photos/{photoId}`; `DELETE /souvenirs/{id}/dogs/{dogId}`.
+  - `GET /users/{id}/souvenirs`, `GET /dogs/{id}/souvenirs`, `GET /users/{id}/photos`, `GET /dogs/{id}/photos` (derived galleries, `GalleryPhotoResponse { photo, souvenirId }`), with an opaque cursor (`before`, `limit`, `{ items, next }`); a removed photo is not included.
+  - `SouvenirResponse { id, author, text, photos[], dogs[] (DogSummaryResponse), walk? { id, title, startsAt }, careId?, createdAt, editedAt?, showInFeed, audience, pawCount, pawedByMe, commentCount }` (the last three arrive in task 45).
+  - **Who sees a souvenir:** it is not removed, its author is neither suspended nor hidden for the reader, and the audience allows it: `Members`, any member; `Friends`, the author, their friends, the humans (all roles) of the tagged dogs and, for a souvenir linked to a care, the carer and the humans of the care's dogs. An invisible souvenir gives 404 `souvenir.not_found` and appears in no list, gallery, feed or journal.
+
+| Rule | Test |
+| --- | --- |
+| 1 to 6 photos, all drafts of the author; otherwise 404 `photo.not_found` or 400 `validation.failed` | `SouvenirTests.Photos_must_be_own_drafts` |
+| One may only tag dogs one is allowed to tag: 403 `dog.forbidden` (more than 10 dogs: 400 `validation.failed`) | `SouvenirTagTests.Can_tag_only_allowed_dogs` |
+| An owner (primary or co-owner) of a tagged dog can remove the tag, like the author; anyone else: 403 `souvenir.forbidden` | `SouvenirTagTests.Owner_can_untag_dog` |
+| Linked walk only if the author was a member of it (organizer or `Accepted` human) and it has started: otherwise 409 `souvenir.walk_not_attended` | `SouvenirTests.Walk_link_requires_attendance` |
+| `walkId` and `careId` together: 400 `validation.failed` (linked care without being a party to it: 403 `care.forbidden`, task 51) | `SouvenirTests.Walk_and_care_are_exclusive` (written in task 51, when `careId` exists) |
+| Removing the last photo: 409 `souvenir.last_photo` | `SouvenirTests.Cannot_remove_last_photo` |
+| Editing or deleting someone else's souvenir, or removing one of its photos: 403 `souvenir.forbidden` | `SouvenirTests.Only_author_edits` |
+| Area = cell of the linked walk's location, otherwise the author's area, otherwise none | `SouvenirTests.Area_comes_from_walk_then_home` |
+| Souvenir of a hidden person, removed, or of a suspended account: 404 `souvenir.not_found` and absent from lists | `SouvenirVisibilityTests.Hidden_souvenirs_are_not_listed` |
+| Audience `Members` by default; the author changes it afterwards, with immediate effect | `SouvenirTests.Audience_defaults_to_members_and_can_change` |
+| Audience `Friends`: visible to the author, their friends and the humans of the tagged dogs (told by `dog_tagged`); for anyone else, 404 and absent from lists | `SouvenirVisibilityTests.Friends_only_visibility` |
+| Removing a friend hides their « Amis seulement » souvenirs; becoming friends again shows them | `SouvenirVisibilityTests.Unfriend_hides_friends_only` |
+| The photos of a « Amis seulement » souvenir stay out of the galleries seen by a non-friend | `GalleryTests.Friends_only_photos_are_not_in_public_galleries` |
+| Deleting a souvenir deletes its photos, tags, paws and comments, and erases the files after commit, at once (a souvenir deleted by its author is not kept for 90 days); a report on it keeps only the text copy and answers 409 `report.no_content` to removal or restoration | `SouvenirTests.Delete_removes_files` |
+| Account deletion: souvenirs and photos deleted, files included; tags of their dogs deleted with the dog; `taggedById` set to null on tags they made | `SouvenirTests.Account_deletion_removes_souvenirs` |
+| Suspension: souvenirs and their photos hidden (404, absent from lists, galleries, feed); everything returns on reinstatement | `SouvenirVisibilityTests.Suspension_hides_and_restores` |
+| A dog's gallery = photos of the visible souvenirs that tag it | `GalleryTests.Dog_gallery_is_derived` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Souvenirs"`.
+- **Done when:** tests green; `Souvenir` and `Photo` kinds reportable.
+
+### Task 45 — Paws and comments
+
+- **Side:** `api` · **Depends on:** 44 · **Model:** Sonnet (high effort)
+- **Create:** `Features/Souvenirs/SouvenirReaction.cs` (`SouvenirId`, `UserId` composite key, `CreatedAt`), `Features/Souvenirs/Comment.cs` (`Id`, `SouvenirId`, `AuthorId` null if account deleted, `Text` 1 to 500, `CreatedAt`, `RemovedAt?`; index on (`SouvenirId`, `CreatedAt`)), `CommentEndpoints.cs`, `CommentContracts.cs`, `ReactionEndpoints.cs`, `CommentReportableContent.cs`, migration `AddReactionsAndComments`, tests `Souvenirs/ReactionTests.cs`, `Souvenirs/CommentTests.cs`, `Notifications/SocialNotificationTests.cs`.
+- **Modify:** `SouvenirContracts.cs` (`pawCount`, `pawedByMe`, `commentCount`), `Features/Notifications/NotificationRequest.cs`, `NotificationTexts.cs`, `NotificationPreferences.cs` (`Social`, already added by task 67: only the text of the new types is added), `NotificationContracts.cs`, `RateLimiting.cs` (`createComment`, `pawSouvenir`), `AccountDeletion.cs`, `AccountSuspension.cs`, `ReportableContent.cs` (kind `Comment`).
+- **Interfaces:** `PUT /souvenirs/{id}/paw`, `DELETE /souvenirs/{id}/paw`, `GET /souvenirs/{id}/paws` (the humans, without hidden or suspended ones, who are also excluded from `pawCount`), `GET /souvenirs/{id}/comments?before&limit` (opaque cursor; the most recent are loaded first and returned oldest first), `POST /souvenirs/{id}/comments { text }`, `DELETE /souvenirs/{id}/comments/{commentId}`; `CommentResponse { id, author (null if account deleted), text, createdAt, isMine }`. Notifications `souvenir_pawed` (« Nouvelle patte » / « {nom} a mis une patte à ton souvenir. » or « {nom} et {n} autres ont mis une patte à ton souvenir. », link `uzu://souvenirs/{id}`), `souvenir_commented` (« Nouveau commentaire » / « {nom} : {extrait} »), `dog_tagged` (« Nouveau souvenir » / « {nom} a identifié {chien} dans un souvenir. »), all with the `social` preference.
+
+| Rule | Test |
+| --- | --- |
+| One paw per person and per souvenir; `PUT` and `DELETE` idempotent | `ReactionTests.Paw_is_idempotent` |
+| Souvenir invisible to me: 404 `souvenir.not_found` for paw and comment | `CommentTests.Cannot_act_on_hidden_souvenir` |
+| Comment of 1 to 500 characters (400 `validation.failed` otherwise); unknown comment: 404 `comment.not_found` | `CommentTests.Comment_length` |
+| The comment's author or the souvenir's author deletes it; otherwise 403 `comment.forbidden` | `CommentTests.Who_can_delete_comment` |
+| At most one paw notification per souvenir and per hour (`PawNotifiedAt`); paws within the following hour do not notify and are counted in `{n}` at the next notification | `SocialNotificationTests.Paws_are_grouped_hourly` |
+| Nobody is notified of their own action | `SocialNotificationTests.No_self_notification` |
+| Tagging a dog notifies its other humans (all roles) | `SocialNotificationTests.Tag_notifies_dog_humans` |
+| Account deletion: paws deleted, comments kept without author | `CommentTests.Account_deletion_keeps_comments_anonymous` |
+| Suspension: paws kept but excluded from lists and counts; their comments hidden | `ReactionTests.Suspension_excludes_paws_and_comments` |
+| Comments of a hidden or suspended person, and removed comments, are absent and excluded from `commentCount` | `CommentTests.Hidden_authors_comments_are_excluded` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Reaction|FullyQualifiedName~Comment|FullyQualifiedName~Social"`.
+- **Done when:** tests green; the `social` preference (task 67) also covers these three types.
+
+### Task 46 — News feed
+
+- **Side:** `api` · **Depends on:** 45 (and 67, through 44) · **Model:** Opus
+- **Create:** `Features/Feed/FeedEndpoints.cs`, `FeedContracts.cs`, `FeedQueries.cs`, `FeedOptions.cs`, `FeedCursor.cs`, tests `Feed/FeedTests.cs`, `Feed/FeedCardsTests.cs`, `Feed/FeedPaginationTests.cs`.
+- **Modify:** `Program.cs`, `appsettings.json` (`Feed:RadiusKm` 15, `Feed:NewWalkDays` 7, `Feed:NewDogDays` 14; `Map:DefaultLatitude` and `Map:DefaultLongitude` were added in task 35), migration `AddFeedIndexes` (GiST index on `souvenirs.area`, index on `created_at`), `api/README.md`.
+- **Interfaces:** `GET /feed?lat&lng&filter&before&limit` (`filter` ∈ `All` by default, `Nearby` « Autour de moi », `Friends` « Mes amis »; `limit` 20 by default, 50 at most) → `FeedPageResponse { items: FeedItemResponse[], next }`, newest first, with a stable cursor on (`occurredAt`, `kind`, `id`). `FeedItemResponse { kind, occurredAt, souvenir?, walk? (same shape as an item of GET /walks), dog? (DogSummaryResponse), areaLabel? (commune, for NewDog), careRequest? (CareRequestSummaryResponse) }`; only the field of the `kind` is set; `kind` ∈ `Souvenir`, `NewWalk`, `NewDog`, `DogBirthday` (`CareRequest` added in task 51). The automatic cards appear only with `All` and `Nearby`.
+- **Reader's point:** `lat` and `lng` if given (both or neither: only one of them gives 400 `validation.failed`); otherwise the center of their area; otherwise `Map:DefaultLatitude`, `Map:DefaultLongitude`. The received point is not stored. A dog is "within the radius" when one of its humans has an area within the radius.
+
+| Rule | Test |
+| --- | --- |
+| Souvenir visible if `showInFeed`, compatible audience (task 44) and, with `All`: area within the reader's radius, or author is a walk buddy, or author is a friend (at any distance) | `FeedTests.Souvenirs_local_buddies_and_friends` |
+| `Nearby`: only souvenirs whose area is within the radius; a distant friend does not appear | `FeedTests.Filter_nearby_excludes_distant_friends` |
+| `Friends`: only my friends' souvenirs, at any distance, without automatic cards | `FeedTests.Filter_friends_ignores_distance` |
+| The « Amis seulement » souvenir of a walk buddy who is not a friend is absent from the feed | `FeedTests.Friends_only_souvenir_needs_friendship` |
+| Reader's point: parameters, otherwise their area, otherwise the default center | `FeedTests.Viewer_point_fallbacks` |
+| New walk: created at most 7 days ago, `Scheduled`, upcoming, within the radius, organizer not hidden (a "new walk" card whose organizer is hidden by a block is not shown, while `GET /walks` and the map keep the V1 rule) | `FeedCardsTests.New_walk_card` |
+| New dog: created at most 14 days ago, one of its humans has an area within the radius; only the commune (`areaLabel`) is shown | `FeedCardsTests.New_dog_card_shows_commune_only` |
+| Birthday: dog's birthday today (Paris time; 29 February celebrated on the 28th in non-leap years), dog within the radius, or a buddy's, or a friend's; `occurredAt` = midnight Paris time | `FeedCardsTests.Birthday_card` |
+| Hidden and removed content, a dog all of whose humans are hidden, and hidden or suspended authors are excluded from every card | `FeedTests.Hidden_content_is_excluded` |
+| Stable pagination by (`occurredAt`, `kind`, `id`), no duplicate or gap | `FeedPaginationTests.Cursor_is_stable` |
+| Invalid cursor: 400 `request.invalid` | `FeedPaginationTests.Invalid_cursor` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Feed"`; execution plan reviewed on the demo set (`EXPLAIN ANALYZE`, noted in the report).
+- **Done when:** tests green; the feed of a new account of the demo set is not empty.
+
+### Task 47 — Mobile: souvenirs
+
+- **Side:** `mobile` · **Depends on:** 44 to 46 merged · **Model:** Sonnet (high effort)
+- **Create:** `src/api/souvenirs.ts`, `src/app/(app)/souvenirs/new.tsx` (photos, text, dogs, linked walk, audience, « Afficher dans le fil »), `src/app/(app)/souvenirs/[id].tsx` (detail, comments), `src/components/SouvenirCard.tsx`, `src/components/PawButton.tsx`, `src/components/CommentRow.tsx`, `src/components/DogTagPicker.tsx`, `src/components/AudiencePicker.tsx` (« Tous les membres » or « Amis seulement »), tests `src/__tests__/souvenirs.test.tsx`, `src/components/__tests__/SouvenirCard.test.tsx`.
+- **Modify:** `src/app/(app)/users/[id].tsx`, `src/app/(app)/(tabs)/profile.tsx`, `src/app/(app)/dogs/[id]/index.tsx` (Souvenirs and Gallery sections), `src/app/(app)/walks/[id]/index.tsx` (« Partager un souvenir » after the walk), `src/lib/report.ts` (`souvenir`, `comment`, `photo`), `src/notifications/routing.ts`, `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (`souvenir` block).
+- **Rules and tests:** Publish button inactive without a photo (`souvenirs.test.tsx`); the paw shows at once and rolls back on error (`SouvenirCard.test.tsx`); souvenir 404: screen « Ce souvenir n'est plus disponible » (`souvenirs.test.tsx`); audience « Tous les membres » by default, editable before and after publication (`souvenirs.test.tsx`); the card of a « Amis seulement » souvenir flags it (`SouvenirCard.test.tsx`); notifications `souvenir_pawed`, `souvenir_commented`, `dog_tagged` open the souvenir (`src/notifications/__tests__`).
+- **Validation:** standard mobile; `npm test -- souvenirs SouvenirCard routing`.
+- **Done when:** publication of the lot 3 scenario played in the simulator.
+
+### Task 48 — Mobile: Feed tab
+
+- **Side:** `mobile` · **Depends on:** 47 · **Model:** Sonnet
+- **Create:** `src/app/(app)/(tabs)/feed.tsx`, `src/api/feed.ts`, `src/components/FeedCard.tsx` (one variant per `kind`), `src/components/FeedFilterChips.tsx` (chips « Autour de moi » and « Mes amis »), tests `src/__tests__/feed.test.tsx`.
+- **Modify:** `src/app/(app)/(tabs)/_layout.tsx` (`feed` tab between `index` and `mine`, icon to add in `src/components/Icon.tsx`), `src/strings/fr.ts` (`tabs.feed` « Fil », `feed` block).
+- **Rules and tests:** tab order conforming to Expo Router's sort (`navigation-order.test.ts`); next page loaded at the end of the list (`feed.test.tsx`); empty state with an invitation to publish or join a walk (`feed.test.tsx`); without location, the feed loads anyway (`feed.test.tsx`); only one chip active at a time, tapping it again goes back to all (`feed.test.tsx`); « Mes amis » without a souvenir: « Tes amis n'ont rien publié », with a link to « Mes amis » (`feed.test.tsx`).
+- **Validation:** standard mobile; `npm test -- feed navigation-order`.
+- **Done when:** four tabs (« Balades », « Fil », « Mes balades », « Profil »), complete lot 3 scenario.
+
+---
+
+## Lot 4 — Care and regular carers
+
+**Done when:** Victor invites Thomas as a regular carer of Oslo; Thomas registers Oslo for a walk (« Oslo y va avec Thomas · En garde »); Victor publishes a walk request every Thursday at noon; Léa, a stranger, applies and is offered a walk first; Thomas is chosen, publishes a souvenir during the care (journal), the care ends by itself, and both leave a review, visible on the profiles after publication.
+
+### Task 49 — Three levels of rights on a dog: primary owner, co-owner, regular carer
+
+- **Side:** `api` · **Depends on:** 46 · **Model:** Opus
+- **Decision of the project owner:** no equal rights between owners. The note in the open points (a primary owner, always the creator of the dog, then co-owners) takes precedence over decision 2 of ADR 0042. Displayed labels: « Propriétaire », « Copropriétaire », « Gardien régulier » (and « Garde en cours » for a one-off carer, task 51).
+- **Rights matrix** (validated cell by cell by the project owner, question 2):
+
+| Action | Primary owner | Co-owner | Regular carer, or one-off carer during the care |
+| --- | --- | --- | --- |
+| Edit the dog's page and photos | yes | yes | no |
+| Register the dog for walks | yes | yes | yes |
+| Publish souvenirs tagging the dog | yes | yes | yes |
+| Create a care or walk request | yes | yes | no |
+| Invite or remove a carer | yes | yes | no |
+| Invite a co-owner | yes | no | no |
+| Remove a co-owner | yes | no | no |
+| Delete the dog | yes | no | no |
+| Hand over the primary role | yes | no | no |
+
+- **Primary:** the creator of the dog. If they leave the dog or delete their account, the role passes to the oldest co-owner (oldest link); the dog is deleted only if no co-owner remains, carer links included (they are deleted with it); the role can also be handed over explicitly, and an automatic hand-over notifies the new primary like an explicit one. A co-owner or a carer leaves at any time. **A suspended primary owner keeps the role**: the actions reserved to the primary are frozen during the suspension (`account.suspended`), and nothing is handed over; the co-owners keep their own rights.
+- **Invitations:** the V1 mechanism is unchanged (link `uzu://invitation/{token}`, single use, 7 days, revocable) with two roles: `Owner` (co-owner), created by the primary only; `Carer`, created by the primary or a co-owner. Revoking follows the rights matrix: only the primary revokes a co-owner invitation; the primary and co-owners list and revoke `Carer` invitations (a co-owner's list shows `Carer` invitations only). `Owner` links count towards a human's 20 dogs; `Carer` links have their own cap of 30.
+- **Not covered:** promoting a carer to co-owner in place. The carer leaves the dog, then accepts an owner invitation (otherwise `dog.already_member`).
+- **Concurrency:** hand-over, leave, remove and delete lock the dog row (`FOR UPDATE`) so that "one primary, at least one owner" holds under concurrency, and follow the lock order account, care request, dogs, walks (specification §4.11): deleting a dog, deleting an account and suspending an account lock the affected care requests before the dog rows.
+- **Create:** migration `AddDogCarerRole` (`dog_members.is_primary`, partial unique index on (`dog_id`) where `is_primary`: one primary per dog; the oldest `Owner` link of each dog becomes primary), tests `Dogs/DogRightsMatrixTests.cs`, `Dogs/DogCarerTests.cs`, `Dogs/PrimaryOwnerTests.cs`, `Dogs/DogInvitationLimitTests.cs`, `Walks/CarerRegistrationTests.cs`.
+- **Modify:** `Features/Dogs/Dog.cs` (`DogMemberRole.Carer`), `DogMember.cs` (`IsPrimary`), `DogAccess.cs` (one method per row of the matrix: `CanEdit`, `CanRegisterAsync(dog, user, walkStartsAt)`, `CanTagAsync(dog, user, at)`, `CanCreateCareRequest`, `CanManageCarers`, `CanInviteOwner`, `CanRemoveOwner`, `CanDelete`, `CanHandOverPrimary`), `DogEndpoints.cs` (`FindOwnedDogAsync` goes through `DogAccess`; `GET /me/dogs` returns every linked dog with `myRole`, one-off cares excluded: their dogs are in `GET /me/cares`; `DELETE /dogs/{id}/members/{userId}`: the primary removes a co-owner or a carer, a co-owner removes a carer; `POST /dogs/{id}/primary-owner { userId }` hands over the role; `DELETE /dogs/{id}` reserved to the primary; `DELETE /dogs/{id}/members/me`: a primary who leaves hands over the role), `DogInvitation.cs`, `DogInvitationEndpoints.cs` (role `Owner` = co-owner: primary only; role `Carer`: primary or co-owner; the invitee is only known at acceptance), `DogInvitationContracts.cs`, `DogResponse.cs` (`members[].isPrimary`, `myRole` ∈ `PrimaryOwner`, `CoOwner`, `Carer`, null if not linked), `Features/Walks/Registration.cs` (`BroughtAs` ∈ `Owner`, `RegularCarer`, `OneOffCarer`), `RegistrationRules.cs` (the V1 rule "the user is an owner of the dog | 404" becomes "the user may register the dog | 404"; `myDogsRegistrations` covers every dog the human is linked to, whatever the role), `RegistrationEndpoints.cs` (cancelling: the registration's author, or an owner of the dog; a carer cancels only their own registrations), `WalkResponses.cs` (`ParticipantResponse.broughtAs`), `Features/Souvenirs/SouvenirEndpoints.cs`, `NotificationRequest.cs`, `NotificationTexts.cs` (`dog_registered_by_carer`, `dog_primary_changed`, `dog_deleted`), `AccountDeletion.cs` (a primary who deletes their account hands over their role), `AccountSuspension.cs`, `Common/ErrorCodes.cs` (`dog.not_primary_owner`, `dog.target_not_owner`, `dog.cannot_remove_primary`, `dog.member_not_found`, `dog.already_member`, `dog.carer_limit_reached`, `invitation.limit_reached`; `dog.has_other_owners` and `dog.already_owner` are removed), existing tests `Dogs/DogInvitationTests.cs` (the `Carer` role is no longer refused) and the V1 tests of dog deletion (`dog.has_other_owners` is replaced by `dog.not_primary_owner`).
+- **Notifications and preferences:**
+  - `dog_registered_by_carer` (« Inscription par un gardien » / « {nom} a inscrit {chien} à « {balade} ». », to the owners — primary and co-owners —, link `uzu://walks/{id}`): preference `care`.
+  - `dog_primary_changed` (« Tu es propriétaire de {chien} » / « Tu es maintenant le propriétaire principal de {chien}. », to the new primary, link `uzu://dogs/{id}`): always sent.
+  - `dog_deleted` (« Chien supprimé » / « {nom} a supprimé la fiche de {chien}. », to **all the dog's other humans, carers included**, no link): always sent.
+
+| Rule | Test |
+| --- | --- |
+| The creator of a dog is the primary owner; the migration marks the oldest `Owner` link | `PrimaryOwnerTests.Creator_is_primary` |
+| One primary per dog | `PrimaryOwnerTests.Single_primary_per_dog` |
+| Every cell of the matrix, for each of the three levels (test driven by the table's data) | `DogRightsMatrixTests.Matrix_matches_specification` |
+| A person with no link to the dog on a reserved action: 403 `dog.forbidden` (404 `dog.not_found` if the dog is unknown or hidden) | `DogRightsMatrixTests.Unlinked_person_is_refused` |
+| Carer: edit the page or photos: 403 `dog.forbidden` | `DogCarerTests.Carer_cannot_edit_dog` |
+| Carer (regular or one-off): create a care or walk request: 403 `care.forbidden`, not `dog.forbidden` (`CanCreateCareRequest`; the endpoint arrives in task 50, which also tests it) | `DogCarerTests.Carer_cannot_create_care_request` |
+| Carer: invite or remove a carer: 403 `dog.forbidden` | `DogCarerTests.Carer_cannot_manage_carers` |
+| Carer: invite or remove a co-owner, delete the dog, hand over the role: 403 `dog.forbidden` | `DogCarerTests.Carer_cannot_do_owner_only_actions` |
+| Co-owner: invite a co-owner: 403 `dog.not_primary_owner` | `PrimaryOwnerTests.Coowner_cannot_invite_owner` |
+| Co-owner: remove another co-owner: 403 `dog.not_primary_owner` | `PrimaryOwnerTests.Coowner_cannot_remove_owner` |
+| Co-owner: delete the dog: 403 `dog.not_primary_owner` | `PrimaryOwnerTests.Coowner_cannot_delete_dog` |
+| Co-owner: hand over the primary role: 403 `dog.not_primary_owner` | `PrimaryOwnerTests.Coowner_cannot_hand_over` |
+| The primary and the co-owner invite and remove a carer; the primary revokes co-owner invitations, the primary and co-owners list and revoke `Carer` invitations | `DogCarerTests.Owners_manage_carers` |
+| The primary removes a co-owner; removing the primary through `DELETE /dogs/{id}/members/{userId}`: 409 `dog.cannot_remove_primary` | `PrimaryOwnerTests.Primary_removes_coowner` |
+| Removing a human who is not linked to the dog: 404 `dog.member_not_found` | `DogCarerTests.Remove_unlinked_member_is_not_found` |
+| The primary deletes the dog even with co-owners; the dog's other humans (carers included) receive `dog_deleted`; upcoming registrations are cancelled, tags and invitations deleted, the dog removed from care requests (task 51) | `PrimaryOwnerTests.Primary_deletes_dog_and_others_are_told` |
+| Handing over: the target must be a co-owner (otherwise 409 `dog.target_not_owner`); they become primary, the former primary becomes co-owner, the target receives `dog_primary_changed` | `PrimaryOwnerTests.Hand_over_swaps_roles` |
+| A primary who leaves the dog hands the role to the oldest co-owner (who is notified); if they are the only owner: 409 `dog.last_owner`, even if carers remain | `PrimaryOwnerTests.Primary_leaving_passes_role_on` |
+| Deletion of the primary's account: role handed to the oldest co-owner (notified); the dog is deleted only if none remains (carer links deleted with it) | `PrimaryOwnerTests.Account_deletion_passes_role_or_deletes_dog` |
+| A suspended primary keeps the role; the actions reserved to the primary are frozen during the suspension, the co-owners keep theirs | `PrimaryOwnerTests.Suspended_primary_keeps_role` |
+| Two simultaneous hand-overs, leaves or removals keep exactly one primary and at least one owner | `PrimaryOwnerTests.Concurrent_operations_keep_one_primary` |
+| A co-owner or a carer leaves at any time | `DogCarerTests.Self_removal` |
+| Carer links do not count in the 20 dogs; 31st carer link: 409 `dog.carer_limit_reached` | `DogCarerTests.Carer_links_have_own_limit` |
+| Accepting an invitation while already linked to the dog, whatever the role: 409 `dog.already_member` (checked at acceptance; replaces `dog.already_owner`; the V1 order of invitation checks is kept) | `DogInvitationLimitTests.Already_member_is_refused` |
+| 11th pending invitation for the dog: 409 `invitation.limit_reached` | `DogInvitationLimitTests.Eleventh_pending_invitation_is_refused` |
+| `GET /me/dogs` returns every linked dog with `myRole`, without one-off care dogs | `DogCarerTests.My_dogs_include_carer_links` |
+| Registration by a carer: `broughtAs = RegularCarer`, owners notified (`dog_registered_by_carer`, preference `care`) | `CarerRegistrationTests.Carer_registration_is_marked_and_notified` |
+| V1 registration rules unchanged for the carer (duplicate, size, capacity, block of the registration's human) | `CarerRegistrationTests.V1_rules_apply_to_carer` |
+| Cancelling a registration: its author, or an owner of the dog; a carer cancels only their own; removing or leaving does not touch registrations already made | `CarerRegistrationTests.Who_can_cancel` |
+| `dog_primary_changed` and `dog_deleted` are sent even if the recipient turned preferences off | `PrimaryOwnerTests.Dog_notifications_are_always_sent` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Dogs|FullyQualifiedName~Registration"`.
+- **Done when:** tests green, including the adapted V1 tests; lock order respected (account, care request, dogs, walks); the matrix table is in the README and in the specification.
+
+### Task 50 — Care requests and applications
+
+- **Side:** `api` · **Depends on:** 49, 67 (friends, for the ranking of candidates) · **Model:** Opus
+- **Create:** `Features/Care/CareRequest.cs` (`CareRequest`, `CareRequestDog`, enumerations), `Features/Care/CareApplication.cs`, `Features/Care/Care.cs` (confirmed care, one per occurrence: `Id`, `CareRequestId`, `CarerId` null if account deleted, `StartsAt`, `EndsAt`, `Status`, `CancelledById?`, `CancelReason?` ≤ 500, `ReminderSentAt?` internal, `CreatedAt`; indexes on (`CareRequestId`, `StartsAt`) and (`CarerId`, `StartsAt`)), `CareRequestEndpoints.cs`, `CareApplicationEndpoints.cs`, `CareContracts.cs`, `CareRules.cs`, `CareCandidates.cs`, `CareRequestReportableContent.cs`, migration `AddCareRequests`, tests `Care/CareRequestTests.cs`, `Care/CareApplicationTests.cs`, `Care/CareAcceptConcurrencyTests.cs`, `Care/CareCandidatesTests.cs`.
+- **Modify:** `UzuDbContext.cs`, `Program.cs`, `RateLimiting.cs` (`createCareRequest`, `applyToCareRequest`), `NotificationRequest.cs`, `NotificationTexts.cs`, `NotificationPreferences.cs` (`Care`), `AccountDeletion.cs`, `AccountSuspension.cs`, `ReportableContent.cs`, `Common/ErrorCodes.cs`, `api/README.md`.
+- **Interfaces:**
+  - `CareRequest`: `Id`, `CreatedById` (null if account deleted), `Kind`, `Place`, `StartsAt`, `EndsAt`, `RepeatWeekly`, `RepeatUntil?` (after `StartsAt`), `SeriesStoppedAt?` (series stopped, task 51), `Note` (≤ 1,000, empty by default), `TargetUserId?` (null if account deleted), `IsPublished`, `Area?` and `AreaLabel?` (the creator's cell and commune, copied at creation or publication; never shown more precisely), `Status` (`Open` at creation, `Confirmed`, `Cancelled`, `Expired`, `Completed`), `CreatedAt`, `RemovedAt?`. `CareRequestDog`: `CareRequestId`, `DogId` (composite key, deleted with the request or the dog), from 1 to 5 dogs.
+  - `CareApplication`: `Id`, `CareRequestId` (deleted with the request), `CarerId` (deleted with the human), `Origin` (`Invited`, `Applied`), `Message` (≤ 500, empty by default), `Status` (`Pending`, `Accepted`, `Declined`, `Withdrawn`), `CreatedAt`; unique (`CareRequestId`, `CarerId`).
+  - `CareStatus` = `Scheduled`, `Completed`, `Cancelled` (« en cours » is computed: `Scheduled` and started).
+  - `POST /care-requests { kind, place, startsAt, endsAt, dogIds[1..5], repeatWeekly, repeatUntil?, note, targetUserId?, isPublished }`, `GET /care-requests/{id}` (`CareRequestResponse`), `PATCH /care-requests/{id}` (creator, while `Open`: `note`, `startsAt`, `endsAt`, `place`, `repeatWeekly`, `repeatUntil`, `isPublished`; dogs, kind and target do not change), `POST /care-requests/{id}/cancel` (the creator or an owner of one of the dogs, while the request is `Open` or `Confirmed`), `GET /care-requests?lat&lng&radiusKm&from&to&kind` (published, open, upcoming), `GET /me/care-requests?role&when` (`role` = `Owner` for my requests or `Carer` for my applications; `when` = `Upcoming` or `Past`), `POST /care-requests/{id}/applications { message }`, `GET /care-requests/{id}/applications` (creator and owners of the dogs; ranked), `POST /care-requests/{id}/applications/{applicationId}/accept` and `/decline`, `DELETE /care-requests/{id}/applications/{applicationId}` (the candidate withdraws their `Pending` application, without notification).
+  - Responses: `CareRequestSummaryResponse { id, createdBy, kind, place, startsAt, endsAt, repeatWeekly, dogs[], areaLabel, status }`; `CareRequestResponse` = summary + `note`, `repeatUntil`, `seriesStopped`, `isPublished`, `target`, `myApplication`, `currentCareId`, `myReview`, `reviewDeadline`, `createdAt`; `CareApplicationResponse { id, carer, origin, message, status, createdAt, conversationId }`; `CandidateResponse { application, carer, isFriend, mutualFriendCount, walksTogether, suggestWalkFirst, reviews { count, average }? }` (`reviews` null without reviews, filled by task 52); `CareResponse { id, careRequestId, kind, place, carer, createdBy, dogs[], startsAt, endsAt, status, cancelledBy, cancelReason }` (task 51).
+  - **Who sees a request:** published: any member, except hidden persons and when the creator is suspended; unpublished: the creator, the owners of the dogs, the target and the candidates; removed: nobody except administrators; otherwise 404 `care.not_found`. The dogs' other owners see the request and the care in their Agenda.
+  - **Durations** (Paris time): `OneOffWalk` 3 h at most and `place = OwnerHome` (start from the owner's home); `DayCare` same local date for start and end, 14 h at most; `OvernightCare` from 1 to 30 nights (local end date minus local start date). For all: `endsAt` after `startsAt`, start in the future and within 6 months; **a repeating request lasts less than 7 days** (each occurrence), so that two occurrences never overlap.
+  - **Targeted and/or published:** at least one of the two. Targeted: an `Invited` application is created for the target, who receives `care_invited`.
+  - **Lock order:** every transaction that locks several kinds of rows takes the locks in the order account, care request, dogs, walks (ADR 0037, 0050, 0053). Accepting an application locks the request, then the dogs.
+  - **Accepting** creates the care (`Scheduled`, same dates), sets the request to `Confirmed`, declines the other pending applications and tells them (`care_declined`); the other party receives `care_accepted`; the request is locked during acceptance. **Declining** sets `Declined` and tells the other party (`care_declined`). Each application, `Invited` as well as `Applied`, opens one care conversation between the creator and that candidate, created with the application (task 56). The address of a care at the owner's home only goes through that conversation, once the carer is accepted; no field stores it. A removed `Open` request also becomes `Cancelled`, and candidates are told (`care_request_cancelled`); restoring does not reopen it.
+  - Notifications, all with the `care` preference: `care_invited` (« Demande de garde » / « {nom} te demande : {type}, le {date}. »), `care_application` (« Nouvelle candidature » / « {nom} se propose pour {type}, le {date}. »), `care_accepted` (« Garde confirmée » / « {type} le {date} : c'est confirmé avec {nom}. »), `care_declined` (« Demande non retenue » / candidate: « {type} le {date} ne se fera pas avec toi. », creator: « {nom} ne peut pas assurer {type} le {date}. »), `care_request_cancelled` (« Demande annulée » / « {type} le {date} est annulé. »); `{type}` is the lower-case `CareKind` label (« promenade », « garde à la journée », « garde avec nuits »).
+
+| Rule | Test |
+| --- | --- |
+| Only an owner (primary or co-owner) of **each** dog creates the request (1 to 5 dogs): 403 `care.forbidden`; unknown dog: 404 `dog.not_found` | `CareRequestTests.Only_owners_create` |
+| A regular or one-off carer cannot create a request: 403 `care.forbidden` | `CareRequestTests.Carer_cannot_create` |
+| Neither target nor publication; target is oneself or an owner of one of the dogs; `place = CarerHome` for a walk: 400 `validation.failed`; target unknown or deleted: 404 `user.not_found` | `CareRequestTests.Targeting_and_walk_place_rules` |
+| Walk ≤ 3 h; day: same local date, ≤ 14 h; nights: 1 to 30 nights; start in the future, within 6 months; repeating request shorter than 7 days: 400 `care.invalid_period` | `CareRequestTests.Period_rules_by_kind` |
+| Publishing requires an area: 409 `care.home_area_required`; the published area is the creator's cell and commune | `CareRequestTests.Publishing_requires_home_area` |
+| Editing, applying or accepting when the request is no longer `Open`: 409 `care.not_open`; editing without being the creator: 403 `care.forbidden` | `CareRequestTests.Edit_only_while_open_by_creator` |
+| Cancelling a request: the creator or an owner of one of the dogs, while `Open` or `Confirmed` (otherwise 403 `care.forbidden`); pending applications become `Declined`, upcoming cares `Cancelled`, candidates and carer receive `care_request_cancelled` | `CareRequestTests.Cancel_request` |
+| Targeted: an `Invited` application is created for the target; if either has blocked the other, nothing is created and the response is identical | `CareApplicationTests.Blocked_target_is_indistinguishable` |
+| One application per person and per request: 409 `care.already_applied`; an owner of the dogs cannot apply: 403 `care.forbidden` | `CareApplicationTests.One_application_per_carer` |
+| `Invited`: the target accepts or declines; `Applied`: the creator accepts or declines; otherwise 403 `care.forbidden` | `CareApplicationTests.Who_accepts` |
+| Accepting, declining or withdrawing an application that is no longer `Pending`: 409 `care.application_not_pending` | `CareApplicationTests.Application_must_be_pending` |
+| Accepting creates the care, sets the request to `Confirmed`, declines the other pending applications and tells them | `CareApplicationTests.Accept_confirms_and_declines_others` |
+| Two simultaneous acceptances: only one succeeds, the other gets 409 `care.not_open` (request lock) | `CareAcceptConcurrencyTests.Single_winner` |
+| Deleting a dog, deleting an account or suspending an account at the same time as an acceptance does not deadlock (care requests are locked before dogs) | `CareAcceptConcurrencyTests.No_deadlock_with_dog_or_account_changes` |
+| Ranking of candidates: friends of the creator first, then more friends in common with the creator, then walks done together, then average rating, then distance between areas | `CareCandidatesTests.Ranking_friends_first` |
+| `suggestWalkFirst` only if the candidate is not a friend of the creator and has done no walk with them | `CareCandidatesTests.Walk_first_only_for_strangers` |
+| Request of a hidden person, a suspended creator, or a removed request: 404 `care.not_found` and absent from lists; the unpublished request is seen only by the people listed above | `CareRequestTests.Visibility_and_hidden_requests` |
+| Suspension of the creator: `Open` and `Confirmed` requests cancelled, upcoming cares cancelled, candidates and carer told; deletion: same, then the request is kept without creator (`createdById` null) | `CareRequestTests.Creator_suspension_and_deletion` |
+| Suspension of a carer: their `Pending` applications are `Withdrawn`, without notification; deletion: applications deleted | `CareApplicationTests.Carer_suspension_and_deletion` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Care"`.
+- **Done when:** tests green; `CareRequest` kind reportable.
+
+### Task 51 — Life of a care: temporary rights, repetition, end, journal
+
+- **Side:** `api` · **Depends on:** 50 · **Model:** Opus
+- **Create:** `Features/Care/CareEndpoints.cs`, `Features/Care/CareJob.cs` (automatic end, next occurrence, reminder, expiry of requests; the publication of reviews at the deadline is added by task 52), `Features/Care/CareCancellation.cs`, migration `AddCareLifecycle` (`souvenirs.care_id`), tests `Care/CareRightsTests.cs`, `Care/CareLifecycleTests.cs`, `Care/CareSeriesTests.cs`, `Care/CareJournalTests.cs`.
+- **Modify:** `Features/Dogs/DogAccess.cs` (active care), `Features/Walks/RegistrationRules.cs` (`BroughtAs.OneOffCarer`), `Features/Souvenirs/Souvenir.cs`, `SouvenirEndpoints.cs` (`careId`), `Features/Feed/FeedQueries.cs` (`CareRequest` card), `Features/Walks/WeeklyRecurrence.cs` (reused, without changing its behaviour), `Infrastructure/Jobs/BackgroundJobsService.cs`, `NotificationTexts.cs` (`care_starting`, `care_cancelled`, `care_completed`), `AccountDeletion.cs`, `AccountSuspension.cs`, `Features/Dogs/DogEndpoints.cs` (dog deletion).
+- **Interfaces:** `GET /cares/{id}` (`CareResponse`), `POST /cares/{id}/cancel { reason }` (500 characters at most; by an owner of one of the dogs or by the carer, before the end), `POST /care-requests/{id}/stop-series`, `GET /cares/{id}/journal?before&limit` (opaque cursor), `GET /me/cares?role&when`. Notifications: `care_starting` (« Garde bientôt » / « {type} commence à {heure}. », to the carer and the creator, preference **`reminders`**, link `uzu://cares/{id}`), `care_cancelled` (« Garde annulée » / « {nom} a annulé {type} le {date}. », to the other party, `care`), `care_completed` (« Garde terminée » / « {type} est terminé. Tu peux laisser un avis pendant 14 jours. », to the carer and the creator, `care`).
+- **Rules of the job (`CareJob`):** it sets the care to `Completed` at its end, once, even after a restart; the request becomes `Completed` when its last care is completed and no occurrence follows; an `Open` request whose start has passed without acceptance becomes `Expired`; the next occurrence is created at the start of a care, 7 days later, same local time (daylight-saving changes included, logic of `WeeklyRecurrence`), same carer, as long as `RepeatUntil` has not passed and the series is not stopped, never two upcoming occurrences; the reminder goes out 2 h before the start, once.
+- **Stopping a series:** `POST /care-requests/{id}/stop-series` sets `SeriesStoppedAt`; it is open to the creator, to an owner of one of the dogs, or to the carer. Cancelling one occurrence does not stop the series.
+
+| Rule | Test |
+| --- | --- |
+| The one-off carer registers the dog only for a walk that starts during the care (`StartsAt` to `EndsAt`), care `Scheduled` | `CareRightsTests.Registration_window` |
+| They tag the dog during the care and 24 h after | `CareRightsTests.Tag_window` |
+| No rights before, after, or on a cancelled care | `CareRightsTests.No_rights_outside_window` |
+| The job sets the care to `Completed` at its end, once, even after a restart; the request becomes `Completed` after its last care | `CareLifecycleTests.Completion_is_once` |
+| An `Open` request whose start has passed becomes `Expired` | `CareLifecycleTests.Open_request_expires_at_start` |
+| Cancelling a care (owner of one of the dogs or carer, before the end) cancels the upcoming registrations made by the one-off carer for those dogs and tells the other party | `CareLifecycleTests.Cancel_cleans_registrations` |
+| Cancelling a care that is completed or already cancelled: 409 `care.not_cancellable`; by someone else: 403 `care.forbidden` | `CareLifecycleTests.Cancel_rules` |
+| Weekly: the next occurrence is created at the start of the previous one, same local time, same carer, until `RepeatUntil` or the stop; never two upcoming occurrences | `CareSeriesTests.Next_occurrence_like_walk_series` |
+| Stopping a series: creator, owner of one of the dogs or carer (`SeriesStoppedAt`); a non-repeating or already stopped series: 409 `care.not_in_series`; anyone else: 403 `care.forbidden` | `CareSeriesTests.Stop_series_rules` |
+| Reminder 2 h before the start, to the carer and the creator, once, with the `reminders` preference | `CareLifecycleTests.Reminder_once` |
+| Journal = souvenirs linked to the care, visible to the dogs' humans and the carer whatever the souvenir's audience | `CareJournalTests.Journal_lists_linked_souvenirs` |
+| A « Amis seulement » souvenir linked to the care stays visible to both parties, even if they are not friends | `CareJournalTests.Parties_see_friends_only_journal_entries` |
+| Linking a souvenir to a care: reserved to the carer and the owners (primary or co-owner) of one of its dogs: 403 `care.forbidden`; `walkId` and `careId` together: 400 `validation.failed` | `CareJournalTests.Only_parties_link` |
+| Carer suspended or deleted: upcoming cares cancelled, owners told (deletion: `carerId` null) | `CareLifecycleTests.Carer_suspension_cancels` |
+| Dog deleted: removed from the requests and cares; request (and its upcoming cares) cancelled if it was its only dog; the dog's other humans receive `dog_deleted` (task 49) | `CareLifecycleTests.Dog_deletion` |
+| Feed card for a published open request within the radius | `Feed/FeedCardsTests.Care_request_card` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Care|FullyQualifiedName~Feed"`.
+- **Done when:** tests green; daylight-saving change covered as for walk series.
+
+### Task 52 — Reviews after a care
+
+- **Side:** `api` · **Depends on:** 51 · **Model:** Sonnet (high effort)
+- **Create:** `Features/Care/CareReview.cs`, `CareReviewEndpoints.cs`, `CareReviewContracts.cs`, `CareReviewReportableContent.cs`, migration `AddCareReviews`, tests `Care/CareReviewTests.cs`.
+- **Modify:** `Features/Users/UserResponses.cs` (`reviews { count, average }`, `average` null without reviews), `Features/Care/CareJob.cs` (publication at the deadline), `CareContracts.cs` (`CandidateResponse.reviews`), `NotificationTexts.cs` (`review_published`), `RateLimiting.cs` (`createCareReview`), `AccountDeletion.cs`, `AccountSuspension.cs`, `ReportableContent.cs`.
+- **Interfaces:** `CareReview`: `Id`, `CareRequestId` (deleted with the request), `AuthorId?` (null if account deleted), `SubjectUserId` (deleted with the reviewed person), `Rating` (1 to 5), `Text` (10 to 500), `CreatedAt`, `PublishedAt?`, `RemovedAt?`; unique (`CareRequestId`, `AuthorId`) when `AuthorId` is not null. `CareReviewResponse { id, careRequestId, author (null), subject, rating, text, createdAt, publishedAt }`. `POST /care-requests/{id}/reviews { rating, text }`, `GET /users/{id}/reviews?before&limit` (published reviews received; opaque cursor). Notification `review_published` (« Nouvel avis » / « Un avis sur toi vient d'être publié. », to the reviewed person, preference `care`, link `uzu://reviews/{userId}`).
+
+| Rule | Test |
+| --- | --- |
+| A review is possible as soon as one care of the request is `Completed`; before that: 409 `review.not_open` | `CareReviewTests.Requires_completed_care` |
+| The creator reviews the carer, the carer reviews the creator; anyone else: 403 `review.forbidden`; the person to review has deleted their account: 404 `user.not_found` | `CareReviewTests.Only_parties_review` |
+| Rating outside 1 to 5 or text outside 10 to 500 characters: 400 `validation.failed` | `CareReviewTests.Bounds` |
+| One review per author and per request (series included): 409 `review.duplicate` | `CareReviewTests.One_per_request` |
+| Until 14 days after the end of the last `Completed` care (`reviewDeadline`): otherwise 409 `review.window_closed` | `CareReviewTests.Window` |
+| Published when both have written (`publishedAt`), or at the deadline (scheduled job); invisible before, except to its author (`myReview`); the reviewed person receives `review_published` | `CareReviewTests.Double_blind_publication` |
+| Removed reviews, and those whose author is suspended or hidden for the reader, are excluded from the list and from `reviews { count, average }` | `CareReviewTests.Hidden_reviews_excluded` |
+| Deletion of the author's account: review kept without author; of the reviewed person's account: reviews received deleted; suspension: reviews written hidden, reviews received kept | `CareReviewTests.Account_deletion_and_suspension` |
+
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~CareReview"`.
+- **Done when:** tests green; `Review` kind reportable.
+
+### Task 53 — Mobile: three levels of rights on a dog
+
+- **Side:** `mobile` · **Depends on:** 49 to 52 merged · **In parallel with:** 54 · **Model:** Sonnet
+- **Create:** tests `src/__tests__/dog-carer.test.tsx`, `src/__tests__/dog-owners.test.tsx`.
+- **Modify:** `src/app/(app)/dogs/[id]/invite.tsx` (role « Gardien régulier » active, no more « Bientôt »; the « Copropriétaire » role is offered only to the primary owner), `src/app/(app)/dogs/[id]/index.tsx` (badges « Propriétaire », « Copropriétaire », « Gardien régulier »; actions according to `myRole`: remove, « Transmettre le rôle de propriétaire à {prénom} » with confirmation, « Supprimer » reserved to the primary owner), `src/app/(app)/invitation/[token].tsx`, `src/lib/dogMembers.ts`, `src/components/ParticipantRow.tsx` (« Oslo y va avec Thomas · En garde »), `src/components/WalkRegistrationPanel.tsx`, `src/api/dogs.ts`, `src/api/enums.ts`, `src/strings/fr.ts` (`dogInvitation` block; « Garde en cours » for a one-off carer), `src/__tests__/dog-humans.test.tsx`.
+- **Rules and tests:** a carer sees neither « Modifier », nor « Ajouter un humain », nor « Supprimer » (`dog-carer.test.tsx`); label « En garde » for `RegularCarer` and `OneOffCarer` (`dog-carer.test.tsx`); a co-owner sees « Modifier » but neither « Inviter un copropriétaire », nor « Retirer » a co-owner, nor « Supprimer », nor « Transmettre » (`dog-owners.test.tsx`); the primary owner sees all these actions (`dog-owners.test.tsx`); errors `dog.not_primary_owner`, `dog.target_not_owner`, `dog.already_member`, `invitation.limit_reached` translated (`dog-humans.test.tsx`).
+- **Validation:** standard mobile; `npm test -- dog-carer dog-owners dog-humans`.
+- **Done when:** "regular carer" part of the lot 4 scenario played; the three levels checked with three accounts in the simulator.
+
+### Task 54 — Mobile: care requests and Agenda tab
+
+- **Side:** `mobile` · **Depends on:** 49 to 52 merged · **In parallel with:** 53 · **Model:** Opus
+- **Create:** `src/api/care.ts`, `src/app/(app)/care-requests/new.tsx`, `src/app/(app)/care-requests/[id]/index.tsx` (creator's view: ranked candidates, « Proposer une balade d'abord » which opens `walks/new`; carer's view: apply, withdraw), `src/app/(app)/cares/[id]/index.tsx`, `src/components/CareRequestForm.tsx`, `src/components/CareCard.tsx`, `src/components/CandidateRow.tsx`, `src/components/CareDisclaimer.tsx` (« Uzu met en relation… », to be accepted before the first request or application), tests `src/__tests__/care-request.test.tsx`, `src/__tests__/agenda.test.tsx`.
+- **Modify:** `src/app/(app)/(tabs)/mine.tsx` (becomes Agenda: Walks and Cares segments, upcoming and past), `src/app/(app)/(tabs)/_layout.tsx` (`tabs.agenda` « Agenda »), `src/app/(app)/users/[id].tsx` (« Demander une garde » if the carer profile is available), `src/notifications/routing.ts`, `src/app/(app)/_layout.tsx`, `src/api/enums.ts`, `src/strings/fr.ts` (`care`, `agenda` blocks).
+- **Rules and tests:** form: durations by kind and repetition (`care-request.test.tsx`); warning shown once then remembered on the device (`care-request.test.tsx`); Agenda mixes walks and cares by date (`agenda.test.tsx`); « Demander une garde » and the form are absent for someone who is neither owner nor co-owner of any dog (`care-request.test.tsx`); `care_*` notifications open the request or the care (`src/notifications/__tests__`).
+- **Validation:** standard mobile; `npm test -- care-request agenda routing navigation-order`.
+- **Done when:** "request, application, choice" part of the lot 4 scenario played.
+
+### Task 55 — Mobile: care journal and reviews
+
+- **Side:** `mobile` · **Depends on:** 53, 54 · **Model:** Sonnet
+- **Create:** `src/app/(app)/cares/[id]/journal.tsx`, `src/app/(app)/care-requests/[id]/review.tsx`, `src/app/(app)/reviews/[userId].tsx`, `src/components/ReviewRow.tsx`, `src/components/RatingInput.tsx`, tests `src/__tests__/care-journal.test.tsx`, `src/__tests__/reviews.test.tsx`.
+- **Modify:** `src/app/(app)/souvenirs/new.tsx` (`careId` parameter), `src/app/(app)/cares/[id]/index.tsx` (journal link, « Laisser un avis »), `src/app/(app)/users/[id].tsx` (Reviews section), `src/lib/report.ts` (`review`), `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (`review` block).
+- **Rules and tests:** « Laisser un avis » visible only within the window (`reviews.test.tsx`); pending review: « Ton avis sera publié quand … » (`reviews.test.tsx`); a souvenir published from the care appears in the journal (`care-journal.test.tsx`).
+- **Validation:** standard mobile; `npm test -- care-journal reviews`.
+- **Done when:** complete lot 4 scenario played.
 
 ---
 
 ## Lot 5 — Discussions
 
-**Terminé quand :** l'onglet Discussions liste la discussion d'une balade, une conversation privée avec un compagnon de balade et celle d'une demande de garde ; les filtres marchent ; le badge compte les non-lus ; un inconnu qui lui envoie une demande d'ami avec un court message arrive dans « Demandes » : accepté, il devient ami et la conversation s'ouvre avec ce message ; ignoré, l'expéditeur ne le sait pas.
+**Done when:** the Discussions tab lists a walk discussion, a private conversation with a walk buddy and the conversation of a care request; the filters work; the badge counts unread messages; a stranger who sends them a friend request with a short message arrives in « Demandes »: once accepted, they become friends and the conversation opens with that message; once ignored, the sender does not know.
 
-### Tâche 56 — Conversations unifiées
+### Task 56 — Unified conversations
 
-- **Côté :** `api` · **Dépend de :** 52, 67 (amis) · **Modèle :** Opus
-- **Règle d'ouverture :** une conversation privée est ouverte entre amis et entre personnes qui partagent une balade non annulée ou une demande de garde (pour se coordonner). Pour écrire à toute autre personne, on envoie une demande d'ami (tâche 67), qui peut porter un court message ; l'accepter ouvre la conversation. Il n'y a **pas** de « demande de message » à part : une seule sorte de demande.
-- **Créer :** `Features/Conversations/Conversation.cs` (`Conversation`, `ConversationMember`, énumération `ConversationKind`), `ConversationEndpoints.cs`, `ConversationContracts.cs`, `ConversationAccess.cs`, `InboxQueries.cs`, `ContactRules.cs` (qui peut écrire à qui), migration `AddConversations` (crée une conversation par balade qui a des messages, rattache chaque message, retour arrière compris), tests `Conversations/InboxTests.cs`, `Conversations/DirectConversationTests.cs`, `Conversations/ContactRulesTests.cs`, `Conversations/UnreadCountTests.cs`, `Conversations/ConversationMigrationTests.cs`.
-- **Modifier :** `Features/Messages/Message.cs` (`ConversationId` remplace `WalkId`), `MessageEndpoints.cs` (`/walks/{id}/messages` conservés, délégués à la conversation de la balade), `MessageContracts.cs`, `MessageReportableContent.cs`, `Features/Care/CareApplicationEndpoints.cs` (une conversation par candidature), `Features/Friends/FriendEndpoints.cs` (accepter une demande d'ami ouvre la conversation directe et y place le message de la demande, s'il y en avait un), `Features/Users/UserResponses.cs` (`PublicUserResponse.canMessage`), `NotificationRequest.cs`, `NotificationTexts.cs` (`message_posted` avec lien de conversation), `RateLimiting.cs` (`startDirectConversation`, `postConversationMessage`), `AccountDeletion.cs`, `Features/DemoData/DemoConversations.cs`, `UzuDbContext.cs`, `Program.cs`, `api/README.md`.
-- **Interfaces :**
-  - `Conversation` : `Id`, `Kind` (`Walk`, `Direct`, `Care`), `WalkId?` (unique), `CareApplicationId?` (unique), `DirectKey?` (paire triée, unique), `CreatedAt`, `LastMessageAt?`.
-  - `ConversationMember` : `ConversationId`, `UserId`, `LastReadAt?`. Pour une balade, l'accès suit la règle V1 (organisateur et humains `Accepted`) ; la ligne ne sert que de marqueur de lecture.
-  - `GET /me/conversations?filter=All|Walks|Direct|Care&before&limit`, `GET /me/conversations/unread-count`, `POST /conversations/direct { userId, text }`, `GET /conversations/{id}`, `GET /conversations/{id}/messages?before&limit`, `POST /conversations/{id}/messages`, `POST /conversations/{id}/read`. La section « Demandes » de la boîte est servie par `GET /me/friend-requests?direction=Received` (tâche 67).
-  - `ConversationSummaryResponse { id, kind, title, avatars[], lastMessage?, unreadCount, walkId?, careRequestId? }`.
+- **Side:** `api` · **Depends on:** 52, 67 (friends) · **Model:** Opus
+- **Opening rule:** a private conversation is open between friends and between people who share a non-cancelled walk (organizer or `Accepted` human, past or upcoming) or a care request (creator and candidate), to coordinate. To write to anyone else, one sends a friend request (task 67), which can carry a short message; accepting it opens the conversation. There is **no** separate "message request": a single kind of request.
+- **Create:** `Features/Conversations/Conversation.cs` (`Conversation`, `ConversationMember`, `ConversationKind` enumeration), `ConversationEndpoints.cs`, `ConversationContracts.cs`, `ConversationAccess.cs`, `InboxQueries.cs`, `ContactRules.cs` (who can write to whom), migration `AddConversations` (creates one conversation per walk that has messages, attaches every message to it, order kept, with rollback), tests `Conversations/InboxTests.cs`, `Conversations/DirectConversationTests.cs`, `Conversations/ContactRulesTests.cs`, `Conversations/UnreadCountTests.cs`, `Conversations/ConversationMigrationTests.cs`.
+- **Modify:** `Features/Messages/Message.cs` (`ConversationId` replaces `WalkId`, deleted with the conversation; `RemovedAt` from task 36), `MessageEndpoints.cs` (`/walks/{id}/messages` kept, delegated to the walk's conversation, same contract), `MessageContracts.cs`, `MessageReportableContent.cs`, `Features/Care/CareApplicationEndpoints.cs` (one conversation per application), `Features/Friends/FriendEndpoints.cs` (accepting a friend request opens the direct conversation and places the request message in it, if there was one, if it is not removed, authored by the requester and timestamped at the moment of acceptance), `Features/Users/UserResponses.cs` (`PublicUserResponse.canMessage`), `NotificationRequest.cs`, `NotificationTexts.cs` (`message_posted` with the link `uzu://conversations/{id}`, the single link for every conversation: for a walk conversation the mobile route redirects to the existing screen `walks/[id]/messages`, direct and care conversations open in the Discussions tab; preference `messages`), `RateLimiting.cs` (`startDirectConversation`, `postConversationMessage`), `AccountDeletion.cs`, `AccountSuspension.cs`, `Features/DemoData/DemoConversations.cs`, `UzuDbContext.cs`, `Program.cs`, `api/README.md`.
+- **Interfaces:**
+  - `Conversation`: `Id`, `Kind` (`Walk`, `Direct`, `Care`), `WalkId?` (unique; set if and only if `Walk`), `CareApplicationId?` (unique; `Care`; null if the application is deleted, the conversation stays), `DirectKey?` (sorted pair, like `Friendship.PairKey`, unique; `Direct`), `CreatedAt`, `LastMessageAt?` (indexed).
+  - `ConversationMember`: `ConversationId`, `UserId` (composite key; deleted with the conversation or the human), `LastReadAt?`. For a `Direct` or `Care` conversation, the two rows say who its members are; for a walk, access follows the V1 rule (organizer and `Accepted` humans) and the row is only a read marker.
+  - `GET /me/conversations?filter=All|Walks|Direct|Care&before&limit` (opaque cursor, sorted by last message), `GET /me/conversations/unread-count` (`UnreadCountResponse { total, walks, direct, care }`), `POST /conversations/direct { userId, text }` (creates or reuses the pair's conversation and posts the message), `GET /conversations/{id}` (`ConversationResponse` = summary + `members[]`, `canSend`), `GET /conversations/{id}/messages?before&limit` (V1 contract: `before` is a message id, `MessagePageResponse { items, hasMore }`, most recent loaded first, returned oldest first), `POST /conversations/{id}/messages`, `POST /conversations/{id}/read` (sets `lastReadAt` to now). The « Demandes » section of the inbox is served by `GET /me/friend-requests?direction=Received` (task 67).
+  - `ConversationSummaryResponse { id, kind, title, avatars[], lastMessage? { text, authorName, createdAt }, unreadCount, walkId?, careRequestId? }`; `MessageResponse` = V1 + `removed`, `hidden` (`text` empty and `author` null if either is true). A message has 1 to 1,000 characters; no photos in messages in V2.
+  - A walk discussion appears in a member's inbox for a walk that is upcoming, ended less than 7 days ago, or has messages. Writing to a cancelled walk's discussion stays refused (`walk.not_open`).
 
-| Règle | Test |
+| Rule | Test |
 | --- | --- |
-| Discussion de balade : mêmes lecteurs et écrivains qu'en V1 ; visible dans la boîte dès qu'on en est membre, pour les balades à venir ou finies depuis moins de 7 jours, ou ayant des messages | `InboxTests.Walk_threads_follow_v1_access` |
-| Conversation directe permise si les deux sont amis, ont partagé une balade non annulée (organisateur ou humain `Accepted`) ou une demande de garde (créateur et candidat) ; sinon 403 `conversation.not_allowed` | `DirectConversationTests.Allowed_for_friends_or_shared_context` |
-| Une seule conversation directe par paire | `DirectConversationTests.One_per_pair` |
-| Accepter une demande d'ami ouvre la conversation et y place le message de la demande | `ContactRulesTests.Accepting_friend_request_opens_conversation` |
-| Blocage dans un sens ou l'autre : 404 `user.not_found`, comme le profil | `ContactRulesTests.Blocked_is_not_found` |
-| Retirer un ami sans balade ni garde en commun ferme l'envoi (403 `conversation.not_allowed`), la lecture reste | `ContactRulesTests.Unfriend_closes_sending` |
-| `canMessage` du profil public suit `ContactRules` | `ContactRulesTests.Can_message_flag` |
-| Conversation de garde : créateur et candidat seulement | `InboxTests.Care_conversation_members` |
-| Non-lus : messages après `LastReadAt`, hors les miens, masqués et retirés ; total par filtre | `UnreadCountTests.Unread_rules` |
-| Migration : chaque message V1 est rattaché à la conversation de sa balade, l'ordre est conservé | `ConversationMigrationTests.Messages_are_moved` |
-| Anciens points d'entrée `/walks/{id}/messages` inchangés pour le client | tests `Messages/MessageTests.cs` verts |
-| Suppression de compte : lignes de membre supprimées, messages gardés sans auteur | `DirectConversationTests.Account_deletion` |
+| Walk discussion: same readers and writers as in V1; visible in the inbox as soon as one is a member, for upcoming walks or walks ended less than 7 days ago, or with messages; writing without being a member: 403 `message.forbidden`; cancelled walk: 409 `walk.not_open` | `InboxTests.Walk_threads_follow_v1_access` |
+| Direct conversation allowed if the two are friends, have shared a non-cancelled walk (organizer or `Accepted` human) or a care request (creator and candidate); otherwise 403 `conversation.not_allowed` | `DirectConversationTests.Allowed_for_friends_or_shared_context` |
+| One direct conversation per pair | `DirectConversationTests.One_per_pair` |
+| Accepting a friend request (crossing requests included) opens the conversation and places the request message in it | `ContactRulesTests.Accepting_friend_request_opens_conversation` |
+| Block in either direction: `POST /conversations/direct` gives 404 `user.not_found`, like the profile; an existing direct or care conversation with a hidden person is absent from the inbox and gives 404 `conversation.not_found` | `ContactRulesTests.Blocked_is_not_found` |
+| Removing a friend with no shared walk or care closes sending (403 `conversation.not_allowed`, `canSend` false); reading stays; sending to a deleted account: 403 `conversation.not_allowed` | `ContactRulesTests.Unfriend_closes_sending` |
+| `canMessage` of the public profile follows `ContactRules` | `ContactRulesTests.Can_message_flag` |
+| Care conversation: one per application (`Invited` included), created with it; the creator and the candidate only; the dogs' other owners have no access | `InboxTests.Care_conversation_members` |
+| Any read or write on a conversation id that is unknown, that one is not a member of, or that a block hides: 404 `conversation.not_found` | `InboxTests.Unknown_or_hidden_conversation_is_not_found` |
+| Empty message or longer than 1,000 characters: 400 `validation.failed` | `DirectConversationTests.Message_length` |
+| Unread = messages after `LastReadAt`, excluding mine, hidden and removed ones; total and total per filter | `UnreadCountTests.Unread_rules` |
+| Migration: each V1 message is attached to its walk's conversation, order kept | `ConversationMigrationTests.Messages_are_moved` |
+| Old `/walks/{id}/messages` endpoints unchanged for the client | `Messages/MessageTests.cs` tests green |
+| Account deletion: member rows deleted, messages kept without author, direct and care conversations kept for the other person with sending closed; suspension: memberships kept, writing refused (`account.suspended`), messages stay visible | `DirectConversationTests.Account_deletion_and_suspension` |
 
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Conversation|FullyQualifiedName~Message|FullyQualifiedName~Friends"`.
-- **Terminé quand :** tests verts ; ADR 0052 et 0056 et spécification à jour des codes `conversation.*`.
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Conversation|FullyQualifiedName~Message|FullyQualifiedName~Friends"`.
+- **Done when:** tests green; ADRs 0052 and 0056 and the specification up to date with the `conversation.*` codes.
 
-### Tâche 57 — Mobile : onglet Discussions
+### Task 57 — Mobile: Discussions tab
 
-- **Côté :** `mobile` · **Dépend de :** 56 fusionnée, 68 (boutons d'ami) · **Modèle :** Opus
-- **Créer :** `src/app/(app)/(tabs)/inbox.tsx`, `src/app/(app)/conversations/[id].tsx`, `src/api/conversations.ts`, `src/components/ConversationRow.tsx`, `src/components/InboxFilters.tsx` (pastilles `Chip`), `src/lib/unread.ts`, tests `src/__tests__/inbox.test.tsx`, `src/__tests__/conversation.test.tsx`.
-- **Modifier :** `src/app/(app)/(tabs)/_layout.tsx` (onglet `inbox` entre `mine` et `profile`, badge de non-lus), `src/app/(app)/walks/[id]/messages.tsx` (ouvre la conversation de la balade), `src/lib/thread.ts` (identifiant de conversation, rafraîchissement 15 s gardé), `src/api/messages.ts`, `src/app/(app)/users/[id].tsx` (« Écrire » quand `canMessage`, sinon le bouton « Ajouter en ami » de la tâche 68), `src/app/(app)/care-requests/[id]/index.tsx` (« Discuter »), `src/notifications/routing.ts`, `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (`tabs.inbox` « Discussions », bloc `inbox` ; « Fil de la balade » devient « Discussion de la balade »), `src/__tests__/thread.test.tsx`.
-- **Règles et tests :** filtres Toutes / Balades / Privées / Gardes (`inbox.test.tsx`) ; la section « Demandes » liste les demandes d'ami reçues, avec le message de la demande et les boutons Accepter et Ignorer ; accepter ouvre la conversation (`inbox.test.tsx`) ; lecture marquée à l'ouverture, badge mis à jour (`inbox.test.tsx`) ; « Écrire » absent quand `canMessage` est faux, remplacé par « Ajouter en ami » (`conversation.test.tsx`) ; conversation dont l'envoi est fermé : champ de saisie remplacé par « Tu n'es plus en contact avec cette personne : ajoute-la en ami pour lui réécrire. » (`conversation.test.tsx`) ; ordre des onglets (`navigation-order.test.ts`).
-- **Validation :** standard mobile ; `npm test -- inbox conversation thread navigation-order`.
-- **Terminé quand :** cinq onglets (Balades, Fil, Agenda, Discussions, Profil) ; scénario du lot 5 joué.
+- **Side:** `mobile` · **Depends on:** 56 merged, 68 (friend buttons) · **Model:** Opus
+- **Create:** `src/app/(app)/(tabs)/inbox.tsx`, `src/app/(app)/conversations/[id].tsx`, `src/api/conversations.ts`, `src/components/ConversationRow.tsx`, `src/components/InboxFilters.tsx` (`Chip` chips), `src/lib/unread.ts`, tests `src/__tests__/inbox.test.tsx`, `src/__tests__/conversation.test.tsx`.
+- **Modify:** `src/app/(app)/(tabs)/_layout.tsx` (`inbox` tab between `mine` and `profile`, unread badge), `src/app/(app)/walks/[id]/messages.tsx` (opens the walk's conversation), `src/lib/thread.ts` (conversation id, guarded 15 s refresh), `src/api/messages.ts`, `src/app/(app)/users/[id].tsx` (« Écrire » when `canMessage`, otherwise the « Ajouter en ami » button of task 68), `src/app/(app)/care-requests/[id]/index.tsx` (« Discuter »), `src/notifications/routing.ts` (`message_posted` opens `uzu://conversations/{id}`; for a walk conversation the route redirects to `walks/[id]/messages`), `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (`tabs.inbox` « Discussions », `inbox` block; « Fil de la balade » becomes « Discussion de la balade »), `src/__tests__/thread.test.tsx`.
+- **Rules and tests:** filters « Toutes » / « Balades » / « Privées » / « Gardes » (`inbox.test.tsx`); the « Demandes » section lists received friend requests, with the request message and the Accepter and Ignorer buttons; accepting opens the conversation (`inbox.test.tsx`); read marked on opening, badge updated (`inbox.test.tsx`); « Écrire » absent when `canMessage` is false, replaced by « Ajouter en ami » (`conversation.test.tsx`); conversation whose sending is closed: input field replaced by « Tu n'es plus en contact avec cette personne : ajoute-la en ami pour lui réécrire. » (`conversation.test.tsx`); tab order (`navigation-order.test.ts`).
+- **Validation:** standard mobile; `npm test -- inbox conversation thread navigation-order`.
+- **Done when:** five tabs (« Balades », « Fil », « Agenda », « Discussions », « Profil »); lot 5 scenario played.
 
 ---
 
-## Lot 6 — Carte unifiée
+## Lot 6 — Unified map
 
-**Terminé quand :** le premier onglet s'appelle Carte et montre balades, gardiens disponibles (cercles, jamais de point d'adresse), pensions et professionnels, clubs et éducateurs, demandes de garde ; les pastilles filtrent ; chaque épingle ouvre sa fiche.
+**Done when:** the first tab is called « Carte » and shows walks, available carers (circles, never an address point), kennels and professionals, clubs and educators, care requests; the chips filter; each pin opens its page.
 
-### Tâche 58 — Organisations typées et fiches vitrines
+### Task 58 — Typed organizations and showcase pages
 
-- **Côté :** `api` · **Dépend de :** 56 · **Modèle :** Sonnet
-- **Créer :** migration `AddOrganizationShowcase`, tests `Organizations/OrganizationShowcaseTests.cs`.
-- **Modifier :** `Features/Organizations/Organization.cs` (`Kind` : `Club`, `Educator`, `Kennel`, `OtherProfessional` ; `Location?` point exact ; `AddressLabel` ≤ 160 ; `Phone`, `Website`, `PublicEmail` facultatifs), `OrganizationContracts.cs`, `OrganizationEndpoints.cs` (`POST /organizations/{id}/photos { photoId }`, `DELETE /organizations/{id}/photos/{photoId}`), `Features/Photos/Photo.cs` (`OrganizationId`), `RateLimiting.cs`, `ReportableContent.cs` (photo d'organisation), `api/README.md`.
+- **Side:** `api` · **Depends on:** 56 · **Model:** Sonnet
+- **Create:** migration `AddOrganizationShowcase`, tests `Organizations/OrganizationShowcaseTests.cs`.
+- **Modify:** `Features/Organizations/Organization.cs` (`Kind`: `Club`, `Educator`, `Kennel`, `OtherProfessional`, required at creation, `Club` for existing ones; `Location?` exact point entered by the manager; `AddressLabel` ≤ 160; `Phone` ≤ 30, `Website` ≤ 200 (`https` only), `PublicEmail` ≤ 320, all optional), `OrganizationContracts.cs` (`OrganizationDetailResponse` = V1 + `kind`, `latitude`, `longitude`, `addressLabel`, `phone`, `website`, `publicEmail`, `photos[]`), `OrganizationEndpoints.cs` (`POST /organizations`, `PATCH /organizations/{id}` and `GET /organizations/{id}` extended; `POST /organizations/{id}/photos { photoId }` with a draft of the caller, `DELETE /organizations/{id}/photos/{photoId}`), `Features/Photos/Photo.cs` (`OrganizationId`; deleted with the organization), `RateLimiting.cs` (`addOrganizationPhoto`), `ReportableContent.cs` (kind `Photo`, here for the photos of an organization, readable by everyone when the organization is `Approved`), `api/README.md`.
 
-| Règle | Test |
+| Rule | Test |
 | --- | --- |
-| `Kind` obligatoire à la création ; les organisations existantes deviennent `Club` | `OrganizationShowcaseTests.Kind_required_and_migrated` |
-| Seul le responsable modifie la fiche et ses photos (10 au plus : 409 `organization.photo_limit`) | `OrganizationShowcaseTests.Owner_edits_showcase` |
-| Site en `https` seulement ; e-mail et téléphone au format | `OrganizationShowcaseTests.Contact_formats` |
-| Fiche visible seulement si `Approved` (règle V1) | tests `OrganizationTests` verts |
+| `Kind` required at creation; existing organizations become `Club` | `OrganizationShowcaseTests.Kind_required_and_migrated` |
+| Only the manager (the organization's `Owner`) edits the page and its photos: otherwise 403 `organization.forbidden`; 11th photo: 409 `organization.photo_limit` | `OrganizationShowcaseTests.Owner_edits_showcase` |
+| `https` website only; e-mail and phone in the right format: 400 `validation.failed` | `OrganizationShowcaseTests.Contact_formats` |
+| A showcase page is visible to others only if `Approved` (V1 rule) | existing `OrganizationTests` green |
+| The photo of an organization is reportable (kind `Photo`) | `OrganizationShowcaseTests.Photo_is_reportable` |
 
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Organization"`.
-- **Terminé quand :** tests verts, contrat régénéré.
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Organization"`.
+- **Done when:** tests green, contract regenerated.
 
-### Tâche 59 — Point d'entrée `GET /places`
+### Task 59 — `GET /places` endpoint
 
-- **Côté :** `api` · **Dépend de :** 58 · **Modèle :** Sonnet (effort élevé)
-- **Créer :** `Features/Places/PlaceEndpoints.cs`, `PlaceContracts.cs`, `PlaceQueries.cs`, tests `Places/PlacesTests.cs`, `Places/PlacesPrivacyTests.cs`.
-- **Modifier :** `Program.cs`, `api/README.md`.
-- **Interfaces :** `GET /places?lat&lng&radiusKm&kinds=Carer,Kennel,Professional,Club,CareRequest&limit` → `[{ kind, id, title, subtitle, latitude, longitude, approximate, radiusMeters?, photoUrl?, userId?, organizationId?, careRequestId? }]`. Les balades restent sur `GET /walks`.
+- **Side:** `api` · **Depends on:** 58 · **Model:** Sonnet (high effort)
+- **Create:** `Features/Places/PlaceEndpoints.cs`, `PlaceContracts.cs`, `PlaceQueries.cs`, tests `Places/PlacesTests.cs`, `Places/PlacesPrivacyTests.cs`.
+- **Modify:** `Program.cs`, `api/README.md`.
+- **Interfaces:** `GET /places?lat&lng&radiusKm&kinds=Carer,Kennel,Professional,Club,CareRequest&limit` → `[PlaceResponse { kind, id, title, subtitle, latitude, longitude, approximate, radiusMeters?, photoUrl?, userId?, organizationId?, careRequestId? }]`, sorted by distance. Walks stay on `GET /walks`. `radiusKm` defaults to 15, 100 at most; `limit` 200 at most; `kinds` filters (all by default); without `lat` and `lng`, the default point (`Map:DefaultLatitude`, `Map:DefaultLongitude`).
 
-| Règle | Test |
+| Rule | Test |
 | --- | --- |
-| Gardien : profil disponible, `ShowOnMap`, zone renseignée, compte actif, non masqué ; point = centre de case, `approximate = true` | `PlacesTests.Carer_pins` |
-| Aucun point d'un particulier n'est autre chose qu'un centre de case | `PlacesPrivacyTests.Individuals_are_cell_centers_only` |
-| Organisation : `Approved` avec point ; `Club` et `Educator` → `Club`, `Kennel` → `Kennel`, `OtherProfessional` → `Professional` | `PlacesTests.Organization_pins_by_kind` |
-| Demande de garde : publiée, `Open`, à venir, case du créateur | `PlacesTests.Care_request_pins` |
-| Rayon ≤ 100 km, 200 résultats au plus, filtre `kinds` | `PlacesTests.Radius_limit_and_filter` |
+| Carer: available profile, `ShowOnMap`, area set, active account, not hidden; point = cell center, `approximate = true`, `radiusMeters` = half the cell diagonal | `PlacesTests.Carer_pins` |
+| No point of an individual is anything other than a cell center | `PlacesPrivacyTests.Individuals_are_cell_centers_only` |
+| Organization: `Approved` with a point; `Club` and `Educator` → `Club`, `Kennel` → `Kennel`, `OtherProfessional` → `Professional`; exact point | `PlacesTests.Organization_pins_by_kind` |
+| Care request: published, `Open`, upcoming, not removed, creator active and not hidden; copied cell, `approximate = true` | `PlacesTests.Care_request_pins` |
+| Suspended account: its carer pin and requests are absent | `PlacesPrivacyTests.Suspended_accounts_are_absent` |
+| `radiusKm` above 100 or `limit` above 200: 400 `validation.failed`; radius ≤ 100 km, 200 results at most, `kinds` filter | `PlacesTests.Radius_limit_and_filter` |
 
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~Places"`.
-- **Terminé quand :** tests verts, contrat régénéré.
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~Places"`.
+- **Done when:** tests green, contract regenerated.
 
-### Tâche 60 — Mobile : carte de tout
+### Task 60 — Mobile: the map of everything
 
-- **Côté :** `mobile` · **Dépend de :** 58, 59 fusionnées · **Parallèle avec :** 61 · **Modèle :** Opus
-- **Créer :** `src/api/places.ts`, `src/lib/mapKinds.ts`, `src/components/PlacePin.tsx`, `src/components/ApproxZone.tsx` (`Circle` de `react-native-maps`), `src/components/MapFilterChips.tsx`, `src/components/PlaceCard.tsx`, tests `src/__tests__/unified-map.test.tsx`.
-- **Modifier :** `src/components/WalksMap.tsx`, `src/discover/PanelLayout.tsx`, `src/discover/ListLayout.tsx`, `src/discover/shared.tsx`, `src/app/(app)/(tabs)/index.tsx`, `src/app/(app)/(tabs)/_layout.tsx` (`tabs.discover` devient « Carte »), `src/components/Icon.tsx` (maison, bâtiment, école), `src/theme/tokens.ts` (couleur par type d'épingle), `src/theme/__tests__/theme.test.ts`, `src/strings/fr.ts` (bloc `map`), `src/__tests__/discover-layouts.test.tsx`, `jest.setup.ts` (simulation de `Circle`).
-- **Règles et tests :** « Tout » par défaut, une pastille par type (`unified-map.test.tsx`) ; un gardien s'affiche en cercle, jamais en épingle d'adresse (`unified-map.test.tsx`) ; la vue Liste montre les types filtrés, triés par distance (`discover-layouts.test.tsx`) ; contrastes des nouveaux jetons en clair et en sombre (`theme.test.ts`).
-- **Validation :** standard mobile ; `npm test -- unified-map discover theme`.
-- **Terminé quand :** scénario du lot 6 joué sur iPhone ; Android vérifié dans l'émulateur.
+- **Side:** `mobile` · **Depends on:** 58, 59 merged · **In parallel with:** 61 · **Model:** Opus
+- **Create:** `src/api/places.ts`, `src/lib/mapKinds.ts`, `src/components/PlacePin.tsx`, `src/components/ApproxZone.tsx` (`Circle` of `react-native-maps`), `src/components/MapFilterChips.tsx`, `src/components/PlaceCard.tsx`, tests `src/__tests__/unified-map.test.tsx`.
+- **Modify:** `src/components/WalksMap.tsx`, `src/discover/PanelLayout.tsx`, `src/discover/ListLayout.tsx`, `src/discover/shared.tsx`, `src/app/(app)/(tabs)/index.tsx`, `src/app/(app)/(tabs)/_layout.tsx` (`tabs.discover` becomes « Carte »), `src/components/Icon.tsx` (house, building, school), `src/theme/tokens.ts` (color per pin kind), `src/theme/__tests__/theme.test.ts`, `src/strings/fr.ts` (`map` block), `src/__tests__/discover-layouts.test.tsx`, `jest.setup.ts` (mock of `Circle`).
+- **Rules and tests:** « Tout » by default, one chip per kind (`unified-map.test.tsx`); a carer is shown as a circle, never as an address pin (`unified-map.test.tsx`); the List view shows the filtered kinds, sorted by distance (`discover-layouts.test.tsx`); contrasts of the new tokens in light and dark (`theme.test.ts`).
+- **Validation:** standard mobile; `npm test -- unified-map discover theme`.
+- **Done when:** lot 6 scenario played on iPhone; Android checked in the emulator.
 
-### Tâche 61 — Mobile : fiches vitrines
+### Task 61 — Mobile: showcase pages
 
-- **Côté :** `mobile` · **Dépend de :** 58, 59 fusionnées · **Parallèle avec :** 60 · **Modèle :** Sonnet
-- **Créer :** tests `src/__tests__/showcase.test.tsx`.
-- **Modifier :** `src/app/(app)/organizations/[id]/index.tsx` (type, photos, adresse, appeler, site, e-mail, itinéraire), `src/app/(app)/organizations/[id]/edit.tsx`, `src/components/OrganizationForm.tsx` (type, point via `MeetingPointPicker`, contact, photos), `src/components/OrganizationCard.tsx`, `src/api/organizations.ts`, `src/api/enums.ts`, `src/strings/fr.ts` (bloc `organization`), `src/__tests__/organizations.test.tsx`.
-- **Règles et tests :** actions de contact présentes seulement si le champ est rempli (`showcase.test.tsx`) ; pas de réservation ni de calendrier (`showcase.test.tsx`).
-- **Validation :** standard mobile ; `npm test -- showcase organizations`.
-- **Terminé quand :** fiche d'une pension créée, validée par l'administrateur, visible sur la carte.
+- **Side:** `mobile` · **Depends on:** 58, 59 merged · **In parallel with:** 60 · **Model:** Sonnet
+- **Create:** tests `src/__tests__/showcase.test.tsx`.
+- **Modify:** `src/app/(app)/organizations/[id]/index.tsx` (kind, photos, address, call, website, e-mail, directions), `src/app/(app)/organizations/[id]/edit.tsx`, `src/components/OrganizationForm.tsx` (kind, point through `MeetingPointPicker`, contact, photos), `src/components/OrganizationCard.tsx`, `src/api/organizations.ts`, `src/api/enums.ts`, `src/strings/fr.ts` (`organization` block), `src/__tests__/organizations.test.tsx`.
+- **Rules and tests:** contact actions present only if the field is filled (`showcase.test.tsx`); no booking and no calendar (`showcase.test.tsx`).
+- **Validation:** standard mobile; `npm test -- showcase organizations`.
+- **Done when:** page of a kennel created, validated by the administrator, visible on the map.
 
 ---
 
-## Lot 7 — Finitions et lancement
+## Lot 7 — Finishing and launch
 
-**Terminé quand :** un membre sans chien s'inscrit sans être poussé à créer un chien ; l'administrateur traite un signalement depuis l'application ; le jeu de démonstration remplit chaque onglet ; la recette complète passe sur iPhone et Android.
+**Done when:** a member without a dog signs up without being pushed to create a dog; the administrator handles a report from the app; the demo set fills every tab; full acceptance testing passes on iPhone and Android.
 
-### Tâche 62 — API : données de démonstration V2, audit de suppression, README
+### Task 62 — API: V2 demo data, deletion audit, purge of removed files, README
 
-- **Côté :** `api` · **Dépend de :** 59, 67 · **Modèle :** Sonnet
-- **Créer :** `Features/DemoData/DemoSouvenirs.cs`, `DemoCare.cs`, `DemoProfessionals.cs`, `DemoFriends.cs`, tests `Users/AccountDeletionV2Tests.cs`.
-- **Modifier :** `Features/DemoData/DemoPeople.cs` (membres sans chien, gardiens, zones), `DemoCommunity.cs`, `DemoConversations.cs`, `DemoWalks.cs`, `DemoDataBuilder.cs`, `DemoDataService.cs` (suppression du jeu complet), `api/tests/Uzu.Api.Tests/DemoData/DemoDataInvariantTests.cs`, `api/README.md`, `docs/deploiement.md`.
+- **Side:** `api` · **Depends on:** 59, 67 (and 36, 44, 58, whose removable content it purges) · **Model:** Sonnet
+- **Create:** `Features/DemoData/DemoSouvenirs.cs`, `DemoCare.cs`, `DemoProfessionals.cs`, `DemoFriends.cs`, `Features/Photos/RemovedContentPurgeJob.cs` (see below), tests `Users/AccountDeletionV2Tests.cs`, `Photos/RemovedContentPurgeTests.cs`.
+- **Modify:** `Features/DemoData/DemoPeople.cs` (members without a dog, carers, areas), `DemoCommunity.cs`, `DemoConversations.cs`, `DemoWalks.cs`, `DemoDataBuilder.cs`, `DemoDataService.cs` (deletion of the whole set), `Infrastructure/Jobs/BackgroundJobsService.cs`, `api/tests/Uzu.Api.Tests/DemoData/DemoDataInvariantTests.cs`, `api/README.md`, `docs/deploiement.md`.
+- **Purge of removed files (decision):** the specification (§4.3, §6) names this job ("purge of removed files", setting `Photos:RemovedRetention`, `Photo.PurgedAt`) but assigns it to no task. Task 36 cannot carry it (in lot 1 the only removable content, a message, has no file) and removable content with files only exists after tasks 44 and 58; it is therefore **placed here, in task 62**, the last API task. `RemovedContentPurgeJob` erases the files of removed content (souvenir photos, photos) when all its reports are `Closed`, and at the latest `Photos:RemovedRetention` (90 days) after the removal, keeps the text copy with the report, sets `PurgedAt`, and never erases twice after a restart (ADR 0019). Content deleted by its author is not concerned: it is erased at once, files included (tasks 36 and 44).
 
-| Règle | Test |
+| Rule | Test |
 | --- | --- |
-| Le jeu couvre chaque type d'épingle, de carte du fil, de conversation et chaque état de garde ; chaque état d'amitié (ami, demande reçue, demande envoyée, demande ignorée), des suggestions (compagnon de balade, ami d'ami) et des souvenirs aux deux audiences | `DemoDataInvariantTests.Covers_v2_content` |
-| Supprimer le jeu ne laisse aucune ligne ni fichier | `DemoDataTests` (cas V2 ajoutés) |
-| Après une suppression de compte, aucune donnée personnelle ne reste (zone, profil de gardien, souvenirs, photos, membres de conversation, amitiés et demandes d'ami) | `AccountDeletionV2Tests.Nothing_personal_remains` |
+| The set covers every kind of pin, feed card and conversation, and every care state; every friendship state (friend, received request, sent request, ignored request), suggestions (walk buddy, friend of a friend) and souvenirs of both audiences | `DemoDataInvariantTests.Covers_v2_content` |
+| Deleting the set leaves no row and no file | `DemoDataTests` (V2 cases added) |
+| After an account deletion, no personal data remains (area, carer profile, souvenirs, photos, conversation members, friendships and friend requests) | `AccountDeletionV2Tests.Nothing_personal_remains` |
+| The files of removed content are erased when all its reports are `Closed`, and at the latest 90 days after the removal; the text copy stays with the report | `RemovedContentPurgeTests.Files_erased_at_close_or_retention` |
+| Restoring content after its files were erased: 409 `report.content_purged`; the job never erases twice | `RemovedContentPurgeTests.Restore_after_purge_and_once_only` |
 
-- **Validation :** standard API ; `dotnet test --filter "FullyQualifiedName~DemoData|FullyQualifiedName~AccountDeletion"`.
-- **Terminé quand :** tests verts ; README API à jour de tous les points d'entrée et réglages V2.
+- **Validation:** standard API; `dotnet test --filter "FullyQualifiedName~DemoData|FullyQualifiedName~AccountDeletion|FullyQualifiedName~RemovedContentPurge"`.
+- **Done when:** tests green; API README up to date with every V2 endpoint and setting.
 
-### Tâche 63 — Mobile : accueil des membres sans chien et navigation finale
+### Task 63 — Mobile: welcome for members without a dog and final navigation
 
-- **Côté :** `mobile` · **Dépend de :** 62 fusionnée · **Parallèle avec :** 64 · **Modèle :** Sonnet
-- **Créer :** `src/app/(app)/welcome.tsx` (« J'ai un chien », « Je peux garder des chiens », « Les deux », « Je découvre »), tests `src/__tests__/onboarding.test.tsx`.
-- **Modifier :** `src/lib/welcomeNudge.ts`, `src/app/(app)/edit-profile.tsx`, `src/app/(app)/_layout.tsx`, `src/app/(app)/(tabs)/profile.tsx` (état sans chien), états vides des cinq onglets, `src/strings/fr.ts` (bloc `welcome`).
-- **Règles et tests :** « Je peux garder des chiens » mène au profil de gardien, puis à « Ma zone » (`onboarding.test.tsx`) ; aucun écran ne bloque un membre sans chien (`onboarding.test.tsx`) ; invitation en attente toujours ouverte après l'accueil (`pending-invitation.test.tsx`).
-- **Validation :** standard mobile ; `npm test -- onboarding pending-invitation navigation-order`.
-- **Terminé quand :** parcours d'inscription sans chien joué.
+- **Side:** `mobile` · **Depends on:** 62 merged · **In parallel with:** 64 · **Model:** Sonnet
+- **Create:** `src/app/(app)/welcome.tsx` (« J'ai un chien », « Je peux garder des chiens », « Les deux », « Je découvre »), tests `src/__tests__/onboarding.test.tsx`.
+- **Modify:** `src/lib/welcomeNudge.ts`, `src/app/(app)/edit-profile.tsx`, `src/app/(app)/_layout.tsx`, `src/app/(app)/(tabs)/profile.tsx` (no-dog state), empty states of the five tabs, `src/strings/fr.ts` (`welcome` block).
+- **Rules and tests:** « Je peux garder des chiens » leads to the carer profile, then to « Ma zone » (`onboarding.test.tsx`); no screen blocks a member without a dog (`onboarding.test.tsx`); a pending invitation is still opened after the welcome (`pending-invitation.test.tsx`).
+- **Validation:** standard mobile; `npm test -- onboarding pending-invitation navigation-order`.
+- **Done when:** sign-up path without a dog played.
 
-### Tâche 64 — Mobile : écran de modération
+### Task 64 — Mobile: moderation screen
 
-- **Côté :** `mobile` · **Dépend de :** 62 fusionnée · **Parallèle avec :** 63 · **Modèle :** Sonnet
-- **Créer :** `src/api/admin.ts`, `src/app/(app)/admin/reports/index.tsx`, `src/app/(app)/admin/reports/[id].tsx` (copie, état actuel, retirer avec motif, rétablir, suspendre, classer), tests `src/__tests__/admin-moderation.test.tsx`.
-- **Modifier :** `src/app/(app)/(tabs)/profile.tsx` (entrée visible si `isAdmin`), `src/notifications/routing.ts` (`report_created`, `content_removed`), `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (bloc `admin`).
-- **Règles et tests :** entrée absente pour un non-administrateur (`admin-moderation.test.tsx`) ; retrait demande un motif et une confirmation (`admin-moderation.test.tsx`) ; la notification `report_created` ouvre le signalement (`src/notifications/__tests__`).
-- **Validation :** standard mobile ; `npm test -- admin-moderation routing`.
-- **Terminé quand :** un signalement traité de bout en bout depuis l'application.
+- **Side:** `mobile` · **Depends on:** 62 merged · **In parallel with:** 63 · **Model:** Sonnet
+- **Create:** `src/api/admin.ts`, `src/app/(app)/admin/reports/index.tsx`, `src/app/(app)/admin/reports/[id].tsx` (copy, current state, remove with a reason, restore, suspend, close), tests `src/__tests__/admin-moderation.test.tsx`.
+- **Modify:** `src/app/(app)/(tabs)/profile.tsx` (entry visible if `isAdmin`), `src/notifications/routing.ts` (`report_created`, `content_removed`), `src/app/(app)/_layout.tsx`, `src/strings/fr.ts` (`admin` block).
+- **Rules and tests:** entry absent for a non-administrator (`admin-moderation.test.tsx`); removal asks for a reason and a confirmation (`admin-moderation.test.tsx`); the `report_created` notification opens the report (`src/notifications/__tests__`).
+- **Validation:** standard mobile; `npm test -- admin-moderation routing`.
+- **Done when:** a report handled end to end from the app.
 
-### Tâche 65 — Mobile : textes, avertissements et README
+### Task 65 — Mobile: texts, warnings and README
 
-- **Côté :** `mobile` · **Dépend de :** 63, 64 · **Modèle :** Sonnet
-- **Modifier :** `src/strings/legal.ts` (conditions et confidentialité : mise en relation, garde, contenus, zone, avis, amis et demandes d'ami ; bandeau « provisoire » conservé), `src/components/CareDisclaimer.tsx`, `mobile/README.md` (nouveaux écrans, réglages, essais), `src/strings/__tests__/` (présence des sections).
-- **Règles et tests :** chaque nouveau code d'erreur de l'API a un message français (`src/strings/__tests__` comparé aux codes de `schema.d.ts` quand c'est possible, sinon liste tenue à la main) ; 429 traité sur les nouvelles écritures (test existant étendu).
-- **Validation :** standard mobile.
-- **Terminé quand :** textes prêts pour la relecture du juriste ; README à jour.
+- **Side:** `mobile` · **Depends on:** 63, 64 · **Model:** Sonnet
+- **Modify:** `src/strings/legal.ts` (terms and privacy: connecting people, care, content, area, reviews, friends and friend requests; "provisional" banner kept), `src/components/CareDisclaimer.tsx`, `mobile/README.md` (new screens, settings, tests), `src/strings/__tests__/` (presence of the sections).
+- **Rules and tests:** each new error code of the API has a French message (`src/strings/__tests__` compared with the codes of `schema.d.ts` when possible, otherwise a hand-maintained list); 429 handled on the new writes (existing test extended).
+- **Validation:** standard mobile.
+- **Done when:** texts ready for the lawyer's review; README up to date.
 
-### Tâche 66 — Recette V2
+### Task 66 — V2 acceptance testing
 
-- **Côté :** orchestrateur · **Dépend de :** 62 à 65 · **Modèle :** Opus
-- **Étapes :** rejouer les scénarios « Terminé quand » des lots 1 à 7 dans le simulateur iOS et l'émulateur Android, en clair et en sombre, avec la police agrandie ; vérifier la vie privée (aucune coordonnée brute dans la base : `select st_astext(home_area) from users` ne donne que des centres de case) et l'indiscernabilité (avec deux comptes : une demande d'ami ignorée et une demande vers un compte qui a bloqué l'expéditeur donnent le même résultat côté expéditeur) ; noter chaque défaut dans un `docs/revue-v2.md` ; corriger par des tâches dédiées.
-- **Terminé quand :** aucun défaut bloquant ; liste de ce qui n'a pas pu être essayé (appareil réel, notifications réelles, connexion Apple et Google).
+- **Side:** orchestrator · **Depends on:** 62 to 65 · **Model:** Opus
+- **Steps:** replay the "Done when" scenarios of lots 1 to 7 in the iOS simulator and the Android emulator, in light and dark, with the enlarged font; check privacy (no raw coordinate in the database: `select st_astext(home_area) from users` gives only cell centers) and indistinguishability (with two accounts: an ignored friend request and a request to an account that blocked the sender give the same result on the sender's side); note each defect in a `docs/revue-v2.md`; fix them through dedicated tasks.
+- **Done when:** no blocking defect; list of what could not be tried (real device, real notifications, Apple and Google sign-in).
 
 ---
 
-## Questions ouvertes
+## Open questions
 
-Chaque question a une valeur par défaut : sans réponse, la spécification V2 la retient et la note dans « Choix faits en autonomie ». Les questions **1, 2, 3, 5 et 24 sont tranchées par le porteur**.
+Each question has a default value: without an answer, the V2 specification retains it and notes it in "Autonomous choices". Questions **1, 2, 3, 5 and 24 are settled by the project owner**. The specification (section 7) writes down the defaults retained for the others; rows below are updated with what it adds.
 
-| N° | Question | Défaut recommandé |
+| No. | Question | Recommended default |
 | --- | --- | --- |
-| 1 | Qui peut écrire à qui ? | **Décidé.** Conversation ouverte entre amis et entre personnes qui ont partagé une balade non annulée ou une demande de garde ; sinon une demande d'ami avec un court message facultatif, dont l'acceptation ouvre la conversation. Une seule sorte de demande : la « demande de message » est supprimée |
-| 2 | Propriétaire principal (ta note des points ouverts) contre droits égaux (ADR 0042) ? | **Décidé** : trois niveaux, propriétaire principal (le créateur), copropriétaire, gardien régulier ; ta note l'emporte sur l'ADR 0042 ; le rôle passe au copropriétaire le plus ancien quand le principal part. **Matrice (tâche 49) validée case par case par le porteur** : modifier la page, créer une demande de garde, inviter ou retirer un gardien (principal et copropriétaire, pas le gardien) ; inscrire aux balades, publier des souvenirs (les trois niveaux) ; inviter un copropriétaire, retirer un copropriétaire, supprimer le chien, transmettre le rôle (principal seul) |
-| 3 | Stockage des photos en production ? | **Décidé** : stockage objet compatible S3 hébergé dans l'Union européenne, par défaut (déjà écrit pour la démo) ; disque local seulement en développement. Reste le choix de l'hébergeur, fait à la publication ; il ne bloque aucune tâche |
-| 4 | Galerie séparée ou dérivée des souvenirs ? | Dérivée : une photo de galerie est une photo de souvenir. Couverture et avatar restent à part |
-| 5 | Audience d'un souvenir ? | **Décidé** : deux niveaux choisis par l'auteur, « Tous les membres » (par défaut) ou « Amis seulement ». Les membres masqués ne voient jamais ; interrupteur « Afficher dans le fil » ; pas de niveau « compagnons seulement » en V2 |
-| 6 | Un souvenir sans photo ? | Non : 1 à 6 photos, texte facultatif (1 000 caractères) |
-| 7 | Qui peut identifier un chien ? | Ses propriétaires (principal et copropriétaires), ses gardiens réguliers, son gardien ponctuel pendant la garde (+ 24 h) ; un propriétaire retire une identification |
-| 8 | Rayon du fil et définition des compagnons ? | 15 km, réglable ; compagnon = présent sur une même balade faite, sans limite de date ; les souvenirs de mes amis s'affichent à toute distance |
-| 9 | Taille de la zone approximative et libellé ? | Case d'environ 2 km ; libellé proposé par le géocodage inverse du téléphone, modifiable |
-| 10 | Les demandes de garde publiées sur la carte ? | Oui, épingle à part avec sa pastille « Demandes », incluse dans « Tout » |
-| 11 | Droits d'un gardien ponctuel : fenêtre exacte ? | Inscription aux balades qui commencent pendant la garde ; identification pendant la garde et 24 h après ; annulation de la garde = inscriptions à venir du gardien annulées |
-| 12 | Les liens de gardien comptent-ils dans les 20 chiens ? | Non ; plafond séparé de 30 |
-| 13 | Format des avis ? | Note de 1 à 5 et texte de 10 à 500 caractères, dans les deux sens, un par demande, publiés en double aveugle sous 14 jours |
-| 14 | Suspension : contenus visibles ? | Masqués tant que le compte est suspendu, rendus au rétablissement |
-| 15 | Contenu retiré : combien de temps garder les fichiers ? | Masqué aussitôt ; fichiers effacés au classement du signalement, au plus tard 90 jours après ; copie gardée avec le signalement. À valider par le juriste |
-| 16 | « Actif récemment » ? | Affiché par défaut, à 7 jours près, masquable dans le profil |
-| 17 | Pensions et professionnels : nouvelle entité ou organisation typée ? | Organisation typée, validée à la main comme en V1 ; adresse exacte publique |
-| 18 | Mention des catégories 1 et 2 (ta note des points ouverts) ? | Champ facultatif sur le chien, rappel laisse et muselière sur balades et gardes ; formulation validée par le juriste |
-| 19 | Écran d'administration (ta note des points ouverts) ? | Écran de modération dans l'application, réservé aux administrateurs (tâche 64) ; pas de version web en V2 |
-| 20 | Vérification d'identité ? | V3 ; à revoir si le pilote montre que la confiance bloque les gardes |
-| 21 | Qui gère une demande de garde quand le chien a plusieurs propriétaires ? | Le créateur de la demande (principal ou copropriétaire) choisit le gardien ; les autres propriétaires voient la demande et la garde dans leur Agenda et peuvent l'annuler |
-| 22 | Photos dans les messages privés ? | Non en V2 |
-| 23 | Vues Panneau et Liste (ADR 0028) avec la carte de tout ? | Conservées ; la Liste montre tous les types filtrés, triés par distance |
-| 24 | Un particulier disponible pour garder apparaît-il sur la carte par défaut ? | **Décidé** : non. Il n'apparaît qu'après son accord, désactivé par défaut (vie privée dans un village) |
-| 25 | Qui voit la liste d'amis d'une personne ? | Ses amis seulement ; le nombre d'amis est visible de tous les membres. Un réglage (« tous » ou « personne ») s'ajoute si tu le demandes |
-| 26 | Limites des demandes d'ami ? | Message de 300 caractères au plus ; 30 demandes envoyées en attente, ignorées comprises ; pas d'expiration en V2 ; deux demandes croisées valent acceptation |
-| 27 | Que devient la conversation privée quand on retire un ami ? | Lecture gardée ; envoi fermé, sauf balade ou garde en commun (`conversation.not_allowed`) |
-| 28 | Suggestions d'amis : quels critères ? | Les personnes avec qui j'ai marché, puis les amis d'amis ; tri par balades ensemble puis amis en commun ; 20 par défaut ; pas de masquage d'une suggestion en V2 |
-| 29 | Faut-il proposer une balade d'abord à un ami qui n'a jamais marché avec moi ? | Non : un ami n'est pas un inconnu ; la proposition ne vise que les candidats ni amis ni compagnons de balade |
+| 1 | Who can write to whom? | **Decided.** Conversation open between friends and between people who shared a non-cancelled walk or a care request; otherwise a friend request with an optional short message, whose acceptance opens the conversation. A single kind of request: the "message request" is removed |
+| 2 | Primary owner (the note in the open points) versus equal rights (ADR 0042)? | **Decided**: three levels, primary owner (the creator), co-owner, regular carer; the note takes precedence over ADR 0042; the role passes to the oldest co-owner when the primary leaves (a suspended primary keeps the role, and the actions reserved to them are frozen meanwhile). **Matrix (task 49) validated cell by cell by the project owner**: edit the page, create a care request, invite or remove a carer (primary and co-owner, not the carer); register for walks, publish souvenirs (the three levels); invite a co-owner, remove a co-owner, delete the dog, hand over the role (primary only). Promoting a carer to co-owner is not covered: the carer leaves, then accepts an owner invitation |
+| 3 | Photo storage in production? | **Decided**: S3-compatible object storage hosted in the European Union, by default (already written for the demo); local disk only in development. The choice of hosting provider remains, made at publication; it blocks no task |
+| 4 | Separate gallery or derived from souvenirs? | Derived: a gallery photo is a souvenir photo. Cover and avatar stay apart |
+| 5 | Audience of a souvenir? | **Decided**: two levels chosen by the author, « Tous les membres » (default) or « Amis seulement ». Hidden members never see it; « Afficher dans le fil » switch; no "walk buddies only" level in V2 |
+| 6 | A souvenir without a photo? | No: 1 to 6 photos, optional text (1,000 characters) |
+| 7 | Who can tag a dog? | Its owners (primary and co-owners), its regular carers, its one-off carer during the care (+ 24 h); an owner of a tagged dog, like the author, removes a tag |
+| 8 | Feed radius and definition of buddies? | 15 km, adjustable (`Feed:RadiusKm`); buddy = present on the same walk done, with no date limit; my friends' souvenirs show at any distance |
+| 9 | Size of the approximate area and label? | Cell of about 2 km; the circle shown has the radius of half the cell diagonal and always contains the true position; label suggested by the phone's reverse geocoding, editable; clearing the area also turns off "show me on the map" |
+| 10 | Published care requests on the map? | Yes, a separate pin with its « Demandes » chip, included in « Tout » |
+| 11 | Rights of a one-off carer: exact window? | Registration for walks that start during the care; tagging during the care and 24 h after; cancelling the care = the carer's upcoming registrations cancelled |
+| 12 | Do carer links count in the 20 dogs? | No; separate cap of 30 |
+| 13 | Review format? | Rating from 1 to 5 and text of 10 to 500 characters, both ways, one per request, published double blind within 14 days |
+| 14 | Suspension: visible content? | Hidden while the account is suspended, restored on reinstatement; the profile itself stays visible as in V1 and its messages in conversations stay visible; what the suspension cancelled (care requests, applications, upcoming cares) is not restored |
+| 15 | Removed content: how long to keep the files? | Hidden at once; files erased when the report is closed, at the latest 90 days after (`Photos:RemovedRetention`), by the purge job of task 62; copy kept with the report; restoring after that: 409 `report.content_purged`. Content deleted by its author is erased at once, files included; the 90 days concern only content removed by an administrator. To be validated by the lawyer |
+| 16 | "Recently active"? | Shown by default, to within 7 days, can be hidden in the profile |
+| 17 | Kennels and professionals: a new entity or a typed organization? | Typed organization, validated by hand as in V1; exact address public |
+| 18 | Mention of categories 1 and 2 (the note in the open points)? | Optional field on the dog, leash and muzzle reminder on walks and cares; wording validated by the lawyer |
+| 19 | Administration screen (the note in the open points)? | Moderation screen in the app, reserved for administrators (task 64); no web version in V2 |
+| 20 | Identity verification? | V3; to review if the pilot shows that trust blocks cares |
+| 21 | Who manages a care request when the dog has several owners? | The creator of the request (primary or co-owner) chooses the carer; the other owners see the request and the care in their Agenda; the creator or any owner of one of the dogs can cancel the request or the care |
+| 22 | Photos in private messages? | Not in V2 |
+| 23 | Panel and List views (ADR 0028) with the map of everything? | Kept; the List shows all filtered kinds, sorted by distance |
+| 24 | Does an individual available to look after dogs appear on the map by default? | **Decided**: no. They appear only after their agreement, off by default (privacy in a village) |
+| 25 | Who sees a person's friend list? | Their friends only; the friend count is visible to all members. A setting (« everyone » or « nobody ») is added if the owner asks |
+| 26 | Friend request limits? | Message of 300 characters at most; 30 pending sent requests, ignored included; no expiry in V2; two crossing requests count as acceptance; a request cancelled then sent again is a new notified request, bounded by the rate limit and the cap of 30; an ignored request still shows as "sent" to its sender and can still be accepted by its addressee |
+| 27 | What happens to the private conversation when a friend is removed? | Reading kept; sending closed, unless a walk or a care is shared (`conversation.not_allowed`) |
+| 28 | Friend suggestions: which criteria? | People I walked with, then friends of friends; sorted by walks together then friends in common; 20 by default; no hiding of a suggestion in V2 |
+| 29 | Should a walk be suggested first to a friend who never walked with me? | No: a friend is not a stranger; the suggestion only targets candidates who are neither friends nor walk buddies |
+| 30 | Status of ADRs 0046 to 0056? | They stay "Proposed" until the project owner approves them; the V2 specification (v0.1) follows this plan and is reviewed together with them (section 7.3 of the specification) |
+| 31 | Texts of the new notifications? | The proposals of section 4.15 of the specification stand, except those given by this plan (`content_removed`, `friend_request`, `friend_accepted`), which are fixed; to be reviewed by the owner (section 7.3 of the specification) |
+| 32 | Legal points of the V2 scope (care, dog categories, reviews, retention, location)? | They may change rules of the specification; texts stay provisional and publication stays blocked until the lawyer's review (section 7.3 of the specification) |
 
-## Écarts avec les ADR et la spécification V1
+## Differences from V1 ADRs and specification
 
-| Écart | Source | Résolution | ADR |
+| Difference | Source | Resolution | ADR |
 | --- | --- | --- | --- |
-| Une seule photo par profil et par chien, disque local | ADR 0010, spécification §3 | Entité `Photo`, miniatures, S3 en production | 0046 |
-| Aucune position d'utilisateur stockée ; localisation seulement à l'usage | ADR 0021 | Zone arrondie par le serveur, facultative | 0047 |
-| Blocage limité aux inscriptions ; `GET /users/{id}` et `GET /dogs/{id}` ignorent les blocages | ADR 0037, spécification §4.7 | Masquage réciproque, réponses 404 indiscernables | 0048 |
-| Signalement limité à une personne, un chien, une balade ; administration sans écran ; `report_created` sans lien | ADR 0020, 0036, spécification §4.7 | Cible polymorphe, retrait, écran de modération, lien | 0049 |
-| Droits égaux entre propriétaires, pas de propriétaire principal ; rôle `Trusted` « Personne de confiance » | ADR 0042 (décision 2), spécification §4.1 | Trois niveaux (propriétaire principal, copropriétaire, `Carer` « Gardien régulier ») et matrice des droits ; la note du porteur dans les points ouverts l'emporte sur la décision 2 | 0050 |
-| Inscription réservée aux propriétaires | Spécification §4.3 | `DogAccess.CanRegisterAsync` : propriétaire principal, copropriétaire, gardien régulier, gardien ponctuel dans la fenêtre | 0050, 0053 |
-| Suppression d'un chien réservée au dernier propriétaire (`dog.has_other_owners`) | ADR 0042 (décision 4) | Réservée au propriétaire principal, même s'il reste des copropriétaires, qui sont prévenus ; le principal qui part transmet son rôle | 0050 |
-| Message rattaché à une balade ; fil réservé à la balade | Spécification §3, §4.4 | `Conversation` ; anciens points d'entrée gardés ; conversation privée ouverte entre amis ou personnes qui partagent une balade ou une garde, sinon demande d'ami (aucune « demande de message » à part) | 0052, 0056 |
-| Aucune relation entre membres hors balade ; blocage sans effet sur un lien d'amitié | Spécification §3, §4.7 | `Friendship` (demande acceptée ou ignorée en silence), preuve sociale, suggestions ; le blocage supprime l'amitié et reste indiscernable | 0048, 0056 |
-| Pas de temps réel | ADR 0008 | **Maintenu** : aucune raison forte de changer à l'échelle du pilote ; l'onglet Discussions se rafraîchit au retour et toutes les 15 s dans une conversation ouverte | 0052 |
-| Onglets nommés par leur ordre de tri (`index`, `mine`, `profile`) | ADR 0026 | `index`, `feed`, `mine`, `inbox`, `profile` ; l'égalité de longueur entre `feed` et `mine` est à vérifier par le test d'ordre (repli sans égalité : `feed`, `agenda`, `messages`, `my-profile`, en reprenant les liens vers `/mine` et `/profile`) | 0055 |
-| Onglet Balades à deux vues | ADR 0028 | Devient la carte de tout ; vues conservées | 0054 |
-| Épingles des balades seulement ; jeton `pro` | ADR 0030 | Jetons par type d'épingle, contrastes testés | 0054 |
-| « Fil de balade » | Périmètre V1, `fr.ts` | « Discussion de la balade », pour ne pas confondre avec l'onglet Fil | 0055 |
-| Organisation avec une ville seulement | Spécification §3 | `Kind`, point exact, contact | 0054 |
-| Garde, pensions « plus tard » | Périmètre V1 | Entrent en V2 (décision du porteur) | — |
+| A single photo per profile and per dog, local disk | ADR 0010, specification §3 | `Photo` entity, thumbnails, S3 in production | 0046 |
+| No user position stored; location only at use | ADR 0021 | Area rounded by the server, optional | 0047 |
+| Blocking limited to registrations; `GET /users/{id}` and `GET /dogs/{id}` ignore blocks | ADR 0037, specification §4.7 | Mutual hiding, indistinguishable 404 responses | 0048 |
+| Reports limited to a person, a dog, a walk; administration without a screen; `report_created` without a link | ADR 0020, 0036, specification §4.7 | Polymorphic target, removal, moderation screen, link | 0049 |
+| Equal rights between owners, no primary owner; role `Trusted` "Personne de confiance" | ADR 0042 (decision 2), specification §4.1 | Three levels (primary owner, co-owner, `Carer` « Gardien régulier ») and rights matrix; the project owner's note in the open points takes precedence over decision 2 | 0050 |
+| Registration reserved to owners | Specification §4.3 | `DogAccess.CanRegisterAsync`: primary owner, co-owner, regular carer, one-off carer within the window | 0050, 0053 |
+| Deleting a dog reserved to the last owner (`dog.has_other_owners`) | ADR 0042 (decision 4) | Reserved to the primary owner, even if co-owners remain, who are told (`dog_deleted`, like the carers); a primary who leaves hands over their role | 0050 |
+| Message attached to a walk; thread reserved to the walk | Specification §3, §4.4 | `Conversation`; old endpoints kept; private conversation open between friends or people who share a walk or a care, otherwise a friend request (no separate "message request") | 0052, 0056 |
+| No relation between members outside walks; blocking with no effect on a friendship | Specification §3, §4.7 | `Friendship` (request accepted or silently ignored), social proof, suggestions; blocking deletes the friendship and stays indistinguishable | 0048, 0056 |
+| No real time | ADR 0008 | **Maintained**: no strong reason to change at pilot scale; the Discussions tab refreshes on return and every 15 s in an open conversation | 0052 |
+| Tabs named by their sort order (`index`, `mine`, `profile`) | ADR 0026 | `index`, `feed`, `mine`, `inbox`, `profile`; the equal length of `feed` and `mine` is to be checked by the order test (fallback without equality: `feed`, `agenda`, `messages`, `my-profile`, updating the links to `/mine` and `/profile`) | 0055 |
+| Walks tab with two views | ADR 0028 | Becomes the map of everything; views kept | 0054 |
+| Pins for walks only; `pro` token | ADR 0030 | Tokens per pin kind, contrasts tested | 0054 |
+| "Walk thread" | V1 scope, `fr.ts` | « Discussion de la balade », so as not to be confused with the Feed tab | 0055 |
+| Organization with a city only | Specification §3 | `Kind`, exact point, contact | 0054 |
+| Care, kennels "later" | V1 scope | Enter V2 (project owner's decision) | — |
 
-## Ce que ce plan ne couvre pas
+## What this plan does not cover
 
-| Étape | Ce qu'il faut | Effet tant que ce n'est pas fait |
+| Step | What is needed | Effect until it is done |
 | --- | --- | --- |
-| Comptes Apple, Google, Expo, Play Console | Inchangé depuis la V1 | Connexion de test, notifications journalisées |
-| Hébergeur et stockage objet de production | Choix de l'hébergeur par le porteur, à la publication (le stockage objet S3 dans l'Union européenne est déjà décidé : question 3) | Photos sur disque, une seule instance |
-| Juriste | Points du [périmètre V2](perimetre-v2.md) | Textes provisoires ; publication bloquée |
-| Fiches des stores | Textes, captures, déclarations de données | Publication bloquée |
+| Apple, Google, Expo, Play Console accounts | Unchanged since V1 | Test sign-in, logged notifications |
+| Production host and object storage | The project owner chooses the host, at publication (S3 object storage in the European Union is already decided: question 3) | Photos on disk, a single instance |
+| Lawyer | Points of the [V2 scope](scope-v2.md) | Provisional texts; publication blocked |
+| Store listings | Texts, screenshots, data declarations | Publication blocked |
 
-## Ce qui n'a pas pu être vérifié en écrivant ce plan
+## What could not be verified when writing this plan
 
-- Le départage par Expo Router de deux noms d'onglet de même longueur (`feed`, `mine`) : le test `navigation-order.test.ts` le dira.
-- Le géocodage inverse d'`expo-location` sur Android sans clé ni service tiers.
-- Les règles actuelles des stores sur les contenus publiés par les membres et les rencontres entre inconnus.
-- Le coût du stockage objet et du trafic des photos chez un hébergeur européen.
-- Le coût des requêtes de preuve sociale (amis en commun, « a marché avec ») sur un profil à l'échelle réelle : mesuré seulement sur le jeu de démonstration à la tâche 67.
+- How Expo Router breaks a tie between two tab names of the same length (`feed`, `mine`): the `navigation-order.test.ts` test will tell.
+- The reverse geocoding of `expo-location` on Android without a key or third-party service.
+- The current store rules on content published by members and meetings between strangers.
+- The cost of object storage and photo traffic at a European host.
+- The cost of the social proof queries (friends in common, "walked with") on a profile at real scale: measured only on the demo set in task 67.

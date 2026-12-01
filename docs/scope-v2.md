@@ -1,201 +1,201 @@
-# Uzu — Périmètre V2 (v0.2)
+# Uzu — V2 scope (v0.3)
 
-**Version :** 0.2 · 01/12/2026
+**Version:** 0.3 · 01/12/2026
 
-## Ce qui change depuis la V1
+## What changes since V1
 
-La V1 reste figée telle qu'elle est construite : ses documents ([périmètre](perimetre-v1.md), [spécification](specification-v1.md), [plan](plan.md)) sont la trace de ce qui existe. Tout ce qui suit est la **V2**, et la première version publiée de l'application sera la V2.
+V1 stays frozen as it is built: its documents ([scope](perimetre-v1.md), [specification](specification-v1.md), [plan](plan.md)) are the record of what exists. Everything below is **V2**, and the first published version of the app will be V2.
 
-- **Une seule sortie publique, complète.** Le porteur veut une application stable visuellement dès le premier jour : pas de navigation à réapprendre après quelques semaines.
-- **Six blocs ajoutés** : profils riches et amis, souvenirs et fil d'actualité, garde et promenades entre membres, messagerie unifiée, carte unifiée, modération à la hauteur de ces contenus.
-- **La garde entre dans le produit.** La V1 la rangeait « plus tard » ; le porteur a décidé de l'intégrer dès le début pour que les gens voient tout de suite le potentiel de l'application ([points ouverts](points-ouverts.md), section 4).
-- **La V3 = le paiement** et tout ce qui en dépend (réservation, calendriers, assurances).
-- **Cinq onglets** au lieu de trois : Carte, Fil, Agenda, Discussions, Profil.
+- **A single public release, complete.** The project owner wants an app that is visually stable from day one: no navigation to relearn after a few weeks.
+- **Six blocks added**: rich profiles and friends, souvenirs and news feed, care and walks between members, unified messaging, unified map, and moderation sized for this content.
+- **Care enters the product.** V1 put it under "later"; the project owner decided to include it from the start so that people see the potential of the app immediately ([open points](points-ouverts.md), section 4).
+- **V3 = payment** and everything that depends on it (booking, calendars, insurance).
+- **Five tabs** instead of three: Map, Feed, Agenda, Discussions, Profile.
 
-## Promesse et cible de la V2
+## V2 promise and target
 
-La V2 tient en une phrase : trouver autour de soi des gens de confiance pour promener, sortir et faire garder son chien, et garder le lien avec eux.
+V2 fits in one sentence: find trustworthy people around you to walk, go out with and look after your dog, and stay in touch with them.
 
-- **Public :** les propriétaires de chiens de la zone pilote, les membres **sans chien** qui aiment les chiens et peuvent en garder, et les professionnels du secteur (clubs, éducateurs, pensions).
-- **Zone pilote :** Seppois-le-Haut et ses environs (Haut-Rhin), inchangée.
-- **Premier partenaire :** la société Energy Dog, sur Android et iPhone en même temps ([points ouverts](points-ouverts.md)).
-- **Critère de réussite :** une organisation avec 3 éducateurs et au moins 20 clients actifs dans l'application (décision du porteur). Indicateurs suivis en plus : souvenirs publiés par semaine, gardes conclues, part des discussions restées dans Uzu.
-- **Gratuité :** toute la V2 est gratuite. La garde est **non rémunérée** entre membres ; aucun argent ne transite par l'application.
+- **Audience:** dog owners in the pilot area, members **without a dog** who like dogs and can look after them, and professionals of the sector (clubs, educators, kennels).
+- **Pilot area:** Seppois-le-Haut and its surroundings (Haut-Rhin), unchanged.
+- **First partner:** the company Energy Dog, on Android and iPhone at the same time ([open points](points-ouverts.md)).
+- **Success criterion:** one organization with 3 educators and at least 20 active clients in the app (project owner's decision). Additional indicators tracked: souvenirs published per week, cares agreed, share of discussions that stayed in Uzu.
+- **Free of charge:** all of V2 is free. Care between members is **unpaid**; no money goes through the app.
 
-## Principes directeurs
+## Guiding principles
 
-- **La balade d'abord.** La balade reste le cœur : c'est la rencontre qui précède la garde. Pour un inconnu, l'application propose une balade avant de confier son chien.
-- **Un seul objet de contenu.** Le « souvenir » sert au profil, à la page du chien, au fil et au carnet de garde. Pas de deuxième circuit de publication à modérer.
-- **Montrer tout, puis filtrer.** Une carte unique, un fil unique, une boîte de discussions unique, avec des filtres en pastilles.
-- **Un particulier n'est jamais montré chez lui.** Seule une zone approximative est stockée et affichée ; seuls les professionnels ont un point exact.
-- **Uzu met en relation, rien de plus.** L'application ne garantit ni les personnes ni les chiens, et le dit clairement à chaque étape de la garde.
-- **Pas de temps réel.** Rafraîchissement et notifications push, comme en V1 ([ADR 0008](adr/0008-notifications-sans-temps-reel.md)).
-- **Des amis, pas des abonnés.** On devient ami par une demande que l'autre accepte ou ignore en silence : le lien est réciproque. Les amis évitent le spam, créent des liens et donnent confiance (« nous avons 2 amis en commun », « il a fait 2 balades avec quelqu'un que je connais »). On ne « suit » pas un particulier.
+- **The walk first.** The walk remains the core: it is the meeting that comes before care. For a stranger, the app suggests a walk before entrusting a dog.
+- **A single content object.** The "souvenir" serves the profile, the dog page, the feed and the care journal. No second publishing circuit to moderate.
+- **Show everything, then filter.** One map, one feed, one discussion inbox, with filter chips.
+- **An individual is never shown at home.** Only an approximate area is stored and displayed; only professionals have an exact point.
+- **Uzu connects people, nothing more.** The app guarantees neither the people nor the dogs, and says so clearly at each step of a care.
+- **No real time.** Refresh and push notifications, as in V1 ([ADR 0008](adr/0008-notifications-sans-temps-reel.md)).
+- **Friends, not followers.** One becomes a friend through a request that the other person accepts or silently ignores: the link is mutual. Friends prevent spam, create bonds and build trust ("we have 2 friends in common", "he did 2 walks with someone I know"). One does not "follow" an individual.
 
-## Périmètre V2
+## V2 scope
 
-| Bloc | Ce qu'il fait en V2 |
+| Block | What it does in V2 |
 | --- | --- |
-| A. Profils riches et amis | **Humain :** photo de couverture, « À propos », centres d'intérêt, commune approximative, membre depuis, « actif récemment », balades faites et compagnons de balade, bloc « je peux garder des chiens » (gabarits acceptés, logement, jardin clos, autres animaux, jours habituels), avis reçus, galerie, nombre d'amis (visible de tous les membres ; la liste d'amis n'est visible que des amis, par défaut). **Amis :** demande d'ami avec un court message facultatif, acceptée ou ignorée en silence (une personne qui bloque ou est bloquée est indiscernable d'une demande ignorée) ; annuler une demande envoyée, retirer un ami ; sur le profil d'un autre membre, la **preuve sociale** : amis en commun (quelques noms et avatars), balades faites ensemble, « a marché avec {ami} » (mes amis qui ont marché avec lui, avec leur nombre) ; suggestions : gens avec qui j'ai marché et amis d'amis. **Chien :** galerie, « Il adore » (jouet, friandise, terrain préférés), compagnons de balade avec le nombre de balades partagées, anniversaire mis en avant, souvenirs, ses humains et leurs rôles (Propriétaire, Copropriétaire, Gardien régulier) |
-| B. Souvenirs et fil | Un souvenir = texte, 1 à 6 photos, chiens identifiés, balade ou garde liée facultative. **Audience au choix de l'auteur** : « Tous les membres » (par défaut) ou « Amis seulement ». Visible sur le profil de l'auteur, la page de chaque chien identifié et le fil. Réaction « patte » et commentaires. Fil : souvenirs de mes amis (à toute distance), souvenirs proches et des gens avec qui j'ai marché, plus des cartes automatiques (nouvelle balade près de moi, nouveau chien dans le coin, anniversaire d'un chien, demande de garde publique) ; pastilles « Autour de moi » et « Mes amis » |
-| C. Garde et promenades | Trois demandes : **promenade** (sortie ponctuelle d'environ une heure), **garde à la journée** (quelques heures, sans nuit), **garde avec nuits**. Lieu : chez le gardien ou chez le propriétaire (pour une promenade : départ de chez le propriétaire). Demande ciblée vers une personne et/ou publiée. Répétition hebdomadaire facultative. **Trois niveaux de droits sur un chien** (propriétaire principal, copropriétaire, gardien régulier : voir ci-dessous). **Garde ponctuelle** : droits temporaires qui expirent seuls. Candidats classés : amis d'abord, puis amis en commun, balades faites ensemble, note, distance. Carnet de garde. Avis après une garde terminée |
-| D. Discussions | Onglet à part : une seule boîte qui réunit les discussions de balade, les conversations privées et celles des demandes de garde. Filtres Toutes / Balades / Privées / Gardes, compteurs de non-lus. **Qui peut écrire à qui :** une conversation privée est ouverte entre amis et entre personnes qui partagent une balade ou une demande de garde (pour se coordonner) ; pour écrire à toute autre personne, on envoie une demande d'ami, qui peut porter un court message, et l'accepter ouvre la conversation. Il n'y a qu'une sorte de demande. La section « Demandes » de la boîte montre les demandes d'ami reçues |
-| E. Carte unifiée | Le premier onglet montre tout : patte = balades, maison = membres disponibles pour garder, bâtiment = pensions et autres professionnels, école = clubs et éducateurs, plus les demandes de garde publiées. Pastilles de filtre, « Tout » par défaut. Fiche vitrine simple pour chaque type |
-| F. Modération et confiance | Signalement d'un souvenir, d'un commentaire, d'un message, d'un avis, d'une demande de garde ; retrait d'un contenu par l'administrateur ; blocage qui masque aussi profil, souvenirs, messages et présence sur la carte ; suppression d'une seule photo ; limites de débit des nouvelles écritures (demandes d'ami comprises) ; stockage des photos décidé pour la production ; écran de modération pour les administrateurs |
+| A. Rich profiles and friends | **Human:** cover photo, « À propos », interests, approximate commune, member since, "recently active", walks done and walk buddies, a "I can look after dogs" block (accepted sizes, housing, enclosed garden, other animals, usual days), reviews received, gallery, friend count (visible to all members; the friend list is visible only to friends, by default). **Friends:** friend request with an optional short message, accepted or silently ignored (a person who blocks or is blocked cannot be told apart from an ignored request); cancel a sent request, remove a friend; on another member's profile, the **social proof**: friends in common (a few names and avatars), walks done together, « a marché avec {friend} » (my friends who walked with them, with their count); suggestions: people I walked with and friends of friends. **Dog:** gallery, « Il adore » (favorite toy, treat and terrain), walk buddies with the number of shared walks, highlighted birthday, souvenirs, its humans and their roles (« Propriétaire », « Copropriétaire », « Gardien régulier ») |
+| B. Souvenirs and feed | A souvenir = text, 1 to 6 photos, tagged dogs, optional linked walk or care. **Audience chosen by the author:** « Tous les membres » (default) or « Amis seulement ». Visible on the author's profile, on the page of each tagged dog and in the feed. "Paw" reaction and comments. Feed: souvenirs of my friends (at any distance), nearby souvenirs and those of people I walked with, plus automatic cards (new walk near me, new dog in the area, a dog's birthday, public care request); chips « Autour de moi » and « Mes amis » |
+| C. Care and walks | Three kinds of request: **walk** (a one-off outing of about an hour), **day care** (a few hours, no night), **overnight care**. Place: at the carer's home or at the owner's home (for a walk: start from the owner's home). A request is targeted at one person and/or published. Optional weekly repetition. **Three levels of rights on a dog** (primary owner, co-owner, regular carer: see below). **One-off care**: temporary rights that expire on their own. Ranked candidates: friends first, then friends in common, walks done together, rating, distance. Care journal. Review after a completed care |
+| D. Discussions | A separate tab: a single inbox that gathers walk discussions, private conversations and conversations about care requests. Filters « Toutes » / « Balades » / « Privées » / « Gardes », unread counters. **Who can write to whom:** a private conversation is open between friends and between people who share a walk or a care request (to coordinate); to write to anyone else, one sends a friend request, which can carry a short message, and accepting it opens the conversation. There is only one kind of request. The « Demandes » section of the inbox shows received friend requests |
+| E. Unified map | The first tab shows everything: paw = walks, house = members available to look after dogs, building = kennels and other professionals, school = clubs and educators, plus published care requests. Filter chips, « Tout » by default. A simple showcase page for each kind |
+| F. Moderation and trust | Reporting a souvenir, a comment, a message, a review, a care request; removal of content by the administrator; blocking that also hides profile, souvenirs, messages and presence on the map; deletion of a single photo; rate limits on new writes (friend requests included); photo storage decided for production; moderation screen for administrators |
 
-**Membres sans chien.** Ils s'inscrivent, remplissent leur profil, se déclarent disponibles pour garder et viennent aux balades avec un chien qu'ils gardent. L'accueil ne leur impose plus « Ajoute ton premier chien ».
+**Members without a dog.** They sign up, fill in their profile, declare themselves available to look after dogs and come to walks with a dog they look after. The welcome screen no longer pushes them with « Ajoute ton premier chien ».
 
-**Navigation.** Cinq onglets : **Carte**, **Fil**, **Agenda** (mes balades et mes gardes), **Discussions**, **Profil**.
+**Navigation.** Five tabs: **Map**, **Feed**, **Agenda** (my walks and my cares), **Discussions**, **Profile**.
 
-**Décisions déjà notées par le porteur et reprises en V2** ([points ouverts](points-ouverts.md)) : propriétaire principal d'un chien (le créateur) puis copropriétaires, 10 invitations en attente au plus par chien, mention de la catégorie 1 ou 2 d'un chien avec rappel de la muselière, écran d'administration. Elles contredisent ou précisent des ADR existants : voir « Écarts avec la V1 ».
+**Decisions already noted by the project owner and carried over to V2** ([open points](points-ouverts.md)): primary owner of a dog (its creator) then co-owners, at most 10 pending invitations per dog, mention of a dog's category 1 or 2 with a muzzle reminder, administration screen. They contradict or refine existing ADRs: see "Differences from V1".
 
-**Droits sur un chien : trois niveaux.** Le porteur ne veut pas de droits égaux entre propriétaires : sa note des points ouverts (propriétaire principal, toujours le créateur du chien, puis copropriétaires) l'emporte sur l'ADR 0042. Libellés affichés : « Propriétaire », « Copropriétaire », « Gardien régulier » (et « Garde en cours » pour une garde ponctuelle).
+**Rights on a dog: three levels.** The project owner does not want equal rights between owners: the note in the open points (primary owner, always the creator of the dog, then co-owners) takes precedence over ADR 0042. Displayed labels: « Propriétaire », « Copropriétaire », « Gardien régulier » (and « Garde en cours » for a one-off care).
 
-| Action | Propriétaire principal | Copropriétaire | Gardien régulier, ou gardien ponctuel pendant la garde |
+| Action | Primary owner | Co-owner | Regular carer, or one-off carer during the care |
 | --- | --- | --- | --- |
-| Modifier la page et les photos du chien | oui | oui | non |
-| Inscrire le chien à des balades | oui | oui | oui |
-| Publier des souvenirs identifiant le chien | oui | oui | oui |
-| Créer une demande de garde ou de promenade | oui | oui | non |
-| Inviter ou retirer un gardien | oui | oui | non |
-| Inviter un copropriétaire | oui | non | non |
-| Retirer un copropriétaire | oui | non | non |
-| Supprimer le chien | oui | non | non |
-| Transmettre le rôle de principal | oui | non | non |
+| Edit the dog's page and photos | yes | yes | no |
+| Register the dog for walks | yes | yes | yes |
+| Publish souvenirs tagging the dog | yes | yes | yes |
+| Create a care or walk request | yes | yes | no |
+| Invite or remove a carer | yes | yes | no |
+| Invite a co-owner | yes | no | no |
+| Remove a co-owner | yes | no | no |
+| Delete the dog | yes | no | no |
+| Hand over the primary role | yes | no | no |
 
-- Le créateur du chien est le propriétaire principal. S'il quitte le chien ou supprime son compte, le rôle passe au copropriétaire le plus ancien ; le chien n'est supprimé que s'il ne reste aucun copropriétaire.
-- Les trois niveaux et la matrice, case par case, sont validés par le porteur.
+- The creator of the dog is the primary owner. If they leave the dog or delete their account, the role passes to the oldest co-owner; the dog is deleted only if no co-owner remains.
+- The three levels and the matrix, cell by cell, are validated by the project owner.
 
-## Hors V2
+## Out of V2
 
-Rien n'est abandonné : chaque sujet est rangé, avec la raison du report.
+Nothing is abandoned: each subject is filed, with the reason for the postponement.
 
-| Sujet | Repoussé à | Raison |
+| Subject | Postponed to | Reason |
 | --- | --- | --- |
-| Paiement (garde, balades pros, commission) | V3 | Prestataire, remboursements, litiges et fiscalité à cadrer |
-| Calendriers de disponibilité, places, réservation (pensions, pros, particuliers) | V3 | Ne sert qu'avec le paiement et l'engagement qui va avec ; la V2 se limite à une fiche vitrine |
-| Assurance ou garantie pendant une garde | V3 | Demande un partenaire assureur et un modèle économique |
-| Vérification d'identité par un service tiers | V3, **question ouverte** | Coût par vérification, choix du prestataire, données sensibles ; à reconsidérer si la confiance bloque les gardes pendant le pilote |
-| Abonnement asymétrique (« suivre ») | V3, **à reconsidérer pour les pages de professionnels** | Les amis (lien réciproque) couvrent les particuliers ; les organisations gardent leur système d'adhésion actuel |
-| Mini-évaluation après balade, badges communautaires | Après la V2 | Les avis de garde couvrent le besoin de confiance ; l'anonymat demande du volume |
-| Temps réel dans les discussions | Après la V2 | ADR 0008 maintenu ; à revoir si le rafraîchissement gêne à l'usage |
-| Photos dans les messages privés | Après la V2 | Les photos passent par les souvenirs, déjà modérés ; évite un second circuit |
-| Certification des éducateurs, accompagnement, IA d'assistance | Plus tard | Processus de vérification non défini |
-| Vue tablette, pliables, version web (administration, organisations) | Après la V2 | Notés dans les [points ouverts](points-ouverts.md) ; la V2 reste utilisable sur ces écrans sans mise en page dédiée |
-| Application équine | Hors feuille de route | Application à part (décision du porteur) |
+| Payment (care, professional walks, commission) | V3 | Provider, refunds, disputes and taxation to be scoped |
+| Availability calendars, places, booking (kennels, professionals, individuals) | V3 | Only useful with payment and the commitment that comes with it; V2 is limited to a showcase page |
+| Insurance or guarantee during a care | V3 | Needs an insurance partner and a business model |
+| Identity verification by a third-party service | V3, **open question** | Cost per verification, provider choice, sensitive data; to reconsider if trust blocks cares during the pilot |
+| Asymmetric subscription ("follow") | V3, **to reconsider for professional pages** | Friends (a mutual link) cover individuals; organizations keep their current membership system |
+| Mini-evaluation after a walk, community badges | After V2 | Care reviews cover the need for trust; anonymity needs volume |
+| Real time in discussions | After V2 | ADR 0008 maintained; to review if refreshing gets in the way in use |
+| Photos in private messages | After V2 | Photos go through souvenirs, which are already moderated; avoids a second circuit |
+| Educator certification, coaching, AI assistance | Later | Verification process not defined |
+| Tablet view, foldables, web version (administration, organizations) | After V2 | Noted in the [open points](points-ouverts.md); V2 stays usable on these screens without a dedicated layout |
+| Equine app | Off the roadmap | Separate app (project owner's decision) |
 
-## Amorçage
+## Bootstrapping
 
-Le fil et la carte ne doivent pas être vides le premier jour.
+The feed and the map must not be empty on the first day.
 
-1. **Energy Dog d'abord** : ses éducateurs créent l'organisation, ses balades et leurs fiches ; leurs clients arrivent avec leurs chiens.
-2. **Cartes automatiques dans le fil** : nouvelles balades, nouveaux chiens, anniversaires et demandes de garde remplissent le fil avant que les souvenirs ne prennent le relais.
-3. **Professionnels sur la carte** : pensions, clubs et éducateurs de la zone, validés à la main, donnent des épingles dès l'ouverture.
-4. **Gardiens sans chien** : on invite les proches des membres à se déclarer disponibles ; ce sont les premières maisons sur la carte.
-5. **Rétention** : la boîte Discussions réunit tout ce qui se dit autour des balades et des gardes, pour que le groupe ne parte pas sur WhatsApp une fois formé.
+1. **Energy Dog first**: its educators create the organization, its walks and their pages; their clients arrive with their dogs.
+2. **Automatic cards in the feed**: new walks, new dogs, birthdays and care requests fill the feed before souvenirs take over.
+3. **Professionals on the map**: kennels, clubs and educators of the area, validated by hand, give pins from the opening.
+4. **Carers without a dog**: members' relatives are invited to declare themselves available; they are the first houses on the map.
+5. **Retention**: the Discussions inbox gathers everything said around walks and cares, so that the group does not leave for WhatsApp once formed.
 
-## Sécurité, confiance et modération
+## Safety, trust and moderation
 
-La V2 multiplie les contenus publiés par les membres (photos, commentaires, messages privés, avis). Les stores exigent pour cela un signalement, un blocage, un filtrage et un contact publié.
+V2 multiplies the content published by members (photos, comments, private messages, reviews). The stores require reporting, blocking, filtering and a published contact for this.
 
-- **Signaler** un souvenir, un commentaire, un message, un avis, une demande de garde, en plus d'une personne, d'un chien ou d'une balade. Le signalement garde une copie du contenu au moment du signalement.
-- **Retirer** : l'administrateur masque un contenu tout de suite ; l'auteur en est informé avec le motif.
-- **Bloquer** masque, dans les deux sens, le profil, les souvenirs, les commentaires, les conversations et la présence sur la carte. La personne bloquée n'est pas prévenue et ne peut pas le deviner (même principe que l'[ADR 0037](adr/0037-organisations-gelees-et-blocage-indiscernable.md)).
-- **Supprimer une seule photo** : avatar, couverture, photo d'un chien, photo d'un souvenir.
-- **Demandes d'ami** : ignorer est silencieux ; une personne qui bloque ou est bloquée est indiscernable d'une demande ignorée ; bloquer supprime l'amitié ; au plus 30 demandes envoyées en attente par personne, plus une limite de débit comme pour toute écriture sensible (contre le spam).
-- **Garde** : avertissement clair avant la première demande (« Uzu met en relation… »), proposition d'une balade avant de confier son chien à un inconnu (ni ami ni compagnon de balade), avis seulement après une garde terminée.
-- **Catégories 1 et 2** : mention facultative sur la fiche du chien, rappel de la laisse et de la muselière sur les balades et les demandes de garde où il figure.
-- **Écran de modération** dans l'application, réservé aux administrateurs : signalements ouverts, contenu signalé, retrait, suspension.
+- **Report** a souvenir, a comment, a message, a review, a care request, in addition to a person, a dog or a walk. The report keeps a copy of the content at the time of reporting.
+- **Remove**: the administrator hides content at once; the author is told, with the reason.
+- **Block** hides, both ways, the profile, souvenirs, comments, conversations and presence on the map. The blocked person is not told and cannot guess (same principle as [ADR 0037](adr/0037-organisations-gelees-et-blocage-indiscernable.md)).
+- **Delete a single photo**: avatar, cover, a dog's photo, a souvenir's photo.
+- **Friend requests**: ignoring is silent; a person who blocks or is blocked cannot be told apart from an ignored request; blocking deletes the friendship; at most 30 pending sent requests per person, plus a rate limit as for any sensitive write (against spam).
+- **Care**: a clear warning before the first request (« Uzu met en relation… »), a walk suggested before entrusting a dog to a stranger (neither a friend nor a walk buddy), reviews only after a completed care.
+- **Categories 1 and 2**: optional mention on the dog's page, a leash and muzzle reminder on the walks and care requests where it appears.
+- **Moderation screen** in the app, reserved for administrators: open reports, reported content, removal, suspension.
 
-## Vie privée et localisation
+## Privacy and location
 
-- **Ce qui est stocké** : une commune (libellé) et un point **arrondi par le serveur** sur une grille d'environ 2 km. La position brute envoyée par le téléphone n'est ni enregistrée ni journalisée.
-- **Ce qui est montré** : une zone (cercle d'environ 2 km) pour un particulier, jamais une épingle à l'adresse ; un point exact seulement pour un professionnel, qui l'a saisi lui-même.
-- **Consentement** : la zone est facultative ; apparaître sur la carte comme gardien est un choix explicite, désactivé par défaut ; « actif récemment » peut être masqué.
-- **Une garde chez le propriétaire** : l'adresse ne passe que par la conversation de garde, une fois le gardien accepté ; l'application ne la stocke pas dans un champ.
-- **Amis** : le nombre d'amis est visible de tous les membres, la liste seulement des amis (par défaut). La preuve sociale montre à un autre membre les amis que nous avons en commun et les balades faites ensemble, jamais une liste complète.
-- **Effacement** : la suppression du compte efface la zone, le profil de gardien, les souvenirs et leurs photos, les amitiés et les demandes d'ami.
+- **What is stored**: a commune (label) and a point **rounded by the server** on a grid of about 2 km. The raw position sent by the phone is neither recorded nor logged.
+- **What is shown**: an area (a circle of about 2 km) for an individual, never a pin at the address; an exact point only for a professional, who entered it themselves.
+- **Consent**: the area is optional; appearing on the map as a carer is an explicit choice, off by default; "recently active" can be hidden.
+- **A care at the owner's home**: the address only goes through the care conversation, once the carer is accepted; the app does not store it in a field.
+- **Friends**: the friend count is visible to all members, the list only to friends (by default). The social proof shows another member the friends we have in common and the walks done together, never a complete list.
+- **Erasure**: deleting the account erases the area, the carer profile, the souvenirs and their photos, the friendships and the friend requests.
 
-## Points pour le juriste
+## Points for the lawyer
 
-À faire cadrer avant la publication, en plus des trois points du [périmètre V1](perimetre-v1.md) :
+To be scoped before publication, in addition to the three points of the [V1 scope](perimetre-v1.md):
 
-- **Responsabilité pendant une garde** : morsure, fugue, accident, frais vétérinaires. Qui est responsable de l'animal pendant la garde (propriétaire ou gardien) et que doivent dire les conditions d'utilisation pour qu'Uzu reste un simple intermédiaire.
-- **Chiens de 1re et 2e catégorie** : qui peut les promener ou les garder (conditions imposées à la personne qui les détient ou les promène), et si la mention facultative de la catégorie sur la fiche est permise et suffisante.
-- **Garde non rémunérée** : limite entre entraide et activité professionnelle non déclarée (dédommagement, répétition hebdomadaire), règles propres aux pensions.
-- **Droit à l'image** : photos montrant des personnes, en particulier des enfants ; consentement des personnes visibles ; délai de retrait.
-- **Contenus publiés et règlement européen sur les services numériques (DSA)** : mécanisme de signalement, motivation des retraits envoyée à l'auteur, point de contact, conservation des contenus retirés.
-- **Avis** : avis nominatifs, risque de dénigrement, droit de réponse, durée d'affichage.
-- **Localisation** : base légale du stockage de la zone, information dans la politique de confidentialité, déclarations des stores (fiche « sécurité des données », étiquettes de l'App Store).
-- **Messages privés** : durée de conservation, accès de l'administrateur à un message signalé seulement.
-- **Relations entre membres** : le graphe d'amis, les amis en commun et les balades faites ensemble sont montrés à d'autres membres ; base légale, information dans la politique de confidentialité, possibilité de masquer la liste d'amis.
+- **Liability during a care**: bite, escape, accident, veterinary costs. Who is responsible for the animal during the care (owner or carer) and what the terms of use must say so that Uzu remains a simple intermediary.
+- **Category 1 and 2 dogs**: who may walk or look after them (conditions imposed on the person who holds or walks them), and whether the optional mention of the category on the page is allowed and sufficient.
+- **Unpaid care**: the line between mutual help and undeclared professional activity (compensation, weekly repetition), rules specific to kennels.
+- **Image rights**: photos showing people, in particular children; consent of the people visible; removal deadline.
+- **Published content and the European Digital Services Act (DSA)**: reporting mechanism, reasons for removals sent to the author, point of contact, retention of removed content.
+- **Reviews**: named reviews, risk of disparagement, right of reply, display duration.
+- **Location**: legal basis for storing the area, information in the privacy policy, store declarations (data safety form, App Store labels).
+- **Private messages**: retention period, administrator access to a reported message only.
+- **Relations between members**: the friend graph, friends in common and walks done together are shown to other members; legal basis, information in the privacy policy, option to hide the friend list.
 
-## Décisions
+## Decisions
 
-| Décision prise par le porteur | Choix |
+| Decision taken by the project owner | Choice |
 | --- | --- |
-| Versions | V1 figée ; première publication = V2 ; V3 = paiement |
-| Contenu de la V2 | Les six blocs A à F ci-dessus |
-| Navigation | Cinq onglets : Carte, Fil, Agenda, Discussions, Profil |
-| Garde | Gratuite, entre membres ; promenade, journée, nuits ; chez le gardien ou chez le propriétaire ; ciblée et/ou publiée ; répétition hebdomadaire |
-| Amis | Lien réciproque créé par une demande que l'autre accepte ou ignore en silence ; preuve sociale sur le profil (amis en commun, balades ensemble, « a marché avec {ami} ») ; suggestions ; nombre d'amis public ; pas de « suivre » pour un particulier |
-| Qui peut écrire à qui | Conversation ouverte entre amis et entre personnes qui partagent une balade ou une demande de garde ; sinon demande d'ami avec un court message facultatif (une seule sorte de demande) |
-| Droits sur un chien | Trois niveaux : propriétaire principal (le créateur), copropriétaire, gardien régulier ; le droit égal entre propriétaires de l'ADR 0042 est abandonné |
-| Gardien régulier | Lien durable sur le chien, par invitation d'un propriétaire ; inscrit le chien aux balades et publie des souvenirs, sans modifier le chien, créer de demande de garde ni inviter personne |
-| Fil | Souvenirs des amis (à toute distance), souvenirs locaux et des compagnons de balade, sans abonnement ; pastilles « Autour de moi » et « Mes amis » ; réactions et commentaires ; cartes automatiques |
-| Audience d'un souvenir | Deux niveaux au choix de l'auteur : « Tous les membres » (par défaut) ou « Amis seulement » |
-| Particulier disponible pour garder sur la carte | Visible seulement s'il l'a choisi, désactivé par défaut |
-| Stockage des photos | Stockage objet compatible S3 hébergé dans l'Union européenne, retenu par défaut (déjà écrit pour la démo) ; disque local seulement en développement ; il reste à choisir l'hébergeur, au moment de la publication |
-| Carte | Tout montrer puis filtrer ; particuliers en zone approximative, professionnels au point exact ; fiche vitrine sans réservation |
+| Versions | V1 frozen; first publication = V2; V3 = payment |
+| V2 content | The six blocks A to F above |
+| Navigation | Five tabs: Map, Feed, Agenda, Discussions, Profile |
+| Care | Free, between members; walk, day, nights; at the carer's home or at the owner's home; targeted and/or published; weekly repetition |
+| Friends | Mutual link created by a request that the other person accepts or silently ignores; social proof on the profile (friends in common, walks together, « a marché avec {friend} »); suggestions; public friend count; no "follow" for an individual |
+| Who can write to whom | Conversation open between friends and between people who share a walk or a care request; otherwise a friend request with an optional short message (a single kind of request) |
+| Rights on a dog | Three levels: primary owner (the creator), co-owner, regular carer; the equal right between owners of ADR 0042 is dropped |
+| Regular carer | Lasting link to the dog, by invitation from an owner; registers the dog for walks and publishes souvenirs, without editing the dog, creating a care request or inviting anyone |
+| Feed | Souvenirs of friends (at any distance), local souvenirs and those of walk buddies, no subscription; chips « Autour de moi » and « Mes amis »; reactions and comments; automatic cards |
+| Audience of a souvenir | Two levels chosen by the author: « Tous les membres » (default) or « Amis seulement » |
+| Individual available to look after dogs on the map | Visible only if they chose it, off by default |
+| Photo storage | S3-compatible object storage hosted in the European Union, retained by default (already written for the demo); local disk only in development; the hosting provider remains to be chosen, at publication time |
+| Map | Show everything then filter; individuals as an approximate area, professionals at the exact point; showcase page without booking |
 
-| Décision à confirmer | Proposition | Ce qu'elle bloque |
+| Decision to confirm | Proposal | What it blocks |
 | --- | --- | --- |
-| Liste d'amis | Visible des amis seulement, par défaut ; le nombre d'amis est public | Lot Profils |
-| Pas de temps réel | ADR 0008 maintenu : rafraîchissement à l'ouverture, toutes les 15 s dans une conversation ouverte, push pour le reste | Lot Discussions |
-| Vérification d'identité | V3 ; aucune vérification en V2 au-delà de la connexion Apple ou Google | Rien en V2 |
+| Friend list | Visible to friends only, by default; the friend count is public | Profiles lot |
+| No real time | ADR 0008 maintained: refresh on open, every 15 s in an open conversation, push for the rest | Discussions lot |
+| Identity verification | V3; no verification in V2 beyond Apple or Google sign-in | Nothing in V2 |
 
-Les autres questions ouvertes, avec la valeur par défaut proposée, sont dans le [plan V2](plan-v2.md), section « Questions ouvertes ».
+The other open questions, with the proposed default value, are in the [V2 plan](plan-v2.md), section "Open questions".
 
-## Écarts avec la V1
+## Differences from V1
 
-La V2 change des règles écrites dans des ADR. Chaque écart donne lieu à un nouvel ADR (lot 0 du [plan](plan-v2.md)) ; aucun ADR existant n'est réécrit.
+V2 changes rules written in ADRs. Each difference gives rise to a new ADR (lot 0 of the [plan](plan-v2.md)); no existing ADR is rewritten.
 
-| Écart | ADR touché | Résolution proposée |
+| Difference | ADR affected | Proposed resolution |
 | --- | --- | --- |
-| Galeries et miniatures ; stockage objet en production | [0010](adr/0010-stockage-des-photos.md), [0032](adr/0032-nettoyage-des-photos.md), [0043](adr/0043-demo-hebergee.md) | ADR 0046 |
-| Une zone de domicile est stockée (la V1 ne gardait aucune position) | [0021](adr/0021-carte-et-position-mobile.md) | ADR 0047 |
-| Le blocage masque aussi profils, contenus et carte, dans les deux sens | [0037](adr/0037-organisations-gelees-et-blocage-indiscernable.md), spécification §4.7 | ADR 0048 |
-| Signalement de contenus, retrait, écran de modération | [0020](adr/0020-administration-par-e-mails-configures.md), [0036](adr/0036-suspension-et-signalements.md) | ADR 0049 |
-| Rôle `Trusted` renommé en gardien régulier ; trois niveaux de droits (principal, copropriétaire, gardien), alors que l'ADR 0042 donne des droits égaux aux propriétaires et écarte un « principal » ; le principal seul invite ou retire un copropriétaire, supprime le chien et transmet son rôle | [0042](adr/0042-chien-relie-a-plusieurs-humains.md) | ADR 0050 |
-| Souvenirs et fil calculé à la lecture ; audience « Tous les membres » ou « Amis seulement » ; souvenirs des amis dans le fil | — | ADR 0051 |
-| Messages rattachés à une conversation, plus seulement à une balade ; une conversation privée s'ouvre entre amis ou entre personnes qui partagent une balade ou une garde | [0008](adr/0008-notifications-sans-temps-reel.md) (confirmé), spécification §4.4 | ADR 0052 |
-| Gardes, droits temporaires, avis | spécification §4.3 (inscription par un non-propriétaire) | ADR 0053 |
-| Carte de tout ; organisations typées avec point exact | [0021](adr/0021-carte-et-position-mobile.md), [0028](adr/0028-balades-carte-et-panneau-coulissant.md), [0030](adr/0030-charte-graphique-uzu.md) | ADR 0054 |
-| Cinq onglets ; le « fil de balade » devient « discussion de la balade » pour ne pas se confondre avec l'onglet Fil | [0026](adr/0026-ordre-de-declaration-des-ecrans.md), [0028](adr/0028-balades-carte-et-panneau-coulissant.md) | ADR 0055 |
-| Une relation réciproque entre membres (amis), demandes ignorées en silence, preuve sociale ; le blocage supprime l'amitié et reste indiscernable | [0037](adr/0037-organisations-gelees-et-blocage-indiscernable.md), spécification §4.7 | ADR 0056 |
+| Galleries and thumbnails; object storage in production | [0010](adr/0010-stockage-des-photos.md), [0032](adr/0032-nettoyage-des-photos.md), [0043](adr/0043-demo-hebergee.md) | [ADR 0046](adr/0046-multiple-photos-and-object-storage.md) |
+| A home area is stored (V1 kept no position) | [0021](adr/0021-carte-et-position-mobile.md) | [ADR 0047](adr/0047-approximate-area-for-individuals.md) |
+| Blocking also hides profiles, content and map, both ways | [0037](adr/0037-organisations-gelees-et-blocage-indiscernable.md), specification §4.7 | [ADR 0048](adr/0048-mutual-blocking-and-content-hiding.md) |
+| Content reports, removal, moderation screen | [0020](adr/0020-administration-par-e-mails-configures.md), [0036](adr/0036-suspension-et-signalements.md) | [ADR 0049](adr/0049-content-reports-and-moderation.md) |
+| Role `Trusted` renamed regular carer; three levels of rights (primary, co-owner, carer), whereas ADR 0042 gives owners equal rights and rejects a "primary"; only the primary invites or removes a co-owner, deletes the dog and hands over their role | [0042](adr/0042-chien-relie-a-plusieurs-humains.md) | [ADR 0050](adr/0050-dog-roles-three-levels.md) |
+| Souvenirs and a feed computed on read; audience « Tous les membres » or « Amis seulement »; friends' souvenirs in the feed | — | [ADR 0051](adr/0051-souvenirs-and-feed.md) |
+| Messages attached to a conversation, no longer only to a walk; a private conversation opens between friends or between people who share a walk or a care | [0008](adr/0008-notifications-sans-temps-reel.md) (confirmed), specification §4.4 | [ADR 0052](adr/0052-unified-messaging.md) |
+| Cares, temporary rights, reviews | specification §4.3 (registration by a non-owner) | [ADR 0053](adr/0053-care-between-members.md) |
+| A map of everything; typed organizations with an exact point | [0021](adr/0021-carte-et-position-mobile.md), [0028](adr/0028-balades-carte-et-panneau-coulissant.md), [0030](adr/0030-charte-graphique-uzu.md) | [ADR 0054](adr/0054-unified-map-and-typed-organizations.md) |
+| Five tabs; the "walk thread" becomes "walk discussion" so as not to be confused with the Feed tab | [0026](adr/0026-ordre-de-declaration-des-ecrans.md), [0028](adr/0028-balades-carte-et-panneau-coulissant.md) | [ADR 0055](adr/0055-five-tab-navigation.md) |
+| A mutual relation between members (friends), requests silently ignored, social proof; blocking deletes the friendship and stays indistinguishable | [0037](adr/0037-organisations-gelees-et-blocage-indiscernable.md), specification §4.7 | [ADR 0056](adr/0056-friends-and-friend-requests.md) |
 
-## Risques
+## Risks
 
-- **Taille.** La V2 ajoute plus que toute la V1. Mitigation : lots qui laissent chacun l'application utilisable ; si le temps manque, le bloc E (carte unifiée) peut sortir en dernier sans casser le reste.
-- **Fil vide.** Mitigation : cartes automatiques, professionnels et Energy Dog avant l'ouverture.
-- **Vie privée dans un village.** Une zone de 2 km peut désigner un hameau. Mitigation : zone facultative, apparition sur la carte désactivée par défaut, taille de grille réglable.
-- **Modération par une seule personne.** Plus de contenus, un seul administrateur. Mitigation : écran de modération, notification des signalements, retrait immédiat.
-- **Validation des stores.** Contenus publiés par les membres et rencontres entre inconnus : signalement, blocage et contact doivent être visibles dès la première soumission.
-- **Incident pendant une garde.** Un seul incident grave peut tuer la confiance. Mitigation : balade proposée d'abord, avertissement, avis, cadrage juridique avant l'ouverture.
-- **Spam de demandes d'ami.** Une demande peut porter un message à un inconnu. Mitigation : demande ignorée en silence, 30 demandes envoyées en attente au plus, limite de débit, blocage qui supprime l'amitié.
-- **Coût des photos.** Les galeries multiplient le volume. Mitigation : miniatures, 6 photos par souvenir, stockage objet.
+- **Size.** V2 adds more than all of V1. Mitigation: lots that each leave the app usable; if time runs short, block E (unified map) can come out last without breaking the rest.
+- **Empty feed.** Mitigation: automatic cards, professionals and Energy Dog before opening.
+- **Privacy in a village.** A 2 km area can point to a hamlet. Mitigation: optional area, appearance on the map off by default, adjustable grid size.
+- **Moderation by a single person.** More content, a single administrator. Mitigation: moderation screen, report notification, immediate removal.
+- **Store validation.** Content published by members and meetings between strangers: reporting, blocking and contact must be visible from the first submission.
+- **Incident during a care.** A single serious incident can kill trust. Mitigation: walk suggested first, warning, reviews, legal scoping before opening.
+- **Friend request spam.** A request can carry a message to a stranger. Mitigation: request silently ignored, at most 30 pending sent requests, rate limit, blocking that deletes the friendship.
+- **Photo cost.** Galleries multiply the volume. Mitigation: thumbnails, 6 photos per souvenir, object storage.
 
-## Feuille de route
+## Roadmap
 
-1. **Lot 0 — Cadrage** : spécification V2 et ADR 0046 à 0056.
-2. **Lot 1 — Fondations** : photos multiples, zone approximative, signalements et blocage étendus.
-3. **Lot 2 — Profils riches et amis.**
-4. **Lot 3 — Souvenirs et fil.**
-5. **Lot 4 — Garde et gardiens réguliers.**
+1. **Lot 0 — Scoping**: V2 specification and ADRs 0046 to 0056.
+2. **Lot 1 — Foundations**: multiple photos, approximate area, extended reports and blocking.
+3. **Lot 2 — Rich profiles and friends.**
+4. **Lot 3 — Souvenirs and feed.**
+5. **Lot 4 — Care and regular carers.**
 6. **Lot 5 — Discussions.**
-7. **Lot 6 — Carte unifiée.**
-8. **Lot 7 — Finitions** : onboarding sans chien, écran de modération, données de démonstration, recette, textes.
-9. **Publication** sur les stores et ouverture du pilote avec Energy Dog.
-10. **V3** : paiement, réservation, calendriers, assurance, vérification d'identité.
+7. **Lot 6 — Unified map.**
+8. **Lot 7 — Finishing**: onboarding without a dog, moderation screen, demo data, acceptance testing, texts.
+9. **Publication** on the stores and opening of the pilot with Energy Dog.
+10. **V3**: payment, booking, calendars, insurance, identity verification.
 
-Le détail des tâches est dans le [plan V2](plan-v2.md).
+The detail of the tasks is in the [V2 plan](plan-v2.md).

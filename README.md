@@ -8,6 +8,44 @@ The product, the repository, the folders, the .NET projects and the namespaces a
 
 V1 is built: an API (`api/`) and an iOS and Android app (`mobile/`). It runs locally and has been tried in the iOS simulator. A demo API can be put online for free, with an iPhone build signed by a free Apple ID ([hosted demo guide](docs/hosted-demo.md), [ADR 0043](docs/adr/0043-hosted-demo.md)). The app is not published on any store and the production API is not hosted; the remaining steps are listed in the [plan](docs/plan.md#what-this-plan-does-not-cover).
 
+## 🧱 Tech stack
+
+```mermaid
+flowchart TB
+    idp["🔐 Apple and Google<br/>sign-in"]
+    app["📱 Mobile app<br/>Expo · React Native · TypeScript"]
+    contract["📄 api/openapi.json<br/>contract generated at build time"]
+    api["⚙️ API<br/>.NET 10 · ASP.NET Core · EF Core"]
+    db[("🗄️ PostgreSQL + PostGIS")]
+    photos[("🖼️ Photos<br/>server disk or S3 storage")]
+    push["🔔 Expo notification service"]
+
+    app -- "identity token" --> idp
+    app -- "HTTPS, JWT access token" --> api
+    api -. "generates" .-> contract
+    contract -. "TypeScript types" .-> app
+    api --> db
+    api --> photos
+    api -- "push notifications" --> push
+    push --> app
+```
+
+| Layer | Choice | Decisions |
+| --- | --- | --- |
+| 📱 Mobile app | Expo SDK 58, React Native, React, strict TypeScript | [0003](docs/adr/0003-mobile-react-native-expo.md) |
+| 🧭 Navigation | Expo Router (one file per screen) | [0012](docs/adr/0012-navigation-expo-router.md) |
+| 🔄 Data on the mobile side | TanStack Query and `openapi-fetch`, types generated from `api/openapi.json` | [0007](docs/adr/0007-openapi-generated-client.md), [0013](docs/adr/0013-api-client-and-data-cache.md) |
+| 🗺️ Map and location | `react-native-maps`, `expo-location` | [0021](docs/adr/0021-map-and-mobile-location.md) |
+| ⚙️ API | .NET 10, ASP.NET Core (minimal API), EF Core | [0004](docs/adr/0004-api-dotnet.md), [0011](docs/adr/0011-api-conventions.md) |
+| 🗄️ Database | PostgreSQL 18 with PostGIS | [0005](docs/adr/0005-postgresql-postgis.md) |
+| 🔐 Sign-in and session | Apple or Google only; short-lived JWT access token and rotating refresh token | [0006](docs/adr/0006-apple-google-sign-in.md), [0009](docs/adr/0009-session-tokens.md), [0014](docs/adr/0014-mobile-session.md) |
+| 🖼️ Photos | Server disk or S3 storage, re-encoded with SkiaSharp | [0010](docs/adr/0010-photo-storage.md), [0032](docs/adr/0032-photo-cleaning.md), [0043](docs/adr/0043-hosted-demo.md) |
+| 🔔 Notifications | Push through Expo's service, without real time | [0008](docs/adr/0008-notifications-without-real-time.md), [0022](docs/adr/0022-mobile-push-notifications.md) |
+| 🧪 Tests | API: xUnit and Testcontainers; mobile: Jest and React Native Testing Library | [0011](docs/adr/0011-api-conventions.md) |
+| 🚀 Delivery | Docker image with an EF Core migrations bundle, EAS builds, GitHub Actions, Dependabot | [0038](docs/adr/0038-production-image-and-migrations.md), [0039](docs/adr/0039-eas-build-profiles.md) |
+
+The exact versions are in [`mobile/package.json`](mobile/package.json) and [`api/Directory.Packages.props`](api/Directory.Packages.props). The detail of each part is in the [API README](api/README.md) and the [mobile README](mobile/README.md).
+
 ## Prerequisites
 
 On a Mac:

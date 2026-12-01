@@ -24,7 +24,7 @@ V2 wants five tabs from the first public release, so that nobody has to relearn 
 ## Consequences
 
 - **No API change.** Only the mobile app's navigation changes.
-- **Notification routing.** Walk message notifications open the walk conversation; the inbox becomes the destination of direct and care messages (ADR 0052).
+- **Notification routing.** `message_posted` carries `uzu://conversations/{id}` for every conversation. For a walk conversation, this route redirects to the existing screen `walks/[id]/messages`; direct and care conversations open in the inbox tab (ADR 0052).
 - **Empty states.** The five tabs need an empty state that does not push a member without a dog to create one (task 63).
 - **Fallback cost.** If the fallback is needed, `mine` and `profile` are renamed: every link to `/mine` or `/profile` must be updated in the same change, and the test fails otherwise.
 - **Account deletion, suspension, blocking, notifications.** No effect of their own.

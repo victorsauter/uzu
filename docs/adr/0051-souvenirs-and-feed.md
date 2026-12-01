@@ -21,7 +21,7 @@ Constraints:
 1. **A single object.** `Souvenir`: `Id`, `AuthorId`, `Text` (optional, 1,000 characters at most), `WalkId?`, `CareId?` (ADR 0053), `ShowInFeed`, `Audience`, `Area` (cell center, nullable), `CreatedAt`, `EditedAt?`, `RemovedAt?`. `SouvenirDog`: `SouvenirId`, `DogId`, `TaggedById`. A souvenir carries 1 to 6 photos, all drafts of the author at publication time (ADR 0046), and 0 to 10 tagged dogs.
 2. **Audience chosen by the author.** `SouvenirAudience`: `Members` (« Tous les membres », default) or `Friends` (« Amis seulement »). The author chooses it at each publication and can change it later (`PATCH /souvenirs/{id}`); the effect is immediate.
    - `Members`: visible to every non-hidden member.
-   - `Friends`: visible to the author, to their friends (through `FriendQueries`, ADR 0056) and to the humans of the tagged dogs, who are told through `dog_tagged`. Both parties of a care also see it in the journal (ADR 0053). For any other reader: 404 and absent from lists and galleries.
+   - `Friends`: visible to the author, to their friends (through `FriendQueries`, ADR 0056) and to the humans of the tagged dogs, who are told through `dog_tagged`. The carer and the humans of the care's dogs also see it in the journal (ADR 0053). For any other reader: 404 and absent from lists and galleries.
    - No "buddies only" level in V2.
 3. **Common visibility.** `SouvenirQueries` applies on every read: removed (`RemovedAt`), hidden author (ADR 0048), suspended author, audience. An invisible souvenir answers 404 everywhere (detail, paws, comments).
 4. **Tagging a dog.** One tags only dogs one is linked to, following the "publish souvenirs tagging the dog" row of the matrix (ADR 0050): owners, regular carers, one-off carer during the care and for 24 h after. Otherwise 403 `dog.forbidden`. An owner of a tagged dog removes the tag (`DELETE /souvenirs/{id}/dogs/{dogId}`).
@@ -32,7 +32,7 @@ Constraints:
    - automatic cards: new walk (created in the last 7 days, scheduled, upcoming, within the radius), new dog (created in the last 14 days, one of its humans has an area within the radius; only the commune is shown), dog birthday (within the radius, of a buddy or a friend, on the day), published open care request within the radius (added by task 51).
    Hidden content, removed content and content of a suspended account are excluded from every card. A "new walk" card whose organizer is hidden is not offered (ADR 0048, point 5).
 8. **Filters.** `FeedFilter`: `All` (default), `Nearby` (« Autour de moi »: souvenirs of the reader's area only, a distant friend is not included, automatic cards included), `Friends` (« Mes amis »: friends' souvenirs, at any distance, no automatic card). A « Amis seulement » souvenir of a buddy who is not a friend appears in no filter.
-9. **Reader point and radius.** Point: `lat` and `lng` parameters, else the reader's area, else the default center. Radius: `Feed:RadiusKm`, 15 km by default. Walk buddy: another human present on the same completed walk, with no date limit (definition of task 40).
+9. **Reader point and radius.** Point: `lat` and `lng` parameters, else the reader's area, else the default center. Radius: `Feed:RadiusKm`, 15 km by default. Walk buddy: another human present on the same walk done (a walk that has started and is not cancelled), with no date limit (definition of task 40, specification §4.5).
 10. **Pagination.** Opaque `before` cursor, ordered by (`occurredAt`, `kind`, `id`): stable, without duplicates or gaps. Invalid cursor: 400 `request.invalid`. GiST index on `souvenirs.area` and index on `created_at` (migration `AddFeedIndexes`).
 
 ## Consequences
@@ -40,7 +40,7 @@ Constraints:
 - **Migrations.** `AddSouvenirs` (souvenirs, tagged dogs, `photos.souvenir_id`), `AddReactionsAndComments`, `AddFeedIndexes`, then `souvenirs.care_id` with task 51.
 - **Read cost.** Each feed opening runs several geographic and social queries. Acceptable at pilot scale; the execution plan is reviewed on the demo data set (`EXPLAIN ANALYZE`, task 46). To revisit if a feed exceeds a few hundred milliseconds.
 - **Immediate changes.** Unfriending, blocking, unblocking, changing the audience or removing content takes effect on the next read, with nothing to recompute.
-- **Account deletion.** Souvenirs and photos deleted, files included; tags of their dogs deleted; paws deleted; comments kept without author.
+- **Account deletion.** Souvenirs and photos deleted, files included; a tag is deleted with its dog, and the dog is deleted only when it has no remaining owner (ADR 0050); tags made by the person keep `taggedById` null; paws deleted; comments kept without author.
 - **Suspension.** Souvenirs and comments hidden while the suspension lasts, restored on reinstatement (question 14 of the plan).
 - **Blocking.** Through `BlockQueries` (ADR 0048); comments of a hidden person are absent.
 - **Reports.** `Souvenir`, `Photo` and `Comment` are reportable types (ADR 0049).

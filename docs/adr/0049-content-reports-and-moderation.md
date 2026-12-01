@@ -17,22 +17,22 @@ Reported content may be edited or deleted by its author afterwards. Without a co
 1. **Polymorphic target.** `POST /reports` accepts, on top of the V1 targets, a pair `{ contentKind, contentId }`. `targetUserId` is then filled with the content's author. `ReportContentKind`: `Message`, `Souvenir`, `Photo`, `Comment`, `CareRequest`, `Review`, `FriendRequest`. A photo of an organization page is reported as `Photo`.
 2. **A registry of types.** Each type implements `IReportableContent` (`Features/Reports/ReportableContent.cs`): author, snapshot, visibility for the reporter, removal, restoration. The registry starts with `Message` (task 36); each task that publishes content adds its type (tasks 44, 45, 50, 52, 58, 67). Published content without a reportable type is not done.
 3. **New categories.** `ReportType` gains `InappropriateContent`, `Spam`, `Harassment`, `PrivacyViolation`.
-4. **Creation rules.** One can only report what one can read: otherwise 404 (like non-existent content, ADR 0048). A single open report per person and per content: 409 `report.duplicate`. Reporting one's own content: 409 `report.self`.
+4. **Creation rules.** One can only report what one can read: otherwise 404 with the code of the content kind (`conversation.not_found` for a message, `souvenir.not_found`, `photo.not_found`, `comment.not_found`, `care.not_found`, `review.not_found`, `friend.not_found`), like non-existent content (ADR 0048). A single open report per person and per content: 409 `report.duplicate`. Reporting one's own content: 409 `report.self`.
 5. **Snapshot.** On creation, the server copies the content into `Report.ContentSnapshot` (2,000 characters at most: the text, and the file names for a photo). The snapshot never changes afterwards, even if the author edits or deletes the content.
-6. **Reversible removal.** `POST /admin/reports/{id}/remove-content { reason }` sets `RemovedAt` on the content. It is hidden from everyone except administrators: a message shows as `removed: true`, without text; a souvenir, comment, review, photo or care request answers 404 and leaves lists. Removing twice has no effect. `POST /admin/reports/{id}/restore-content` clears `RemovedAt`.
+6. **Reversible removal.** `POST /admin/reports/{id}/remove-content { reason }` sets `RemovedAt` on the content. It is hidden from everyone except administrators: a message shows as `removed: true`, without text; a souvenir, comment, review, photo or care request answers 404 and leaves lists. Removing twice has no effect. `POST /admin/reports/{id}/restore-content` clears `RemovedAt`. Removing the message of a friend request sets `Friendship.messageRemovedAt` and keeps the request, without its message.
 7. **Reason sent to the author.** Removal sends the author the `content_removed` notification: « Contenu retiré » / « Un de tes contenus a été retiré : {motif}. ». Category `Administration`, always sent, no preference. It never names the reporter.
-8. **Retention.** Removed content is hidden at once. Its files (photos) are erased when the report is closed, at the latest 90 days after removal; the snapshot stays with the report. Restoration is therefore only possible while the files exist.
+8. **Retention.** Removed content is hidden at once. Its files (photos) are erased when all the reports on that content are `Closed`, and at the latest 90 days after the removal, by the scheduled purge of `BackgroundJobsService` (specification §6); the snapshot stays with the report. Restoration is therefore only possible while the files exist.
 9. **Administrator reading.** `GET /admin/reports` and `GET /admin/reports/{id}` (new) return the snapshot and the current state of the content (present, edited, removed, deleted). The administrator reads a private message only through a report that targets it.
 10. **Notification link.** `report_created` now carries `url = uzu://admin/reports/{id}`. The text stays that of ADR 0036 (category only, never the facts or the people).
 11. **Moderation screen.** The app has screens reserved to administrators (`isAdmin`): `admin/reports` (open reports) and `admin/reports/[id]` (snapshot, current state, remove with reason and confirmation, restore, suspend, close). The entry appears in Profile for an administrator only. These screens only call the `/admin` endpoints, protected by the filter of ADR 0020 (403 `admin.forbidden`). No web version in V2.
-12. **Content of a suspended account.** While an account is suspended, its souvenirs, comments, reviews, care requests and map presence are hidden; reinstatement restores them. Its messages in conversations stay displayed, as in V1 (ADR 0036).
+12. **Content of a suspended account.** While an account is suspended, its souvenirs, comments, reviews and map presence are hidden; reinstatement restores them. Its `Open` and `Confirmed` care requests and upcoming cares are **cancelled** by the suspension (ADR 0053), and reinstatement restores nothing of what was cancelled. Its messages in conversations stay displayed, as in V1 (ADR 0036).
 
 ## Consequences
 
 - **Migration.** `AddContentReports` adds `reports.content_kind`, `reports.content_id`, `reports.content_snapshot` and `messages.removed_at`; every later content table is created with `removed_at`. An index on (`content_kind`, `content_id`) serves the duplicate rule.
 - **Authorization.** Removing, restoring and reading the detail are reserved to administrators (existing `/admin` filter).
 - **Account deletion.** Reports are kept without reporter or target (ADR 0023); the snapshot stays. Content deleted with the account can no longer be removed or restored; the report shows it as « supprimé ».
-- **Suspension.** Reversible hiding (point 12), cumulative with removal: removed content stays hidden when the account is reinstated.
+- **Suspension.** Reversible hiding of souvenirs, comments, reviews and map presence (point 12), cumulative with removal: removed content stays hidden when the account is reinstated. Care requests and cares are cancelled, not hidden, and stay cancelled.
 - **Blocking.** A person cannot report content hidden from them (404, point 4).
 - **Notifications.** New type `content_removed`. `report_created` gains a link; the app routes it to the report screen.
 - **Rate limits.** `POST /reports` is already a sensitive write (ADR 0031).
@@ -41,7 +41,6 @@ Reported content may be edited or deleted by its author afterwards. Without a co
 
 ## Open questions
 
-- **90-day erasure job.** The plan sets the deadline (question 15) but no task names the scheduled job that erases the files of removed content whose report is not closed. To add to task 36 or 62.
 - **Retention period** of snapshots and removed content: to be validated by the lawyer.
 
 ## Rejected alternatives

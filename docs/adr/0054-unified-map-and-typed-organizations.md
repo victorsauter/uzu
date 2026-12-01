@@ -26,10 +26,10 @@ Constraints:
 4. **Pin rules.**
    - **Carer** (`Carer`): available carer profile, `ShowOnMap` true, area set, active account, not hidden (ADR 0048). Point = cell center, `approximate = true`, `radiusMeters` from ADR 0047.
    - **Organization**: `Approved` with a point; `Club` and `Educator` → `Club`, `Kennel` → `Kennel`, `OtherProfessional` → `Professional`. Exact point, `approximate = false`.
-   - **Care request** (`CareRequest`): published, `Open`, upcoming, at the creator's cell, `approximate = true` (ADR 0053).
+   - **Care request** (`CareRequest`): published, `Open`, upcoming, at the center of the creator's cell, `approximate = true`, `radiusMeters` as in ADR 0047 (ADR 0053).
    - No point of an individual is anything other than a cell center (`PlacesPrivacyTests`).
-5. **Display.** Walks: paw pin (existing). Carer: house glyph and a circle (`ApproxZone`, `Circle` from `react-native-maps`), never an address pin. Kennel and other professional: building. Club and educator: school. Care request: its own pin with its « Demandes » chip, included in « Tout » (question 10 of the plan). New icons in `src/components/Icon.tsx`.
-6. **Filter chips.** « Tout » by default, one chip per type (`MapFilterChips`); the app combines `GET /walks` and `GET /places` according to the active chips.
+5. **Display.** Walks: paw pin (existing). Carer: house glyph and a circle (`ApproxZone`, `Circle` from `react-native-maps`), never an address pin. Kennel and other professional: building. Club and educator: school. Care request: an approximate zone, a circle (`ApproxZone`) drawn with the request glyph, never a pin at an address (ADR 0047, point 5), with its « Demandes » chip, included in « Tout » (question 10 of the plan). New icons in `src/components/Icon.tsx`.
+6. **Filter chips.** « Tout » by default, then one chip per pin family (`MapFilterChips`): walks, carers, kennels and other professionals (one chip covering the `Kennel` and `Professional` kinds), clubs and educators, care requests. The app combines `GET /walks` and `GET /places` (`kinds`) according to the active chips.
 7. **Color tokens.** One token per pin type in `mobile/src/theme/tokens.ts`, in light and dark, with its pair for the glyph drawn on it. The `pro` token keeps marking professional walks. Final token names are chosen by task 60. The color is never the only cue: each type has its own glyph. Contrasts are checked by `src/theme/__tests__/theme.test.ts` (3:1 for meaningful icons, 4.5:1 for text).
 8. **Views kept.** Panel (default) and List stay (ADR 0028). The List shows all filtered types, sorted by distance. The tab is renamed « Carte » (`tabs.discover`); its file stays `index` (ADR 0055).
 

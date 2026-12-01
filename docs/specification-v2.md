@@ -31,7 +31,7 @@ Unchanged: base `/api/v1`, JSON, identifiers, dates, authentication, tokens, `pr
 - **Cursor pagination.** The feed, souvenirs, galleries, comments, friends, friend requests, conversations, reviews and the care journal are paged with `before` and `limit`. The response is `{ items, next }`: `next` is an opaque cursor (string), null when there is nothing more; it is sent back unchanged as `before`. A malformed cursor, or one from another list, returns 400 `request.invalid`. Items go from newest to oldest, except comments and messages (see below).
 - **Messages.** `GET /conversations/{id}/messages` keeps the contract of `GET /walks/{id}/messages` (V1 §1): `before` is a message id, the response is `MessagePageResponse { items, hasMore }`, the most recent messages are loaded first and returned oldest first. Comments follow the same order (most recent loaded, returned oldest first), with an opaque cursor.
 - **List limits.** `limit` defaults to 50 with a maximum of 100 (V1 §1), except: feed 20 by default, 50 at most; friend suggestions 20 and 50; a human's walk buddies 20 and 50; a dog's buddies 6 and 20; `GET /places` 200 at most.
-- **Photos.** A souvenir or organization photo is a `Photo` entity with a thumbnail (§4.1). `photoUrl`, `coverUrl`, `url` and `thumbnailUrl` are relative paths (`/photos/...`), served without authentication under a random name, as in V1 (ADR 0010, 0046). In production, files live in S3-compatible object storage hosted in the European Union; local disk is only for development and tests (`Storage__*` variables, [deployment guide](deploiement.md)).
+- **Photos.** A souvenir or organization photo is a `Photo` entity with a thumbnail (§4.1). `photoUrl`, `coverUrl`, `url` and `thumbnailUrl` are relative paths (`/photos/...`), served without authentication under a random name, as in V1 (ADR 0010, 0046). In production, files live in S3-compatible object storage hosted in the European Union, in a private bucket (the API relays the bytes); local disk is only for development and tests (`Storage__*` variables, [deployment guide](deploiement.md)).
 - **Positions.** A coordinate received for a human's area is never stored as received, never written to a log, never echoed in an error message (§4.2).
 - **Mandatory paths.** Every content read goes through `BlockQueries` (§4.4); every "is this a friend?" test and every "Friends only" audience goes through `FriendQueries` (§4.6).
 - **Sensitive writes.** These endpoint names are added to `RateLimiting.SensitiveEndpoints` (ADR 0031): `uploadDraftPhoto`, `uploadMyCover`, `sendFriendRequest`, `acceptFriendRequest`, `createSouvenir`, `createComment`, `pawSouvenir`, `createCareRequest`, `applyToCareRequest`, `createCareReview`, `startDirectConversation`, `postConversationMessage`, `addOrganizationPhoto`. Beyond the limit: 429 `rate_limit.exceeded`.
@@ -66,7 +66,7 @@ Unchanged: base `/api/v1`, JSON, identifiers, dates, authentication, tokens, `pr
 | `dog.carer_limit_reached` | 409 | 31st regular-carer link |
 | `invitation.limit_reached` | 409 | 11th pending invitation for a dog |
 | `care.not_found` | 404 | Care request or care unknown or invisible |
-| `care.forbidden` | 403 | Action reserved to another party of the request or care |
+| `care.forbidden` | 403 | Action reserved to another party of the request or care; creating a request without owning each dog (a carer included) |
 | `care.invalid_period` | 400 | Dates contrary to the rules of the request kind |
 | `care.home_area_required` | 409 | Publishing a request without an area |
 | `care.already_applied` | 409 | Second application by the same person to a request |
@@ -74,11 +74,12 @@ Unchanged: base `/api/v1`, JSON, identifiers, dates, authentication, tokens, `pr
 | `care.application_not_pending` | 409 | Accepting, declining or withdrawing an application that is no longer `Pending` |
 | `care.not_cancellable` | 409 | Cancelling a care that is completed or already cancelled |
 | `care.not_in_series` | 409 | Stopping the series of a non-repeating or already stopped request |
+| `review.not_found` | 404 | Review unknown, removed or not readable by the reporter (used when reporting a review, §4.3) |
 | `review.forbidden` | 403 | Review by someone who is neither the creator nor the carer |
 | `review.not_open` | 409 | Review before any `Completed` care of the request |
 | `review.duplicate` | 409 | Second review by the same author on the same request |
 | `review.window_closed` | 409 | Review more than 14 days after the end of the last care |
-| `conversation.not_found` | 404 | Conversation unknown, not a member of it, or hidden by a block |
+| `conversation.not_found` | 404 | Any read or write on a conversation id that is unknown, that one is not a member of, or that a block hides (`POST /conversations/direct` towards a hidden person answers `user.not_found` instead) |
 | `conversation.not_allowed` | 403 | Direct conversation or send refused by the contact rules (§4.13) |
 | `organization.photo_limit` | 409 | 11th photo of an organization |
 
@@ -309,7 +310,7 @@ Fields added to V1 responses, and new responses. The camelCase names are those e
 | `ConversationResponse` | Summary + `members[]` (`UserSummaryResponse`), `canSend` |
 | `UnreadCountResponse` | `total`, `walks`, `direct`, `care` |
 | `MessageResponse` | V1 (`id`, `text`, `createdAt`, `author`, `isMine`) + `removed`, `hidden`; `text` empty and `author` null if either is true |
-| `PlaceResponse` | `kind`, `id`, `title`, `subtitle`, `latitude`, `longitude`, `approximate`, `radiusMeters` (null), `photoUrl` (null), `userId`, `organizationId`, `careRequestId` |
+| `PlaceResponse` | `kind`, `id`, `title`, `subtitle`, `latitude`, `longitude`, `approximate`, `radiusMeters` (set for the `Carer` and `CareRequest` kinds, whose point is a cell center, formula of §4.2; null for exact points), `photoUrl` (null), `userId`, `organizationId`, `careRequestId` |
 | `OrganizationDetailResponse` | V1 + `kind`, `latitude`, `longitude`, `addressLabel`, `phone`, `website`, `publicEmail`, `photos[]` |
 | `AdminReportResponse` | V1 + `contentKind`, `contentId`, `contentSnapshot`, `content` (`{ exists, removedAt, purged, currentText, photos[] }`, null without content) |
 | `NotificationPreferencesResponse` | V1 + `care`, `social` |
@@ -336,7 +337,7 @@ Unchanged: walks (V1 §4.2), walk recurrence (V1 §4.5), organizations (V1 §4.6
 
 ### 4.1 Photos
 
-- `POST /photos` (multipart) creates a **draft** owned by the caller: same cleaning as V1 (formats, 25 megapixels, 2,048 px, metadata stripped), plus a thumbnail of at most 640 px on the long side, same proportions, without metadata, produced in the same pass, under the same one-at-a-time processing limit (ADR 0032).
+- `POST /photos` (multipart) creates a **draft** owned by the caller: same cleaning as V1 (formats, 25 megapixels, 2,048 px, metadata stripped), plus a thumbnail of at most 640 px on the long side, same proportions, without metadata, in the format of the cleaned original, produced in the same pass, under the same one-at-a-time processing limit (ADR 0032). An image smaller than 640 px is not enlarged: its thumbnail keeps its size.
 - A draft is attached to a souvenir (§4.7) or an organization (§4.14). If still unattached after 24 h, it is deleted, row and files, by a scheduled job.
 - The cover (`PUT /me/cover`, multipart) and the avatar (`PUT /me/photo`, V1) remain `User` fields, with no `Photo` entity and no thumbnail. A dog's photo remains the V1 field `Dog.photoFileName`.
 - Galleries are derived from souvenirs: a human's gallery is made of the photos of the souvenirs they authored, a dog's gallery of the photos of the souvenirs that tag it, in both cases among the souvenirs visible to the reader (§4.7). A removed photo is not included.
@@ -357,7 +358,7 @@ Unchanged: walks (V1 §4.2), walk recurrence (V1 §4.5), organizations (V1 §4.6
 - The grid is deterministic: latitude step = size / 111.32 km; the latitude is snapped to its cell, then the longitude step is computed on the snapped latitude. Every point of a cell gives the same center, within half a diagonal of the received point.
 - `radiusMeters` is half the cell diagonal (about 1,414 m for 2 km): the displayed circle always contains the true position.
 - The label is suggested by the phone's reverse geocoding (no third-party service) and stays editable; the API does not check it.
-- The area is optional. The public profile shows only the label (`homeAreaLabel`), never the point. The point is only used for computations (feed, candidate distance) and, for a carer who chose it, for the map circle (§4.14).
+- The area is optional. The public profile shows only the label (`homeAreaLabel`), never the point. The point is only used for computations (feed, candidate distance) and, for a carer who chose it, for the map circle (§4.14). A published care request copies the creator's cell and is drawn with the same circle (§4.14).
 - `DELETE /me/home-area` clears the area and sets `CarerProfile.showOnMap` back to false. Care requests already published keep their copied cell.
 
 | Rule | Code |
@@ -369,7 +370,7 @@ Unchanged: walks (V1 §4.2), walk recurrence (V1 §4.5), organizations (V1 §4.6
 
 Replaces the "reports" part of V1 §4.7. V1 reports (person, dog, walk) remain allowed.
 
-- A report may target **content**: `{ contentKind, contentId }`, instead of `targetUserId`, `targetDogId` and `walkId` (both forms together: 400 `validation.failed`). The server sets `targetUserId` to the content author and takes a copy of the text at report time (`contentSnapshot`, truncated to 2,000 characters).
+- A report may target **content**: `{ contentKind, contentId }`, instead of `targetUserId`, `targetDogId` and `walkId` (both forms together: 400 `validation.failed`). The server sets `targetUserId` to the content author and takes a copy at report time (`contentSnapshot`, truncated to 2,000 characters): the text, and for a photo the file names. The snapshot never changes afterwards, even if the author edits or deletes the content. An administrator reads a private message only through a report that targets it.
 - Every report type (`ReportType`) is accepted with every target.
 - Reportable kinds, each through an `IReportableContent` that gives its author, its copy, whether the reporter can read it, and how to remove or restore it:
 
@@ -392,7 +393,7 @@ Replaces the "reports" part of V1 §4.7. V1 reports (person, dog, walk) remain a
 
 | Rule | Code |
 | --- | --- |
-| Content unknown or not readable by the reporter (hidden, removed, invisible) | 404 `not_found` |
+| Content unknown or not readable by the reporter (hidden, removed, invisible) | 404 with the code of the content kind: `conversation.not_found` (`Message`), `souvenir.not_found`, `photo.not_found`, `comment.not_found`, `care.not_found` (`CareRequest`), `review.not_found`, `friend.not_found` (`FriendRequest`) |
 | One open report (`Open` or `Reviewed`) per person per content | 409 `report.duplicate` |
 | Reporting one's own content | 409 `report.self` |
 | Removing or restoring without targeted content, or content deleted since | 409 `report.no_content` |
@@ -406,7 +407,7 @@ Replaces the "blocking" part of V1 §4.7 (ADR 0048).
 - A block hides, **both ways**, the profile, souvenirs, comments, paws, reviews, care requests, direct and care conversations, friend lists, suggestions, social proof and presence on the map. The blocked person is not told and cannot guess: responses are those of a deleted account or non-existent content.
 - `BlockQueries.IsBlockedEitherWayAsync(db, a, b)` and `BlockQueries.HiddenUserIds(db, viewerId)` (`IQueryable<Guid>`) are the mandatory path for every read.
 - Walks keep the V1 rule: `hasBlockedParticipant`, registration refused with `walk.full`, walk discussion readable by its members (V1 §4.3, §4.4). Only the messages of a hidden person are masked there.
-- Blocking deletes the friendship and the blocker's requests to the blocked person; the blocked person's requests to the blocker become ignored (§4.6). Unblocking recreates nothing.
+- Blocking deletes the friendship and the blocker's requests to the blocked person; the blocked person's requests to the blocker become ignored (§4.6). The friendship is updated in the same transaction as the block. Unblocking recreates nothing.
 
 | Rule | Behaviour |
 | --- | --- |
@@ -414,7 +415,7 @@ Replaces the "blocking" part of V1 §4.7 (ADR 0048).
 | `GET /dogs/{id}` | Hidden humans disappear from `members`; 404 `dog.not_found` if all are hidden |
 | Messages of a hidden person | `hidden: true`, without text or author |
 | Souvenirs, comments, reviews, care requests of a hidden person | Absent from lists; 404 on direct access |
-| Direct or care conversation with a hidden person | Absent from the inbox; 404 `conversation.not_found` |
+| Direct or care conversation with a hidden person | Absent from the inbox; any read or write on its id: 404 `conversation.not_found`; `POST /conversations/direct` towards them: 404 `user.not_found` |
 | Unblocking | Everything becomes visible again |
 
 ### 4.5 Profiles
@@ -424,7 +425,7 @@ Replaces V1 §4.1 for humans; dogs are in §4.9.
 - A human edits their profile: `displayName`, `bio` (1,000 characters at most), `interestTags` (8 at most, no duplicates), `showLastActive`, cover, avatar, area, carer profile.
 - **Member since**: `memberSince` is the account creation date.
 - **Active recently**: `lastActiveOn` is written at most once a day, by the middleware that reloads the account. `activeRecently` is true if `lastActiveOn` is at most 7 days old and `showLastActive` is true; false otherwise. The date is never exposed.
-- **Walk done**: a walk that has started, is not cancelled, and of which the person is the organizer or the human of an `Accepted` registration. `stats.walksDone` counts them.
+- **Walk done**: a walk that has started and is not cancelled. A person has done it if they are its organizer or the human of an `Accepted` registration. `stats.walksDone` counts them. Every "walk done" of this document (§4.6, §4.8, §4.9, ADR 0051, 0056) has this meaning.
 - **Walk buddy**: another human present on a walk done (organizer or `Accepted` human), with no date limit; deleted accounts and hidden persons excluded. `stats.walkBuddies` counts them; `GET /me/walk-buddies` lists them, sorted by shared walks, for oneself only.
 - **Carer profile**: `GET /me/carer-profile` returns the profile, or an empty profile (`isAvailable` false) if none exists; `PUT` replaces it entirely; `DELETE` deletes it. The public profile shows `carerProfile` only if it exists and `isAvailable` is true.
 - The public profile also shows `friendCount`, `friendshipState`, `socialProof` (§4.6), `reviews` (§4.12), `canMessage` (§4.13) and the dogs the person owns (primary or co-owner), each with its humans.
@@ -445,12 +446,12 @@ New (ADR 0056). The link is mutual; one does not "follow" an individual.
 - **Crossing requests**: requesting someone who has already requested me (their request pending, ignored or not) makes us friends at once (`state = Friend`); the first person receives `friend_accepted`.
 - **Accept**: `POST /friend-requests/{id}/accept`, by the addressee only, even if the request is ignored. Both become friends (`Accepted`, `acceptedAt`). Accepting opens the direct conversation and places the request message in it (§4.13).
 - **Ignore**: `POST /friend-requests/{id}/ignore`, by the addressee. It is silent and idempotent: no notification; the request disappears from received requests; the sender still sees it "sent" (`RequestSent`). The sender cannot send it again; the addressee can still accept, or request in turn (crossing requests). For the addressee, a request they ignored counts as `None` in `friendshipState`.
-- **Cancel**: `DELETE /friend-requests/{id}`, by the sender, while the request is `Pending` (ignored included). A new request is possible afterwards.
+- **Cancel**: `DELETE /friend-requests/{id}`, by the sender, while the request is `Pending` (ignored included). A new request is possible afterwards: cancelling then resending after an ignore creates a new, notified request, bounded by the rate limit and the cap of pending sent requests.
 - **Remove a friend**: `DELETE /friends/{userId}`, by either, without notification; the row disappears.
-- **Block**: if either has blocked the other, sending responds as a success (`RequestSent`), the row is created already ignored and nothing is notified; if a request from the other person already exists, it stays ignored and no friendship is created. Accepting a request between two people one of whom has blocked the other returns 404 `friend.not_found`. The outcome is indistinguishable from an ignored request.
+- **Block**: a block in either direction answers a friend request like a success (`RequestSent`), never 404: the row is created already ignored and nothing is notified; if a request from the other person already exists, it stays ignored and no friendship is created. Accepting a request between two people one of whom has blocked the other returns 404 `friend.not_found`. The outcome is indistinguishable from an ignored request. The block itself also updates the friendship (§4.4).
 - **Lists**: `GET /me/friends` and `GET /users/{id}/friends` (reserved to the person and their friends), sorted by most recent friendship. `GET /me/friend-requests?direction=Received` excludes ignored requests; `direction=Sent` includes them (the sender must not see the difference).
 - **Friend count**: `friendCount` is visible to all members.
-- **Social proof** (on another member's profile, never on one's own): mutual friends (my friends who are also theirs; three names at most, and their count); walks done together (walks done, §4.5, where we were both present); "walked with" (my friends who have done at least one walk with this person; three names at most, and their count).
+- **Social proof** (on another member's profile, never on one's own): mutual friends (my friends who are also theirs; three names at most, and their count); walks done together (walks done, §4.5: started and not cancelled, where we were both present); "walked with" (my friends who have done at least one walk done with this person; three names at most, and their count).
 - **Suggestions**: `GET /me/friend-suggestions?limit` (20 by default, 50 at most): people I have walked with (`WalkedTogether`), then friends of friends (`FriendsOfFriends`); excluding me, my friends, requests in progress in either direction (ignored included), hidden persons and suspended accounts; sorted by walks together, then mutual friends. No hiding of a suggestion in V2.
 - Lists, counts, suggestions and social proof exclude deleted, suspended and hidden accounts. `FriendQueries.FriendIdsOf(db, userId)` and `FriendQueries.AreFriendsAsync(db, a, b)` already exclude them and are the mandatory path.
 - Friend requests do not expire in V2.
@@ -458,7 +459,7 @@ New (ADR 0056). The link is mutual; one does not "follow" an individual.
 | Rule | Code |
 | --- | --- |
 | Request to oneself | 409 `friend.self` |
-| Addressee unknown, deleted or hidden | 404 `user.not_found` |
+| Addressee unknown or deleted (a hidden addressee is not an error: see "Block") | 404 `user.not_found` |
 | Message longer than 300 characters | 400 `validation.failed` |
 | A request from me to this person already exists (ignored included) | 409 `friend.already_requested` |
 | Already friends | 409 `friend.already_friends` |
@@ -495,7 +496,8 @@ An invisible souvenir returns 404 `souvenir.not_found` and appears in no list, g
 
 | Rule | Code |
 | --- | --- |
-| 1 to 6 photos; a photo that is not a draft of the author | 400 `validation.failed`; 404 `photo.not_found` |
+| No photo, or more than 6 photos | 400 `validation.failed` |
+| A photo id that is not a draft of the author, or is already attached | 404 `photo.not_found` |
 | Tagging a dog without the right to | 403 `dog.forbidden` |
 | More than 10 dogs | 400 `validation.failed` |
 | Linked walk not attended, or not started yet | 409 `souvenir.walk_not_attended` |
@@ -517,7 +519,7 @@ New (ADR 0051). The feed is computed on read, with no copy per subscriber.
 
 - **Reader's point**: `lat` and `lng` if given (both or neither); otherwise the center of their area; otherwise `Map:DefaultLatitude`, `Map:DefaultLongitude`. The received point is not stored.
 - **Radius**: `Feed:RadiusKm` (15 km).
-- **Souvenirs**: visible to the reader (§4.7) and `showInFeed`. With `All`: area within the radius, or author is a walk buddy, or author is a friend (at any distance). With `Nearby`: area within the radius only. With `Friends`: friends' souvenirs only, at any distance. The "Friends only" souvenir of a buddy who is not a friend never appears.
+- **Souvenirs**: visible to the reader (§4.7) and `showInFeed`. With `All`: area within the radius, or author is a walk buddy (present on a walk done, §4.5), or author is a friend (at any distance). With `Nearby`: area within the radius only. With `Friends`: friends' souvenirs only, at any distance. The "Friends only" souvenir of a buddy who is not a friend never appears.
 - **Automatic cards**, only with `All` and `Nearby`:
 
 | `kind` | Condition | `occurredAt` |
@@ -557,7 +559,7 @@ Replaces V1 §4.1 for dogs (ADR 0050). Decision 2 of ADR 0042 (equal rights) is 
 
 The one-off carer has these rights only within their window: registration for walks that start during the care; tagging during the care and 24 h after (§4.11).
 
-**Invitations.** The V1 mechanism is unchanged (link `uzu://invitation/{token}`, single use, 7 days, revocable; V1 §4.1), with two roles: `Owner` (co-owner), created by the primary only; `Carer`, created by the primary or a co-owner. Listing or revoking invitations: primary or co-owner. At most ten pending invitations per dog.
+**Invitations.** The V1 mechanism is unchanged (link `uzu://invitation/{token}`, single use, 7 days, revocable; V1 §4.1), with two roles: `Owner` (co-owner), created by the primary only; `Carer`, created by the primary or a co-owner. Revoking follows the rights matrix: only the primary owner revokes a co-owner invitation; the primary owner and co-owners list and revoke `Carer` invitations (a co-owner's list shows `Carer` invitations only). At most ten pending invitations per dog.
 
 **Caps.** `Owner` links count towards a human's 20 dogs (`dog.limit_reached`, V1). `Carer` links have their own cap of 30.
 
@@ -567,6 +569,9 @@ The one-off carer has these rights only within their window: registration for wa
 - `DELETE /dogs/{id}/members/me`: a co-owner or a carer leaves at any time. A primary who leaves hands the role to the oldest co-owner (oldest link); if they are the only owner, 409 `dog.last_owner`, even if carers remain.
 - `POST /dogs/{id}/primary-owner { userId }`: the primary hands the role to a co-owner; the target becomes primary, the former primary becomes co-owner, the target receives `dog_primary_changed`. An automatic hand-over (leaving, account deletion) notifies the new primary in the same way.
 - Removing or leaving does not touch registrations already made: they stay with the human who created them (as in V1).
+- A carer cannot be promoted to co-owner in place: they leave the dog, then accept a co-owner invitation (otherwise `dog.already_member`).
+- A suspended primary owner keeps the role; the actions reserved to the primary owner are frozen during the suspension (co-owners keep theirs).
+- Hand-over, leave, remove and delete lock the dog row (`FOR UPDATE`), so that "one primary, at least one owner" holds under concurrency. They follow the lock order of §4.11 (account, care request, dogs, walks).
 
 **Delete a dog.** Reserved to the primary, even if co-owners remain. Effects: upcoming registrations cancelled and photo erased (V1); tags deleted; dog removed from care requests, and a request or care whose only dog it was is cancelled (§4.11); invitations deleted; the dog's other humans receive `dog_deleted`.
 
@@ -576,6 +581,7 @@ The one-off carer has these rights only within their window: registration for wa
 | --- | --- |
 | Carer: edit page or photos, invite or remove a carer, invite or remove a co-owner, delete, hand over | 403 `dog.forbidden` |
 | Person with no link to the dog on a reserved action | 403 `dog.forbidden` (404 `dog.not_found` if the dog is unknown or hidden) |
+| Carer (regular or one-off) creating a care or walk request | 403 `care.forbidden` (§4.11), not `dog.forbidden` |
 | Co-owner: invite a co-owner, remove a co-owner, delete, hand over | 403 `dog.not_primary_owner` |
 | Removing the primary through `DELETE /dogs/{id}/members/{userId}` | 409 `dog.cannot_remove_primary` |
 | Removing a human who is not linked to the dog | 404 `dog.member_not_found` |
@@ -589,7 +595,7 @@ The one-off carer has these rights only within their window: registration for wa
 
 V1 invitation errors (`invitation.not_found`, `invitation.already_used`, `invitation.expired`, `dog.limit_reached`) keep their check order; `dog.already_member` takes the place of `dog.already_owner`.
 
-**Dog page.** `GET /dogs/{id}` adds « Il adore » (`favoriteToy`, `favoriteTreat`, `favoriteTerrain`), `legalCategory`, `isPrimary` on each human and `myRole`. `GET /dogs/{id}/buddies` gives its buddies: other `Accepted` dogs on a walk done where it was `Accepted`, sorted by shared walks then most recent; a dog all of whose humans are hidden is excluded. Category 1 or 2 is optional; the reminder « Laisse et muselière obligatoires » is shown by the app on walks and care requests where the dog appears.
+**Dog page.** `GET /dogs/{id}` adds « Il adore » (`favoriteToy`, `favoriteTreat`, `favoriteTerrain`), `legalCategory`, `isPrimary` on each human and `myRole`. `GET /dogs/{id}/buddies` gives its buddies: other `Accepted` dogs on a walk done (started and not cancelled, §4.5) where it was `Accepted`, sorted by shared walks then most recent; a dog all of whose humans are hidden is excluded. Category 1 or 2 is optional; the reminder « Laisse et muselière obligatoires » is shown by the app on walks and care requests where the dog appears.
 
 ### 4.10 Registrations
 
@@ -605,7 +611,9 @@ Complements V1 §4.3; the rest of V1 §4.3 is unchanged.
 
 ### 4.11 Care
 
-New (ADR 0053). Care is free and unpaid; Uzu puts people in touch, without guaranteeing anything (a warning shown by the app before the first request or application, remembered on the device).
+New (ADR 0053). Care is free and unpaid; Uzu puts people in touch, without guaranteeing anything: the app shows the disclaimer « Uzu met en relation… » before the first request or application; it is accepted once and remembered on the device.
+
+**Lock order.** Every transaction that locks several kinds of rows takes the locks in one order: account, care request, dogs, walks (ADR 0037, 0050, 0053). Accepting an application locks the request, then the dogs. Deleting a dog, deleting an account and suspending an account therefore lock the affected care requests **before** the dog rows, so that they cannot deadlock with an acceptance.
 
 **Request.** `POST /care-requests { kind, place, startsAt, endsAt, dogIds[1..5], repeatWeekly, repeatUntil?, note, targetUserId?, isPublished }`.
 
@@ -620,8 +628,8 @@ New (ADR 0053). Care is free and unpaid; Uzu puts people in touch, without guara
 | `OvernightCare` | From 1 to 30 nights (local end date minus local start date) |
 
   For all: `endsAt` after `startsAt`, start in the future and within 6 months. A repeating request lasts less than 7 days.
-- **Publishing** requires an area: the request copies the creator's cell and commune (`area`, `areaLabel`). It is never shown more precisely. The address of a care at the owner's home only goes through the care conversation; no field stores it.
-- **Targeted**: an `Invited` application is created for the target, who receives `care_invited`. If either has blocked the other, nothing is created and the response is identical.
+- **Publishing** requires an area: the request copies the creator's cell and commune (`area`, `areaLabel`). It is never shown more precisely. The address of a care at the owner's home only goes through the care conversation, once the carer is accepted; no field stores it.
+- **Targeted**: an `Invited` application, with its care conversation (below), is created for the target, who receives `care_invited`. If either has blocked the other, nothing is created and the response is identical.
 - `PATCH /care-requests/{id}` (creator, while `Open`): `note`, `startsAt`, `endsAt`, `place`, `repeatWeekly`, `repeatUntil`, `isPublished`. Dogs, kind and target do not change.
 - `POST /care-requests/{id}/cancel`: the creator or an owner of one of the dogs, while the request is `Open` or `Confirmed`. Pending applications become `Declined`, upcoming cares `Cancelled`; candidates and carer receive `care_request_cancelled`.
 - An `Open` request whose start passes without acceptance becomes `Expired` (scheduled job).
@@ -630,9 +638,10 @@ New (ADR 0053). Care is free and unpaid; Uzu puts people in touch, without guara
 
 **Applications.**
 
-- `POST /care-requests/{id}/applications { message }` (500 characters at most): `Applied` application to a published, `Open` request; the creator receives `care_application`. Each application opens a care conversation between the creator and the candidate (§4.13).
+- `POST /care-requests/{id}/applications { message }` (500 characters at most): `Applied` application to a published, `Open` request; the creator receives `care_application`.
+- Each application, `Invited` as well as `Applied`, opens one care conversation between the creator and that candidate (§4.13), created with the application.
 - `Invited`: the target accepts or declines. `Applied`: the creator accepts or declines.
-- **Accepting** creates the care (`Care`, `Scheduled`, same dates), sets the request to `Confirmed`, declines the other pending applications and tells them (`care_declined`); the other party receives `care_accepted`. The request is locked during acceptance: of two simultaneous acceptances, only one succeeds.
+- **Accepting** creates the care (`Care`, `Scheduled`, same dates), sets the request to `Confirmed`, declines the other pending applications and tells them (`care_declined`); the other party receives `care_accepted`. The request is locked during acceptance (lock order above): of two simultaneous acceptances, only one succeeds.
 - **Declining** sets the application to `Declined` and tells the other party (`care_declined`).
 - `DELETE /care-requests/{id}/applications/{applicationId}`: the candidate withdraws their `Pending` application (`Withdrawn`), without notification.
 - `GET /care-requests/{id}/applications` (creator and owners of the dogs) ranks candidates: friends of the creator first, then more mutual friends with the creator, then walks done together, then average rating, then distance between areas. `suggestWalkFirst` is true only if the candidate is not a friend of the creator and has done no walk with them; the app then offers « Proposer une balade d'abord ».
@@ -691,7 +700,7 @@ Replaces V1 §4.4 for messages (ADR 0052). The notifications table is in §4.15.
 - **Who can write to whom** (`ContactRules`): a direct conversation is open between two people who are friends, or have shared a non-cancelled walk (organizer or `Accepted` human, past or upcoming), or a care request (creator and candidate). To write to anyone else, one sends a friend request with a short message; accepting it opens the conversation. There is only one kind of request: no separate "message request".
 - `POST /conversations/direct { userId, text }` creates the pair's conversation, or reuses the existing one, and posts the message in it.
 - **Accepting a friend request** (crossing requests included) opens the direct conversation and places the request message in it, if there was one and it is not removed, authored by the requester and timestamped at acceptance.
-- **Removing a friend** without a shared walk or care closes sending (`canSend` false); reading stays.
+- **Removing a friend** without a shared walk or care closes sending (`canSend` false); reading stays. The app then replaces the input with « Tu n'es plus en contact avec cette personne : ajoute-la en ami pour lui réécrire. ».
 - **Care conversation**: the creator and the candidate only; the dogs' other owners have no access.
 - `PublicUserResponse.canMessage` and `ConversationResponse.canSend` follow `ContactRules` (and, for a walk, the V1 rule).
 - **Inbox**: `GET /me/conversations?filter` sorts by last message. `unreadCount` counts messages after `lastReadAt`, excluding mine, hidden and removed ones; `GET /me/conversations/unread-count` gives the total and the total per filter. `POST /conversations/{id}/read` sets `lastReadAt` to now. The « Demandes » section is served by `GET /me/friend-requests?direction=Received` (§4.6).
@@ -702,7 +711,7 @@ Replaces V1 §4.4 for messages (ADR 0052). The notifications table is in §4.15.
 | --- | --- |
 | Direct conversation without friendship, shared walk or shared care request; sending after removing a friend without shared context; sending to a deleted account | 403 `conversation.not_allowed` |
 | `POST /conversations/direct` to a hidden person (block either way) | 404 `user.not_found` |
-| Conversation unknown, not a member, or hidden | 404 `conversation.not_found` |
+| Any read or write on a conversation id that is unknown, that one is not a member of, or that a block hides | 404 `conversation.not_found` |
 | Writing to a walk discussion without being a member | 403 `message.forbidden` |
 | Writing to a cancelled walk's discussion | 409 `walk.not_open` |
 | Empty message or longer than 1,000 characters | 400 `validation.failed` |
@@ -721,10 +730,10 @@ Complements V1 §4.6 (ADR 0054).
 | `Club` | `Approved` organization with a point, `kind` `Club` or `Educator` | Exact point |
 | `Kennel` | `Approved` organization with a point, `kind` `Kennel` | Exact point |
 | `Professional` | `Approved` organization with a point, `kind` `OtherProfessional` | Exact point |
-| `CareRequest` | Published request, `Open`, upcoming, not removed, creator active and not hidden | Copied cell, `approximate = true` |
+| `CareRequest` | Published request, `Open`, upcoming, not removed, creator active and not hidden | Copied cell center (the creator's cell), `approximate = true`, `radiusMeters` (§4.2) |
 
-- **No point of an individual** is anything other than a cell center. An individual appears as a carer only after choosing to (`showOnMap`, false by default).
-- App filter chips: « Tout » by default, then walks, carers, kennels and professionals, clubs and educators, requests. The Panel and List views (ADR 0028) are kept; the List shows the filtered kinds, sorted by distance.
+- **No point of an individual** is anything other than a cell center. An individual appears as a carer only after choosing to (`showOnMap`, false by default). A published care request sits at the center of its creator's cell: the client draws it as an approximate zone, a circle of `radiusMeters` with the request glyph, never a pin at an address.
+- App filter chips: « Tout » (default, every family), then one chip per pin family: walks (`GET /walks`), carers (`Carer`), kennels and other professionals (one chip covering both `Kennel` and `Professional`), clubs and educators (`Club`), care requests (`CareRequest`). The chips are combined with `kinds` when calling `GET /places`. The Panel and List views (ADR 0028) are kept; the List shows the filtered kinds, sorted by distance.
 
 | Rule | Code |
 | --- | --- |
@@ -764,6 +773,7 @@ Replaces the table of V1 §4.4. V1 sending rules remain: best-effort delivery th
 - `{type}` is the lower-case `CareKind` label (« promenade », « garde à la journée », « garde avec nuits »); `{date}` and `{heure}` are in Paris time, as in V1.
 - **Grouped paws**: a paw notifies if no paw notification has been sent for this souvenir in the last hour (`pawNotifiedAt`); paws within the following hour do not notify, and are counted in `{n}` at the next notification.
 - In this table, the dog's owners are the primary and the co-owners.
+- **Link of `message_posted`.** `uzu://conversations/{id}` is the single link for every conversation. For a walk conversation, this route redirects to the existing screen `walks/[id]/messages`; direct and care conversations open in the Discussions tab.
 
 ### 4.16 Account suspension and deletion
 
@@ -947,7 +957,7 @@ Questions 1, 2, 3, 5 and 24 are settled by the project owner and written here as
 | 11 | One-off carer window | Registration for walks that start during the care; tagging during and 24 h after; cancellation = carer's upcoming registrations cancelled |
 | 12 | Carer links and the 20 dogs | Outside the cap of 20; separate cap of 30 |
 | 13 | Review format | 1 to 5, text of 10 to 500, both ways, one per request, double blind within 14 days |
-| 14 | Content of a suspended account | Hidden, shown again on reinstatement |
+| 14 | Content of a suspended account | Souvenirs, comments, reviews and map presence are hidden, then shown again on reinstatement. Care requests and upcoming cares are cancelled and not restored (§4.16) |
 | 15 | Files of removed content | Hidden at once; files erased on closing, at the latest 90 days later; text copy kept. To be validated by the lawyer |
 | 16 | "Active recently" | Shown by default, to within 7 days, can be hidden |
 | 17 | Kennels and professionals | Typed organization, validated by hand; exact address public |
@@ -1005,7 +1015,7 @@ These points were missing from the plan or ambiguous in it; here is the reading 
 | Restoring after erasure | 409 `report.content_purged` | Question 15 erases the files; restoring becomes impossible |
 | Content deleted by its author | Erased at once, files included; only the text copy remains | Right to erasure; the retention of question 15 only concerns removed content |
 | `content_removed` | No link | Removed content no longer opens |
-| `message_posted` link | `uzu://conversations/{id}` for every conversation | A single opening route in the Discussions tab |
+| `message_posted` link | `uzu://conversations/{id}` for every conversation; for a walk conversation it redirects to `walks/[id]/messages` | A single opening route in the Discussions tab |
 | Request message in the conversation | Placed at acceptance time | Messages stay in increasing order even if the conversation existed |
 | Profile of a suspended account | Visible as in V1; its V2 contents hidden | Question 14 talks about contents |
 | Applications of a suspended carer | `Withdrawn`, without notification | They can no longer write; their applications must not be accepted |

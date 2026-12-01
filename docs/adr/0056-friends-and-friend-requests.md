@@ -24,7 +24,7 @@ Risks:
 3. **Sending.** `POST /friend-requests { userId, message? }` → `{ friendshipId, state }`. One request per pair: 409 `friend.already_requested` if a request from me exists, 409 `friend.already_friends` if we are friends. Requesting myself: 409 `friend.self`. Unknown or deleted addressee: 404 `user.not_found`. If the addressee had already sent me a request, we become friends (`state = Friend`) and they are notified.
 4. **Accepting, ignoring, cancelling, unfriending.**
    - `POST /friend-requests/{id}/accept`: addressee only (otherwise 404 `friend.not_found`).
-   - `POST /friend-requests/{id}/ignore`: sets `IgnoredAt`, idempotent, notifies nobody. The request leaves the addressee's list; the requester still sees it « envoyée ». The requester cannot resend (409 `friend.already_requested`); the addressee can still accept by sending a request in turn (crossing requests).
+   - `POST /friend-requests/{id}/ignore`: sets `IgnoredAt`, idempotent, notifies nobody. The request leaves the addressee's list; the requester still sees it « envoyée ». The requester cannot resend (409 `friend.already_requested`); the addressee can still accept an ignored request directly (`POST /friend-requests/{id}/accept`), or send a request in turn (crossing requests).
    - `DELETE /friend-requests/{id}`: the requester cancels (a third party: 404); a new request is possible afterwards.
    - `DELETE /friends/{userId}`: either one removes the friendship, silently; the row disappears.
 5. **Limits.** At most 30 pending sent requests per person, ignored ones included: 409 `friend.pending_limit`; accepting or cancelling frees one. No expiry in V2. `sendFriendRequest` and `acceptFriendRequest` are sensitive writes (rate limit, ADR 0031).
@@ -33,8 +33,8 @@ Risks:
    - Blocking deletes the friendship and the blocker's requests; the blocked person's requests to the blocker become ignored.
    - Unblocking does not restore the friendship.
 7. **State seen on a profile.** `PublicUserResponse` gains `friendCount`, `friendshipState` (`FriendshipState`: `None`, `RequestSent`, `RequestReceived`, `Friend`; a request I ignored counts as `None`), `friendshipId?` and `socialProof?` (null on one's own profile).
-8. **Friend list.** `GET /me/friends?before&limit`; `GET /users/{id}/friends?before&limit` reserved to the person and their friends, otherwise 403 `friend.list_private`. `friendCount` is visible to every member. `GET /me/friend-requests?direction=Received|Sent&before&limit` excludes ignored requests (on the addressee's side).
-9. **Social proof.** `socialProof { mutualFriendCount, mutualFriends[≤ 3], walksTogether, friendsWhoWalkedWith { count, friends[≤ 3] } }`: my friends who are also theirs; completed walks (definition of task 40) where we both were; my friends who did at least one walk with this person. Never a full list.
+8. **Friend list.** `GET /me/friends?before&limit`; `GET /users/{id}/friends?before&limit` reserved to the person and their friends, otherwise 403 `friend.list_private`. `friendCount` is visible to every member. `GET /me/friend-requests?direction=Received|Sent&before&limit`: `Received` excludes ignored requests; `Sent` includes them, since the sender always sees their request as sent.
+9. **Social proof.** `socialProof { mutualFriendCount, mutualFriends[≤ 3], walksTogether, friendsWhoWalkedWith { count, friends[≤ 3] } }`: my friends who are also theirs; walks done (a walk that has started and is not cancelled, specification §4.5) where we both were; my friends who did at least one walk with this person. Never a full list.
 10. **Suggestions.** `GET /me/friend-suggestions?limit` → `[{ user, reason, walksTogether, mutualFriendCount }]`, `reason` ∈ `WalkedTogether`, `FriendsOfFriends`. People I walked with, then friends of friends; excluding me, friends, pending requests (sent or received, ignored included), hidden and suspended people; sorted by walks together then mutual friends; 20 by default, 50 at most. No dismissing a suggestion in V2.
 11. **Mandatory path.** Every "is this a friend?" test and every « Amis seulement » audience goes through `FriendQueries` (`FriendIdsOf(db, userId)`, `AreFriendsAsync(db, a, b)`), which already excludes hidden people (ADR 0048).
 12. **Notifications.** `friend_request` (« Nouvelle demande d'ami » / « {nom} veut devenir ton ami. ») to the addressee, never for a request created ignored; `friend_accepted` (« Demande acceptée » / « {nom} et toi êtes amis. ») to the requester. Preference `social`, also used by souvenir notifications (ADR 0051).
@@ -46,7 +46,7 @@ Risks:
 - **Account deletion.** Friendships and requests deleted on both sides.
 - **Suspension.** The account disappears from others' lists, counts, suggestions and social proofs; its requests are kept without notification; reinstatement restores everything.
 - **Blocking.** See point 6; `BlockEndpoints` acts on the friendship in the same transaction as the block.
-- **Reports.** A request's message is reportable by its addressee (`FriendRequest`, ADR 0049).
+- **Reports.** A request's message is reportable by its addressee (`FriendRequest`, ADR 0049). Removing that message sets `Friendship.messageRemovedAt` and keeps the request, without its message: a removal neither creates nor destroys a relationship.
 - **Messaging.** `ContactRules` and `canMessage` depend on friendship (ADR 0052); unfriending closes sending unless a walk or care is shared.
 - **Care.** Candidate ranking puts friends first; `suggestWalkFirst` is never true for a friend (ADR 0053, question 29 of the plan).
 - **Cost.** Social proof joins friendships and walks for each profile viewed; measured with `EXPLAIN ANALYZE` on the demo data set only (task 67).

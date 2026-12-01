@@ -20,7 +20,7 @@ One-way hiding is not enough: the blocked person could still read, comment or wr
    - **Profile**: `GET /users/{id}` answers 404 `user.not_found`, exactly as for a deleted account.
    - **Dog**: hidden humans disappear from `members` in `GET /dogs/{id}`; if all its humans are hidden, 404. It also disappears from walk buddies (`GET /dogs/{id}/buddies`).
    - **Souvenirs, gallery photos, comments**: absent from lists and the feed; a hidden souvenir answers 404 (ADR 0051).
-   - **Messages**: in a walk conversation, a hidden person's message stays in place, marked `hidden: true`, without text or author. A direct conversation with them answers 404 `user.not_found` and leaves the inbox (ADR 0052).
+   - **Messages**: in a walk conversation, a hidden person's message stays in place, marked `hidden: true`, without text or author. A direct or care conversation with them leaves the inbox. `POST /conversations/direct` towards them answers 404 `user.not_found`; any read or write on an existing conversation id answers 404 `conversation.not_found` (ADR 0052).
    - **Care requests and applications**: a hidden person's request answers 404 and leaves lists; a request targeted at a hidden person creates nothing and answers like a success (ADR 0053).
    - **Map**: no carer pin and no care request of a hidden person (ADR 0054).
    - **Social lists and counts**: friends, friend count, mutual friends, suggestions, walk buddies, reviews (ADR 0056, 0053).

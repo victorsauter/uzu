@@ -39,7 +39,7 @@ In production, the local disk forces a single instance and a backed-up volume (A
 - **Account deletion.** Cover and drafts are deleted, files included. Souvenir photos go with the souvenirs (ADR 0051). Organization photos uploaded by the person stay with the organization, `UploaderId` set to null.
 - **Suspension.** Nothing is erased. Photos of a suspended account's souvenirs disappear from galleries while the suspension lasts, because its souvenirs are hidden (ADR 0051).
 - **Blocking.** Galleries go through `BlockQueries` like souvenirs (ADR 0048).
-- **Reports.** A photo is a reportable type (`Photo`, ADR 0049). Removing it sets `RemovedAt`; files are erased when the report is closed, at the latest 90 days later.
+- **Reports.** A photo is a reportable type (`Photo`, ADR 0049). Removing it sets `RemovedAt`; files are erased when all the reports on that content are `Closed`, and at the latest 90 days after the removal.
 - **Notifications.** None: uploading or deleting a photo notifies nobody.
 - **Cost.** Each upload writes two files. The thumbnail adds a second encoding, of at most 640 × 640 pixels, to the memory peak measured by ADR 0032: a few MB more, with no new decoding.
 - **Still a single instance.** Object storage lifts the disk constraint (ADR 0010). The notification queue and the scheduled jobs remain in memory (ADR 0019): running several instances will need another ADR.

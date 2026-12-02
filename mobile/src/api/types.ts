@@ -14,7 +14,7 @@ export type SessionUser = Schemas['MeResponse'];
 export type AuthResponse = Schemas['SessionResponse'];
 
 export type Dog = Schemas['DogResponse'];
-/** One human linked to a dog: their summary and their role (only `Owner` in V1). */
+/** One human linked to a dog: their summary, their role and whether they are the primary owner. */
 export type DogMember = Schemas['DogMemberResponse'];
 export type PublicUser = Schemas['PublicUserResponse'];
 export type UserStats = Schemas['UserStatsResponse'];
@@ -34,6 +34,8 @@ export type CreatedDogInvitation = Schemas['CreatedDogInvitationResponse'];
 /** What the person invited sees before accepting. */
 export type DogInvitationPreview = Schemas['DogInvitationPreviewResponse'];
 export type DogMemberRole = Schemas['DogMemberRole'];
+/** What the signed-in user is to a dog (`myRole`): null when not linked. */
+export type DogMyRole = Schemas['DogMyRole'];
 /** A dog's walk buddy: a short summary of the other dog and the walks they did together. */
 export type DogBuddy = Schemas['DogBuddyResponse'];
 export type DogSummary = Schemas['DogSummaryResponse'];

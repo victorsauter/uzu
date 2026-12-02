@@ -6,7 +6,7 @@ import type { Dog, DogMember } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { pickPhoto } from '@/lib/photoPicker';
 import { t } from '@/strings';
-import { authResponse, testDog, testUser } from '@/test/fixtures';
+import { authResponse, dogMember, dogWith, testDog, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -46,10 +46,7 @@ const victor = {
   displayName: 'Victor',
   photoUrl: null,
 };
-const member = (user: DogMember['user']): DogMember => ({
-  user: { id: user.id, displayName: user.displayName, photoUrl: user.photoUrl },
-  role: 'Owner',
-});
+const member = dogMember;
 
 afterEach(async () => {
   await act(() => sessionStore.clear());
@@ -80,7 +77,7 @@ describe('dog detail', () => {
   it('is read-only for someone else’s dog: report, no edit or delete', async () => {
     mockApi({
       [`GET ${dogPath}`]: () =>
-        ok({ ...testDog, members: [member(camille)], birthDate: null, breed: null }),
+        ok(dogWith([member(camille, 'primary')], { birthDate: null, breed: null })),
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
@@ -113,14 +110,14 @@ describe('dog detail', () => {
 
   describe('the humans', () => {
     const open = async (members: DogMember[]) => {
-      mockApi({ [`GET ${dogPath}`]: () => ok({ ...testDog, members }) });
+      mockApi({ [`GET ${dogPath}`]: () => ok(dogWith(members)) });
       await signIn();
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
       await screen.findByText('Biscotte');
     };
 
     it('says « avec toi » when I am the only one, and lists me as « Toi » without a link', async () => {
-      await open([member(testUser)]);
+      await open([member(testUser, 'primary')]);
       expect(screen.getByText('avec toi')).toBeTruthy();
       expect(screen.getByLabelText('Toi, Propriétaire')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Toi, Propriétaire' })).toBeNull();
@@ -154,15 +151,17 @@ describe('dog detail', () => {
     });
 
     it('lists one row per human with the role, and opens a profile except mine', async () => {
-      await open([member(testUser), member(camille)]);
-      expect(screen.getAllByText('Propriétaire')).toHaveLength(2);
+      await open([member(testUser, 'primary'), member(camille), member(victor, 'carer')]);
+      expect(screen.getAllByText('Propriétaire')).toHaveLength(1);
+      expect(screen.getAllByText('Copropriétaire')).toHaveLength(1);
+      expect(screen.getAllByText('Gardien régulier')).toHaveLength(1);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Camille, Propriétaire' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Camille, Copropriétaire' }));
       expect(screen).toHavePathname(`/users/${camille.id}`);
     });
 
     it('does not open my own row', async () => {
-      await open([member(testUser)]);
+      await open([member(testUser, 'primary')]);
       await fireEvent.press(screen.getByLabelText('Toi, Propriétaire'));
       expect(screen).toHavePathname(`/dogs/${testDog.id}`);
     });
@@ -178,10 +177,10 @@ describe('dog detail', () => {
     });
   });
 
-  describe('mine is computed from the members', () => {
-    it('offers edit, and « Ne plus m’occuper de » instead of delete, when I am one of several owners', async () => {
+  describe('what the page offers follows myRole', () => {
+    it('offers edit, and « Ne plus m’occuper de » instead of delete, when I am a co-owner', async () => {
       mockApi({
-        [`GET ${dogPath}`]: () => ok({ ...testDog, members: [member(camille), member(testUser)] }),
+        [`GET ${dogPath}`]: () => ok(dogWith([member(camille, 'primary'), member(testUser)])),
       });
       await signIn();
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
@@ -193,7 +192,7 @@ describe('dog detail', () => {
 
     it('offers only to report when I am not a member', async () => {
       mockApi({
-        [`GET ${dogPath}`]: () => ok({ ...testDog, members: [member(camille), member(victor)] }),
+        [`GET ${dogPath}`]: () => ok(dogWith([member(camille, 'primary'), member(victor)])),
       });
       await signIn();
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
@@ -592,7 +591,7 @@ describe('dog form', () => {
   });
 
   it('refuses to edit a dog that is not mine', async () => {
-    mockApi({ [`GET ${dogPath}`]: () => ok({ ...testDog, members: [member(camille)] }) });
+    mockApi({ [`GET ${dogPath}`]: () => ok(dogWith([member(camille, 'primary')])) });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
     expect(await screen.findByText(t.errors['dog.forbidden'])).toBeTruthy();

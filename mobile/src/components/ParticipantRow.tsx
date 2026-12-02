@@ -62,6 +62,9 @@ export function ParticipantRow({
   // The owner's picture and name open their profile (not for my own dog); the rest of the row opens the dog.
   const openOwner = isMine ? undefined : () => onOpenOwner(owner.id);
   const ownerA11yLabel = format(t.walk.viewName, { name: owner.displayName });
+  // A carer brings the dog (`broughtAs` is not `Owner`): « y va avec Thomas » and the chip « En garde ».
+  const inCare = participant.broughtAs !== 'Owner';
+  const humanName = isMine ? t.dog.youInline : owner.displayName;
   // The row is one element for a screen reader: what its inner buttons do is in its actions.
   const a11yActions = [
     ...(openOwner ? [{ name: 'owner', label: ownerA11yLabel }] : []),
@@ -80,10 +83,11 @@ export function ParticipantRow({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={format(t.walk.participantA11y, {
+        accessibilityLabel={format(inCare ? t.walk.goesWithA11y : t.walk.participantA11y, {
           dog: dog.name,
           size: size.toLocaleLowerCase('fr-FR'),
           owner: owner.displayName,
+          name: owner.displayName,
         })}
         accessibilityActions={a11yActions.length > 0 ? a11yActions : undefined}
         onAccessibilityAction={(event) => {
@@ -169,9 +173,30 @@ export function ParticipantRow({
             style={{ alignSelf: 'flex-start', maxWidth: '100%' }}
           >
             <Text variant="caption" color="textMuted" numberOfLines={lines}>
-              {isMine ? t.walk.you : owner.displayName}
+              {inCare
+                ? format(t.walk.goesWith, { name: humanName })
+                : isMine
+                  ? t.walk.you
+                  : owner.displayName}
             </Text>
           </Pressable>
+          {inCare ? (
+            <View
+              testID={`participant-in-care-${participant.registrationId}`}
+              style={{
+                alignSelf: 'flex-start',
+                marginTop: 2,
+                paddingHorizontal: spacing.sm,
+                paddingVertical: 1,
+                borderRadius: radii.pill,
+                backgroundColor: colors[avatarBackground ?? 'primarySoft'],
+              }}
+            >
+              <Text variant="caption" color="primary" style={{ fontWeight: '600' }}>
+                {enumLabel('BroughtAs', participant.broughtAs)}
+              </Text>
+            </View>
+          ) : null}
         </View>
       </Pressable>
       {busy ? (

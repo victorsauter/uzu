@@ -24,7 +24,9 @@ const specLabels: Record<EnumName, string[]> = {
   WalkStatus: ['Prévue', 'Annulée'],
   RegistrationStatus: ['En attente', 'Acceptée', 'Refusée', 'Annulée'],
   OrganizationStatus: ['En attente', 'Validée', 'Refusée', 'Fermée'],
-  DogMemberRole: ['Propriétaire'],
+  DogMemberRole: ['Propriétaire', 'Gardien régulier'],
+  DogMyRole: ['Propriétaire', 'Copropriétaire', 'Gardien régulier'],
+  BroughtAs: ['Propriétaire', 'En garde', 'En garde'],
   MembershipRole: ['Responsable', 'Éducateur', 'Membre'],
   MembershipStatus: ['En attente', 'Accepté', 'Refusé'],
   ReportType: [
@@ -128,6 +130,22 @@ describe('error messages', () => {
     'network',
   ])('has a French message for %s', (code) => {
     expect((t.errors as Record<string, string>)[code]).toMatch(/\S/);
+  });
+});
+
+describe('dog roles (ADR 0050)', () => {
+  it('names the three levels and the one-off carer', () => {
+    expect(t.enums.DogMyRole).toEqual({
+      PrimaryOwner: 'Propriétaire',
+      CoOwner: 'Copropriétaire',
+      Carer: 'Gardien régulier',
+    });
+    expect(t.dog.roleOneOffCarer).toBe('Garde en cours');
+  });
+
+  it('keeps no message for the codes the API removed', () => {
+    expect(t.errors).not.toHaveProperty('dog.has_other_owners');
+    expect(t.errors).not.toHaveProperty('dog.already_owner');
   });
 });
 

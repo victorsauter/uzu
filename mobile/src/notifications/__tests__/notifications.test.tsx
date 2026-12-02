@@ -182,6 +182,62 @@ describe('notification links', () => {
     for (const data of bad) expect(targetForNotification(data)).toBeNull();
   });
 
+  describe('rights on a dog (ADR 0050)', () => {
+    const dogId = 'd0d0c1e0-0000-4000-8000-000000000001';
+
+    it('dog_registered_by_carer opens the walk', () => {
+      expect(
+        targetForNotification({
+          type: 'dog_registered_by_carer',
+          url: `uzu://walks/${walkId}`,
+        }),
+      ).toEqual({
+        walkId,
+        type: 'dog_registered_by_carer',
+        href: { pathname: '/walks/[id]', params: { id: walkId } },
+      });
+    });
+
+    it('dog_primary_changed opens the dog', () => {
+      expect(
+        targetForNotification({ type: 'dog_primary_changed', dogId, url: `uzu://dogs/${dogId}` }),
+      ).toEqual({
+        dogId,
+        type: 'dog_primary_changed',
+        href: { pathname: '/dogs/[id]', params: { id: dogId } },
+      });
+    });
+
+    it('dog_deleted has no link: nothing opens, even with one', () => {
+      expect(targetForNotification({ type: 'dog_deleted' })).toBeNull();
+      expect(targetForNotification({ type: 'dog_deleted', url: `uzu://dogs/${dogId}` })).toBeNull();
+      expect(
+        targetForNotification({ type: 'dog_deleted', url: `uzu://walks/${walkId}` }),
+      ).toBeNull();
+    });
+
+    it('applies the same strict validation to dog links', () => {
+      const bad = [
+        // The dog link only goes with its own type.
+        { url: `uzu://dogs/${dogId}` },
+        { type: 'walk_updated', url: `uzu://dogs/${dogId}` },
+        { type: 'dog_registered_by_carer', url: `uzu://dogs/${dogId}` },
+        { type: 'souvenir_pawed', url: `uzu://dogs/${dogId}` },
+        // And the type only goes with its own link.
+        { type: 'dog_primary_changed', url: `uzu://walks/${walkId}` },
+        { type: 'dog_primary_changed', url: 'uzu://friends' },
+        { type: 'dog_registered_by_carer', url: 'uzu://organizations/abc' },
+        // Not one of our links.
+        { type: 'dog_primary_changed', url: `https://evil.example/dogs/${dogId}` },
+        { type: 'dog_primary_changed', url: `uzu://evil/dogs/${dogId}` },
+        { type: 'dog_primary_changed', url: 'uzu://dogs/' },
+        { type: 'dog_primary_changed', url: 'uzu://dogs/abc/../../admin' },
+        { type: 'dog_primary_changed', dogId: 'other', url: `uzu://dogs/${dogId}` },
+      ];
+      for (const data of bad) expect(targetForNotification(data)).toBeNull();
+    });
+  });
+
   it('report_created (administrators, ADR 0036) has no link: it is ignored, even with one', () => {
     expect(targetForNotification({ type: 'report_created' })).toBeNull();
     expect(targetForNotification({ type: 'report_created', reportId: 'r1' })).toBeNull();

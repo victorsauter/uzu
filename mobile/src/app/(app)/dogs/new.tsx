@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { useCompleteNewDog, useCreateDog, useMyDogs, useUploadDogPhoto } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import { DogForm, EmptyState, Screen, Text } from '@/components';
+import { ownedDogsCount } from '@/lib/dogMembers';
 import { emptyDogForm, limits, toCreateDogRequest, toNewDogExtras } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
 import { t } from '@/strings';
@@ -17,7 +18,7 @@ export default function NewDogScreen() {
   const myDogs = useMyDogs();
 
   // At the limit (reached through a link, or by another device): say why, no form to fill in vain.
-  if (myDogs.data && myDogs.data.length >= limits.dogsMax && !createDog.isSuccess) {
+  if (myDogs.data && ownedDogsCount(myDogs.data) >= limits.dogsMax && !createDog.isSuccess) {
     return (
       <Screen scroll={false}>
         <Stack.Screen options={{ title: t.dog.addTitle }} />

@@ -1,10 +1,107 @@
-import type { Dog, DogMember, UserSummary } from '@/api/types';
-import { format, t } from '@/strings';
+import type { Dog, DogMember, DogMemberRole, DogMyRole, UserSummary } from '@/api/types';
+import { enumLabel, format, t } from '@/strings';
 
-/** `true` when `userId` is one of the dog's humans with the `Owner` role (spec §3). */
+/** `true` when `userId` is one of the dog's humans with the `Owner` role (primary owner or co-owner). */
 export function isDogOwner(dog: Pick<Dog, 'members'>, userId: string | null | undefined): boolean {
   if (!userId) return false;
   return dog.members.some((member) => member.role === 'Owner' && member.user.id === userId);
+}
+
+/** `true` for the primary owner and the co-owners (`myRole`): the humans who own the dog. */
+export function isOwnerRole(role: DogMyRole | null | undefined): boolean {
+  return role === 'PrimaryOwner' || role === 'CoOwner';
+}
+
+/** `true` when `userId` is linked to the dog, whatever the role (primary owner, co-owner or regular carer). */
+export function isDogMember(dog: Pick<Dog, 'members'>, userId: string | null | undefined): boolean {
+  if (!userId) return false;
+  return dog.members.some((member) => member.user.id === userId);
+}
+
+/**
+ * What a person may do with a dog, one flag per row of the rights matrix (ADR 0050,
+ * spec §4.9). The API enforces the same matrix (`dog.forbidden`, `dog.not_primary_owner`):
+ * the app only offers what is allowed, so nobody meets a dead button.
+ */
+export interface DogRights {
+  /** Edit the dog's page and photos. */
+  canEdit: boolean;
+  /** Register the dog for walks. */
+  canRegister: boolean;
+  /** Publish souvenirs tagging the dog. */
+  canTag: boolean;
+  /** Invite or remove a regular carer. */
+  canManageCarers: boolean;
+  /** Invite a co-owner. */
+  canInviteOwner: boolean;
+  /** Remove a co-owner. */
+  canRemoveOwner: boolean;
+  /** Delete the dog. */
+  canDelete: boolean;
+  /** Hand the primary role over to a co-owner. */
+  canHandOver: boolean;
+}
+
+const NO_RIGHTS: DogRights = {
+  canEdit: false,
+  canRegister: false,
+  canTag: false,
+  canManageCarers: false,
+  canInviteOwner: false,
+  canRemoveOwner: false,
+  canDelete: false,
+  canHandOver: false,
+};
+
+/** The rights matrix for `myRole` (`DogResponse.myRole`); nothing at all when not linked. */
+export function dogRights(role: DogMyRole | null | undefined): DogRights {
+  switch (role) {
+    case 'PrimaryOwner':
+      return {
+        canEdit: true,
+        canRegister: true,
+        canTag: true,
+        canManageCarers: true,
+        canInviteOwner: true,
+        canRemoveOwner: true,
+        canDelete: true,
+        canHandOver: true,
+      };
+    case 'CoOwner':
+      return {
+        ...NO_RIGHTS,
+        canEdit: true,
+        canRegister: true,
+        canTag: true,
+        canManageCarers: true,
+      };
+    case 'Carer':
+      return { ...NO_RIGHTS, canRegister: true, canTag: true };
+    default:
+      return NO_RIGHTS;
+  }
+}
+
+/**
+ * The dogs that count towards the cap of 20 (`dog.limit_reached`): the ones I own, as primary
+ * owner or co-owner. The dogs I only look after have their own cap (ADR 0050).
+ */
+export function ownedDogsCount(dogs: readonly Pick<Dog, 'myRole'>[]): number {
+  return dogs.filter((dog) => dog.myRole !== 'Carer').length;
+}
+
+/** « Propriétaire », « Copropriétaire » or « Gardien régulier »: the pill of a human of the dog. */
+export function memberRoleLabel(member: Pick<DogMember, 'role' | 'isPrimary'>): string {
+  if (member.role === 'Carer') return enumLabel('DogMyRole', 'Carer');
+  return enumLabel('DogMyRole', member.isPrimary ? 'PrimaryOwner' : 'CoOwner');
+}
+
+/**
+ * What an invitation of this role makes the person: an `Owner` invitation always creates a
+ * co-owner (the primary role is only handed over), a `Carer` one a regular carer.
+ */
+export function invitedRoleLabel(role: DogMemberRole): string {
+  return enumLabel('DogMyRole', role === 'Owner' ? 'CoOwner' : 'Carer');
 }
 
 /**

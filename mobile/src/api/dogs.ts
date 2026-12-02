@@ -88,9 +88,13 @@ export function useUploadDogPhoto() {
   });
 }
 
-// ---- Humans of a dog: invitations and leaving (ADR 0042)
+// ---- Humans of a dog: invitations, removing, handing over and leaving (ADR 0042, ADR 0050)
 
-/** Pending invitations of a dog, for its owners (no token: it is only shown once, at creation). */
+/**
+ * Pending invitations of a dog, for the humans who may manage carers (primary owner and
+ * co-owners; a co-owner's list only holds carer invitations). No token: it is only shown once,
+ * at creation.
+ */
 export function useDogInvitations(dogId: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.dogInvitations(dogId),
@@ -104,7 +108,7 @@ export function useDogInvitations(dogId: string, enabled = true) {
 export function useCreateDogInvitation(dogId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (role: DogMemberRole = 'Owner') =>
+    mutationFn: (role: DogMemberRole) =>
       unwrap(
         api.POST('/api/v1/dogs/{id}/invitations', {
           params: { path: { id: dogId } },
@@ -141,7 +145,7 @@ export function useDogInvitationPreview(token: string) {
   });
 }
 
-/** Accepting makes me one of the dog's owners: my dogs, its profile and the walks change. */
+/** Accepting makes me a co-owner or a regular carer of the dog: my dogs, its profile and the walks change. */
 export function useAcceptDogInvitation(token: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -156,12 +160,53 @@ export function useAcceptDogInvitation(token: string) {
   });
 }
 
-/** I stop being one of the dog's owners (`dog.last_owner` when I am the only one). */
+/**
+ * I stop being one of the dog's humans, whatever my role. A primary owner who leaves hands the
+ * role to the oldest co-owner; `dog.last_owner` when I am the only owner.
+ */
 export function useLeaveDog(dogId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () =>
       unwrap(api.DELETE('/api/v1/dogs/{id}/members/me', { params: { path: { id: dogId } } })),
     onSuccess: () => invalidateDogs(queryClient),
+  });
+}
+
+/**
+ * Removes a human from the dog: the primary owner removes a co-owner or a carer, a co-owner
+ * removes a carer (`dog.not_primary_owner`, `dog.cannot_remove_primary`, `dog.member_not_found`).
+ */
+export function useRemoveDogMember(dogId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) =>
+      unwrap(
+        api.DELETE('/api/v1/dogs/{id}/members/{userId}', {
+          params: { path: { id: dogId, userId } },
+        }),
+      ),
+    onSuccess: () => invalidateDogs(queryClient),
+  });
+}
+
+/**
+ * The primary owner hands the role to a co-owner, who becomes the primary owner while I become a
+ * co-owner (`dog.target_not_owner` when the target is not a co-owner).
+ */
+export function useHandOverDogPrimaryOwner(dogId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) =>
+      unwrap(
+        api.POST('/api/v1/dogs/{id}/primary-owner', {
+          params: { path: { id: dogId } },
+          body: { userId },
+        }),
+      ),
+    onSuccess: (dog) => {
+      queryClient.setQueryData(queryKeys.dog(dogId), dog);
+      invalidateDogs(queryClient);
+    },
   });
 }

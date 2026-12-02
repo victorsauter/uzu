@@ -28,6 +28,7 @@ import {
   Text,
 } from '@/components';
 import { LayoutSetting } from '@/discover/LayoutSetting';
+import { ownedDogsCount } from '@/lib/dogMembers';
 import { limits } from '@/lib/forms';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { enumLabel, format, plural, t } from '@/strings';
@@ -187,10 +188,11 @@ export default function ProfileScreen() {
               key={dog.id}
               dog={dog}
               profileUserId={user?.id}
+              showMyRole
               onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
             />
           ))}
-          {dogs.data.length >= limits.dogsMax ? (
+          {ownedDogsCount(dogs.data) >= limits.dogsMax ? (
             // The API refuses a 21st dog: explain rather than offer a button that fails.
             <Text color="textMuted" accessibilityLiveRegion="polite">
               {t.errors['dog.limit_reached']}

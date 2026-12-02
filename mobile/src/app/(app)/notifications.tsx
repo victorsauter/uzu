@@ -18,6 +18,7 @@ const labels: Record<PreferenceName, { label: string; hint: string }> = {
   messages: { label: t.notifications.messages, hint: t.notifications.messagesHint },
   reminders: { label: t.notifications.reminders, hint: t.notifications.remindersHint },
   social: { label: t.notifications.social, hint: t.notifications.socialHint },
+  care: { label: t.notifications.care, hint: t.notifications.careHint },
 };
 
 const permissionText: Record<PermissionState, string> = {

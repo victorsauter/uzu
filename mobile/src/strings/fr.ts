@@ -213,6 +213,10 @@ export const fr = {
     /** A participant row: the owner's line says « Toi » for my own dog. */
     you: 'Toi',
     participantA11y: '{dog}, {size}, avec {owner}',
+    /** Dog brought by a carer (regular or one-off): « Oslo y va avec Thomas » and the chip « En garde ». */
+    goesWith: 'y va avec {name}',
+    goesWithA11y: '{dog}, {size}, y va avec {name}, en garde',
+    inCare: 'En garde',
     participantActionsA11y: 'Actions pour {dog}',
     viewName: 'Voir {name}',
     removeFromWalk: 'Retirer de la balade',
@@ -350,6 +354,8 @@ export const fr = {
     messagesHint: 'Nouveaux messages dans la discussion d’une balade.',
     reminders: 'Rappels',
     remindersHint: 'Un rappel deux heures avant le début d’une balade.',
+    care: 'Gardes',
+    careHint: 'Un gardien inscrit ton chien à une balade.',
     social: 'Vie sociale',
     socialHint:
       'Demandes d’ami reçues ou acceptées, pattes et commentaires sur tes souvenirs, chiens identifiés.',
@@ -740,19 +746,41 @@ export const fr = {
     humansOf: 'Humains de {name} : {names}',
     humansScrollHint: 'Aller à la liste de ses humains',
     memberA11y: '{name}, {role}',
-    /** Last line of « Ses humains » for an owner: opens the invitation sheet. */
+    /** Last line of « Ses humains » for those who may invite: opens the invitation sheet. */
     addHuman: 'Ajouter un humain',
     addHumanA11y: 'Ajouter un humain à {name}',
-    pendingInvitation: 'Invitation en attente · expire le {date}',
+    pendingInvitation: 'Invitation en attente · {role} · expire le {date}',
+    /** « Garde en cours »: the one-off carer of a care in progress (no link to the dog, no pill on this page yet). */
+    roleOneOffCarer: 'Garde en cours',
+    /** « … » menu of a human of the dog. */
+    memberActionsA11y: 'Actions pour {name}',
+    removeMember: 'Retirer',
+    removeMemberTitle: 'Retirer {name} ?',
+    removeCoOwnerMessage:
+      '{name} ne sera plus copropriétaire de {dog} : {name} ne pourra plus le modifier, l’inscrire à des balades ni inviter personne. Ses inscriptions déjà faites restent en place.',
+    removeCarerMessage:
+      '{name} ne sera plus gardien régulier de {dog} : {name} ne pourra plus l’inscrire à des balades ni l’identifier dans un souvenir. Ses inscriptions déjà faites restent en place.',
+    handOver: 'Transmettre le rôle de propriétaire à {name}',
+    handOverTitle: 'Transmettre le rôle de propriétaire à {name} ?',
+    handOverMessage:
+      '{name} deviendra le propriétaire de {dog} : {name} pourra le supprimer, inviter des copropriétaires et transmettre le rôle à son tour. Toi, tu deviendras copropriétaire : tu pourras toujours modifier {dog}, mais tu ne pourras plus le supprimer, ni inviter ou retirer un copropriétaire.',
+    handOverAction: 'Transmettre',
     cancelInvitation: 'Annuler l’invitation',
     cancelInvitationTitle: 'Annuler cette invitation ?',
     cancelInvitationMessage: 'Le lien partagé ne fonctionnera plus.',
     cancelInvitationKeep: 'Garder',
-    /** Button for an owner who is not the last one; the dog stays with the others. */
+    /** Button for a human who is not the dog's only owner (carers included); the dog stays with the others. */
     leave: 'Ne plus m’occuper de {name}',
     leaveConfirmTitle: 'Ne plus t’occuper de {name} ?',
+    /** Co-owner leaving: they lose every right. */
     leaveConfirmMessage:
       '{name} restera avec {others}. Tu ne pourras plus le modifier ni l’inscrire.',
+    /** Primary owner leaving (co-owners remain): the role goes to the oldest co-owner. */
+    leavePrimaryConfirmMessage:
+      '{name} restera avec {others}. Le rôle de propriétaire passera au copropriétaire le plus ancien, qui sera prévenu. Tu ne pourras plus modifier {name} ni l’inscrire.',
+    /** Regular carer leaving. */
+    leaveCarerConfirmMessage:
+      '{name} restera avec {others}. Tu ne pourras plus l’inscrire à des balades ni l’identifier dans un souvenir.',
     leaveConfirmAction: 'Ne plus m’en occuper',
     summary: '{size} · {sociability}',
     deleteConfirmTitle: 'Supprimer {name} ?',
@@ -795,10 +823,12 @@ export const fr = {
   dogInvitation: {
     sheetTitle: 'Ajouter un humain à {name}',
     roleTitle: 'Son rôle',
-    roleOwner: 'Propriétaire',
-    roleOwnerHint: 'Modifie {name} et l’inscrit à des balades',
-    roleTrusted: 'Personne de confiance',
-    roleTrustedHint: 'L’inscrit à des balades, sans le modifier',
+    roleCoOwner: 'Copropriétaire',
+    roleCoOwnerHint:
+      'Modifie {name}, l’inscrit à des balades et invite des gardiens, mais ne peut pas le supprimer',
+    roleCarer: 'Gardien régulier',
+    roleCarerHint:
+      'Inscrit {name} à des balades et publie des souvenirs avec lui, mais ne peut pas modifier sa fiche',
     roleEducator: 'Éducateur',
     roleEducatorHint: 'Affiché sur son profil, sans droits',
     soon: 'Bientôt',
@@ -824,10 +854,12 @@ export const fr = {
     expiredTitle: 'Invitation expirée',
     expiredMessage:
       'Ce lien a expiré (il est valable 7 jours). Demande un nouveau lien à la personne qui t’a invité.',
-    alreadyOwnerTitle: 'Tu t’occupes déjà de {name}',
-    alreadyOwnerMessage: 'Tu fais déjà partie des humains de {name} : rien à accepter.',
+    alreadyMemberTitle: 'Tu t’occupes déjà de {name}',
+    alreadyMemberMessage:
+      'Tu fais déjà partie des humains de {name} : rien à accepter. Pour changer de rôle, quitte d’abord {name}, puis accepte une nouvelle invitation.',
     seeDog: 'Voir {name}',
     limitTitle: 'Maximum de chiens atteint',
+    carerLimitTitle: 'Maximum de chiens gardés atteint',
   },
   dates: {
     today: 'Aujourd’hui',
@@ -1075,7 +1107,13 @@ export const fr = {
       Rejected: 'Refusée',
       Closed: 'Fermée',
     },
-    DogMemberRole: { Owner: 'Propriétaire' },
+    DogMemberRole: { Owner: 'Propriétaire', Carer: 'Gardien régulier' },
+    DogMyRole: {
+      PrimaryOwner: 'Propriétaire',
+      CoOwner: 'Copropriétaire',
+      Carer: 'Gardien régulier',
+    },
+    BroughtAs: { Owner: 'Propriétaire', RegularCarer: 'En garde', OneOffCarer: 'En garde' },
     MembershipRole: { Owner: 'Responsable', Educator: 'Éducateur', Member: 'Membre' },
     MembershipStatus: { Pending: 'En attente', Accepted: 'Accepté', Declined: 'Refusé' },
     ReportType: {
@@ -1152,16 +1190,25 @@ export const fr = {
     'auth.forbidden': 'Tu n’as pas accès à cette action.',
     'health.database_unavailable': 'Le service rencontre un problème. Réessaie dans un instant.',
     'dog.not_found': 'Ce chien n’existe pas ou plus.',
-    'dog.forbidden': 'Ce chien ne t’appartient pas.',
+    'dog.forbidden': 'Tu n’as pas le droit de faire cela avec ce chien.',
     'dog.size_in_use':
       'Ce chien est inscrit à une balade à venir qui n’accepte pas ce gabarit. Annule d’abord son inscription à cette balade, puis change sa taille.',
     'dog.limit_reached':
       'Tu as atteint le maximum de 20 chiens. Supprime un chien avant d’en ajouter un autre.',
     'dog.last_owner':
-      'Tu es le dernier propriétaire de ce chien : tu ne peux pas le quitter, mais tu peux le supprimer.',
-    'dog.has_other_owners':
-      'Ce chien a d’autres propriétaires : tu ne peux plus le supprimer, mais tu peux ne plus t’en occuper.',
-    'dog.already_owner': 'Tu fais déjà partie des humains de ce chien.',
+      'Tu es le seul propriétaire de ce chien : tu ne peux pas le quitter, mais tu peux le supprimer.',
+    'dog.not_primary_owner':
+      'Seul le propriétaire du chien peut faire cela : le supprimer, inviter ou retirer un copropriétaire, ou transmettre son rôle.',
+    'dog.target_not_owner':
+      'Le rôle de propriétaire ne peut être transmis qu’à un copropriétaire de ce chien.',
+    'dog.cannot_remove_primary':
+      'Le propriétaire ne peut pas être retiré : il peut transmettre son rôle, puis quitter le chien.',
+    'dog.member_not_found': 'Cette personne ne s’occupe plus de ce chien.',
+    'dog.already_member': 'Tu fais déjà partie des humains de ce chien.',
+    'dog.carer_limit_reached':
+      'Tu t’occupes déjà de 30 chiens comme gardien. Quitte-en un avant d’en accepter un autre.',
+    'invitation.limit_reached':
+      'Ce chien a déjà 10 invitations en attente. Annule-en une, ou attends qu’elle soit acceptée, avant d’en créer une autre.',
     'invitation.not_found':
       'Cette invitation n’existe pas ou a été annulée. Demande un nouveau lien.',
     'invitation.already_used': 'Cette invitation a déjà été utilisée. Demande un nouveau lien.',

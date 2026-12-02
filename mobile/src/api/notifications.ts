@@ -13,6 +13,7 @@ export const preferenceNames = [
   'messages',
   'reminders',
   'social',
+  'care',
 ] as const;
 export type PreferenceName = (typeof preferenceNames)[number];
 

@@ -9,6 +9,7 @@ import { DogCard } from '..';
 const human = (id: string, displayName: string): DogMember => ({
   user: { id, displayName, photoUrl: null },
   role: 'Owner',
+  isPrimary: false,
 });
 const me = human(testUser.id, testUser.displayName);
 const camille = human('c', 'Camille');

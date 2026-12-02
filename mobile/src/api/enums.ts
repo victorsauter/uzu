@@ -18,7 +18,9 @@ export const enumValues = {
   WalkStatus: ['Scheduled', 'Cancelled'],
   RegistrationStatus: ['Pending', 'Accepted', 'Declined', 'Cancelled'],
   OrganizationStatus: ['Pending', 'Approved', 'Rejected', 'Closed'],
-  DogMemberRole: ['Owner'],
+  DogMemberRole: ['Owner', 'Carer'],
+  DogMyRole: ['PrimaryOwner', 'CoOwner', 'Carer'],
+  BroughtAs: ['Owner', 'RegularCarer', 'OneOffCarer'],
   MembershipRole: ['Owner', 'Educator', 'Member'],
   MembershipStatus: ['Pending', 'Accepted', 'Declined'],
   ReportType: [
@@ -73,6 +75,7 @@ export type LeashRule = components['schemas']['LeashRule'];
 export type WalkAccess = components['schemas']['WalkAccess'];
 export type WalkStatus = components['schemas']['WalkStatus'];
 export type RegistrationStatus = components['schemas']['RegistrationStatus'];
+export type BroughtAs = components['schemas']['BroughtAs'];
 export type MyWalksRole = components['schemas']['MyWalksRole'];
 export type MyWalksPeriod = components['schemas']['MyWalksPeriod'];
 export type OrganizationStatus = EnumValue<'OrganizationStatus'>;

@@ -14,6 +14,7 @@ const prefs = {
   messages: true,
   reminders: true,
   social: true,
+  care: true,
 };
 
 type NotificationsMock = {
@@ -51,10 +52,10 @@ describe('notification settings', () => {
     expect(screen).toHavePathname('/notifications');
   });
 
-  it('shows the five preferences with a description each, the friends one included', async () => {
+  it('shows the six preferences with a description each, the friends and care ones included', async () => {
     mockApi({
       'GET /api/v1/me/notification-preferences': () =>
-        ok({ ...prefs, messages: false, social: false }),
+        ok({ ...prefs, messages: false, social: false, care: false }),
     });
     await open();
     await screen.findByText(t.notifications.registrationsHint);
@@ -63,12 +64,33 @@ describe('notification settings', () => {
       t.notifications.messagesHint,
       t.notifications.remindersHint,
       t.notifications.socialHint,
+      t.notifications.careHint,
     ]) {
       expect(screen.getByText(hint)).toBeTruthy();
     }
     expect(toggleOf(t.notifications.messages).props.value).toBe(false);
     expect(toggleOf(t.notifications.reminders).props.value).toBe(true);
     expect(toggleOf(t.notifications.social).props.value).toBe(false);
+    expect(toggleOf(t.notifications.care).props.value).toBe(false);
+  });
+
+  it('saves the care preference (a carer registering my dog) with the others', async () => {
+    let saved = prefs;
+    const { calls } = mockApi({
+      'GET /api/v1/me/notification-preferences': () => ok(saved),
+      'PUT /api/v1/me/notification-preferences': ({ json }) => {
+        saved = json as typeof prefs;
+        return ok(saved);
+      },
+    });
+    await open();
+    await screen.findByText(t.notifications.careHint);
+
+    await fireEvent(toggleOf(t.notifications.care), 'valueChange', false);
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
+    expect(calls.find((c) => c.method === 'PUT')!.json).toEqual({ ...prefs, care: false });
+    await waitFor(() => expect(toggleOf(t.notifications.care).props.value).toBe(false));
   });
 
   it('saves the social preference with the other four', async () => {

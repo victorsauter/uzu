@@ -8,7 +8,9 @@ import { format, plural, t } from '@/strings';
 import {
   authResponse,
   comment,
+  dogMember,
   dogSummary,
+  dogWith,
   jsonResponse,
   otherUser,
   photoFixture,
@@ -858,7 +860,7 @@ describe('on a dog page', () => {
   it('does not offer « + Souvenir » to someone who is not one of its humans', async () => {
     mockApi(
       routes({
-        [`GET ${dogPath}`]: () => ok({ ...testDog, members: [{ user: otherUser, role: 'Owner' }] }),
+        [`GET ${dogPath}`]: () => ok(dogWith([dogMember(otherUser, 'primary')])),
       }),
     );
     await signInAndOpen(`/dogs/${testDog.id}`);

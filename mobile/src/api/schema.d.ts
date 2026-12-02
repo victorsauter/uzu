@@ -221,7 +221,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the dogs the signed-in user is an owner of, each with all its humans. */
+        /** List every dog the signed-in user is linked to (primary owner, co-owner or regular carer), each with its humans and myRole. Dogs of a one-off care are not included. */
         get: operations["listMyDogs"];
         put?: never;
         post?: never;
@@ -240,7 +240,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a dog; the signed-in user becomes its owner (20 dogs at most per human, shared dogs included). */
+        /** Create a dog; the signed-in user becomes its primary owner (20 owned dogs at most per human, shared dogs included). */
         post: operations["createDog"];
         delete?: never;
         options?: never;
@@ -259,11 +259,11 @@ export interface paths {
         get: operations["getDog"];
         put?: never;
         post?: never;
-        /** Delete a dog. Reserved to its last owner: 409 dog.has_other_owners while another owner remains. */
+        /** Delete a dog. Reserved to its primary owner, even if co-owners remain (403 dog.not_primary_owner for a co-owner); the dog's other humans receive dog_deleted. */
         delete: operations["deleteDog"];
         options?: never;
         head?: never;
-        /** Update a dog (any of its owners, including its « Il adore » fields and legal category). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size. */
+        /** Update a dog (its primary owner or a co-owner, including its « Il adore » fields and legal category; 403 dog.forbidden for a carer). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size. */
         patch: operations["updateDog"];
         trace?: never;
     };
@@ -294,8 +294,42 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Stop being one of the dog's humans. 409 dog.last_owner for its last owner, who can only delete it. Registrations already made are kept. */
+        /** Stop being one of the dog's humans (any role). A primary owner who leaves hands the role to the oldest co-owner; 409 dog.last_owner when they are its only owner, even if carers remain. Registrations already made are kept. */
         delete: operations["leaveDog"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dogs/{id}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a human from the dog: the primary owner removes a co-owner or a carer, a co-owner removes a carer. 409 dog.cannot_remove_primary for the primary owner, 404 dog.member_not_found for a human not linked to the dog. Registrations already made are kept. */
+        delete: operations["removeDogMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dogs/{id}/primary-owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand the primary role over to a co-owner (primary owner only): the target becomes the primary owner and receives dog_primary_changed, the former primary owner becomes a co-owner. 409 dog.target_not_owner if the target is not a co-owner. */
+        post: operations["handOverDogPrimaryOwner"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -308,10 +342,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Pending invitations of the dog (owners only), oldest first, without their tokens. */
+        /** Pending invitations of the dog, oldest first, without their tokens: all of them for the primary owner, Carer invitations only for a co-owner. */
         get: operations["listDogInvitations"];
         put?: never;
-        /** Create an invitation to the dog (any of its owners). Returns the token and the link uzu://invitation/{token}, once; valid 7 days, single use. Only the Owner role is accepted. */
+        /** Create an invitation to the dog: role Owner (co-owner) by the primary owner only, role Carer (regular carer) by the primary owner or a co-owner. Returns the token and the link uzu://invitation/{token}, once; valid 7 days, single use; 10 pending invitations at most per dog. */
         post: operations["createDogInvitation"];
         delete?: never;
         options?: never;
@@ -329,7 +363,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke an invitation of the dog that has not been used (owners only). Idempotent. */
+        /** Revoke an invitation of the dog that has not been used: a co-owner invitation by the primary owner only, a carer invitation by the primary owner or a co-owner. Idempotent. */
         delete: operations["revokeDogInvitation"];
         options?: never;
         head?: never;
@@ -362,7 +396,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept an invitation: the signed-in user becomes one of the dog's humans. Returns the dog. */
+        /** Accept an invitation: the signed-in user becomes a co-owner or a regular carer of the dog. 409 dog.already_member when already linked to it, whatever the role. Returns the dog. */
         post: operations["acceptDogInvitation"];
         delete?: never;
         options?: never;
@@ -554,7 +588,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register one or more dogs the signed-in user is an owner of to a walk; all or none are registered. The signed-in user is the human who comes with them. */
+        /** Register one or more dogs the signed-in user may register (owner or regular carer) to a walk; all or none are registered. The signed-in user is the human who comes with them; broughtAs says in which capacity, and the owners are told when a carer registers their dog. */
         post: operations["createRegistrations"];
         delete?: never;
         options?: never;
@@ -572,7 +606,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Cancel a registration before the walk starts: its author or any owner of the dog. When another owner cancels, the author is notified. Idempotent. */
+        /** Cancel a registration before the walk starts: its author or any owner (primary or co-owner) of the dog; a carer cancels only their own. When an owner cancels someone else's registration, its author is notified. Idempotent. */
         delete: operations["cancelRegistration"];
         options?: never;
         head?: never;
@@ -1019,7 +1053,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 of your dogs, an optional walk you attended, the audience (Members by default) and showInFeed (true by default). */
+        /** Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 dogs you may tag (as their owner or regular carer), an optional walk you attended, the audience (Members by default) and showInFeed (true by default). */
         post: operations["createSouvenir"];
         delete?: never;
         options?: never;
@@ -1073,7 +1107,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove a dog's tag from a souvenir: the souvenir's author or an owner of the dog. */
+        /** Remove a dog's tag from a souvenir: the souvenir's author or an owner (primary or co-owner) of the dog; not a carer. */
         delete: operations["deleteSouvenirDog"];
         options?: never;
         head?: never;
@@ -1466,6 +1500,8 @@ export interface components {
             createdAt: string;
         };
         /** @enum {string} */
+        BroughtAs: "Owner" | "RegularCarer" | "OneOffCarer";
+        /** @enum {string} */
         CareKind: "OneOffWalk" | "DayCare" | "OvernightCare";
         /** @enum {string} */
         CarePlace: "CarerHome" | "OwnerHome";
@@ -1685,9 +1721,12 @@ export interface components {
         DogMemberResponse: {
             user: components["schemas"]["UserSummaryResponse"];
             role: components["schemas"]["DogMemberRole"];
+            isPrimary: boolean;
         };
         /** @enum {string} */
-        DogMemberRole: "Owner";
+        DogMemberRole: "Owner" | "Carer";
+        /** @enum {string} */
+        DogMyRole: "PrimaryOwner" | "CoOwner" | "Carer";
         DogRegistrationResponse: {
             /** Format: uuid */
             id: string;
@@ -1716,6 +1755,7 @@ export interface components {
             legalCategory: components["schemas"]["DogLegalCategory"];
             /** Format: date-time */
             createdAt: string;
+            myRole: null | components["schemas"]["DogMyRole"];
         };
         /** @enum {string} */
         DogSize: "Small" | "Medium" | "Large";
@@ -1812,6 +1852,10 @@ export interface components {
         };
         GoogleSignInRequest: {
             idToken: string;
+        };
+        HandOverPrimaryOwnerRequest: {
+            /** Format: uuid */
+            userId: string;
         };
         HealthResponse: {
             status: string;
@@ -1953,6 +1997,7 @@ export interface components {
             messages: boolean;
             reminders: boolean;
             social: boolean;
+            care: boolean;
         };
         OrganizationDetailResponse: {
             /** Format: uuid */
@@ -1996,6 +2041,7 @@ export interface components {
             registrationId: string;
             dog: components["schemas"]["DogResponse"];
             owner: components["schemas"]["UserSummaryResponse"];
+            broughtAs: components["schemas"]["BroughtAs"];
         };
         PhotoResponse: {
             /** Format: uuid */
@@ -2178,6 +2224,7 @@ export interface components {
             messages: boolean;
             reminders: boolean;
             social?: null | boolean;
+            care?: null | boolean;
         };
         UpdateOrganizationRequest: {
             name?: null | string;
@@ -3275,15 +3322,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
         };
     };
     updateDog: {
@@ -3464,6 +3502,134 @@ export interface operations {
             };
         };
     };
+    removeDogMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    handOverDogPrimaryOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandOverPrimaryOwnerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DogResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     listDogInvitations: {
         parameters: {
             query?: never;
@@ -3566,6 +3732,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

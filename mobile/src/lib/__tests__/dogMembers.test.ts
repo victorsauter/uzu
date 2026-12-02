@@ -1,10 +1,23 @@
 import type { DogMember } from '@/api/types';
 
-import { alsoWithPhrase, humanNames, isDogOwner, listNames, withHumansPhrase } from '../dogMembers';
+import {
+  alsoWithPhrase,
+  dogRights,
+  humanNames,
+  invitedRoleLabel,
+  isDogMember,
+  isDogOwner,
+  isOwnerRole,
+  listNames,
+  memberRoleLabel,
+  ownedDogsCount,
+  withHumansPhrase,
+} from '../dogMembers';
 
 const human = (id: string, displayName = id): DogMember => ({
   user: { id, displayName, photoUrl: null },
   role: 'Owner',
+  isPrimary: false,
 });
 const camille = human('c', 'Camille');
 const victor = human('v', 'Victor');
@@ -68,5 +81,45 @@ describe('alsoWithPhrase', () => {
     expect(alsoWithPhrase([camille, victor], 'c')).toBe('aussi avec Victor');
     expect(alsoWithPhrase([camille, victor, lea], 'c')).toBe('aussi avec Victor et Léa');
     expect(alsoWithPhrase([camille, victor, lea, marc], 'c')).toBe('aussi avec Victor et 2 autres');
+  });
+});
+
+describe('roles and rights', () => {
+  const carer: DogMember = { ...human('k', 'Karim'), role: 'Carer' };
+  const primary: DogMember = { ...human('p', 'Paul'), isPrimary: true };
+
+  it('labels each human by role: « Propriétaire », « Copropriétaire », « Gardien régulier »', () => {
+    expect(memberRoleLabel(primary)).toBe('Propriétaire');
+    expect(memberRoleLabel(camille)).toBe('Copropriétaire');
+    expect(memberRoleLabel(carer)).toBe('Gardien régulier');
+  });
+
+  it('labels what an invitation makes the person: an Owner invitation gives a co-owner', () => {
+    expect(invitedRoleLabel('Owner')).toBe('Copropriétaire');
+    expect(invitedRoleLabel('Carer')).toBe('Gardien régulier');
+  });
+
+  it('tells the humans linked to a dog, whatever the role, from the owners', () => {
+    const dog = { members: [primary, camille, carer] };
+    expect(isDogMember(dog, 'k')).toBe(true);
+    expect(isDogOwner(dog, 'k')).toBe(false);
+    expect(isDogOwner(dog, 'c')).toBe(true);
+    expect(isDogMember(dog, 'x')).toBe(false);
+    expect(isDogMember(dog, null)).toBe(false);
+    expect(isOwnerRole('PrimaryOwner')).toBe(true);
+    expect(isOwnerRole('CoOwner')).toBe(true);
+    expect(isOwnerRole('Carer')).toBe(false);
+    expect(isOwnerRole(null)).toBe(false);
+  });
+
+  it('counts only the dogs I own towards the cap of 20', () => {
+    expect(
+      ownedDogsCount([{ myRole: 'PrimaryOwner' }, { myRole: 'CoOwner' }, { myRole: 'Carer' }]),
+    ).toBe(2);
+  });
+
+  it('gives a person with no link no right at all', () => {
+    expect(Object.values(dogRights(null)).some(Boolean)).toBe(false);
+    expect(Object.values(dogRights(undefined)).some(Boolean)).toBe(false);
   });
 });

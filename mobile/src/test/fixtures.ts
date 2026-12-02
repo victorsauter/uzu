@@ -3,6 +3,8 @@ import type {
   Comment,
   DogSummary,
   Dog,
+  DogMember,
+  DogMyRole,
   Membership,
   MyMembership,
   OrganizationDetail,
@@ -62,7 +64,7 @@ export function problemResponse(status: number, code?: string, extra: object = {
 
 export const testDog: Dog = {
   id: 'd0d0c1e0-0000-4000-8000-000000000001',
-  members: [{ user: testUser, role: 'Owner' }],
+  members: [{ user: testUser, role: 'Owner', isPrimary: true }],
   name: 'Biscotte',
   photoUrl: null,
   size: 'Medium',
@@ -77,6 +79,7 @@ export const testDog: Dog = {
   favoriteTerrain: null,
   legalCategory: 'None',
   createdAt: '2026-11-02T10:00:00Z',
+  myRole: 'PrimaryOwner',
 };
 
 const inDays = (days: number, hour = 10) => {
@@ -131,10 +134,36 @@ export function carerProfile(overrides: Partial<CarerProfile> = {}): CarerProfil
   };
 }
 
+/** One human of a dog; `isPrimary` only goes with the `Owner` role. */
+export function dogMember(
+  user: DogMember['user'],
+  kind: 'primary' | 'coOwner' | 'carer' = 'coOwner',
+): DogMember {
+  return {
+    user: { id: user.id, displayName: user.displayName, photoUrl: user.photoUrl },
+    role: kind === 'carer' ? 'Carer' : 'Owner',
+    isPrimary: kind === 'primary',
+  };
+}
+
+/** What the API computes as `myRole` for `userId` among the dog's `members`. */
+export function myRoleIn(members: DogMember[], userId: string = testUser.id): DogMyRole | null {
+  const mine = members.find((member) => member.user.id === userId);
+  if (!mine) return null;
+  if (mine.role === 'Carer') return 'Carer';
+  return mine.isPrimary ? 'PrimaryOwner' : 'CoOwner';
+}
+
+/** `testDog` with these humans, and the `myRole` the API would give the signed-in test user. */
+export function dogWith(members: DogMember[], overrides: Partial<Dog> = {}): Dog {
+  return { ...testDog, members, myRole: myRoleIn(members), ...overrides };
+}
+
 export const otherDog: Dog = {
   ...testDog,
   id: 'd0d0c1e0-0000-4000-8000-000000000002',
-  members: [{ user: otherUser, role: 'Owner' }],
+  members: [{ user: otherUser, role: 'Owner', isPrimary: true }],
+  myRole: null,
   name: 'Pixel',
   size: 'Small',
 };
@@ -182,7 +211,7 @@ export function walkDetail(overrides: Partial<WalkDetail> = {}): WalkDetail {
 }
 
 export function participant(dog: Dog, registrationId: string, owner = otherUser): Participant {
-  return { registrationId, dog, owner };
+  return { registrationId, dog, owner, broughtAs: 'Owner' };
 }
 
 // ---- Organisations (lot 4)

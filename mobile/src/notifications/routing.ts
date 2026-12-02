@@ -29,6 +29,11 @@ export const notificationTypes = [
   'souvenir_pawed',
   'souvenir_commented',
   'dog_tagged',
+  // Rights on a dog (ADR 0050): a carer registered my dog (opens the walk), I became its primary
+  // owner (opens the dog), the dog was deleted (no link: shown by the system, nothing to open).
+  'dog_registered_by_carer',
+  'dog_primary_changed',
+  'dog_deleted',
 ] as const;
 
 export type NotificationType = (typeof notificationTypes)[number];
@@ -38,7 +43,11 @@ export type NotificationType = (typeof notificationTypes)[number];
  * `report_created` will carry `uzu://admin/reports/{id}` for the moderation screen (a later task);
  * until it exists the link is not a route of the app and is ignored.
  */
-const informationOnlyTypes: readonly NotificationType[] = ['report_created', 'content_removed'];
+const informationOnlyTypes: readonly NotificationType[] = [
+  'report_created',
+  'content_removed',
+  'dog_deleted',
+];
 
 /** Types whose link points to an organisation (payload `organizationId`), not to a walk. */
 const organizationTypes: readonly NotificationType[] = [
@@ -68,6 +77,8 @@ const ORGANIZATION_URL = new RegExp(
 
 const SOUVENIR_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/souvenirs\\/([A-Za-z0-9-]{1,64})\\/?$`);
 
+const DOG_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/dogs\\/([A-Za-z0-9-]{1,64})\\/?$`);
+
 const USER_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/users\\/([A-Za-z0-9-]{1,64})\\/?$`);
 const FRIENDS_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/friends\\/?$`);
 
@@ -80,6 +91,8 @@ export interface NotificationTarget {
   userId?: string;
   /** Set for a souvenir link (`uzu://souvenirs/<id>`). */
   souvenirId?: string;
+  /** Set for a dog link (`uzu://dogs/<id>`). */
+  dogId?: string;
   type: NotificationType | null;
   href: Href;
 }
@@ -96,10 +109,15 @@ export interface NotificationTarget {
  * profile of the person who accepted (`uzu://users/<id>`).
  * Souvenirs: `souvenir_pawed`, `souvenir_commented` and `dog_tagged` open the souvenir
  * (`uzu://souvenirs/<id>`); the link only goes with one of these types.
+ * Dogs: `dog_registered_by_carer` opens the walk (`uzu://walks/<id>`), `dog_primary_changed` the dog
+ * (`uzu://dogs/<id>`, only with that type); `dog_deleted` has no link and opens nothing.
  */
 export function targetForNotification(data: unknown): NotificationTarget | null {
   if (typeof data !== 'object' || data === null) return null;
-  const { url, type, walkId, organizationId, userId, souvenirId } = data as Record<string, unknown>;
+  const { url, type, walkId, organizationId, userId, souvenirId, dogId } = data as Record<
+    string,
+    unknown
+  >;
   if (typeof url !== 'string') return null;
   const link = url.trim();
   const known = notificationTypes.find((value) => value === type) ?? null;
@@ -107,6 +125,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
   const isOrganizationType = known !== null && organizationTypes.includes(known);
   const isFriendType = known !== null && friendTypes.includes(known);
   const isSouvenirType = known !== null && souvenirTypes.includes(known);
+  const isDogType = known === 'dog_primary_changed';
 
   const walk = WALK_URL.exec(link)?.[1];
   if (walk) {
@@ -114,6 +133,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
       isOrganizationType ||
       isFriendType ||
       isSouvenirType ||
+      isDogType ||
       (walkId !== undefined && walkId !== walk)
     ) {
       return null;
@@ -146,6 +166,16 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
   if (user) {
     if (known !== 'friend_accepted' || (userId !== undefined && userId !== user)) return null;
     return { userId: user, type: known, href: { pathname: '/users/[id]', params: { id: user } } };
+  }
+
+  const dog = DOG_URL.exec(link)?.[1];
+  if (dog) {
+    if (!isDogType || (dogId !== undefined && dogId !== dog)) return null;
+    return {
+      dogId: dog,
+      type: known,
+      href: { pathname: '/dogs/[id]', params: { id: dog } },
+    };
   }
 
   const souvenir = SOUVENIR_URL.exec(link)?.[1];

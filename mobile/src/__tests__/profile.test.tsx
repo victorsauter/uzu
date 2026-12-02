@@ -61,8 +61,8 @@ describe('profile tab', () => {
             id: 'd2',
             name: 'Noux',
             members: [
-              { user: testUser, role: 'Owner' },
-              { user: lea, role: 'Owner' },
+              { user: testUser, role: 'Owner', isPrimary: true },
+              { user: lea, role: 'Owner', isPrimary: false },
             ],
           },
         ]),
@@ -517,6 +517,7 @@ describe('public profile', () => {
                   {
                     user: { id: other, displayName: 'Paul Durand', photoUrl: null },
                     role: 'Owner',
+                    isPrimary: true,
                   },
                 ],
                 name: 'Pixel',
@@ -545,14 +546,19 @@ describe('public profile', () => {
             id: other,
             displayName: 'Paul Durand',
             dogs: [
-              { ...testDog, id: 'd1', name: 'Pixel', members: [{ user: paul, role: 'Owner' }] },
+              {
+                ...testDog,
+                id: 'd1',
+                name: 'Pixel',
+                members: [{ user: paul, role: 'Owner', isPrimary: true }],
+              },
               {
                 ...testDog,
                 id: 'd2',
                 name: 'Noux',
                 members: [
-                  { user: paul, role: 'Owner' },
-                  { user: lea, role: 'Owner' },
+                  { user: paul, role: 'Owner', isPrimary: true },
+                  { user: lea, role: 'Owner', isPrimary: false },
                 ],
               },
             ],

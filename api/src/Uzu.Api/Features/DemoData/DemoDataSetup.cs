@@ -16,6 +16,7 @@ public static class DemoDataSetup
 
         services.AddHttpClient(DemoPhotoFetcher.HttpClientName, (serviceProvider, client) =>
             client.Timeout = serviceProvider.GetRequiredService<IOptions<DemoDataOptions>>().Value.Photos.Timeout);
+        services.AddSingleton<DemoBreedPhotoCache>();
         services.AddScoped<DemoPhotoFetcher>();
         services.AddScoped<DemoDataService>();
         return services;

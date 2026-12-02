@@ -24,12 +24,13 @@ internal sealed record DemoPhotoResult(IReadOnlyList<string> StoredFiles, int Fa
 /// real format, decoding and re-encoding without metadata, ADR 0032) before being stored. Any failure only leaves that picture
 /// without a download: <see cref="DemoImages"/> draws it instead, so that nobody is left without a picture.
 /// <para>
-/// Breeds are looked up in batches, each request retried; a breed shared by several dogs is downloaded and cleaned once, then stored
+/// Breeds are looked up in batches, one request at a time (Wikimedia limits anonymous API clients to about 10 requests a minute), each request retried; a breed shared by several dogs is downloaded and cleaned once, then stored
 /// once per dog (each row keeps its own file: removal deletes the files row by row).
 /// </para>
 /// </summary>
 public sealed partial class DemoPhotoFetcher(
     IHttpClientFactory httpClientFactory,
+    DemoBreedPhotoCache breedCache,
     IPhotoStorage storage,
     IOptions<PhotoProcessingOptions> processing,
     IOptions<DemoDataOptions> options,
@@ -43,13 +44,17 @@ public sealed partial class DemoPhotoFetcher(
 
     private const int ThumbnailWidth = 500;
 
-    /// <summary>Breed lookups in progress at the same time: Wikimedia asks anonymous clients to stay modest.</summary>
-    private const int ParallelLookups = 2;
+    /// <summary>
+    /// Breed lookups in progress at the same time: one. Wikimedia asks for API requests in series, and an anonymous client with a generic
+    /// user agent is limited to about 10 API requests a minute (measured: then 429 with a <c>Retry-After</c> of 20 to 50 s).
+    /// </summary>
+    private const int ParallelLookups = 1;
+
+    /// <summary>Longest <c>Retry-After</c> honoured for an image download (a lookup request waits as long as <see cref="DemoPhotoOptions.MaxRetryAfter"/>).</summary>
+    private static readonly TimeSpan MaxDownloadRetryAfter = TimeSpan.FromSeconds(3);
 
     /// <summary>Files stored at the same time: a remote storage takes a few hundred milliseconds per file.</summary>
     private const int ParallelSaves = 6;
-
-    private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(3);
 
     private static readonly string[] CommonsHosts = ["upload.wikimedia.org", "thumb.wikimedia.org"];
     private static readonly string[] FreeLicences = ["CC0", "CC BY", "CC-BY", "Public domain", "PD", "Copyrighted free use", "GFDL", "Attribution"];
@@ -142,7 +147,9 @@ public sealed partial class DemoPhotoFetcher(
     /// </summary>
     private async Task FetchBreedsAsync(IReadOnlyList<DemoPhoto> dogs, Run run)
     {
-        var byTitle = dogs.GroupBy(p => p.WikipediaTitle!).ToDictionary(g => g.Key, g => g.ToList());
+        // The breeds with the most dogs come first, so that a budget running out costs the fewest pictures.
+        var byTitle = dogs.GroupBy(p => p.WikipediaTitle!).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.ToList());
         await Parallel.ForEachAsync(
             byTitle.Keys.Chunk(Math.Max(1, run.Settings.LookupBatchSize)),
             new ParallelOptions { MaxDegreeOfParallelism = ParallelLookups, CancellationToken = run.Cancellation },
@@ -203,7 +210,7 @@ public sealed partial class DemoPhotoFetcher(
                     await WaitForAvatarTurnAsync(run);
                 }
 
-                using var response = await SendWithRetryAsync(url, run.Settings.DownloadAttempts, run);
+                using var response = await SendWithRetryAsync(url, run.Settings.DownloadAttempts, MaxDownloadRetryAfter, run);
                 if (!response.IsSuccessStatusCode)
                 {
                     LogDownloadFailed(url, $"HTTP {(int)response.StatusCode}");
@@ -275,13 +282,52 @@ public sealed partial class DemoPhotoFetcher(
     private async Task<Dictionary<string, Uri>> FindBreedImagesAsync(string[] titles, Run run)
     {
         var images = new Dictionary<string, Uri>();
+        var lifetime = run.Settings.LookupCacheLifetime;
+
+        // What an earlier generation of this process already looked up costs no request (a title with no free photo is remembered too).
+        var unknown = new List<string>();
+        foreach (var title in titles)
+        {
+            if (lifetime > TimeSpan.Zero && breedCache.TryGet(title, lifetime, out var known))
+            {
+                if (known is not null)
+                {
+                    images[title] = known;
+                }
+            }
+            else
+            {
+                unknown.Add(title);
+            }
+        }
+
+        if (unknown.Count == 0)
+        {
+            return images;
+        }
+
         try
         {
-            var leads = await FindLeadImagesAsync(titles, run);
+            var leads = await FindLeadImagesAsync([.. unknown], run);
             var licences = await FindLicencesAsync(leads.Values.Select(l => l.File).Distinct().ToList(), run);
-            foreach (var (title, (file, url)) in leads)
+            var found = new Dictionary<string, Uri?>();
+            foreach (var title in unknown)
             {
-                if (licences.TryGetValue(NormalizeFileName(file), out var licence) && IsFreeLicence(licence))
+                found[title] = leads.TryGetValue(title, out var lead)
+                    && licences.TryGetValue(NormalizeFileName(lead.File), out var licence) && IsFreeLicence(licence)
+                        ? lead.Url
+                        : null;
+            }
+
+            // Only a lookup that succeeded is remembered: a failure is tried again by the next generation.
+            foreach (var (title, url) in found)
+            {
+                if (lifetime > TimeSpan.Zero)
+                {
+                    breedCache.Set(title, url);
+                }
+
+                if (url is not null)
                 {
                     images[title] = url;
                 }
@@ -290,8 +336,7 @@ public sealed partial class DemoPhotoFetcher(
         catch (Exception e) when ((e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
             && !run.Cancellation.IsCancellationRequested)
         {
-            images.Clear();
-            LogLookupFailed(titles.Length, e.GetType().Name);
+            LogLookupFailed(unknown.Count, e.GetType().Name);
         }
 
         return images;
@@ -379,7 +424,7 @@ public sealed partial class DemoPhotoFetcher(
 
     private async Task<JsonDocument> GetJsonAsync(Uri url, Run run)
     {
-        using var response = await SendWithRetryAsync(url, run.Settings.LookupAttempts, run);
+        using var response = await SendWithRetryAsync(url, run.Settings.LookupAttempts, run.Settings.MaxRetryAfter, run);
         response.EnsureSuccessStatusCode();
         await using var stream = await response.Content.ReadAsStreamAsync(run.Budget);
         return await JsonDocument.ParseAsync(stream, cancellationToken: run.Budget);
@@ -388,9 +433,11 @@ public sealed partial class DemoPhotoFetcher(
     /// <summary>
     /// Sends a request, up to <paramref name="attempts"/> times when the network fails, a request times out or the server answers
     /// 429, 408 or 5xx (cold instance, slow first connection, throttling); the wait grows with each attempt, and a <c>Retry-After</c>
-    /// header is honoured up to 3 s. The last answer is returned as is, the last failure thrown; nothing is retried once the budget is spent.
+    /// header is honoured up to <paramref name="maxRetryAfter"/> (a longer one is not waited for: the answer is returned as is, since
+    /// trying again sooner would only be refused again). The last answer is returned as is, the last failure thrown; nothing is
+    /// retried once the budget is spent.
     /// </summary>
-    private async Task<HttpResponseMessage> SendWithRetryAsync(Uri url, int attempts, Run run)
+    private async Task<HttpResponseMessage> SendWithRetryAsync(Uri url, int attempts, TimeSpan maxRetryAfter, Run run)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -403,7 +450,19 @@ public sealed partial class DemoPhotoFetcher(
                     return response;
                 }
 
-                delay = response.Headers.RetryAfter?.Delta ?? run.Settings.RetryDelay * attempt;
+                var retryAfter = response.Headers.RetryAfter?.Delta;
+                if (retryAfter > maxRetryAfter)
+                {
+                    LogThrottled(url, (int)response.StatusCode, retryAfter.Value.TotalSeconds, waited: false);
+                    return response;
+                }
+
+                delay = retryAfter ?? run.Settings.RetryDelay * attempt;
+                if (retryAfter is not null)
+                {
+                    LogThrottled(url, (int)response.StatusCode, retryAfter.Value.TotalSeconds, waited: true);
+                }
+
                 response.Dispose();
             }
             catch (Exception e) when ((e is HttpRequestException or OperationCanceledException) && !run.Budget.IsCancellationRequested && attempt < attempts)
@@ -411,7 +470,7 @@ public sealed partial class DemoPhotoFetcher(
                 delay = run.Settings.RetryDelay * attempt;
             }
 
-            await Task.Delay(delay < MaxRetryDelay ? delay : MaxRetryDelay, run.Budget);
+            await Task.Delay(delay < maxRetryAfter ? delay : maxRetryAfter, run.Budget);
         }
     }
 
@@ -459,6 +518,9 @@ public sealed partial class DemoPhotoFetcher(
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo photos: {Stored} downloaded and stored, {Failed} to draw instead, in {ElapsedMilliseconds} ms")]
     private partial void LogFetched(int stored, int failed, long elapsedMilliseconds);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Wikimedia throttled a request ({Status}, Retry-After {Seconds} s, waited: {Waited}): {Url}")]
+    private partial void LogThrottled(Uri url, int status, double seconds, bool waited);
+
     [LoggerMessage(Level = LogLevel.Debug, Message = "Demo photo skipped ({Reason}): {Url}")]
     private partial void LogDownloadFailed(Uri url, string reason);
 
@@ -467,4 +529,28 @@ public sealed partial class DemoPhotoFetcher(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Demo photo could not be stored; a drawn picture takes its place")]
     private partial void LogStoreFailed(Exception exception);
+}
+
+/// <summary>
+/// What the breed lookups found, kept for the life of the process: the API of Wikimedia lets an anonymous client make about 10 requests
+/// a minute, so a second generation within the hour reuses the first one's lookups instead of asking again. A breed whose photo is not free
+/// (or that has none) is remembered too, as a null URL.
+/// </summary>
+public sealed class DemoBreedPhotoCache
+{
+    private readonly ConcurrentDictionary<string, (Uri? Url, DateTimeOffset At)> _entries = new();
+
+    internal bool TryGet(string title, TimeSpan lifetime, out Uri? url)
+    {
+        if (_entries.TryGetValue(title, out var entry) && DateTimeOffset.UtcNow - entry.At < lifetime)
+        {
+            url = entry.Url;
+            return true;
+        }
+
+        url = null;
+        return false;
+    }
+
+    internal void Set(string title, Uri? url) => _entries[title] = (url, DateTimeOffset.UtcNow);
 }

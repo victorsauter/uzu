@@ -28,8 +28,8 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
     private static int NonFreeDogs => DogTitles.Count(t => t == NonFreeTitle);
 
-    /// <summary>The batches of breeds looked up, as the generator forms them (<see cref="DemoPhotoOptions.LookupBatchSize"/>).</summary>
-    private static string[][] Batches { get; } = DogTitles.OfType<string>().Distinct().Chunk(10).ToArray();
+    /// <summary>The batches of breeds looked up, as the generator forms them: the most shared breeds first, <see cref="DemoPhotoOptions.LookupBatchSize"/> per batch (10 in this host).</summary>
+    private static string[][] Batches { get; } = DogTitles.OfType<string>().GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key).Chunk(10).ToArray();
 
     private static int RequestsTo(IEnumerable<HttpRequestMessage> requests, string host) => requests.Count(r => r.RequestUri!.Host == host);
 
@@ -115,7 +115,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
     }
 
     [Fact]
-    public async Task A_download_that_times_out_is_tried_once_more_then_drawn_instead()
+    public async Task A_download_that_times_out_is_tried_again_then_drawn_instead()
     {
         var sources = PhotoSources();
         Factory.DemoPhotos.Respond = request => request.RequestUri!.Host == "upload.wikimedia.org"
@@ -127,7 +127,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         var freeBreeds = DogTitles.OfType<string>().Where(t => t != NonFreeTitle).Distinct().Count();
         Assert.Equal(PeopleDownloads, result.PhotosStored);
         Assert.Equal(DogDownloads, result.PhotosFailed);
-        Assert.Equal(freeBreeds * 2, RequestsTo(Factory.DemoPhotos.Requests, "upload.wikimedia.org"));
+        Assert.Equal(freeBreeds * new DemoPhotoOptions().DownloadAttempts, RequestsTo(Factory.DemoPhotos.Requests, "upload.wikimedia.org"));
         await AssertEveryoneHasAPictureAsync();
     }
 
@@ -213,6 +213,131 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         Assert.All(contents, c => Assert.Equal(contents[0], c));
         await AssertEveryoneHasAPictureAsync();
+    }
+
+    [Fact]
+    public async Task Breed_photos_are_requested_as_thumbnails_never_as_originals()
+    {
+        Factory.DemoPhotos.Respond = PhotoSources();
+
+        await GenerateAsync(photos: true);
+
+        var lookups = Factory.DemoPhotos.Requests.Where(r => r.RequestUri!.Host == "en.wikipedia.org").ToList();
+        Assert.NotEmpty(lookups);
+        Assert.All(lookups, r => Assert.Equal("500", QueryHelpers.ParseQuery(r.RequestUri!.Query)["pithumbsize"].ToString()));
+        var downloads = Factory.DemoPhotos.Requests.Where(r => r.RequestUri!.Host == "upload.wikimedia.org").ToList();
+        Assert.NotEmpty(downloads);
+        Assert.All(downloads, r => Assert.Contains("/thumb/", r.RequestUri!.AbsolutePath, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Breed_lookups_go_one_at_a_time_because_wikimedia_limits_anonymous_api_clients()
+    {
+        var sources = PhotoSources();
+        var inFlight = 0;
+        var maxInFlight = 0;
+        Factory.DemoPhotos.Respond = request =>
+        {
+            if (request.RequestUri!.Host is not ("en.wikipedia.org" or "commons.wikimedia.org"))
+            {
+                return sources(request);
+            }
+
+            var now = Interlocked.Increment(ref inFlight);
+            Interlocked.Exchange(ref maxInFlight, Math.Max(Volatile.Read(ref maxInFlight), now));
+            Thread.Sleep(30);
+            Interlocked.Decrement(ref inFlight);
+            return sources(request);
+        };
+
+        var result = await GenerateAsync(photos: true);
+
+        Assert.Equal(1, maxInFlight);
+        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
+    }
+
+    [Fact]
+    public void The_default_set_needs_few_lookup_requests_to_stay_under_the_rate_limit()
+    {
+        // About 10 API requests a minute are allowed to an anonymous client: the whole set must fit in well under that.
+        var batches = DogTitles.OfType<string>().Distinct().Chunk(new DemoPhotoOptions().LookupBatchSize).Count();
+        Assert.True(batches * 2 <= 4, $"{batches} batches");
+        Assert.True(new DemoPhotoOptions().TotalTimeout >= TimeSpan.FromSeconds(60));
+    }
+
+    [Fact]
+    public async Task A_lookup_throttled_with_a_short_retry_after_waits_and_succeeds()
+    {
+        var sources = PhotoSources();
+        var attempts = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();
+        Factory.DemoPhotos.Respond = request =>
+        {
+            if (request.RequestUri!.Host is "en.wikipedia.org" or "commons.wikimedia.org"
+                && attempts.AddOrUpdate(request.RequestUri.ToString(), 1, (_, n) => n + 1) == 1)
+            {
+                return new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Headers = { RetryAfter = new(TimeSpan.FromMilliseconds(10)) } };
+            }
+
+            return sources(request);
+        };
+
+        var result = await GenerateAsync(photos: true);
+
+        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
+        Assert.Equal(NonFreeDogs, result.PhotosFailed);
+        Assert.All(attempts.Values, n => Assert.Equal(2, n));
+    }
+
+    [Fact]
+    public async Task A_lookup_throttled_for_longer_than_the_limit_is_not_retried_and_the_dogs_are_drawn()
+    {
+        var sources = PhotoSources();
+        Factory.DemoPhotos.Respond = request => request.RequestUri!.Host == "en.wikipedia.org"
+            ? new HttpResponseMessage(HttpStatusCode.TooManyRequests) { Headers = { RetryAfter = new(TimeSpan.FromHours(1)) } }
+            : sources(request);
+        var started = DateTimeOffset.UtcNow;
+
+        var result = await GenerateAsync(photos: true);
+
+        Assert.InRange(DateTimeOffset.UtcNow - started, TimeSpan.Zero, TimeSpan.FromSeconds(30));
+        Assert.Equal(Batches.Length, RequestsTo(Factory.DemoPhotos.Requests, "en.wikipedia.org"));
+        Assert.Equal(PeopleDownloads, result.PhotosStored);
+        Assert.Equal(DogDownloads, result.PhotosFailed);
+        await AssertEveryoneHasAPictureAsync();
+    }
+
+    [Fact]
+    public async Task The_breeds_with_the_most_dogs_are_looked_up_first_so_that_a_budget_cut_costs_the_fewest_pictures()
+    {
+        Factory.DemoPhotos.Respond = PhotoSources();
+
+        await GenerateAsync(photos: true);
+
+        var mostShared = DogTitles.OfType<string>().GroupBy(t => t).OrderByDescending(g => g.Count()).First().Key;
+        var first = Factory.DemoPhotos.Requests.First(r => r.RequestUri!.Host == "en.wikipedia.org");
+        Assert.Equal(mostShared, QueryHelpers.ParseQuery(first.RequestUri!.Query)["titles"].ToString().Split('|')[0]);
+    }
+
+    [Fact]
+    public async Task A_second_generation_reuses_the_lookups_of_the_first_instead_of_asking_wikimedia_again()
+    {
+        var signedIn = await SignInDevAsync("bob", "Bob");
+        await using var factory = new UzuApiFactory(Fixture.ConnectionString, new Dictionary<string, string?> { ["DemoData:Photos:LookupCacheLifetime"] = "01:00:00" });
+        factory.DemoPhotos.Respond = PhotoSources();
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", signedIn.AccessToken);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Url, new { photos = true }, Ct)).StatusCode);
+        var lookups = RequestsTo(factory.DemoPhotos.Requests, "en.wikipedia.org") + RequestsTo(factory.DemoPhotos.Requests, "commons.wikimedia.org");
+        Assert.Equal(Batches.Length * 2, lookups);
+
+        var response = await client.PostAsJsonAsync(Url, new { photos = true }, Ct);
+        var result = (await response.Content.ReadFromJsonAsync<DemoDataGenerationResponse>(Json, Ct))!;
+
+        // No new lookup request, and every photo is still downloaded (a non-free breed is remembered as such).
+        Assert.Equal(lookups, RequestsTo(factory.DemoPhotos.Requests, "en.wikipedia.org") + RequestsTo(factory.DemoPhotos.Requests, "commons.wikimedia.org"));
+        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
+        Assert.Equal(NonFreeDogs, result.PhotosFailed);
     }
 
     [Fact]
@@ -311,7 +436,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
     }
 
     [Fact]
-    public async Task A_throttled_download_is_tried_once_more()
+    public async Task A_throttled_download_is_tried_again()
     {
         var sources = PhotoSources();
         var throttled = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();

@@ -59,6 +59,9 @@ public sealed class UzuApiFactory(
             ["RateLimiting:Enabled"] = "false",
             ["DemoData:Photos:AvatarInterval"] = "00:00:00",
             ["DemoData:Photos:RetryDelay"] = "00:00:00",
+            // The tests of a class share the host: lookups are not reused between generations unless a test asks; batches of 10 give several batches.
+            ["DemoData:Photos:LookupCacheLifetime"] = "00:00:00",
+            ["DemoData:Photos:LookupBatchSize"] = "10",
         };
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {

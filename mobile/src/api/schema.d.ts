@@ -150,7 +150,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a user's public profile and dogs. */
+        /** Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, and dogs. A hidden person answers like an unknown one. */
         get: operations["getUser"];
         put?: never;
         post?: never;
@@ -173,6 +173,42 @@ export interface paths {
         post?: never;
         /** Clear the signed-in user's area and its label; does nothing when there is none. */
         delete: operations["deleteMyHomeArea"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/carer-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the signed-in user's carer profile; an empty one (isAvailable false, updatedAt null) when there is none. */
+        get: operations["getMyCarerProfile"];
+        /** Create or entirely replace the signed-in user's carer profile. Available requires at least one care kind and one accepted size; showOnMap requires an area (409 carer.home_area_required). */
+        put: operations["putMyCarerProfile"];
+        post?: never;
+        /** Delete the signed-in user's carer profile; does nothing when there is none. */
+        delete: operations["deleteMyCarerProfile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/walk-buddies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the humans the signed-in user did walks with (walks started and not cancelled), most shared walks first; hidden people excluded. */
+        get: operations["getMyWalkBuddies"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1034,6 +1070,36 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @enum {string} */
+        CareKind: "OneOffWalk" | "DayCare" | "OvernightCare";
+        /** @enum {string} */
+        CarePlace: "CarerHome" | "OwnerHome";
+        CarerProfileRequest: {
+            isAvailable: boolean;
+            showOnMap?: boolean;
+            careKinds?: null | components["schemas"]["CareKind"][];
+            places?: null | components["schemas"]["CarePlace"][];
+            acceptedSizes?: null | components["schemas"]["DogSize"][];
+            housing?: null | components["schemas"]["Housing"];
+            hasEnclosedGarden?: boolean;
+            otherAnimals?: null | string;
+            usualDays?: null | components["schemas"]["DayOfWeek"][];
+            note?: null | string;
+        };
+        CarerProfileResponse: {
+            isAvailable: boolean;
+            showOnMap: boolean;
+            careKinds: components["schemas"]["CareKind"][];
+            places: components["schemas"]["CarePlace"][];
+            acceptedSizes: components["schemas"]["DogSize"][];
+            housing: null | components["schemas"]["Housing"];
+            hasEnclosedGarden: boolean;
+            otherAnimals: string;
+            usualDays: components["schemas"]["DayOfWeek"][];
+            note: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+        };
         CreateBlockRequest: {
             /** Format: uuid */
             userId: string;
@@ -1108,6 +1174,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @enum {string} */
+        DayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
         /** @enum {string} */
         DemoAccountKind: "Owner" | "Educator";
         DemoAccountResponse: {
@@ -1251,6 +1319,8 @@ export interface components {
             /** Format: int32 */
             radiusMeters: number;
         };
+        /** @enum {string} */
+        Housing: "House" | "Apartment" | "Other";
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -1267,6 +1337,8 @@ export interface components {
         /** Format: binary */
         IFormFile: string;
         /** @enum {string} */
+        InterestTag: "Hiking" | "Canicross" | "Training" | "Agility" | "Swimming" | "Nature" | "CityWalks" | "Puppies" | "SeniorDogs" | "Adoption" | "Photography" | "DogSports";
+        /** @enum {string} */
         LeashHabit: "OnLeash" | "LongLine" | "OffLeash";
         /** @enum {string} */
         LeashRule: "LeashRequired" | "OffLeashAllowed";
@@ -1277,6 +1349,8 @@ export interface components {
             bio: string;
             photoUrl: null | string;
             coverUrl: null | string;
+            interestTags: components["schemas"]["InterestTag"][];
+            showLastActive: boolean;
             homeArea: null | components["schemas"]["HomeAreaResponse"];
             email: null | string;
             status: components["schemas"]["UserStatus"];
@@ -1437,6 +1511,12 @@ export interface components {
             photoUrl: null | string;
             coverUrl: null | string;
             homeAreaLabel: null | string;
+            interestTags: components["schemas"]["InterestTag"][];
+            /** Format: date */
+            memberSince: string;
+            activeRecently: boolean;
+            stats: components["schemas"]["UserStatsResponse"];
+            carerProfile: null | components["schemas"]["CarerProfileResponse"];
             dogs: components["schemas"]["DogResponse"][];
         };
         /** @enum {string} */
@@ -1514,6 +1594,8 @@ export interface components {
         UpdateMeRequest: {
             displayName?: null | string;
             bio?: null | string;
+            interestTags?: null | components["schemas"]["InterestTag"][];
+            showLastActive?: null | boolean;
         };
         UpdateMembershipRequest: {
             role: components["schemas"]["MembershipRole"];
@@ -1549,6 +1631,12 @@ export interface components {
             rules?: null | string;
             access?: null | components["schemas"]["WalkAccess"];
         };
+        UserStatsResponse: {
+            /** Format: int32 */
+            walksDone: number;
+            /** Format: int32 */
+            walkBuddies: number;
+        };
         /** @enum {string} */
         UserStatus: "Active" | "Suspended";
         UserSummaryResponse: {
@@ -1559,6 +1647,11 @@ export interface components {
         };
         /** @enum {string} */
         WalkAccess: "Open" | "Approval";
+        WalkBuddyResponse: {
+            user: components["schemas"]["UserSummaryResponse"];
+            /** Format: int32 */
+            sharedWalks: number;
+        };
         WalkDetailResponse: {
             /** Format: uuid */
             id: string;
@@ -2245,6 +2338,171 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getMyCarerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarerProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    putMyCarerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarerProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarerProfileResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteMyCarerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getMyWalkBuddies: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkBuddyResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

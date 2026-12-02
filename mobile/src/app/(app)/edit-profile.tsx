@@ -1,13 +1,24 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { enumValues, type InterestTag } from '@/api/enums';
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import type { PickedPhoto } from '@/api/photoUpload';
 import { useDeleteMyCover, useDeleteMyPhoto, useUploadMyCover } from '@/api/photos';
 import { useUpdateProfile, useUploadMyPhoto } from '@/api/profile';
 import { useSession } from '@/auth';
-import { Button, PhotoPicker, Screen, Text, TextField, useScrollToFirstError } from '@/components';
+import {
+  Button,
+  ChoiceGroup,
+  FieldAnchor,
+  PhotoPicker,
+  Screen,
+  SwitchRow,
+  Text,
+  TextField,
+  useScrollToFirstError,
+} from '@/components';
 import {
   limits,
   profileFields,
@@ -19,7 +30,8 @@ import {
 import { useFocusedRouter } from '@/lib/hooks';
 import { takePendingInvitation } from '@/lib/pendingInvitation';
 import { endWelcome } from '@/lib/welcomeNudge';
-import { t } from '@/strings';
+import { enumLabel, format, t } from '@/strings';
+import { useTheme } from '@/theme';
 
 /** Edit my profile; `?welcome=1` adds the first-run sentence (new member). */
 export default function EditProfileScreen() {
@@ -35,6 +47,7 @@ export default function EditProfileScreen() {
 /** Rendered inside `Screen`, so a failed save can scroll to the first field in error. */
 function EditProfileForm({ welcome }: { welcome: boolean }) {
   const { user } = useSession();
+  const { spacing } = useTheme();
   const scrollToFirstError = useScrollToFirstError();
   const router = useFocusedRouter();
   const update = useUpdateProfile();
@@ -47,6 +60,8 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
     // The API default name is a placeholder: start from an empty field instead.
     displayName: welcome ? '' : (user?.displayName ?? ''),
     bio: user?.bio ?? '',
+    interestTags: user?.interestTags ?? [],
+    showLastActive: user?.showLastActive ?? true,
   });
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
   const [cover, setCover] = useState<PickedPhoto | null>(null);
@@ -83,7 +98,12 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
     }
 
     try {
-      await update.mutateAsync({ displayName: values.displayName.trim(), bio: values.bio.trim() });
+      await update.mutateAsync({
+        displayName: values.displayName.trim(),
+        bio: values.bio.trim(),
+        interestTags: values.interestTags,
+        showLastActive: values.showLastActive,
+      });
     } catch (error) {
       const serverErrors = serverFieldErrors(error, profileFields);
       setErrors(serverErrors);
@@ -182,6 +202,44 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
         hint={t.profile.bioHint}
         maxLength={limits.bio}
         multiline
+      />
+      <FieldAnchor name="interestTags" style={{ gap: spacing.sm }}>
+        <Text variant="label">{t.profile.interests}</Text>
+        <Text variant="caption" color="textMuted">
+          {format(t.profile.interestsHint, { max: limits.interestTags })}
+        </Text>
+        <ChoiceGroup
+          multiple
+          accessibilityLabel={t.profile.interests}
+          options={enumValues.InterestTag.map((value) => ({
+            value,
+            label: enumLabel('InterestTag', value),
+          }))}
+          value={values.interestTags}
+          onChange={(interestTags: InterestTag[]) => {
+            // The API refuses a ninth tag: stop at the limit and say so, instead of failing on save.
+            if (interestTags.length > limits.interestTags) {
+              setErrors((current) => ({
+                ...current,
+                interestTags: format(t.profile.interestsMax, { max: limits.interestTags }),
+              }));
+              return;
+            }
+            setValues((current) => ({ ...current, interestTags }));
+            setErrors((current) => ({ ...current, interestTags: undefined }));
+          }}
+        />
+        {errors.interestTags ? (
+          <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
+            {errors.interestTags}
+          </Text>
+        ) : null}
+      </FieldAnchor>
+      <SwitchRow
+        label={t.profile.showLastActive}
+        description={t.profile.showLastActiveHint}
+        value={values.showLastActive}
+        onValueChange={(showLastActive) => setValues((current) => ({ ...current, showLastActive }))}
       />
       {formError ? (
         <Text color="danger" accessibilityLiveRegion="polite">

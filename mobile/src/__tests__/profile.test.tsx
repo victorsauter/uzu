@@ -11,7 +11,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { pickPhoto } from '@/lib/photoPicker';
 import { resetWelcomeNudge } from '@/lib/welcomeNudge';
 import { t } from '@/strings';
-import { authResponse, testDog, testUser } from '@/test/fixtures';
+import { authResponse, publicUser, testDog, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -138,6 +138,8 @@ describe('edit profile', () => {
     expect(calls.find((c) => c.method === 'PATCH')?.json).toEqual({
       displayName: 'Léa M.',
       bio: 'Salut !',
+      interestTags: [],
+      showLastActive: true,
     });
     expect(sessionStore.getSession()?.user.displayName).toBe('Léa M.');
   });
@@ -503,21 +505,25 @@ describe('public profile', () => {
   it('shows name, bio and dogs, read-only', async () => {
     mockApi({
       [`GET /api/v1/users/${other}`]: () =>
-        ok({
-          id: other,
-          displayName: 'Paul Durand',
-          bio: 'Petit chien, grandes balades',
-          photoUrl: null,
-          dogs: [
-            {
-              ...testDog,
-              members: [
-                { user: { id: other, displayName: 'Paul Durand', photoUrl: null }, role: 'Owner' },
-              ],
-              name: 'Pixel',
-            },
-          ],
-        }),
+        ok(
+          publicUser({
+            id: other,
+            displayName: 'Paul Durand',
+            bio: 'Petit chien, grandes balades',
+            dogs: [
+              {
+                ...testDog,
+                members: [
+                  {
+                    user: { id: other, displayName: 'Paul Durand', photoUrl: null },
+                    role: 'Owner',
+                  },
+                ],
+                name: 'Pixel',
+              },
+            ],
+          }),
+        ),
     });
     await sessionStore.set(authResponse());
     await renderRouter(APP_DIR, { initialUrl: `/users/${other}` });
@@ -534,24 +540,24 @@ describe('public profile', () => {
     const lea = { id: 'human-lea', displayName: 'Léa Roy', photoUrl: null };
     mockApi({
       [`GET /api/v1/users/${other}`]: () =>
-        ok({
-          id: other,
-          displayName: 'Paul Durand',
-          bio: '',
-          photoUrl: null,
-          dogs: [
-            { ...testDog, id: 'd1', name: 'Pixel', members: [{ user: paul, role: 'Owner' }] },
-            {
-              ...testDog,
-              id: 'd2',
-              name: 'Noux',
-              members: [
-                { user: paul, role: 'Owner' },
-                { user: lea, role: 'Owner' },
-              ],
-            },
-          ],
-        }),
+        ok(
+          publicUser({
+            id: other,
+            displayName: 'Paul Durand',
+            dogs: [
+              { ...testDog, id: 'd1', name: 'Pixel', members: [{ user: paul, role: 'Owner' }] },
+              {
+                ...testDog,
+                id: 'd2',
+                name: 'Noux',
+                members: [
+                  { user: paul, role: 'Owner' },
+                  { user: lea, role: 'Owner' },
+                ],
+              },
+            ],
+          }),
+        ),
     });
     await sessionStore.set(authResponse());
     await renderRouter(APP_DIR, { initialUrl: `/users/${other}` });

@@ -13,12 +13,15 @@ import {
   toCreateWalkRequest,
   toUpdateDogRequest,
   toUpdateWalkRequest,
+  validateCarerProfile,
   validateDog,
   validateHomeArea,
   validateOrganization,
   validateProfile,
   validateReport,
+  type CarerProfileFormValues,
   type DogFormValues,
+  type ProfileFormValues,
 } from '../forms';
 import { testDog } from '@/test/fixtures';
 
@@ -34,14 +37,80 @@ const now = new Date(2026, 10, 18);
 
 describe('validateProfile', () => {
   it('requires a display name and limits lengths like the API', () => {
-    expect(validateProfile({ displayName: '  ', bio: '' }).displayName).toBe(t.common.required);
+    const base: ProfileFormValues = {
+      displayName: 'Léa',
+      bio: '',
+      interestTags: [],
+      showLastActive: true,
+    };
+    expect(validateProfile({ ...base, displayName: '  ' }).displayName).toBe(t.common.required);
     expect(
-      validateProfile({ displayName: 'a'.repeat(limits.displayName + 1), bio: '' }),
+      validateProfile({ ...base, displayName: 'a'.repeat(limits.displayName + 1) }),
     ).toHaveProperty('displayName');
-    expect(validateProfile({ displayName: 'Léa', bio: 'b'.repeat(limits.bio + 1) })).toHaveProperty(
-      'bio',
+    expect(validateProfile({ ...base, bio: 'b'.repeat(limits.bio + 1) })).toHaveProperty('bio');
+    expect(validateProfile({ ...base, bio: 'b'.repeat(limits.bio) })).toEqual({});
+    // The API accepts a biography of 1,000 characters (V2 spec §4.5).
+    expect(limits.bio).toBe(1000);
+  });
+
+  it('allows 8 interests at most', () => {
+    const base = { displayName: 'Léa', bio: '', showLastActive: true } as const;
+    const tags = [
+      'Hiking',
+      'Canicross',
+      'Training',
+      'Agility',
+      'Swimming',
+      'Nature',
+      'CityWalks',
+      'Puppies',
+      'SeniorDogs',
+    ] as const;
+    expect(validateProfile({ ...base, interestTags: [...tags.slice(0, 8)] })).toEqual({});
+    expect(validateProfile({ ...base, interestTags: [...tags] })).toHaveProperty('interestTags');
+  });
+});
+
+describe('validateCarerProfile', () => {
+  const empty: CarerProfileFormValues = {
+    isAvailable: false,
+    showOnMap: false,
+    careKinds: [],
+    places: [],
+    acceptedSizes: [],
+    housing: null,
+    hasEnclosedGarden: false,
+    otherAnimals: '',
+    usualDays: [],
+    note: '',
+  };
+
+  it('asks for nothing while the person is not available', () => {
+    expect(validateCarerProfile(empty)).toEqual({});
+  });
+
+  it('asks for a care kind and a size once available', () => {
+    expect(validateCarerProfile({ ...empty, isAvailable: true })).toEqual({
+      careKinds: t.carer.kindsRequired,
+      acceptedSizes: t.carer.sizesRequired,
+    });
+    expect(
+      validateCarerProfile({
+        ...empty,
+        isAvailable: true,
+        careKinds: ['DayCare'],
+        acceptedSizes: ['Small'],
+      }),
+    ).toEqual({});
+  });
+
+  it('limits the texts like the API (200 and 500 characters)', () => {
+    expect(validateCarerProfile({ ...empty, otherAnimals: 'a'.repeat(200) })).toEqual({});
+    expect(validateCarerProfile({ ...empty, otherAnimals: 'a'.repeat(201) })).toHaveProperty(
+      'otherAnimals',
     );
-    expect(validateProfile({ displayName: 'Léa', bio: 'b'.repeat(limits.bio) })).toEqual({});
+    expect(validateCarerProfile({ ...empty, note: 'n'.repeat(500) })).toEqual({});
+    expect(validateCarerProfile({ ...empty, note: 'n'.repeat(501) })).toHaveProperty('note');
   });
 });
 

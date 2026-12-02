@@ -385,6 +385,66 @@ export const fr = {
     coverSection: 'Photo de couverture',
     coverSaveFailed:
       'Ton profil est enregistré, mais la couverture n’a pas pu être envoyée. Choisis-la de nouveau.',
+    /** « Photo de couverture de Paul » (accessibility label of the cover on a profile). */
+    coverA11y: 'Photo de couverture de {name}',
+    /** « Membre depuis novembre 2026 ». */
+    memberSince: 'Membre depuis {date}',
+    activeRecently: 'Actif récemment',
+    /** Figures of a profile: the singular is used for 0 and 1 (French). */
+    walksDone: 'balade faite|balades faites',
+    walkBuddies: 'compagnon de balade|compagnons de balade',
+    about: 'À propos',
+    interests: 'Centres d’intérêt',
+    interestsHint: 'Choisis-en {max} au maximum (facultatif).',
+    interestsMax: 'Tu peux choisir {max} centres d’intérêt au maximum.',
+    showLastActive: 'Montrer quand je suis actif',
+    showLastActiveHint:
+      'Les autres membres voient « Actif récemment » si tu t’es connecté ces 7 derniers jours, jamais la date exacte.',
+    /** Row of the own profile that opens the carer screen. */
+    carerEntry: 'Je peux garder des chiens',
+    carerEntryAvailable: 'Visible sur ton profil',
+    carerEntryOff: 'Pas visible pour l’instant',
+  },
+  carer: {
+    title: 'Je peux garder des chiens',
+    /** Block of a public profile. */
+    blockTitle: 'Garde',
+    intro:
+      'Dis aux autres membres si tu peux garder leur chien. Ce bloc apparaît sur ton profil tant que tu es disponible.',
+    available: 'Je peux garder des chiens',
+    availableHint: 'Désactivé, ton profil ne montre pas ce bloc.',
+    kinds: 'Type de garde',
+    places: 'Lieu de la garde (facultatif)',
+    sizes: 'Tailles de chiens acceptées',
+    housing: 'Logement (facultatif)',
+    garden: 'J’ai un jardin clos',
+    otherAnimals: 'Autres animaux à la maison',
+    otherAnimalsHint: 'Facultatif.',
+    days: 'Jours habituels (facultatif)',
+    note: 'Un mot pour les propriétaires',
+    noteHint: 'Facultatif : ton expérience, tes habitudes, ce que tu proposes.',
+    showOnMap: 'Me montrer sur la carte',
+    showOnMapHint:
+      'Les autres membres voient un cercle d’environ {radius} autour de chez toi, jamais ton adresse.',
+    showOnMapNeedsArea: 'Pour apparaître sur la carte, indique d’abord où tu habites, à peu près.',
+    openHomeArea: 'Ma zone',
+    kindsRequired: 'Choisis au moins un type de garde.',
+    sizesRequired: 'Choisis au moins une taille de chien.',
+    save: 'Enregistrer',
+    remove: 'Supprimer ce bloc',
+    removeConfirmTitle: 'Supprimer ce bloc ?',
+    removeConfirmMessage:
+      'Ton profil ne montrera plus que tu peux garder des chiens. Tu pourras le remplir de nouveau quand tu veux.',
+    removeConfirm: 'Supprimer',
+    /** Labels of the facts on a public profile. */
+    factKinds: 'Garde proposée',
+    factPlaces: 'Lieu',
+    factSizes: 'Chiens acceptés',
+    factHousing: 'Logement',
+    factGarden: 'Jardin clos',
+    factGardenYes: 'Oui',
+    factOtherAnimals: 'Autres animaux',
+    factDays: 'Jours habituels',
   },
   photo: {
     fromLibrary: 'Choisir dans la photothèque',
@@ -775,6 +835,36 @@ export const fr = {
     },
     ReportStatus: { Open: 'Ouvert', Reviewed: 'Examiné', Closed: 'Clos' },
     UserStatus: { Active: 'Actif', Suspended: 'Suspendu' },
+    InterestTag: {
+      Hiking: 'Randonnée',
+      Canicross: 'Canicross',
+      Training: 'Éducation',
+      Agility: 'Agility',
+      Swimming: 'Baignade',
+      Nature: 'Nature',
+      CityWalks: 'Balades en ville',
+      Puppies: 'Chiots',
+      SeniorDogs: 'Chiens âgés',
+      Adoption: 'Adoption',
+      Photography: 'Photo',
+      DogSports: 'Sports canins',
+    },
+    Housing: { House: 'Maison', Apartment: 'Appartement', Other: 'Autre' },
+    CareKind: {
+      OneOffWalk: 'Promenade',
+      DayCare: 'Garde à la journée',
+      OvernightCare: 'Garde avec nuits',
+    },
+    CarePlace: { CarerHome: 'Chez le gardien', OwnerHome: 'Chez le propriétaire' },
+    DayOfWeek: {
+      Monday: 'Lundi',
+      Tuesday: 'Mardi',
+      Wednesday: 'Mercredi',
+      Thursday: 'Jeudi',
+      Friday: 'Vendredi',
+      Saturday: 'Samedi',
+      Sunday: 'Dimanche',
+    },
   } satisfies { [E in EnumName]: Record<EnumValue<E>, string> },
   /** Messages for the stable `code` extension of API problem responses (spec §1, §4). */
   errors: {
@@ -782,6 +872,8 @@ export const fr = {
     'photo.unsupported_type': 'Ce format n’est pas accepté. Utilise une photo JPEG, PNG ou WebP.',
     'photo.missing': 'Aucune photo n’a été envoyée.',
     'photo.not_found': 'Cette photo n’existe plus.',
+    'carer.home_area_required':
+      'Pour te montrer sur la carte, indique d’abord ta zone (où tu habites, à peu près).',
     'photo.draft_limit':
       'Tu as déjà 20 photos en attente d’être publiées. Utilise-les ou supprime-en avant d’en ajouter d’autres.',
     'request.too_large':

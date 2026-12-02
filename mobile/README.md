@@ -294,11 +294,11 @@ mobile/
     │   ├── (auth)/        screens available when signed out (sign-in)
     │   ├── (legal)/       terms of use and privacy, without a guard (ADR 0025)
     │   └── (app)/         stack: (tabs)/ (Balades, Mes balades `mine`, Profil) and pushed screens
-    │       ├── edit-profile, home-area, users/[id], dogs/new, dogs/[id]/{index,edit,invite}, invitation/[token]
+    │       ├── edit-profile, home-area, carer-profile, users/[id], dogs/new, dogs/[id]/{index,edit,invite}, invitation/[token]
     │       ├── walks/new, walks/[id]/{index,edit,messages}, notifications
     │       ├── organizations/{index,new}, organizations/[id]/{index,edit,members}
     │       └── blocked, report, delete-account
-    ├── api/               typed client, errors, cache, photos, enumerations, hooks (profile, home area, dogs, walks, organizations, blocks, reports, account)
+    ├── api/               typed client, errors, cache, photos, enumerations, hooks (profile and carer profile, home area, dogs, walks, organizations, blocks, reports, account)
     ├── notifications/     push notifications: conditional loading, device registration, links, listening
     ├── auth/              session (secure store, SessionProvider, useSession), signIn, providers/ (Apple, Google)
     ├── components/        base components (Screen, Text, Button, TextField…)
@@ -439,6 +439,15 @@ The tab has two views, chosen by each person in the profile, under **Réglages �
 - **Removed and hidden messages.** `MessageResponse.removed` shows « Message retiré », `hidden` (author hidden by a block) shows « Message masqué », both a grey placeholder with no author, no avatar and no menu; when both are true the removed label wins. The API sends neither text nor author in these cases.
 - **Hidden profile.** `GET /users/{id}` answers 404 `user.not_found` for a person hidden by a block in either direction, like an unknown account: `users/[id]` shows the same « Ce profil n’est pas disponible » state for both and never mentions a block.
 - **Notifications.** `content_removed` is a known type with no link; `report_created` carries `uzu://admin/reports/{id}` but the moderation screen is a later task, so the link is not followed and a tap does nothing. An unknown route (`/admin/reports/<id>`) shows the French « not found » screen.
+
+### Rich human profile and carer profile (V2, task 42)
+
+- **Public profile** (`src/app/(app)/users/[id].tsx`), from top to bottom: `ProfileHeader` (cover, avatar overlapping it, name, commune = `homeAreaLabel` and never a point, « Membre depuis novembre 2026 » from `memberSince` read as a calendar date by `formatMonthYear()`, the « Actif récemment » chip when `activeRecently`), `ProfileStats` (walks done and walk buddies, singular for 0 and 1), « À propos » (bio and the interests as `TagList` chips, French labels from `t.enums.InterestTag`), the dogs, then the « Garde » block (`CarerCard`) when the API sends `carerProfile` (it sends it only when the person exists as available and is not suspended). A member **without a dog** gets the « Garde » block instead of the empty dog list; with no carer block either, the usual « Aucun chien pour l’instant ». `CarerCard` only lists the facts that were filled in (care kinds, places, accepted sizes, housing, enclosed garden, other animals, usual days, a word); the days are always shown from Monday (`inEnumOrder()` in `src/api/enums.ts`: the API enumeration starts on Sunday). Reviews and friends (tasks 52 and 68) are not shown, and nothing holds their place.
+- **My profile tab** shows the same header (with the « Bonjour {name} ! » title), my figures (read from my own public profile, `GET /users/{me}`), my bio and interests, and a row « Je peux garder des chiens » that says whether the block is visible and opens `src/app/(app)/carer-profile.tsx`.
+- **Edit my profile** (`edit-profile.tsx`) adds the interests (twelve chips, eight at most: a ninth is refused on the spot with a sentence instead of an API error), « Montrer quand je suis actif » (`showLastActive`) and a 1,000-character bio; `PATCH /me` always sends `displayName`, `bio`, `interestTags` and `showLastActive`.
+- **« Je peux garder des chiens »** (`carer-profile.tsx`, `useCarerProfile()`, `useSaveCarerProfile()` = `PUT /me/carer-profile` which replaces the whole profile, `useDeleteCarerProfile()`): an « available » switch; once on, care kinds and sizes (required, checked by `validateCarerProfile()` and by the API), places, housing (a second touch clears it), enclosed garden, other animals (200), usual days, a word (500) and « Me montrer sur la carte ». That last switch is **off and disabled without an area**, with a « Ma zone » button that opens `home-area` ([ADR 0047](../docs/adr/0047-approximate-area-for-individuals.md)); the form never sends `showOnMap: true` without an area, whatever it remembers, and a server `carer.home_area_required` has its French message. Clearing the area re-reads the carer profile (the server turns the switch off). The lists are sent in enumeration order. « Supprimer ce bloc » (after a confirmation) shows only when a profile exists (`updatedAt` not null).
+- **Not in this task**: the list of walk buddies (`GET /me/walk-buddies` has no screen yet), the galleries of photos (task 47), the friend button and social proof (task 68).
+- Tests: `src/__tests__/rich-profile.test.tsx`, `src/__tests__/carer-profile.test.tsx`; labels of every `InterestTag`, `Housing`, `CareKind`, `CarePlace` and `DayOfWeek` value and the French message of every API error code in `src/strings/__tests__/`. `publicUser()` and `carerProfile()` in `src/test/fixtures.ts` give a complete `PublicUserResponse` and `CarerProfileResponse`.
 
 ### Session
 

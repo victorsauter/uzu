@@ -18,6 +18,8 @@ function useStoreHomeArea() {
   return async (homeArea: HomeArea | null) => {
     const current = queryClient.getQueryData<SessionUser>(queryKeys.me) ?? user;
     if (current) await onUpdated({ ...current, homeArea });
+    // Clearing the area turns « Me montrer sur la carte » off on the server.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.myCarerProfile });
   };
 }
 

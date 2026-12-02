@@ -9,6 +9,7 @@ import {
   authResponse,
   otherDog,
   otherUser,
+  publicUser,
   testUser,
   walkDetail,
   walkResult,
@@ -17,7 +18,7 @@ import { jsonResponse, mockApi, ok, problemResponse } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const userPath = `/api/v1/users/${otherUser.id}`;
-const profile = { ...otherUser, bio: 'Marcheur', dogs: [otherDog] };
+const profile = publicUser({ bio: 'Marcheur', dogs: [otherDog] });
 const blockedEntry = { user: otherUser, createdAt: '2026-11-10T10:00:00Z' };
 
 afterEach(async () => {
@@ -145,7 +146,7 @@ describe('blocking', () => {
   it('opens the profile from the name, which has a full-size touch area', async () => {
     mockApi({
       'GET /api/v1/me/blocks': () => ok([blockedEntry]),
-      [`GET /api/v1/users/${otherUser.id}`]: () => ok({ ...otherUser, bio: '', dogs: [] }),
+      [`GET /api/v1/users/${otherUser.id}`]: () => ok(publicUser()),
     });
     await openAt('/blocked');
     const name = await screen.findByRole('button', { name: otherUser.displayName });

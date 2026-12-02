@@ -136,3 +136,15 @@ export function latestWalkStart(now: Date = new Date()): Date {
   latest.setFullYear(latest.getFullYear() + WALK_START_MAX_YEARS);
   return latest;
 }
+
+const monthYearFormat = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
+
+/**
+ * « novembre 2026 » from an API calendar date (`2026-11-17`, no time, no zone):
+ * read as written, so the device's time zone cannot move it to another month.
+ */
+export function formatMonthYear(date: string): string {
+  const [year, month] = date.split('-').map(Number);
+  if (!year || !month) return date;
+  return monthYearFormat.format(new Date(year, month - 1, 1));
+}

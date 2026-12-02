@@ -17,6 +17,10 @@ export type Dog = Schemas['DogResponse'];
 /** One human linked to a dog: their summary and their role (only `Owner` in V1). */
 export type DogMember = Schemas['DogMemberResponse'];
 export type PublicUser = Schemas['PublicUserResponse'];
+export type UserStats = Schemas['UserStatsResponse'];
+/** « Je peux garder des chiens »: what a member offers, as the API returns it. */
+export type CarerProfile = Schemas['CarerProfileResponse'];
+export type SaveCarerProfileRequest = Schemas['CarerProfileRequest'];
 /** A pending invitation to a dog, listed to its owners (no token). */
 export type DogInvitation = Schemas['DogInvitationResponse'];
 /** An invitation just created: the only response that carries the token and the link. */

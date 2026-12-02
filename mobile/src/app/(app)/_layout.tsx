@@ -60,6 +60,7 @@ export default function AppLayout() {
         name="edit-profile"
         options={{ title: t.profile.editTitle, presentation: 'modal' }}
       />
+      <Stack.Screen name="carer-profile" options={{ title: t.carer.title }} />
       <Stack.Screen name="notifications" options={{ title: t.notifications.title }} />
       <Stack.Screen name="delete-account" options={{ title: t.deleteAccount.title }} />
       <Stack.Screen name="organizations/new" options={{ title: t.organization.createTitle }} />

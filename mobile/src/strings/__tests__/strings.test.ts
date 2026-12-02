@@ -38,6 +38,25 @@ const specLabels: Record<EnumName, string[]> = {
   ],
   ReportStatus: ['Ouvert', 'Examiné', 'Clos'],
   UserStatus: ['Actif', 'Suspendu'],
+  InterestTag: [
+    'Randonnée',
+    'Canicross',
+    'Éducation',
+    'Agility',
+    'Baignade',
+    'Nature',
+    'Balades en ville',
+    'Chiots',
+    'Chiens âgés',
+    'Adoption',
+    'Photo',
+    'Sports canins',
+  ],
+  Housing: ['Maison', 'Appartement', 'Autre'],
+  CareKind: ['Promenade', 'Garde à la journée', 'Garde avec nuits'],
+  CarePlace: ['Chez le gardien', 'Chez le propriétaire'],
+  // Monday first: the week is displayed that way (the API enumeration starts on Sunday).
+  DayOfWeek: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
 };
 
 // The spec writes apostrophes as ' ; the app uses the typographic ’.
@@ -89,6 +108,7 @@ describe('error messages', () => {
     'photo.missing',
     'photo.not_found',
     'photo.draft_limit',
+    'carer.home_area_required',
     'dog.not_found',
     'dog.forbidden',
     'user.not_found',

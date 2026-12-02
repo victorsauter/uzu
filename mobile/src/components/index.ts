@@ -4,6 +4,7 @@ export { Banner, type BannerProps, type BannerTone } from './Banner';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { CarerCard, type CarerCardProps } from './CarerCard';
 export {
   Chip,
   ChoiceGroup,
@@ -39,10 +40,13 @@ export { MeetingPointPicker, type MeetingPointPickerProps } from './MeetingPoint
 export { PhotoGrid, type PhotoGridProps } from './PhotoGrid';
 export { PhotoPicker, type PhotoPickerProps } from './PhotoPicker';
 export { PhotoViewer, type PhotoViewerProps } from './PhotoViewer';
+export { ProfileHeader, type ProfileHeaderProps } from './ProfileHeader';
+export { ProfileStats, type ProfileStatsProps } from './ProfileStats';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
 export { SwitchRow, type SwitchRowProps } from './SwitchRow';
 export { Screen, type ScreenProps } from './Screen';
 export { Stepper, type StepperProps } from './Stepper';
+export { TagList, type TagListProps } from './TagList';
 export { Text, type TextProps } from './Text';
 export { TextField, type TextFieldProps } from './TextField';
 export {

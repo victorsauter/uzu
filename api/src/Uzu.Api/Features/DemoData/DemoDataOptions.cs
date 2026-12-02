@@ -54,6 +54,14 @@ public sealed class DemoPhotoOptions
     /// </summary>
     public int LookupBatchSize { get; set; } = 30;
 
+    /// <summary>
+    /// API lookup requests (Wikipedia and Commons together) one generation may make, retries not counted. The lookups of the breed lead photos are
+    /// always made (4 for the 55 breeds of the set); the optional ones, which complete a picture (a fallback image of a breed whose lead
+    /// photo is not free, the photos of the mixed breeds), stop once this is reached. Wikimedia answers 429 to an anonymous client above
+    /// about 10 requests a minute: stay well under.
+    /// </summary>
+    public int MaxLookupRequests { get; set; } = 6;
+
     /// <summary>Longest <c>Retry-After</c> waited for on a lookup request (measured: 20 to 50 s); a longer one fails the batch at once.</summary>
     public TimeSpan MaxRetryAfter { get; set; } = TimeSpan.FromSeconds(50);
 

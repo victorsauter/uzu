@@ -8,6 +8,9 @@ using Microsoft.Extensions.Options;
 
 namespace Uzu.Api.Features.DemoData;
 
+/// <summary>An image of Commons: file name, address of its 500 px thumbnail, type, size of the original and licence.</summary>
+internal sealed record CommonsImage(string File, Uri Url, string Mime, int Width, int Height, string Licence);
+
 /// <param name="StoredFiles">Names of the files saved in <see cref="IPhotoStorage"/>, to delete if the generation fails.</param>
 /// <param name="Failed">Pictures that were not downloaded (and are drawn instead).</param>
 internal sealed record DemoPhotoResult(IReadOnlyList<string> StoredFiles, int Failed);
@@ -56,6 +59,19 @@ public sealed partial class DemoPhotoFetcher(
     /// <summary>Files stored at the same time: a remote storage takes a few hundred milliseconds per file.</summary>
     private const int ParallelSaves = 6;
 
+    /// <summary>Properties asked for each image of an <c>imageinfo</c> request: address, size, type and licence.</summary>
+    private const string ImageInfoProperties = "url%7Csize%7Cmime%7Cextmetadata";
+
+    /// <summary>Smallest side and longest side, in pixels, of an image taken for a photo (the 500 px thumbnails are never enlarged).</summary>
+    private const int MinPhotoSide = 300;
+    private const int MinPhotoLongSide = 400;
+
+    private static readonly string[] PhotoMimeTypes = ["image/jpeg", "image/png", "image/webp"];
+    private static readonly string[] GenericWords = ["dog", "dogs", "breed", "the", "and"];
+
+    /// <summary>File names that announce something other than a plain photo of a dog.</summary>
+    private const string NotADogWords = @"\b(cat|cats|kitten|kittens|map|maps|diagram|chart|logo|icon|drawing|painting|illustration|poster|stamp|flag|coat of arms|skeleton|x-ray|xray)\b";
+
     private static readonly string[] CommonsHosts = ["upload.wikimedia.org", "thumb.wikimedia.org"];
     private static readonly string[] FreeLicences = ["CC0", "CC BY", "CC-BY", "Public domain", "PD", "Copyrighted free use", "GFDL", "Attribution"];
 
@@ -89,6 +105,12 @@ public sealed partial class DemoPhotoFetcher(
         public Stopwatch LastAvatar { get; } = Stopwatch.StartNew();
 
         public bool FirstAvatar { get; set; } = true;
+
+        /// <summary>API lookup requests sent so far (each logical request once, its retries not counted).</summary>
+        public int LookupRequests;
+
+        /// <summary>Whether an optional lookup (fallback image, crossbreed photos) still fits in <see cref="DemoPhotoOptions.MaxLookupRequests"/>.</summary>
+        public bool CanLookUpMore => Volatile.Read(ref LookupRequests) < Settings.MaxLookupRequests;
 
         public void Dispose()
         {
@@ -150,14 +172,32 @@ public sealed partial class DemoPhotoFetcher(
         // The breeds with the most dogs come first, so that a budget running out costs the fewest pictures.
         var byTitle = dogs.GroupBy(p => p.WikipediaTitle!).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.ToList());
+        var unresolved = new List<string>();
         await Parallel.ForEachAsync(
             byTitle.Keys.Chunk(Math.Max(1, run.Settings.LookupBatchSize)),
             new ParallelOptions { MaxDegreeOfParallelism = ParallelLookups, CancellationToken = run.Cancellation },
             async (titles, _) =>
             {
-                var images = await FindBreedImagesAsync(titles, run);
+                var (images, withoutImage) = await FindBreedImagesAsync(titles, run);
+                unresolved.AddRange(withoutImage);
                 await Task.WhenAll(images.Select(image => FetchBreedAsync(image.Value, byTitle[image.Key], run)));
             });
+
+        // A breed whose lead photo is missing or not free gets another free image of the same breed, as far as the request budget allows
+        // (the most shared breeds first).
+        foreach (var title in unresolved.OrderByDescending(t => byTitle[t].Count).ThenBy(t => t, StringComparer.Ordinal))
+        {
+            if (!run.CanLookUpMore)
+            {
+                break; // Not remembered either: the next generation tries again.
+            }
+
+            var url = await FindFallbackImageAsync(title, run);
+            if (url is not null)
+            {
+                await FetchBreedAsync(url, byTitle[title], run);
+            }
+        }
     }
 
     private async Task FetchBreedAsync(Uri url, List<DemoPhoto> dogs, Run run)
@@ -277,11 +317,13 @@ public sealed partial class DemoPhotoFetcher(
     /// <summary>
     /// Breed article title → URL of its lead photo, for the photos hosted on Commons under a free
     /// licence. Two requests (Wikipedia, then Commons), each retried, for a batch of titles; empty when the APIs cannot be reached,
-    /// so that the dogs of this batch alone are drawn instead.
+    /// so that the dogs of this batch alone are drawn instead. The titles whose lookup worked but gave no usable lead photo (none, not on
+    /// Commons, not free) come back as <c>WithoutImage</c>: they get a fallback image (see <see cref="FindFallbackImageAsync"/>).
     /// </summary>
-    private async Task<Dictionary<string, Uri>> FindBreedImagesAsync(string[] titles, Run run)
+    private async Task<(Dictionary<string, Uri> Images, List<string> WithoutImage)> FindBreedImagesAsync(string[] titles, Run run)
     {
         var images = new Dictionary<string, Uri>();
+        var withoutImage = new List<string>();
         var lifetime = run.Settings.LookupCacheLifetime;
 
         // What an earlier generation of this process already looked up costs no request (a title with no free photo is remembered too).
@@ -303,33 +345,30 @@ public sealed partial class DemoPhotoFetcher(
 
         if (unknown.Count == 0)
         {
-            return images;
+            return (images, withoutImage);
         }
 
         try
         {
             var leads = await FindLeadImagesAsync([.. unknown], run);
             var licences = await FindLicencesAsync(leads.Values.Select(l => l.File).Distinct().ToList(), run);
-            var found = new Dictionary<string, Uri?>();
             foreach (var title in unknown)
             {
-                found[title] = leads.TryGetValue(title, out var lead)
-                    && licences.TryGetValue(NormalizeFileName(lead.File), out var licence) && IsFreeLicence(licence)
-                        ? lead.Url
-                        : null;
-            }
-
-            // Only a lookup that succeeded is remembered: a failure is tried again by the next generation.
-            foreach (var (title, url) in found)
-            {
-                if (lifetime > TimeSpan.Zero)
+                if (leads.TryGetValue(title, out var lead)
+                    && licences.TryGetValue(NormalizeFileName(lead.File), out var licence) && IsFreeLicence(licence))
                 {
-                    breedCache.Set(title, url);
+                    images[title] = lead.Url;
+
+                    // Only a lookup that succeeded is remembered: a failure is tried again by the next generation.
+                    if (lifetime > TimeSpan.Zero)
+                    {
+                        breedCache.Set(title, lead.Url);
+                    }
                 }
-
-                if (url is not null)
+                else
                 {
-                    images[title] = url;
+                    // Remembered once the fallback has been tried (or found nothing), not before.
+                    withoutImage.Add(title);
                 }
             }
         }
@@ -339,8 +378,109 @@ public sealed partial class DemoPhotoFetcher(
             LogLookupFailed(unknown.Count, e.GetType().Name);
         }
 
+        return (images, withoutImage);
+    }
+
+    /// <summary>
+    /// Another free photo of a breed whose lead photo is missing or not free: the images of its Wikipedia article hosted on Commons, with their
+    /// licence, in one request (<c>generator=images</c> with <c>prop=imageinfo</c>). Null when none fits, or when the request fails (the dogs
+    /// are drawn); the answer is remembered, unlike a failure.
+    /// </summary>
+    private async Task<Uri?> FindFallbackImageAsync(string title, Run run)
+    {
+        var lifetime = run.Settings.LookupCacheLifetime;
+        try
+        {
+            var query = $"{WikipediaApiUrl}?action=query&format=json&formatversion=2&redirects=1&generator=images&gimlimit=50"
+                + $"&titles={Uri.EscapeDataString(title)}&prop=imageinfo&iiprop={ImageInfoProperties}&iiurlwidth={ThumbnailWidth}&iiextmetadatafilter=LicenseShortName";
+            using var document = await GetJsonAsync(new Uri(query), run);
+            var images = document.RootElement.TryGetProperty("query", out var root) ? ReadImages(root) : [];
+            var keywords = KeywordsOf(title);
+            var best = images
+                .Where(IsFreePhoto)
+                .OrderByDescending(i => keywords.Any(k => i.File.Contains(k, StringComparison.OrdinalIgnoreCase)))
+                .ThenByDescending(i => i.Width >= i.Height)
+                .ThenBy(i => i.File, StringComparer.Ordinal)
+                .FirstOrDefault();
+            var url = best?.Url;
+            if (lifetime > TimeSpan.Zero)
+            {
+                breedCache.Set(title, url);
+            }
+
+            return url;
+        }
+        catch (Exception e) when ((e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+            && !run.Cancellation.IsCancellationRequested)
+        {
+            LogLookupFailed(1, e.GetType().Name);
+            return null;
+        }
+    }
+
+    /// <summary>The words of a breed article title that a photo's file name is likely to contain (« Pomeranian dog » → pomeranian).</summary>
+    private static string[] KeywordsOf(string title) =>
+        [.. System.Text.RegularExpressions.Regex.Replace(title, @"\(.*?\)", " ")
+            .Split([' ', '-', '\''], StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => w.Length >= 3 && !GenericWords.Contains(w, StringComparer.OrdinalIgnoreCase))];
+
+    /// <summary>
+    /// The files of an <c>imageinfo</c> answer that are hosted on Commons (the only host accepted) with the thumbnail address,
+    /// type, size and licence Commons states.
+    /// </summary>
+    private static List<CommonsImage> ReadImages(JsonElement query)
+    {
+        var images = new List<CommonsImage>();
+        if (!query.TryGetProperty("pages", out var pages))
+        {
+            return images;
+        }
+
+        foreach (var page in pages.EnumerateArray())
+        {
+            if (!page.TryGetProperty("imageinfo", out var info) || info.GetArrayLength() == 0)
+            {
+                continue;
+            }
+
+            var first = info[0];
+            var address = first.TryGetProperty("thumburl", out var thumb) ? thumb.GetString() : first.TryGetProperty("url", out var original) ? original.GetString() : null;
+            if (!Uri.TryCreate(address, UriKind.Absolute, out var url) || !IsCommonsAddress(url)
+                || !first.TryGetProperty("mime", out var mime)
+                || !first.TryGetProperty("width", out var width) || !first.TryGetProperty("height", out var height)
+                || !first.TryGetProperty("extmetadata", out var metadata) || !metadata.TryGetProperty("LicenseShortName", out var licence))
+            {
+                continue;
+            }
+
+            var title = page.GetProperty("title").GetString()!;
+            images.Add(new CommonsImage(
+                NormalizeFileName(title.StartsWith("File:", StringComparison.Ordinal) ? title["File:".Length..] : title),
+                url,
+                mime.GetString() ?? "",
+                width.GetInt32(),
+                height.GetInt32(),
+                licence.GetProperty("value").GetString() ?? ""));
+        }
+
         return images;
     }
+
+    private static bool IsCommonsAddress(Uri url) =>
+        url.Scheme == Uri.UriSchemeHttps
+        && CommonsHosts.Contains(url.Host)
+        && url.AbsolutePath.StartsWith("/wikipedia/commons/", StringComparison.Ordinal);
+
+    /// <summary>
+    /// A plain photo under a free licence: a JPEG, PNG or WebP (no SVG, PDF, TIFF…) that is not tiny, whose name does not announce a drawing,
+    /// a map, a diagram or another animal.
+    /// </summary>
+    internal static bool IsFreePhoto(CommonsImage image) =>
+        PhotoMimeTypes.Contains(image.Mime, StringComparer.OrdinalIgnoreCase)
+        && Math.Min(image.Width, image.Height) >= MinPhotoSide
+        && Math.Max(image.Width, image.Height) >= MinPhotoLongSide
+        && IsFreeLicence(image.Licence)
+        && !System.Text.RegularExpressions.Regex.IsMatch(image.File, NotADogWords, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>Requested title → (file name, thumbnail URL) of the article's lead image, following normalisation and redirects.</summary>
     private async Task<Dictionary<string, (string File, Uri Url)>> FindLeadImagesAsync(string[] titles, Run run)
@@ -424,6 +564,7 @@ public sealed partial class DemoPhotoFetcher(
 
     private async Task<JsonDocument> GetJsonAsync(Uri url, Run run)
     {
+        Interlocked.Increment(ref run.LookupRequests);
         using var response = await SendWithRetryAsync(url, run.Settings.LookupAttempts, run.Settings.MaxRetryAfter, run);
         response.EnsureSuccessStatusCode();
         await using var stream = await response.Content.ReadAsStreamAsync(run.Budget);

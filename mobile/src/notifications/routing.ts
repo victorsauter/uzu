@@ -20,12 +20,45 @@ export const notificationTypes = [
   'organization_approved',
   // Administrators only (ADR 0036): shown by the system, nothing to open (no administration screen).
   'report_created',
+  // Sent to the author of a removed content (ADR 0049): shown by the system, the content no longer opens.
+  'content_removed',
+  // Friends (spec V2 §4.6): a request received opens « Mes amis », an acceptance the friend's profile.
+  'friend_request',
+  'friend_accepted',
+  // Souvenirs (spec V2 §4.15): a paw, a comment, or a dog of mine tagged: all open the souvenir.
+  'souvenir_pawed',
+  'souvenir_commented',
+  'dog_tagged',
+  // Rights on a dog (ADR 0050): a carer registered my dog (opens the walk), I became its primary
+  // owner (opens the dog), the dog was deleted (no link: shown by the system, nothing to open).
+  'dog_registered_by_carer',
+  'dog_primary_changed',
+  'dog_deleted',
+  // Care (spec V2 §4.15): an invitation, an application, a decline or a cancelled request open the
+  // request (`uzu://care-requests/<id>`); an acceptance, a reminder, a cancelled or completed care
+  // open the care (`uzu://cares/<id>`).
+  'care_invited',
+  'care_application',
+  'care_declined',
+  'care_request_cancelled',
+  'care_accepted',
+  'care_starting',
+  'care_cancelled',
+  'care_completed',
 ] as const;
 
 export type NotificationType = (typeof notificationTypes)[number];
 
-/** Types shown by the system and never followed: a tap leads nowhere, whatever link they carry. */
-const informationOnlyTypes: readonly NotificationType[] = ['report_created'];
+/**
+ * Types shown by the system and never followed: a tap leads nowhere, whatever link they carry.
+ * `report_created` will carry `uzu://admin/reports/{id}` for the moderation screen (a later task);
+ * until it exists the link is not a route of the app and is ignored.
+ */
+const informationOnlyTypes: readonly NotificationType[] = [
+  'report_created',
+  'content_removed',
+  'dog_deleted',
+];
 
 /** Types whose link points to an organisation (payload `organizationId`), not to a walk. */
 const organizationTypes: readonly NotificationType[] = [
@@ -34,17 +67,67 @@ const organizationTypes: readonly NotificationType[] = [
   'organization_approved',
 ];
 
-/** The only links a notification may carry: `uzu://walks/<id>` and `uzu://organizations/<id>` (the scheme is `APP_URL_SCHEME`). */
+/** Types whose link points to a member (`uzu://users/<id>`) or to the friends screen (`uzu://friends`): never a walk or an organisation. */
+const friendTypes: readonly NotificationType[] = ['friend_request', 'friend_accepted'];
+
+/** Types whose link points to a souvenir (`uzu://souvenirs/<id>`, payload `souvenirId`). */
+const souvenirTypes: readonly NotificationType[] = [
+  'souvenir_pawed',
+  'souvenir_commented',
+  'dog_tagged',
+];
+
+/** Types whose link points to a care request (`uzu://care-requests/<id>`, payload `careRequestId`). */
+const careRequestTypes: readonly NotificationType[] = [
+  'care_invited',
+  'care_application',
+  'care_declined',
+  'care_request_cancelled',
+];
+
+/** Types whose link points to a care (`uzu://cares/<id>`, payload `careId`). */
+const careTypes: readonly NotificationType[] = [
+  'care_accepted',
+  'care_starting',
+  'care_cancelled',
+  'care_completed',
+];
+
+/**
+ * The only links a notification may carry: `uzu://walks/<id>`, `uzu://organizations/<id>`,
+ * `uzu://users/<id>`, `uzu://souvenirs/<id>` and `uzu://friends` (the scheme is `APP_URL_SCHEME`).
+ */
 const WALK_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/walks\\/([A-Za-z0-9-]{1,64})\\/?$`);
 const ORGANIZATION_URL = new RegExp(
   `^${APP_URL_SCHEME}:\\/\\/organizations\\/([A-Za-z0-9-]{1,64})\\/?$`,
 );
+
+const SOUVENIR_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/souvenirs\\/([A-Za-z0-9-]{1,64})\\/?$`);
+
+const DOG_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/dogs\\/([A-Za-z0-9-]{1,64})\\/?$`);
+
+const USER_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/users\\/([A-Za-z0-9-]{1,64})\\/?$`);
+const FRIENDS_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/friends\\/?$`);
+const CARE_REQUEST_URL = new RegExp(
+  `^${APP_URL_SCHEME}:\\/\\/care-requests\\/([A-Za-z0-9-]{1,64})\\/?$`,
+);
+const CARE_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/cares\\/([A-Za-z0-9-]{1,64})\\/?$`);
 
 export interface NotificationTarget {
   /** Set for a walk link. */
   walkId?: string;
   /** Set for an organisation link. */
   organizationId?: string;
+  /** Set for a member link (`uzu://users/<id>`). */
+  userId?: string;
+  /** Set for a souvenir link (`uzu://souvenirs/<id>`). */
+  souvenirId?: string;
+  /** Set for a dog link (`uzu://dogs/<id>`). */
+  dogId?: string;
+  /** Set for a care request link (`uzu://care-requests/<id>`). */
+  careRequestId?: string;
+  /** Set for a care link (`uzu://cares/<id>`). */
+  careId?: string;
   type: NotificationType | null;
   href: Href;
 }
@@ -57,19 +140,44 @@ export interface NotificationTarget {
  * Walks: a `message_posted` opens the thread, every other type the walk
  * detail. Organisations: a `membership_requested` opens the members screen
  * (that is where the request is answered), the other types the organisation.
+ * Friends: a `friend_request` opens « Mes amis » (`uzu://friends`), a `friend_accepted` the
+ * profile of the person who accepted (`uzu://users/<id>`).
+ * Souvenirs: `souvenir_pawed`, `souvenir_commented` and `dog_tagged` open the souvenir
+ * (`uzu://souvenirs/<id>`); the link only goes with one of these types.
+ * Dogs: `dog_registered_by_carer` opens the walk (`uzu://walks/<id>`), `dog_primary_changed` the dog
+ * (`uzu://dogs/<id>`, only with that type); `dog_deleted` has no link and opens nothing.
+ * Care: `care_invited`, `care_application`, `care_declined` and `care_request_cancelled` open the
+ * request (`uzu://care-requests/<id>`); `care_accepted`, `care_starting`, `care_cancelled` and
+ * `care_completed` open the care (`uzu://cares/<id>`); each link only goes with its own types.
  */
 export function targetForNotification(data: unknown): NotificationTarget | null {
   if (typeof data !== 'object' || data === null) return null;
-  const { url, type, walkId, organizationId } = data as Record<string, unknown>;
+  const { url, type, walkId, organizationId, userId, souvenirId, dogId, careRequestId, careId } =
+    data as Record<string, unknown>;
   if (typeof url !== 'string') return null;
   const link = url.trim();
   const known = notificationTypes.find((value) => value === type) ?? null;
   if (known !== null && informationOnlyTypes.includes(known)) return null;
   const isOrganizationType = known !== null && organizationTypes.includes(known);
+  const isFriendType = known !== null && friendTypes.includes(known);
+  const isSouvenirType = known !== null && souvenirTypes.includes(known);
+  const isDogType = known === 'dog_primary_changed';
+  const isCareRequestType = known !== null && careRequestTypes.includes(known);
+  const isCareType = known !== null && careTypes.includes(known);
 
   const walk = WALK_URL.exec(link)?.[1];
   if (walk) {
-    if (isOrganizationType || (walkId !== undefined && walkId !== walk)) return null;
+    if (
+      isOrganizationType ||
+      isFriendType ||
+      isSouvenirType ||
+      isDogType ||
+      isCareRequestType ||
+      isCareType ||
+      (walkId !== undefined && walkId !== walk)
+    ) {
+      return null;
+    }
     const href: Href =
       known === 'message_posted'
         ? { pathname: '/walks/[id]/messages', params: { id: walk } }
@@ -90,6 +198,57 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
         ? { pathname: '/organizations/[id]/members', params: { id: organization } }
         : { pathname: '/organizations/[id]', params: { id: organization } };
     return { organizationId: organization, type: known, href };
+  }
+
+  // The friend links only go with their own type: the API always sends it, and a link of this
+  // kind without it, or with another type, is not one of ours.
+  const user = USER_URL.exec(link)?.[1];
+  if (user) {
+    if (known !== 'friend_accepted' || (userId !== undefined && userId !== user)) return null;
+    return { userId: user, type: known, href: { pathname: '/users/[id]', params: { id: user } } };
+  }
+
+  const dog = DOG_URL.exec(link)?.[1];
+  if (dog) {
+    if (!isDogType || (dogId !== undefined && dogId !== dog)) return null;
+    return {
+      dogId: dog,
+      type: known,
+      href: { pathname: '/dogs/[id]', params: { id: dog } },
+    };
+  }
+
+  const souvenir = SOUVENIR_URL.exec(link)?.[1];
+  if (souvenir) {
+    if (!isSouvenirType || (souvenirId !== undefined && souvenirId !== souvenir)) return null;
+    return {
+      souvenirId: souvenir,
+      type: known,
+      href: { pathname: '/souvenirs/[id]', params: { id: souvenir } },
+    };
+  }
+
+  const careRequest = CARE_REQUEST_URL.exec(link)?.[1];
+  if (careRequest) {
+    if (!isCareRequestType || (careRequestId !== undefined && careRequestId !== careRequest)) {
+      return null;
+    }
+    return {
+      careRequestId: careRequest,
+      type: known,
+      href: { pathname: '/care-requests/[id]', params: { id: careRequest } },
+    };
+  }
+
+  const care = CARE_URL.exec(link)?.[1];
+  if (care) {
+    if (!isCareType || (careId !== undefined && careId !== care)) return null;
+    return { careId: care, type: known, href: { pathname: '/cares/[id]', params: { id: care } } };
+  }
+
+  if (FRIENDS_URL.test(link)) {
+    if (known !== 'friend_request') return null;
+    return { type: known, href: '/friends' };
   }
   return null;
 }

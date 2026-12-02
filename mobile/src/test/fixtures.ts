@@ -1,12 +1,24 @@
 import type {
   AuthResponse,
+  Care,
+  CareApplication,
+  CareCandidate,
+  CareRequest,
+  Comment,
+  DogSummary,
   Dog,
+  DogMember,
+  DogMyRole,
   Membership,
   MyMembership,
   OrganizationDetail,
   OrganizationSummary,
   Participant,
+  Photo,
+  PublicUser,
+  CarerProfile,
   SessionUser,
+  Souvenir,
   WalkDetail,
   WalkSearchResult,
 } from '@/api/types';
@@ -16,6 +28,10 @@ export const testUser: SessionUser = {
   displayName: 'Léa Martin',
   bio: '',
   photoUrl: null,
+  coverUrl: null,
+  interestTags: [],
+  showLastActive: true,
+  homeArea: null,
   email: 'lea@example.test',
   status: 'Active',
   isAdmin: false,
@@ -52,7 +68,7 @@ export function problemResponse(status: number, code?: string, extra: object = {
 
 export const testDog: Dog = {
   id: 'd0d0c1e0-0000-4000-8000-000000000001',
-  members: [{ user: testUser, role: 'Owner' }],
+  members: [{ user: testUser, role: 'Owner', isPrimary: true }],
   name: 'Biscotte',
   photoUrl: null,
   size: 'Medium',
@@ -62,7 +78,12 @@ export const testDog: Dog = {
   reactivity: 'Mild',
   leashHabit: 'LongLine',
   description: 'Adore les balades en forêt.',
+  favoriteToy: null,
+  favoriteTreat: null,
+  favoriteTerrain: null,
+  legalCategory: 'None',
   createdAt: '2026-11-02T10:00:00Z',
+  myRole: 'PrimaryOwner',
 };
 
 const inDays = (days: number, hour = 10) => {
@@ -78,10 +99,75 @@ export const otherUser = {
   photoUrl: null,
 };
 
+/** The public profile of `otherUser`: no dog, no cover, no carer block, no figure. */
+export function publicUser(overrides: Partial<PublicUser> = {}): PublicUser {
+  return {
+    ...otherUser,
+    bio: '',
+    coverUrl: null,
+    homeAreaLabel: null,
+    interestTags: [],
+    memberSince: '2026-09-14',
+    activeRecently: false,
+    stats: { walksDone: 0, walkBuddies: 0 },
+    carerProfile: null,
+    dogs: [],
+    friendCount: 0,
+    friendshipState: 'None',
+    friendshipId: null,
+    socialProof: null,
+    ...overrides,
+  };
+}
+
+/** What `GET /me/carer-profile` answers when there is no profile (`updatedAt` null). */
+export function carerProfile(overrides: Partial<CarerProfile> = {}): CarerProfile {
+  return {
+    isAvailable: false,
+    showOnMap: false,
+    careKinds: [],
+    places: [],
+    acceptedSizes: [],
+    housing: null,
+    hasEnclosedGarden: false,
+    otherAnimals: '',
+    usualDays: [],
+    note: '',
+    updatedAt: null,
+    ...overrides,
+  };
+}
+
+/** One human of a dog; `isPrimary` only goes with the `Owner` role. */
+export function dogMember(
+  user: DogMember['user'],
+  kind: 'primary' | 'coOwner' | 'carer' = 'coOwner',
+): DogMember {
+  return {
+    user: { id: user.id, displayName: user.displayName, photoUrl: user.photoUrl },
+    role: kind === 'carer' ? 'Carer' : 'Owner',
+    isPrimary: kind === 'primary',
+  };
+}
+
+/** What the API computes as `myRole` for `userId` among the dog's `members`. */
+export function myRoleIn(members: DogMember[], userId: string = testUser.id): DogMyRole | null {
+  const mine = members.find((member) => member.user.id === userId);
+  if (!mine) return null;
+  if (mine.role === 'Carer') return 'Carer';
+  return mine.isPrimary ? 'PrimaryOwner' : 'CoOwner';
+}
+
+/** `testDog` with these humans, and the `myRole` the API would give the signed-in test user. */
+export function dogWith(members: DogMember[], overrides: Partial<Dog> = {}): Dog {
+  return { ...testDog, members, myRole: myRoleIn(members), ...overrides };
+}
+
 export const otherDog: Dog = {
   ...testDog,
   id: 'd0d0c1e0-0000-4000-8000-000000000002',
-  members: [{ user: otherUser, role: 'Owner' }],
+  members: [{ user: otherUser, role: 'Owner', isPrimary: true }],
+  myRole: null,
   name: 'Pixel',
   size: 'Small',
 };
@@ -129,7 +215,7 @@ export function walkDetail(overrides: Partial<WalkDetail> = {}): WalkDetail {
 }
 
 export function participant(dog: Dog, registrationId: string, owner = otherUser): Participant {
-  return { registrationId, dog, owner };
+  return { registrationId, dog, owner, broughtAs: 'Owner' };
 }
 
 // ---- Organisations (lot 4)
@@ -186,6 +272,153 @@ export function membership(overrides: Partial<Membership> = {}): Membership {
     role: 'Member',
     status: 'Accepted',
     createdAt: '2026-11-05T10:00:00Z',
+    ...overrides,
+  };
+}
+
+// ---- Souvenirs (lot 3)
+
+export const souvenirId = '5e5e5e5e-0000-4000-8000-000000000001';
+
+/** A photo with its thumbnail, numbered so that several can be told apart. */
+export function photoFixture(n = 1): Photo {
+  return {
+    id: `f0f0f0f0-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`,
+    url: `/photos/original-${n}.jpg`,
+    thumbnailUrl: `/photos/thumb-${n}.jpg`,
+    width: 2048,
+    height: 1536,
+  };
+}
+
+/** The compact dog of a souvenir. */
+export function dogSummary(dog: Dog = testDog): DogSummary {
+  return {
+    id: dog.id,
+    name: dog.name,
+    photoUrl: dog.photoUrl,
+    size: dog.size,
+    legalCategory: dog.legalCategory,
+  };
+}
+
+/** A souvenir by `otherUser`, one photo, no dog, no walk, no paw, no comment, for every member. */
+export function souvenir(overrides: Partial<Souvenir> = {}): Souvenir {
+  return {
+    id: souvenirId,
+    author: otherUser,
+    text: 'Belle balade au bord du lac.',
+    photos: [photoFixture(1)],
+    dogs: [],
+    walk: null,
+    careId: null,
+    createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+    editedAt: null,
+    showInFeed: true,
+    audience: 'Members',
+    pawCount: 0,
+    pawedByMe: false,
+    commentCount: 0,
+    ...overrides,
+  };
+}
+
+/** A comment by `otherUser`. */
+export function comment(overrides: Partial<Comment> = {}): Comment {
+  return {
+    id: 'c1c1c1c1-0000-4000-8000-000000000001',
+    author: otherUser,
+    text: 'Superbe photo !',
+    createdAt: new Date(Date.now() - 3_600_000).toISOString(),
+    isMine: false,
+    ...overrides,
+  };
+}
+
+// ---- Care (spec V2 §4.11)
+
+export const careRequestId = 'ca5e0000-0000-4000-8000-000000000001';
+export const careId = 'ca5e0000-0000-4000-8000-0000000000c1';
+
+/** An instant `days` from now at `hour`:00, local time. */
+export const careInDays = inDays;
+
+/** An open, published day care for `otherDog`, created by `otherUser`, in two days 9:00 to 17:00. */
+export function careRequestFixture(overrides: Partial<CareRequest> = {}): CareRequest {
+  return {
+    id: careRequestId,
+    createdBy: otherUser,
+    kind: 'DayCare',
+    place: 'CarerHome',
+    startsAt: inDays(2, 9),
+    endsAt: inDays(2, 17),
+    repeatWeekly: false,
+    dogs: [dogSummary(otherDog)],
+    areaLabel: 'Altkirch',
+    status: 'Open',
+    note: '',
+    repeatUntil: null,
+    seriesStopped: false,
+    isPublished: true,
+    target: null,
+    myApplication: null,
+    currentCareId: null,
+    myReview: null,
+    reviewDeadline: null,
+    createdAt: '2026-11-20T10:00:00Z',
+    ...overrides,
+  };
+}
+
+/** An application to the request, `Applied` and pending, by `user`. */
+export function careApplicationFixture(
+  user: CareApplication['carer'] = otherUser,
+  overrides: Partial<CareApplication> = {},
+): CareApplication {
+  return {
+    id: `app-${user.id}`,
+    carer: user,
+    origin: 'Applied',
+    message: '',
+    status: 'Pending',
+    createdAt: '2026-11-21T10:00:00Z',
+    conversationId: null,
+    ...overrides,
+  };
+}
+
+/** A ranked candidate (`CandidateResponse`) for `user`: a stranger (no friendship, no walk together). */
+export function candidateFixture(
+  user: CareApplication['carer'] = otherUser,
+  overrides: Partial<CareCandidate> = {},
+): CareCandidate {
+  return {
+    application: careApplicationFixture(user),
+    carer: user,
+    isFriend: false,
+    mutualFriendCount: 0,
+    walksTogether: 0,
+    suggestWalkFirst: true,
+    reviews: null,
+    ...overrides,
+  };
+}
+
+/** A scheduled day care of `testDog` (mine) by `otherUser`, in two days 9:00 to 17:00. */
+export function careFixture(overrides: Partial<Care> = {}): Care {
+  return {
+    id: careId,
+    careRequestId,
+    kind: 'DayCare',
+    place: 'CarerHome',
+    carer: otherUser,
+    createdBy: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+    dogs: [dogSummary(testDog)],
+    startsAt: inDays(2, 9),
+    endsAt: inDays(2, 17),
+    status: 'Scheduled',
+    cancelledBy: null,
+    cancelReason: null,
     ...overrides,
   };
 }

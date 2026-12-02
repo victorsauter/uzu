@@ -1,0 +1,609 @@
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
+
+import type { CareRequest, FeedItem } from '@/api/types';
+import { sessionStore } from '@/auth/sessionStore';
+import { carePeriod, emptyCareRequestForm, repeatLabel } from '@/lib/care';
+import { CARE_DISCLAIMER_STORAGE_KEY } from '@/lib/careDisclaimer';
+import { format, t } from '@/strings';
+import {
+  authResponse,
+  candidateFixture,
+  careApplicationFixture,
+  careFixture,
+  careInDays,
+  carerProfile,
+  careRequestFixture,
+  dogMember,
+  dogSummary,
+  dogWith,
+  jsonResponse,
+  otherDog,
+  otherUser,
+  publicUser,
+  testDog,
+  testUser,
+} from '@/test/fixtures';
+import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+
+const APP_DIR = './src/app';
+const noContent = () => new Response(null, { status: 204 });
+const me = { id: testUser.id, displayName: testUser.displayName, photoUrl: null };
+const camille = {
+  id: '6f1d3c1e-0000-4000-8000-0000000000c1',
+  displayName: 'Camille',
+  photoUrl: null,
+};
+const thomas = {
+  id: '6f1d3c1e-0000-4000-8000-0000000000c3',
+  displayName: 'Thomas',
+  photoUrl: null,
+};
+/** A dog I only look after as a regular carer: no care can be asked for it. */
+const dogIAmCarerOf = dogWith([dogMember(otherUser, 'primary'), dogMember(testUser, 'carer')]);
+const area = { label: 'Altkirch', latitude: 47.62, longitude: 7.24, radiusMeters: 1000 };
+
+afterEach(async () => {
+  await act(() => sessionStore.clear());
+  jest.restoreAllMocks();
+});
+
+const secureStore = () =>
+  jest.requireMock('expo-secure-store') as {
+    __store: Map<string, string>;
+    setItemAsync: jest.Mock;
+  };
+
+/** The disclaimer was accepted on this device before. */
+function disclaimerAccepted() {
+  secureStore().__store.set(CARE_DISCLAIMER_STORAGE_KEY, '1');
+}
+
+async function open(
+  url: string,
+  routes: Record<string, MockHandler>,
+  user: Parameters<typeof authResponse>[0] = {},
+) {
+  const mocked = mockApi(routes);
+  await sessionStore.set(authResponse(user));
+  await renderRouter(APP_DIR, { initialUrl: url });
+  return mocked;
+}
+
+/** Presses the button of the last `Alert.alert` confirmation that has this label. */
+async function pressAlertButton(alert: jest.SpyInstance, text: string) {
+  await waitFor(() => expect(alert).toHaveBeenCalled());
+  const buttons = alert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
+  await act(async () => buttons.find((b) => b.text === text)!.onPress?.());
+}
+
+const kind = (label: string) => screen.getByRole('radio', { name: new RegExp(`^${label}`) });
+
+/** Routes of the form: my dogs, a friend (Camille) and a walk buddy (Thomas). */
+function formRoutes(extra: Record<string, MockHandler> = {}): Record<string, MockHandler> {
+  return {
+    'GET /api/v1/me/dogs': () => ok([testDog]),
+    'GET /api/v1/me/friends': () =>
+      ok({
+        items: [{ friendshipId: 'f1', user: camille, friendsSince: '2026-10-01' }],
+        next: null,
+      }),
+    'GET /api/v1/me/walk-buddies': () => ok([{ user: thomas, sharedWalks: 3 }]),
+    ...extra,
+  };
+}
+
+// ---- The form
+
+describe('the care request form', () => {
+  it('shows the disclaimer before the first request, once, then remembers it on the device', async () => {
+    await open('/care-requests/new', formRoutes());
+
+    expect(await screen.findByText(t.care.disclaimer)).toBeTruthy();
+    expect(screen.queryByText(t.care.kindTitle)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t.care.disclaimerAccept }));
+
+    expect(await screen.findByText(t.care.kindTitle)).toBeTruthy();
+    expect(screen.queryByText(t.care.disclaimer)).toBeNull();
+    expect(secureStore().setItemAsync).toHaveBeenCalledWith(CARE_DISCLAIMER_STORAGE_KEY, '1');
+  });
+
+  it('does not show the disclaimer again once accepted', async () => {
+    disclaimerAccepted();
+    await open('/care-requests/new', formRoutes());
+    expect(await screen.findByText(t.care.kindTitle)).toBeTruthy();
+    expect(screen.queryByText(t.care.disclaimer)).toBeNull();
+  });
+
+  it('offers the three kinds, then the fields of the chosen one', async () => {
+    disclaimerAccepted();
+    await open(`/care-requests/new?dogId=${testDog.id}`, formRoutes());
+
+    expect(await screen.findByText(format(t.care.formTitle, { names: testDog.name }))).toBeTruthy();
+    expect(screen.getByText(t.care.kindWalkHint)).toBeTruthy();
+    expect(screen.getByText(t.care.kindDayHint)).toBeTruthy();
+    expect(screen.getByText(t.care.kindNightsHint)).toBeTruthy();
+    // Nothing else until a kind is chosen.
+    expect(screen.queryByText(t.care.send)).toBeNull();
+
+    // A walk: 1 h by default, 3 h at most, always from my home.
+    await fireEvent.press(kind('Promenade'));
+    expect(screen.getByText('1 h')).toBeTruthy();
+    const longer = screen.getByRole('button', { name: 'Augmenter durée' });
+    for (let i = 0; i < 10; i += 1) await fireEvent.press(longer);
+    expect(screen.getByText('3 h')).toBeTruthy();
+    expect(longer).toBeDisabled();
+    expect(screen.getByText(t.care.placeWalk)).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: t.care.placeCarerHome })).toBeNull();
+
+    // A day care: 4 h by default, at my home or at the person's.
+    await fireEvent.press(kind('Garde à la journée'));
+    expect(screen.getByText('4 h')).toBeTruthy();
+    expect(screen.getByText(t.care.dayDurationHint)).toBeTruthy();
+    expect(screen.getByRole('radio', { name: t.care.placeCarerHome })).toBeTruthy();
+
+    // A care with nights: an end date, and the nights counted.
+    await fireEvent.press(kind('Garde avec nuits'));
+    expect(screen.getByText(t.care.endsAt)).toBeTruthy();
+    expect(screen.getByText(`2 nuits. ${t.care.nightsHint}`)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Augmenter durée' })).toBeNull();
+  });
+
+  it('repeats weekly on the day of the start, with an optional end date', async () => {
+    disclaimerAccepted();
+    await open(`/care-requests/new?dogId=${testDog.id}`, formRoutes());
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Promenade/ }));
+
+    const label = repeatLabel(emptyCareRequestForm().startsAt);
+    await fireEvent(screen.getByLabelText(label), 'valueChange', true);
+    expect(screen.getByText(t.care.repeatUntil)).toBeTruthy();
+  });
+
+  it('sends the request to a friend and opens it', async () => {
+    disclaimerAccepted();
+    const created = careRequestFixture({ id: 'new-req', createdBy: me, isPublished: false });
+    const { calls } = await open(
+      `/care-requests/new?dogId=${testDog.id}`,
+      formRoutes({
+        'POST /api/v1/care-requests': () => jsonResponse(created, 201),
+        'GET /api/v1/care-requests/new-req': () => ok(created),
+        'GET /api/v1/care-requests/new-req/applications': () => ok([]),
+      }),
+    );
+
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Garde à la journée/ }));
+    // My friend and my walk buddy are offered.
+    expect(await screen.findByText('3 balades ensemble')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: /^Camille/ }));
+    await fireEvent.press(screen.getByRole('button', { name: t.care.send }));
+
+    await waitFor(() => expect(screen).toHavePathname('/care-requests/new-req'));
+    const post = calls.find(
+      (call) => call.method === 'POST' && call.path === '/api/v1/care-requests',
+    );
+    const { startsAt, endsAt } = carePeriod({
+      ...emptyCareRequestForm(),
+      kind: 'DayCare',
+      durationMinutes: 240,
+    });
+    expect(post?.json).toEqual({
+      kind: 'DayCare',
+      place: 'OwnerHome',
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      dogIds: [testDog.id],
+      repeatWeekly: false,
+      repeatUntil: null,
+      note: '',
+      targetUserId: camille.id,
+      isPublished: false,
+    });
+  });
+
+  it('asks for a person or the feed before sending', async () => {
+    disclaimerAccepted();
+    const { calls } = await open(`/care-requests/new?dogId=${testDog.id}`, formRoutes());
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Promenade/ }));
+    await fireEvent.press(screen.getByRole('button', { name: t.care.send }));
+
+    expect(await screen.findByText(t.care.audienceRequired)).toBeTruthy();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('offers « Ma zone » to publish without an area', async () => {
+    disclaimerAccepted();
+    await open(`/care-requests/new?dogId=${testDog.id}`, formRoutes());
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Promenade/ }));
+    await fireEvent(screen.getByLabelText(t.care.publish), 'valueChange', true);
+
+    await fireEvent.press(screen.getByRole('button', { name: t.care.openHomeArea }));
+    await waitFor(() => expect(screen).toHavePathname('/home-area'));
+  });
+
+  it('offers « Ma zone » when the API refuses to publish (care.home_area_required)', async () => {
+    disclaimerAccepted();
+    await open(
+      `/care-requests/new?dogId=${testDog.id}`,
+      formRoutes({
+        'POST /api/v1/care-requests': () => problemResponse(409, 'care.home_area_required'),
+      }),
+      { user: { homeArea: area } },
+    );
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Promenade/ }));
+    expect(screen.queryByRole('button', { name: t.care.openHomeArea })).toBeNull();
+    await fireEvent(screen.getByLabelText(t.care.publish), 'valueChange', true);
+    expect(screen.getByText(format(t.care.publishHint, { area: 'Altkirch' }))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t.care.send }));
+
+    expect(await screen.findByRole('button', { name: t.care.openHomeArea })).toBeTruthy();
+  });
+
+  it('preselects the person whose carer profile it came from', async () => {
+    disclaimerAccepted();
+    const hugo = publicUser({
+      carerProfile: carerProfile({ isAvailable: true, careKinds: ['DayCare'] }),
+    });
+    await open(
+      `/care-requests/new?targetUserId=${otherUser.id}`,
+      formRoutes({ [`GET /api/v1/users/${otherUser.id}`]: () => ok(hugo) }),
+    );
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Promenade/ }));
+    expect(await screen.findByRole('radio', { name: otherUser.displayName })).toBeSelected();
+  });
+});
+
+// ---- Who may ask
+
+describe('« Demander une garde » for someone who owns no dog', () => {
+  it('is not a form: the screen says only owners and co-owners may ask', async () => {
+    disclaimerAccepted();
+    await open(
+      '/care-requests/new',
+      formRoutes({ 'GET /api/v1/me/dogs': () => ok([dogIAmCarerOf]) }),
+    );
+    expect(await screen.findByText(t.care.noOwnedDogTitle)).toBeTruthy();
+    expect(screen.queryByText(t.care.kindTitle)).toBeNull();
+  });
+
+  const dogPath = `/api/v1/dogs/${testDog.id}`;
+  const dogRoutes = (dog = testDog): Record<string, MockHandler> => ({
+    [`GET ${dogPath}`]: () => ok(dog),
+    [`GET ${dogPath}/buddies`]: () => ok([]),
+    [`GET ${dogPath}/invitations`]: () => ok([]),
+    [`GET ${dogPath}/souvenirs`]: () => ok({ items: [], next: null }),
+    [`GET ${dogPath}/photos`]: () => ok({ items: [], next: null }),
+  });
+
+  it('is absent from the dog page of a regular carer, present for its owner', async () => {
+    await open(`/dogs/${testDog.id}`, dogRoutes(dogIAmCarerOf));
+    await screen.findByText('Biscotte');
+    expect(screen.queryByRole('button', { name: t.care.askCare })).toBeNull();
+  });
+
+  it('opens the form for the dog from its owner’s dog page', async () => {
+    await open(`/dogs/${testDog.id}`, { ...dogRoutes(), ...formRoutes() });
+    await fireEvent.press(await screen.findByRole('button', { name: t.care.askCare }));
+    await waitFor(() => expect(screen).toHavePathname('/care-requests/new'));
+  });
+
+  it('shows on a carer profile only to the owner of a dog', async () => {
+    const hugo = publicUser({
+      carerProfile: carerProfile({ isAvailable: true, careKinds: ['DayCare'] }),
+    });
+    const profileRoutes = (dogs: unknown[]) => ({
+      [`GET /api/v1/users/${otherUser.id}`]: () => ok(hugo),
+      [`GET /api/v1/users/${otherUser.id}/souvenirs`]: () => ok({ items: [], next: null }),
+      [`GET /api/v1/users/${otherUser.id}/photos`]: () => ok({ items: [], next: null }),
+      'GET /api/v1/me/blocks': () => ok([]),
+      'GET /api/v1/me/dogs': () => ok(dogs),
+    });
+
+    await open(`/users/${otherUser.id}`, profileRoutes([dogIAmCarerOf]));
+    await screen.findByText(t.carer.blockTitle);
+    await waitFor(() => expect(screen.queryByRole('button', { name: t.care.askCare })).toBeNull());
+  });
+
+  it('opens the form for that person from their carer profile', async () => {
+    const hugo = publicUser({
+      carerProfile: carerProfile({ isAvailable: true, careKinds: ['DayCare'] }),
+    });
+    await open(`/users/${otherUser.id}`, {
+      ...formRoutes(),
+      [`GET /api/v1/users/${otherUser.id}`]: () => ok(hugo),
+      [`GET /api/v1/users/${otherUser.id}/souvenirs`]: () => ok({ items: [], next: null }),
+      [`GET /api/v1/users/${otherUser.id}/photos`]: () => ok({ items: [], next: null }),
+      'GET /api/v1/me/blocks': () => ok([]),
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: t.care.askCare }));
+    await waitFor(() => expect(screen).toHavePathname('/care-requests/new'));
+  });
+});
+
+// ---- The request
+
+describe('a request seen by its creator', () => {
+  const request = careRequestFixture({ createdBy: me, dogs: [dogSummary(testDog)] });
+  const path = `/api/v1/care-requests/${request.id}`;
+  const routes = (): Record<string, MockHandler> => ({
+    'GET /api/v1/me/dogs': () => ok([testDog]),
+    [`GET ${path}`]: () => ok(request),
+    [`GET ${path}/applications`]: () =>
+      ok([
+        candidateFixture(camille, { isFriend: true, walksTogether: 2, suggestWalkFirst: false }),
+        candidateFixture(thomas),
+      ]),
+    [`GET /api/v1/users/${camille.id}`]: () =>
+      ok(
+        publicUser({
+          ...camille,
+          carerProfile: carerProfile({
+            isAvailable: true,
+            hasEnclosedGarden: true,
+            housing: 'House',
+          }),
+        }),
+      ),
+    [`POST ${path}/applications/app-${camille.id}/accept`]: () =>
+      ok(careApplicationFixture(camille, { status: 'Accepted' })),
+    [`POST ${path}/cancel`]: () => ok({ ...request, status: 'Cancelled' }),
+  });
+
+  it('lists the ranked candidates with what links us and their carer profile', async () => {
+    await open(`/care-requests/${request.id}`, routes());
+
+    expect(await screen.findByText(t.care.candidatesTitle)).toBeTruthy();
+    expect(await screen.findByText('Camille')).toBeTruthy();
+    expect(screen.getByText('2 balades ensemble')).toBeTruthy();
+    expect(await screen.findByText(t.care.garden)).toBeTruthy();
+    expect(screen.getByText('Maison')).toBeTruthy();
+    // The stranger gets the quiet advice to meet on a walk first; the friend does not.
+    expect(screen.getAllByText(t.care.walkFirst)).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: t.care.proposeWalk }));
+    await waitFor(() => expect(screen).toHavePathname('/walks/new'));
+  });
+
+  it('accepts an application after a confirmation, then reads the request again', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const { calls } = await open(`/care-requests/${request.id}`, routes());
+    const accept = format(t.care.accept, { name: 'Camille' });
+    await fireEvent.press(await screen.findByRole('button', { name: accept }));
+    await pressAlertButton(alert, accept);
+
+    await waitFor(() =>
+      expect(
+        calls.some((call) => call.path === `${path}/applications/app-${camille.id}/accept`),
+      ).toBe(true),
+    );
+    await waitFor(() =>
+      expect(calls.filter((call) => call.method === 'GET' && call.path === path).length).toBe(2),
+    );
+  });
+
+  it('cancels the request after a confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const { calls } = await open(`/care-requests/${request.id}`, routes());
+    await fireEvent.press(await screen.findByRole('button', { name: t.care.cancelRequest }));
+    await pressAlertButton(alert, t.care.cancelRequest);
+    await waitFor(() => expect(calls.some((call) => call.path === `${path}/cancel`)).toBe(true));
+  });
+});
+
+describe('a request seen by someone else', () => {
+  const pixel = { ...dogSummary(otherDog), legalCategory: 'Category1' as const };
+  const path = `/api/v1/care-requests/${careRequestFixture().id}`;
+
+  function routes(state: { request: CareRequest }, extra: Record<string, MockHandler> = {}) {
+    return {
+      'GET /api/v1/me/dogs': () => ok([]),
+      [`GET ${path}`]: () => ok(state.request),
+      ...extra,
+    };
+  }
+
+  it('shows the kind, the dates, the commune only, the dogs with the leash reminder and the note', async () => {
+    disclaimerAccepted();
+    const state = { request: careRequestFixture({ dogs: [pixel], note: 'Il adore la balle.' }) };
+    const { calls } = await open(`/care-requests/${state.request.id}`, routes(state));
+
+    expect(await screen.findByText('Garde à la journée · Pixel')).toBeTruthy();
+    expect(screen.getByText(`${t.enums.CarePlace.CarerHome} · Vers Altkirch`)).toBeTruthy();
+    expect(screen.getByText(t.dog.legalReminder)).toBeTruthy();
+    expect(screen.getByText('Catégorie 1 · muselière')).toBeTruthy();
+    expect(screen.getByText('Il adore la balle.')).toBeTruthy();
+    expect(screen.getByText(format(t.care.by, { name: otherUser.displayName }))).toBeTruthy();
+    // The candidates are the creator's: never asked by someone else.
+    expect(calls.some((call) => call.path.endsWith('/applications'))).toBe(false);
+  });
+
+  it('shows the disclaimer before proposing my help, then sends my message, then lets me withdraw', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const state = { request: careRequestFixture() };
+    const mine = careApplicationFixture(me, { message: 'Je connais bien les border collies.' });
+    const { calls } = await open(
+      `/care-requests/${state.request.id}`,
+      routes(state, {
+        [`POST ${path}/applications`]: () => {
+          state.request = { ...state.request, myApplication: mine };
+          return jsonResponse(mine, 201);
+        },
+        [`DELETE ${path}/applications/${mine.id}`]: () => {
+          state.request = { ...state.request, myApplication: { ...mine, status: 'Withdrawn' } };
+          return noContent();
+        },
+      }),
+    );
+
+    expect(await screen.findByText(t.care.disclaimer)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.care.help })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t.care.disclaimerAccept }));
+
+    await fireEvent.changeText(
+      await screen.findByLabelText(t.care.helpMessage),
+      'Je connais bien les border collies.',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: t.care.help }));
+    expect(await screen.findByRole('button', { name: t.care.withdraw })).toBeTruthy();
+    expect(calls.find((call) => call.path === `${path}/applications`)?.json).toEqual({
+      message: 'Je connais bien les border collies.',
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: t.care.withdraw }));
+    await pressAlertButton(alert, t.care.withdrawConfirm);
+    expect(
+      await screen.findByText(format(t.care.myApplication, { status: 'Retirée' })),
+    ).toBeTruthy();
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(true);
+  });
+
+  it('explains a refusal of the API (care.not_open)', async () => {
+    disclaimerAccepted();
+    const state = { request: careRequestFixture() };
+    await open(
+      `/care-requests/${state.request.id}`,
+      routes(state, { [`POST ${path}/applications`]: () => problemResponse(409, 'care.not_open') }),
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: t.care.help }));
+    expect(await screen.findByText(t.errors['care.not_open'])).toBeTruthy();
+  });
+
+  it('lets the person I invited accept, after a confirmation', async () => {
+    disclaimerAccepted();
+    const alert = jest.spyOn(Alert, 'alert');
+    const invitation = careApplicationFixture(me, { origin: 'Invited' });
+    const state = {
+      request: careRequestFixture({ isPublished: false, target: me, myApplication: invitation }),
+    };
+    const { calls } = await open(
+      `/care-requests/${state.request.id}`,
+      routes(state, {
+        [`POST ${path}/applications/${invitation.id}/accept`]: () =>
+          ok({ ...invitation, status: 'Accepted' }),
+      }),
+    );
+
+    expect(await screen.findByText(format(t.care.myInvitation, { name: 'Hugo' }))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t.care.acceptInvitation }));
+    await pressAlertButton(alert, t.care.acceptInvitation);
+    await waitFor(() =>
+      expect(
+        calls.some((call) => call.path === `${path}/applications/${invitation.id}/accept`),
+      ).toBe(true),
+    );
+  });
+});
+
+// ---- The care
+
+describe('a care', () => {
+  const ongoing = careFixture({
+    startsAt: new Date(Date.now() - 3_600_000).toISOString(),
+    endsAt: new Date(Date.now() + 3_600_000).toISOString(),
+  });
+  const path = `/api/v1/cares/${ongoing.id}`;
+
+  it('says who looks after which dog and that it is in progress, and cancels it with a reason', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    let current = ongoing;
+    const { calls } = await open(`/cares/${ongoing.id}`, {
+      'GET /api/v1/me/dogs': () => ok([testDog]),
+      [`GET ${path}`]: () => ok(current),
+      [`POST ${path}/cancel`]: () => {
+        current = { ...ongoing, status: 'Cancelled', cancelledBy: me, cancelReason: 'Imprévu' };
+        return ok(current);
+      },
+    });
+
+    expect(await screen.findByText(t.care.statusOngoing)).toBeTruthy();
+    expect(
+      screen.getByText(format(t.care.carerLine, { name: otherUser.displayName })),
+    ).toBeTruthy();
+    expect(screen.getByText(testDog.name)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: t.care.cancelCare }));
+    await fireEvent.changeText(screen.getByLabelText(t.care.cancelReasonLabel), 'Imprévu');
+    await fireEvent.press(screen.getByRole('button', { name: t.care.cancelConfirm }));
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    // The confirmation says who is told.
+    expect(alert.mock.calls.at(-1)![1]).toBe(
+      format(t.care.cancelCareMessage, { name: otherUser.displayName }),
+    );
+    await pressAlertButton(alert, t.care.cancelCare);
+
+    await waitFor(() =>
+      expect(calls.find((call) => call.path === `${path}/cancel`)?.json).toEqual({
+        reason: 'Imprévu',
+      }),
+    );
+    expect(await screen.findByText(t.enums.CareStatus.Cancelled)).toBeTruthy();
+  });
+
+  it('offers no cancellation once it is completed', async () => {
+    await open(`/cares/${ongoing.id}`, {
+      'GET /api/v1/me/dogs': () => ok([testDog]),
+      [`GET ${path}`]: () => ok({ ...ongoing, status: 'Completed' }),
+    });
+    expect(await screen.findByText(t.enums.CareStatus.Completed)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.care.cancelCare })).toBeNull();
+  });
+});
+
+// ---- Feed and dog page
+
+describe('the care request in the feed', () => {
+  it('shows « Hugo cherche une garde » with the dates, the commune, our walks and « Proposer mon aide »', async () => {
+    const summary = careRequestFixture({ startsAt: careInDays(2, 9), endsAt: careInDays(2, 17) });
+    const item: FeedItem = {
+      kind: 'CareRequest',
+      occurredAt: new Date().toISOString(),
+      souvenir: null,
+      walk: null,
+      dog: null,
+      areaLabel: null,
+      careRequest: summary,
+    };
+    await open('/feed', {
+      'GET /api/v1/feed': () => ok({ items: [item], next: null }),
+      [`GET /api/v1/users/${otherUser.id}`]: () =>
+        ok(
+          publicUser({
+            socialProof: {
+              mutualFriendCount: 0,
+              mutualFriends: [],
+              walksTogether: 3,
+              friendsWhoWalkedWith: { count: 0, friends: [] },
+            },
+          }),
+        ),
+      [`GET /api/v1/care-requests/${summary.id}`]: () => ok(summary),
+      'GET /api/v1/me/dogs': () => ok([]),
+    });
+
+    expect(await screen.findByText(format(t.care.feedTitleCare, { name: 'Hugo' }))).toBeTruthy();
+    expect(screen.getByText(format(t.care.areaLabel, { area: 'Altkirch' }))).toBeTruthy();
+    expect(await screen.findByText('Vous avez fait 3 balades ensemble')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${t.care.help}`) }));
+    await waitFor(() => expect(screen).toHavePathname(`/care-requests/${summary.id}`));
+  });
+});
+
+describe('the dog page during a care', () => {
+  it('shows « En garde chez {prénom} » and the « Garde en cours » pill of the carer', async () => {
+    const dogPath = `/api/v1/dogs/${testDog.id}`;
+    const ongoing = careFixture({
+      startsAt: new Date(Date.now() - 3_600_000).toISOString(),
+      endsAt: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+    await open(`/dogs/${testDog.id}`, {
+      [`GET ${dogPath}`]: () => ok(testDog),
+      [`GET ${dogPath}/buddies`]: () => ok([]),
+      [`GET ${dogPath}/invitations`]: () => ok([]),
+      [`GET ${dogPath}/souvenirs`]: () => ok({ items: [], next: null }),
+      [`GET ${dogPath}/photos`]: () => ok({ items: [], next: null }),
+      'GET /api/v1/me/cares': () => ok([ongoing]),
+    });
+
+    expect(await screen.findByText(/^En garde chez Hugo jusqu’au /)).toBeTruthy();
+    expect(screen.getByText(t.dog.roleOneOffCarer)).toBeTruthy();
+    expect(screen.getByText(otherUser.displayName)).toBeTruthy();
+  });
+});

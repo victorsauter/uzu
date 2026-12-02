@@ -1,0 +1,147 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+
+import { feedItemKey, feedItems, useFeed } from '@/api/feed';
+import type { FeedFilter, FeedItem } from '@/api/types';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  FeedCard,
+  FeedFilterChips,
+  LoadingState,
+  Screen,
+  Text,
+} from '@/components';
+import { useUserLocation } from '@/lib/location';
+import { useGuardedRouter } from '@/lib/navigation';
+import { t } from '@/strings';
+import { useTheme } from '@/theme';
+
+/**
+ * « Fil » tab: the news around me, newest first (`GET /feed`): souvenirs, walks that were just
+ * created, dogs that just arrived, birthdays. « + Souvenir » opens the composer; « Autour de moi »
+ * and « Mes amis » narrow the feed (one at a time, touching the lit one again shows everything).
+ * The device position goes along when there is one; without it the API uses my area, and the feed
+ * answers all the same. Pull to refresh, the next page loads at the end of the list.
+ */
+export default function FeedScreen() {
+  const router = useGuardedRouter();
+  const { colors, spacing } = useTheme();
+  const location = useUserLocation();
+  const [filter, setFilter] = useState<FeedFilter>('All');
+  const [refreshing, setRefreshing] = useState(false);
+  // The first read waits until the position is known or known to be missing (never for long: a
+  // refusal and a timeout both end the wait).
+  const feed = useFeed(filter, location.coords, location.status !== 'pending');
+  const items = useMemo(() => feedItems(feed.data), [feed.data]);
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = feed;
+
+  // A page made only of cards this version cannot show leaves the list empty or short: read on.
+  const hiddenPage = items.length === 0 && Boolean(feed.data);
+  useEffect(() => {
+    if (hiddenPage && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) {
+      void fetchNextPage();
+    }
+  }, [hiddenPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      await feed.refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  function loadMore() {
+    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }
+
+  function empty() {
+    if (hasNextPage) return <LoadingState />;
+    if (filter === 'Friends') {
+      return (
+        <EmptyState
+          icon="group"
+          title={t.feed.friendsEmptyTitle}
+          message={t.feed.friendsEmptyMessage}
+          action={{ label: t.feed.friendsEmptyAction, onPress: () => router.push('/friends') }}
+        />
+      );
+    }
+    return (
+      <EmptyState
+        icon="feed"
+        title={t.feed.emptyTitle}
+        message={t.feed.emptyMessage}
+        action={{ label: t.feed.emptyPublish, onPress: () => router.push('/souvenirs/new') }}
+        secondaryAction={{ label: t.feed.emptyFindWalk, onPress: () => router.navigate('/') }}
+      />
+    );
+  }
+
+  return (
+    <Screen scroll={false} padded={false} edges={['top', 'left', 'right']}>
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Text variant="title" style={{ flex: 1 }}>
+            {t.feed.title}
+          </Text>
+          <Button
+            label={t.souvenir.add}
+            accessibilityLabel={t.souvenir.addA11y}
+            variant="secondary"
+            onPress={() => router.push('/souvenirs/new')}
+          />
+        </View>
+        <FeedFilterChips value={filter} onChange={setFilter} />
+      </View>
+      {feed.isPending ? (
+        <LoadingState />
+      ) : feed.isError && !feed.data ? (
+        <ErrorState error={feed.error} onRetry={() => feed.refetch()} />
+      ) : (
+        <FlatList<FeedItem>
+          testID="feed-list"
+          style={{ flex: 1 }}
+          data={items}
+          keyExtractor={feedItemKey}
+          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
+          renderItem={({ item }) => <FeedCard item={item} />}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          ListEmptyComponent={empty()}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <ActivityIndicator
+                accessibilityLabel={t.common.loading}
+                color={colors.primary}
+                style={{ paddingVertical: spacing.md }}
+              />
+            ) : isFetchNextPageError ? (
+              <View style={{ gap: spacing.sm }}>
+                <Text color="danger" accessibilityLiveRegion="polite">
+                  {t.feed.loadMoreFailed}
+                </Text>
+                <Button
+                  label={t.common.retry}
+                  variant="secondary"
+                  onPress={() => void fetchNextPage()}
+                />
+              </View>
+            ) : undefined
+          }
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+        />
+      )}
+    </Screen>
+  );
+}

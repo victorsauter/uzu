@@ -10,7 +10,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { WalkSearchResult } from '@/api/types';
+import { placeParamsAround } from '@/api/places';
+import type { PlaceResponse, WalkSearchResult } from '@/api/types';
 import { isSearchCapped, searchParamsAround } from '@/api/walks';
 import {
   Button,
@@ -18,6 +19,7 @@ import {
   ErrorState,
   LoadingState,
   Material,
+  PlaceCard,
   Text,
   WalkCard,
   WalksMap,
@@ -25,33 +27,37 @@ import {
 import { DEFAULT_CENTER, regionForRadius, type MapRegion } from '@/lib/geo';
 import { haptics } from '@/lib/haptics';
 import type { UserLocation } from '@/lib/location';
+import { placeKindsFor, showsWalks, type MapSelection } from '@/lib/mapKinds';
 import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import {
-  byStartDate,
   DiscoverHeader,
   FLOATING_BUTTON_HEIGHT,
   FloatingButton,
   LocateButton,
   locationNoticeAction,
   locationUnknown,
+  mapItems,
   MapNotice,
   MapTopControls,
+  PlacesErrorNotice,
   StaleNotice,
   useDiscoverNavigation,
   useMapAreaSearch,
-  useRefreshableSearch,
+  useMapContent,
   type DiscoverFilterState,
   type FiltersUpdate,
+  type MapItem,
 } from './shared';
 
 /**
- * « Liste » view (list first, map on demand): the walks within a radius of the
- * user (or of the default centre), soonest first, over the whole screen. A
- * floating « Carte » button opens a full-screen map with the same filters,
- * where the search follows the visible area and a tapped pin shows its walk.
- * The list stays mounted under the map, so its scroll position survives.
+ * « Liste » view (list first, map on demand): the walks and places of the
+ * chosen kinds within a radius of the user (or of the default centre), nearest
+ * first, each with its glyph, over the whole screen. A floating « Carte »
+ * button opens a full-screen map with the same filters, where the search
+ * follows the visible area and a tapped marker shows its card. The list stays
+ * mounted under the map, so its scroll position survives.
  */
 export function ListLayout({
   location,
@@ -62,8 +68,8 @@ export function ListLayout({
 }) {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { openWalk, createWalk } = useDiscoverNavigation();
-  const { filters, setFilters, radiusKm, setRadiusKm } = filterState;
+  const { openWalk, createWalk, openPlace } = useDiscoverNavigation();
+  const { filters, setFilters, radiusKm, setRadiusKm, selection, setSelection } = filterState;
   const [mapOpen, setMapOpen] = useState(false);
   // The « Carte » button grows with the text size: the list keeps clear of its real height.
   const [mapButtonHeight, setMapButtonHeight] = useState(FLOATING_BUTTON_HEIGHT);
@@ -72,12 +78,19 @@ export function ListLayout({
 
   const located = location.status !== 'pending';
   const center = location.coords ?? DEFAULT_CENTER;
-  const params = useMemo(
-    () => (located ? searchParamsAround(center, radiusKm, filters) : null),
-    [located, center, radiusKm, filters],
+  const walkParams = useMemo(
+    () => (located && showsWalks(selection) ? searchParamsAround(center, radiusKm, filters) : null),
+    [located, center, radiusKm, filters, selection],
   );
-  const { search, walks, refreshing, refresh } = useRefreshableSearch(params);
-  const sorted = useMemo(() => byStartDate(walks), [walks]);
+  const placeParams = useMemo(() => {
+    const kinds = placeKindsFor(selection);
+    return located && kinds !== null ? placeParamsAround(center, radiusKm, kinds) : null;
+  }, [located, center, radiusKm, selection]);
+  const content = useMapContent({ walkParams, placeParams, selection });
+  const { search, walks, places, refreshing, refresh } = content;
+  const items = useMemo(() => mapItems(walks, places, center), [walks, places, center]);
+  const mixed = places.length > 0;
+  const walksFailed = content.walksOn && search.isError;
   // The status bar gets its material only once the list scrolls under it, as on iOS.
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
@@ -88,17 +101,21 @@ export function ListLayout({
   }));
 
   const listEmpty =
-    !located || search.isPending ? (
+    !located || content.pending ? (
       <LoadingState />
-    ) : search.isError ? (
+    ) : walksFailed ? (
       <ErrorState error={search.error} onRetry={() => search.refetch()} />
-    ) : (
+    ) : content.placesFailed && !content.walksOn ? (
+      <ErrorState error={content.placesQuery.error} onRetry={() => content.placesQuery.refetch()} />
+    ) : content.walkWording ? (
       <EmptyState
         icon="paw"
         title={t.discover.listEmptyTitle}
         message={t.discover.listEmptyMessage}
         action={{ label: t.discover.emptyAction, onPress: createWalk }}
       />
+    ) : (
+      <EmptyState icon="map" title={t.map.listEmptyTitle} message={t.map.listEmptyMessage} />
     );
 
   return (
@@ -113,8 +130,8 @@ export function ListLayout({
           onScroll={onScroll}
           scrollEventThrottle={16}
           style={{ flex: 1 }}
-          data={sorted}
-          keyExtractor={(walk) => walk.id}
+          data={items}
+          keyExtractor={(item) => item.key}
           // The list scrolls under the status bar, which keeps a translucent strip.
           contentContainerStyle={{
             padding: spacing.lg,
@@ -130,26 +147,49 @@ export function ListLayout({
               <DiscoverHeader
                 filters={filters}
                 onFiltersChange={setFilters}
+                selection={selection}
+                onSelectionChange={setSelection}
                 radius={{ value: radiusKm, onChange: setRadiusKm }}
                 notice={locationUnknown(location) ? t.discover.listLocationDenied : null}
                 noticeAction={locationNoticeAction(location)}
               />
-              <StaleNotice
-                isRefetchError={search.isRefetchError}
-                dataUpdatedAt={search.dataUpdatedAt}
-              />
-              {sorted.length > 0 ? (
+              {content.walksOn ? (
+                <StaleNotice
+                  isRefetchError={search.isRefetchError}
+                  dataUpdatedAt={search.dataUpdatedAt}
+                />
+              ) : null}
+              {/* Without walks and with nothing to show, the list itself shows the error. */}
+              {content.placesFailed && (content.walksOn || items.length > 0) ? (
+                <PlacesErrorNotice onRetry={() => void content.placesQuery.refetch()} />
+              ) : null}
+              {items.length > 0 ? (
                 <Text variant="caption" color="textMuted">
-                  {isSearchCapped(sorted.length)
-                    ? format(t.discover.resultCountPartial, { count: sorted.length })
-                    : plural(t.discover.resultCount, sorted.length)}
+                  {!content.walkWording
+                    ? plural(t.map.resultCount, items.length)
+                    : isSearchCapped(items.length)
+                      ? format(t.discover.resultCountPartial, { count: items.length })
+                      : plural(t.discover.resultCount, items.length)}
                 </Text>
               ) : null}
             </View>
           }
-          renderItem={({ item }) => (
-            <WalkCard walk={item} origin={location.coords} onPress={() => openWalk(item.id)} />
-          )}
+          renderItem={({ item }: { item: MapItem }) =>
+            item.type === 'walk' ? (
+              <WalkCard
+                walk={item.walk}
+                origin={location.coords}
+                showKind={mixed}
+                onPress={() => openWalk(item.walk.id)}
+              />
+            ) : (
+              <PlaceCard
+                place={item.place}
+                origin={location.coords}
+                onOpen={() => openPlace(item.place)}
+              />
+            )
+          }
           ListEmptyComponent={listEmpty}
           refreshControl={
             <RefreshControl
@@ -189,10 +229,13 @@ export function ListLayout({
           location={location}
           filters={filters}
           onFiltersChange={setFilters}
+          selection={selection}
+          onSelectionChange={setSelection}
           startRegion={mapArea ?? regionForRadius(center, radiusKm)}
           onAreaChange={setMapArea}
           onClose={() => setMapOpen(false)}
           onOpenWalk={openWalk}
+          onOpenPlace={openPlace}
         />
       ) : null}
     </View>
@@ -201,25 +244,31 @@ export function ListLayout({
 
 /**
  * The full-screen map of the « Liste » view, up to the top of the screen, with
- * the same pills as the list floating over it (no distance: the search follows
- * the visible area). Its last area is reported to the parent.
+ * the same pills and chips as the list floating over it (no distance: the
+ * search follows the visible area). Its last area is reported to the parent.
  */
 function FullScreenMap({
   location,
   filters,
   onFiltersChange,
+  selection,
+  onSelectionChange,
   startRegion,
   onAreaChange,
   onClose,
   onOpenWalk,
+  onOpenPlace,
 }: {
   location: UserLocation;
   filters: DiscoverFilterState['filters'];
   onFiltersChange: FiltersUpdate;
+  selection: MapSelection;
+  onSelectionChange: (selection: MapSelection) => void;
   startRegion: MapRegion;
   onAreaChange: (region: MapRegion) => void;
   onClose: () => void;
   onOpenWalk: (id: string) => void;
+  onOpenPlace: (place: PlaceResponse) => void;
 }) {
   const { colors, radii, spacing, minTouchSize, controlHeight } = useTheme();
   const map = useRef<MapView>(null);
@@ -227,24 +276,29 @@ function FullScreenMap({
   // Fixed for this opening: the map must not jump when the reported area comes back as a prop.
   const [initialRegion] = useState(startRegion);
   const [headerHeight, setHeaderHeight] = useState(0);
-  const { search, walks, searching, onRegionChange } = useMapAreaSearch({
+  const area = useMapAreaSearch({
     located,
     startRegion: initialRegion,
     filters,
+    selection,
     map,
   });
+  const { search, walks, places, searching, onRegionChange } = area;
   const [selected, setSelected] = useState<WalkSearchResult | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<PlaceResponse | null>(null);
+  const count = walks.length + places.length;
 
-  const notice = search.isError ? (
-    <MapNotice
-      message={search.error.message}
-      action={{ label: t.common.retry, onPress: () => search.refetch() }}
-    />
-  ) : selected ? null : !search.isPending && !searching && walks.length === 0 ? (
-    <MapNotice message={t.discover.mapEmpty} />
-  ) : walks.length > 0 ? (
-    <MapNotice message={t.discover.mapHint} />
-  ) : null;
+  const notice =
+    area.walksOn && search.isError ? (
+      <MapNotice
+        message={search.error.message}
+        action={{ label: t.common.retry, onPress: () => search.refetch() }}
+      />
+    ) : selected || selectedPlace ? null : !area.pending && !searching && count === 0 ? (
+      <MapNotice message={area.walkWording ? t.discover.mapEmpty : t.map.mapEmpty} />
+    ) : count > 0 ? (
+      <MapNotice message={area.walkWording ? t.discover.mapHint : t.map.mapHint} />
+    ) : null;
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
@@ -252,16 +306,28 @@ function FullScreenMap({
         ref={map}
         initialRegion={initialRegion}
         walks={walks}
+        places={places}
         onRegionChange={(region) => {
           onRegionChange(region);
           onAreaChange(region);
         }}
         onOpenWalk={onOpenWalk}
         onSelectWalk={(id) => {
-          if (id) haptics.selection();
+          if (id) {
+            haptics.selection();
+            setSelectedPlace(null);
+          }
           setSelected(id ? (walks.find((w) => w.id === id) ?? null) : null);
         }}
         selectedId={selected?.id}
+        onSelectPlace={(id) => {
+          if (id) {
+            haptics.selection();
+            setSelected(null);
+          }
+          setSelectedPlace(id ? (places.find((p) => p.id === id) ?? null) : null);
+        }}
+        selectedPlaceId={selectedPlace?.id}
         searching={searching}
         topInset={headerHeight}
         showsUserLocation={location.status === 'granted'}
@@ -282,6 +348,15 @@ function FullScreenMap({
           // The button (not its larger touch area) keeps the screen's margin.
           style={{ alignSelf: 'flex-end', marginRight: -(minTouchSize - controlHeight) / 2 }}
         />
+        {/* A failed `GET /places` leaves the walks usable: said apart, with a retry. */}
+        {area.placesFailed ? (
+          <View testID="map-places-error">
+            <MapNotice
+              message={t.map.placesError}
+              action={{ label: t.common.retry, onPress: () => area.placesQuery.refetch() }}
+            />
+          </View>
+        ) : null}
         {notice}
         {selected ? (
           <View>
@@ -315,6 +390,34 @@ function FullScreenMap({
                 origin={location.coords}
                 onPress={() => onOpenWalk(selected.id)}
               />
+              <Button
+                variant="secondary"
+                label={t.map.openWalk}
+                accessibilityHint={selected.title}
+                onPress={() => onOpenWalk(selected.id)}
+              />
+            </Material>
+          </View>
+        ) : null}
+        {selectedPlace ? (
+          <View>
+            <Material
+              testID="selected-place"
+              style={{ gap: spacing.xs, padding: spacing.sm, borderRadius: radii.lg }}
+            >
+              <View style={{ alignItems: 'flex-end' }}>
+                <Button
+                  variant="secondary"
+                  label={t.map.close}
+                  accessibilityLabel={t.map.closeA11y}
+                  onPress={() => setSelectedPlace(null)}
+                />
+              </View>
+              <PlaceCard
+                place={selectedPlace}
+                origin={location.coords}
+                onOpen={() => onOpenPlace(selectedPlace)}
+              />
             </Material>
           </View>
         ) : null}
@@ -328,6 +431,8 @@ function FullScreenMap({
       <MapTopControls
         filters={filters}
         onFiltersChange={onFiltersChange}
+        selection={selection}
+        onSelectionChange={onSelectionChange}
         onHeightChange={setHeaderHeight}
       />
     </View>

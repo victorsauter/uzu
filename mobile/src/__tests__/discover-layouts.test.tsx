@@ -12,7 +12,7 @@ import {
 } from '@/discover/layoutPreference';
 import { config } from '@/lib/config';
 import { t } from '@/strings';
-import { authResponse, testUser, walkResult } from '@/test/fixtures';
+import { authResponse, placeResult, requestPlace, testUser, walkResult } from '@/test/fixtures';
 import { setFontScale } from '@/test/fontScale';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
 
@@ -101,7 +101,7 @@ describe('which view the tab shows', () => {
 });
 
 describe('« Liste » view — list first, map on demand', () => {
-  it('searches around the user within the chosen radius, soonest walks first', async () => {
+  it('searches around the user within the chosen radius, nearest first', async () => {
     const later = walkResult({
       ...forest,
       startsAt: new Date(Date.now() + 9 * 86400_000).toISOString(),
@@ -114,7 +114,8 @@ describe('« Liste » view — list first, map on demand', () => {
     const titles = screen
       .getAllByText(/Tour du lac|Forêt du Hardt/)
       .map((node) => node.props.children);
-    expect(titles).toEqual([lake.title, later.title]);
+    // Sorted by distance (spec V2 §4.14): the Hardt is nearer, though it starts later.
+    expect(titles).toEqual([later.title, lake.title]);
 
     await choose('filter-radius', '25 km');
     await waitFor(() => expect(lastSearch(calls).radiusKm).toBe('25'));
@@ -165,6 +166,36 @@ describe('« Liste » view — list first, map on demand', () => {
     await fireEvent.press(screen.getAllByTestId('map-marker')[0]!);
     await fireEvent.press(within(await screen.findByTestId('selected-walk')).getByText(lake.title));
     await waitFor(() => expect(screen).toHavePathname(`/walks/${lake.id}`));
+  });
+
+  it('lists every kind the chips let through, nearest first, each with its kind', async () => {
+    // From the user (Altkirch): the kennel ~0.4 km, the request ~2 km, the walk ~11 km.
+    const kennel = placeResult();
+    const request = requestPlace();
+    mockApi({
+      'GET /api/v1/walks': () => ok([lake]),
+      'GET /api/v1/places': () => ok([request, kennel]),
+    });
+    await open('list');
+    await screen.findByText(kennel.title);
+
+    const titles = () =>
+      screen
+        .getAllByText(new RegExp(`^(${lake.title}|${kennel.title}|${request.title})$`))
+        .map((node) => node.props.children);
+    expect(titles()).toEqual([kennel.title, request.title, lake.title]);
+    expect(screen.getByText(t.map.kindKennel)).toBeTruthy();
+    expect(screen.getByText(t.map.kindCareRequest)).toBeTruthy();
+    // Walk cards say they are walks once other kinds share the list.
+    expect(screen.getByText(t.map.kindWalk)).toBeTruthy();
+    expect(screen.getByText('3 résultats')).toBeTruthy();
+
+    // Only kennels and professionals: the walk and the request leave the list.
+    await fireEvent.press(screen.getByTestId('map-chip-business'));
+    await waitFor(() => expect(titles()).toEqual([kennel.title]));
+    // The walk pills go with the walks; the distance stays (it applies to places too).
+    expect(screen.queryByTestId('filter-period')).toBeNull();
+    expect(screen.getByTestId('filter-radius')).toBeTruthy();
   });
 });
 
@@ -792,7 +823,9 @@ describe('enlarged text (list view)', () => {
     setFontScale(2.5);
     await open('list');
     await screen.findByText(lake.title);
-    expect(screen.getByText(t.discover.showMap).props.maxFontSizeMultiplier).toBe(1.5);
+    // Within the button: the tab's hidden title is « Carte » too.
+    const button = screen.getByRole('button', { name: t.discover.showMapA11y });
+    expect(within(button).getByText(t.discover.showMap).props.maxFontSizeMultiplier).toBe(1.5);
   });
 
   it('keeps the sideways row at the normal size', async () => {

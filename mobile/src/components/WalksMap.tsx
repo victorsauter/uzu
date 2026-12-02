@@ -2,14 +2,17 @@ import { forwardRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
-import type { WalkSummary } from '@/api/types';
+import type { PlaceResponse, WalkSummary } from '@/api/types';
 import { formatWalkStart } from '@/lib/dates';
 import type { MapRegion } from '@/lib/geo';
+import { isApproximate, PLACE_STYLES } from '@/lib/mapKinds';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
+import { ApproxZone } from './ApproxZone';
 import { Icon } from './Icon';
 import { Material } from './Material';
+import { PlacePin } from './PlacePin';
 import { Text } from './Text';
 
 export interface WalksMapProps {
@@ -24,6 +27,15 @@ export interface WalksMapProps {
   onSelectWalk?: (id: string | null) => void;
   /** The selected walk's pin is drawn larger. */
   selectedId?: string | null;
+  /**
+   * The other kinds of the map (`GET /places`): an exact place is a pin, a
+   * carer or a care request an approximate circle with its glyph (ADR 0047, 0054).
+   */
+  places?: readonly PlaceResponse[];
+  /** Tapping a place selects it; tapping the map elsewhere selects nothing (`null`). */
+  onSelectPlace?: (id: string | null) => void;
+  /** The selected place is drawn larger. */
+  selectedPlaceId?: string | null;
   /** Shows a « Recherche… » pill over the map. */
   searching?: boolean;
   showsUserLocation?: boolean;
@@ -36,7 +48,10 @@ export interface WalksMapProps {
 /** Height of the « Recherche… » capsule. */
 const SEARCHING_HEIGHT = 32;
 
-/** Map of walks: one pin per walk (see `WalkPin`), callout opens it. */
+/**
+ * The map of everything: one pin per walk (see `WalkPin`), one pin per exact
+ * place, one circle per approximate place (carer, care request).
+ */
 export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
   {
     initialRegion,
@@ -45,6 +60,9 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
     onOpenWalk,
     onSelectWalk,
     selectedId,
+    places = [],
+    onSelectPlace,
+    selectedPlaceId,
     searching,
     showsUserLocation,
     bottomInset = 0,
@@ -73,14 +91,38 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
             : undefined
         }
         onPress={
-          onSelectWalk
+          onSelectWalk || onSelectPlace
             ? (event) => {
                 // iOS also reports pin taps to the map, flagged as such.
-                if (event.nativeEvent.action !== 'marker-press') onSelectWalk(null);
+                if (event.nativeEvent.action === 'marker-press') return;
+                onSelectWalk?.(null);
+                onSelectPlace?.(null);
               }
             : undefined
         }
       >
+        {places.map((place) =>
+          isApproximate(place) ? (
+            <ApproxZone
+              key={place.id}
+              place={place}
+              selected={place.id === selectedPlaceId}
+              onPress={() => onSelectPlace?.(place.id)}
+            />
+          ) : (
+            <Marker
+              key={place.id}
+              testID="place-marker"
+              identifier={`place-${place.id}`}
+              coordinate={{ latitude: place.latitude, longitude: place.longitude }}
+              accessibilityLabel={`${place.title}, ${PLACE_STYLES[place.kind].label}`}
+              zIndex={place.id === selectedPlaceId ? 1 : 0}
+              onPress={() => onSelectPlace?.(place.id)}
+            >
+              <PlacePin kind={PLACE_STYLES[place.kind]} selected={place.id === selectedPlaceId} />
+            </Marker>
+          ),
+        )}
         {walks.map((walk) =>
           onSelectWalk ? (
             <Marker

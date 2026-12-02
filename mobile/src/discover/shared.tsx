@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { enumValues, type DogSize } from '@/api/enums';
-import type { WalkSearchResult } from '@/api/types';
+import { placeParamsFor, usePlaces, type PlaceSearchParams } from '@/api/places';
+import type { GeoPoint, PlaceResponse, WalkSearchResult } from '@/api/types';
 import {
   DEFAULT_SEARCH_RADIUS_KM,
   defaultWalkFilters,
@@ -22,6 +23,7 @@ import {
 import {
   Button,
   Icon,
+  MapFilterChips,
   Material,
   MenuPill,
   PressableScale,
@@ -30,16 +32,25 @@ import {
   type IconName,
 } from '@/components';
 import { formatTime } from '@/lib/dates';
-import { regionAround, type MapRegion } from '@/lib/geo';
+import { distanceMeters, regionAround, type MapRegion } from '@/lib/geo';
 import { useDebouncedValue, useDelayedFlag, useRefetchOnFocusIfStale } from '@/lib/hooks';
 import { openAppSettings } from '@/lib/linking';
 import type { UserLocation } from '@/lib/location';
-import { enumLabel, format, t } from '@/strings';
+import {
+  DEFAULT_MAP_SELECTION,
+  placeKindsFor,
+  placeRoute,
+  placesShown,
+  showsWalks,
+  type MapSelection,
+} from '@/lib/mapKinds';
+import { enumLabel, format, plural, t } from '@/strings';
 import { useLargeText, useTheme } from '@/theme';
 
 /**
- * Pieces shared by the two views of the « Balades » tab: filters, header, the
- * search that follows a map, refresh, navigation and the floating buttons.
+ * Pieces shared by the two views of the « Carte » tab: filters, header, the
+ * search that follows a map (walks and the other places), refresh, navigation
+ * and the floating buttons.
  */
 
 export const SEARCH_DEBOUNCE_MS = 400;
@@ -69,6 +80,11 @@ export function useDiscoverNavigation() {
   return {
     openWalk: (id: string) => router.push({ pathname: '/walks/[id]', params: { id } }),
     createWalk: () => router.push('/walks/new'),
+    /** The person's profile (carer), the showcase page or the request. */
+    openPlace: (place: PlaceResponse) => {
+      const route = placeRoute(place);
+      if (route) router.push(route);
+    },
   };
 }
 
@@ -84,12 +100,16 @@ export interface DiscoverFilterState {
   setFilters: FiltersUpdate;
   radiusKm: SearchRadiusKm;
   setRadiusKm: (km: SearchRadiusKm) => void;
+  /** What the map shows: « Tout » by default, or the families of the lit chips. */
+  selection: MapSelection;
+  setSelection: (selection: MapSelection) => void;
 }
 
 export function useDiscoverFilterState(): DiscoverFilterState {
   const [filters, setFilters] = useState<WalkFilters>(defaultWalkFilters);
   const [radiusKm, setRadiusKm] = useState<SearchRadiusKm>(DEFAULT_SEARCH_RADIUS_KM);
-  return { filters, setFilters, radiusKm, setRadiusKm };
+  const [selection, setSelection] = useState<MapSelection>(DEFAULT_MAP_SELECTION);
+  return { filters, setFilters, radiusKm, setRadiusKm, selection, setSelection };
 }
 
 export interface FilterBarProps {
@@ -106,6 +126,8 @@ export interface FilterBarProps {
    * and nothing said it could scroll.
    */
   wrap?: boolean;
+  /** False when walks are filtered out: their period and size pills go away. */
+  walks?: boolean;
 }
 
 /**
@@ -121,9 +143,11 @@ export function FilterBar({
   style,
   contentContainerStyle,
   wrap = false,
+  walks = true,
 }: FilterBarProps) {
   const { spacing } = useTheme();
-  const pills = (
+  if (!walks && !radius) return null;
+  const walkPills = walks ? (
     <>
       <MenuPill
         testID="filter-period"
@@ -143,6 +167,11 @@ export function FilterBar({
         active={filters.size !== defaultWalkFilters.size}
         onChange={(size) => onFiltersChange((current) => ({ ...current, size }))}
       />
+    </>
+  ) : null;
+  const pills = (
+    <>
+      {walkPills}
       {radius ? (
         <MenuPill
           testID="filter-radius"
@@ -190,6 +219,8 @@ export function FilterBar({
 }
 
 export interface DiscoverHeaderProps extends FilterBarProps {
+  selection: MapSelection;
+  onSelectionChange: (selection: MapSelection) => void;
   /** Sentence under the filters (position unknown). */
   notice?: string | null;
   /** Button after the sentence: « Ouvrir les réglages » when the location was refused. */
@@ -197,11 +228,16 @@ export interface DiscoverHeaderProps extends FilterBarProps {
   style?: ViewStyle;
 }
 
-/** Header of the « Liste » view, over the list: title with « Créer », then the row of pills. */
+/**
+ * Header of the « Liste » view, over the list: title with « Créer », the chips
+ * of what the map shows, then the row of pills.
+ */
 export function DiscoverHeader({
   filters,
   onFiltersChange,
   radius,
+  selection,
+  onSelectionChange,
   notice,
   noticeAction,
   style,
@@ -217,11 +253,13 @@ export function DiscoverHeader({
         </Text>
         <CreateButton onPress={createWalk} />
       </View>
+      <MapFilterChips value={selection} onChange={onSelectionChange} wrap={largeText} />
       <FilterBar
         filters={filters}
         onFiltersChange={onFiltersChange}
         radius={radius}
         wrap={largeText}
+        walks={showsWalks(selection)}
       />
       {notice ? (
         <Text variant="caption" color="textMuted">
@@ -277,11 +315,15 @@ export function CreateButton({ onPress }: { onPress: () => void }) {
 export function MapTopControls({
   filters,
   onFiltersChange,
+  selection,
+  onSelectionChange,
   notice,
   noticeAction,
   onCreate,
   onHeightChange,
 }: FilterBarProps & {
+  selection: MapSelection;
+  onSelectionChange: (selection: MapSelection) => void;
   notice?: string | null;
   noticeAction?: { label: string; onPress: () => void };
   onCreate?: () => void;
@@ -322,6 +364,7 @@ export function MapTopControls({
         <FilterBar
           filters={filters}
           onFiltersChange={onFiltersChange}
+          walks={showsWalks(selection)}
           style={{ marginHorizontal: 0, flexShrink: 1 }}
           contentContainerStyle={{ paddingRight: spacing.sm }}
         />
@@ -331,6 +374,12 @@ export function MapTopControls({
           </View>
         ) : null}
       </View>
+      <MapFilterChips
+        value={selection}
+        onChange={onSelectionChange}
+        style={{ marginHorizontal: 0 }}
+        contentContainerStyle={{ paddingVertical: spacing.xs }}
+      />
       {notice ? (
         <View pointerEvents="box-none" style={{ paddingHorizontal: spacing.lg }}>
           <MapNotice message={notice} action={noticeAction} align="start" />
@@ -395,11 +444,6 @@ export function StaleNotice({
   );
 }
 
-/** Walks by start date, soonest first. */
-export function byStartDate(walks: readonly WalkSearchResult[]): WalkSearchResult[] {
-  return [...walks].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-}
-
 /**
  * A walk search with a manual refresh (pull-to-refresh, refresh button) and an
  * automatic one when the tab regains focus, if the data is older than 30 s.
@@ -430,20 +474,143 @@ export function useRefreshableSearch(params: WalkSearchParams | null) {
 }
 
 /**
- * Search that follows the visible map area (debounced). Before the position is
- * known nothing is searched; then the map is moved to `startRegion` once.
- * `enabled: false` keeps the state (last area) but searches nothing.
+ * Places around the map (`GET /places`) with the same refreshes as the walk
+ * search: when the tab regains focus if older than 30 s.
+ */
+export function useRefreshablePlaces(params: PlaceSearchParams | null) {
+  const query = usePlaces(params);
+  useRefetchOnFocusIfStale({
+    refetch: query.refetch,
+    dataUpdatedAt: query.dataUpdatedAt,
+    enabled: params !== null,
+    busy: query.isFetching,
+  });
+  return query;
+}
+
+const NO_WALKS: WalkSearchResult[] = [];
+
+/** One row of the map's lists, or one thing to select on the map. */
+export type MapItem =
+  | { type: 'walk'; key: string; walk: WalkSearchResult; distance: number }
+  | { type: 'place'; key: string; place: PlaceResponse; distance: number };
+
+export const walkKey = (id: string) => `walk-${id}`;
+export const placeKey = (id: string) => `place-${id}`;
+
+/**
+ * Walks and places in one list, nearest first from `origin` (spec V2 §4.14);
+ * at the same distance, the soonest walk first, then the places.
+ */
+export function mapItems(
+  walks: readonly WalkSearchResult[],
+  places: readonly PlaceResponse[],
+  origin: GeoPoint,
+): MapItem[] {
+  const items: MapItem[] = [
+    ...walks.map((walk) => ({
+      type: 'walk' as const,
+      key: walkKey(walk.id),
+      walk,
+      distance: distanceMeters(origin, walk.location),
+    })),
+    ...places.map((place) => ({
+      type: 'place' as const,
+      key: placeKey(place.id),
+      place,
+      distance: distanceMeters(origin, { latitude: place.latitude, longitude: place.longitude }),
+    })),
+  ];
+  return items.sort((a, b) => {
+    if (a.distance !== b.distance) return a.distance - b.distance;
+    if (a.type === 'walk' && b.type === 'walk') {
+      return Date.parse(a.walk.startsAt) - Date.parse(b.walk.startsAt);
+    }
+    return a.type === 'walk' ? -1 : b.type === 'walk' ? 1 : 0;
+  });
+}
+
+/**
+ * What the map shows, from the two searches: walks (`GET /walks`, when the
+ * walks are not filtered out) and the other places (`GET /places`, with the
+ * `kinds` of the lit chips). Either can fail without hiding the other: a failed
+ * `GET /places` leaves the walks usable, with a notice.
+ */
+export function useMapContent({
+  walkParams,
+  placeParams,
+  selection,
+}: {
+  walkParams: WalkSearchParams | null;
+  placeParams: PlaceSearchParams | null;
+  selection: MapSelection;
+}) {
+  const walkResult = useRefreshableSearch(walkParams);
+  const placesQuery = useRefreshablePlaces(placeParams);
+  const walksOn = walkParams !== null;
+  const placesOn = placeParams !== null;
+  // A stable empty list, so the lists built from it are not rebuilt on every render.
+  const walks = (walksOn ? walkResult.search.data : undefined) ?? NO_WALKS;
+  const places = useMemo(
+    () => (placesOn ? placesShown(placesQuery.data ?? [], selection) : []),
+    [placesOn, placesQuery.data, selection],
+  );
+  const [refreshing, setRefreshing] = useState(false);
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        walksOn ? walkResult.search.refetch() : null,
+        placesOn ? placesQuery.refetch() : null,
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+  const placesFailed = placesOn && placesQuery.isError && placesQuery.data === undefined;
+  return {
+    /** The walk search (its state only means something while `walksOn`). */
+    search: walkResult.search,
+    placesQuery,
+    walksOn,
+    placesOn,
+    walks,
+    places,
+    /** Nothing to show yet: a search that is on has not answered the first time. */
+    pending:
+      (walksOn && walkResult.search.isPending) ||
+      (placesOn && placesQuery.isPending && walks.length === 0),
+    fetching: (walksOn && walkResult.search.isFetching) || (placesOn && placesQuery.isFetching),
+    /** `GET /places` failed with nothing to show from it. */
+    placesFailed,
+    /**
+     * Only walks can be on screen (places filtered out or failed): the screens keep
+     * the walk wording (« 3 balades dans cette zone », « Aucune balade… »).
+     */
+    walkWording: walksOn && places.length === 0 && (!placesOn || placesFailed),
+    refreshing,
+    refresh,
+  };
+}
+
+/**
+ * Search that follows the visible map area (debounced): walks and places of
+ * the selection. Before the position is known nothing is searched; then the
+ * map is moved to `startRegion` once. `enabled: false` keeps the state (last
+ * area) but searches nothing.
  */
 export function useMapAreaSearch({
   located,
   startRegion,
   filters,
+  selection,
   map,
   enabled = true,
 }: {
   located: boolean;
   startRegion: MapRegion;
   filters: WalkFilters;
+  selection: MapSelection;
   map: RefObject<MapView | null>;
   enabled?: boolean;
 }) {
@@ -453,17 +620,21 @@ export function useMapAreaSearch({
   }, [located, startRegion, map]);
   const region = located && enabled ? (pannedRegion ?? startRegion) : null;
   const searchRegion = useDebouncedValue(region, SEARCH_DEBOUNCE_MS);
-  const params = useMemo(
-    () => (searchRegion ? searchParamsFor(searchRegion, filters) : null),
-    [searchRegion, filters],
+  const walkParams = useMemo(
+    () => (searchRegion && showsWalks(selection) ? searchParamsFor(searchRegion, filters) : null),
+    [searchRegion, filters, selection],
   );
-  const result = useRefreshableSearch(params);
+  const placeParams = useMemo(() => {
+    const kinds = placeKindsFor(selection);
+    return searchRegion && kinds !== null ? placeParamsFor(searchRegion, kinds) : null;
+  }, [searchRegion, selection]);
+  const content = useMapContent({ walkParams, placeParams, selection });
   const searching = useDelayedFlag(
-    region !== null && (result.search.isFetching || region !== searchRegion) && !result.refreshing,
+    region !== null && (content.fetching || region !== searchRegion) && !content.refreshing,
     LOADING_DELAY_MS,
   );
   return {
-    ...result,
+    ...content,
     searching,
     /** Where the map should open: the last area seen, else the start region. */
     mapRegion: pannedRegion ?? startRegion,
@@ -471,6 +642,46 @@ export function useMapAreaSearch({
       if (located) setPannedRegion(next);
     },
   };
+}
+
+/** A line under the map's controls or the list's header when `GET /places` failed. */
+export function PlacesErrorNotice({ onRetry, style }: { onRetry: () => void; style?: ViewStyle }) {
+  const { spacing } = useTheme();
+  return (
+    <View
+      testID="places-error"
+      accessibilityLiveRegion="polite"
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }, style]}
+    >
+      <Text variant="caption" color="warning" style={{ flex: 1 }}>
+        {t.map.placesError}
+      </Text>
+      <Button variant="secondary" label={t.common.retry} onPress={onRetry} />
+    </View>
+  );
+}
+
+/**
+ * The count over a map's list: « 3 résultats dans cette zone », or the walk
+ * wording when only walks can be shown.
+ */
+export function mapCountLabel({
+  count,
+  walkWording,
+  walks,
+  empty,
+  mixed,
+}: {
+  count: number;
+  walkWording: boolean;
+  /** The walk wording, used when `walkWording` (empty or not). */
+  walks: (count: number) => string;
+  empty: string;
+  /** Plural form of the mixed count. */
+  mixed: string;
+}): string {
+  if (walkWording) return walks(count);
+  return count === 0 ? empty : plural(mixed, count);
 }
 
 export interface FloatingButtonProps {

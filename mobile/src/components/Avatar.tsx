@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { photoUri } from '@/api/photo';
@@ -20,6 +21,8 @@ export interface AvatarProps {
    * On a background already tinted `primarySoft`, pass `surface` so the circle shows.
    */
   background?: keyof ColorTokens;
+  /** The picture sits in a parent that already carries the accessible name: it is skipped by screen readers. */
+  decorative?: boolean;
 }
 
 export function initials(name: string): string {
@@ -37,9 +40,13 @@ export function Avatar({
   size = 48,
   placeholderIcon = 'person',
   background = 'primarySoft',
+  decorative = false,
 }: AvatarProps) {
   const { colors } = useTheme();
-  const uri = photoUri(photoUrl);
+  const photo = photoUri(photoUrl);
+  // A picture the server cannot serve (file gone, offline) falls back to the initials (a new URI is tried again).
+  const [failedUri, setFailedUri] = useState<string | undefined>();
+  const uri = photo && photo !== failedUri ? photo : undefined;
   // `flexShrink: 0`: a row of enlarged text must squeeze the text, not the picture.
   const shape = { width: size, height: size, borderRadius: size / 2, flexShrink: 0 };
   const letters = initials(name);
@@ -50,13 +57,21 @@ export function Avatar({
 
   if (uri) {
     return (
-      <Image source={{ uri }} style={shape} accessibilityRole="image" accessibilityLabel={label} />
+      <Image
+        source={{ uri }}
+        style={shape}
+        accessible={decorative ? false : undefined}
+        accessibilityRole={decorative ? undefined : 'image'}
+        accessibilityLabel={decorative ? undefined : label}
+        onError={() => setFailedUri(uri)}
+      />
     );
   }
   return (
     <View
-      accessibilityRole="image"
-      accessibilityLabel={label}
+      accessible={decorative ? false : undefined}
+      accessibilityRole={decorative ? undefined : 'image'}
+      accessibilityLabel={decorative ? undefined : label}
       style={[
         shape,
         { backgroundColor: colors[background], alignItems: 'center', justifyContent: 'center' },

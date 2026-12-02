@@ -6,7 +6,7 @@ import type { DogMember, UserSummary } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { formatDate } from '@/lib/dates';
 import { format, t } from '@/strings';
-import { authResponse, testDog, testUser, walkDetail } from '@/test/fixtures';
+import { authResponse, dogMember, dogWith, testDog, testUser, walkDetail } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
@@ -21,7 +21,7 @@ const victor: UserSummary = {
   displayName: 'Victor',
   photoUrl: null,
 };
-const member = (user: UserSummary): DogMember => ({ user, role: 'Owner' });
+const member = dogMember;
 const noContent = () => new Response(null, { status: 204 });
 
 afterEach(async () => {
@@ -45,7 +45,7 @@ const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOS
 describe('« Ajouter un humain »', () => {
   async function open(members: DogMember[], invitations: object[] = []) {
     const { calls } = mockApi({
-      [`GET ${dogPath}`]: () => ok({ ...testDog, members }),
+      [`GET ${dogPath}`]: () => ok(dogWith(members)),
       [`GET ${dogPath}/invitations`]: () => ok(invitations),
     });
     await signIn();
@@ -55,7 +55,7 @@ describe('« Ajouter un humain »', () => {
   }
 
   it('is the last line of « Ses humains » for an owner, and opens the sheet', async () => {
-    await open([member(testUser)]);
+    await open([member(testUser, 'primary')]);
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Ajouter un humain à Biscotte' }),
     );
@@ -66,8 +66,8 @@ describe('« Ajouter un humain »', () => {
     expect(JSON.stringify(screen.toJSON())).toContain('"title":"Ajouter un humain à Biscotte"');
   });
 
-  it('is absent when I am not one of the owners (and the invitations are not even asked)', async () => {
-    const calls = await open([member(camille)]);
+  it('is absent when I am not linked to the dog (and the invitations are not even asked)', async () => {
+    const calls = await open([member(camille, 'primary')]);
     expect(screen.queryByText(t.dog.addHuman)).toBeNull();
     expect(calls.some((call) => call.path === `${dogPath}/invitations`)).toBe(false);
   });
@@ -84,17 +84,27 @@ describe('« Ajouter un humain »', () => {
 
     it('shows one discreet line per invitation, with its expiry', async () => {
       await open(
-        [member(testUser)],
-        [invitation, { ...invitation, id: 'inv-2', expiresAt: inDays(6) }],
+        [member(testUser, 'primary')],
+        [invitation, { ...invitation, id: 'inv-2', role: 'Carer', expiresAt: inDays(6) }],
       );
       expect(
-        await screen.findByText(format(t.dog.pendingInvitation, { date: formatDate(expiresAt) })),
+        await screen.findByText(
+          format(t.dog.pendingInvitation, { role: 'Copropriétaire', date: formatDate(expiresAt) }),
+        ),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(
+          format(t.dog.pendingInvitation, {
+            role: 'Gardien régulier',
+            date: formatDate(inDays(6)),
+          }),
+        ),
       ).toBeTruthy();
       expect(screen.getAllByText(t.dog.cancelInvitation)).toHaveLength(2);
     });
 
     it('shows none when there is no pending invitation', async () => {
-      await open([member(testUser)]);
+      await open([member(testUser, 'primary')]);
       expect(screen.queryByText(t.dog.cancelInvitation)).toBeNull();
     });
 
@@ -124,7 +134,7 @@ describe('« Ajouter un humain »', () => {
 
     it('keeps the invitation when the confirmation is dismissed', async () => {
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-      const calls = await open([member(testUser)], [invitation]);
+      const calls = await open([member(testUser, 'primary')], [invitation]);
       await fireEvent.press(
         await screen.findByRole('button', { name: new RegExp(`^${t.dog.cancelInvitation}`) }),
       );
@@ -145,9 +155,9 @@ describe('the invitation sheet', () => {
     createdAt: new Date().toISOString(),
   };
 
-  async function open(routes: Record<string, () => Response> = {}) {
+  async function open(routes: Record<string, () => Response> = {}, dog = testDog) {
     const result = mockApi({
-      [`GET ${dogPath}`]: () => ok(testDog),
+      [`GET ${dogPath}`]: () => ok(dog),
       [`GET ${dogPath}/invitations`]: () => ok([]),
       [`POST ${dogPath}/invitations`]: () => jsonCreated(created),
       ...routes,
@@ -167,21 +177,29 @@ describe('the invitation sheet', () => {
       headers: { 'Content-Type': 'application/json' },
     });
 
-  it('offers the three roles: only « Propriétaire » is selectable, the others say « Bientôt »', async () => {
+  it('offers the primary owner « Copropriétaire » and « Gardien régulier », and « Éducateur » as « Bientôt »', async () => {
     await open();
     expect(screen.getByText(t.dogInvitation.roleTitle)).toBeTruthy();
-    const owner = screen.getByRole('radio', { name: /^Propriétaire\. Modifie Biscotte/ });
-    expect(owner.props.accessibilityState).toMatchObject({ selected: true, disabled: false });
-    const trusted = screen.getByRole('radio', { name: /^Personne de confiance, Bientôt/ });
+    const coOwner = screen.getByRole('radio', { name: /^Copropriétaire\. Modifie Biscotte/ });
+    const carer = screen.getByRole('radio', { name: /^Gardien régulier\. Inscrit Biscotte/ });
+    // The role with the fewest rights is the one selected at first.
+    expect(coOwner.props.accessibilityState).toMatchObject({ selected: false, disabled: false });
+    expect(carer.props.accessibilityState).toMatchObject({ selected: true, disabled: false });
     const educator = screen.getByRole('radio', { name: /^Éducateur, Bientôt/ });
-    for (const card of [trusted, educator]) {
-      expect(card.props.accessibilityState).toMatchObject({ selected: false, disabled: true });
-    }
-    expect(screen.getAllByText(t.dogInvitation.soon)).toHaveLength(2);
+    expect(educator.props.accessibilityState).toMatchObject({ selected: false, disabled: true });
+    // « Personne de confiance » and its « Bientôt » badge are gone: the role became « Gardien régulier ».
+    expect(screen.queryByText('Personne de confiance')).toBeNull();
+    expect(screen.getAllByText(t.dogInvitation.soon)).toHaveLength(1);
     expect(screen.getByText(t.dogInvitation.help)).toBeTruthy();
   });
 
-  it('creates the invitation as Owner, then opens the share sheet with the link', async () => {
+  it('offers a co-owner « Gardien régulier » only: no « Copropriétaire »', async () => {
+    await open({}, dogWith([member(camille, 'primary'), member(testUser)]));
+    expect(screen.getByRole('radio', { name: /^Gardien régulier\./ })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: /^Copropriétaire\./ })).toBeNull();
+  });
+
+  it('creates a carer invitation by default, then opens the share sheet with the link', async () => {
     const share = jest
       .spyOn(Share, 'share')
       .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
@@ -195,7 +213,44 @@ describe('the invitation sheet', () => {
     });
     const post = calls.find((call) => call.method === 'POST')!;
     expect(post.path).toBe(`${dogPath}/invitations`);
-    expect(post.json).toEqual({ role: 'Owner' });
+    expect(post.json).toEqual({ role: 'Carer' });
+  });
+
+  it('creates a co-owner invitation when « Copropriétaire » is chosen', async () => {
+    jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    const { calls } = await open();
+    await fireEvent.press(screen.getByRole('radio', { name: /^Copropriétaire\./ }));
+    await fireEvent.press(screen.getByRole('button', { name: t.dogInvitation.share }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
+    expect(calls.find((call) => call.method === 'POST')!.json).toEqual({ role: 'Owner' });
+  });
+
+  it('does not select « Éducateur »', async () => {
+    const { calls } = await open();
+    await fireEvent.press(screen.getByRole('radio', { name: /^Éducateur/ }));
+    expect(
+      screen.getByRole('radio', { name: /^Gardien régulier\./ }).props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('makes a new link when the role changes after sharing, and reuses it otherwise', async () => {
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: Share.dismissedAction, activityType: undefined });
+    const { calls } = await open();
+    const button = () => screen.getByRole('button', { name: t.dogInvitation.share });
+    await fireEvent.press(button());
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    await fireEvent.press(screen.getByRole('radio', { name: /^Copropriétaire\./ }));
+    await fireEvent.press(button());
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.json)).toEqual([
+      { role: 'Carer' },
+      { role: 'Owner' },
+    ]);
   });
 
   it('closes the sheet once the link is shared', async () => {
@@ -232,6 +287,17 @@ describe('the invitation sheet', () => {
     expect(await screen.findByText(t.errors['dog.forbidden'])).toBeTruthy();
     expect(share).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['dog.not_primary_owner', 403],
+    ['invitation.limit_reached', 409],
+  ])('translates %s, the answer of the API', async (code, status) => {
+    await open({ [`POST ${dogPath}/invitations`]: () => problemResponse(status, code) });
+    await fireEvent.press(screen.getByRole('button', { name: t.dogInvitation.share }));
+    expect(await screen.findByText(t.errors[code as keyof typeof t.errors])).toBeTruthy();
+    expect(t.errors['invitation.limit_reached']).toMatch(/10 invitations/);
+    expect(t.errors['dog.not_primary_owner']).toMatch(/propriétaire/);
+  });
 });
 
 describe('leaving a dog, or deleting it', () => {
@@ -250,9 +316,9 @@ describe('leaving a dog, or deleting it', () => {
     expect(screen.queryByRole('button', { name: leaveLabel })).toBeNull();
   });
 
-  it('offers « Ne plus m’occuper de » instead when other owners remain', async () => {
+  it('offers a co-owner « Ne plus m’occuper de » and no « Supprimer »', async () => {
     mockApi({
-      [`GET ${dogPath}`]: () => ok({ ...testDog, members: [member(testUser), member(camille)] }),
+      [`GET ${dogPath}`]: () => ok(dogWith([member(camille, 'primary'), member(testUser)])),
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
@@ -261,10 +327,31 @@ describe('leaving a dog, or deleting it', () => {
     expect(screen.getByRole('button', { name: t.common.edit })).toBeTruthy();
   });
 
+  it('offers the primary owner both « Supprimer » and « Ne plus m’occuper de » when co-owners remain', async () => {
+    mockApi({
+      [`GET ${dogPath}`]: () => ok(dogWith([member(testUser, 'primary'), member(camille)])),
+    });
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
+    expect(await screen.findByRole('button', { name: leaveLabel })).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.common.delete })).toBeTruthy();
+  });
+
+  it('offers a primary owner who has only carers « Supprimer », not leaving (dog.last_owner)', async () => {
+    mockApi({
+      [`GET ${dogPath}`]: () =>
+        ok(dogWith([member(testUser, 'primary'), member(camille, 'carer')])),
+    });
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
+    expect(await screen.findByRole('button', { name: t.common.delete })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: leaveLabel })).toBeNull();
+  });
+
   it('confirms with who the dog stays with, then leaves and goes back', async () => {
     const { calls } = mockApi({
       [`GET ${dogPath}`]: () =>
-        ok({ ...testDog, members: [member(testUser), member(camille), member(victor)] }),
+        ok(dogWith([member(camille, 'primary'), member(testUser), member(victor)])),
       [`DELETE ${dogPath}/members/me`]: noContent,
       'GET /api/v1/me/dogs': () => ok([testDog]),
     });
@@ -275,7 +362,7 @@ describe('leaving a dog, or deleting it', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Ne plus t’occuper de Biscotte ?',
-      'Biscotte restera avec Camille et Victor. Tu ne pourras plus le modifier ni l’inscrire.',
+      'Biscotte restera avec Camille et Victor. Tu ne pourras plus le modifier ni l’inscrire, et tes demandes de garde ouvertes pour lui seront annulées.',
       expect.any(Array),
     );
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
@@ -290,7 +377,7 @@ describe('leaving a dog, or deleting it', () => {
 
   it('says so when I turned out to be the last owner (dog.last_owner)', async () => {
     mockApi({
-      [`GET ${dogPath}`]: () => ok({ ...testDog, members: [member(testUser), member(camille)] }),
+      [`GET ${dogPath}`]: () => ok(dogWith([member(camille, 'primary'), member(testUser)])),
       [`DELETE ${dogPath}/members/me`]: () => problemResponse(409, 'dog.last_owner'),
     });
     await signIn();
@@ -301,23 +388,23 @@ describe('leaving a dog, or deleting it', () => {
     expect(screen).toHavePathname(`/dogs/${testDog.id}`);
   });
 
-  it('says so when another owner appeared meanwhile (dog.has_other_owners)', async () => {
+  it('says so when the role was handed over meanwhile (dog.not_primary_owner)', async () => {
     mockApi({
       [`GET ${dogPath}`]: () => ok(testDog),
-      [`DELETE ${dogPath}`]: () => problemResponse(409, 'dog.has_other_owners'),
+      [`DELETE ${dogPath}`]: () => problemResponse(403, 'dog.not_primary_owner'),
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
     await fireEvent.press(await screen.findByRole('button', { name: t.common.delete }));
     await pressAlertButton(alert, t.common.delete);
-    expect(await screen.findByText(t.errors['dog.has_other_owners'])).toBeTruthy();
+    expect(await screen.findByText(t.errors['dog.not_primary_owner'])).toBeTruthy();
   });
 });
 
 describe('accepting an invitation (uzu://invitation/{token})', () => {
   const token = 'tok-123';
   const previewPath = `/api/v1/dog-invitations/${token}`;
-  const sharedDog = { ...testDog, members: [member(camille)] };
+  const sharedDog = dogWith([member(camille, 'primary')]);
   const preview = (overrides: object = {}) => ({
     dog: sharedDog,
     invitedBy: camille,
@@ -337,11 +424,16 @@ describe('accepting an invitation (uzu://invitation/{token})', () => {
     const body = preview();
     await open({ [`GET ${previewPath}`]: () => ok(body) });
     expect(await screen.findByText('Camille t’invite à rejoindre Biscotte')).toBeTruthy();
-    expect(screen.getByText('Rôle proposé : Propriétaire')).toBeTruthy();
+    expect(screen.getByText('Rôle proposé : Copropriétaire')).toBeTruthy();
     expect(screen.getByText(`Valable jusqu’au ${formatDate(body.expiresAt)}`)).toBeTruthy();
     expect(screen.getByLabelText('Humains de Biscotte : Camille')).toBeTruthy();
     expect(screen.getByRole('button', { name: t.dogInvitation.accept })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.dogInvitation.later })).toBeTruthy();
+  });
+
+  it('says « Gardien régulier » for a carer invitation', async () => {
+    await open({ [`GET ${previewPath}`]: () => ok(preview({ role: 'Carer' })) });
+    expect(await screen.findByText('Rôle proposé : Gardien régulier')).toBeTruthy();
   });
 
   it('copes with an inviter who deleted their account', async () => {
@@ -350,7 +442,7 @@ describe('accepting an invitation (uzu://invitation/{token})', () => {
   });
 
   it('accepts, then replaces the screen with the dog’s profile', async () => {
-    const accepted = { ...sharedDog, members: [member(camille), member(testUser)] };
+    const accepted = dogWith([member(camille, 'primary'), member(testUser)]);
     const { calls } = await open({
       [`GET ${previewPath}`]: () => ok(preview()),
       [`POST ${previewPath}/accept`]: () => ok(accepted),
@@ -404,7 +496,7 @@ describe('accepting an invitation (uzu://invitation/{token})', () => {
     it('says I am already one of the humans, with a button to see the dog (answer of the API)', async () => {
       await open({
         [`GET ${previewPath}`]: () => ok(preview()),
-        [`POST ${previewPath}/accept`]: () => problemResponse(409, 'dog.already_owner'),
+        [`POST ${previewPath}/accept`]: () => problemResponse(409, 'dog.already_member'),
         [`GET ${dogPath}`]: () => ok(testDog),
         [`GET ${dogPath}/invitations`]: () => ok([]),
       });
@@ -417,8 +509,9 @@ describe('accepting an invitation (uzu://invitation/{token})', () => {
     it('says I am already one of the humans before even trying (I am among the members)', async () => {
       await open({
         [`GET ${previewPath}`]: () =>
-          ok(preview({ dog: { ...sharedDog, members: [member(camille), member(testUser)] } })),
+          ok(preview({ dog: dogWith([member(camille, 'primary'), member(testUser, 'carer')]) })),
       });
+      // Already linked as a carer: an owner invitation is no use either (no promotion in place).
       expect(await screen.findByText('Tu t’occupes déjà de Biscotte')).toBeTruthy();
       expect(screen.queryByRole('button', { name: t.dogInvitation.accept })).toBeNull();
       expect(screen.getByRole('button', { name: 'Voir Biscotte' })).toBeTruthy();
@@ -432,6 +525,17 @@ describe('accepting an invitation (uzu://invitation/{token})', () => {
       await fireEvent.press(await screen.findByRole('button', { name: t.dogInvitation.accept }));
       expect(await screen.findByText(t.dogInvitation.limitTitle)).toBeTruthy();
       expect(screen.getByText(t.errors['dog.limit_reached'])).toBeTruthy();
+    });
+
+    it('explains the limit of 30 dogs looked after as a carer', async () => {
+      await open({
+        [`GET ${previewPath}`]: () => ok(preview({ role: 'Carer' })),
+        [`POST ${previewPath}/accept`]: () => problemResponse(409, 'dog.carer_limit_reached'),
+      });
+      await fireEvent.press(await screen.findByRole('button', { name: t.dogInvitation.accept }));
+      expect(await screen.findByText(t.dogInvitation.carerLimitTitle)).toBeTruthy();
+      expect(screen.getByText(t.errors['dog.carer_limit_reached'])).toBeTruthy();
+      expect(t.errors['dog.carer_limit_reached']).toMatch(/30 chiens/);
     });
 
     it('keeps the invitation and shows the error for a failure that may pass (server)', async () => {
@@ -449,7 +553,7 @@ describe('accepting an invitation (uzu://invitation/{token})', () => {
 describe('registering my dog when another owner already did', () => {
   const walk = walkDetail();
   const walkPath = `/api/v1/walks/${walk.id}`;
-  const sharedDog = { ...testDog, members: [member(testUser), member(camille)] };
+  const sharedDog = dogWith([member(testUser, 'primary'), member(camille)]);
 
   async function openWalk(detail = walk) {
     const result = mockApi({

@@ -58,7 +58,7 @@ export const fr = {
   /** Development only (`EXPO_PUBLIC_DEV_LOGIN`): demo data on the sign-in screen. */
   demoData: {
     title: 'Données de démonstration',
-    hint: 'Réservées au développement : une communauté fictive autour de Seppois-le-Haut pour essayer l’application.',
+    hint: 'Réservées au développement : une communauté fictive autour de Seppois-le-Haut, avec 72 comptes, des amis, des souvenirs, des demandes de garde, des discussions et des professionnels. Pour tout voir, connecte-toi comme Marie Schmitt.',
     disabled:
       'Les données de démonstration sont désactivées sur cette API (DemoData:Enabled vaut false).',
     none: 'Aucune donnée de démonstration pour l’instant.',
@@ -76,7 +76,7 @@ export const fr = {
     delete: 'Supprimer les données de démonstration',
     deleteConfirmTitle: 'Supprimer les données de démonstration ?',
     deleteConfirmMessage:
-      'Les comptes de démonstration, leurs chiens, balades, messages et photos seront supprimés. Ton compte de test n’est pas touché.',
+      'Les comptes de démonstration et tout ce qui leur appartient seront supprimés : chiens, balades, amis, souvenirs et photos, demandes de garde, discussions, pages de professionnels. Ton compte de test n’est pas touché.',
     deleted: 'Données de démonstration supprimées.',
     signInAs: 'Se connecter comme…',
     accountCount: '{count} compte de démonstration|{count} comptes de démonstration',
@@ -88,14 +88,21 @@ export const fr = {
     signInAsA11y: 'Se connecter comme {name}',
   },
   tabs: {
-    discover: 'Balades',
-    myWalks: 'Mes balades',
+    /** The first tab (file `index`): the map of everything (ADR 0054, 0055). */
+    discover: 'Carte',
+    feed: 'Fil',
+    /** The third tab (file `mine`): my walks and my cares (ADR 0055). */
+    agenda: 'Agenda',
+    /** The fourth tab (file `inbox`): walk discussions, private and care conversations (ADR 0055). */
+    inbox: 'Discussions',
+    /** Read with the tab's badge. */
+    inboxUnreadA11y: 'Discussions, {count} message non lu|Discussions, {count} messages non lus',
     profile: 'Profil',
   },
   discover: {
-    title: 'Balades',
+    title: 'Carte',
     createA11y: 'Créer une balade',
-    mapLabel: 'Carte des balades proches',
+    mapLabel: 'Carte des balades et des lieux proches',
     searching: 'Recherche…',
     locationDenied:
       'Position non disponible : la carte affiche une zone par défaut. Déplace-la pour chercher ailleurs.',
@@ -141,6 +148,44 @@ export const fr = {
     refresh: 'Actualiser les balades',
     locate: 'Recentrer sur ma position',
   },
+  /** The map of everything on the first tab: chips, markers and their card (spec V2 §4.14, ADR 0054). */
+  map: {
+    filtersA11y: 'Ce que la carte montre',
+    all: 'Tout',
+    walks: 'Balades',
+    carers: 'Gardiens',
+    business: 'Pensions et pros',
+    clubs: 'Clubs et éducateurs',
+    requests: 'Demandes',
+    /** What a marker is, on its card. */
+    kindWalk: 'Balade',
+    kindCarer: 'Membre disponible pour garder',
+    kindKennel: 'Pension',
+    kindProfessional: 'Professionnel',
+    kindClub: 'Club ou éducateur',
+    kindCareRequest: 'Demande de garde',
+    openWalk: 'Voir la balade',
+    openProfile: 'Voir son profil',
+    openShowcase: 'Voir la fiche',
+    openRequest: 'Voir la demande',
+    approximate: 'Zone approximative, l’adresse reste privée.',
+    distanceApprox: 'à environ {distance}',
+    selected: 'Sélectionné sur la carte',
+    close: 'Fermer',
+    closeA11y: 'Fermer la fiche sélectionnée',
+    zoneCount: '{count} résultat dans cette zone|{count} résultats dans cette zone',
+    resultCount: '{count} résultat|{count} résultats',
+    emptyTitle: 'Rien dans cette zone',
+    emptyMessage: 'Déplace la carte, dézoome ou choisis « Tout » pour voir plus de choses.',
+    listEmptyTitle: 'Rien à cette distance',
+    listEmptyMessage: 'Choisis une distance plus grande, ou « Tout » pour voir plus de choses.',
+    mapEmpty: 'Rien dans cette zone. Dézoome, déplace la carte ou choisis « Tout ».',
+    mapHint: 'Touche un repère pour voir ce que c’est.',
+    loading: 'Recherche…',
+    /** `GET /places` failed: walks stay usable. */
+    placesError: 'Les gardiens, pros, clubs et demandes n’ont pas pu être chargés.',
+    panelError: 'Impossible de charger la carte',
+  },
   /** Setting « Affichage des balades » of the profile. */
   discoverLayout: {
     title: 'Affichage des balades',
@@ -149,8 +194,8 @@ export const fr = {
     list: 'Liste',
     listHint: 'Les balades en liste, la carte s’ouvre quand tu en as besoin.',
   },
+  /** The « Balades » segment of the Agenda tab. */
   myWalks: {
-    title: 'Mes balades',
     role: 'Rôle',
     when: 'Période',
     organized: 'Organisées',
@@ -160,11 +205,282 @@ export const fr = {
     emptyOrganizedTitle: 'Aucune balade organisée',
     emptyOrganizedMessage: 'Propose une balade : les autres pourront y inscrire leur chien.',
     emptyJoinedTitle: 'Aucune inscription',
-    emptyJoinedMessage: 'Trouve une balade près de chez toi et inscris ton chien.',
+    emptyJoinedMessage:
+      'Trouve une balade près de chez toi et inscris-y un chien : le tien, ou celui que tu gardes.',
     emptyPastTitle: 'Aucune balade passée',
     emptyPastMessage: 'Tes balades terminées apparaîtront ici.',
     findWalk: 'Trouver une balade',
     createWalk: 'Créer une balade',
+  },
+  /** « Agenda » tab: my walks, my cares and my open requests, in one dated list (task 54). */
+  agenda: {
+    title: 'Agenda',
+    segment: 'Afficher',
+    all: 'Tout',
+    walks: 'Balades',
+    cares: 'Gardes',
+    careRole: 'Rôle dans la garde',
+    askCare: 'Demander une garde',
+    emptyAllTitle: 'Rien de prévu pour l’instant',
+    emptyAllMessage:
+      'Tes balades, tes gardes et tes demandes en cours apparaîtront ici, jour par jour.',
+    emptyPastTitle: 'Rien dans le passé',
+    emptyPastMessage: 'Tes balades et tes gardes terminées apparaîtront ici.',
+    emptyOwnerTitle: 'Aucune demande de garde',
+    emptyOwnerMessage:
+      'Besoin d’un coup de main pour ton chien ? Demande à un ami, ou publie ta demande dans le fil.',
+    /** « Mes demandes » for a member who has no dog to entrust: nothing to ask, nothing to suggest. */
+    emptyOwnerNoDogMessage:
+      'Les demandes de garde pour tes chiens apparaîtront ici. Tu n’as pas de chien à confier pour l’instant.',
+    emptyCarerTitle: 'Aucune garde prévue',
+    emptyCarerMessage:
+      'Quand quelqu’un te demande un coup de main, ou que tu proposes ton aide, tu le retrouves ici.',
+    seeFeed: 'Voir le fil',
+    partialError: 'Une partie de ton agenda n’a pas pu être chargée.',
+  },
+  /** Care requests, applications and cares (spec V2 §4.11, ADR 0053). */
+  care: {
+    // Disclaimer, accepted once and remembered on the device (spec V2 §4.11).
+    disclaimerTitle: 'Avant de commencer',
+    disclaimer:
+      'Uzu met en relation des membres qui s’entraident pour garder leurs chiens, gratuitement. Uzu ne vérifie pas les personnes et ne garantit pas les gardes : prends le temps de faire connaissance, de préférence en balade, avant de confier ton chien ou de garder celui de quelqu’un. Une adresse ne se donne que dans la discussion avec la personne, une fois la garde confirmée.',
+    disclaimerAccept: 'J’ai compris',
+    // Form « Un coup de main pour… »
+    newTitle: 'Demande de garde',
+    formTitle: 'Un coup de main pour {names}',
+    formTitleNoDog: 'Un coup de main pour ton chien',
+    dogs: 'Pour quel chien ?',
+    dogsHint: 'Jusqu’à 5 chiens dont tu es propriétaire ou copropriétaire.',
+    dogsRequired: 'Choisis au moins un chien.',
+    dogsTooMany: 'Choisis 5 chiens au maximum.',
+    noOwnedDogTitle: 'Aucun chien à confier',
+    noOwnedDogMessage:
+      'Seuls le propriétaire et les copropriétaires d’un chien peuvent demander une garde pour lui.',
+    kindTitle: 'De quoi as-tu besoin ?',
+    kindWalkHint: 'Une sortie d’une heure environ',
+    kindDayHint: 'Quelques heures, sans nuit',
+    kindNightsHint: 'Un week-end, des vacances',
+    whenTitle: 'Quand',
+    startsAt: 'Début',
+    endsAt: 'Fin',
+    pickDate: 'Choisir le jour',
+    pickTime: 'Choisir l’heure',
+    pickEndDate: 'Choisir le jour de fin',
+    pickEndTime: 'Choisir l’heure de fin',
+    duration: 'Durée',
+    walkDurationHint: '3 h au maximum.',
+    dayDurationHint: '14 h au maximum, le même jour.',
+    nightsCount: '{count} nuit|{count} nuits',
+    nightsHint: 'De 1 à 30 nuits.',
+    /** « Tous les jeudis »: `{day}` is the lower-case day of the start. */
+    repeat: 'Tous les {day}s',
+    repeatHint: 'La même demande revient chaque semaine, au même horaire.',
+    repeatUntil: 'Jusqu’au (facultatif)',
+    repeatUntilPick: 'Choisir une date de fin',
+    repeatUntilClear: 'Sans date de fin',
+    whereTitle: 'Où',
+    placeWalk: 'Départ de chez moi',
+    placeOwnerHome: 'Chez moi',
+    placeCarerHome: 'Chez la personne',
+    placeWalkOnly: 'Une promenade part toujours de chez toi.',
+    addressNote:
+      'Ton adresse n’apparaît jamais dans la demande : tu la donneras à la personne dans la discussion, une fois la garde confirmée.',
+    whoTitle: 'À qui',
+    whoHint: 'Une personne parmi tes amis et tes compagnons de balade, et/ou tout le fil.',
+    nobody: 'Personne en particulier',
+    whoEmpty:
+      'Tu n’as pas encore d’amis ni de compagnons de balade : publie ta demande dans le fil.',
+    sharedWalks: '{count} balade ensemble|{count} balades ensemble',
+    friend: 'Ami',
+    publish: 'Publier dans le fil',
+    publishHint:
+      'Les membres autour de {area} la verront dans le fil et sur la carte, avec ta commune et un cercle approximatif, jamais ton adresse.',
+    publishNeedsArea:
+      'Pour publier ta demande, indique d’abord où tu habites, à peu près : les autres verront ta commune et un cercle approximatif, jamais ton adresse.',
+    openHomeArea: 'Ma zone',
+    audienceRequired: 'Choisis une personne, ou publie ta demande dans le fil.',
+    note: 'Un mot (facultatif)',
+    noteHint: 'Ses habitudes, ce qu’il faut savoir, ce que tu attends.',
+    send: 'Envoyer la demande',
+    // Period errors (the API stays the judge: care.invalid_period).
+    startInPast: 'Choisis un début dans le futur.',
+    startTooFar: 'Une garde se demande au plus 6 mois à l’avance.',
+    endBeforeStart: 'La fin doit être après le début.',
+    walkTooLong: 'Une promenade dure 3 h au maximum.',
+    daySameDate: 'Une garde à la journée se termine le jour même.',
+    dayTooLong: 'Une garde à la journée dure 14 h au maximum.',
+    nightsRange: 'Une garde avec nuits dure de 1 à 30 nuits.',
+    repeatTooLong: 'Une demande répétée chaque semaine dure moins de 7 jours.',
+    repeatUntilBeforeStart: 'La date de fin de la répétition doit être après le début.',
+    // Request screen
+    period: '{start} → {end}',
+    periodSameDay: '{day}, {start} → {end}',
+    repeatsWeekly: 'Toutes les semaines',
+    repeatsWeeklyUntil: 'Toutes les semaines, jusqu’au {date}',
+    seriesStopped: 'Répétition arrêtée',
+    areaLabel: 'Vers {area}',
+    by: 'Demandé par {name}',
+    byMe: 'Ta demande',
+    targetLine: 'Demandé à {name}',
+    published: 'Publiée dans le fil',
+    noteTitle: 'Son mot',
+    dogsTitle: 'Les chiens',
+    deletedUser: 'Compte supprimé',
+    // Creator's view: candidates
+    candidatesTitle: 'Candidats',
+    candidatesEmpty: 'Personne ne s’est encore proposé. Tu seras prévenu à chaque candidature.',
+    walksTogether: '{count} balade ensemble|{count} balades ensemble',
+    walksTogetherNone: 'Pas encore de balade ensemble',
+    garden: 'Jardin clos',
+    otherAnimals: 'Autres animaux : {animals}',
+    walkFirst: 'Faites d’abord connaissance en balade.',
+    proposeWalk: 'Proposer une balade',
+    accept: 'Confirmer avec {name}',
+    acceptTitle: 'Confirmer la garde avec {name} ?',
+    acceptMessage: '{name} sera prévenu, et les autres candidatures seront refusées.',
+    decline: 'Refuser',
+    declineTitle: 'Refuser la candidature de {name} ?',
+    declineMessage: '{name} sera prévenu.',
+    invitedWaiting: 'Invitation envoyée, en attente de sa réponse',
+    applicationStatus: '{origin} · {status}',
+    cancelRequest: 'Annuler la demande',
+    cancelRequestTitle: 'Annuler cette demande ?',
+    cancelRequestMessage:
+      'Les candidats, et la personne qui devait garder {names}, seront prévenus.',
+    keep: 'Garder',
+    stopSeries: 'Arrêter la répétition',
+    stopSeriesTitle: 'Arrêter la répétition ?',
+    stopSeriesMessage: 'La prochaine garde prévue reste en place ; aucune autre ne sera créée.',
+    stopSeriesConfirm: 'Arrêter',
+    seeCare: 'Voir la garde',
+    seeRequest: 'Voir la demande',
+    // Someone else's view: apply, withdraw, answer an invitation
+    helpMessage: 'Un message (facultatif)',
+    helpMessageHint: 'Présente-toi en quelques mots.',
+    help: 'Proposer mon aide',
+    myApplication: 'Ta candidature : {status}',
+    myInvitation: '{name} te demande ce coup de main.',
+    acceptInvitation: 'Accepter',
+    acceptInvitationTitle: 'Accepter cette garde ?',
+    acceptInvitationMessage: '{name} sera prévenu : la garde sera confirmée.',
+    declineInvitation: 'Refuser',
+    declineInvitationTitle: 'Refuser cette demande ?',
+    withdraw: 'Retirer ma candidature',
+    withdrawTitle: 'Retirer ta candidature ?',
+    withdrawMessage: 'Tu ne pourras pas te proposer de nouveau pour cette demande.',
+    withdrawConfirm: 'Retirer',
+    notOpen: 'Cette demande n’attend plus de réponse.',
+    addressLater:
+      'L’adresse n’apparaît jamais ici : elle s’échange dans la discussion, une fois la garde confirmée.',
+    // Care screen
+    statusUpcoming: 'À venir',
+    statusOngoing: 'En cours',
+    carerLine: 'Gardé par {name}',
+    carerMe: 'C’est toi qui gardes',
+    ownerLine: 'Demandé par {name}',
+    cancelledBy: 'Annulée par {name}',
+    cancelReason: 'Motif : {reason}',
+    cancelCare: 'Annuler la garde',
+    cancelReasonLabel: 'Un mot pour expliquer (facultatif)',
+    cancelConfirm: 'Confirmer l’annulation',
+    cancelCareTitle: 'Annuler la garde ?',
+    cancelCareMessage: '{name} sera prévenu.',
+    cancelCareMessageOthers: 'Les autres humains de la garde seront prévenus.',
+    // Agenda and feed cards
+    cardTitle: '{kind} · {names}',
+    withCarer: 'Avec {name}',
+    forOwner: 'Pour {name}',
+    openRequest: 'Demande en cours',
+    applicationSent: 'Candidature envoyée',
+    invitedCard: 'On te demande un coup de main',
+    feedKicker: 'Demande de garde',
+    feedTitleWalk: '{name} cherche une promenade',
+    feedTitleCare: '{name} cherche une garde',
+    feedWalksTogether:
+      'Vous avez fait {count} balade ensemble|Vous avez fait {count} balades ensemble',
+    // Dog page
+    inCareAt: 'En garde chez {name} jusqu’au {date}',
+    inCareWithMe: 'Tu gardes {dog} jusqu’au {date}',
+    askCare: 'Demander une garde',
+  },
+  /** Care journal (spec V2 §4.11): the souvenirs linked to a care, as the news the carer gives. */
+  careJournal: {
+    title: 'Carnet de garde',
+    add: 'Ajouter une nouvelle',
+    addA11y: 'Ajouter une nouvelle au carnet de garde',
+    emptyCarer: 'Donne des nouvelles de {dogs} : une photo et quelques mots suffisent.',
+    emptyOwner: 'Pas encore de nouvelles. {name} pourra en publier pendant la garde.',
+    emptyOwnerNoName: 'Pas encore de nouvelles. Le gardien pourra en publier pendant la garde.',
+    seeAll: 'Voir tout le carnet',
+    loadMore: 'Voir plus de nouvelles',
+    loadFailed: 'Le carnet de garde n’a pas pu être chargé.',
+    /** Composer opened from a care. */
+    composerTitle: 'Nouvelle de garde',
+    composerNote:
+      'Cette nouvelle rejoint le carnet de la garde : le gardien et les humains des chiens la voient, quelle que soit la visibilité choisie ci-dessous.',
+    careLoading: 'Chargement de la garde…',
+    careFailed:
+      'La garde n’a pas pu être chargée : les chiens ne sont pas présélectionnés, choisis-les toi-même.',
+  },
+  /** Reviews after a care (spec V2 §4.12): double blind, published when both wrote or at the deadline. */
+  review: {
+    listTitle: 'Avis',
+    // Prompt, on the request and the care
+    promptTitle: 'Laisse un avis',
+    promptMessage: 'Comment s’est passée la garde avec {name} ? Ton avis aide les autres membres.',
+    promptMessageNoName: 'Comment s’est passée la garde ? Ton avis aide les autres membres.',
+    promptDeadline: 'Tu as jusqu’au {date} pour le laisser.',
+    leave: 'Laisser un avis',
+    myReviewTitle: 'Ton avis',
+    /** The review is written, the other person has not written theirs yet. */
+    pending: 'Ton avis sera publié quand {name} aura donné le sien, ou le {date}.',
+    published: 'Ton avis est publié.',
+    // Form
+    formTitle: 'Ton avis sur {name}',
+    formTitleNoName: 'Ton avis sur cette garde',
+    ratingLabel: 'Ta note',
+    ratingHint: 'De 1 à 5 pattes.',
+    /** Accessible name of one value of the rating. */
+    ratingOption: '{value} sur 5',
+    ratingRequired: 'Choisis une note de 1 à 5.',
+    textLabel: 'Ton avis',
+    textHint: 'Reste factuel et bienveillant.',
+    textLength: 'Entre {min} et {max} caractères.',
+    explanation:
+      'Ton avis sera publié quand vous aurez tous les deux écrit le vôtre, ou le {date} au plus tard. Avant, personne ne voit l’avis de l’autre.',
+    submit: 'Publier mon avis',
+    doneTitle: 'Merci pour ton avis',
+    done: 'Terminer',
+    // When no review can be left
+    unavailableTitle: 'Pas d’avis possible',
+    unavailableNotOpen:
+      'Tu pourras laisser un avis dès qu’une garde de cette demande sera terminée.',
+    unavailableDone: 'Tu as déjà laissé ton avis sur cette demande.',
+    unavailableClosed: 'Le délai de 14 jours est dépassé : tu ne peux plus laisser d’avis.',
+    unavailableStopped: 'Tu ne peux pas laisser d’avis sur cette demande.',
+    // List and figure
+    summary: '{average} sur 5 · {count} avis',
+    /** « 12 avis » (the singular is used for 0 and 1). */
+    count: '{count} avis|{count} avis',
+    summaryA11y: '{count} avis, moyenne {average} sur 5',
+    figureOpenA11y: 'Voir les avis sur {name}',
+    aboutPerson: 'Avis sur {name}',
+    aboutMe: 'Avis sur toi',
+    seeAll: 'Voir les avis',
+    emptyTitle: 'Aucun avis pour l’instant',
+    emptyMine: 'Les avis laissés après tes gardes apparaîtront ici.',
+    emptyOther: 'Les avis laissés après ses gardes apparaîtront ici.',
+    loadMore: 'Voir plus d’avis',
+    loadFailed: 'Les avis n’ont pas pu être chargés.',
+    notFoundTitle: 'Ces avis ne sont pas disponibles',
+    // Row
+    deletedAuthor: 'Compte supprimé',
+    authorA11y: 'Voir le profil de {name}',
+    ratingA11y: 'Note : {value} sur 5',
+    report: 'Signaler',
+    reportA11y: 'Signaler l’avis de {name}',
+    /** `{name}` of a report whose author deleted their account. */
+    reportDeletedAuthor: 'un compte supprimé',
   },
   walk: {
     detailTitle: 'Balade',
@@ -175,13 +491,18 @@ export const fr = {
     when: '{day} à {time}',
     duration: 'Durée',
     places: '{taken}/{max} chiens',
-    placesA11y: '{taken} chiens inscrits sur {max}',
+    placesA11y: '{count} chien inscrit sur {max}|{count} chiens inscrits sur {max}',
     full: 'Complet',
     approval: 'Sur approbation',
     professional: 'Pro',
     blockedParticipant: 'Participant bloqué',
     blockedParticipantA11y: 'Une personne que tu as bloquée participe à cette balade',
     blockedWarning: 'Tu as bloqué une personne qui organise cette balade ou qui y participe.',
+    /** Banner of the walk page when an accepted dog is of category 1 or 2. */
+    legalBanner:
+      'Un chien de catégorie 1 ou 2 participe à cette balade : laisse et muselière obligatoires pour lui.',
+    /** Under the dogs I may register, when one of the chosen dogs is of category 1 or 2. */
+    legalRegisterReminder: 'Pour un chien de catégorie 1 ou 2 : laisse et muselière obligatoires.',
     cancelled: 'Annulée',
     selected: 'Sélectionnée sur la carte',
     pending: 'En attente',
@@ -207,11 +528,15 @@ export const fr = {
     /** Seats gauge of the participants card: « 3 chiens sur 6 ». */
     gaugeTaken: '{count} chien sur {max}|{count} chiens sur {max}',
     gaugeLeft: '{count} place|{count} places',
-    gaugeA11y: '{taken} chiens inscrits sur {max}, {left}',
+    gaugeA11y: '{count} chien inscrit sur {max}, {left}|{count} chiens inscrits sur {max}, {left}',
     registeredTitle: 'Inscrits',
     /** A participant row: the owner's line says « Toi » for my own dog. */
     you: 'Toi',
     participantA11y: '{dog}, {size}, avec {owner}',
+    /** Dog brought by a carer (regular or one-off): « Oslo y va avec Thomas » and the chip « En garde ». */
+    goesWith: 'y va avec {name}',
+    goesWithA11y: '{dog}, {size}, y va avec {name}, en garde',
+    inCare: 'En garde',
     participantActionsA11y: 'Actions pour {dog}',
     viewName: 'Voir {name}',
     removeFromWalk: 'Retirer de la balade',
@@ -231,9 +556,12 @@ export const fr = {
     alreadyRegisteredBy: 'Déjà inscrit par {name}',
     alreadyPendingBy: 'Demande envoyée par {name}',
     registeredBy: 'par {name}',
-    noDogTitle: 'Tu n’as pas encore de chien',
-    noDogMessage: 'Ajoute ton chien pour pouvoir l’inscrire.',
-    addDog: 'Ajouter un chien',
+    /** No dog I may register (a member without a dog, or whose carer link or care does not cover this walk). */
+    noDogTitle: 'Tu n’as pas de chien à inscrire',
+    noDogMessage:
+      'On vient à une balade avec un chien dont on est propriétaire ou gardien régulier, ou qu’on garde pendant une garde. Un propriétaire peut t’inviter comme gardien régulier ou te confier son chien : tu pourras alors l’inscrire ici.',
+    addDog: 'Ajouter mon chien',
+    openCarerProfile: 'Je peux garder des chiens',
     fullHint: 'La balade est complète : il n’y a plus de place.',
     registeredOpen: 'Inscrit ! Bonne balade.',
     registeredApproval: 'Demande envoyée : en attente de validation par l’organisateur.',
@@ -311,7 +639,8 @@ export const fr = {
     stopSeriesConfirm: 'Arrêter la répétition',
   },
   thread: {
-    title: 'Discussion',
+    /** « Discussion de la balade », not « Fil »: the Fil tab is something else (ADR 0055). */
+    title: 'Discussion de la balade',
     open: 'Ouvrir la discussion',
     entryHint: 'Échange avec l’organisateur et les personnes inscrites.',
     hiddenReason:
@@ -332,6 +661,58 @@ export const fr = {
     readOnly: 'Cette balade est annulée : la discussion est en lecture seule.',
     mine: 'Moi',
     sentAt: 'à {time}',
+    /** Placeholders of a message taken out of the thread (the API sends neither its text nor its author). */
+    removed: 'Message retiré',
+    hidden: 'Message masqué',
+    /** Long press on someone else's message. */
+    messageActionsTitle: 'Message de {name}',
+  },
+  /** The Discussions tab (spec V2 §4.13, ADR 0052). */
+  inbox: {
+    title: 'Discussions',
+    filtersA11y: 'Filtrer les discussions',
+    emptyAllTitle: 'Aucune discussion pour l’instant',
+    emptyAllMessage:
+      'Les discussions de tes balades, tes discussions privées et celles de tes gardes apparaîtront ici.',
+    emptyWalksTitle: 'Aucune discussion de balade',
+    emptyWalksMessage:
+      'Inscris un chien à une balade, le tien ou celui que tu gardes : sa discussion apparaîtra ici.',
+    emptyDirectTitle: 'Aucune discussion privée',
+    emptyDirectMessage: 'Écris à un ami ou à un compagnon de balade depuis son profil.',
+    emptyCareTitle: 'Aucune discussion de garde',
+    emptyCareMessage:
+      'Chaque demande de garde ouvre une discussion avec la personne qui se propose.',
+    findWalk: 'Trouver une balade',
+    loadMoreFailed: 'La suite des discussions n’a pas pu être chargée.',
+    /** Last message of a row: « Hugo : on se gare où ? ». */
+    lastMessage: '{name} : {text}',
+    /** The last message was removed or hidden: the API sends neither its text nor its author. */
+    lastMessageUnavailable: 'Message indisponible',
+    noMessage: 'Pas encore de message',
+    unread: '{count} message non lu|{count} messages non lus',
+    /** Friend requests received, under the list. */
+    requestsTitle: 'Demandes d’ami',
+    requestCaption: '{name} souhaite t’écrire',
+  },
+  /** A private or care conversation, opened from the Discussions tab. */
+  conversation: {
+    title: 'Discussion',
+    notFoundTitle: 'Discussion introuvable',
+    emptyTitle: 'Aucun message pour l’instant',
+    emptyMessage: 'Écris le premier message.',
+    /** Spec V2 §4.13: shown instead of the composer once sending is closed. */
+    closed: 'Tu n’es plus en contact avec cette personne : ajoute-la en ami pour lui réécrire.',
+    seeCareRequest: 'Voir la demande de garde',
+    /** « Écrire » on a profile, and the first message when no conversation exists yet. */
+    write: 'Écrire',
+    writeA11y: 'Écrire à {name}',
+    firstMessageLabel: 'Ton message',
+    firstMessagePlaceholder: 'Dis bonjour, ou propose une balade.',
+    send: 'Envoyer',
+    cancel: 'Annuler',
+    /** On a care request: opens the conversation with the other person. */
+    discuss: 'Discuter',
+    discussA11y: 'Discuter avec {name}',
   },
   notifications: {
     title: 'Notifications',
@@ -341,9 +722,16 @@ export const fr = {
     walkChanges: 'Changements de balade',
     walkChangesHint: 'Balade modifiée ou annulée, nouvelle date d’une balade hebdomadaire.',
     messages: 'Messages',
-    messagesHint: 'Nouveaux messages dans la discussion d’une balade.',
+    messagesHint:
+      'Nouveaux messages dans tes discussions : balades, discussions privées et gardes.',
     reminders: 'Rappels',
-    remindersHint: 'Un rappel deux heures avant le début d’une balade.',
+    remindersHint: 'Un rappel deux heures avant le début d’une balade ou d’une garde.',
+    care: 'Gardes',
+    careHint:
+      'Demandes de garde, candidatures, gardes confirmées, annulées ou terminées, avis publiés, et chien inscrit à une balade par un gardien.',
+    social: 'Vie sociale',
+    socialHint:
+      'Demandes d’ami reçues ou acceptées, pattes et commentaires sur tes souvenirs, chiens identifiés.',
     saveFailed: 'Le réglage n’a pas pu être enregistré. Réessaie.',
     systemTitle: 'Autorisation du téléphone',
     systemGranted: 'Les notifications sont autorisées sur ce téléphone.',
@@ -356,11 +744,11 @@ export const fr = {
     openSettings: 'Ouvrir les réglages',
     allow: 'Activer',
     later: 'Plus tard',
-    channelName: 'Balades et messages',
+    channelName: 'Balades, gardes et messages',
   },
   profile: {
     /** Title of a public profile when the person does not exist (404). */
-    notFoundTitle: 'Profil introuvable',
+    notFoundTitle: 'Ce profil n’est pas disponible',
     greeting: 'Bonjour {name} !',
     later: 'Plus tard',
     noBio: 'Pas encore de présentation.',
@@ -376,6 +764,155 @@ export const fr = {
     noDogsPublic: 'Aucun chien pour l’instant.',
     photoSaveFailed:
       'Ton profil est enregistré, mais la photo n’a pas pu être envoyée. Choisis-la de nouveau.',
+    photoSection: 'Photo de profil',
+    coverSection: 'Photo de couverture',
+    coverSaveFailed:
+      'Ton profil est enregistré, mais la couverture n’a pas pu être envoyée. Choisis-la de nouveau.',
+    /** « Photo de couverture de Paul » (accessibility label of the cover on a profile). */
+    coverA11y: 'Photo de couverture de {name}',
+    /** « Membre depuis novembre 2026 ». */
+    memberSince: 'Membre depuis {date}',
+    activeRecently: 'Actif récemment',
+    /** Figures of a profile: the singular is used for 0 and 1 (French). */
+    walksDone: 'balade faite|balades faites',
+    walkBuddies: 'compagnon de balade|compagnons de balade',
+    about: 'À propos',
+    interests: 'Centres d’intérêt',
+    interestsHint: 'Choisis-en {max} au maximum (facultatif).',
+    interestsMax: 'Tu peux choisir {max} centres d’intérêt au maximum.',
+    showLastActive: 'Montrer quand je suis actif',
+    showLastActiveHint:
+      'Les autres membres voient « Actif récemment » si tu t’es connecté ces 7 derniers jours, jamais la date exacte.',
+    /** Row of the own profile that opens the carer screen. */
+    carerEntry: 'Je peux garder des chiens',
+    carerEntryAvailable: 'Visible sur ton profil',
+    carerEntryOff: 'Pas visible pour l’instant',
+  },
+  /**
+   * The welcome of a new member, after the profile step (task 63). Nothing is imposed: a member
+   * without a dog is first-class, and every step can be skipped and found again in the Profil tab.
+   */
+  welcome: {
+    title: 'Bienvenue',
+    intro:
+      'Comment comptes-tu profiter d’Uzu ? Rien n’est obligatoire, tu pourras tout changer plus tard.',
+    question: 'Choisis ce qui te ressemble',
+    haveDog: 'J’ai un chien',
+    haveDogHint: 'Présente-le pour l’inscrire à des balades.',
+    canCare: 'Je peux garder des chiens',
+    canCareHint: 'Dis comment tu peux donner un coup de main, puis choisis ta zone.',
+    both: 'Les deux',
+    bothHint: 'J’ai un chien, et je peux aussi en garder d’autres.',
+    discover: 'Je découvre',
+    discoverHint: 'Je regarde d’abord la carte et les balades près de chez moi.',
+    findLater:
+      'Tu retrouveras tout dans l’onglet Profil : ton chien, ce que tu proposes et ta zone.',
+    /** Shown on « Je peux garder des chiens » when it comes from the welcome. */
+    carerStep:
+      'Dis ce que tu proposes. À l’étape suivante, tu pourras choisir ta zone, pour que les personnes près de chez toi te trouvent. Tu peux aussi passer cette étape.',
+    /** Shown on « Ma zone » when it comes from the welcome. */
+    areaStep:
+      'Dernière étape : ta zone, facultative. Elle sert à te montrer ce qui se passe près de chez toi ; sur ton profil, les autres membres ne voient que ta commune.',
+    skip: 'Plus tard',
+  },
+  friends: {
+    title: 'Mes amis',
+    /** Title of the friend list of another member. */
+    titleOf: 'Amis de {name}',
+    /** Row of the own profile that opens the screen. */
+    entry: 'Mes amis',
+    entryRequests: '{count} demande reçue|{count} demandes reçues',
+    entryRequestsMore: 'Plus de {count} demandes reçues',
+    entryFriends: '{count} ami|{count} amis',
+    entryNone: 'Pas encore d’amis',
+    /** Figure of a profile, singular for 0 and 1. */
+    figure: 'ami|amis',
+    figureOpenA11y: 'Voir les amis de {name}',
+    receivedTitle: 'Demandes reçues',
+    suggestionsTitle: 'Suggestions',
+    friendsCount: 'Tes amis ({count})',
+    sentTitle: 'Demandes envoyées',
+    noFriends: 'Tu n’as pas encore d’amis. Les personnes rencontrées en balade apparaîtront ici.',
+    noFriendsOf: 'Aucun ami à afficher.',
+    more: 'Voir plus',
+    add: 'Ajouter',
+    addA11y: 'Ajouter {name} en ami',
+    accept: 'Accepter',
+    acceptA11y: 'Accepter la demande de {name}',
+    ignore: 'Ignorer',
+    ignoreA11y: 'Ignorer la demande de {name}',
+    cancel: 'Annuler',
+    cancelA11y: 'Annuler la demande envoyée à {name}',
+    /** Friend button of a profile. */
+    addButton: 'Ajouter en ami',
+    messageLabel: 'Un petit mot (facultatif)',
+    messageHint: '300 caractères au maximum.',
+    messagePlaceholder: 'Dis-lui qui tu es, ou où vous vous êtes croisés.',
+    messageCounter: '{count}/{max}',
+    send: 'Envoyer la demande',
+    cancelEdit: 'Annuler',
+    sentHint: 'Appuie pour annuler ta demande.',
+    receivedCaption: '{name} te propose d’être amis.',
+    friendHint: 'Appuie pour retirer cette personne de tes amis.',
+    removeTitle: 'Retirer {name} de tes amis ?',
+    removeMessage: 'Vous ne serez plus amis. Cette personne ne sera pas prévenue.',
+    remove: 'Retirer',
+    keep: 'Garder',
+    /** Social proof block of a profile, and the reason of a suggestion. */
+    proofTitle: 'Ce qui vous relie',
+    mutualFriends: '{count} ami en commun|{count} amis en commun',
+    mutualFriendsWith: 'Avec {names}',
+    walksTogether: '{count} balade ensemble|{count} balades ensemble',
+    walkedWith: '{friend} a marché avec {name}',
+    walkedWithOthers:
+      'et {count} autre ami a aussi marché avec {name}|et {count} autres amis ont aussi marché avec {name}',
+    noLink: 'Vous n’avez pas encore marché ensemble.',
+    proposeWalk: 'Propose-lui une balade pour faire connaissance.',
+    /** « Léa, Hugo et Sam » */
+    and: 'et',
+    othersCount: '{count} autre|{count} autres',
+  },
+  carer: {
+    title: 'Je peux garder des chiens',
+    /** Block of a public profile. */
+    blockTitle: 'Garde',
+    intro:
+      'Dis aux autres membres si tu peux garder leur chien. Ce bloc apparaît sur ton profil tant que tu es disponible.',
+    available: 'Je peux garder des chiens',
+    availableHint: 'Désactivé, ton profil ne montre pas ce bloc.',
+    availableOnHint: 'Activé, ton profil montre ce bloc aux autres membres.',
+    kinds: 'Type de garde',
+    places: 'Lieu de la garde (facultatif)',
+    sizes: 'Tailles de chiens acceptées',
+    housing: 'Logement (facultatif)',
+    garden: 'J’ai un jardin clos',
+    otherAnimals: 'Autres animaux à la maison',
+    otherAnimalsHint: 'Facultatif.',
+    days: 'Jours habituels (facultatif)',
+    note: 'Un mot pour les propriétaires',
+    noteHint: 'Facultatif : ton expérience, tes habitudes, ce que tu proposes.',
+    showOnMap: 'Me montrer sur la carte',
+    showOnMapHint:
+      'Les autres membres voient un cercle d’environ {radius} autour de chez toi, jamais ton adresse.',
+    showOnMapNeedsArea: 'Pour apparaître sur la carte, indique d’abord où tu habites, à peu près.',
+    openHomeArea: 'Ma zone',
+    kindsRequired: 'Choisis au moins un type de garde.',
+    sizesRequired: 'Choisis au moins une taille de chien.',
+    save: 'Enregistrer',
+    remove: 'Supprimer ce bloc',
+    removeConfirmTitle: 'Supprimer ce bloc ?',
+    removeConfirmMessage:
+      'Ton profil ne montrera plus que tu peux garder des chiens. Tu pourras le remplir de nouveau quand tu veux.',
+    removeConfirm: 'Supprimer',
+    /** Labels of the facts on a public profile. */
+    factKinds: 'Garde proposée',
+    factPlaces: 'Lieu',
+    factSizes: 'Chiens acceptés',
+    factHousing: 'Logement',
+    factGarden: 'Jardin clos',
+    factGardenYes: 'Oui',
+    factOtherAnimals: 'Autres animaux',
+    factDays: 'Jours habituels',
   },
   photo: {
     fromLibrary: 'Choisir dans la photothèque',
@@ -383,16 +920,197 @@ export const fr = {
     cameraDenied:
       'L’accès à l’appareil photo est refusé. Autorise-le dans les réglages du téléphone.',
     pickFailed: 'Impossible de récupérer cette photo. Essaie-en une autre.',
+    remove: 'Supprimer la photo',
+    removeConfirmTitle: 'Supprimer cette photo ?',
+    removeConfirmMessage: 'Elle sera définitivement supprimée.',
+    /** Destructive button of every deletion confirmation of a photo. */
+    removeConfirm: 'Supprimer',
+    /** Cover photo of a profile: the buttons are named apart from the profile photo's. */
+    coverFromLibrary: 'Choisir une couverture',
+    coverTakePhoto: 'Photographier une couverture',
+    removeCover: 'Supprimer la couverture',
+    removeCoverConfirmTitle: 'Supprimer ta couverture ?',
+    /** Grid and full-screen viewer of a set of photos. */
+    gridLabel: 'Photos',
+    openPhoto: 'Voir la photo {index} sur {total}',
+    viewerLabel: 'Photo en plein écran',
+    viewerCounter: 'Photo {index} sur {total}',
+    viewerClose: 'Fermer',
+    viewerDelete: 'Supprimer',
+    viewerReport: 'Signaler',
+  },
+  feed: {
+    title: 'Fil',
+    filtersA11y: 'Filtrer le fil',
+    nearby: 'Autour de moi',
+    friends: 'Mes amis',
+    /** « Nouvelle balade près de toi » card. */
+    newWalk: 'Nouvelle balade près de toi',
+    placesLeft: '{count} place restante|{count} places restantes',
+    openWalk: 'Voir la balade',
+    openWalkA11y: 'Voir la balade {title}',
+    /** « Nouveau chien » card. */
+    newDog: '{name} vient d’arriver dans le coin',
+    openDog: 'Voir sa fiche',
+    openDogA11y: 'Voir la fiche de {name}',
+    /** Birthday card: with the age when the dog's page gives its birth date, without otherwise. */
+    birthday: 'C’est l’anniversaire de {name} aujourd’hui',
+    birthdayAge: '{name} a {age} aujourd’hui',
+    /** Empty feed (« Tout » and « Autour de moi »): invites to take part. */
+    emptyTitle: 'Le fil est encore calme',
+    emptyMessage:
+      'Publie un souvenir de balade, ou trouve une balade près de toi pour le faire vivre.',
+    emptyPublish: 'Publier un souvenir',
+    emptyFindWalk: 'Chercher une balade',
+    /** Empty « Mes amis » filter. */
+    friendsEmptyTitle: 'Tes amis n’ont rien publié',
+    friendsEmptyMessage: 'Quand tes amis partageront un souvenir, tu le verras ici.',
+    friendsEmptyAction: 'Voir mes amis',
+    /** The next page failed to load. */
+    loadMoreFailed: 'La suite du fil n’a pas pu être chargée.',
+  },
+  souvenir: {
+    /** Entry points: my profile, a dog, a walk I attended. */
+    add: '+ Souvenir',
+    addA11y: 'Ajouter un souvenir',
+    shareFromWalk: 'Partager un souvenir',
+    shareFromWalkHint: 'Tu y étais : raconte la balade en photos.',
+    /** Sections of a profile and of a dog page. */
+    sectionTitle: 'Souvenirs',
+    galleryTitle: 'Photos',
+    emptyMine: 'Tu n’as pas encore de souvenir. Ajoute ta première balade en photos.',
+    emptyOther: 'Aucun souvenir pour l’instant.',
+    emptyDog: 'Aucun souvenir de ce chien pour l’instant.',
+    galleryEmpty: 'Aucune photo pour l’instant.',
+    loadMore: 'Voir plus de souvenirs',
+    loadMorePhotos: 'Voir plus de photos',
+    loadFailed: 'Les souvenirs n’ont pas pu être chargés.',
+    openPhoto: 'Ouvrir le souvenir de cette photo',
+    /** Detail screen. */
+    detailTitle: 'Souvenir',
+    unavailableTitle: 'Ce souvenir n’est plus disponible',
+    unavailableMessage:
+      'Il a été supprimé, ou tu ne peux plus le voir. Il n’y a rien d’autre à faire.',
+    /** Card. */
+    by: 'Souvenir de {name}',
+    authorA11y: 'Voir le profil de {name}',
+    editedMark: 'modifié',
+    friendsOnly: 'Amis seulement',
+    friendsOnlyA11y: 'Visible par tes amis seulement',
+    friendsOnlyNote: 'Seuls ses amis et les humains des chiens identifiés le voient.',
+    onWalk: 'Balade : {title}',
+    openWalkA11y: 'Ouvrir la balade {title}',
+    openDogA11y: 'Ouvrir la fiche de {name}',
+    photoCount: '{count} photo|{count} photos',
+    /** Paw and comments. */
+    paw: 'Mettre une patte',
+    unpaw: 'Retirer ta patte',
+    pawA11y: 'Mettre une patte, {count}',
+    pawedA11y: 'Retirer ta patte, {count}',
+    pawCount: '{count} patte|{count} pattes',
+    pawFailed: 'Ta patte n’a pas pu être enregistrée. Réessaie.',
+    pawsTitle: 'Pattes',
+    pawsEmpty: 'Personne n’a encore mis de patte.',
+    showPaws: 'Voir qui a mis une patte',
+    hidePaws: 'Masquer les pattes',
+    pawsFailed: 'La liste des pattes n’a pas pu être chargée.',
+    commentCount: '{count} commentaire|{count} commentaires',
+    commentsTitle: 'Commentaires',
+    openComments: 'Voir les commentaires',
+    commentsEmpty: 'Aucun commentaire. Sois le premier à réagir.',
+    loadOlderComments: 'Voir les commentaires précédents',
+    commentsFailed: 'Les commentaires n’ont pas pu être chargés.',
+    commentPlaceholder: 'Écrire un commentaire…',
+    commentLabel: 'Commentaire',
+    commentSend: 'Publier',
+    commentCounter: '{count}/{max}',
+    commentFailed: 'Ton commentaire n’a pas pu être publié. Réessaie.',
+    commentDeletedAccount: 'Compte supprimé',
+    commentDelete: 'Supprimer',
+    commentDeleteA11y: 'Supprimer le commentaire de {name}',
+    commentDeleteTitle: 'Supprimer ce commentaire ?',
+    commentDeleteMessage: 'Il sera définitivement supprimé.',
+    commentReport: 'Signaler',
+    commentReportA11y: 'Signaler le commentaire de {name}',
+    /** Composer. */
+    newTitle: 'Nouveau souvenir',
+    photosTitle: 'Photos',
+    photosHint: 'De 1 à {max} photos. La première ouvre le souvenir.',
+    /** Under the photos hint of the composer: other people on a photo (image rights, spec V2 scope). */
+    photosPeopleNotice:
+      'Avant de publier, vérifie que les personnes visibles sur tes photos, enfants compris, sont d’accord. Tu peux retirer ton souvenir à tout moment.',
+    addPhotos: 'Ajouter des photos',
+    addMorePhotos: 'Ajouter d’autres photos',
+    photosFull: 'Tu as atteint le maximum de {max} photos.',
+    photoUploading: 'Envoi en cours…',
+    photoUploadingCount: 'Envoi des photos : {done} sur {total}',
+    photoFailed: 'Cette photo n’a pas pu être envoyée.',
+    photoRetry: 'Réessayer',
+    photoRemove: 'Retirer cette photo',
+    photoRemoveA11y: 'Retirer la photo {index}',
+    photoPreviewA11y: 'Photo {index} sur {total}',
+    pickFailed: 'Impossible de récupérer ces photos. Essaie à nouveau.',
+    textLabel: 'Texte',
+    textHint: 'Facultatif : raconte la balade en quelques mots.',
+    textPlaceholder: 'Une belle balade avec…',
+    dogsTitle: 'Chiens sur les photos',
+    dogsHint: 'Facultatif. Leurs humains sont prévenus.',
+    dogsNone:
+      'Tu n’as pas de chien à identifier : le souvenir sera publié sans chien. Les chiens que tu gardes apparaîtront ici.',
+    dogsMax: 'Tu peux identifier {max} chiens au plus.',
+    dogsGroup: 'Chiens identifiés',
+    walkTitle: 'Balade',
+    walkHint: 'Facultatif : lie le souvenir à une balade où tu étais.',
+    walkNone: 'Aucune balade',
+    walkGroup: 'Balade liée',
+    walkLoading: 'Chargement de tes balades…',
+    walkFailed: 'Tes balades n’ont pas pu être chargées.',
+    walkNoneYet: 'Tu n’as pas encore de balade passée.',
+    audienceTitle: 'Qui peut le voir ?',
+    audienceGroup: 'Visibilité',
+    audienceMembers: 'Tous les membres',
+    audienceFriends: 'Amis seulement',
+    audienceMembersHint: 'Tous les membres d’Uzu peuvent voir ce souvenir.',
+    audienceFriendsHint:
+      'Seuls tes amis et les humains des chiens identifiés peuvent voir ce souvenir.',
+    showInFeed: 'Afficher dans le fil',
+    showInFeedHint:
+      'Désactivé, le souvenir reste sur ton profil et sur la fiche des chiens, mais pas dans le fil.',
+    publish: 'Publier',
+    publishNeedsPhoto: 'Ajoute au moins une photo pour publier.',
+    publishWaitUploads: 'Attends la fin de l’envoi des photos.',
+    publishFixPhotos: 'Retire ou renvoie les photos en erreur.',
+    publishFailed: 'Le souvenir n’a pas pu être publié. Réessaie.',
+    /** Detail screen: author's actions. */
+    edit: 'Modifier le souvenir',
+    editTitle: 'Modifier',
+    save: 'Enregistrer',
+    saveFailed: 'Les modifications n’ont pas pu être enregistrées. Réessaie.',
+    delete: 'Supprimer le souvenir',
+    deleteConfirmTitle: 'Supprimer ce souvenir ?',
+    deleteConfirmMessage:
+      'Ses photos, ses pattes et ses commentaires seront définitivement supprimés.',
+    deleteFailed: 'Le souvenir n’a pas pu être supprimé. Réessaie.',
+    report: 'Signaler',
+    subjectOf: 'un souvenir de {name}',
+    dogsOfSouvenir: 'Chiens identifiés',
+    untag: 'Retirer',
+    untagA11y: 'Retirer {name} de ce souvenir',
+    untagConfirmTitle: 'Retirer {name} de ce souvenir ?',
+    untagConfirmMessage: 'Le souvenir reste publié, sans l’identification de ce chien.',
+    walkOfSouvenir: 'Balade liée',
   },
   dog: {
     /** Title of the dog screens when the dog does not exist (404). */
     notFoundTitle: 'Chien introuvable',
     limitTitle: 'Maximum de chiens atteint',
-    myDogsEmptyTitle: 'Ajoute ton premier chien',
-    myDogsEmptyMessage: 'Présente ton chien pour pouvoir l’inscrire à des balades.',
-    /** Shown on the new-dog screen right after the welcome profile edit. */
+    /** « Mes chiens » when I have none: nothing is missing, a dog can be added whenever. */
+    myDogsEmptyTitle: 'Pas de chien pour l’instant',
+    myDogsEmptyMessage:
+      'Présente ton chien quand tu veux pour l’inscrire à des balades. Sans chien, tu peux garder ceux des autres et publier des souvenirs.',
+    /** Shown on the new-dog screen right after the welcome choice « J'ai un chien ». */
     welcome:
-      'Dernière étape : présente ton chien. Sans lui, tu ne pourras pas t’inscrire à une balade.',
+      'Présente ton chien pour pouvoir l’inscrire à des balades. Tu peux aussi le faire plus tard, depuis ton profil.',
     add: 'Ajouter un chien',
     addTitle: 'Nouveau chien',
     editTitle: 'Modifier le chien',
@@ -434,19 +1152,41 @@ export const fr = {
     humansOf: 'Humains de {name} : {names}',
     humansScrollHint: 'Aller à la liste de ses humains',
     memberA11y: '{name}, {role}',
-    /** Last line of « Ses humains » for an owner: opens the invitation sheet. */
+    /** Last line of « Ses humains » for those who may invite: opens the invitation sheet. */
     addHuman: 'Ajouter un humain',
     addHumanA11y: 'Ajouter un humain à {name}',
-    pendingInvitation: 'Invitation en attente · expire le {date}',
+    pendingInvitation: 'Invitation en attente · {role} · expire le {date}',
+    /** « Garde en cours »: the pill of the one-off carer of a care in progress (not one of the dog's humans). */
+    roleOneOffCarer: 'Garde en cours',
+    /** « … » menu of a human of the dog. */
+    memberActionsA11y: 'Actions pour {name}',
+    removeMember: 'Retirer',
+    removeMemberTitle: 'Retirer {name} ?',
+    removeCoOwnerMessage:
+      '{name} ne sera plus copropriétaire de {dog} : {name} ne pourra plus le modifier, l’inscrire à des balades ni inviter personne. Ses inscriptions déjà faites restent en place.',
+    removeCarerMessage:
+      '{name} ne sera plus gardien régulier de {dog} : {name} ne pourra plus l’inscrire à des balades ni l’identifier dans un souvenir. Ses inscriptions déjà faites restent en place.',
+    handOver: 'Transmettre le rôle de propriétaire à {name}',
+    handOverTitle: 'Transmettre le rôle de propriétaire à {name} ?',
+    handOverMessage:
+      '{name} deviendra le propriétaire de {dog} : {name} pourra le supprimer, inviter des copropriétaires et transmettre le rôle à son tour. Toi, tu deviendras copropriétaire : tu pourras toujours modifier {dog}, mais tu ne pourras plus le supprimer, ni inviter ou retirer un copropriétaire.',
+    handOverAction: 'Transmettre',
     cancelInvitation: 'Annuler l’invitation',
     cancelInvitationTitle: 'Annuler cette invitation ?',
     cancelInvitationMessage: 'Le lien partagé ne fonctionnera plus.',
     cancelInvitationKeep: 'Garder',
-    /** Button for an owner who is not the last one; the dog stays with the others. */
+    /** Button for a human who is not the dog's only owner (carers included); the dog stays with the others. */
     leave: 'Ne plus m’occuper de {name}',
     leaveConfirmTitle: 'Ne plus t’occuper de {name} ?',
+    /** Co-owner leaving: they lose every right. */
     leaveConfirmMessage:
-      '{name} restera avec {others}. Tu ne pourras plus le modifier ni l’inscrire.',
+      '{name} restera avec {others}. Tu ne pourras plus le modifier ni l’inscrire, et tes demandes de garde ouvertes pour lui seront annulées.',
+    /** Primary owner leaving (co-owners remain): the role goes to the oldest co-owner. */
+    leavePrimaryConfirmMessage:
+      '{name} restera avec {others}. Le rôle de propriétaire passera au copropriétaire le plus ancien, qui sera prévenu. Tu ne pourras plus modifier {name} ni l’inscrire.',
+    /** Regular carer leaving. */
+    leaveCarerConfirmMessage:
+      '{name} restera avec {others}. Tu ne pourras plus l’inscrire à des balades ni l’identifier dans un souvenir.',
     leaveConfirmAction: 'Ne plus m’en occuper',
     summary: '{size} · {sociability}',
     deleteConfirmTitle: 'Supprimer {name} ?',
@@ -457,17 +1197,46 @@ export const fr = {
     photoLater: 'Plus tard',
     createdPhotoFailed:
       'Le chien est enregistré, mais la photo n’a pas pu être envoyée. Ajoute-la depuis sa fiche.',
+    /** The dog is created, then its « Il adore » and category are sent in a second request. */
+    createdDetailsFailed:
+      'Le chien est enregistré, mais ce qu’il adore et sa catégorie n’ont pas pu l’être. Ajoute-les en modifiant sa fiche.',
+    /** « Il adore » card of the dog page, and the matching form fields. */
+    favoritesTitle: 'Il adore',
+    favoriteToy: 'Jouet préféré',
+    favoriteTreat: 'Friandise préférée',
+    favoriteTerrain: 'Terrain préféré',
+    favoriteHint: 'Facultatif.',
+    /** Legal category (dangerous dogs): form field, badge and reminder. */
+    legalCategory: 'Catégorie légale',
+    legalCategoryHint:
+      'Facultatif. Pour un chien de catégorie 1 ou 2, un rappel s’affiche sur sa fiche et sur les balades.',
+    legalReminder: 'Laisse et muselière obligatoires',
+    /** Badge of a category 1 or 2 dog: « Catégorie 1 · muselière ». */
+    legalBadge: '{category} · muselière',
+    /** Walk buddies: other dogs met on walks. */
+    buddiesTitle: 'Ses copains de balade',
+    buddyWalks: '{count} balade|{count} balades',
+    buddyA11y: '{name}, {walks}',
+    buddyHint: 'Voir sa fiche',
+    /** Birthday highlight: today, tomorrow, within the week. `{age}` is « 4 ans ». */
+    birthdayToday: 'C’est son anniversaire aujourd’hui !',
+    birthdayTomorrow: 'Son anniversaire, c’est demain !',
+    birthdaySoon: 'Son anniversaire est dans {count} jours',
+    birthdayTurnsToday: 'Il a maintenant {age}.',
+    birthdayTurnsSoon: 'Il aura {age}.',
   },
   /** Inviting a human to a dog (sheet) and accepting such an invitation (ADR 0042). */
   dogInvitation: {
     sheetTitle: 'Ajouter un humain à {name}',
     roleTitle: 'Son rôle',
-    roleOwner: 'Propriétaire',
-    roleOwnerHint: 'Modifie {name} et l’inscrit à des balades',
-    roleTrusted: 'Personne de confiance',
-    roleTrustedHint: 'L’inscrit à des balades, sans le modifier',
+    roleCoOwner: 'Copropriétaire',
+    roleCoOwnerHint:
+      'Modifie {name}, l’inscrit à des balades et invite des gardiens, mais ne peut pas le supprimer.',
+    roleCarer: 'Gardien régulier',
+    roleCarerHint:
+      'Inscrit {name} à des balades et publie des souvenirs avec lui, mais ne peut pas modifier sa fiche.',
     roleEducator: 'Éducateur',
-    roleEducatorHint: 'Affiché sur son profil, sans droits',
+    roleEducatorHint: 'Affiché sur son profil, sans droits.',
     soon: 'Bientôt',
     share: 'Partager le lien d’invitation',
     help: 'La personne doit accepter. Le lien expire après 7 jours et ne sert qu’une fois.',
@@ -491,10 +1260,12 @@ export const fr = {
     expiredTitle: 'Invitation expirée',
     expiredMessage:
       'Ce lien a expiré (il est valable 7 jours). Demande un nouveau lien à la personne qui t’a invité.',
-    alreadyOwnerTitle: 'Tu t’occupes déjà de {name}',
-    alreadyOwnerMessage: 'Tu fais déjà partie des humains de {name} : rien à accepter.',
+    alreadyMemberTitle: 'Tu t’occupes déjà de {name}',
+    alreadyMemberMessage:
+      'Tu fais déjà partie des humains de {name} : rien à accepter. Pour changer de rôle, quitte d’abord {name}, puis accepte une nouvelle invitation.',
     seeDog: 'Voir {name}',
     limitTitle: 'Maximum de chiens atteint',
+    carerLimitTitle: 'Maximum de chiens gardés atteint',
   },
   dates: {
     today: 'Aujourd’hui',
@@ -503,6 +1274,11 @@ export const fr = {
     minutes: '{minutes} min',
     hours: '{hours} h',
     hoursMinutes: '{hours} h {minutes}',
+    /** Age of a souvenir or a comment. */
+    justNow: 'À l’instant',
+    minutesAgo: 'Il y a {minutes} min',
+    hoursAgo: 'Il y a {hours} h',
+    daysAgo: 'Il y a {days} jours',
   },
   states: {
     errorTitle: 'Oups, un problème est survenu',
@@ -511,16 +1287,16 @@ export const fr = {
     /** Last-resort screen (render error caught by the root error boundary). */
     crashTitle: 'Oups, Uzu a rencontré un problème',
     crashMessage:
-      "Quelque chose s'est mal passé. Tu peux réessayer ; si le problème revient, ferme puis rouvre l'application.",
+      'Quelque chose s’est mal passé. Tu peux réessayer ; si le problème revient, ferme puis rouvre l’application.',
     notFoundTitle: 'Page introuvable',
-    notFoundMessage: "Ce lien ne mène à aucune page de l'application.",
-    notFoundHome: "Retour à l'accueil",
+    notFoundMessage: 'Ce lien ne mène à aucune page de l’application.',
+    notFoundHome: 'Retour à l’accueil',
   },
   permissions: {
     // iOS and Android permission texts live in app.config.ts; this one is shown
     // in-app before asking for notification permission (lot 3).
     notifications:
-      'Active les notifications pour être prévenu des inscriptions, des changements de balade, des messages et des rappels.',
+      'Active les notifications pour être prévenu des inscriptions, des changements de balade, des gardes, des messages et des rappels.',
   },
   organization: {
     /** Title of the organisation screens when it does not exist (404). */
@@ -544,9 +1320,35 @@ export const fr = {
     nameHint: 'Entre 3 et 80 caractères.',
     nameLength: 'Entre {min} et {max} caractères.',
     description: 'Description',
-    descriptionHint: 'Qui vous êtes, ce que vous proposez (facultatif).',
+    descriptionHint: 'Qui tu es, ce que tu proposes (facultatif).',
     city: 'Ville',
     cityHint: 'Facultatif.',
+    kind: 'Type d’organisation',
+    kindHint: 'Choisis ce qui te décrit le mieux : c’est ce que verront les visiteurs.',
+    addressLabel: 'Adresse affichée',
+    addressLabelHint:
+      'Facultatif. Ce que verront les visiteurs, par exemple « 12 rue des Prés, 68000 Colmar ».',
+    pointLabel: 'Emplacement sur la carte',
+    pointHint:
+      'Touche la carte ou déplace l’épingle. Contrairement à la zone d’une personne, l’emplacement d’un professionnel est exact et public : place l’épingle sur ton établissement.',
+    pointHintSaved:
+      'Touche la carte ou déplace l’épingle. L’emplacement est exact et public ; une fois enregistré, tu peux le déplacer mais pas le retirer.',
+    pointAdd: 'Indiquer l’emplacement sur la carte',
+    pointAddHint:
+      'Facultatif. L’emplacement d’un professionnel est exact et public (il apparaît sur la carte), contrairement à la zone approximative d’une personne.',
+    pointRemove: 'Ne pas indiquer d’emplacement',
+    pointMapA11y: 'Carte pour placer l’emplacement exact de l’organisation',
+    contactTitle: 'Contact',
+    contactFormHint: 'Facultatif. Ces coordonnées sont publiques, visibles par tous.',
+    phone: 'Téléphone',
+    phoneHint: 'Un bouton « Appeler » s’affichera sur la page.',
+    phoneInvalid: 'Numéro non valide : 6 à 15 chiffres, avec un + au début si besoin.',
+    website: 'Site web',
+    websiteHint: 'Une adresse qui commence par https://',
+    websiteInvalid: 'L’adresse doit commencer par https://',
+    publicEmail: 'E-mail public',
+    publicEmailHint: 'Visible de tous : ce n’est pas l’e-mail de ton compte.',
+    publicEmailInvalid: 'Adresse e-mail non valide.',
     createExplanation:
       'L’équipe Uzu valide chaque organisation avant qu’elle devienne visible des autres membres. Tant qu’elle n’est pas validée, tu es la seule personne à la voir et elle ne peut pas proposer de balades. Tu es prévenu dès qu’elle l’est.',
     createSubmit: 'Envoyer la demande',
@@ -563,6 +1365,39 @@ export const fr = {
     upcomingWalks: 'Prochaines balades',
     noUpcomingWalks: 'Aucune balade prévue pour l’instant.',
     noDescription: 'Pas de description.',
+    // Showcase page
+    photosA11y: 'Photos de {name}',
+    addressTitle: 'Adresse',
+    addressMapA11y: 'Carte : emplacement de {name}',
+    openInMaps: 'Ouvrir dans Plans',
+    openInMapsAndroid: 'Ouvrir dans Maps',
+    openInMapsFailed: 'Impossible d’ouvrir une application de cartes sur cet appareil.',
+    call: 'Appeler',
+    callA11y: 'Appeler le {phone}',
+    openWebsite: 'Voir le site web',
+    openWebsiteA11y: 'Ouvrir le site web {website}',
+    writeEmail: 'Écrire un e-mail',
+    writeEmailA11y: 'Écrire un e-mail à {email}',
+    contactOpenFailed: 'Impossible d’ouvrir cette action sur cet appareil.',
+    // Photos in the form
+    photosTitle: 'Photos',
+    photosHint: '{max} photos au maximum. Elles sont montrées en tête de la page, dans cet ordre.',
+    photosCreateHint:
+      'Elles seront ajoutées à la page dès que la demande sera envoyée, et visibles des autres une fois l’organisation validée.',
+    photosAdd: 'Ajouter des photos',
+    photosAddMore: 'Ajouter d’autres photos',
+    photosFull: 'Tu as atteint le maximum de {max} photos.',
+    photosPickFailed: 'Impossible de récupérer ces photos. Essaie à nouveau.',
+    photoUploading: 'Envoi en cours…',
+    photosUploadingCount: 'Envoi des photos : {done} sur {total}',
+    photoFailed: 'Cette photo n’a pas pu être envoyée.',
+    photoRetry: 'Réessayer',
+    photoRemoveA11y: 'Retirer la photo {index}',
+    photoPreviewA11y: 'Photo {index} sur {total}',
+    photosWait: 'Attends la fin de l’envoi des photos.',
+    photosFix: 'Réessaie ou retire les photos qui n’ont pas pu être envoyées.',
+    photosAttachFailed:
+      'L’organisation est créée, mais certaines photos n’ont pas pu être ajoutées. Ajoute-les depuis « Modifier l’organisation ».',
     // My membership
     join: 'Demander à rejoindre',
     requested: 'Demande envoyée',
@@ -608,16 +1443,16 @@ export const fr = {
     actionA11y: 'Bloquer {name}',
     confirmTitle: 'Bloquer {name} ?',
     confirmMessage:
-      '{name} ne pourra plus inscrire de chien à tes balades. Tu seras prévenu, dans la liste des balades et sur leur fiche, quand cette personne y participe. Elle n’est pas prévenue du blocage. Tu peux la débloquer à tout moment.',
+      '{name} et toi ne vous verrez plus : profil, souvenirs, commentaires, avis, discussions et présence sur la carte disparaissent des deux côtés. Si vous êtes amis, l’amitié prend fin. Une garde prévue ou en cours avec cette personne est annulée : elle est prévenue de l’annulation, pas du blocage. Elle ne pourra plus inscrire de chien à tes balades, et tu seras prévenu quand elle participe à une balade. Elle n’est pas prévenue du blocage. Tu peux la débloquer à tout moment, mais l’amitié et les gardes annulées ne reviennent pas.',
     confirm: 'Bloquer',
     unblock: 'Débloquer',
     unblockA11y: 'Débloquer {name}',
     blockedNote: 'Tu as bloqué cette personne.',
     listTitle: 'Personnes bloquées',
     listIntro:
-      'Ces personnes ne peuvent pas s’inscrire à tes balades. Elles ne sont pas prévenues.',
+      'Ces personnes ne voient plus ton profil ni tes contenus, et tu ne vois plus les leurs. Elles ne sont pas prévenues.',
     emptyTitle: 'Aucune personne bloquée',
-    emptyMessage: 'Pour bloquer quelqu’un, ouvre son profil depuis une balade.',
+    emptyMessage: 'Pour bloquer quelqu’un, ouvre son profil et choisis « Bloquer ».',
   },
   report: {
     action: 'Signaler',
@@ -625,19 +1460,143 @@ export const fr = {
     subjectUser: 'Tu signales la personne : {name}',
     subjectDog: 'Tu signales le chien : {name}',
     subjectWalk: 'Tu signales la balade : {name}',
+    subjectMessage: 'Tu signales un message de {name}',
+    subjectSouvenir: 'Tu signales un souvenir de {name}',
+    subjectPhoto: 'Tu signales une photo de {name}',
+    subjectComment: 'Tu signales un commentaire de {name}',
+    subjectReview: 'Tu signales un avis laissé par {name}',
     explanation:
-      'Ton signalement est privé : il n’est lu que par l’équipe Uzu, par une personne et jamais par un programme. Il ne déclenche aucune sanction automatique, et la personne concernée peut répondre avant toute décision.',
+      'Ton signalement est privé : il n’est lu que par l’équipe Uzu, par une personne et jamais par un programme. La personne signalée ne saura jamais que c’est toi. Il ne déclenche aucune sanction automatique ; un contenu peut toutefois être retiré tout de suite, et son auteur est alors prévenu avec le motif.',
     type: 'Type de signalement',
     typeRequired: 'Choisis le type de signalement.',
     facts: 'Les faits',
     factsHint:
       'Décris ce que tu as observé : quand, où, ce qui s’est passé, qui était là. Reste factuel.',
+    factsHintContent:
+      'Explique pourquoi ce contenu pose problème. Reste factuel : le texte du contenu est conservé avec ton signalement.',
     factsLength: 'Entre {min} et {max} caractères.',
     submit: 'Envoyer le signalement',
     sentTitle: 'Signalement envoyé',
     sentMessage:
       'Merci. L’équipe Uzu va lire ton signalement. Il reste privé et aucune sanction n’est décidée automatiquement.',
     done: 'Terminer',
+  },
+  /** Moderation screen, reserved to administrators (spec V2 §4.3, ADR 0049). */
+  admin: {
+    entry: 'Modération',
+    entryOpen: '{count} signalement ouvert|{count} signalements ouverts',
+    entryOpenAtLeast: '{count} signalements ouverts ou plus',
+    entryNone: 'Aucun signalement ouvert',
+    listTitle: 'Modération',
+    detailTitle: 'Signalement',
+    forbiddenTitle: 'Réservé à l’équipe Uzu',
+    statusFilter: 'Statut des signalements',
+    listIntro: 'Les signalements les plus anciens sont en haut.',
+    listCapped: 'Seuls les {count} premiers signalements sont affichés.',
+    emptyTitle: 'Aucun signalement',
+    emptyMessage: 'Il n’y a rien dans cette liste pour le moment.',
+    rowA11y: '{type}, {subject}, {status}',
+    subjectContent: '{kind} de {name}',
+    subjectContentNoAuthor: '{kind}',
+    subjectPerson: 'Personne : {name}',
+    subjectDog: 'Chien : {name}',
+    subjectWalk: 'Balade : {title}',
+    subjectUnknown: 'Cible supprimée',
+    removedBadge: 'Contenu retiré',
+    notFoundTitle: 'Signalement introuvable',
+    reportedByUnknown: 'Auteur du signalement supprimé',
+    factsTitle: 'Ce qu’a écrit la personne qui signale',
+    contentTitle: 'Contenu signalé',
+    stateVisible: 'Visible',
+    stateRemoved: 'Retiré le {date}',
+    stateDeleted: 'Contenu supprimé',
+    statePurged: 'Fichiers effacés',
+    snapshotTitle: 'Au moment du signalement',
+    currentTitle: 'Aujourd’hui',
+    noText: 'Aucun texte.',
+    messagePrivacy:
+      'Tu lis ce message parce qu’il a été signalé. Le reste de la discussion reste privé : il n’est pas accessible ici.',
+    peopleTitle: 'Personnes concernées',
+    roleReporter: 'A signalé',
+    roleAuthor: 'Auteur du contenu',
+    roleReported: 'Personne signalée',
+    roleDogMember: '{role} de {dog}',
+    openProfile: 'Ouvrir le profil de {name}',
+    noteTitle: 'Note de l’équipe',
+    actionsTitle: 'Actions',
+    statusTitle: 'Statut du signalement',
+    markReviewed: 'Marquer comme examiné',
+    close: 'Clore le signalement',
+    reopen: 'Rouvrir le signalement',
+    closeConfirmTitle: 'Clore ce signalement ?',
+    closeConfirmMessage:
+      'Quand tous les signalements sur ce contenu sont clos, ses fichiers sont effacés : tu ne pourras plus le rétablir.',
+    closeConfirm: 'Clore',
+    removeTitle: 'Retirer le contenu',
+    removeReason: 'Motif',
+    removeReasonHint:
+      'Ce motif est envoyé à l’auteur. Il ne saura jamais qui a signalé son contenu.',
+    removeReasonLength: 'Entre {min} et {max} caractères.',
+    removeButton: 'Retirer le contenu',
+    removeConfirmTitle: 'Retirer ce contenu ?',
+    removeConfirmMessage:
+      'Le contenu disparaît tout de suite pour tout le monde. Son auteur est prévenu et reçoit ton motif ; il ne saura pas qui a signalé. Tu pourras le rétablir tant que ses fichiers ne sont pas effacés.',
+    removeConfirm: 'Retirer',
+    restoreTitle: 'Rétablir le contenu',
+    restoreButton: 'Rétablir le contenu',
+    purgedNote:
+      'Les fichiers de ce contenu sont effacés : il ne peut plus être rétabli. Seule la copie du texte reste ici.',
+    accountTitle: 'Compte de {name}',
+    accountActive: 'Compte actif.',
+    accountSuspended: 'Compte suspendu.',
+    suspendButton: 'Suspendre le compte',
+    unsuspendButton: 'Rétablir le compte',
+    suspendConfirmTitle: 'Suspendre le compte de {name} ?',
+    suspendConfirmMessage:
+      'Cette personne ne pourra plus rien modifier, sauf supprimer son compte. Ses sessions sont fermées, ses balades à venir sont annulées (les inscrits sont prévenus) et ses séries s’arrêtent. Tu pourras rétablir le compte, mais ce qui a été annulé ne revient pas.',
+    suspendConfirm: 'Suspendre',
+    unsuspendConfirmTitle: 'Rétablir le compte de {name} ?',
+    unsuspendConfirmMessage:
+      'Le compte pourra de nouveau être utilisé. Les balades annulées, les séries arrêtées et les appareils retirés ne reviennent pas.',
+    unsuspendConfirm: 'Rétablir',
+  },
+  homeArea: {
+    entry: 'Ma zone',
+    title: 'Ma zone',
+    intro:
+      'Indique où tu habites, à peu près, pour trouver des balades et des personnes près de chez toi. C’est facultatif.',
+    privacyTitle: 'Ce qui est enregistré, ce qui est montré',
+    privacy: [
+      'Ce qui est enregistré : ta commune et un point arrondi par le serveur au centre d’une zone d’environ 2 km. Ton point exact n’est jamais conservé.',
+      'Ce que voient les autres : ta commune, sur ton profil. Un cercle approximatif n’apparaît sur la carte que si tu choisis d’y apparaître comme gardien, ou si tu publies une demande de garde. Jamais ton adresse.',
+      'Ta position n’est envoyée que lorsque tu enregistres ta zone. Tu peux la supprimer à tout moment : tu disparais alors de la carte.',
+    ],
+    pointLabel: 'Où habites-tu ?',
+    pointHint:
+      'Touche la carte ou déplace le repère. Seule une zone arrondie sera enregistrée, pas ce point.',
+    mapA11y: 'Carte pour choisir ma zone',
+    pointRequired: 'Place le repère sur la carte.',
+    locationDenied:
+      'La localisation n’est pas disponible : place le repère à la main sur la carte, elle reste utilisable.',
+    label: 'Commune',
+    labelHint: 'Proposée d’après la carte. Tu peux la modifier.',
+    labelSuggesting: 'Recherche de la commune…',
+    labelUnavailable: 'La commune n’a pas pu être proposée : saisis-la toi-même.',
+    labelLength: 'Entre {min} et {max} caractères.',
+    save: 'Enregistrer ma zone',
+    cancelEdit: 'Annuler',
+    savedTitle: 'Ta zone',
+    savedLabel: 'Les autres membres voient : {label}',
+    savedMapA11y: 'Carte de ma zone, cercle d’environ {radius}',
+    circleNote:
+      'Le cercle est la zone enregistrée, d’un rayon d’environ {radius}. Ta position exacte n’est pas conservée.',
+    edit: 'Modifier ma zone',
+    remove: 'Supprimer ma zone',
+    removeConfirmTitle: 'Supprimer ta zone ?',
+    removeConfirmMessage:
+      'Ta commune ne sera plus affichée, tu ne seras plus montré sur la carte et l’application n’utilisera plus ta zone. Tes demandes de garde déjà publiées gardent leur zone. Tu pourras en choisir une autre quand tu veux.',
+    removeConfirm: 'Supprimer',
+    empty: 'Tu n’as pas encore indiqué de zone.',
   },
   settings: {
     title: 'Réglages',
@@ -654,9 +1613,13 @@ export const fr = {
     intro: 'Cette action est définitive. Voici ce qui se passe quand tu supprimes ton compte :',
     consequences: [
       'Tes balades à venir sont annulées et les personnes inscrites sont prévenues.',
-      'Tes chiens, tes inscriptions, tes appareils, tes blocages et tes adhésions à des organisations sont supprimés.',
-      'Les organisations dont tu es le seul responsable sont fermées.',
-      'Tes messages dans les discussions restent visibles, sans ton nom (« Compte supprimé »), et tes balades restent dans l’historique des autres personnes, sans organisateur.',
+      'Tes souvenirs, leurs photos et leurs pattes sont supprimés. Ta photo de profil, ta couverture, ta zone, ton profil de gardien et tes centres d’intérêt aussi.',
+      'Tes amitiés et tes demandes d’ami sont supprimées, des deux côtés.',
+      'Tes demandes de garde sont annulées, ainsi que tes candidatures et les gardes que tu devais assurer : les personnes concernées sont prévenues.',
+      'Les avis que tu as reçus sont supprimés ; ceux que tu as écrits restent, sans ton nom.',
+      'Si tu es propriétaire d’un chien, son rôle passe au copropriétaire le plus ancien ; sans copropriétaire, le chien est supprimé. Tu quittes les autres chiens.',
+      'Tes inscriptions, tes appareils, tes blocages et tes adhésions à des organisations sont supprimés. Les organisations dont tu es le seul responsable sont fermées.',
+      'Tes messages dans les discussions et tes commentaires restent visibles, sans ton nom (« Compte supprimé »). Tes balades restent dans l’historique des autres personnes, sans organisateur.',
       'Tes signalements sont conservés, sans ton nom.',
       'Tu es déconnecté. Si tu te reconnectes avec le même compte Apple ou Google, tu repartiras d’un compte neuf.',
     ],
@@ -677,6 +1640,7 @@ export const fr = {
     Sociability: { Easygoing: 'À l’aise', Selective: 'Sélectif', Reserved: 'Réservé' },
     Reactivity: { None: 'Aucune', Mild: 'Légère', Strong: 'Marquée' },
     LeashHabit: { OnLeash: 'En laisse', LongLine: 'En longe', OffLeash: 'En liberté' },
+    DogLegalCategory: { None: 'Aucune', Category1: 'Catégorie 1', Category2: 'Catégorie 2' },
     LeashRule: { LeashRequired: 'Laisse obligatoire', OffLeashAllowed: 'Liberté possible' },
     WalkAccess: { Open: 'Ouverte', Approval: 'Sur approbation' },
     WalkStatus: { Scheduled: 'Prévue', Cancelled: 'Annulée' },
@@ -686,13 +1650,25 @@ export const fr = {
       Declined: 'Refusée',
       Cancelled: 'Annulée',
     },
+    OrganizationKind: {
+      Club: 'Club',
+      Educator: 'Éducateur',
+      Kennel: 'Pension',
+      OtherProfessional: 'Autre professionnel',
+    },
     OrganizationStatus: {
       Pending: 'En attente',
       Approved: 'Validée',
       Rejected: 'Refusée',
       Closed: 'Fermée',
     },
-    DogMemberRole: { Owner: 'Propriétaire' },
+    DogMemberRole: { Owner: 'Propriétaire', Carer: 'Gardien régulier' },
+    DogMyRole: {
+      PrimaryOwner: 'Propriétaire',
+      CoOwner: 'Copropriétaire',
+      Carer: 'Gardien régulier',
+    },
+    BroughtAs: { Owner: 'Propriétaire', RegularCarer: 'En garde', OneOffCarer: 'En garde' },
     MembershipRole: { Owner: 'Responsable', Educator: 'Éducateur', Member: 'Membre' },
     MembershipStatus: { Pending: 'En attente', Accepted: 'Accepté', Declined: 'Refusé' },
     ReportType: {
@@ -700,9 +1676,89 @@ export const fr = {
       Altercation: 'Altercation',
       BiteOrInjury: 'Morsure ou blessure',
       HumanBehavior: 'Comportement d’un humain',
+      InappropriateContent: 'Contenu inapproprié',
+      Spam: 'Spam',
+      Harassment: 'Harcèlement',
+      PrivacyViolation: 'Atteinte à la vie privée',
+    },
+    ReportContentKind: {
+      Message: 'Message',
+      Souvenir: 'Souvenir',
+      Photo: 'Photo',
+      Comment: 'Commentaire',
+      CareRequest: 'Demande de garde',
+      Review: 'Avis',
+      FriendRequest: 'Demande d’ami',
     },
     ReportStatus: { Open: 'Ouvert', Reviewed: 'Examiné', Closed: 'Clos' },
     UserStatus: { Active: 'Actif', Suspended: 'Suspendu' },
+    InterestTag: {
+      Hiking: 'Randonnée',
+      Canicross: 'Canicross',
+      Training: 'Éducation',
+      Agility: 'Agility',
+      Swimming: 'Baignade',
+      Nature: 'Nature',
+      CityWalks: 'Balades en ville',
+      Puppies: 'Chiots',
+      SeniorDogs: 'Chiens âgés',
+      Adoption: 'Adoption',
+      Photography: 'Photo',
+      DogSports: 'Sports canins',
+    },
+    Housing: { House: 'Maison', Apartment: 'Appartement', Other: 'Autre' },
+    CareKind: {
+      OneOffWalk: 'Promenade',
+      DayCare: 'Garde à la journée',
+      OvernightCare: 'Garde avec nuits',
+    },
+    CarePlace: { CarerHome: 'Chez le gardien', OwnerHome: 'Chez le propriétaire' },
+    CareRequestStatus: {
+      Open: 'Ouverte',
+      Confirmed: 'Confirmée',
+      Cancelled: 'Annulée',
+      Expired: 'Expirée',
+      Completed: 'Terminée',
+    },
+    CareApplicationOrigin: { Invited: 'Invitation', Applied: 'Candidature' },
+    CareApplicationStatus: {
+      Pending: 'En attente',
+      Accepted: 'Acceptée',
+      Declined: 'Refusée',
+      Withdrawn: 'Retirée',
+    },
+    CareStatus: { Scheduled: 'Prévue', Completed: 'Terminée', Cancelled: 'Annulée' },
+    MyCareRole: { Owner: 'Mes demandes', Carer: 'Mes gardes' },
+    FriendshipState: {
+      None: 'Ajouter en ami',
+      RequestSent: 'Demande envoyée',
+      RequestReceived: 'Demande reçue',
+      Friend: 'Ami',
+    },
+    FriendRequestDirection: { Received: 'Demandes reçues', Sent: 'Demandes envoyées' },
+    SouvenirAudience: { Members: 'Tous les membres', Friends: 'Amis seulement' },
+    FriendSuggestionReason: {
+      WalkedTogether: 'Vous avez marché ensemble',
+      FriendsOfFriends: 'Amis en commun',
+    },
+    ConversationKind: { Walk: 'Balade', Direct: 'Privée', Care: 'Garde' },
+    ConversationFilter: { All: 'Toutes', Walks: 'Balades', Direct: 'Privées', Care: 'Gardes' },
+    PlaceKind: {
+      Carer: 'Gardiens',
+      Kennel: 'Pensions',
+      Professional: 'Professionnels',
+      Club: 'Clubs et éducateurs',
+      CareRequest: 'Demandes',
+    },
+    DayOfWeek: {
+      Monday: 'Lundi',
+      Tuesday: 'Mardi',
+      Wednesday: 'Mercredi',
+      Thursday: 'Jeudi',
+      Friday: 'Vendredi',
+      Saturday: 'Samedi',
+      Sunday: 'Dimanche',
+    },
   } satisfies { [E in EnumName]: Record<EnumValue<E>, string> },
   /** Messages for the stable `code` extension of API problem responses (spec §1, §4). */
   errors: {
@@ -710,6 +1766,10 @@ export const fr = {
     'photo.unsupported_type': 'Ce format n’est pas accepté. Utilise une photo JPEG, PNG ou WebP.',
     'photo.missing': 'Aucune photo n’a été envoyée.',
     'photo.not_found': 'Cette photo n’existe plus.',
+    'carer.home_area_required':
+      'Pour te montrer sur la carte, indique d’abord ta zone (où tu habites, à peu près).',
+    'photo.draft_limit':
+      'Tu as déjà 20 photos en attente d’être publiées. Utilise-les ou supprime-en avant d’en ajouter d’autres.',
     'request.too_large':
       'Ce que tu essaies d’envoyer est trop volumineux. Raccourcis tes textes et réessaie.',
     'request.invalid':
@@ -719,16 +1779,25 @@ export const fr = {
     'auth.forbidden': 'Tu n’as pas accès à cette action.',
     'health.database_unavailable': 'Le service rencontre un problème. Réessaie dans un instant.',
     'dog.not_found': 'Ce chien n’existe pas ou plus.',
-    'dog.forbidden': 'Ce chien ne t’appartient pas.',
+    'dog.forbidden': 'Tu n’as pas le droit de faire cela avec ce chien.',
     'dog.size_in_use':
       'Ce chien est inscrit à une balade à venir qui n’accepte pas ce gabarit. Annule d’abord son inscription à cette balade, puis change sa taille.',
     'dog.limit_reached':
       'Tu as atteint le maximum de 20 chiens. Supprime un chien avant d’en ajouter un autre.',
     'dog.last_owner':
-      'Tu es le dernier propriétaire de ce chien : tu ne peux pas le quitter, mais tu peux le supprimer.',
-    'dog.has_other_owners':
-      'Ce chien a d’autres propriétaires : tu ne peux plus le supprimer, mais tu peux ne plus t’en occuper.',
-    'dog.already_owner': 'Tu fais déjà partie des humains de ce chien.',
+      'Tu es le seul propriétaire de ce chien : tu ne peux pas le quitter, mais tu peux le supprimer.',
+    'dog.not_primary_owner':
+      'Seul le propriétaire du chien peut faire cela : le supprimer, inviter ou retirer un copropriétaire, ou transmettre son rôle.',
+    'dog.target_not_owner':
+      'Le rôle de propriétaire ne peut être transmis qu’à un copropriétaire de ce chien.',
+    'dog.cannot_remove_primary':
+      'Le propriétaire ne peut pas être retiré : il peut transmettre son rôle, puis quitter le chien.',
+    'dog.member_not_found': 'Cette personne ne s’occupe plus de ce chien.',
+    'dog.already_member': 'Tu fais déjà partie des humains de ce chien.',
+    'dog.carer_limit_reached':
+      'Tu t’occupes déjà de 30 chiens comme gardien. Quitte-en un avant d’en accepter un autre.',
+    'invitation.limit_reached':
+      'Ce chien a déjà 10 invitations en attente. Annule-en une, ou attends qu’elle soit acceptée, avant d’en créer une autre.',
     'invitation.not_found':
       'Cette invitation n’existe pas ou a été annulée. Demande un nouveau lien.',
     'invitation.already_used': 'Cette invitation a déjà été utilisée. Demande un nouveau lien.',
@@ -754,6 +1823,8 @@ export const fr = {
     'organization.not_found': 'Cette organisation n’existe pas ou plus.',
     'organization.forbidden': 'Tu n’as pas le droit de faire cela dans cette organisation.',
     'organization.closed': 'Cette organisation est fermée : elle ne peut plus être modifiée.',
+    'organization.photo_limit':
+      'Une organisation peut avoir 10 photos au maximum. Supprime-en une avant d’en ajouter une autre.',
     'organization.not_approved': 'Cette organisation n’est pas encore validée.',
     'organization.too_many_pending':
       'Tu as déjà trois organisations en attente de validation. Attends qu’une soit traitée avant d’en demander une autre.',
@@ -768,6 +1839,51 @@ export const fr = {
       'Tu es le seul responsable de cette organisation : tu ne peux pas la quitter.',
     'block.self': 'Tu ne peux pas te bloquer toi-même.',
     'report.self': 'Tu ne peux pas te signaler toi-même.',
+    'report.duplicate':
+      'Tu as déjà signalé ce contenu : l’équipe Uzu va le lire, tu n’as rien d’autre à faire.',
+    'report.no_content': 'Ce signalement ne vise aucun contenu, ou ce contenu n’existe plus.',
+    'report.content_purged':
+      'Ce contenu ne peut plus être restauré : ses fichiers ont déjà été effacés.',
+    'conversation.not_found': 'Cette discussion n’existe pas ou plus.',
+    'conversation.not_allowed':
+      'Tu ne peux pas écrire à cette personne : envoie-lui d’abord une demande d’ami.',
+    'souvenir.not_found': 'Ce souvenir n’est plus disponible.',
+    'souvenir.forbidden': 'Seul l’auteur du souvenir peut faire cela.',
+    'souvenir.walk_not_attended':
+      'Tu ne peux lier un souvenir qu’à une balade où tu étais, et qui a déjà commencé.',
+    'souvenir.last_photo':
+      'C’est la dernière photo du souvenir : supprime le souvenir pour la retirer.',
+    'comment.not_found': 'Ce commentaire n’existe pas ou plus.',
+    'comment.forbidden':
+      'Seuls l’auteur du commentaire et l’auteur du souvenir peuvent le supprimer.',
+    'care.not_found': 'Cette demande de garde n’existe pas ou plus.',
+    'care.forbidden':
+      'Tu ne peux pas faire cela pour cette garde : seuls les propriétaires et copropriétaires de chaque chien demandent une garde, et chacun ne répond qu’à ce qui le concerne.',
+    'care.invalid_period':
+      'Ces dates ne conviennent pas : une promenade dure 3 h au maximum, une garde à la journée 14 h le même jour, une garde avec nuits de 1 à 30 nuits, dans les 6 prochains mois.',
+    'care.home_area_required':
+      'Pour publier ta demande, indique d’abord ta zone (où tu habites, à peu près).',
+    'care.already_applied': 'Tu t’es déjà proposé pour cette demande.',
+    'care.not_open': 'Cette demande n’est plus ouverte : quelqu’un a peut-être déjà été choisi.',
+    'care.application_not_pending': 'Cette candidature a déjà reçu une réponse ou a été retirée.',
+    'care.not_cancellable': 'Cette garde est déjà terminée ou annulée.',
+    'care.not_in_series': 'Cette demande ne se répète pas, ou sa répétition est déjà arrêtée.',
+    'review.not_found': 'Cet avis n’existe pas ou plus.',
+    'review.forbidden':
+      'Seuls la personne qui a demandé la garde et celle qui l’a assurée peuvent laisser un avis.',
+    'review.not_open':
+      'Tu pourras laisser un avis dès qu’une garde de cette demande sera terminée.',
+    'review.duplicate':
+      'Tu as déjà laissé un avis sur cette demande : il n’y a rien d’autre à faire.',
+    'review.window_closed': 'Le délai de 14 jours pour laisser un avis est dépassé.',
+    'friend.not_found': 'Cette demande d’ami n’existe pas ou plus.',
+    'friend.self': 'Tu ne peux pas te demander toi-même en ami.',
+    'friend.already_requested':
+      'Tu as déjà envoyé une demande à cette personne. Il n’y a rien d’autre à faire que d’attendre sa réponse.',
+    'friend.already_friends': 'Vous êtes déjà amis.',
+    'friend.pending_limit':
+      'Tu as déjà 30 demandes d’ami en attente. Annule-en une, ou attends une réponse, avant d’en envoyer d’autres.',
+    'friend.list_private': 'Seuls les amis de cette personne peuvent voir sa liste d’amis.',
     'report.not_found': 'Ce signalement n’existe pas.',
     'admin.forbidden': 'Cette action est réservée à l’équipe Uzu.',
     'admin.self_suspension': 'Tu ne peux pas suspendre ton propre compte.',

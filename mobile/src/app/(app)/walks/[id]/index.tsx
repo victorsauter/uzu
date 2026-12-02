@@ -31,10 +31,12 @@ import {
   WalkPin,
   WalkRegistrationPanel,
 } from '@/components';
+import { hasLegalCategoryDog } from '@/lib/care';
 import { formatDuration, formatWalkStart, walkTiming } from '@/lib/dates';
 import { regionAround } from '@/lib/geo';
 import { openMapsAt } from '@/lib/linking';
 import { reportHref } from '@/lib/report';
+import { canShareSouvenirFromWalk } from '@/lib/souvenirs';
 import { canUseThread } from '@/lib/thread';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -190,6 +192,9 @@ function WalkDetailContent({ walk }: { walk: WalkDetail }) {
       {walk.hasBlockedParticipant ? (
         <Banner tone="warning" message={t.walk.blockedWarning} />
       ) : null}
+      {hasLegalCategoryDog(walk.participants.map((participant) => participant.dog)) ? (
+        <Banner tone="warning" message={t.walk.legalBanner} />
+      ) : null}
 
       <View style={{ gap: spacing.sm }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
@@ -298,6 +303,17 @@ function WalkDetailContent({ walk }: { walk: WalkDetail }) {
         )}
       </Card>
 
+      {canShareSouvenirFromWalk(walk) ? (
+        <Card>
+          <Text variant="heading">{t.souvenir.sectionTitle}</Text>
+          <Text color="textMuted">{t.souvenir.shareFromWalkHint}</Text>
+          <Button
+            label={t.souvenir.shareFromWalk}
+            onPress={() => router.push({ pathname: '/souvenirs/new', params: { walkId: walk.id } })}
+          />
+        </Card>
+      ) : null}
+
       <Text variant="heading">{t.walk.participants}</Text>
       <ParticipantsCard
         walk={walk}
@@ -329,6 +345,7 @@ function WalkDetailContent({ walk }: { walk: WalkDetail }) {
         walk={walk}
         open={open}
         onAddDog={() => router.push('/dogs/new')}
+        onOpenCarerProfile={() => router.push('/carer-profile')}
         onOpenOrganization={openOrganization}
       />
 

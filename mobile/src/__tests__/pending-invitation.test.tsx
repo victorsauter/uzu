@@ -149,7 +149,31 @@ describe('an invitation link opened before signing in', () => {
       expect(screen).toHavePathname(`/invitation/${token}`);
     });
 
-    it('without any invitation, is still asked for a first dog', async () => {
+    it('gets a link received while choosing on the welcome screen once the choice is made', async () => {
+      mockServer(newMember);
+      await sessionStore.set(authResponse({ user: newMember }));
+      await renderRouter(APP_DIR, { initialUrl: '/' });
+      await fireEvent.changeText(await screen.findByLabelText(t.profile.displayName), 'Léa');
+      await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+      await screen.findByText(t.welcome.intro);
+
+      // The link arrives now: it waits behind the welcome, which is not interrupted.
+      await act(async () => {
+        expect(
+          redirectSystemPath({ path: `uzu://invitation/${token}`, initial: false }),
+        ).toBeNull();
+      });
+      expect(hasPendingInvitation()).toBe(true);
+      expect(screen).toHavePathname('/welcome');
+
+      await fireEvent.press(screen.getByRole('button', { name: new RegExp(t.welcome.discover) }));
+
+      expect(await screen.findByText(invitedTitle)).toBeTruthy();
+      expect(screen).toHavePathname(`/invitation/${token}`);
+      expect(hasPendingInvitation()).toBe(false);
+    });
+
+    it('without any invitation, gets the welcome choice rather than a first dog to add', async () => {
       mockServer(newMember);
       await sessionStore.set(authResponse({ user: newMember }));
       await renderRouter(APP_DIR, { initialUrl: '/' });
@@ -158,8 +182,9 @@ describe('an invitation link opened before signing in', () => {
       await fireEvent.changeText(screen.getByLabelText(t.profile.displayName), 'Léa');
       await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
 
-      expect(await screen.findByText(t.dog.welcome)).toBeTruthy();
-      expect(screen).toHavePathname('/dogs/new');
+      expect(await screen.findByText(t.welcome.intro)).toBeTruthy();
+      expect(screen).toHavePathname('/welcome');
+      expect(screen.queryByText(t.dog.welcome)).toBeNull();
     });
   });
 });

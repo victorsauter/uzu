@@ -18,6 +18,41 @@ export async function openAppSettings(): Promise<boolean> {
 }
 
 /**
+ * `tel:` address of a phone number as an organisation prints it (« +33 (0)3 89.12.34.56 »): the
+ * separators go, a leading `+` stays. `null` when nothing dialable is left.
+ */
+export function telUrl(phone: string): string | null {
+  const trimmed = phone.trim();
+  const dialable = trimmed.replace(/[^\d]/g, '');
+  if (!dialable) return null;
+  return `tel:${trimmed.startsWith('+') ? '+' : ''}${dialable}`;
+}
+
+/** `mailto:` address of a public e-mail. */
+export function mailtoUrl(email: string): string {
+  return `mailto:${email.trim()}`;
+}
+
+/** The website as it can be opened: `https` only (anything else is refused, as by the API). */
+export function websiteUrl(website: string): string | null {
+  const trimmed = website.trim();
+  return /^https:\/\//i.test(trimmed) ? trimmed : null;
+}
+
+/**
+ * Hands an address (`tel:`, `mailto:`, `https:`) to the system. Never throws; resolves `false`
+ * when no app on the device can open it (a simulator has no phone, for instance).
+ */
+export async function openExternal(url: string): Promise<boolean> {
+  try {
+    await Linking.openURL(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Addresses that open a place in a maps app, best first: the device's own
  * (Apple Plans through its web address on iOS, the `geo:` scheme on Android),
  * then Google Maps on the web, which any browser opens.

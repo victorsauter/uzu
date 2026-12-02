@@ -20,14 +20,15 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 
-import type { WalkSearchResult } from '@/api/types';
 import { isSearchCapped } from '@/api/walks';
 import {
+  Button,
   EmptyState,
   ErrorState,
   Icon,
   LoadingState,
   Material,
+  PlaceCard,
   Text,
   WalkCard,
   WalksMap,
@@ -39,15 +40,20 @@ import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import {
-  byStartDate,
   LocateButton,
   locationNoticeAction,
   locationUnknown,
+  mapCountLabel,
+  mapItems,
   MapTopControls,
+  placeKey,
+  PlacesErrorNotice,
   StaleNotice,
   useDiscoverNavigation,
   useMapAreaSearch,
+  walkKey,
   type DiscoverFilterState,
+  type MapItem,
 } from './shared';
 
 /** Panel positions: 0 low (handle and the top of the first card), 1 middle, 2 high. */
@@ -69,11 +75,12 @@ const GRABBER = { width: 36, height: 5 };
 
 /**
  * « Panneau » view (the default): the map fills the tab up to the top of the
- * screen, with controls floating over it (filter pills, « Créer »); the walks
- * of the visible area live in a bottom panel with three positions, the high
- * one stopping under the controls. The panel's handle is a real button that
- * moves it (low → middle → high → low), so dragging is optional. Tapping a pin
- * brings its card to the top of the panel, highlighted.
+ * screen, with controls floating over it (filter pills, chips of what the map
+ * shows, « Créer »); the walks and places of the visible area live in a bottom
+ * panel with three positions, nearest first, the high one stopping under the
+ * controls. The panel's handle is a real button that moves it (low → middle →
+ * high → low), so dragging is optional. Tapping a marker brings its card to the
+ * top of the panel, highlighted, with its button.
  */
 export function PanelLayout({
   location,
@@ -83,13 +90,14 @@ export function PanelLayout({
   filterState: DiscoverFilterState;
 }) {
   const { colors, radii, spacing, shadows, minTouchSize, controlHeight } = useTheme();
-  const { openWalk, createWalk } = useDiscoverNavigation();
-  const { filters, setFilters } = filterState;
+  const { openWalk, createWalk, openPlace } = useDiscoverNavigation();
+  const { filters, setFilters, selection, setSelection } = filterState;
   const map = useRef<MapView>(null);
   const sheet = useRef<BottomSheet>(null);
   const list = useRef<BottomSheetFlatListMethods>(null);
   const [position, setPosition] = useState<PanelPosition>(1);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  /** `walk-…` or `place-…` (see `walkKey`, `placeKey`). */
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [handleHeight, setHandleHeight] = useState(64);
   const [containerHeight, setContainerHeight] = useState(0);
   const [controlsHeight, setControlsHeight] = useState(0);
@@ -101,13 +109,12 @@ export function PanelLayout({
     () => regionAround(location.coords ?? DEFAULT_CENTER),
     [location.coords],
   );
-  const { search, walks, searching, refresh, onRegionChange } = useMapAreaSearch({
-    located,
-    startRegion,
-    filters,
-    map,
-  });
-  const sorted = useMemo(() => byStartDate(walks), [walks]);
+  const area = useMapAreaSearch({ located, startRegion, filters, selection, map });
+  const { search, walks, places, searching, refresh, onRegionChange } = area;
+  const origin = location.coords ?? DEFAULT_CENTER;
+  const items = useMemo(() => mapItems(walks, places, origin), [walks, places, origin]);
+  // Walk cards say they are walks once other kinds share the list.
+  const mixed = places.length > 0;
 
   // The low position follows the handle's real height (larger text makes it taller).
   // On a small screen with large text, half the visible map would barely differ from
@@ -126,20 +133,24 @@ export function PanelLayout({
     sheet.current?.snapToIndex(next);
   }, []);
 
-  // The selected walk comes first in the panel: gorhom only scrolls the list at
+  // The selected item comes first in the panel: gorhom only scrolls the list at
   // the high position, so scrolling to it would not work at mid-height.
   const shown = useMemo(() => {
-    const selected = sorted.find((walk) => walk.id === selectedId);
-    return selected ? [selected, ...sorted.filter((walk) => walk !== selected)] : sorted;
-  }, [sorted, selectedId]);
+    const selected = items.find((item) => item.key === selectedKey);
+    return selected ? [selected, ...items.filter((item) => item !== selected)] : items;
+  }, [items, selectedKey]);
 
-  function selectWalk(id: string | null) {
-    setSelectedId(id);
-    if (!id) return;
+  function select(key: string | null) {
+    setSelectedKey(key);
+    if (!key) return;
     haptics.selection();
     if (position === 0) moveTo(1);
     list.current?.scrollToOffset({ offset: 0, animated: true });
   }
+  const selectWalk = (id: string | null) => select(id ? walkKey(id) : null);
+  const selectPlace = (id: string | null) => select(id ? placeKey(id) : null);
+  const selectedWalkId = selectedKey?.startsWith('walk-') ? selectedKey.slice(5) : null;
+  const selectedPlaceId = selectedKey?.startsWith('place-') ? selectedKey.slice(6) : null;
 
   // « Ma position » rides on the panel's top edge, never above the controls at
   // the top (while the panel is dragged up); it gives way at the high position.
@@ -159,26 +170,41 @@ export function PanelLayout({
   // the camera on each change, so there it keeps the middle position's.
   const coveredBottom = Platform.OS === 'ios' && position === 0 ? lowHeight : middleHeight;
 
+  const walksFailed = area.walksOn && search.isError;
   const count =
-    !located || search.isPending
-      ? t.discover.panelLoading
-      : search.isError && sorted.length === 0
-        ? t.discover.panelError
-        : searchCountLabel(sorted);
+    !located || area.pending
+      ? area.placesOn
+        ? t.map.loading
+        : t.discover.panelLoading
+      : items.length === 0 && (walksFailed || (area.placesFailed && !area.walksOn))
+        ? walksFailed
+          ? t.discover.panelError
+          : t.map.panelError
+        : mapCountLabel({
+            count: items.length,
+            walkWording: area.walkWording,
+            walks: searchCountLabel,
+            empty: t.map.emptyTitle,
+            mixed: t.map.zoneCount,
+          });
   const action = HANDLE_ACTION[position];
 
   const listEmpty =
-    !located || search.isPending ? (
+    !located || area.pending ? (
       <LoadingState />
-    ) : search.isError ? (
+    ) : walksFailed ? (
       <ErrorState error={search.error} onRetry={() => search.refetch()} />
-    ) : (
+    ) : area.placesFailed && !area.walksOn ? (
+      <ErrorState error={area.placesQuery.error} onRetry={() => area.placesQuery.refetch()} />
+    ) : area.walkWording ? (
       // No title of its own: the handle above already says « Aucune balade dans cette zone ».
       <EmptyState
         icon="paw"
         message={t.discover.emptyMessage}
         action={{ label: t.discover.emptyAction, onPress: createWalk }}
       />
+    ) : (
+      <EmptyState icon="map" message={t.map.emptyMessage} />
     );
 
   return (
@@ -190,10 +216,13 @@ export function PanelLayout({
         ref={map}
         initialRegion={startRegion}
         walks={walks}
+        places={places}
         onRegionChange={onRegionChange}
         onOpenWalk={openWalk}
         onSelectWalk={selectWalk}
-        selectedId={selectedId}
+        selectedId={selectedWalkId}
+        onSelectPlace={selectPlace}
+        selectedPlaceId={selectedPlaceId}
         topInset={controlsHeight}
         bottomInset={coveredBottom}
         searching={searching}
@@ -297,13 +326,22 @@ export function PanelLayout({
               )}
             </Pressable>
             {/* Beside the handle, not inside it: a button cannot nest in a button. */}
-            <RefreshButton busy={search.isFetching} onPress={() => void refresh()} />
+            <RefreshButton busy={area.fetching} onPress={() => void refresh()} />
           </View>
-          <StaleNotice
-            isRefetchError={search.isRefetchError}
-            dataUpdatedAt={search.dataUpdatedAt}
-            style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }}
-          />
+          {area.walksOn ? (
+            <StaleNotice
+              isRefetchError={search.isRefetchError}
+              dataUpdatedAt={search.dataUpdatedAt}
+              style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }}
+            />
+          ) : null}
+          {/* Without walks and with nothing to show, the list itself shows the error. */}
+          {area.placesFailed && (area.walksOn || items.length > 0) ? (
+            <PlacesErrorNotice
+              onRetry={() => void area.placesQuery.refetch()}
+              style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }}
+            />
+          ) : null}
         </View>
         {/* No pull-to-refresh here: at the high position it captures the downward
             drag meant to lower the panel. The refresh button next to the handle, coming
@@ -312,8 +350,8 @@ export function PanelLayout({
           ref={list}
           testID="walks-panel-list"
           data={shown}
-          extraData={selectedId}
-          keyExtractor={(walk: WalkSearchResult) => walk.id}
+          extraData={selectedKey}
+          keyExtractor={(item: MapItem) => item.key}
           contentContainerStyle={{
             paddingHorizontal: spacing.lg,
             paddingTop: spacing.xs,
@@ -321,20 +359,50 @@ export function PanelLayout({
             gap: spacing.md,
             flexGrow: 1,
           }}
-          renderItem={({ item }: { item: WalkSearchResult }) => (
-            <WalkCard
-              walk={item}
-              origin={location.coords}
-              selected={item.id === selectedId}
-              onPress={() => openWalk(item.id)}
-            />
-          )}
+          renderItem={({ item }: { item: MapItem }) =>
+            item.type === 'walk' ? (
+              item.key === selectedKey ? (
+                // Touched on the map: its card, highlighted, with the button that opens it.
+                <View style={{ gap: spacing.sm }}>
+                  <WalkCard
+                    walk={item.walk}
+                    origin={location.coords}
+                    selected
+                    showKind={mixed}
+                    onPress={() => openWalk(item.walk.id)}
+                  />
+                  <Button
+                    variant="secondary"
+                    label={t.map.openWalk}
+                    accessibilityHint={item.walk.title}
+                    onPress={() => openWalk(item.walk.id)}
+                  />
+                </View>
+              ) : (
+                <WalkCard
+                  walk={item.walk}
+                  origin={location.coords}
+                  showKind={mixed}
+                  onPress={() => openWalk(item.walk.id)}
+                />
+              )
+            ) : (
+              <PlaceCard
+                place={item.place}
+                origin={location.coords}
+                selected={item.key === selectedKey}
+                onOpen={() => openPlace(item.place)}
+              />
+            )
+          }
           ListEmptyComponent={listEmpty}
         />
       </BottomSheet>
       <MapTopControls
         filters={filters}
         onFiltersChange={setFilters}
+        selection={selection}
+        onSelectionChange={setSelection}
         onCreate={createWalk}
         notice={locationUnknown(location) ? t.discover.locationDenied : null}
         noticeAction={locationNoticeAction(location)}
@@ -404,10 +472,8 @@ function RefreshButton({ busy, onPress }: { busy: boolean; onPress: () => void }
   );
 }
 
-function searchCountLabel(walks: readonly WalkSearchResult[]): string {
-  if (walks.length === 0) return t.discover.emptyTitle;
-  if (isSearchCapped(walks.length)) {
-    return format(t.discover.zoneCountPartial, { count: walks.length });
-  }
-  return plural(t.discover.zoneCount, walks.length);
+function searchCountLabel(count: number): string {
+  if (count === 0) return t.discover.emptyTitle;
+  if (isSearchCapped(count)) return format(t.discover.zoneCountPartial, { count });
+  return plural(t.discover.zoneCount, count);
 }

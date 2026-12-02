@@ -3,9 +3,10 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useGuardedRouter } from '@/lib/navigation';
 import { useOrganization, useUpdateOrganization } from '@/api/organizations';
 import { ErrorState, LoadingState, OrganizationForm, Screen } from '@/components';
+import { organizationFormValues, toUpdateOrganizationRequest } from '@/lib/forms';
 import { t } from '@/strings';
 
-/** The owner edits the organisation (name, description, city). */
+/** The owner edits the showcase page: name, kind, description, city, point, contacts and photos. */
 export default function EditOrganizationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useGuardedRouter();
@@ -30,15 +31,15 @@ export default function EditOrganizationScreen() {
       </Screen>
     );
   }
-  const { name, description, city } = organization.data;
   return (
     <Screen edges={['left', 'right', 'bottom']}>
       <Stack.Screen options={{ title: t.organization.editTitle }} />
       <OrganizationForm
-        initial={{ name, description, city: city ?? '' }}
+        initial={organizationFormValues(organization.data)}
+        page={{ id, photos: organization.data.photos }}
         submitLabel={t.common.save}
         onSubmit={async (values) => {
-          await update.mutateAsync(values);
+          await update.mutateAsync(toUpdateOrganizationRequest(values));
           router.back();
         }}
       />

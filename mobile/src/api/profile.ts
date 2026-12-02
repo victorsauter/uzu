@@ -6,20 +6,23 @@ import { useSession } from '@/auth';
 
 import { api, unwrap } from './client';
 import { ApiError } from './errors';
+import type { InterestTag } from './enums';
 import { photoForm, type PickedPhoto } from './photoUpload';
-import type { SessionUser } from './types';
+import type { CarerProfile, SaveCarerProfileRequest, SessionUser } from './types';
 import { walksChanged } from './walks';
 
 export const queryKeys = {
   me: ['me'] as const,
   myDogs: ['me', 'dogs'] as const,
+  myCarerProfile: ['me', 'carer-profile'] as const,
   user: (id: string) => ['users', id] as const,
   dog: (id: string) => ['dogs', id] as const,
   dogInvitations: (id: string) => ['dogs', id, 'invitations'] as const,
+  dogBuddies: (id: string) => ['dogs', id, 'buddies'] as const,
   dogInvitation: (token: string) => ['dog-invitations', token] as const,
 };
 
-const fetchMe = () => unwrap(api.GET('/api/v1/me'));
+export const fetchMe = () => unwrap(api.GET('/api/v1/me'));
 
 /** The signed-in user's profile (`GET /me`). */
 export function useMe() {
@@ -98,15 +101,16 @@ export function useSessionUserSync() {
 }
 
 /** Public profile and dogs of any user (`GET /users/{id}`). */
-export function usePublicUser(id: string) {
+export function usePublicUser(id: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.user(id),
     queryFn: () => unwrap(api.GET('/api/v1/users/{id}', { params: { path: { id } } })),
+    enabled,
   });
 }
 
 /** Makes every view of my profile current: cache, session, public profiles. */
-function useProfileUpdated() {
+export function useProfileUpdated() {
   const queryClient = useQueryClient();
   const { updateUser } = useSession();
   return async (user: SessionUser) => {
@@ -122,6 +126,10 @@ export interface UpdateProfileInput {
   displayName: string;
   /** An empty string clears the bio (API semantics). */
   bio: string;
+  /** 8 at most, no duplicate. */
+  interestTags: InterestTag[];
+  /** Whether others may see « Actif récemment ». */
+  showLastActive: boolean;
 }
 
 export function useUpdateProfile() {
@@ -129,6 +137,45 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (body: UpdateProfileInput) => unwrap(api.PATCH('/api/v1/me', { body })),
     onSuccess: onUpdated,
+  });
+}
+
+/** My carer profile (`GET /me/carer-profile`): an empty one, `isAvailable` false, when I have none. */
+export function useCarerProfile() {
+  return useQuery({
+    queryKey: queryKeys.myCarerProfile,
+    queryFn: () => unwrap(api.GET('/api/v1/me/carer-profile')),
+  });
+}
+
+/** Keeps my carer profile and the public profiles (mine shows it too) current. */
+function useCarerProfileUpdated() {
+  const queryClient = useQueryClient();
+  return (profile: CarerProfile) => {
+    queryClient.setQueryData(queryKeys.myCarerProfile, profile);
+    void queryClient.invalidateQueries({ queryKey: ['users'] });
+  };
+}
+
+/** `PUT /me/carer-profile`: replaces the whole profile. */
+export function useSaveCarerProfile() {
+  const onUpdated = useCarerProfileUpdated();
+  return useMutation({
+    mutationFn: (body: SaveCarerProfileRequest) =>
+      unwrap(api.PUT('/api/v1/me/carer-profile', { body })),
+    onSuccess: onUpdated,
+  });
+}
+
+/** `DELETE /me/carer-profile` (204, nothing to delete is not an error): back to the empty profile. */
+export function useDeleteCarerProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/me/carer-profile')),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myCarerProfile });
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
   });
 }
 

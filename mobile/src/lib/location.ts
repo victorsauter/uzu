@@ -19,7 +19,7 @@ export interface UserLocation {
 const POSITION_TIMEOUT_MS = 8000;
 
 /** `promise`, or `null` after `ms`; the timer never outlives the answer. */
-async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+export async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([

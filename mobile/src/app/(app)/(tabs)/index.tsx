@@ -6,7 +6,10 @@ import { useDiscoverFilterState } from '@/discover/shared';
 import { useUserLocation } from '@/lib/location';
 
 /**
- * « Balades » tab: the walks around the user. The view is the one chosen in the
+ * « Carte » tab: the map of everything around the user (spec V2 §4.14, ADR
+ * 0054): walks, members available to look after dogs and care requests (as
+ * approximate circles), kennels and other professionals, clubs and educators,
+ * filtered with chips (« Tout » by default). The view is the one chosen in the
  * profile settings, « Panneau » (map and sliding panel) by default or « Liste ».
  * The filters live here, so changing the view keeps them for the session. The
  * views reach under the status bar themselves (the map runs to the top).

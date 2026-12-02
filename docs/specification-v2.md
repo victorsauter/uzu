@@ -845,6 +845,55 @@ After a deletion or a suspension, the access token stops working immediately (V1
 | `limit` below 1 or above 20 | 400 `validation.failed` on `limit` |
 | No access token | 401 |
 
+### 4.18 Calendar feed
+
+A member can subscribe their phone's calendar (Apple Calendar, Google Calendar, Outlook) to their Uzu Agenda (ADR 0059). The API serves a personal iCalendar feed at a secret address; the calendar app downloads it by itself, on its own schedule, with no permission on the phone and without the app being open. A walk or a care cancelled by someone else disappears from the calendar at the next refresh.
+
+**Settings** (access token, `GET` allowed to a suspended account, writes refused to it, §4.16):
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /calendar-feed` | `{ enabled, url, webcalUrl, createdAt }`. `enabled` is false and the three others are `null` while the feed is off. The address is shown again as often as needed, without being changed. |
+| `POST /calendar-feed` | Turns the feed on. Idempotent: a feed that is already on is returned unchanged (200 either way). |
+| `POST /calendar-feed/reset` | Replaces the secret: the old address stops working at once, the new one is returned. 409 `calendar_feed.not_enabled` while the feed is off. |
+| `DELETE /calendar-feed` | Turns the feed off (204): the address stops working at once. Idempotent. Turning it on again gives a new address. |
+
+`url` is the absolute `https://…/api/v1/calendar/{token}.ics` address (the request's scheme is kept on a local host such as `localhost`, for development; `Calendar:PublicBaseUrl` overrides the origin); `webcalUrl` is the same address with the `webcal://` scheme, which a phone opens as a subscription. `createdAt` is the creation of the current address (turning on, or the last reset). Enabling, resetting and disabling are sensitive writes (V1 §1, rate limits).
+
+**The feed.** `GET /calendar/{token}.ics`, outside the access-token rule (the secret is in the address). The token is 44 URL-safe characters (128 random bits of identifier and a 128-bit MAC, ADR 0059).
+
+- `200 text/calendar; charset=utf-8` with `ETag` (strong, it changes when anything in the feed changes, and only then), `Cache-Control: private, no-store`, `Content-Disposition: inline; filename="uzu.ics"`. A request whose `If-None-Match` matches gets `304` with the same `ETag`.
+- `404` with the same status, headers and body (`code` `calendar_feed.not_found`) for every other case: unknown token, token replaced by a reset, feed turned off, malformed token, and the account of a feed that is deleted or suspended (a suspended account's feed answers again once it is restored). The token's MAC is compared in constant time.
+- Rate limit per client address, dedicated and generous (`RateLimiting:CalendarFeed`, 300 per 10 minutes by default): beyond it 429 `rate_limit.exceeded` with `Retry-After`.
+- A path that does not match the route (no `.ics`, wrong length of the last segment) is an unknown route like any other (401 without an access token, 404 with one).
+
+**Content.** One `VCALENDAR` (`VERSION:2.0`, `PRODID:-//Uzu//Calendar feed//FR`, `CALSCALE:GREGORIAN`, `METHOD:PUBLISH`, `X-WR-CALNAME:Uzu`, `REFRESH-INTERVAL;VALUE=DURATION:PT1H`, `X-PUBLISHED-TTL:PT1H`) holding exactly the member's Agenda:
+
+- **Walks**: those `GET /me/walks` lists, that is the walks they organise and the walks where one of their dogs has a pending or accepted registration (§4.2 of V1); a walk of someone they blocked stays, as it does in the Agenda (it is only flagged there). **Cares**: those `GET /me/cares` lists, as owner or as carer, with the same visibility and block rules (§4.4, §4.11), so a care hidden by a block is absent. Cancelled walks and cares, and declined or cancelled registrations, are **absent** (calendar apps then remove the event); no `STATUS:CANCELLED` is written. Completed cares are kept.
+- **Window**: from 30 days ago (a care still going on is kept) to the last upcoming event, 500 events at most; beyond that the ones nearest to now are kept. Events are sorted by start.
+- **An event** (`VEVENT`): `UID` `walk-{id}@uzu` or `care-{id}@uzu` (stable); `DTSTAMP` the creation of the walk or care (not the time of the request, so that the `ETag` does not change by itself); `DTSTART` and `DTEND` in UTC (`…Z`), a walk ending after its `durationMinutes` and a care at its `endsAt`; `SUMMARY`, `LOCATION`, `DESCRIPTION`, `URL` and one alarm (`VALARM`, `ACTION:DISPLAY`, `TRIGGER:-PT1H`). There is no `LAST-MODIFIED` nor `SEQUENCE`: the entities do not keep a modification date, and the calendar apps replace a subscribed calendar as a whole.
+
+| | Walk | Care |
+| --- | --- | --- |
+| `SUMMARY` | « Balade : {title} » | « Promenade de {dogs} », « Garde à la journée de {dogs} » or « Garde avec nuits de {dogs} »; « (en garde) » is added on the carer's side |
+| `LOCATION` | the public meeting point label of the walk | none (a care has no place beyond « chez le propriétaire » or « chez le gardien », which is not an address) |
+| `DESCRIPTION` | « Tu organises cette balade. », « Tu y participes avec {dogs}. » or « Inscription de {dogs} en attente de validation. » | « Tu gardes ces chiens. » (carer) or « Tes chiens sont gardés par un membre Uzu. » (owner side) |
+| `URL` | `uzu://walks/{id}` | `uzu://cares/{id}` |
+
+`{dogs}` are dog names (« Rex », « Rex et Oslo », « Rex, Oslo et Luna »): the member's own registered dogs for a walk, the dogs of the request for a care, which the carer and the owners already see.
+
+**Privacy.** The feed carries only what its owner already sees in their Agenda: never the name, e-mail, phone, area or position of another member, and never coordinates (a walk's meeting point is its public label). This is tested on the raw text.
+
+**Texts.** Event texts are shown to members, so they are in French, in the voice of the notifications (§4.15). Values are escaped, lines are folded at 75 octets, and line endings are CRLF (RFC 5545).
+
+| Rule | Code |
+| --- | --- |
+| Reset while the feed is off | 409 `calendar_feed.not_enabled` |
+| Any unusable feed address | 404 `calendar_feed.not_found` (always the same answer) |
+| Too many requests for the feed from one address | 429 `rate_limit.exceeded` |
+| Settings without an access token | 401 |
+| Enabling, resetting or disabling while suspended | 403 `account.suspended` |
+
 ## 5. Endpoints
 
 All under `/api/v1`. V1 endpoints remain (V1 §5), except as stated here. Lists accept `limit` (§1); those marked "cursor" also accept `before`.
@@ -954,6 +1003,13 @@ All under `/api/v1`. V1 endpoints remain (V1 §5), except as stated here. Lists 
 ### Lot 7 — Finishing
 
 No new endpoint. The demo data set (`/dev/demo-data`, V1 §5) covers every kind of pin, feed card and conversation, every care state, every friendship state, suggestions, and souvenirs with both audiences; deleting it leaves no row and no file.
+
+### Calendar feed (§4.18)
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /calendar-feed`, `POST /calendar-feed`, `POST /calendar-feed/reset`, `DELETE /calendar-feed` | Read, turn on, replace the secret of, turn off one's calendar feed (`CalendarFeedResponse`) |
+| `GET /calendar/{token}.ics` | The iCalendar feed itself, for calendar apps (no access token; the secret is the address) |
 
 ## 6. Architecture
 

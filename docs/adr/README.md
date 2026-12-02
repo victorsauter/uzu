@@ -60,6 +60,7 @@ Each file records one technical decision: its context, what is decided, what fol
 | [0056](0056-friends-and-friend-requests.md) | Friends and friend requests: `Friendship` by mutual request, silent ignore, blocking indistinguishable, social proof, suggestions, single kind of request; "follow" postponed to V3; refines ADR 0037 | Proposed |
 | [0057](0057-search-and-accent-insensitive-matching.md) | Search (`GET /search`) and accent-insensitive matching with the `unaccent` extension, escaped literal text, no position of a member; refines ADRs 0047 and 0054 | Proposed |
 | [0058](0058-tab-bar-with-central-create-button.md) | Tab bar with a central create button: four tabs and a raised « + » opening a « Créer » sheet, the Agenda becomes a pushed screen behind a calendar button; refines ADR 0055 | Accepted |
+| [0059](0059-calendar-subscription-feed.md) | Calendar subscription feed: a personal iCalendar feed at a secret address (random identifier plus HMAC derived from the token signing key, nothing new to configure), instead of writing into the device calendar | Accepted |
 
 Numbers 0016 and 0024 were never assigned: there is no missing ADR.
 

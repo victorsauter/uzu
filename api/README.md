@@ -55,7 +55,7 @@ Adding a feature: see [ADR 0011](../docs/adr/0011-api-conventions.md). In short,
 ## API conventions
 
 - **Development routes.** `POST /auth/dev` and `/dev/demo-data` are declared only if the environment allows it (`Development`, `Testing`) and `Auth:AllowDevLogin` / `DemoData:Enabled` is true. Otherwise they do not exist: the response is identical to that of any unknown route (401 without a token, 404 with a token), whatever the body, never a validation 400.
-- All routes are under `/api/v1`. Everything requires an access token (`Authorization: Bearer …`) except `/api/v1/auth/*`, `/api/v1/health` and the photos.
+- All routes are under `/api/v1`. Everything requires an access token (`Authorization: Bearer …`) except `/api/v1/auth/*`, `/api/v1/health`, the photos and the calendar feed `/api/v1/calendar/{token}.ics` (its address is the secret).
 - JSON in camelCase, enumerations as strings, dates in ISO 8601 UTC (`+00:00`), `birthDate` in the format `AAAA-MM-JJ`.
 - **Dates with offset.** A date in a query parameter follows the same rule as bodies: without an explicit offset, 400 `validation.failed` on the parameter. Only the walk search (`from`, `to`) takes one; filter: `ExplicitOffsetQueryValidation` in `Common/StrictValues.cs`, applied to all of `/api/v1`.
 - **Enumerations by name only.** In a body, an integer (`"size": 1`) or a numeric string is refused (400 `validation.failed` on the field); in a query parameter, only a named value is accepted (`size=7` or `size=Small,Large`: 400 `validation.failed`; wrong case or empty value: 400 `request.invalid`, as before). Filter: `Common/StrictValues.cs`, applied to all of `/api/v1`.
@@ -574,6 +574,30 @@ curl -s "http://localhost:5080/api/v1/search?q=education&lat=47.5339&lng=7.1844&
 
 Tests: `dotnet test --filter "FullyQualifiedName~Search"` (`SearchTests`).
 
+### Calendar feed (V2 spec §4.18, [ADR 0059](../docs/adr/0059-calendar-subscription-feed.md))
+
+A member subscribes their phone's calendar to a personal iCalendar feed instead of the app writing into the device calendar.
+
+- `GET /calendar-feed` → `{ enabled, url, webcalUrl, createdAt }` (the three nullable fields are `null` while off); `POST /calendar-feed` turns it on (idempotent); `POST /calendar-feed/reset` replaces the secret (409 `calendar_feed.not_enabled` while off); `DELETE /calendar-feed` turns it off (204, idempotent). The last three are sensitive writes (« Hardening »).
+- `GET /calendar/{token}.ics` is anonymous (the address is the secret): `200 text/calendar` with `ETag` (`304` on a matching `If-None-Match`), or the same `404` for any unusable address (unknown, rotated, disabled, malformed, deleted or suspended account). Limited per client address by `RateLimiting:CalendarFeed` (300 per 10 minutes).
+- **Token.** `base64url(feedId) + base64url(HMAC-SHA256(feedKey, feedId)[..16])`: the database holds only the random `users.calendar_feed_id`; `feedKey` is derived (HKDF, label `uzu/calendar-feed/v1`) from `Auth:Jwt:SigningKey`, so nothing new is configured and a database leak alone gives no address. Changing the signing key invalidates every feed address. Code: `Features/Calendar/` (`CalendarFeedTokens`, `CalendarFeedBuilder`, `IcsWriter`, `CalendarFeedEndpoints`).
+- **Public address.** `url` is `https://{Host}/api/v1/calendar/{token}.ics`, from the request after forwarded headers (`Proxy__Enabled` behind a proxy, `AllowedHosts` set), with the request's scheme kept on `localhost`; `Calendar:PublicBaseUrl` (optional, e.g. `https://api.example.com`) overrides the origin. `webcalUrl` swaps the scheme.
+- **Logs.** The token is in the path, so the hosting request lines and their `RequestPath` scope are switched off (`Microsoft.AspNetCore.Hosting.Diagnostics` at `None`, `Program.cs`). The access logs of a reverse proxy or of the hosting platform are outside the API: they contain the path.
+- **Content.** The member's walks (organised, or with a pending or accepted registration) and cares (owner side or carer), without the cancelled ones, from 30 days ago to the last upcoming one, 500 at most. A cancelled event is simply absent.
+
+Try it locally:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:5080/api/v1/auth/dev -H 'Content-Type: application/json' \
+  -d '{"subject":"alice","displayName":"Alice"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["accessToken"])')
+URL=$(curl -s -X POST http://localhost:5080/api/v1/calendar-feed -H "Authorization: Bearer $TOKEN" \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["url"])')
+curl -si "$URL"                                  # the feed, no Authorization header
+curl -si "$URL" -H 'If-None-Match: "<etag>"'     # 304 when the ETag matches
+```
+
+Calendar apps decide when to refresh a subscribed calendar (hours, often); the feed only suggests one hour (`REFRESH-INTERVAL`, `X-PUBLISHED-TTL`), so a new walk can take that long to show, and a cancelled one to disappear.
+
 ### Walks and registrations (lot 2)
 
 - **Location.** `location` is `{ "latitude": …, "longitude": … }` in WGS 84 degrees; stored as `geography(Point, 4326)` with a GiST index. The search filters and sorts in PostGIS (`ST_DWithin`, `ST_Distance`, in meters).
@@ -897,7 +921,9 @@ In Production only (not in Demo), it also refuses `Notifications:Provider=Log` (
 | --- | --- | --- | --- |
 | `RateLimiting:Auth` | `/api/v1/auth/*` (all methods) | client IP address (IPv6: per /64) | 60 per minute |
 | `RateLimiting:Writes` | any write (POST, PUT, PATCH, DELETE) outside `/auth` | signed-in user, otherwise IP address | 60 per minute |
-| `RateLimiting:SensitiveWrites` | in addition: registrations, messages, membership requests, friend requests and their acceptance (`sendFriendRequest`, `acceptFriendRequest`), publishing a souvenir (`createSouvenir`), putting a paw (`pawSouvenir`), commenting (`createComment`), reports, removal of reported content, photo uploads (avatar, cover, dog, draft), attaching a photo to an organisation page (`addOrganizationPhoto`), device registration, dog invitation creation, and viewing and accepting an invitation by its token (including the `GET`) | signed-in user, otherwise IP address | 30 per 10 minutes |
+| `RateLimiting:SensitiveWrites` | in addition: registrations, messages, membership requests, friend requests and their acceptance (`sendFriendRequest`, `acceptFriendRequest`), publishing a souvenir (`createSouvenir`), putting a paw (`pawSouvenir`), commenting (`createComment`), reports, removal of reported content, photo uploads (avatar, cover, dog, draft), attaching a photo to an organisation page (`addOrganizationPhoto`), device registration, dog invitation creation, turning the calendar feed on, off or replacing its address (`enableCalendarFeed`, `disableCalendarFeed`, `resetCalendarFeed`), and viewing and accepting an invitation by its token (including the `GET`) | signed-in user, otherwise IP address | 30 per 10 minutes |
+
+| `RateLimiting:CalendarFeed` | the anonymous calendar feed `GET /calendar/{token}.ics` | client IP address (IPv6: per /64) | 300 per 10 minutes |
 
 Beyond that: 429 `application/problem+json` with `code` = `rate_limit.exceeded` and the `Retry-After` header (seconds). Sensitive requests are recognized by the name of their endpoint, whatever the method (`RateLimiting.SensitiveEndpoints`, a test checks that every name exists): a new write that notifies someone or stores a file, or a route that takes a token, must be added to it. `RateLimiting:Enabled=false` switches everything off (this is the case in the test suite).
 
@@ -1015,6 +1041,8 @@ Free online demo (Render and Supabase, `Demo` environment): [guide](../docs/host
 | `RateLimiting:Auth:PermitLimit`, `Window` | `RateLimiting__Auth__PermitLimit`, … | `60`, `00:01:00` | `/auth` requests per IP address and per window |
 | `RateLimiting:Writes:PermitLimit`, `Window` | `RateLimiting__Writes__PermitLimit`, … | `60`, `00:01:00` | Writes per user and per window |
 | `RateLimiting:SensitiveWrites:PermitLimit`, `Window` | `RateLimiting__SensitiveWrites__PermitLimit`, … | `30`, `00:10:00` | Sensitive writes per user and per window |
+| `RateLimiting:CalendarFeed:PermitLimit`, `Window` | `RateLimiting__CalendarFeed__PermitLimit`, … | `300`, `00:10:00` | Calendar feed requests per client address and per window |
+| `Calendar:PublicBaseUrl` | `Calendar__PublicBaseUrl` | empty | Optional public origin of the API for the feed address (absolute http or https, no query); empty derives it from the request |
 | `Proxy:Enabled` | `Proxy__Enabled` | `false` | Reads `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies |
 | `Proxy:KnownProxies`, `Proxy:KnownNetworks` | `Proxy__KnownProxies__0`, `Proxy__KnownNetworks__0`, … | empty (loopback only) | IP addresses and CIDR networks of trusted proxies; startup refused if a value is invalid |
 | `Proxy:ForwardLimit` | `Proxy__ForwardLimit` | `1` | Number of proxies between the client and the API |

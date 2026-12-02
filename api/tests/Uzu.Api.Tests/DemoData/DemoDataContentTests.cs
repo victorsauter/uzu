@@ -137,6 +137,56 @@ public sealed partial class DemoDataContentTests
     }
 
     [Fact]
+    public void Twenty_two_people_have_a_drawn_avatar_and_fifty_expect_a_photo()
+    {
+        var people = Build(GenerationTimes().First()).Users.Select(u => u.ProviderSubject[DemoDataBuilder.SubjectPrefix.Length..]).ToList();
+
+        Assert.Equal(22, DemoPeople.DrawnAvatars.Count);
+        Assert.All(DemoPeople.DrawnAvatars.Keys, key => Assert.Contains(key, people));
+        Assert.Equal(50, people.Count(key => !DemoPeople.DrawnAvatars.ContainsKey(key)));
+    }
+
+    /// <summary>A real face is never attached to a character who plays a bad role: they all have a drawn avatar.</summary>
+    [Fact]
+    public void Whoever_plays_a_bad_role_has_a_drawn_avatar()
+    {
+        var set = Build(GenerationTimes().First());
+
+        var bad = set.Reports.Select(r => r.TargetUserId)
+            // The humans of a reported dog.
+            .Concat(set.Reports.Where(r => r.TargetDogId is not null)
+                .SelectMany(r => set.DogMembers.Where(m => m.DogId == r.TargetDogId).Select(m => (Guid?)m.UserId)))
+            .Concat(set.Blocks.Select(b => (Guid?)b.BlockedId))
+            .Concat(set.Users.Where(u => u.Status != UserStatus.Active).Select(u => (Guid?)u.Id))
+            // Authors of removed content (a reported comment, spam included, makes its author a report target).
+            .Concat(set.Souvenirs.Where(s => s.RemovedAt is not null).Select(s => (Guid?)s.AuthorId))
+            .Concat(set.Comments.Where(c => c.RemovedAt is not null).Select(c => c.AuthorId))
+            .Concat(set.CareRequests.Where(r => r.RemovedAt is not null).Select(r => r.CreatedById))
+            .Concat(set.Comments.Where(c => c.Text.Contains("croquettes gratuites", StringComparison.Ordinal)).Select(c => c.AuthorId))
+            .OfType<Guid>()
+            .Distinct()
+            .Select(id => set.Users.Single(u => u.Id == id).ProviderSubject[DemoDataBuilder.SubjectPrefix.Length..])
+            .ToList();
+
+        Assert.Contains("kevin-ritter", bad);
+        Assert.Contains("dylan-pfister", bad);
+        Assert.All(bad, key => Assert.True(DemoPeople.DrawnAvatars.ContainsKey(key), key));
+    }
+
+    [Fact]
+    public void A_drawn_avatar_uses_its_own_seed_when_it_has_one_and_the_subject_otherwise()
+    {
+        var set = Build(GenerationTimes().First());
+
+        Assert.All(set.Users, user =>
+        {
+            var key = user.ProviderSubject[DemoDataBuilder.SubjectPrefix.Length..];
+            var picture = set.Photos.Single(p => p.Target == (object)user);
+            Assert.Equal(DemoPeople.DrawnAvatars.GetValueOrDefault(key) ?? user.ProviderSubject, picture.AvatarSeed);
+        });
+    }
+
+    [Fact]
     public void The_spam_comment_sits_under_an_older_souvenir_and_stays_reported()
     {
         foreach (var now in GenerationTimes())

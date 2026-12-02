@@ -327,6 +327,25 @@ internal static class DemoPeople
         "damien-heyer", "marc-hell", "pauline-dubois", "antoine-riss", "eugenie-walch",
     };
 
+    /// <summary>
+    /// The 22 people whose avatar is a drawing (DiceBear « Notionists », ADR 0061), as on a real network where not everyone
+    /// shows their face; the other 50 expect a real photo. The value replaces the seed of the drawing (null: the demo subject),
+    /// to choose another drawing for someone. A person who plays a bad role (reported, blocked, suspended, author of removed
+    /// content or of spam) must be here: a real face is never attached to such a character.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string?> DrawnAvatars = new Dictionary<string, string?>
+    {
+        // Mandatory: they play a bad role.
+        ["arthur-brand"] = null, ["benoit-horny"] = null, ["dylan-pfister"] = null, ["joseph-ehret"] = null,
+        ["kevin-ritter"] = null, ["mathis-weber"] = null, ["nathalie-durand"] = null, ["sebastien-stoecklin"] = null,
+
+        // The others who prefer a drawing.
+        ["bernard-vonarb"] = null, ["brigitte-faure"] = null, ["damien-heyer"] = null, ["ines-garnier"] = null,
+        ["jade-meyer"] = null, ["laura-petit"] = null, ["lucas-brunner"] = null, ["lukas-walter"] = null,
+        ["maxime-leroy"] = null, ["nicolas-martin"] = null, ["patrick-lambert"] = null, ["quentin-strub"] = null,
+        ["sophie-rousseau"] = null, ["valerie-perrin"] = null,
+    };
+
     /// <summary>People who hide their last activity (<c>showLastActive</c> false).</summary>
     public static readonly IReadOnlySet<string> HiddenActivity = new HashSet<string> { "kevin-ritter", "brigitte-faure", "lukas-walter" };
 

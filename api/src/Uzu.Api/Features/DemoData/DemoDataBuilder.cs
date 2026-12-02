@@ -746,13 +746,16 @@ internal sealed partial class DemoDataBuilder
     }
 
     /// <summary>
-    /// Everyone has a picture: each person an illustrated avatar, each dog a photo of its breed (a mixed breed: a photo of a mixed-breed dog). Downloaded when photos are requested; a picture that is not, for whatever reason, is drawn (<see cref="DemoImages"/>).
+    /// Everyone has a picture: each person an illustrated avatar (with its own seed for those of <see cref="DemoPeople.DrawnAvatars"/>
+    /// that have one), each dog a photo of its breed (a mixed breed: a photo of a mixed-breed dog). Downloaded when photos are
+    /// requested; a picture that is not, for whatever reason, is drawn (<see cref="DemoImages"/>).
     /// </summary>
     private void ChoosePhotos()
     {
         foreach (var user in _set.Users)
         {
-            _set.Photos.Add(new DemoPhoto(user, user.ProviderSubject, null, user.ProviderSubject));
+            var seed = DemoPeople.DrawnAvatars.GetValueOrDefault(_people[user.Id].Key) ?? user.ProviderSubject;
+            _set.Photos.Add(new DemoPhoto(user, seed, null, user.ProviderSubject));
         }
 
         for (var i = 0; i < _set.Dogs.Count; i++)

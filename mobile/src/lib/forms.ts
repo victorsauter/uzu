@@ -9,7 +9,13 @@ import type {
   WalkDetail,
 } from '@/api/types';
 import type {
+  CareKind,
+  CarePlace,
+  DayOfWeek,
+  DogLegalCategory,
   DogSize,
+  Housing,
+  InterestTag,
   LeashHabit,
   LeashRule,
   Reactivity,
@@ -25,10 +31,15 @@ import { latestWalkStart, toApiDateTime } from './dates';
 /** Limits of the API (`api/openapi.json`): keep in sync with the request schemas. */
 export const limits = {
   displayName: 50,
-  bio: 500,
+  bio: 1000,
+  interestTags: 8,
+  carerOtherAnimals: 200,
+  carerNote: 500,
   dogName: 50,
   dogBreed: 80,
   dogDescription: 1000,
+  /** Each of « Il adore »: favourite toy, treat and terrain. */
+  dogFavorite: 60,
   walkTitleMin: 3,
   walkTitle: 80,
   walkDescription: 2000,
@@ -45,6 +56,8 @@ export const limits = {
   organizationName: 80,
   organizationDescription: 2000,
   organizationCity: 80,
+  homeAreaLabelMin: 2,
+  homeAreaLabel: 80,
   reportFactsMin: 10,
   reportFacts: 4000,
 } as const;
@@ -91,9 +104,11 @@ export function serverFieldErrors<K extends string>(error: unknown, fields: read
 export interface ProfileFormValues {
   displayName: string;
   bio: string;
+  interestTags: InterestTag[];
+  showLastActive: boolean;
 }
 
-export const profileFields = ['displayName', 'bio'] as const;
+export const profileFields = ['displayName', 'bio', 'interestTags'] as const;
 
 export function validateProfile(values: ProfileFormValues) {
   const errors: FieldErrors<keyof ProfileFormValues> = {};
@@ -101,6 +116,42 @@ export function validateProfile(values: ProfileFormValues) {
   if (!name) errors.displayName = t.common.required;
   else if (name.length > limits.displayName) errors.displayName = tooLong(limits.displayName);
   if (values.bio.trim().length > limits.bio) errors.bio = tooLong(limits.bio);
+  if (values.interestTags.length > limits.interestTags) {
+    errors.interestTags = format(t.profile.interestsMax, { max: limits.interestTags });
+  }
+  return errors;
+}
+
+// ---- Carer profile
+
+export interface CarerProfileFormValues {
+  isAvailable: boolean;
+  showOnMap: boolean;
+  careKinds: CareKind[];
+  places: CarePlace[];
+  acceptedSizes: DogSize[];
+  housing: Housing | null;
+  hasEnclosedGarden: boolean;
+  otherAnimals: string;
+  usualDays: DayOfWeek[];
+  note: string;
+}
+
+export const carerProfileFields = ['careKinds', 'acceptedSizes', 'otherAnimals', 'note'] as const;
+
+export function validateCarerProfile(values: CarerProfileFormValues) {
+  const errors: FieldErrors<(typeof carerProfileFields)[number]> = {};
+  // Not available: nothing is required (spec §4.5).
+  if (values.isAvailable && values.careKinds.length === 0) {
+    errors.careKinds = t.carer.kindsRequired;
+  }
+  if (values.isAvailable && values.acceptedSizes.length === 0) {
+    errors.acceptedSizes = t.carer.sizesRequired;
+  }
+  if (values.otherAnimals.trim().length > limits.carerOtherAnimals) {
+    errors.otherAnimals = tooLong(limits.carerOtherAnimals);
+  }
+  if (values.note.trim().length > limits.carerNote) errors.note = tooLong(limits.carerNote);
   return errors;
 }
 
@@ -115,6 +166,10 @@ export interface DogFormValues {
   birthDate: Date | null;
   breed: string;
   description: string;
+  favoriteToy: string;
+  favoriteTreat: string;
+  favoriteTerrain: string;
+  legalCategory: DogLegalCategory;
 }
 
 export const dogFields = [
@@ -126,7 +181,14 @@ export const dogFields = [
   'birthDate',
   'breed',
   'description',
+  'favoriteToy',
+  'favoriteTreat',
+  'favoriteTerrain',
+  'legalCategory',
 ] as const;
+
+/** The three « Il adore » fields, in display order. */
+export const dogFavoriteFields = ['favoriteToy', 'favoriteTreat', 'favoriteTerrain'] as const;
 
 export const emptyDogForm: DogFormValues = {
   name: '',
@@ -137,6 +199,10 @@ export const emptyDogForm: DogFormValues = {
   birthDate: null,
   breed: '',
   description: '',
+  favoriteToy: '',
+  favoriteTreat: '',
+  favoriteTerrain: '',
+  legalCategory: 'None',
 };
 
 export function dogFormFrom(dog: Dog): DogFormValues {
@@ -149,6 +215,10 @@ export function dogFormFrom(dog: Dog): DogFormValues {
     birthDate: dog.birthDate ? parseBirthDate(dog.birthDate) : null,
     breed: dog.breed ?? '',
     description: dog.description,
+    favoriteToy: dog.favoriteToy ?? '',
+    favoriteTreat: dog.favoriteTreat ?? '',
+    favoriteTerrain: dog.favoriteTerrain ?? '',
+    legalCategory: dog.legalCategory,
   };
 }
 
@@ -169,6 +239,10 @@ export function validateDog(values: DogFormValues, now: Date = new Date()) {
   if (values.description.trim().length > limits.dogDescription) {
     errors.description = tooLong(limits.dogDescription);
   }
+  for (const field of dogFavoriteFields) {
+    if (values[field].trim().length > limits.dogFavorite)
+      errors[field] = tooLong(limits.dogFavorite);
+  }
   return errors;
 }
 
@@ -187,8 +261,9 @@ export function toCreateDogRequest(values: DogFormValues): CreateDogRequest {
 }
 
 /**
- * Body of `PATCH /dogs/{id}`: every field is sent. `null` clears `birthDate`
- * and `breed`, an empty string clears `description` (API semantics).
+ * Body of `PATCH /dogs/{id}`: every field is sent. `null` clears `birthDate`, `breed` and the
+ * « Il adore » fields, an empty string clears `description` (API semantics). The legal
+ * category is always sent: `'None'` means none, never `null`.
  */
 export function toUpdateDogRequest(values: DogFormValues): UpdateDogRequest {
   return {
@@ -196,7 +271,25 @@ export function toUpdateDogRequest(values: DogFormValues): UpdateDogRequest {
     birthDate: values.birthDate ? toApiDate(values.birthDate) : null,
     breed: values.breed.trim() || null,
     description: values.description.trim(),
+    favoriteToy: values.favoriteToy.trim() || null,
+    favoriteTreat: values.favoriteTreat.trim() || null,
+    favoriteTerrain: values.favoriteTerrain.trim() || null,
+    legalCategory: values.legalCategory,
   };
+}
+
+/**
+ * What `POST /dogs` cannot take (« Il adore », legal category), as the body of the `PATCH` sent
+ * right after the dog is created; `null` when there is nothing to send.
+ */
+export function toNewDogExtras(values: DogFormValues): UpdateDogRequest | null {
+  const body: UpdateDogRequest = {
+    ...(values.favoriteToy.trim() ? { favoriteToy: values.favoriteToy.trim() } : {}),
+    ...(values.favoriteTreat.trim() ? { favoriteTreat: values.favoriteTreat.trim() } : {}),
+    ...(values.favoriteTerrain.trim() ? { favoriteTerrain: values.favoriteTerrain.trim() } : {}),
+    ...(values.legalCategory !== 'None' ? { legalCategory: values.legalCategory } : {}),
+  };
+  return Object.keys(body).length > 0 ? body : null;
 }
 
 // ---- Organization
@@ -245,6 +338,29 @@ export function validateReport(values: ReportFormValues) {
     errors.facts = format(t.report.factsLength, {
       min: limits.reportFactsMin,
       max: limits.reportFacts,
+    });
+  }
+  return errors;
+}
+
+// ---- Home area
+
+export interface HomeAreaFormValues {
+  label: string;
+  /** Whether a point is chosen (placed on the map, or the phone's position). */
+  placed: boolean;
+}
+
+export const homeAreaFields = ['point', 'label'] as const;
+
+export function validateHomeArea(values: HomeAreaFormValues) {
+  const errors: FieldErrors<(typeof homeAreaFields)[number]> = {};
+  if (!values.placed) errors.point = t.homeArea.pointRequired;
+  const label = values.label.trim().length;
+  if (label < limits.homeAreaLabelMin || label > limits.homeAreaLabel) {
+    errors.label = format(t.homeArea.labelLength, {
+      min: limits.homeAreaLabelMin,
+      max: limits.homeAreaLabel,
     });
   }
   return errors;

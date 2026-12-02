@@ -39,3 +39,60 @@ export function formatAge(
   if (months >= 1) return format(t.dog.ageMonths, { count: months });
   return t.dog.ageNewborn;
 }
+
+/** « Near » for the dog page: a birthday today or within this many days (« this week »). */
+export const BIRTHDAY_NEAR_DAYS = 7;
+
+const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+
+/**
+ * The day a birthday is celebrated in `year`: the birth date's day and month, except for a dog
+ * born on 29 February, which celebrates on the 28th in the years that have no 29 February
+ * (the same rule as the `DogBirthday` feed item of the specification).
+ */
+export function birthdayIn(birth: Date, year: number): Date {
+  const feb29 = birth.getMonth() === 1 && birth.getDate() === 29;
+  const day = feb29 && !isLeapYear(year) ? 28 : birth.getDate();
+  return new Date(year, birth.getMonth(), day);
+}
+
+export interface BirthdayInfo {
+  /** Whole days from today to the next birthday: 0 when it is today. */
+  daysUntil: number;
+  /** The age the dog reaches on that birthday, in years. */
+  turns: number;
+}
+
+/**
+ * The next birthday (today included) of a birth date such as the API's `AAAA-MM-JJ`; `null`
+ * when there is no valid date, when it is in the future, or when the dog is not a year old yet
+ * (a birthday needs at least one year).
+ */
+export function nextBirthday(
+  birthDate: string | null | undefined,
+  now: Date = new Date(),
+): BirthdayInfo | null {
+  const birth = birthDate ? parseBirthDate(birthDate) : null;
+  if (!birth) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let year = today.getFullYear();
+  let next = birthdayIn(birth, year);
+  if (next < today) {
+    year += 1;
+    next = birthdayIn(birth, year);
+  }
+  const turns = year - birth.getFullYear();
+  if (turns < 1) return null;
+  // Rounded: a daylight saving change makes a day 23 or 25 hours long.
+  const daysUntil = Math.round((next.getTime() - today.getTime()) / 86_400_000);
+  return { daysUntil, turns };
+}
+
+/** The birthday to highlight on the dog page: today or within `BIRTHDAY_NEAR_DAYS` days. */
+export function nearBirthday(
+  birthDate: string | null | undefined,
+  now: Date = new Date(),
+): BirthdayInfo | null {
+  const info = nextBirthday(birthDate, now);
+  return info && info.daysUntil <= BIRTHDAY_NEAR_DAYS ? info : null;
+}

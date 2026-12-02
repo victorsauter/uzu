@@ -3,6 +3,7 @@ import { type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { useGuardedRouter } from '@/lib/navigation';
+import { friendsChanged } from '@/api/friends';
 import { organizationsChanged } from '@/api/organizations';
 import { walksChanged } from '@/api/walks';
 import { useSession } from '@/auth';
@@ -73,10 +74,11 @@ export function NotificationsEffects() {
       };
 
       const received = notifications.addNotificationReceivedListener((notification) => {
-        // Whatever the notification says, the affected walks and organisations are stale: refetch them.
+        // Whatever the notification says, the affected walks, organisations and friend lists are stale: refetch them.
         if (signedInRef.current) {
           void walksChanged(queryClient);
           void organizationsChanged(queryClient);
+          friendsChanged(queryClient);
         }
         devLog('received', notification.request.content.data);
       });

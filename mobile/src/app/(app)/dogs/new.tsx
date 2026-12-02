@@ -1,10 +1,10 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { useCreateDog, useMyDogs, useUploadDogPhoto } from '@/api/dogs';
+import { useCompleteNewDog, useCreateDog, useMyDogs, useUploadDogPhoto } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import { DogForm, EmptyState, Screen, Text } from '@/components';
-import { emptyDogForm, limits, toCreateDogRequest } from '@/lib/forms';
+import { emptyDogForm, limits, toCreateDogRequest, toNewDogExtras } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
 import { t } from '@/strings';
 
@@ -12,6 +12,7 @@ export default function NewDogScreen() {
   const router = useFocusedRouter();
   const { welcome } = useLocalSearchParams<{ welcome?: string }>();
   const createDog = useCreateDog();
+  const completeDog = useCompleteNewDog();
   const uploadPhoto = useUploadDogPhoto();
   const myDogs = useMyDogs();
 
@@ -38,6 +39,16 @@ export default function NewDogScreen() {
         submitLabel={t.dog.add}
         onSubmit={async (values, photo) => {
           const dog = await createDog.mutateAsync(toCreateDogRequest(values));
+          // `POST /dogs` does not take « Il adore » nor the legal category: a second request.
+          const extras = toNewDogExtras(values);
+          if (extras) {
+            try {
+              await completeDog.mutateAsync({ id: dog.id, body: extras });
+            } catch (error) {
+              // The dog exists: do not block the person, tell them what is missing.
+              Alert.alert(t.dog.createdDetailsFailed, errorMessage(error));
+            }
+          }
           if (photo) {
             try {
               await uploadPhoto.mutateAsync({ id: dog.id, photo });

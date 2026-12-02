@@ -3,6 +3,7 @@ import {
   endOfDay,
   formatDay,
   formatDuration,
+  formatMonthYear,
   formatTime,
   formatWalkStart,
   walkEnd,
@@ -139,5 +140,18 @@ describe('around the change to winter time (25 October 2026)', () => {
     expect(formatTime(walkEnd(walk))).toBe('02:30');
     expect(walkTiming(walk, new Date('2026-10-25T01:29:00Z'))).toBe('started');
     expect(walkTiming(walk, new Date('2026-10-25T01:30:00Z'))).toBe('past');
+  });
+});
+
+describe('formatMonthYear', () => {
+  it('names the month of an API calendar date, whatever the time zone', () => {
+    expect(formatMonthYear('2026-11-17')).toBe('novembre 2026');
+    // The first and the last day of a month stay in their month (no UTC shift).
+    expect(formatMonthYear('2026-01-01')).toBe('janvier 2026');
+    expect(formatMonthYear('2026-12-31')).toBe('décembre 2026');
+  });
+
+  it('gives a malformed value back instead of failing', () => {
+    expect(formatMonthYear('soon')).toBe('soon');
   });
 });

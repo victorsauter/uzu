@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { sessionStore } from '@/auth/sessionStore';
 import { config } from '@/lib/config';
 import { t } from '@/strings';
-import { authResponse, testDog, walkDetail } from '@/test/fixtures';
+import { authResponse, publicUser, testDog, walkDetail } from '@/test/fixtures';
 import { mockApi, ok } from '@/test/mockApi';
 
 import { getPermissionState, offerNotifications, registerDevice, unregisterDevice } from '..';
@@ -101,6 +101,46 @@ describe('notification links', () => {
     for (const data of bad) expect(targetForNotification(data)).toBeNull();
   });
 
+  const friendId = '6f1d3c1e-0000-4000-8000-000000000002';
+
+  it('opens « Mes amis » for a friend request and the profile for an accepted one', () => {
+    expect(
+      targetForNotification({ type: 'friend_request', userId: friendId, url: 'uzu://friends' }),
+    ).toEqual({ type: 'friend_request', href: '/friends' });
+    expect(
+      targetForNotification({
+        type: 'friend_accepted',
+        userId: friendId,
+        url: `uzu://users/${friendId}`,
+      }),
+    ).toEqual({
+      userId: friendId,
+      type: 'friend_accepted',
+      href: { pathname: '/users/[id]', params: { id: friendId } },
+    });
+  });
+
+  it('applies the same strict validation to friend links', () => {
+    const bad = [
+      { url: 'uzu://friends' },
+      { url: `uzu://users/${friendId}` },
+      { type: 'friend_request', url: 'https://evil.example/friends' },
+      { type: 'friend_request', url: 'uzu://evil/friends' },
+      { type: 'friend_request', url: 'uzu://friends/../admin' },
+      { type: 'friend_request', url: 'uzu://friends?x=1' },
+      { type: 'friend_accepted', url: 'uzu://users/abc/../../admin' },
+      { type: 'friend_accepted', url: 'uzu://users/' },
+      { type: 'friend_accepted', userId: 'other', url: `uzu://users/${friendId}` },
+      // The type must agree with the kind of link.
+      { type: 'friend_request', url: `uzu://users/${friendId}` },
+      { type: 'friend_accepted', url: 'uzu://friends' },
+      { type: 'walk_updated', url: `uzu://users/${friendId}` },
+      { type: 'friend_request', url: `uzu://walks/${walkId}` },
+      { type: 'friend_accepted', url: 'uzu://organizations/abc' },
+    ];
+    for (const data of bad) expect(targetForNotification(data)).toBeNull();
+  });
+
   it('report_created (administrators, ADR 0036) has no link: it is ignored, even with one', () => {
     expect(targetForNotification({ type: 'report_created' })).toBeNull();
     expect(targetForNotification({ type: 'report_created', reportId: 'r1' })).toBeNull();
@@ -109,6 +149,24 @@ describe('notification links', () => {
     ).toBeNull();
     expect(
       targetForNotification({ type: 'report_created', url: 'uzu://admin/reports' }),
+    ).toBeNull();
+    // The link the API now sends (`uzu://admin/reports/{id}`): the moderation screen does not exist yet.
+    expect(
+      targetForNotification({
+        type: 'report_created',
+        reportId: 'r1',
+        url: 'uzu://admin/reports/6f1d3c1e-0000-4000-8000-000000000009',
+      }),
+    ).toBeNull();
+    expect(
+      targetForNotification({ url: 'uzu://admin/reports/6f1d3c1e-0000-4000-8000-000000000009' }),
+    ).toBeNull();
+  });
+
+  it('content_removed has no link: nothing opens, even with one', () => {
+    expect(targetForNotification({ type: 'content_removed' })).toBeNull();
+    expect(
+      targetForNotification({ type: 'content_removed', url: `uzu://walks/${walkId}` }),
     ).toBeNull();
   });
 
@@ -444,6 +502,39 @@ describe('receiving and tapping notifications', () => {
     await waitFor(() => expect(screen).toHavePathname(`/organizations/${organizationId}${suffix}`));
   });
 
+  it('opens « Mes amis » when a friend request notification is tapped', async () => {
+    mockApi({
+      ...routes,
+      'GET /api/v1/me/friends': () => ok({ items: [], next: null }),
+      'GET /api/v1/me/friend-requests': () => ok({ items: [], next: null }),
+      'GET /api/v1/me/friend-suggestions': () => ok([]),
+    });
+    await start();
+    await act(async () =>
+      notifications.__tap({
+        type: 'friend_request',
+        userId: '6f1d3c1e-0000-4000-8000-000000000002',
+        url: 'uzu://friends',
+      }),
+    );
+    await waitFor(() => expect(screen).toHavePathname('/friends'));
+  });
+
+  it('opens the profile of the new friend when an accepted request notification is tapped', async () => {
+    const userId = '6f1d3c1e-0000-4000-8000-000000000002';
+    mockApi({
+      ...routes,
+      [`GET /api/v1/users/${userId}`]: () => ok(publicUser({ friendshipState: 'Friend' })),
+      'GET /api/v1/me/blocks': () => ok([]),
+    });
+    await start();
+    await act(async () =>
+      notifications.__tap({ type: 'friend_accepted', userId, url: `uzu://users/${userId}` }),
+    );
+    await waitFor(() => expect(screen).toHavePathname(`/users/${userId}`));
+    expect(await screen.findByText('Hugo Bernard')).toBeTruthy();
+  });
+
   it('receives and taps report_created without navigating or failing (administrators)', async () => {
     const { calls } = mockApi({ ...routes, 'GET /api/v1/me/organizations': () => ok([]) });
     const consoleSpy = [
@@ -464,6 +555,30 @@ describe('receiving and tapping notifications', () => {
     expect(screen.queryByText(t.states.errorTitle)).toBeNull();
     expect(screen.queryByText(t.states.crashTitle)).toBeNull();
     expect(notifications.clearLastNotificationResponse).toHaveBeenCalled();
+    consoleSpy.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+  });
+
+  it('receives and taps content_removed and report_created with their links without navigating or failing', async () => {
+    const { calls } = mockApi({ ...routes, 'GET /api/v1/me/organizations': () => ok([]) });
+    const consoleSpy = [
+      jest.spyOn(console, 'error').mockImplementation(() => {}),
+      jest.spyOn(console, 'warn').mockImplementation(() => {}),
+    ];
+    await start();
+    const before = calls.length;
+    const reportLink = { type: 'report_created', url: 'uzu://admin/reports/r1' };
+
+    await act(async () => {
+      notifications.__receive({ type: 'content_removed' });
+      notifications.__tap({ type: 'content_removed' });
+      notifications.__receive(reportLink);
+      notifications.__tap(reportLink);
+    });
+    await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(before));
+
+    expect(screen).toHavePathname('/profile');
+    expect(screen.queryByText(t.states.errorTitle)).toBeNull();
+    expect(screen.queryByText(t.states.crashTitle)).toBeNull();
     consoleSpy.forEach((spy) => expect(spy).not.toHaveBeenCalled());
   });
 

@@ -36,12 +36,15 @@ import { useTheme } from '@/theme';
 
 const subjectText: Record<ReportKind, string> = {
   message: t.report.subjectMessage,
+  souvenir: t.report.subjectSouvenir,
+  photo: t.report.subjectPhoto,
+  comment: t.report.subjectComment,
   user: t.report.subjectUser,
   dog: t.report.subjectDog,
   walk: t.report.subjectWalk,
 };
 
-/** One report screen for a message, a person, a dog or a walk, opened with the target already filled in. */
+/** One report screen for a message, a souvenir, a photo, a comment, a person, a dog or a walk, opened with the target already filled in. */
 export default function ReportScreen() {
   const { kind, id, name } = useLocalSearchParams<{ kind: string; id: string; name: string }>();
 

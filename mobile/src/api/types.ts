@@ -69,6 +69,13 @@ export type BlockedUser = Schemas['BlockResponse'];
 export type CreateReportRequest = Schemas['CreateReportRequest'];
 /** A photo with its thumbnail (`url` is the original): draft uploads and galleries. */
 export type Photo = Schemas['PhotoResponse'];
+/** A photo of a gallery, with the souvenir it belongs to. */
+export type GalleryPhoto = Schemas['GalleryPhotoResponse'];
+/** A souvenir: text, photos, tagged dogs, linked walk, and the paws and comments counts. */
+export type Souvenir = Schemas['SouvenirResponse'];
+export type CreateSouvenirRequest = Schemas['CreateSouvenirRequest'];
+export type UpdateSouvenirRequest = Schemas['UpdateSouvenirRequest'];
+export type Comment = Schemas['CommentResponse'];
 
 /** Fields every walk shape shares (search result, my walks, detail): what `WalkCard` shows. */
 export type WalkSummary = Pick<

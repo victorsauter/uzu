@@ -20,11 +20,13 @@ import {
   DogCard,
   ErrorState,
   FriendButton,
+  GallerySection,
   LoadingState,
   ProfileHeader,
   ProfileStats,
   Screen,
   SocialProof,
+  SouvenirsSection,
   TagList,
   Text,
 } from '@/components';
@@ -205,6 +207,12 @@ export default function PublicProfileScreen() {
           {carerSection}
         </>
       )}
+      <GallerySection owner={{ kind: 'user', id }} />
+      <SouvenirsSection
+        owner={{ kind: 'user', id }}
+        onAdd={itsMe ? () => router.push('/souvenirs/new') : undefined}
+        emptyMessage={itsMe ? t.souvenir.emptyMine : t.souvenir.emptyOther}
+      />
       {!itsMe ? (
         <View style={{ gap: spacing.md }}>
           {blocked ? (

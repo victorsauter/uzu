@@ -1,3 +1,4 @@
+export { AudiencePicker, type AudiencePickerProps } from './AudiencePicker';
 export { Avatar, initials, type AvatarProps } from './Avatar';
 export { AvatarStack, type AvatarStackProps } from './AvatarStack';
 export { Banner, type BannerProps, type BannerTone } from './Banner';
@@ -13,13 +14,16 @@ export {
   type ChoiceGroupProps,
   type ChoiceOption,
 } from './Chip';
+export { CommentComposer, type CommentComposerProps } from './CommentComposer';
+export { CommentRow, type CommentRowProps } from './CommentRow';
 export { DateField, type DateFieldProps } from './DateField';
 export { DateTimeField, type DateTimeFieldProps } from './DateTimeField';
 export { DogBuddies, type DogBuddiesProps } from './DogBuddies';
 export { DogCard, dogSummary } from './DogCard';
+export { DogTagPicker, type DogTagPickerProps } from './DogTagPicker';
 export { DogForm, type DogFormProps } from './DogForm';
 export { EmptyState, type EmptyStateProps, type StateAction } from './EmptyState';
-export { ErrorState, leaveScreen, type ErrorStateProps } from './ErrorState';
+export { ErrorState, isNotFoundError, leaveScreen, type ErrorStateProps } from './ErrorState';
 export {
   createFieldRegistry,
   FieldAnchor,
@@ -43,12 +47,20 @@ export { Material, type MaterialProps } from './Material';
 export { MenuPill, placeMenu, type MenuPillProps } from './MenuPill';
 export { MessageComposer } from './MessageComposer';
 export { MeetingPointPicker, type MeetingPointPickerProps } from './MeetingPointPicker';
+export { PawButton, type PawButtonProps } from './PawButton';
 export { PhotoGrid, type PhotoGridProps } from './PhotoGrid';
 export { PhotoPicker, type PhotoPickerProps } from './PhotoPicker';
 export { PhotoViewer, type PhotoViewerProps } from './PhotoViewer';
 export { ProfileHeader, type ProfileHeaderProps } from './ProfileHeader';
 export { ProfileStats, type ProfileStatsProps } from './ProfileStats';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
+export {
+  GallerySection,
+  SouvenirsSection,
+  type GallerySectionProps,
+  type SouvenirsSectionProps,
+} from './SouvenirSections';
+export { SouvenirCard, type SouvenirCardProps } from './SouvenirCard';
 export { SwitchRow, type SwitchRowProps } from './SwitchRow';
 export { Screen, type ScreenProps } from './Screen';
 export { Stepper, type StepperProps } from './Stepper';

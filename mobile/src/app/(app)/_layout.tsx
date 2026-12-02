@@ -63,6 +63,7 @@ export default function AppLayout() {
       />
       <Stack.Screen name="carer-profile" options={{ title: t.carer.title }} />
       <Stack.Screen name="notifications" options={{ title: t.notifications.title }} />
+      <Stack.Screen name="souvenirs/new" options={{ title: t.souvenir.newTitle }} />
       <Stack.Screen name="delete-account" options={{ title: t.deleteAccount.title }} />
       <Stack.Screen name="organizations/new" options={{ title: t.organization.createTitle }} />
       <Stack.Screen name="organizations/index" options={{ title: t.organization.findTitle }} />
@@ -82,6 +83,7 @@ export default function AppLayout() {
         name="organizations/[id]/members"
         options={{ title: t.organization.membersTitle }}
       />
+      <Stack.Screen name="souvenirs/[id]" options={{ title: t.souvenir.detailTitle }} />
       <Stack.Screen name="users/[id]" options={{ title: t.profile.publicTitle }} />
       <Stack.Screen name="walks/[id]/edit" options={{ title: t.walk.editTitle }} />
       <Stack.Screen name="walks/[id]/index" options={{ title: t.walk.detailTitle }} />

@@ -1,14 +1,18 @@
 import type {
   AuthResponse,
+  Comment,
+  DogSummary,
   Dog,
   Membership,
   MyMembership,
   OrganizationDetail,
   OrganizationSummary,
   Participant,
+  Photo,
   PublicUser,
   CarerProfile,
   SessionUser,
+  Souvenir,
   WalkDetail,
   WalkSearchResult,
 } from '@/api/types';
@@ -235,6 +239,65 @@ export function membership(overrides: Partial<Membership> = {}): Membership {
     role: 'Member',
     status: 'Accepted',
     createdAt: '2026-11-05T10:00:00Z',
+    ...overrides,
+  };
+}
+
+// ---- Souvenirs (lot 3)
+
+export const souvenirId = '5e5e5e5e-0000-4000-8000-000000000001';
+
+/** A photo with its thumbnail, numbered so that several can be told apart. */
+export function photoFixture(n = 1): Photo {
+  return {
+    id: `f0f0f0f0-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`,
+    url: `/photos/original-${n}.jpg`,
+    thumbnailUrl: `/photos/thumb-${n}.jpg`,
+    width: 2048,
+    height: 1536,
+  };
+}
+
+/** The compact dog of a souvenir. */
+export function dogSummary(dog: Dog = testDog): DogSummary {
+  return {
+    id: dog.id,
+    name: dog.name,
+    photoUrl: dog.photoUrl,
+    size: dog.size,
+    legalCategory: dog.legalCategory,
+  };
+}
+
+/** A souvenir by `otherUser`, one photo, no dog, no walk, no paw, no comment, for every member. */
+export function souvenir(overrides: Partial<Souvenir> = {}): Souvenir {
+  return {
+    id: souvenirId,
+    author: otherUser,
+    text: 'Belle balade au bord du lac.',
+    photos: [photoFixture(1)],
+    dogs: [],
+    walk: null,
+    careId: null,
+    createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+    editedAt: null,
+    showInFeed: true,
+    audience: 'Members',
+    pawCount: 0,
+    pawedByMe: false,
+    commentCount: 0,
+    ...overrides,
+  };
+}
+
+/** A comment by `otherUser`. */
+export function comment(overrides: Partial<Comment> = {}): Comment {
+  return {
+    id: 'c1c1c1c1-0000-4000-8000-000000000001',
+    author: otherUser,
+    text: 'Superbe photo !',
+    createdAt: new Date(Date.now() - 3_600_000).toISOString(),
+    isMine: false,
     ...overrides,
   };
 }

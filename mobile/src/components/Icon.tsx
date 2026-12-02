@@ -32,6 +32,9 @@ const icons = {
   more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
   locate: { ios: 'location', android: 'my_location', web: 'my_location' },
   gift: { ios: 'gift', android: 'cake', web: 'cake' },
+  comment: { ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' },
+  group: { ios: 'person.2', android: 'group', web: 'group' },
+  photo: { ios: 'photo', android: 'photo_camera', web: 'photo_camera' },
 } as const;
 
 export type IconName = keyof typeof icons;

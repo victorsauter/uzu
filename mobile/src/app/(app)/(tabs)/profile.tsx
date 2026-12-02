@@ -15,6 +15,7 @@ import {
   DogCard,
   EmptyState,
   ErrorState,
+  GallerySection,
   Icon,
   ListItem,
   LoadingState,
@@ -22,6 +23,7 @@ import {
   ProfileHeader,
   ProfileStats,
   Screen,
+  SouvenirsSection,
   TagList,
   Text,
 } from '@/components';
@@ -202,6 +204,17 @@ export default function ProfileScreen() {
           )}
         </View>
       )}
+
+      {user ? (
+        <>
+          <GallerySection owner={{ kind: 'user', id: user.id }} />
+          <SouvenirsSection
+            owner={{ kind: 'user', id: user.id }}
+            onAdd={() => router.push('/souvenirs/new')}
+            emptyMessage={t.souvenir.emptyMine}
+          />
+        </>
+      ) : null}
 
       <Text variant="heading">{t.organization.mine}</Text>
       {organizations.isPending ? (

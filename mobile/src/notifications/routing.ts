@@ -25,6 +25,10 @@ export const notificationTypes = [
   // Friends (spec V2 §4.6): a request received opens « Mes amis », an acceptance the friend's profile.
   'friend_request',
   'friend_accepted',
+  // Souvenirs (spec V2 §4.15): a paw, a comment, or a dog of mine tagged: all open the souvenir.
+  'souvenir_pawed',
+  'souvenir_commented',
+  'dog_tagged',
 ] as const;
 
 export type NotificationType = (typeof notificationTypes)[number];
@@ -46,14 +50,23 @@ const organizationTypes: readonly NotificationType[] = [
 /** Types whose link points to a member (`uzu://users/<id>`) or to the friends screen (`uzu://friends`): never a walk or an organisation. */
 const friendTypes: readonly NotificationType[] = ['friend_request', 'friend_accepted'];
 
+/** Types whose link points to a souvenir (`uzu://souvenirs/<id>`, payload `souvenirId`). */
+const souvenirTypes: readonly NotificationType[] = [
+  'souvenir_pawed',
+  'souvenir_commented',
+  'dog_tagged',
+];
+
 /**
  * The only links a notification may carry: `uzu://walks/<id>`, `uzu://organizations/<id>`,
- * `uzu://users/<id>` and `uzu://friends` (the scheme is `APP_URL_SCHEME`).
+ * `uzu://users/<id>`, `uzu://souvenirs/<id>` and `uzu://friends` (the scheme is `APP_URL_SCHEME`).
  */
 const WALK_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/walks\\/([A-Za-z0-9-]{1,64})\\/?$`);
 const ORGANIZATION_URL = new RegExp(
   `^${APP_URL_SCHEME}:\\/\\/organizations\\/([A-Za-z0-9-]{1,64})\\/?$`,
 );
+
+const SOUVENIR_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/souvenirs\\/([A-Za-z0-9-]{1,64})\\/?$`);
 
 const USER_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/users\\/([A-Za-z0-9-]{1,64})\\/?$`);
 const FRIENDS_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/friends\\/?$`);
@@ -65,6 +78,8 @@ export interface NotificationTarget {
   organizationId?: string;
   /** Set for a member link (`uzu://users/<id>`). */
   userId?: string;
+  /** Set for a souvenir link (`uzu://souvenirs/<id>`). */
+  souvenirId?: string;
   type: NotificationType | null;
   href: Href;
 }
@@ -79,20 +94,28 @@ export interface NotificationTarget {
  * (that is where the request is answered), the other types the organisation.
  * Friends: a `friend_request` opens « Mes amis » (`uzu://friends`), a `friend_accepted` the
  * profile of the person who accepted (`uzu://users/<id>`).
+ * Souvenirs: `souvenir_pawed`, `souvenir_commented` and `dog_tagged` open the souvenir
+ * (`uzu://souvenirs/<id>`); the link only goes with one of these types.
  */
 export function targetForNotification(data: unknown): NotificationTarget | null {
   if (typeof data !== 'object' || data === null) return null;
-  const { url, type, walkId, organizationId, userId } = data as Record<string, unknown>;
+  const { url, type, walkId, organizationId, userId, souvenirId } = data as Record<string, unknown>;
   if (typeof url !== 'string') return null;
   const link = url.trim();
   const known = notificationTypes.find((value) => value === type) ?? null;
   if (known !== null && informationOnlyTypes.includes(known)) return null;
   const isOrganizationType = known !== null && organizationTypes.includes(known);
   const isFriendType = known !== null && friendTypes.includes(known);
+  const isSouvenirType = known !== null && souvenirTypes.includes(known);
 
   const walk = WALK_URL.exec(link)?.[1];
   if (walk) {
-    if (isOrganizationType || isFriendType || (walkId !== undefined && walkId !== walk)) {
+    if (
+      isOrganizationType ||
+      isFriendType ||
+      isSouvenirType ||
+      (walkId !== undefined && walkId !== walk)
+    ) {
       return null;
     }
     const href: Href =
@@ -123,6 +146,16 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
   if (user) {
     if (known !== 'friend_accepted' || (userId !== undefined && userId !== user)) return null;
     return { userId: user, type: known, href: { pathname: '/users/[id]', params: { id: user } } };
+  }
+
+  const souvenir = SOUVENIR_URL.exec(link)?.[1];
+  if (souvenir) {
+    if (!isSouvenirType || (souvenirId !== undefined && souvenirId !== souvenir)) return null;
+    return {
+      souvenirId: souvenir,
+      type: known,
+      href: { pathname: '/souvenirs/[id]', params: { id: souvenir } },
+    };
   }
 
   if (FRIENDS_URL.test(link)) {

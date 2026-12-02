@@ -23,11 +23,13 @@ import {
   Card,
   DogBuddies,
   ErrorState,
+  GallerySection,
   Icon,
   ListItem,
   LegalCategoryBadge,
   LoadingState,
   Screen,
+  SouvenirsSection,
   Text,
 } from '@/components';
 import { formatAge } from '@/lib/age';
@@ -267,6 +269,17 @@ export default function DogDetailScreen() {
       <Card>
         <Text>{data.description || t.dog.noDescription}</Text>
       </Card>
+
+      <GallerySection owner={{ kind: 'dog', id: data.id }} />
+      <SouvenirsSection
+        owner={{ kind: 'dog', id: data.id }}
+        onAdd={
+          mine
+            ? () => router.push({ pathname: '/souvenirs/new', params: { dogId: data.id } })
+            : undefined
+        }
+        emptyMessage={t.souvenir.emptyDog}
+      />
 
       <View
         style={{ gap: spacing.lg }}

@@ -58,6 +58,7 @@ const specLabels: Record<EnumName, string[]> = {
   CarePlace: ['Chez le gardien', 'Chez le propriétaire'],
   FriendshipState: ['Ajouter en ami', 'Demande envoyée', 'Demande reçue', 'Ami'],
   FriendRequestDirection: ['Demandes reçues', 'Demandes envoyées'],
+  SouvenirAudience: ['Tous les membres', 'Amis seulement'],
   FriendSuggestionReason: ['Vous avez marché ensemble', 'Amis en commun'],
   // Monday first: the week is displayed that way (the API enumeration starts on Sunday).
   DayOfWeek: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],

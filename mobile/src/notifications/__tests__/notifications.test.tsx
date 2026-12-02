@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 import { sessionStore } from '@/auth/sessionStore';
 import { config } from '@/lib/config';
 import { t } from '@/strings';
-import { authResponse, publicUser, testDog, walkDetail } from '@/test/fixtures';
+import { authResponse, publicUser, souvenir, testDog, walkDetail } from '@/test/fixtures';
 import { mockApi, ok } from '@/test/mockApi';
 
 import { getPermissionState, offerNotifications, registerDevice, unregisterDevice } from '..';
@@ -137,6 +137,47 @@ describe('notification links', () => {
       { type: 'walk_updated', url: `uzu://users/${friendId}` },
       { type: 'friend_request', url: `uzu://walks/${walkId}` },
       { type: 'friend_accepted', url: 'uzu://organizations/abc' },
+    ];
+    for (const data of bad) expect(targetForNotification(data)).toBeNull();
+  });
+
+  const souvenirId = '5e5e5e5e-0000-4000-8000-000000000001';
+  const souvenirUrl = `uzu://souvenirs/${souvenirId}`;
+  const souvenirTypes = ['souvenir_pawed', 'souvenir_commented', 'dog_tagged'];
+
+  it.each(souvenirTypes)('opens the souvenir for %s', (type) => {
+    expect(targetForNotification({ type, souvenirId, url: souvenirUrl })).toEqual({
+      souvenirId,
+      type,
+      href: { pathname: '/souvenirs/[id]', params: { id: souvenirId } },
+    });
+    // The payload id is optional: the link carries it.
+    expect(targetForNotification({ type, url: `${souvenirUrl}/` })?.href).toEqual({
+      pathname: '/souvenirs/[id]',
+      params: { id: souvenirId },
+    });
+  });
+
+  it('applies the same strict validation to souvenir links', () => {
+    const bad = [
+      // The link only goes with one of the three souvenir types.
+      { url: souvenirUrl },
+      { type: 'walk_updated', url: souvenirUrl },
+      { type: 'friend_request', url: souvenirUrl },
+      { type: 'membership_requested', url: souvenirUrl },
+      { type: 'content_removed', url: souvenirUrl },
+      // A souvenir type only goes with its own kind of link.
+      { type: 'souvenir_pawed', url: `uzu://walks/${walkId}` },
+      { type: 'souvenir_commented', url: 'uzu://organizations/abc' },
+      { type: 'dog_tagged', url: `uzu://users/${friendId}` },
+      { type: 'dog_tagged', url: 'uzu://friends' },
+      // Foreign schemes, hosts, paths and ids.
+      { type: 'souvenir_pawed', url: `https://evil.example/souvenirs/${souvenirId}` },
+      { type: 'souvenir_pawed', url: `uzu://evil/souvenirs/${souvenirId}` },
+      { type: 'souvenir_pawed', url: 'uzu://souvenirs/' },
+      { type: 'souvenir_pawed', url: 'uzu://souvenirs/abc/../../admin' },
+      { type: 'souvenir_pawed', url: `${souvenirUrl}?x=1` },
+      { type: 'souvenir_pawed', souvenirId: 'other', url: souvenirUrl },
     ];
     for (const data of bad) expect(targetForNotification(data)).toBeNull();
   });
@@ -533,6 +574,79 @@ describe('receiving and tapping notifications', () => {
     );
     await waitFor(() => expect(screen).toHavePathname(`/users/${userId}`));
     expect(await screen.findByText('Hugo Bernard')).toBeTruthy();
+  });
+
+  it.each(['souvenir_pawed', 'souvenir_commented', 'dog_tagged'])(
+    'opens the souvenir when a %s notification is tapped',
+    async (type) => {
+      const souvenirId = '5e5e5e5e-0000-4000-8000-000000000001';
+      mockApi({
+        ...routes,
+        [`GET /api/v1/souvenirs/${souvenirId}`]: () => ok(souvenir({ id: souvenirId })),
+        [`GET /api/v1/souvenirs/${souvenirId}/comments`]: () => ok({ items: [], next: null }),
+      });
+      await start();
+      await act(async () =>
+        notifications.__tap({ type, souvenirId, url: `uzu://souvenirs/${souvenirId}` }),
+      );
+      await waitFor(() => expect(screen).toHavePathname(`/souvenirs/${souvenirId}`));
+      expect(await screen.findByText('Belle balade au bord du lac.')).toBeTruthy();
+    },
+  );
+
+  it('opens the souvenir when the app was closed', async () => {
+    const souvenirId = '5e5e5e5e-0000-4000-8000-000000000001';
+    mockApi({
+      ...routes,
+      [`GET /api/v1/souvenirs/${souvenirId}`]: () => ok(souvenir({ id: souvenirId })),
+      [`GET /api/v1/souvenirs/${souvenirId}/comments`]: () => ok({ items: [], next: null }),
+    });
+    (notifications as unknown as { __state: { last: unknown } }).__state.last = {
+      notification: {
+        request: {
+          content: {
+            data: {
+              type: 'souvenir_commented',
+              souvenirId,
+              url: `uzu://souvenirs/${souvenirId}`,
+            },
+          },
+        },
+      },
+    };
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    await waitFor(() => expect(screen).toHavePathname(`/souvenirs/${souvenirId}`));
+  });
+
+  it('refreshes the souvenirs when a notification arrives', async () => {
+    const souvenirId = '5e5e5e5e-0000-4000-8000-000000000001';
+    const path = `/api/v1/souvenirs/${souvenirId}`;
+    const { calls } = mockApi({
+      ...routes,
+      [`GET ${path}`]: () => ok(souvenir({ id: souvenirId })),
+      [`GET ${path}/comments`]: () => ok({ items: [], next: null }),
+    });
+    await start();
+    await act(async () =>
+      notifications.__tap({
+        type: 'souvenir_pawed',
+        souvenirId,
+        url: `uzu://souvenirs/${souvenirId}`,
+      }),
+    );
+    await waitFor(() => expect(screen).toHavePathname(`/souvenirs/${souvenirId}`));
+    const before = calls.filter((c) => c.path === path).length;
+    await act(async () =>
+      notifications.__receive({
+        type: 'souvenir_pawed',
+        souvenirId,
+        url: `uzu://souvenirs/${souvenirId}`,
+      }),
+    );
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path === path).length).toBeGreaterThan(before),
+    );
   });
 
   it('receives and taps report_created without navigating or failing (administrators)', async () => {

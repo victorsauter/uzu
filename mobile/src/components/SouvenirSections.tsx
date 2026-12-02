@@ -1,0 +1,145 @@
+import { Image, View } from 'react-native';
+
+import { flattenPages } from '@/api/friends';
+import { photoUri } from '@/api/photo';
+import { useGallery, useSouvenirs, type SouvenirOwner } from '@/api/souvenirs';
+import { useGuardedRouter } from '@/lib/navigation';
+import { t } from '@/strings';
+import { useTheme } from '@/theme';
+
+import { Button } from './Button';
+import { isDefinitiveError } from './ErrorState';
+import { PressableScale } from './PressableScale';
+import { SouvenirCard } from './SouvenirCard';
+import { Text } from './Text';
+
+const GALLERY_COLUMNS = 3;
+
+export interface SouvenirsSectionProps {
+  /** Whose souvenirs: a person's, or those that tag a dog. */
+  owner: SouvenirOwner;
+  /** « + Souvenir »: given where the person may publish (my profile, my dog's page). */
+  onAdd?: () => void;
+  /** What an empty list says. */
+  emptyMessage: string;
+}
+
+/**
+ * « Souvenirs » of a profile or of a dog page: the cards, newest first, more on demand. A list that
+ * the API refuses for good (a person or a dog that is gone or hidden) leaves no trace; a failure
+ * that may pass (network) offers « Réessayer ».
+ */
+export function SouvenirsSection({ owner, onAdd, emptyMessage }: SouvenirsSectionProps) {
+  const { spacing } = useTheme();
+  const router = useGuardedRouter();
+  const souvenirs = useSouvenirs(owner);
+  const items = flattenPages(souvenirs.data);
+
+  if (souvenirs.isError && isDefinitiveError(souvenirs.error)) return null;
+  return (
+    <View style={{ gap: spacing.md }}>
+      <Text variant="heading">{t.souvenir.sectionTitle}</Text>
+      {onAdd ? (
+        <Button
+          label={t.souvenir.add}
+          accessibilityLabel={t.souvenir.addA11y}
+          variant="secondary"
+          onPress={onAdd}
+        />
+      ) : null}
+      {items.length > 0 ? (
+        <>
+          {items.map((souvenir) => (
+            <SouvenirCard
+              key={souvenir.id}
+              souvenir={souvenir}
+              onOpen={() =>
+                router.push({ pathname: '/souvenirs/[id]', params: { id: souvenir.id } })
+              }
+            />
+          ))}
+          {souvenirs.hasNextPage ? (
+            <Button
+              label={t.souvenir.loadMore}
+              variant="secondary"
+              loading={souvenirs.isFetchingNextPage}
+              onPress={() => souvenirs.fetchNextPage()}
+            />
+          ) : null}
+        </>
+      ) : souvenirs.isPending ? (
+        <Text color="textMuted">{t.common.loading}</Text>
+      ) : souvenirs.isError ? (
+        <View style={{ gap: spacing.sm }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {t.souvenir.loadFailed}
+          </Text>
+          <Button label={t.common.retry} variant="secondary" onPress={() => souvenirs.refetch()} />
+        </View>
+      ) : (
+        <Text color="textMuted">{emptyMessage}</Text>
+      )}
+    </View>
+  );
+}
+
+export interface GallerySectionProps {
+  owner: SouvenirOwner;
+}
+
+/**
+ * « Photos »: the gallery of a person or of a dog, derived from their visible souvenirs. A
+ * thumbnail opens the souvenir it belongs to. Absent while empty, and when the list is refused.
+ */
+export function GallerySection({ owner }: GallerySectionProps) {
+  const { colors, radii, spacing } = useTheme();
+  const router = useGuardedRouter();
+  const gallery = useGallery(owner);
+  const items = flattenPages(gallery.data);
+  const gap = spacing.xs;
+
+  if (gallery.isPending || gallery.isError || items.length === 0) return null;
+  return (
+    <View style={{ gap: spacing.md }}>
+      <Text variant="heading">{t.souvenir.galleryTitle}</Text>
+      <View
+        accessibilityLabel={t.souvenir.galleryTitle}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -gap / 2 }}
+      >
+        {items.map(({ photo, souvenirId }) => (
+          <View key={photo.id} style={{ width: `${100 / GALLERY_COLUMNS}%`, padding: gap / 2 }}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={t.souvenir.openPhoto}
+              onPress={() =>
+                router.push({ pathname: '/souvenirs/[id]', params: { id: souvenirId } })
+              }
+              style={{
+                aspectRatio: 1,
+                borderRadius: radii.sm,
+                overflow: 'hidden',
+                backgroundColor: colors.surfaceMuted,
+              }}
+            >
+              <Image
+                source={{ uri: photoUri(photo.thumbnailUrl) }}
+                testID="gallery-thumbnail"
+                resizeMode="cover"
+                accessibilityIgnoresInvertColors
+                style={{ width: '100%', height: '100%' }}
+              />
+            </PressableScale>
+          </View>
+        ))}
+      </View>
+      {gallery.hasNextPage ? (
+        <Button
+          label={t.souvenir.loadMorePhotos}
+          variant="secondary"
+          loading={gallery.isFetchingNextPage}
+          onPress={() => gallery.fetchNextPage()}
+        />
+      ) : null}
+    </View>
+  );
+}

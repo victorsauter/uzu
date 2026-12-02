@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { useGuardedRouter } from '@/lib/navigation';
 import { friendsChanged } from '@/api/friends';
 import { organizationsChanged } from '@/api/organizations';
+import { souvenirsChanged } from '@/api/souvenirs';
 import { walksChanged } from '@/api/walks';
 import { useSession } from '@/auth';
 
@@ -74,11 +75,12 @@ export function NotificationsEffects() {
       };
 
       const received = notifications.addNotificationReceivedListener((notification) => {
-        // Whatever the notification says, the affected walks, organisations and friend lists are stale: refetch them.
+        // Whatever the notification says, the affected walks, organisations, friend lists and souvenirs are stale: refetch them.
         if (signedInRef.current) {
           void walksChanged(queryClient);
           void organizationsChanged(queryClient);
           friendsChanged(queryClient);
+          souvenirsChanged(queryClient);
         }
         devLog('received', notification.request.content.data);
       });

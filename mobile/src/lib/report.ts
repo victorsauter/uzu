@@ -3,8 +3,11 @@ import type { Href } from 'expo-router';
 import type { ReportContentKind, ReportType } from '@/api/enums';
 import type { CreateReportRequest } from '@/api/types';
 
-/** What a report can be about: a piece of content (a message) or a person, a dog or a walk. */
-export const contentReportKinds = ['message'] as const;
+/**
+ * What a report can be about: a piece of content (a message, a souvenir, a photo of a souvenir, a
+ * comment) or a person, a dog or a walk.
+ */
+export const contentReportKinds = ['message', 'souvenir', 'photo', 'comment'] as const;
 export type ContentReportKind = (typeof contentReportKinds)[number];
 
 export const reportKinds = [...contentReportKinds, 'user', 'dog', 'walk'] as const;
@@ -16,8 +19,13 @@ export const isReportKind = (value: unknown): value is ReportKind =>
 export const isContentReportKind = (kind: ReportKind): kind is ContentReportKind =>
   contentReportKinds.includes(kind as ContentReportKind);
 
-/** The `contentKind` the API expects for each kind of content (only messages in lot 1). */
-const contentKindOf: Record<ContentReportKind, ReportContentKind> = { message: 'Message' };
+/** The `contentKind` the API expects for each kind of content. */
+const contentKindOf: Record<ContentReportKind, ReportContentKind> = {
+  message: 'Message',
+  souvenir: 'Souvenir',
+  photo: 'Photo',
+  comment: 'Comment',
+};
 
 /** Categories offered for a person, a dog or a walk. */
 export const incidentReportTypes: readonly ReportType[] = [

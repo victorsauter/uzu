@@ -6,6 +6,7 @@ import { ApiError, errorMessage } from '@/api/errors';
 import type { Dog, UserSummary, WalkDetail } from '@/api/types';
 import { useCancelRegistration, useRegisterDogs } from '@/api/walks';
 import { useSession } from '@/auth';
+import { dogRights, isOwnerRole } from '@/lib/dogMembers';
 import { offerNotifications } from '@/notifications';
 import { enumLabel, format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -128,6 +129,8 @@ export function WalkRegistrationPanel({
   const [error, setError] = useState<string | null>(null);
   const [membersOnly, setMembersOnly] = useState(false);
   const full = isWalkFull(walk);
+  // The dogs I may register: owners and regular carers (rights matrix, ADR 0050).
+  const registrable = (dogs.data ?? []).filter((dog) => dogRights(dog.myRole).canRegister);
 
   const dogName = (dogId: string | null) =>
     dogs.data?.find((dog) => dog.id === dogId)?.name ??
@@ -190,6 +193,11 @@ export function WalkRegistrationPanel({
       )
       .map((r) => ({ id: r.id, dogId: r.dogId, status: r.status, madeBy: r.registeredBy })),
   ];
+  // A registration made by someone else is cancelled by an owner of the dog (primary or co-owner),
+  // not by a regular carer, who cancels only their own (ADR 0050, spec §4.10).
+  const mayCancel = (registration: { dogId: string | null; madeBy: UserSummary | null }) =>
+    registration.madeBy === null ||
+    isOwnerRole(dogs.data?.find((dog) => dog.id === registration.dogId)?.myRole);
   const errorText = error ? (
     <Text color="danger" accessibilityLiveRegion="polite">
       {error}
@@ -224,7 +232,7 @@ export function WalkRegistrationPanel({
                     label={enumLabel('RegistrationStatus', registration.status)}
                   />
                 </View>
-                {open && isActive(registration.status) ? (
+                {open && isActive(registration.status) && mayCancel(registration) ? (
                   <Button
                     label={t.walk.cancelRegistration}
                     accessibilityLabel={`${t.walk.cancelRegistration} : ${name}`}
@@ -246,7 +254,7 @@ export function WalkRegistrationPanel({
             <LoadingState />
           ) : dogs.isError ? (
             <ErrorState error={dogs.error} onRetry={() => dogs.refetch()} />
-          ) : dogs.data.length === 0 ? (
+          ) : registrable.length === 0 ? (
             <View style={{ gap: spacing.sm }}>
               <Text variant="subheading">{t.walk.noDogTitle}</Text>
               <Text color="textMuted">{t.walk.noDogMessage}</Text>
@@ -257,7 +265,7 @@ export function WalkRegistrationPanel({
           ) : (
             <View style={{ gap: spacing.sm }}>
               <Text color="textMuted">{t.walk.registerHint}</Text>
-              {dogs.data.map((dog) => (
+              {registrable.map((dog) => (
                 <DogChoice
                   key={dog.id}
                   dog={dog}

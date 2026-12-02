@@ -16,15 +16,23 @@ export interface MessageBubbleProps {
   message: Message;
   /** Opens the profile of the author (never called for a deleted account). */
   onOpenAuthor: (userId: string) => void;
+  /**
+   * Reports someone else's message: long press (or the « Signaler » accessibility
+   * action) on its bubble. Never offered for my own, a removed or a hidden message.
+   */
+  onReport?: (message: Message) => void;
 }
 
 /**
  * A message of the thread. Mine are on the right, in the primary colour; the
  * others on the left with their author's avatar and name, which open the profile.
+ * A message the moderation removed, or one from a person hidden by a block, is a
+ * grey placeholder: the API sends neither its text nor its author.
  */
-export function MessageBubble({ message, onOpenAuthor }: MessageBubbleProps) {
+export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubbleProps) {
   const { colors, radii, spacing } = useTheme();
   const { author } = message;
+  if (message.removed || message.hidden) return <MessagePlaceholder message={message} />;
   const name = author?.displayName ?? t.thread.deletedAccount;
   const time = formatTime(message.createdAt);
 
@@ -41,7 +49,8 @@ export function MessageBubble({ message, onOpenAuthor }: MessageBubbleProps) {
         flexShrink: 1,
       }}
     >
-      <Text color={message.isMine ? 'onPrimary' : 'text'} selectable>
+      {/* Selecting text would take the long press that opens « Signaler » on the others' messages. */}
+      <Text color={message.isMine ? 'onPrimary' : 'text'} selectable={message.isMine || !onReport}>
         {message.text}
       </Text>
       <Text
@@ -91,7 +100,44 @@ export function MessageBubble({ message, onOpenAuthor }: MessageBubbleProps) {
             {name}
           </Text>
         </Pressable>
-        {bubble}
+        {onReport ? (
+          <Pressable
+            onLongPress={() => onReport(message)}
+            accessibilityActions={[{ name: 'report', label: t.report.action }]}
+            onAccessibilityAction={(event) => {
+              if (event.nativeEvent.actionName === 'report') onReport(message);
+            }}
+          >
+            {bubble}
+          </Pressable>
+        ) : (
+          bubble
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** « Message retiré » (removed by the moderation) or « Message masqué » (hidden by a block); removed wins. */
+function MessagePlaceholder({ message }: { message: Message }) {
+  const { colors, radii, spacing } = useTheme();
+  const label = message.removed ? t.thread.removed : t.thread.hidden;
+  return (
+    <View style={{ paddingRight: spacing.xxl * 2 }}>
+      <View
+        accessible
+        accessibilityLabel={label}
+        style={{
+          alignSelf: 'flex-start',
+          backgroundColor: colors.surfaceMuted,
+          borderRadius: radii.lg,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.sm,
+        }}
+      >
+        <Text color="textMuted" style={{ fontStyle: 'italic' }}>
+          {label}
+        </Text>
       </View>
     </View>
   );

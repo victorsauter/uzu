@@ -1,9 +1,17 @@
+export { AudiencePicker, type AudiencePickerProps } from './AudiencePicker';
 export { Avatar, initials, type AvatarProps } from './Avatar';
 export { AvatarStack, type AvatarStackProps } from './AvatarStack';
 export { Banner, type BannerProps, type BannerTone } from './Banner';
+export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { CandidateRow, type CandidateRowProps } from './CandidateRow';
+export { CareCard, type CareCardProps } from './CareCard';
+export { CareDisclaimer, type CareDisclaimerProps } from './CareDisclaimer';
+export { CareJournal, JOURNAL_PREVIEW, type CareJournalProps } from './CareJournal';
+export { CarerCard, type CarerCardProps } from './CarerCard';
+export { CareRequestForm, type CarePerson, type CareRequestFormProps } from './CareRequestForm';
 export {
   Chip,
   ChoiceGroup,
@@ -11,12 +19,18 @@ export {
   type ChoiceGroupProps,
   type ChoiceOption,
 } from './Chip';
+export { CommentComposer, type CommentComposerProps } from './CommentComposer';
+export { CommentRow, type CommentRowProps } from './CommentRow';
 export { DateField, type DateFieldProps } from './DateField';
 export { DateTimeField, type DateTimeFieldProps } from './DateTimeField';
+export { DogBuddies, type DogBuddiesProps } from './DogBuddies';
 export { DogCard, dogSummary } from './DogCard';
+export { DogTagPicker, type DogTagPickerProps } from './DogTagPicker';
 export { DogForm, type DogFormProps } from './DogForm';
 export { EmptyState, type EmptyStateProps, type StateAction } from './EmptyState';
-export { ErrorState, leaveScreen, type ErrorStateProps } from './ErrorState';
+export { FeedCard, type FeedCardProps } from './FeedCard';
+export { FeedFilterChips, type FeedFilterChipsProps } from './FeedFilterChips';
+export { ErrorState, isNotFoundError, leaveScreen, type ErrorStateProps } from './ErrorState';
 export {
   createFieldRegistry,
   FieldAnchor,
@@ -24,9 +38,14 @@ export {
   useScrollToFirstError,
   type FieldAnchorProps,
 } from './FormScroll';
+export { FriendButton, FRIEND_MESSAGE_MAX, type FriendButtonProps } from './FriendButton';
+export { FriendRow, type FriendRowProps } from './FriendRow';
+export { firstName, joinNames, SocialProof, type SocialProofProps } from './SocialProof';
 export { OrganizationForm, type OrganizationFormProps } from './OrganizationForm';
 export { OrganizationCard, type OrganizationCardProps } from './OrganizationCard';
+export { HomeAreaMap, type HomeAreaMapProps } from './HomeAreaMap';
 export { Icon, type IconName, type IconProps } from './Icon';
+export { LegalCategoryBadge, type LegalCategoryBadgeProps } from './LegalCategoryBadge';
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
 export { LoadingState } from './LoadingState';
@@ -34,12 +53,38 @@ export { MessageBubble, PendingBubble } from './MessageBubble';
 export { Material, type MaterialProps } from './Material';
 export { MenuPill, placeMenu, type MenuPillProps } from './MenuPill';
 export { MessageComposer } from './MessageComposer';
+export { MessageThread, type MessageThreadProps } from './MessageThread';
+export { ConversationRow, type ConversationRowProps } from './ConversationRow';
+export { InboxFilters, type InboxFiltersProps } from './InboxFilters';
 export { MeetingPointPicker, type MeetingPointPickerProps } from './MeetingPointPicker';
+export { PawButton, type PawButtonProps } from './PawButton';
+export { PhotoGrid, type PhotoGridProps } from './PhotoGrid';
 export { PhotoPicker, type PhotoPickerProps } from './PhotoPicker';
+export { PhotoViewer, type PhotoViewerProps } from './PhotoViewer';
+export { ProfileHeader, type ProfileHeaderProps } from './ProfileHeader';
+export { ProfileStats, type ProfileStatsProps } from './ProfileStats';
+export {
+  RatingInput,
+  RatingPaws,
+  RatingSummary,
+  type RatingInputProps,
+  type RatingPawsProps,
+  type RatingSummaryProps,
+} from './RatingInput';
+export { ReviewPrompt, type ReviewPromptProps } from './ReviewPrompt';
+export { ReviewRow, type ReviewRowProps } from './ReviewRow';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
+export {
+  GallerySection,
+  SouvenirsSection,
+  type GallerySectionProps,
+  type SouvenirsSectionProps,
+} from './SouvenirSections';
+export { SouvenirCard, type SouvenirCardProps } from './SouvenirCard';
 export { SwitchRow, type SwitchRowProps } from './SwitchRow';
 export { Screen, type ScreenProps } from './Screen';
 export { Stepper, type StepperProps } from './Stepper';
+export { TagList, type TagListProps } from './TagList';
 export { Text, type TextProps } from './Text';
 export { TextField, type TextFieldProps } from './TextField';
 export {

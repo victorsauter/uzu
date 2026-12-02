@@ -3,10 +3,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
-import { enumValues, type ReportType } from '@/api/enums';
 import { errorMessage } from '@/api/errors';
 import { useCreateReport } from '@/api/reports';
-import type { CreateReportRequest } from '@/api/types';
 import {
   Banner,
   Button,
@@ -26,26 +24,28 @@ import {
   type FieldErrors,
   type ReportFormValues,
 } from '@/lib/forms';
-import { isReportKind, type ReportKind } from '@/lib/report';
+import {
+  isContentReportKind,
+  isReportKind,
+  reportTarget,
+  reportTypesFor,
+  type ReportKind,
+} from '@/lib/report';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 const subjectText: Record<ReportKind, string> = {
+  message: t.report.subjectMessage,
+  souvenir: t.report.subjectSouvenir,
+  photo: t.report.subjectPhoto,
+  comment: t.report.subjectComment,
+  review: t.report.subjectReview,
   user: t.report.subjectUser,
   dog: t.report.subjectDog,
   walk: t.report.subjectWalk,
 };
 
-function targetOf(
-  kind: ReportKind,
-  id: string,
-): Pick<CreateReportRequest, 'targetUserId' | 'targetDogId' | 'walkId'> {
-  if (kind === 'user') return { targetUserId: id };
-  if (kind === 'dog') return { targetDogId: id };
-  return { walkId: id };
-}
-
-/** One report screen for a person, a dog or a walk, opened with the target already filled in. */
+/** One report screen for a message, a souvenir, a photo, a comment, a person, a dog or a walk, opened with the target already filled in. */
 export default function ReportScreen() {
   const { kind, id, name } = useLocalSearchParams<{ kind: string; id: string; name: string }>();
 
@@ -74,8 +74,9 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
   const [sent, setSent] = useState(false);
   const scrollToFirstError = useScrollToFirstError();
 
-  const typeOptions = enumValues.ReportType.map((value) => ({
-    value: value as ReportType,
+  // A message gets the content categories, the others the incident categories.
+  const typeOptions = reportTypesFor(kind).map((value) => ({
+    value,
     label: enumLabel('ReportType', value),
   }));
 
@@ -91,7 +92,7 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
       await create.mutateAsync({
         type: values.type!,
         facts: values.facts.trim(),
-        ...targetOf(kind, id),
+        ...reportTarget(kind, id),
       });
       setSent(true);
     } catch (error) {
@@ -143,7 +144,7 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
           setErrors((current) => ({ ...current, facts: undefined }));
         }}
         error={errors.facts}
-        hint={t.report.factsHint}
+        hint={isContentReportKind(kind) ? t.report.factsHintContent : t.report.factsHint}
         maxLength={limits.reportFacts}
         multiline
       />

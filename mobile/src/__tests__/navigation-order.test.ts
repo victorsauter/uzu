@@ -81,6 +81,19 @@ describe('screen declaration order', () => {
     expect(declaredScreens(layout)).toEqual(expoRouterOrder(routeNames(dir)));
   });
 
+  it('orders the five tabs Carte, Fil, Agenda, Discussions, Profil (ADR 0055)', () => {
+    const tabs = join(APP_DIR, '(app)', '(tabs)');
+    // `feed` and `mine` have the same length: the tie keeps the alphabetical order of the files;
+    // `inbox` (5 letters) comes after them and before `profile` (7).
+    const order = ['index', 'feed', 'mine', 'inbox', 'profile'];
+    expect(expoRouterOrder(routeNames(tabs))).toEqual(order);
+    expect(declaredScreens(join(tabs, '_layout.tsx'))).toEqual(order);
+  });
+
+  it('declares the conversation screen among the dynamic routes', () => {
+    expect(declaredScreens(join(APP_DIR, '(app)', '_layout.tsx'))).toContain('conversations/[id]');
+  });
+
   it('knows the rule from what was observed on a device', () => {
     expect(expoRouterOrder(['index', 'my-walks', 'profile'])).toEqual([
       'index',

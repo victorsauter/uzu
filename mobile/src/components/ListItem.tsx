@@ -18,6 +18,12 @@ export interface ListItemProps {
   accessibilityLabel?: string;
   /** Title in the danger color (a destructive entry such as « Supprimer mon compte »). */
   danger?: boolean;
+  /**
+   * `radio` for a row that is one choice among several (`selected` says which one is chosen);
+   * a pressable row is a `button` otherwise.
+   */
+  role?: 'button' | 'radio';
+  selected?: boolean;
 }
 
 export function ListItem({
@@ -29,6 +35,8 @@ export function ListItem({
   onPress,
   accessibilityLabel,
   danger = false,
+  role = 'button',
+  selected,
 }: ListItemProps) {
   const { colors, spacing } = useTheme();
   const titleLines = useLineLimit(1);
@@ -37,7 +45,12 @@ export function ListItem({
     <Pressable
       disabled={!onPress}
       onPress={onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={onPress ? role : undefined}
+      accessibilityState={
+        selected === undefined
+          ? undefined
+          : { selected, checked: role === 'radio' ? selected : undefined }
+      }
       accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
       style={({ pressed }) => ({
         minHeight: 56,

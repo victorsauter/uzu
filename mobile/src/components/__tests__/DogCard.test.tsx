@@ -9,6 +9,7 @@ import { DogCard } from '..';
 const human = (id: string, displayName: string): DogMember => ({
   user: { id, displayName, photoUrl: null },
   role: 'Owner',
+  isPrimary: false,
 });
 const me = human(testUser.id, testUser.displayName);
 const camille = human('c', 'Camille');
@@ -55,5 +56,15 @@ describe('DogCard', () => {
     );
     await fireEvent.press(screen.getByLabelText(/^Biscotte, .*, aussi avec Camille$/));
     expect(onPress).toHaveBeenCalled();
+  });
+
+  it('shows « Catégorie 1 · muselière » for a category 1 or 2 dog, nothing otherwise', async () => {
+    await renderWithTheme(<DogCard dog={{ ...dogWith(me), legalCategory: 'Category1' }} />);
+    expect(screen.getByText('Catégorie 1 · muselière')).toBeTruthy();
+  });
+
+  it('shows no category badge for a dog without a category', async () => {
+    await renderWithTheme(<DogCard dog={dogWith(me)} />);
+    expect(screen.queryByText(/muselière/)).toBeNull();
   });
 });

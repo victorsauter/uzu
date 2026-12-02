@@ -32,7 +32,7 @@ Pictures are **chosen by hand** and listed in a manifest, an embedded resource (
 - Choosing and replacing pictures is manual work; a change of the tables that moves a slot, a scene or a dog's breed requires the matching change of the manifest (tests say which).
 - No Pixabay entry has an address: without a photo pack, only the drawn avatars are fetched, and dogs, covers, souvenirs and pages are drawn by the API.
 - A picture that only lives in the photo pack is missing wherever the pack is not. On the hosted demo it has to be uploaded to the bucket once, and again when the manifest changes ([guide](../hosted-demo.md)); it takes part of the storage quota.
-- Reading the pack from the bucket counts against the 180 s of the downloads: on a slow host or storage, the pictures not read by then are drawn.
+- Reading the pack from the bucket counts against the 180 s of the downloads: on a slow host or storage, the pictures not read by then are drawn. Pictures are cleaned one at a time, so a small processor is the limit: in a container limited to 0.1 CPU (local storage, 284 test pictures of 1280 × 853), 47 were not read within 180 s, and the whole pack took about 220 s. `DemoData:Photos:TotalTimeout` is the setting to raise there.
 - Author and licence are recorded in the manifest. No credits screen: a licence that requires a credit (CC BY, CC BY-SA) is not satisfied by a published screenshot, so these pictures stay in private demos.
 - An address can disappear at its source; the slot then falls back and the API log says how many entries gave nothing.
 

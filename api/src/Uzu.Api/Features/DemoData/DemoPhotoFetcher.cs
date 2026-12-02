@@ -15,10 +15,11 @@ internal sealed record DemoPhotoResult(IReadOnlyList<string> StoredFiles, int St
 
 /// <summary>
 /// Fetches the demo pictures at generation time (ADR 0061). For a slot of the curated manifest (<see cref="DemoPhotoManifest"/>):
-/// the file of the local photo pack (<c>DemoData:Photos:PackDirectory</c>), otherwise the address of the entry. For a person
-/// without a picture from there: the illustrated avatar of DiceBear's « Notionists » style (CC0 1.0).
+/// the file of the local photo pack (<c>DemoData:Photos:PackDirectory</c>), otherwise the object of the pack in the bucket
+/// (<c>DemoData:Photos:PackPrefix</c>, S3 storage only, see <see cref="DemoPhotoPack"/>), otherwise the address of the entry.
+/// For a person without a picture from there: the illustrated avatar of DiceBear's « Notionists » style (CC0 1.0).
 /// <para>
-/// Requests carry no user data. Each picture, from the pack or downloaded, goes through the checks and the cleaning of uploaded
+/// Requests carry no user data. Each picture, from a pack or downloaded, goes through the checks and the cleaning of uploaded
 /// photos (size, real format, decoding and re-encoding without metadata, ADR 0032) before being stored, and the same bytes are
 /// never placed twice. Any failure only leaves that picture without a source: <see cref="DemoImages"/> draws it instead, so
 /// that nobody is left without a picture.
@@ -27,10 +28,10 @@ internal sealed record DemoPhotoResult(IReadOnlyList<string> StoredFiles, int St
 public sealed partial class DemoPhotoFetcher(
     IHttpClientFactory httpClientFactory,
     DemoPhotoManifest manifest,
+    DemoPhotoPack pack,
     IPhotoStorage storage,
     IOptions<PhotoProcessingOptions> processing,
     IOptions<DemoDataOptions> options,
-    IHostEnvironment environment,
     ILogger<DemoPhotoFetcher> logger)
 {
     public const string HttpClientName = "DemoPhotos";
@@ -45,8 +46,6 @@ public sealed partial class DemoPhotoFetcher(
     /// <summary>Files stored at the same time: a remote storage takes a few hundred milliseconds per file.</summary>
     private const int ParallelSaves = 6;
 
-    private static readonly string[] PackExtensions = [".jpg", ".jpeg", ".png", ".webp"];
-
     /// <summary>What the pictures of one generation share.</summary>
     private sealed class Run(DemoPhotoOptions settings, string? packDirectory, CancellationToken budget, CancellationToken cancellationToken) : IDisposable
     {
@@ -57,6 +56,9 @@ public sealed partial class DemoPhotoFetcher(
         public DemoPhotoOptions Settings { get; } = settings;
 
         public string? PackDirectory { get; } = packDirectory;
+
+        /// <summary>The pack in the bucket, listed when a picture first needs it; null without one.</summary>
+        public Lazy<Task<BucketPack>>? Bucket { get; init; }
 
         /// <summary>Cancelled when the total time is used up or the request is cancelled.</summary>
         public CancellationToken Budget { get; } = budget;
@@ -75,6 +77,9 @@ public sealed partial class DemoPhotoFetcher(
 
         /// <summary>Files of the pack being read and cleaned: bounds the memory they take.</summary>
         public SemaphoreSlim PackReads { get; } = new(Math.Max(1, settings.MaxParallelDownloads));
+
+        /// <summary>Objects of the pack being read from the bucket and cleaned.</summary>
+        public SemaphoreSlim BucketReads { get; } = new(Math.Max(1, settings.MaxParallelDownloads));
 
         /// <summary>Files being stored.</summary>
         public SemaphoreSlim Saves { get; } = new(ParallelSaves);
@@ -107,10 +112,17 @@ public sealed partial class DemoPhotoFetcher(
             }
 
             PackReads.Dispose();
+            BucketReads.Dispose();
             Saves.Dispose();
             AvatarGate.Dispose();
         }
     }
+
+    /// <summary>The objects found under the prefix of the bucket pack.</summary>
+    private sealed record BucketPack(string Prefix, IReadOnlySet<string> Keys);
+
+    /// <summary>An object read from the bucket; its content is null when it exceeds the size of a photo.</summary>
+    private sealed record PackObject(MemoryStream? Content);
 
     /// <summary>Whether this picture has somewhere to come from: an entry of the manifest for its slot, or a drawn avatar.</summary>
     internal bool HasSource(DemoPicture picture) => picture.AvatarSeed is not null || EntryOf(picture) is not null;
@@ -121,7 +133,10 @@ public sealed partial class DemoPhotoFetcher(
         var settings = options.Value.Photos;
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         budget.CancelAfter(settings.TotalTimeout);
-        using var run = new Run(settings, PackDirectory(), budget.Token, cancellationToken);
+        using var run = new Run(settings, pack.FindDirectory(), budget.Token, cancellationToken)
+        {
+            Bucket = pack.BucketPrefix is { } prefix ? new(() => ListBucketPackAsync(prefix, budget.Token, cancellationToken)) : null,
+        };
         var sourced = pictures.Where(HasSource).ToList();
 
         try
@@ -154,32 +169,14 @@ public sealed partial class DemoPhotoFetcher(
 
     private DemoPhotoEntry? EntryOf(DemoPicture picture) => picture.Slot is { } slot ? manifest.Find(slot.Id) : null;
 
-    /// <summary>The folder of the photo pack, relative to the application folder if not absolute; null without one.</summary>
-    private string? PackDirectory()
-    {
-        var configured = options.Value.Photos.PackDirectory;
-        if (string.IsNullOrWhiteSpace(configured))
-        {
-            return null;
-        }
-
-        var directory = Path.GetFullPath(configured, environment.ContentRootPath);
-        if (!Directory.Exists(directory))
-        {
-            LogNoPack(directory);
-        }
-
-        return directory;
-    }
-
-    /// <summary>The entry of the slot (pack, then address), then the drawn avatar of a person; nothing when all of them fail.</summary>
+    /// <summary>The entry of the slot (pack folder, bucket pack, then address), then the drawn avatar of a person; nothing when all of them fail.</summary>
     private async Task FetchPictureAsync(DemoPicture picture, Run run)
     {
         var withThumbnail = picture.Target is Photo;
         ProcessedPhoto? fetched = null;
         if (EntryOf(picture) is { } entry)
         {
-            fetched = await ReadPackAsync(entry, withThumbnail, run);
+            fetched = await ReadPackAsync(entry, withThumbnail, run) ?? await ReadBucketPackAsync(entry, withThumbnail, run);
             if (fetched is null && entry.Url is { } url)
             {
                 fetched = await DownloadAsync(new Uri(url), withThumbnail, run);
@@ -225,9 +222,9 @@ public sealed partial class DemoPhotoFetcher(
         await run.PackReads.WaitAsync(run.Cancellation);
         try
         {
-            foreach (var extension in PackExtensions)
+            foreach (var name in DemoPhotoPack.FileNamesOf(entry))
             {
-                var path = Path.Combine(directory, $"{entry.Source}-{entry.SourceId}{extension}");
+                var path = Path.Combine(directory, name);
                 try
                 {
                     if (!File.Exists(path))
@@ -256,6 +253,79 @@ public sealed partial class DemoPhotoFetcher(
         {
             run.PackReads.Release();
         }
+    }
+
+    /// <summary>Lists the pack of the bucket; when that keeps failing, this generation does without it.</summary>
+    private async Task<BucketPack> ListBucketPackAsync(string prefix, CancellationToken budget, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return new BucketPack(prefix, await pack.ListBucketAsync(prefix, budget));
+        }
+        catch (Exception e) when (e is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
+        {
+            LogBucketPackNotListed(e);
+            return new BucketPack(prefix, new HashSet<string>());
+        }
+    }
+
+    /// <summary>
+    /// The cleaned picture of the object <c>{prefix}{source}-{sourceId}</c> of the bucket; null without a usable one. Only objects
+    /// of the listing are asked for, so a missing picture costs nothing. Reading counts against the time of the downloads.
+    /// </summary>
+    private async Task<ProcessedPhoto?> ReadBucketPackAsync(DemoPhotoEntry entry, bool withThumbnail, Run run)
+    {
+        if (run.Bucket is null)
+        {
+            return null;
+        }
+
+        var listed = await run.Bucket.Value;
+        foreach (var key in DemoPhotoPack.FileNamesOf(entry).Select(name => listed.Prefix + name).Where(listed.Keys.Contains))
+        {
+            try
+            {
+                await run.BucketReads.WaitAsync(run.Budget);
+                try
+                {
+                    var found = await pack.RetryAsync(
+                        async attempt =>
+                        {
+                            await using var source = await pack.Bucket.OpenReadAsync(key, attempt);
+                            return source is null ? null : new PackObject(await ReadAtMostAsync(source, PhotoFormat.MaxSizeBytes, attempt));
+                        },
+                        run.Budget);
+                    if (found is null)
+                    {
+                        // Removed since the listing.
+                        continue;
+                    }
+
+                    var (photo, problem) = await CleanAsync(found.Content, withThumbnail, run.Cancellation);
+                    if (photo is not null)
+                    {
+                        return photo;
+                    }
+
+                    LogPackObjectSkipped(key, problem!);
+                }
+                finally
+                {
+                    run.BucketReads.Release();
+                }
+            }
+            catch (OperationCanceledException) when (run.Budget.IsCancellationRequested && !run.Cancellation.IsCancellationRequested)
+            {
+                // Out of time: said once for all the pictures left, not for each of them.
+                return null;
+            }
+            catch (Exception e) when (e is not OutOfMemoryException && !run.Cancellation.IsCancellationRequested)
+            {
+                LogPackObjectSkipped(key, e.GetType().Name);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Downloads, checks and cleans one picture; null when anything goes wrong or the time is used up.</summary>
@@ -308,9 +378,12 @@ public sealed partial class DemoPhotoFetcher(
 
     /// <summary>The same checks and cleaning as an uploaded photo: 5 MB at most, a real JPEG, PNG or WebP image, decoded and re-encoded.</summary>
     private async Task<(ProcessedPhoto? Photo, string? Problem)> CleanAsync(
-        Stream source, bool withThumbnail, CancellationToken reading, CancellationToken cancellationToken)
+        Stream source, bool withThumbnail, CancellationToken reading, CancellationToken cancellationToken) =>
+        await CleanAsync(await ReadAtMostAsync(source, PhotoFormat.MaxSizeBytes, reading), withThumbnail, cancellationToken);
+
+    /// <param name="content">What <see cref="ReadAtMostAsync"/> read.</param>
+    private async Task<(ProcessedPhoto? Photo, string? Problem)> CleanAsync(MemoryStream? content, bool withThumbnail, CancellationToken cancellationToken)
     {
-        var content = await ReadAtMostAsync(source, PhotoFormat.MaxSizeBytes, reading);
         if (content is null || content.Length == 0)
         {
             return (null, "empty or too large");
@@ -413,7 +486,7 @@ public sealed partial class DemoPhotoFetcher(
         return wait < TimeSpan.Zero ? TimeSpan.Zero : wait;
     }
 
-    private static bool IsTransient(HttpStatusCode status) =>
+    internal static bool IsTransient(HttpStatusCode status) =>
         status is HttpStatusCode.TooManyRequests or HttpStatusCode.RequestTimeout || (int)status >= 500;
 
     private async Task<HttpResponseMessage> SendAsync(Uri url, CancellationToken cancellationToken)
@@ -450,11 +523,14 @@ public sealed partial class DemoPhotoFetcher(
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Count} pictures of the demo manifest could not be used (neither from the photo pack nor from their address)")]
     private partial void LogEntriesUnused(int count);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The demo photo pack folder does not exist: {Directory}")]
-    private partial void LogNoPack(string directory);
-
     [LoggerMessage(Level = LogLevel.Warning, Message = "Demo photo pack file skipped ({Reason}): {File}")]
     private partial void LogPackFileSkipped(string file, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The demo photo pack of the bucket could not be listed; this generation does without it")]
+    private partial void LogBucketPackNotListed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Demo photo pack object skipped ({Reason}): {Key}")]
+    private partial void LogPackObjectSkipped(string key, string reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Demo photo of {Wanted} is the same picture as one already placed; it is not used")]
     private partial void LogDuplicate(string wanted);

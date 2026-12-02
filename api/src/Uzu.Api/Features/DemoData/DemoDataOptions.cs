@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Uzu.Api.Common;
 using Uzu.Api.Infrastructure.Auth;
 using Microsoft.Extensions.Options;
@@ -26,6 +27,20 @@ public sealed class DemoPhotoOptions
     /// manifest, and come before their address.
     /// </summary>
     public string PackDirectory { get; set; } = "";
+
+    public const string DefaultPackPrefix = "demo-pack/";
+
+    /// <summary>
+    /// Where the photo pack is in the bucket of the S3 storage (<c>Storage:Provider=S3</c> only): objects
+    /// <c>{prefix}{source}-{sourceId}.jpg</c> (or the other extensions), which come after the files of
+    /// <see cref="PackDirectory"/> and before the address; empty for none. It ends with <c>/</c>, so that no object of the pack
+    /// can have the name of a stored photo.
+    /// </summary>
+    public string PackPrefix { get; set; } = DefaultPackPrefix;
+
+    /// <summary>Empty, or folder names (letters, digits, <c>.</c>, <c>_</c>, <c>-</c>, no leading dot) each followed by <c>/</c>.</summary>
+    public static bool IsValidPackPrefix(string? prefix) =>
+        prefix is { Length: <= 100 } && (prefix.Length == 0 || Regex.IsMatch(prefix, @"\A(?:[A-Za-z0-9_-][A-Za-z0-9._-]*/)+\z"));
 
     /// <summary>
     /// Sent with every download. Generic on purpose (no personal data); Wikimedia grants higher
@@ -70,6 +85,13 @@ internal sealed class DemoDataOptionsValidator(IHostEnvironment environment, IOp
             return ValidateOptionsResult.Fail(
                 $"DemoData:Enabled must not be enabled in the '{environment.EnvironmentName}' environment: " +
                 $"only {string.Join(" and ", UzuEnvironments.DevToolEnvironments)} allow it.");
+        }
+
+        if (!DemoPhotoOptions.IsValidPackPrefix(options.Photos.PackPrefix))
+        {
+            return ValidateOptionsResult.Fail(
+                "DemoData:Photos:PackPrefix must be empty, or folder names (letters, digits, '.', '_', '-', no leading dot) " +
+                "each followed by '/', 100 characters at most.");
         }
 
         return authOptions.Value.AllowDevLogin

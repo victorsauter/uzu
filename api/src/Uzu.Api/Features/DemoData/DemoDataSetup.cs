@@ -19,6 +19,8 @@ public static class DemoDataSetup
                 client.Timeout = serviceProvider.GetRequiredService<IOptions<DemoDataOptions>>().Value.Photos.Timeout)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
         services.AddSingleton(_ => DemoPhotoManifest.LoadEmbedded());
+        services.AddSingleton<IDemoPackBucket, S3DemoPackBucket>();
+        services.AddSingleton<DemoPhotoPack>();
         services.AddScoped<DemoPhotoFetcher>();
         services.AddScoped<DemoDataService>();
         return services;

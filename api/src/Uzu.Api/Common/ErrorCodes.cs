@@ -27,6 +27,9 @@ public static class ErrorCodes
     // Health.
     public const string DatabaseUnavailable = "health.database_unavailable";
 
+    // Demo data (development tools).
+    public const string DemoPhotoPackUnavailable = "demo.photo_pack_unavailable";
+
     // Users and dogs.
     public const string UserNotFound = "user.not_found";
     public const string DogNotFound = "dog.not_found";

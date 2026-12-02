@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Uzu.Api.Common;
 
 namespace Uzu.Api.Features.DemoData;
 
@@ -29,6 +30,11 @@ public static class DemoDataEndpoints
             .WithName("deleteDemoData")
             .WithSummary("Remove the demo accounts and everything that belongs to them, photo files included (development only).");
 
+        group.MapGet("/photo-pack", GetDemoPhotoPack)
+            .WithName("getDemoPhotoPack")
+            .WithSummary("How many pictures of the demo manifest are in the configured photo pack, without generating anything (development only).")
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
         return routes;
     }
 
@@ -44,6 +50,21 @@ public static class DemoDataEndpoints
         DemoDataService demoData, CancellationToken cancellationToken)
     {
         return TypedResults.Ok(await demoData.GetStatusAsync(cancellationToken));
+    }
+
+    private static async Task<Results<Ok<DemoPhotoPackResponse>, ProblemHttpResult>> GetDemoPhotoPack(
+        DemoPhotoPack pack, DemoPhotoManifest manifest, ILoggerFactory loggers, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return TypedResults.Ok(await pack.CheckAsync(manifest, cancellationToken));
+        }
+        catch (Exception e) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The route is anonymous: what the storage said stays in the log.
+            loggers.CreateLogger(typeof(DemoDataEndpoints).FullName!).LogWarning(e, "The demo photo pack could not be checked");
+            return Problems.Create(StatusCodes.Status503ServiceUnavailable, ErrorCodes.DemoPhotoPackUnavailable, "The photo pack could not be read.");
+        }
     }
 
     private static async Task<NoContent> DeleteDemoData(

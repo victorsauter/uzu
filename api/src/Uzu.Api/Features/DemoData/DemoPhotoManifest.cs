@@ -5,7 +5,7 @@ namespace Uzu.Api.Features.DemoData;
 
 /// <summary>
 /// A curated picture of the demo set (ADR 0061): the slot it fills (<see cref="DemoSlot.Id"/>), where it comes from and
-/// under which licence. <see cref="Url"/> is null for a picture that only exists in the local photo pack (always for
+/// under which licence. <see cref="Url"/> is null for a picture that only exists in the photo pack (always for
 /// Pixabay, whose API forbids permanent links). <see cref="Breed"/> is the breed of the dog it shows, when that matters.
 /// </summary>
 public sealed record DemoPhotoEntry(
@@ -56,6 +56,9 @@ public sealed partial class DemoPhotoManifest
     }
 
     public IReadOnlyList<DemoPhotoEntry> Entries { get; }
+
+    /// <summary>The entries that fill a slot: those that break no rule of their own, one per slot.</summary>
+    public IReadOnlyCollection<DemoPhotoEntry> UsableEntries => _bySlot.Values;
 
     /// <summary>The usable entry of a slot, or null.</summary>
     public DemoPhotoEntry? Find(string slot) => _bySlot.GetValueOrDefault(slot);

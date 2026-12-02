@@ -45,3 +45,7 @@ public sealed record DemoDataStatusResponse(bool Exists, DemoDataCounts Counts, 
 /// <param name="PhotosStored">Pictures fetched (photo pack or download) and stored by this generation; the ones the API draws are not counted.</param>
 /// <param name="PhotosFailed">Pictures that had a source and could not be fetched (network error, timeout, invalid image, missing file), drawn by the API instead; the generation succeeds anyway.</param>
 public sealed record DemoDataGenerationResponse(DemoDataCounts Counts, bool PhotosRequested, int PhotosStored, int PhotosFailed);
+
+/// <param name="Entries">Pictures listed in the manifest.</param>
+/// <param name="Found">Those among them whose file is in the configured photo pack (local folder or bucket); their content is not checked.</param>
+public sealed record DemoPhotoPackResponse(int Entries, int Found);

@@ -20,7 +20,7 @@ public sealed partial class S3PhotoStorage(IAmazonS3 client, string bucket, ILog
     /// Since AWSSDK.S3 4.x the SDK adds a checksum to uploads and validates downloads by default, which many
     /// S3-compatible services do not support; <c>WHEN_REQUIRED</c> restores the behaviour of earlier versions.
     /// </summary>
-    public static AmazonS3Client CreateClient(S3StorageOptions options)
+    public static AmazonS3Client CreateClient(S3StorageOptions options, Action<AmazonS3Config>? configure = null)
     {
         var config = new AmazonS3Config
         {
@@ -30,6 +30,7 @@ public sealed partial class S3PhotoStorage(IAmazonS3 client, string bucket, ILog
             RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
             ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
         };
+        configure?.Invoke(config);
         return new AmazonS3Client(new BasicAWSCredentials(options.AccessKeyId, options.SecretAccessKey), config);
     }
 

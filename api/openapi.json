@@ -453,6 +453,47 @@
         }
       }
     },
+    "/api/v1/dev/demo-data/photo-pack": {
+      "get": {
+        "tags": [
+          "DemoData"
+        ],
+        "summary": "How many pictures of the demo manifest are in the configured photo pack, without generating anything (development only).",
+        "operationId": "getDemoPhotoPack",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoPhotoPackResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -12167,6 +12208,23 @@
             "items": {
               "$ref": "#/components/schemas/DemoAccountResponse"
             }
+          }
+        }
+      },
+      "DemoPhotoPackResponse": {
+        "required": [
+          "entries",
+          "found"
+        ],
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "found": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

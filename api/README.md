@@ -535,6 +535,8 @@ Specification §4.14. `Features/Places/`: the pins of the unified map other than
   - `lat`, `lng`: both or neither (one alone: 400 `validation.failed`); ranges -90 to 90 and -180 to 180. Without them, the default point `Map:DefaultLatitude`, `Map:DefaultLongitude` (the feed prefers the centre of the reader's own area; the map follows the specification and does not). The point is used for this request only: never stored, never logged, never echoed in an error.
   - `radiusKm`: 15 by default, more than 0 and 100 at most (400 `validation.failed` beyond). `limit`: 50 by default, 1 to 200 (400 `validation.failed` beyond); the app should ask for `limit=200`. Each source is cut to `limit` by distance before the merge, so the result is exactly the `limit` nearest pins.
   - `kinds`: `Carer`, `Kennel`, `Professional`, `Club`, `CareRequest`, comma-separated and/or repeated (`kinds=Carer,Kennel` or `kinds=Carer&kinds=Kennel`), case-insensitive; every kind when absent or empty; an unknown value (a number or `Walk` included): 400 `validation.failed` on `kinds`. The OpenAPI type is a plain `string[]`: the app builds the list itself.
+  - `size` (optional, one `DogSize`: `Small`, `Medium`, `Large`): the size of the reader's dog; only the `Carer` pins whose profile accepts it remain. Organisations and care requests are not affected. A name only (a number or an unknown value: 400 `validation.failed` on `size`).
+  - `careKinds` (optional, `OneOffWalk`, `DayCare`, `OvernightCare`, comma-separated and/or repeated, case-insensitive, like `kinds`): only the carers who offer at least one of these kinds and the care requests of one of them remain; organisations are not affected. Absent or empty: no filter; an unknown value: 400 `validation.failed` on `careKinds`. Both filters are applied by the database before the limit, so `limit` still returns the nearest pins that match.
 - **`PlaceResponse { kind, id, title, subtitle, latitude, longitude, approximate, radiusMeters, photoUrl, userId, organizationId, careRequestId }`**; only the identifier of the kind is set (`userId` for a carer, `organizationId`, `careRequestId`), `id` is always that identifier.
 
 | `kind` | What it shows | `title`, `subtitle` | Point | `photoUrl` |
@@ -553,7 +555,24 @@ Specification §4.14. `Features/Places/`: the pins of the unified map other than
 curl -s "http://localhost:5080/api/v1/places?lat=47.5339&lng=7.1844&radiusKm=15&kinds=Carer,Kennel&limit=200" -H "Authorization: Bearer $TOKEN"
 ```
 
-Tests: `dotnet test --filter "FullyQualifiedName~Places"` (`PlacesTests`, `PlacesPrivacyTests`).
+Tests: `dotnet test --filter "FullyQualifiedName~Places"` (`PlacesTests`, `PlacesPrivacyTests`, `PlacesFilterTests`).
+
+### Search: `GET /search` (V2, [ADR 0057](../docs/adr/0057-search-and-accent-insensitive-matching.md))
+
+Specification §4.17. `Features/Search/`: the search bar of the map.
+
+- **Endpoint**: `GET /search?q&lat&lng&limit` → `{ organizations, members }`. `q` is required, trimmed, 2 to 50 characters (400 `validation.failed` on `q` otherwise). `lat`, `lng`: both or neither, only used to order and measure organisations, never stored. `limit`: per section, 10 by default, 1 to 20.
+- **Organisations** (`SearchOrganizationResponse { id, name, kind, city, photoUrl, latitude, longitude, distanceMeters }`): approved ones only (`OrganizationQueries.VisibleToEveryone`), name or city contains the text. Nearest first with a position (those without a point last), else by name, then id.
+- **Members** (`SearchMemberResponse { id, displayName, photoUrl, isFriend, mutualFriendsCount, dogs: [{ id, name }] }`): display name, or the name of a dog they own (primary or co-owner, not a regular carer), contains the text. Friends first, then more mutual friends, then name, then id. Never the viewer, anyone hidden by a block in either direction, nor a suspended or deleted account. **No position, area, distance or e-mail**, ever (a test reads the raw JSON property names).
+- **Matching**: case- and accent-insensitive (`unaccent(column) ILIKE unaccent(pattern)`), the text escaped so that `%`, `_` and `\` are literal, passed as a parameter. Needs the PostgreSQL `unaccent` extension, created by the migration `AddUnaccentExtension` (`CREATE EXTENSION IF NOT EXISTS unaccent`, called unqualified): in production its schema must be on the role's `search_path`.
+- **Rate limiting**: `/search` has no dedicated policy today, only the global ones (reads are not limited). Accepted limitation, to revisit before publication.
+- **Queries**: one for organisations plus one for their first photos; one for the page of members (rules, ranking and limit in SQL, the mutual friends counted as in the friend suggestions) plus one for their dogs. No N+1.
+
+```sh
+curl -s "http://localhost:5080/api/v1/search?q=education&lat=47.5339&lng=7.1844&limit=10" -H "Authorization: Bearer $TOKEN"
+```
+
+Tests: `dotnet test --filter "FullyQualifiedName~Search"` (`SearchTests`).
 
 ### Walks and registrations (lot 2)
 

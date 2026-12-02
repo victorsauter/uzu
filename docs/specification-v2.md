@@ -30,7 +30,7 @@ Unchanged: base `/api/v1`, JSON, identifiers, dates, authentication, tokens, `pr
 
 - **Cursor pagination.** The feed, souvenirs, galleries, comments, friends, friend requests, conversations, reviews and the care journal are paged with `before` and `limit`. The response is `{ items, next }`: `next` is an opaque cursor (string), null when there is nothing more; it is sent back unchanged as `before`. A malformed cursor, or one from another list, returns 400 `request.invalid`. Items go from newest to oldest, except comments and messages (see below).
 - **Messages.** `GET /conversations/{id}/messages` keeps the contract of `GET /walks/{id}/messages` (V1 §1): `before` is a message id, the response is `MessagePageResponse { items, hasMore }`, the most recent messages are loaded first and returned oldest first. Comments follow the same order (most recent loaded, returned oldest first), with an opaque cursor.
-- **List limits.** `limit` defaults to 50 with a maximum of 100 (V1 §1), except: feed 20 by default, 50 at most; friend suggestions 20 and 50; a human's walk buddies 20 and 50; a dog's buddies 6 and 20; `GET /places` 200 at most.
+- **List limits.** `limit` defaults to 50 with a maximum of 100 (V1 §1), except: feed 20 by default, 50 at most; friend suggestions 20 and 50; a human's walk buddies 20 and 50; a dog's buddies 6 and 20; `GET /places` 200 at most; `GET /search` 10 by default and 20 at most, per section.
 - **Photos.** A souvenir or organization photo is a `Photo` entity with a thumbnail (§4.1). `photoUrl`, `coverUrl`, `url` and `thumbnailUrl` are relative paths (`/photos/...`), served without authentication under a random name, as in V1 (ADR 0010, 0046). In production, files live in S3-compatible object storage hosted in the European Union, in a private bucket (the API relays the bytes); local disk is only for development and tests (`Storage__*` variables, [deployment guide](deployment.md)).
 - **Positions.** A coordinate received for a human's area is never stored as received, never written to a log, never echoed in an error message (§4.2).
 - **Mandatory paths.** Every content read goes through `BlockQueries` (§4.4); every "is this a friend?" test and every "Friends only" audience goes through `FriendQueries` (§4.6).
@@ -722,7 +722,10 @@ Complements V1 §4.6 (ADR 0054).
 
 - An organization has a kind (`kind`, required at creation), an optional exact point entered by its manager, a displayed address, and optional contacts (phone, `https` website, public e-mail). It is still validated by hand (`Approved`, V1); a showcase page is visible to others only if `Approved`. No booking and no calendar in V2.
 - Only the manager (the organization's `Owner`) edits the page and its photos: `POST /organizations/{id}/photos { photoId }` (a draft of the caller), `DELETE /organizations/{id}/photos/{photoId}`.
-- `GET /places?lat&lng&radiusKm&kinds&limit` returns pins other than walks, sorted by distance; walks stay on `GET /walks`. `radiusKm` defaults to 15, 100 at most; 200 results at most; `kinds` filters (all by default); without `lat` and `lng`, the default point (§3.4).
+- `GET /places?lat&lng&radiusKm&kinds&size&careKinds&limit` returns pins other than walks, sorted by distance; walks stay on `GET /walks`. `radiusKm` defaults to 15, 100 at most; 200 results at most; `kinds` filters (all by default); without `lat` and `lng`, the default point (§3.4).
+- Two optional filters narrow the pins of people, in the database query, so that `limit` still returns the nearest pins that match; absent, they change nothing:
+  - `size` (one `DogSize`: `Small`, `Medium`, `Large`) is the size of the reader's dog: only the `Carer` pins whose profile accepts that size remain. Organizations and care requests (which are about other people's dogs) are not affected.
+  - `careKinds` (comma-separated or repeated `CareKind`: `OneOffWalk`, `DayCare`, `OvernightCare`): only the `Carer` pins that offer at least one of these kinds, and the `CareRequest` pins of one of these kinds, remain. Organizations are not affected. An empty value is the same as absent.
 
 | `kind` | Condition | Point |
 | --- | --- | --- |
@@ -741,6 +744,7 @@ Complements V1 §4.6 (ADR 0054).
 | 11th photo | 409 `organization.photo_limit` |
 | Website not `https`, malformed e-mail or phone | 400 `validation.failed` |
 | `radiusKm` above 100, `limit` above 200 | 400 `validation.failed` |
+| Unknown `kinds`, `careKinds` or `size` value | 400 `validation.failed` (on the parameter) |
 
 ### 4.15 Notifications
 
@@ -810,6 +814,28 @@ Complements V1 §4.7 (suspension) and V1 §4.8 (deletion), which remain true for
 | Notification preferences (`care`, `social` included), devices | Devices deleted (V1) | Deleted (V1) |
 
 After a deletion or a suspension, the access token stops working immediately (V1 §4.8).
+
+### 4.17 Search
+
+`GET /search?q&lat&lng&limit` (ADR 0057) feeds the search bar of the map: organizations and members that match a text. Never an individual's position.
+
+- **Parameters.** `q` (required): trimmed, 2 to 50 characters. `lat` and `lng` (optional, both or neither, same ranges as §4.2): only used to order organizations and measure their distance; never stored. `limit` (optional): per section, 10 by default, 20 at most.
+- **Response.** `{ organizations, members }`, each cut to `limit`.
+- **Matching.** The text must be contained in the name, ignoring case and accents (« education » finds « Éducation canine du Sundgau »). The text is matched literally: `%`, `_` and `\` have no special meaning.
+
+**Organizations.** Only those every member can see (`Approved`, §4.14), whose name or city matches. Each item: `id`, `name`, `kind`, `city` (nullable), `photoUrl` (thumbnail of the first photo of the page, nullable), `latitude` and `longitude` (the exact public point, nullable if the organization gave none), `distanceMeters` (null without `lat` and `lng`, or without a point). Order: by distance when a position is given (those without a point last), otherwise by name, then by `id`.
+
+**Members.** Found by display name, or by the name of a dog they own (primary owner or co-owner; not the dogs they only look after). Each item: `id`, `displayName`, `photoUrl` (nullable), `isFriend`, `mutualFriendsCount` (friends in common, §4.6) and `dogs`: up to 3 of their dogs as `{ id, name }`, the dogs that match first. Order: friends first, then more mutual friends, then display name, then `id`.
+
+- **Left out.** The viewer; anyone hidden by a block in either direction (§4.4), in a way the viewer cannot tell from a person who does not exist; accounts that are suspended (§4.16) or deleted.
+- **Privacy.** A member item never carries a position, an area (`homeArea`, `homeAreaLabel`), a distance, or an e-mail (ADR 0047): `q` cannot be used to locate a private person. This is tested on the raw JSON.
+
+| Rule | Code |
+| --- | --- |
+| `q` missing, under 2 or over 50 characters once trimmed | 400 `validation.failed` on `q` |
+| `lat` without `lng`, or the reverse; a coordinate out of range | 400 `validation.failed` on the field |
+| `limit` below 1 or above 20 | 400 `validation.failed` on `limit` |
+| No access token | 401 |
 
 ## 5. Endpoints
 
@@ -914,7 +940,8 @@ All under `/api/v1`. V1 endpoints remain (V1 §5), except as stated here. Lists 
 | `POST /organizations`, `PATCH /organizations/{id}` | V1 + `kind`, `latitude`, `longitude`, `addressLabel`, `phone`, `website`, `publicEmail` |
 | `GET /organizations/{id}` | Showcase page (`OrganizationDetailResponse`) |
 | `POST /organizations/{id}/photos { photoId }`, `DELETE /organizations/{id}/photos/{photoId}` | Page photos (manager) |
-| `GET /places?lat&lng&radiusKm&kinds&limit` | Pins other than walks (`PlaceResponse`) |
+| `GET /places?lat&lng&radiusKm&kinds&size&careKinds&limit` | Pins other than walks (`PlaceResponse`) |
+| `GET /search?q&lat&lng&limit` | Organizations and members that match a text (`SearchResponse`, §4.17) |
 
 ### Lot 7 — Finishing
 

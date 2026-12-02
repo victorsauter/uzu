@@ -12,6 +12,7 @@ import type {
   CareKind,
   CarePlace,
   DayOfWeek,
+  DogLegalCategory,
   DogSize,
   Housing,
   InterestTag,
@@ -37,6 +38,8 @@ export const limits = {
   dogName: 50,
   dogBreed: 80,
   dogDescription: 1000,
+  /** Each of « Il adore »: favourite toy, treat and terrain. */
+  dogFavorite: 60,
   walkTitleMin: 3,
   walkTitle: 80,
   walkDescription: 2000,
@@ -163,6 +166,10 @@ export interface DogFormValues {
   birthDate: Date | null;
   breed: string;
   description: string;
+  favoriteToy: string;
+  favoriteTreat: string;
+  favoriteTerrain: string;
+  legalCategory: DogLegalCategory;
 }
 
 export const dogFields = [
@@ -174,7 +181,14 @@ export const dogFields = [
   'birthDate',
   'breed',
   'description',
+  'favoriteToy',
+  'favoriteTreat',
+  'favoriteTerrain',
+  'legalCategory',
 ] as const;
+
+/** The three « Il adore » fields, in display order. */
+export const dogFavoriteFields = ['favoriteToy', 'favoriteTreat', 'favoriteTerrain'] as const;
 
 export const emptyDogForm: DogFormValues = {
   name: '',
@@ -185,6 +199,10 @@ export const emptyDogForm: DogFormValues = {
   birthDate: null,
   breed: '',
   description: '',
+  favoriteToy: '',
+  favoriteTreat: '',
+  favoriteTerrain: '',
+  legalCategory: 'None',
 };
 
 export function dogFormFrom(dog: Dog): DogFormValues {
@@ -197,6 +215,10 @@ export function dogFormFrom(dog: Dog): DogFormValues {
     birthDate: dog.birthDate ? parseBirthDate(dog.birthDate) : null,
     breed: dog.breed ?? '',
     description: dog.description,
+    favoriteToy: dog.favoriteToy ?? '',
+    favoriteTreat: dog.favoriteTreat ?? '',
+    favoriteTerrain: dog.favoriteTerrain ?? '',
+    legalCategory: dog.legalCategory,
   };
 }
 
@@ -217,6 +239,10 @@ export function validateDog(values: DogFormValues, now: Date = new Date()) {
   if (values.description.trim().length > limits.dogDescription) {
     errors.description = tooLong(limits.dogDescription);
   }
+  for (const field of dogFavoriteFields) {
+    if (values[field].trim().length > limits.dogFavorite)
+      errors[field] = tooLong(limits.dogFavorite);
+  }
   return errors;
 }
 
@@ -235,8 +261,9 @@ export function toCreateDogRequest(values: DogFormValues): CreateDogRequest {
 }
 
 /**
- * Body of `PATCH /dogs/{id}`: every field is sent. `null` clears `birthDate`
- * and `breed`, an empty string clears `description` (API semantics).
+ * Body of `PATCH /dogs/{id}`: every field is sent. `null` clears `birthDate`, `breed` and the
+ * « Il adore » fields, an empty string clears `description` (API semantics). The legal
+ * category is always sent: `'None'` means none, never `null`.
  */
 export function toUpdateDogRequest(values: DogFormValues): UpdateDogRequest {
   return {
@@ -244,7 +271,25 @@ export function toUpdateDogRequest(values: DogFormValues): UpdateDogRequest {
     birthDate: values.birthDate ? toApiDate(values.birthDate) : null,
     breed: values.breed.trim() || null,
     description: values.description.trim(),
+    favoriteToy: values.favoriteToy.trim() || null,
+    favoriteTreat: values.favoriteTreat.trim() || null,
+    favoriteTerrain: values.favoriteTerrain.trim() || null,
+    legalCategory: values.legalCategory,
   };
+}
+
+/**
+ * What `POST /dogs` cannot take (« Il adore », legal category), as the body of the `PATCH` sent
+ * right after the dog is created; `null` when there is nothing to send.
+ */
+export function toNewDogExtras(values: DogFormValues): UpdateDogRequest | null {
+  const body: UpdateDogRequest = {
+    ...(values.favoriteToy.trim() ? { favoriteToy: values.favoriteToy.trim() } : {}),
+    ...(values.favoriteTreat.trim() ? { favoriteTreat: values.favoriteTreat.trim() } : {}),
+    ...(values.favoriteTerrain.trim() ? { favoriteTerrain: values.favoriteTerrain.trim() } : {}),
+    ...(values.legalCategory !== 'None' ? { legalCategory: values.legalCategory } : {}),
+  };
+  return Object.keys(body).length > 0 ? body : null;
 }
 
 // ---- Organization

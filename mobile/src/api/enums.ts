@@ -12,6 +12,7 @@ export const enumValues = {
   Sociability: ['Easygoing', 'Selective', 'Reserved'],
   Reactivity: ['None', 'Mild', 'Strong'],
   LeashHabit: ['OnLeash', 'LongLine', 'OffLeash'],
+  DogLegalCategory: ['None', 'Category1', 'Category2'],
   LeashRule: ['LeashRequired', 'OffLeashAllowed'],
   WalkAccess: ['Open', 'Approval'],
   WalkStatus: ['Scheduled', 'Cancelled'],
@@ -63,6 +64,7 @@ export type DogSize = components['schemas']['DogSize'];
 export type Sociability = components['schemas']['Sociability'];
 export type Reactivity = components['schemas']['Reactivity'];
 export type LeashHabit = components['schemas']['LeashHabit'];
+export type DogLegalCategory = components['schemas']['DogLegalCategory'];
 export type LeashRule = components['schemas']['LeashRule'];
 export type WalkAccess = components['schemas']['WalkAccess'];
 export type WalkStatus = components['schemas']['WalkStatus'];

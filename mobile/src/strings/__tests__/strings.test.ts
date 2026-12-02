@@ -18,6 +18,7 @@ const specLabels: Record<EnumName, string[]> = {
   Sociability: ['À l’aise', 'Sélectif', 'Réservé'],
   Reactivity: ['Aucune', 'Légère', 'Marquée'],
   LeashHabit: ['En laisse', 'En longe', 'En liberté'],
+  DogLegalCategory: ['Aucune', 'Catégorie 1', 'Catégorie 2'],
   LeashRule: ['Laisse obligatoire', 'Liberté possible'],
   WalkAccess: ['Ouverte', 'Sur approbation'],
   WalkStatus: ['Prévue', 'Annulée'],

@@ -18,6 +18,7 @@ export const queryKeys = {
   user: (id: string) => ['users', id] as const,
   dog: (id: string) => ['dogs', id] as const,
   dogInvitations: (id: string) => ['dogs', id, 'invitations'] as const,
+  dogBuddies: (id: string) => ['dogs', id, 'buddies'] as const,
   dogInvitation: (token: string) => ['dog-invitations', token] as const,
 };
 

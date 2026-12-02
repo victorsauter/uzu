@@ -263,8 +263,25 @@ export interface paths {
         delete: operations["deleteDog"];
         options?: never;
         head?: never;
-        /** Update a dog (any of its owners). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size. */
+        /** Update a dog (any of its owners, including its « Il adore » fields and legal category). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size. */
         patch: operations["updateDog"];
+        trace?: never;
+    };
+    "/api/v1/dogs/{id}/buddies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The dog's buddies: other dogs accepted on walks done where it was accepted, most shared walks first (6 by default, 20 at most). */
+        get: operations["listDogBuddies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/dogs/{id}/members/me": {
@@ -1238,6 +1255,11 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        DogBuddyResponse: {
+            dog: components["schemas"]["DogSummaryResponse"];
+            /** Format: int32 */
+            sharedWalks: number;
+        };
         DogInvitationPreviewResponse: {
             dog: components["schemas"]["DogResponse"];
             invitedBy: null | components["schemas"]["UserSummaryResponse"];
@@ -1255,6 +1277,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @enum {string} */
+        DogLegalCategory: "None" | "Category1" | "Category2";
         DogMemberResponse: {
             user: components["schemas"]["UserSummaryResponse"];
             role: components["schemas"]["DogMemberRole"];
@@ -1283,11 +1307,23 @@ export interface components {
             reactivity: components["schemas"]["Reactivity"];
             leashHabit: components["schemas"]["LeashHabit"];
             description: string;
+            favoriteToy: null | string;
+            favoriteTreat: null | string;
+            favoriteTerrain: null | string;
+            legalCategory: components["schemas"]["DogLegalCategory"];
             /** Format: date-time */
             createdAt: string;
         };
         /** @enum {string} */
         DogSize: "Small" | "Medium" | "Large";
+        DogSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            photoUrl: null | string;
+            size: components["schemas"]["DogSize"];
+            legalCategory: components["schemas"]["DogLegalCategory"];
+        };
         GenerateDemoDataRequest: {
             photos?: boolean;
         };
@@ -1590,6 +1626,10 @@ export interface components {
             reactivity?: null | components["schemas"]["Reactivity"];
             leashHabit?: null | components["schemas"]["LeashHabit"];
             description?: null | string;
+            favoriteToy?: null | string;
+            favoriteTreat?: null | string;
+            favoriteTerrain?: null | string;
+            legalCategory?: null | components["schemas"]["DogLegalCategory"];
         };
         UpdateMeRequest: {
             displayName?: null | string;
@@ -2770,6 +2810,57 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listDogBuddies: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DogBuddyResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

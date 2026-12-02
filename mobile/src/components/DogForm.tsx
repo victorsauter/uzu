@@ -82,7 +82,11 @@ export function DogForm({ initial, photoUrl, submitLabel, onSubmit, onRemovePhot
     }
   }
 
-  const options = <E extends 'DogSize' | 'Sociability' | 'Reactivity' | 'LeashHabit'>(name: E) =>
+  const options = <
+    E extends 'DogSize' | 'Sociability' | 'Reactivity' | 'LeashHabit' | 'DogLegalCategory',
+  >(
+    name: E,
+  ) =>
     enumValues[name].map((value) => ({
       value: value as string,
       label: enumLabel(name, value as never),
@@ -166,6 +170,36 @@ export function DogForm({ initial, photoUrl, submitLabel, onSubmit, onRemovePhot
         maxLength={limits.dogDescription}
         multiline
       />
+      {(
+        [
+          ['favoriteToy', t.dog.favoriteToy],
+          ['favoriteTreat', t.dog.favoriteTreat],
+          ['favoriteTerrain', t.dog.favoriteTerrain],
+        ] as const
+      ).map(([key, label]) => (
+        <TextField
+          key={key}
+          name={key}
+          label={label}
+          value={values[key]}
+          onChangeText={(text) => set(key, text)}
+          error={errors[key]}
+          hint={t.dog.favoriteHint}
+          maxLength={limits.dogFavorite}
+        />
+      ))}
+      <FieldAnchor name="legalCategory" style={{ gap: spacing.sm }}>
+        <Text variant="label">{t.dog.legalCategory}</Text>
+        <ChoiceGroup
+          accessibilityLabel={t.dog.legalCategory}
+          options={options('DogLegalCategory')}
+          value={values.legalCategory}
+          onChange={(value) => set('legalCategory', value as DogFormValues['legalCategory'])}
+        />
+        <Text variant="caption" color="textMuted">
+          {t.dog.legalCategoryHint}
+        </Text>
+      </FieldAnchor>
       {formError ? (
         <Text color="danger" accessibilityLiveRegion="polite">
           {formError}

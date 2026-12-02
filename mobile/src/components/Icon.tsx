@@ -31,6 +31,7 @@ const icons = {
   sliders: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
   more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
   locate: { ios: 'location', android: 'my_location', web: 'my_location' },
+  gift: { ios: 'gift', android: 'cake', web: 'cake' },
 } as const;
 
 export type IconName = keyof typeof icons;

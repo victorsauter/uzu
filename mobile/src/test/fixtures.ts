@@ -68,6 +68,10 @@ export const testDog: Dog = {
   reactivity: 'Mild',
   leashHabit: 'LongLine',
   description: 'Adore les balades en forêt.',
+  favoriteToy: null,
+  favoriteTreat: null,
+  favoriteTerrain: null,
+  legalCategory: 'None',
   createdAt: '2026-11-02T10:00:00Z',
 };
 

@@ -28,6 +28,9 @@ export type CreatedDogInvitation = Schemas['CreatedDogInvitationResponse'];
 /** What the person invited sees before accepting. */
 export type DogInvitationPreview = Schemas['DogInvitationPreviewResponse'];
 export type DogMemberRole = Schemas['DogMemberRole'];
+/** A dog's walk buddy: a short summary of the other dog and the walks they did together. */
+export type DogBuddy = Schemas['DogBuddyResponse'];
+export type DogSummary = Schemas['DogSummaryResponse'];
 export type CreateDogRequest = Schemas['CreateDogRequest'];
 export type UpdateDogRequest = Schemas['UpdateDogRequest'];
 

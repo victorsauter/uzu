@@ -544,6 +544,33 @@ export const fr = {
     photoLater: 'Plus tard',
     createdPhotoFailed:
       'Le chien est enregistré, mais la photo n’a pas pu être envoyée. Ajoute-la depuis sa fiche.',
+    /** The dog is created, then its « Il adore » and category are sent in a second request. */
+    createdDetailsFailed:
+      'Le chien est enregistré, mais ce qu’il adore et sa catégorie n’ont pas pu l’être. Ajoute-les en modifiant sa fiche.',
+    /** « Il adore » card of the dog page, and the matching form fields. */
+    favoritesTitle: 'Il adore',
+    favoriteToy: 'Jouet préféré',
+    favoriteTreat: 'Friandise préférée',
+    favoriteTerrain: 'Terrain préféré',
+    favoriteHint: 'Facultatif.',
+    /** Legal category (dangerous dogs): form field, badge and reminder. */
+    legalCategory: 'Catégorie légale',
+    legalCategoryHint:
+      'Facultatif. Pour un chien de catégorie 1 ou 2, un rappel s’affiche sur sa fiche et sur les balades.',
+    legalReminder: 'Laisse et muselière obligatoires',
+    /** Badge of a category 1 or 2 dog: « Catégorie 1 · muselière ». */
+    legalBadge: '{category} · muselière',
+    /** Walk buddies: other dogs met on walks. */
+    buddiesTitle: 'Ses copains de balade',
+    buddyWalks: '{count} balade|{count} balades',
+    buddyA11y: '{name}, {walks}',
+    buddyHint: 'Voir sa fiche',
+    /** Birthday highlight: today, tomorrow, within the week. `{age}` is « 4 ans ». */
+    birthdayToday: 'C’est son anniversaire aujourd’hui !',
+    birthdayTomorrow: 'Son anniversaire, c’est demain !',
+    birthdaySoon: 'Son anniversaire est dans {count} jours',
+    birthdayTurnsToday: 'Il a maintenant {age}.',
+    birthdayTurnsSoon: 'Il aura {age}.',
   },
   /** Inviting a human to a dog (sheet) and accepting such an invitation (ADR 0042). */
   dogInvitation: {
@@ -805,6 +832,7 @@ export const fr = {
     Sociability: { Easygoing: 'À l’aise', Selective: 'Sélectif', Reserved: 'Réservé' },
     Reactivity: { None: 'Aucune', Mild: 'Légère', Strong: 'Marquée' },
     LeashHabit: { OnLeash: 'En laisse', LongLine: 'En longe', OffLeash: 'En liberté' },
+    DogLegalCategory: { None: 'Aucune', Category1: 'Catégorie 1', Category2: 'Catégorie 2' },
     LeashRule: { LeashRequired: 'Laisse obligatoire', OffLeashAllowed: 'Liberté possible' },
     WalkAccess: { Open: 'Ouverte', Approval: 'Sur approbation' },
     WalkStatus: { Scheduled: 'Prévue', Cancelled: 'Annulée' },

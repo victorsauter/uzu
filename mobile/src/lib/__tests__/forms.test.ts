@@ -11,6 +11,7 @@ import {
   toCreateDogRequest,
   emptyWalkForm,
   toCreateWalkRequest,
+  toNewDogExtras,
   toUpdateDogRequest,
   toUpdateWalkRequest,
   validateCarerProfile,
@@ -143,6 +144,70 @@ describe('validateDog', () => {
       t.dog.birthDateFuture,
     );
     expect(validateDog({ ...valid, birthDate: new Date(2026, 10, 18, 9) }, now)).toEqual({});
+  });
+});
+
+describe('dog « Il adore » and legal category', () => {
+  it('refuses a favourite longer than 60 characters, on its own field', () => {
+    const errors = validateDog(
+      { ...valid, favoriteToy: 'x'.repeat(limits.dogFavorite + 1), favoriteTreat: 'y'.repeat(60) },
+      now,
+    );
+    expect(Object.keys(errors)).toEqual(['favoriteToy']);
+  });
+
+  it('create never sends them (POST /dogs does not take them)', () => {
+    const body = toCreateDogRequest({
+      ...valid,
+      favoriteToy: 'Balle',
+      legalCategory: 'Category1',
+    });
+    expect(body).not.toHaveProperty('favoriteToy');
+    expect(body).not.toHaveProperty('legalCategory');
+  });
+
+  it('update sends the filled favourites trimmed and the category', () => {
+    expect(
+      toUpdateDogRequest({
+        ...valid,
+        favoriteToy: ' Balle ',
+        favoriteTreat: 'Fromage',
+        legalCategory: 'Category2',
+      }),
+    ).toMatchObject({
+      favoriteToy: 'Balle',
+      favoriteTreat: 'Fromage',
+      favoriteTerrain: null,
+      legalCategory: 'Category2',
+    });
+  });
+
+  it('update clears an emptied favourite with null and sends « None », never null, for no category', () => {
+    const body = toUpdateDogRequest({ ...valid, favoriteToy: '   ' });
+    expect(body.favoriteToy).toBeNull();
+    expect(body.legalCategory).toBe('None');
+  });
+
+  it('a new dog’s extras are a PATCH body with only what was filled in, or nothing', () => {
+    expect(toNewDogExtras(valid)).toBeNull();
+    expect(toNewDogExtras({ ...valid, favoriteTerrain: ' Forêt ' })).toEqual({
+      favoriteTerrain: 'Forêt',
+    });
+    expect(toNewDogExtras({ ...valid, favoriteToy: 'Balle', legalCategory: 'Category1' })).toEqual({
+      favoriteToy: 'Balle',
+      legalCategory: 'Category1',
+    });
+  });
+
+  it('the edit form starts from the dog', () => {
+    expect(
+      dogFormFrom({ ...testDog, favoriteToy: 'Balle', legalCategory: 'Category2' }),
+    ).toMatchObject({
+      favoriteToy: 'Balle',
+      favoriteTreat: '',
+      favoriteTerrain: '',
+      legalCategory: 'Category2',
+    });
   });
 });
 

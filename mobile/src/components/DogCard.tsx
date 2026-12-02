@@ -7,6 +7,7 @@ import { useLineLimit, useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
 import { Card } from './Card';
+import { LegalCategoryBadge } from './LegalCategoryBadge';
 import { Text } from './Text';
 
 export function dogSummary(dog: Dog): string {
@@ -50,6 +51,7 @@ export function DogCard({ dog, onPress, profileUserId }: DogCardProps) {
           <Text color="textMuted" numberOfLines={lines}>
             {summary}
           </Text>
+          <LegalCategoryBadge category={dog.legalCategory} />
           {dog.breed ? (
             <Text variant="caption" color="textMuted" numberOfLines={lines}>
               {dog.breed}

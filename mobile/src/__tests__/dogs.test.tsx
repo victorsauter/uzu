@@ -323,7 +323,8 @@ describe('dog form', () => {
     await fireEvent.changeText(screen.getByLabelText(t.dog.name), ' Nala ');
     await fireEvent.press(screen.getByRole('radio', { name: 'Petit' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Sélectif' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Aucune' }));
+    // « Aucune » is also the legal category's first choice: the reactivity group comes first.
+    await fireEvent.press(screen.getAllByRole('radio', { name: 'Aucune' })[0]!);
     await fireEvent.press(screen.getByRole('radio', { name: 'En laisse' }));
   }
 

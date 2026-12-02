@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as Location from 'expo-location';
 import { Alert } from 'react-native';
 
@@ -74,11 +74,11 @@ describe('« Balades » tab (default view: map and panel)', () => {
       radiusKm: '100',
     });
 
-    await fireEvent.press(screen.getByTestId('filter-size'));
-    await fireEvent.press(screen.getByRole('menuitem', { name: 'Grand' }));
-    await waitFor(() => expect(screen.queryByTestId('menu')).toBeNull());
-    await fireEvent.press(screen.getByTestId('filter-period'));
-    await fireEvent.press(screen.getByRole('menuitem', { name: t.discover.periodAll }));
+    // The filters are in the « Filtres » sheet; each choice goes straight to `GET /walks`.
+    await fireEvent.press(screen.getByTestId('filters-pill'));
+    const sheet = await screen.findByTestId('filters-sheet');
+    await fireEvent.press(within(sheet).getByRole('radio', { name: 'Grand' }));
+    await fireEvent.press(within(sheet).getByRole('radio', { name: t.discover.periodAll }));
     await waitFor(() => {
       const last = query(searchCalls(calls).at(-1)!.path);
       expect(last.size).toBe('Large');

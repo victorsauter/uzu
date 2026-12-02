@@ -39,6 +39,7 @@ import type { UserLocation } from '@/lib/location';
 import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
+import { FiltersSheet } from './FiltersSheet';
 import {
   LocateButton,
   locationNoticeAction,
@@ -92,6 +93,7 @@ export function PanelLayout({
   const { colors, radii, spacing, shadows, minTouchSize, controlHeight } = useTheme();
   const { openWalk, createWalk, openPlace } = useDiscoverNavigation();
   const { filters, setFilters, selection, setSelection } = filterState;
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const map = useRef<MapView>(null);
   const sheet = useRef<BottomSheet>(null);
   const list = useRef<BottomSheetFlatListMethods>(null);
@@ -400,13 +402,22 @@ export function PanelLayout({
       </BottomSheet>
       <MapTopControls
         filters={filters}
-        onFiltersChange={setFilters}
         selection={selection}
         onSelectionChange={setSelection}
+        onOpenFilters={() => setFiltersOpen(true)}
+        filtersOpen={filtersOpen}
         onCreate={createWalk}
         notice={locationUnknown(location) ? t.discover.locationDenied : null}
         noticeAction={locationNoticeAction(location)}
         onHeightChange={setControlsHeight}
+      />
+      <FiltersSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        filters={filters}
+        onFiltersChange={setFilters}
+        selection={selection}
+        resultCount={!located || area.pending ? null : items.length}
       />
     </View>
   );

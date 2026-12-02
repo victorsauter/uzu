@@ -31,6 +31,7 @@ import { placeKindsFor, showsWalks, type MapSelection } from '@/lib/mapKinds';
 import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
+import { FiltersSheet } from './FiltersSheet';
 import {
   DiscoverHeader,
   FLOATING_BUTTON_HEIGHT,
@@ -41,6 +42,7 @@ import {
   mapItems,
   MapNotice,
   MapTopControls,
+  placeFiltersFor,
   PlacesErrorNotice,
   StaleNotice,
   useDiscoverNavigation,
@@ -71,6 +73,7 @@ export function ListLayout({
   const { openWalk, createWalk, openPlace } = useDiscoverNavigation();
   const { filters, setFilters, radiusKm, setRadiusKm, selection, setSelection } = filterState;
   const [mapOpen, setMapOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // The « Carte » button grows with the text size: the list keeps clear of its real height.
   const [mapButtonHeight, setMapButtonHeight] = useState(FLOATING_BUTTON_HEIGHT);
   // Last area seen on the map: reopening the map shows it again.
@@ -84,8 +87,10 @@ export function ListLayout({
   );
   const placeParams = useMemo(() => {
     const kinds = placeKindsFor(selection);
-    return located && kinds !== null ? placeParamsAround(center, radiusKm, kinds) : null;
-  }, [located, center, radiusKm, selection]);
+    return located && kinds !== null
+      ? { ...placeParamsAround(center, radiusKm, kinds), ...placeFiltersFor(filters) }
+      : null;
+  }, [located, center, radiusKm, selection, filters]);
   const content = useMapContent({ walkParams, placeParams, selection });
   const { search, walks, places, refreshing, refresh } = content;
   const items = useMemo(() => mapItems(walks, places, center), [walks, places, center]);
@@ -146,9 +151,10 @@ export function ListLayout({
             <View style={{ gap: spacing.sm }}>
               <DiscoverHeader
                 filters={filters}
-                onFiltersChange={setFilters}
                 selection={selection}
                 onSelectionChange={setSelection}
+                onOpenFilters={() => setFiltersOpen(true)}
+                filtersOpen={filtersOpen}
                 radius={{ value: radiusKm, onChange: setRadiusKm }}
                 notice={locationUnknown(location) ? t.discover.listLocationDenied : null}
                 noticeAction={locationNoticeAction(location)}
@@ -224,6 +230,14 @@ export function ListLayout({
           />
         </View>
       </View>
+      <FiltersSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        filters={filters}
+        onFiltersChange={setFilters}
+        selection={selection}
+        resultCount={!located || content.pending ? null : items.length}
+      />
       {mapOpen ? (
         <FullScreenMap
           location={location}
@@ -276,6 +290,7 @@ function FullScreenMap({
   // Fixed for this opening: the map must not jump when the reported area comes back as a prop.
   const [initialRegion] = useState(startRegion);
   const [headerHeight, setHeaderHeight] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const area = useMapAreaSearch({
     located,
     startRegion: initialRegion,
@@ -430,10 +445,19 @@ function FullScreenMap({
       </View>
       <MapTopControls
         filters={filters}
-        onFiltersChange={onFiltersChange}
         selection={selection}
         onSelectionChange={onSelectionChange}
+        onOpenFilters={() => setFiltersOpen(true)}
+        filtersOpen={filtersOpen}
         onHeightChange={setHeaderHeight}
+      />
+      <FiltersSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        selection={selection}
+        resultCount={!located || area.pending ? null : count}
       />
     </View>
   );

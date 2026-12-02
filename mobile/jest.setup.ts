@@ -259,18 +259,27 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
 // The sliding panel (@gorhom/bottom-sheet) runs on Reanimated. In tests it is a
 // View whose `snapToIndex(i)` reports `onChange(i)` at once, its current
 // position exposed as `accessibilityValue.now` on the `bottom-sheet` testID;
-// `BottomSheetFlatList` is a plain FlatList.
+// `BottomSheetFlatList` is a plain FlatList. A sheet at index -1 (closed, like
+// the « Filtres » sheet) renders nothing until `snapToIndex(0)`, and `close()`
+// calls `onClose`; `BottomSheetScrollView` is a plain ScrollView.
 jest.mock('@gorhom/bottom-sheet', () => {
   const React = jest.requireActual<typeof import('react')>('react');
-  const { FlatList, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { FlatList, ScrollView, View } =
+    jest.requireActual<typeof import('react-native')>('react-native');
   const BottomSheet = React.forwardRef(function BottomSheet(
-    props: { index?: number; onChange?: (index: number) => void; children?: React.ReactNode },
+    props: {
+      index?: number;
+      onChange?: (index: number) => void;
+      onClose?: () => void;
+      children?: React.ReactNode;
+    },
     ref: React.Ref<unknown>,
   ) {
     const [current, setCurrent] = React.useState(props.index ?? 0);
     const snapToIndex = (next: number) => {
       setCurrent(next);
       props.onChange?.(next);
+      if (next < 0) props.onClose?.();
     };
     React.useImperativeHandle(ref, () => ({
       snapToIndex,
@@ -278,6 +287,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
       collapse: () => snapToIndex(0),
       close: () => snapToIndex(-1),
     }));
+    if (current < 0) return null;
     return React.createElement(
       View,
       { testID: 'bottom-sheet', accessibilityValue: { now: current } },
@@ -291,7 +301,20 @@ jest.mock('@gorhom/bottom-sheet', () => {
     React.useImperativeHandle(ref, () => ({ scrollToIndex: jest.fn(), scrollToOffset: jest.fn() }));
     return React.createElement(FlatList as never, props);
   });
-  return { __esModule: true, default: BottomSheet, BottomSheetFlatList, BottomSheetView: View };
+  const BottomSheetScrollView = React.forwardRef(function BottomSheetScrollView(
+    props: Record<string, unknown>,
+    ref: React.Ref<unknown>,
+  ) {
+    return React.createElement(ScrollView as never, { ...props, ref } as never);
+  });
+  return {
+    __esModule: true,
+    default: BottomSheet,
+    BottomSheetFlatList,
+    BottomSheetScrollView,
+    BottomSheetBackdrop: () => null,
+    BottomSheetView: View,
+  };
 });
 
 // The system menu of iOS (@expo/ui) is native: tests use the app's own menu

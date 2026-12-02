@@ -113,7 +113,6 @@ export const fr = {
     periodToday: 'Aujourd’hui',
     periodWeek: '7 jours',
     periodAll: 'Toutes les dates',
-    size: 'Taille',
     sizeAll: 'Toutes les tailles',
     emptyTitle: 'Aucune balade dans cette zone',
     emptyMessage:
@@ -150,6 +149,25 @@ export const fr = {
     panelLoading: 'Recherche des balades…',
     refresh: 'Actualiser les balades',
     locate: 'Recentrer sur ma position',
+  },
+  /** The « Filtres » pill and sheet of the « Carte » tab: one section per kind that has filters. */
+  filters: {
+    pill: 'Filtres',
+    /** The pill when filters differ from their default: « Filtres, 2 actifs ». */
+    pillActiveA11y: 'Filtres, {count} actif|Filtres, {count} actifs',
+    pillHint: 'Ouvre la liste des filtres.',
+    title: 'Filtres',
+    reset: 'Réinitialiser',
+    /** General section: applies to several kinds. */
+    dogTitle: 'Mon chien',
+    dogHint: 'S’applique aux balades et aux gardiens.',
+    sizeLabel: 'Taille de mon chien',
+    walksTitle: 'Balades',
+    walksHiddenNote:
+      'Les balades sont masquées pour le moment : allume « Balades » pour voir l’effet de ce filtre.',
+    scopeHint: 'Un filtre ne s’applique qu’à son type. Les autres repères restent affichés.',
+    showResults: 'Voir {count} résultat|Voir {count} résultats',
+    showResultsPending: 'Voir les résultats',
   },
   /** The map of everything on the first tab: chips, markers and their card (spec V2 §4.14, ADR 0054). */
   map: {

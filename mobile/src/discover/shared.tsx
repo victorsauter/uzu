@@ -4,8 +4,6 @@ import type MapView from 'react-native-maps';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useGuardedRouter } from '@/lib/navigation';
-import { enumValues, type DogSize } from '@/api/enums';
 import { placeParamsFor, usePlaces, type PlaceSearchParams } from '@/api/places';
 import type { GeoPoint, PlaceResponse, WalkSearchResult } from '@/api/types';
 import {
@@ -14,27 +12,26 @@ import {
   SEARCH_RADII_KM,
   searchParamsFor,
   useWalkSearch,
-  type PeriodFilter,
   type SearchRadiusKm,
-  type SizeFilter,
   type WalkFilters,
   type WalkSearchParams,
 } from '@/api/walks';
 import {
   Button,
+  FiltersPill,
   Icon,
   MapFilterChips,
   Material,
   MenuPill,
   PressableScale,
   Text,
-  type ChoiceOption,
   type IconName,
 } from '@/components';
 import { formatTime } from '@/lib/dates';
 import { distanceMeters, regionAround, type MapRegion } from '@/lib/geo';
 import { useDebouncedValue, useDelayedFlag, useRefetchOnFocusIfStale } from '@/lib/hooks';
 import { openAppSettings } from '@/lib/linking';
+import { useGuardedRouter } from '@/lib/navigation';
 import type { UserLocation } from '@/lib/location';
 import {
   DEFAULT_MAP_SELECTION,
@@ -44,8 +41,10 @@ import {
   showsWalks,
   type MapSelection,
 } from '@/lib/mapKinds';
-import { enumLabel, format, plural, t } from '@/strings';
+import { format, plural, t } from '@/strings';
 import { useLargeText, useTheme } from '@/theme';
+
+import { activeFilterCount } from './filterSections';
 
 /**
  * Pieces shared by the two views of the « Carte » tab: filters, header, the
@@ -55,20 +54,6 @@ import { useLargeText, useTheme } from '@/theme';
 
 export const SEARCH_DEBOUNCE_MS = 400;
 export const LOADING_DELAY_MS = 300;
-
-const periodOptions: ChoiceOption<PeriodFilter>[] = [
-  { value: 'today', label: t.discover.periodToday },
-  { value: 'week', label: t.discover.periodWeek },
-  { value: 'all', label: t.discover.periodAll },
-];
-
-const sizeOptions: ChoiceOption<SizeFilter>[] = [
-  { value: 'all', label: t.discover.sizeAll },
-  ...enumValues.DogSize.map((size) => ({
-    value: size as DogSize,
-    label: enumLabel('DogSize', size),
-  })),
-];
 
 const radiusOptions = SEARCH_RADII_KM.map((km) => ({
   value: String(km) as `${SearchRadiusKm}`,
@@ -113,8 +98,6 @@ export function useDiscoverFilterState(): DiscoverFilterState {
 }
 
 export interface FilterBarProps {
-  filters: WalkFilters;
-  onFiltersChange: FiltersUpdate;
   /** The radius pill, only for the « Liste » view (a map follows its visible area). */
   radius?: { value: SearchRadiusKm; onChange: (km: SearchRadiusKm) => void };
   /** Overrides of the row (by default it bleeds to the screen's edges from a margin). */
@@ -126,64 +109,28 @@ export interface FilterBarProps {
    * and nothing said it could scroll.
    */
   wrap?: boolean;
-  /** False when walks are filtered out: their period and size pills go away. */
-  walks?: boolean;
 }
 
 /**
- * One row of pills, each opening its menu under itself: period, dog size and,
- * in the list, distance. A pill shows its current value and is filled when it
- * differs from the default. With large text the row scrolls sideways, unless it
- * wraps (`wrap`).
+ * The distance pill of the « Liste » view, opening its menu under itself; it
+ * shows its value and is filled when it differs from the default. Nothing when
+ * there is no radius (a map follows its visible area). The other filters (dog
+ * size, period) are in the « Filtres » sheet, reached from the pill of the
+ * chips' row. With large text the row scrolls sideways, unless it wraps (`wrap`).
  */
-export function FilterBar({
-  filters,
-  onFiltersChange,
-  radius,
-  style,
-  contentContainerStyle,
-  wrap = false,
-  walks = true,
-}: FilterBarProps) {
+export function FilterBar({ radius, style, contentContainerStyle, wrap = false }: FilterBarProps) {
   const { spacing } = useTheme();
-  if (!walks && !radius) return null;
-  const walkPills = walks ? (
-    <>
-      <MenuPill
-        testID="filter-period"
-        label={t.discover.period}
-        text={periodOptions.find((option) => option.value === filters.period)!.label}
-        options={periodOptions}
-        value={filters.period}
-        active={filters.period !== defaultWalkFilters.period}
-        onChange={(period) => onFiltersChange((current) => ({ ...current, period }))}
-      />
-      <MenuPill
-        testID="filter-size"
-        label={t.discover.size}
-        text={filters.size === 'all' ? t.discover.size : enumLabel('DogSize', filters.size)}
-        options={sizeOptions}
-        value={filters.size}
-        active={filters.size !== defaultWalkFilters.size}
-        onChange={(size) => onFiltersChange((current) => ({ ...current, size }))}
-      />
-    </>
-  ) : null;
+  if (!radius) return null;
   const pills = (
-    <>
-      {walkPills}
-      {radius ? (
-        <MenuPill
-          testID="filter-radius"
-          label={t.discover.radius}
-          text={format(t.discover.radiusOption, { km: radius.value })}
-          options={radiusOptions}
-          value={String(radius.value) as `${SearchRadiusKm}`}
-          active={radius.value !== DEFAULT_SEARCH_RADIUS_KM}
-          onChange={(km) => radius.onChange(Number(km) as SearchRadiusKm)}
-        />
-      ) : null}
-    </>
+    <MenuPill
+      testID="filter-radius"
+      label={t.discover.radius}
+      text={format(t.discover.radiusOption, { km: radius.value })}
+      options={radiusOptions}
+      value={String(radius.value) as `${SearchRadiusKm}`}
+      active={radius.value !== DEFAULT_SEARCH_RADIUS_KM}
+      onChange={(km) => radius.onChange(Number(km) as SearchRadiusKm)}
+    />
   );
   if (wrap) {
     return (
@@ -219,8 +166,13 @@ export function FilterBar({
 }
 
 export interface DiscoverHeaderProps extends FilterBarProps {
+  filters: WalkFilters;
   selection: MapSelection;
   onSelectionChange: (selection: MapSelection) => void;
+  /** Opens the « Filtres » sheet (the pill at the start of the chips' row). */
+  onOpenFilters: () => void;
+  /** The sheet is open. */
+  filtersOpen?: boolean;
   /** Sentence under the filters (position unknown). */
   notice?: string | null;
   /** Button after the sentence: « Ouvrir les réglages » when the location was refused. */
@@ -229,15 +181,17 @@ export interface DiscoverHeaderProps extends FilterBarProps {
 }
 
 /**
- * Header of the « Liste » view, over the list: title with « Créer », the chips
- * of what the map shows, then the row of pills.
+ * Header of the « Liste » view, over the list: title with « Créer », then the one
+ * row of controls (the « Filtres » pill, then the chips of what the map shows)
+ * and, under it, the distance pill.
  */
 export function DiscoverHeader({
   filters,
-  onFiltersChange,
   radius,
   selection,
   onSelectionChange,
+  onOpenFilters,
+  filtersOpen,
   notice,
   noticeAction,
   style,
@@ -253,14 +207,19 @@ export function DiscoverHeader({
         </Text>
         <CreateButton onPress={createWalk} />
       </View>
-      <MapFilterChips value={selection} onChange={onSelectionChange} wrap={largeText} />
-      <FilterBar
-        filters={filters}
-        onFiltersChange={onFiltersChange}
-        radius={radius}
+      <MapFilterChips
+        value={selection}
+        onChange={onSelectionChange}
         wrap={largeText}
-        walks={showsWalks(selection)}
+        leading={
+          <FiltersPill
+            count={activeFilterCount(filters)}
+            onPress={onOpenFilters}
+            expanded={filtersOpen}
+          />
+        }
       />
+      <FilterBar radius={radius} wrap={largeText} />
       {notice ? (
         <Text variant="caption" color="textMuted">
           {notice}
@@ -307,23 +266,27 @@ export function CreateButton({ onPress }: { onPress: () => void }) {
 
 /**
  * Controls floating over a full-screen map, from the top of the screen and
- * without any band: the pills on the left, « Créer » on the right (when
- * given), a notice under them. The title stays, hidden, for screen readers
- * (the tab bar already shows it). Reports its height so the map and the panel
- * keep clear of it.
+ * without any band: one row with the « Filtres » pill then the chips of what
+ * the map shows (scrolling sideways), « Créer » on the right (when `onCreate`), a
+ * notice under them. The title stays, hidden, for screen readers (the tab bar
+ * already shows it). Reports its height so the map and the panel keep clear of it.
  */
 export function MapTopControls({
   filters,
-  onFiltersChange,
   selection,
   onSelectionChange,
+  onOpenFilters,
+  filtersOpen,
   notice,
   noticeAction,
   onCreate,
   onHeightChange,
-}: FilterBarProps & {
+}: {
+  filters: WalkFilters;
   selection: MapSelection;
   onSelectionChange: (selection: MapSelection) => void;
+  onOpenFilters: () => void;
+  filtersOpen?: boolean;
   notice?: string | null;
   noticeAction?: { label: string; onPress: () => void };
   onCreate?: () => void;
@@ -342,7 +305,7 @@ export function MapTopControls({
         left: 0,
         right: 0,
         paddingTop: insets.top,
-        // Keeps the panel, at its high position, a little away from the pills.
+        // Keeps the panel, at its high position, a little away from the controls.
         paddingBottom: spacing.sm,
         gap: spacing.xs,
       }}
@@ -358,15 +321,21 @@ export function MapTopControls({
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          paddingRight: spacing.lg - (minTouchSize - controlHeight) / 2,
+          paddingRight: onCreate ? spacing.lg - (minTouchSize - controlHeight) / 2 : 0,
         }}
       >
-        <FilterBar
-          filters={filters}
-          onFiltersChange={onFiltersChange}
-          walks={showsWalks(selection)}
+        <MapFilterChips
+          value={selection}
+          onChange={onSelectionChange}
           style={{ marginHorizontal: 0, flexShrink: 1 }}
-          contentContainerStyle={{ paddingRight: spacing.sm }}
+          contentContainerStyle={{ paddingVertical: spacing.xs, paddingRight: spacing.sm }}
+          leading={
+            <FiltersPill
+              count={activeFilterCount(filters)}
+              onPress={onOpenFilters}
+              expanded={filtersOpen}
+            />
+          }
         />
         {onCreate ? (
           <View style={{ marginLeft: 'auto' }}>
@@ -374,12 +343,6 @@ export function MapTopControls({
           </View>
         ) : null}
       </View>
-      <MapFilterChips
-        value={selection}
-        onChange={onSelectionChange}
-        style={{ marginHorizontal: 0 }}
-        contentContainerStyle={{ paddingVertical: spacing.xs }}
-      />
       {notice ? (
         <View pointerEvents="box-none" style={{ paddingHorizontal: spacing.lg }}>
           <MapNotice message={notice} action={noticeAction} align="start" />
@@ -489,6 +452,22 @@ export function useRefreshablePlaces(params: PlaceSearchParams | null) {
 }
 
 const NO_WALKS: WalkSearchResult[] = [];
+
+/**
+ * The tab's filters as `GET /places` parameters: the single place to extend
+ * when the API accepts the dog size on places.
+ *
+ * NEXT STEP (dog size on carers): « Taille de mon chien » (`filters.size`, in
+ * the shared filter state) applies to walks and, as soon as `GET /places` has
+ * its optional size parameter, to carers whose profile accepts that size. Once
+ * the generated client (`api/openapi.json`) has the parameter, return it here
+ * (for example `{ size: filters.size === 'all' ? undefined : filters.size }`)
+ * and add it to `PlaceSearchParams`. Nothing is sent today, and carers are
+ * never filtered on the client: `PlaceResponse` carries no size information.
+ */
+export function placeFiltersFor(_filters: WalkFilters): Partial<PlaceSearchParams> {
+  return {};
+}
 
 /** One row of the map's lists, or one thing to select on the map. */
 export type MapItem =
@@ -626,8 +605,10 @@ export function useMapAreaSearch({
   );
   const placeParams = useMemo(() => {
     const kinds = placeKindsFor(selection);
-    return searchRegion && kinds !== null ? placeParamsFor(searchRegion, kinds) : null;
-  }, [searchRegion, selection]);
+    return searchRegion && kinds !== null
+      ? { ...placeParamsFor(searchRegion, kinds), ...placeFiltersFor(filters) }
+      : null;
+  }, [searchRegion, selection, filters]);
   const content = useMapContent({ walkParams, placeParams, selection });
   const searching = useDelayedFlag(
     region !== null && (content.fetching || region !== searchRegion) && !content.refreshing,

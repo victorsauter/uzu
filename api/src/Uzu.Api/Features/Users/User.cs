@@ -69,6 +69,16 @@ public sealed class User : IHasCreatedAt
     /// <summary>Whether others may see <c>activeRecently</c>; true by default (spec §4.5, question 16).</summary>
     public bool ShowLastActive { get; set; } = true;
 
+    /// <summary>
+    /// Random identifier of the member's calendar feed, null while the feed is off (ADR 0059). Not secret on its own: the
+    /// URL also carries a MAC of it made with a key the database does not hold (<c>CalendarFeedTokens</c>). Replaced on
+    /// reset, cleared on disable.
+    /// </summary>
+    public Guid? CalendarFeedId { get; set; }
+
+    /// <summary>When <see cref="CalendarFeedId"/> was set (enable or reset); null while the feed is off.</summary>
+    public DateTimeOffset? CalendarFeedCreatedAt { get; set; }
+
     public UserStatus Status { get; set; } = UserStatus.Active;
 
     public DateTimeOffset CreatedAt { get; set; }
@@ -93,6 +103,11 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable(table => table.HasCheckConstraint(
             "ck_users_home_area_label_with_point", "(home_area IS NULL) = (home_area_label IS NULL)"));
         builder.HasIndex(u => new { u.Provider, u.ProviderSubject }).IsUnique();
+
+        // The anonymous calendar feed finds its member by this identifier (ADR 0059).
+        builder.HasIndex(u => u.CalendarFeedId).IsUnique().HasFilter("calendar_feed_id IS NOT NULL");
+        builder.ToTable(table => table.HasCheckConstraint(
+            "ck_users_calendar_feed_with_creation", "(calendar_feed_id IS NULL) = (calendar_feed_created_at IS NULL)"));
 
         // The map (carers around a point, task 59) and the feed (dogs and humans around a point) search the areas: a seek on
         // the cell centres instead of a pass over every carer profile (400,000 accounts: 445 ms to 75 ms per read).

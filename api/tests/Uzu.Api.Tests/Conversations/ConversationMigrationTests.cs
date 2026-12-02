@@ -39,7 +39,8 @@ public sealed class ConversationMigrationTests(ApiFixture fixture) : ApiTestBase
         var migrator = db.GetService<IMigrator>();
         await migrator.MigrateAsync(BeforeConversations, Ct);
 
-        // Accounts, walks and a care application are untouched tables: written through the model. Messages still have walk_id.
+        // Walks and a care application are untouched tables: written through the model. Accounts are written in SQL, with the columns
+        // the schema had at this point (the model has gained columns since, e.g. the calendar feed). Messages still have walk_id.
         var alice = new User { Provider = IdentityProvider.Dev, ProviderSubject = "alice", DisplayName = "Alice" };
         var bob = new User { Provider = IdentityProvider.Dev, ProviderSubject = "bob", DisplayName = "Bob" };
         var talked = NewWalk(alice.Id, "Avec messages");
@@ -56,7 +57,16 @@ public sealed class ConversationMigrationTests(ApiFixture fixture) : ApiTestBase
             TargetUserId = bob.Id,
         };
         var application = new CareApplication { CareRequestId = request.Id, CarerId = bob.Id, Origin = CareApplicationOrigin.Invited };
-        db.AddRange(alice, bob, talked, other, quiet, request, application);
+        foreach (var account in new[] { alice, bob })
+        {
+            await db.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO users (id, provider, provider_subject, display_name, bio, interest_tags, show_last_active, status, created_at)
+                VALUES ({account.Id}, 'Dev', {account.ProviderSubject}, {account.DisplayName}, '', ARRAY[]::text[], true, 'Active', now())
+                """, Ct);
+        }
+
+        db.AddRange(talked, other, quiet, request, application);
         await db.SaveChangesAsync(Ct);
         db.ChangeTracker.Clear();
 

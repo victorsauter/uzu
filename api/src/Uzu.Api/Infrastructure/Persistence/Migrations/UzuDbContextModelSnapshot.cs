@@ -1436,6 +1436,14 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("bio");
 
+                    b.Property<DateTimeOffset?>("CalendarFeedCreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("calendar_feed_created_at");
+
+                    b.Property<Guid?>("CalendarFeedId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calendar_feed_id");
+
                     b.Property<string>("CoverPhotoFileName")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -1504,6 +1512,11 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_users");
 
+                    b.HasIndex("CalendarFeedId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_calendar_feed_id")
+                        .HasFilter("calendar_feed_id IS NOT NULL");
+
                     b.HasIndex("HomeArea")
                         .HasDatabaseName("ix_users_home_area");
 
@@ -1515,6 +1528,8 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
 
                     b.ToTable("users", null, t =>
                         {
+                            t.HasCheckConstraint("ck_users_calendar_feed_with_creation", "(calendar_feed_id IS NULL) = (calendar_feed_created_at IS NULL)");
+
                             t.HasCheckConstraint("ck_users_home_area_label_with_point", "(home_area IS NULL) = (home_area_label IS NULL)");
                         });
                 });

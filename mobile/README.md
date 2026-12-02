@@ -279,9 +279,25 @@ npm run typecheck
 
 The script reads `../api/openapi.json` and fails with a clear message if it does not exist. `src/api/schema.d.ts` is generated from `api/openapi.json`. After an API change, restart it before testing the app (`dotnet run` does not reload the code); the full procedure is in the [root README](../README.md#change-an-api-endpoint). Each time `api/openapi.json` changes, regenerate and commit `schema.d.ts` in the same pull request.
 
+### « Carte » tab: the map of everything (V2, task 60)
+
+The first tab (file `index`, label `t.tabs.discover` = « Carte », ADR 0055) shows everything around the person, then filters (spec V2 §4.14, [ADR 0054](../docs/adr/0054-unified-map-and-typed-organizations.md)). Both views (« Carte et panneau », « Liste », below) are kept and show the same content.
+
+- **Two searches**: walks still come from `GET /walks` (unchanged, with the period and size pills); the other kinds from `GET /places` (`src/api/places.ts`, `usePlaces`, key `['places', 'search', params]`). `placeParamsFor(region, kinds)` / `placeParamsAround(center, radiusKm, kinds)` send the map's centre (`lat`, `lng`, always as a pair, rounded like the walk search, never stored nor logged by the app), the radius covering the area (capped at 100 km, or the list's 5 / 10 / 25 km) and **always `limit=200`** (`PLACES_LIMIT`: the API default of 50 would silently drop the farthest places). `kinds` goes as one comma-separated value (`kinds=Kennel,Professional`, openapi-fetch `form` style without `explode`); it is left out for « Tout ».
+- **Chips** (`MapFilterChips`, rules in `src/lib/mapKinds.ts`): « Tout » (lit by default), then « Balades », « Gardiens » (`Carer`), « Pensions et pros » (one chip for `Kennel` and `Professional`), « Clubs et éducateurs » (`Club`), « Demandes » (`CareRequest`), each with its glyph. Several can be lit; turning off the last one, or lighting them all, is « Tout » again (`toggleFamily`). `placeKindsFor(selection)` gives the `kinds` (`undefined` for « Tout », `null` when only walks are lit: `GET /places` is then not called); without the walks chip, `GET /walks` is not called and the period and size pills go away (the list's distance pill stays). The selection lives with the other filters in the tab's screen (`useDiscoverFilterState`), so changing the view keeps it.
+- **Markers** (`WalksMap`): walks keep their paw pin (`WalkPin`); kennels, other professionals, clubs and educators are exact pins (`PlacePin`, testID `place-marker`); **a carer or a care request is never a pin at an address** (ADR 0047): `ApproxZone` draws a translucent `Circle` of `radiusMeters` around the cell centre the API sent, with the kind's glyph as a round mark centred on it (anchor at the centre, testID `zone-marker`), the only part that can be touched. Kinds differ by glyph **and** colour (`KindMark`): paw (`primary`, or `pro`), house (`pinCarer`), building (`pinBusiness`), school (`pinClub`), raised hand (`pinRequest`); each has its `on…` pair for the glyph, checked in `theme.test.ts` in light and dark (glyph on mark 4.5:1, mark on `surface` / `background` 3:1).
+- **Card of a touched marker**: in the panel, the touched walk or place comes first, highlighted; in the full-screen map of the List view, it shows at the bottom (`selected-walk`, `selected-place`, « Fermer »). `PlaceCard` shows what it is with its glyph, the API's `title` and `subtitle` as they are, the distance (« à environ … » for an approximate zone), « Zone approximative, l'adresse reste privée. » for a carer or a request, and one button: « Voir son profil » (`users/[userId]`, the carer block and « Demander une garde »), « Voir la fiche » (`organizations/[organizationId]`, task 61) or « Voir la demande » (`care-requests/[careRequestId]`). A touched walk gets « Voir la balade » under its card.
+- **Lists**: the panel and the List view mix walks and places of the lit chips, **nearest first** from the person (or the default centre), at equal distance the soonest walk first (`mapItems`); walk cards then say « Balade » with the paw (`WalkCard` `showKind`). The count says « 3 résultats dans cette zone » / « 3 résultats »; when only walks can be shown (walks alone, or `GET /places` failed), the walk wording stays (« 1 balade dans cette zone », « Aucune balade… »).
+- **Failures**: `useMapContent` (`src/discover/shared.tsx`) keeps the two searches apart: **a failed `GET /places` leaves the walks usable** (pins, cards, count) with « Les gardiens, pros, clubs et demandes n'ont pas pu être chargés. » and « Réessayer » (`PlacesErrorNotice`); when only places were asked for, the list shows the error state. The refresh button and the return to the tab refresh both.
+- **Tests**: `src/__tests__/unified-map.test.tsx` (chips and query, circles versus pins, cards and navigation, failing `GET /places`), the List view's mixed order in `discover-layouts.test.tsx`, the new tokens in `theme.test.ts`. In `jest.setup.ts`, a map `Marker` now draws its children and forwards `testID`, `coordinate` and `anchor`; a `Circle` forwards its centre, radius and colours.
+
+```sh
+npm test -- unified-map discover theme
+```
+
 ### « Discussions » tab (V2, task 57)
 
-- **Tab** (`src/app/(app)/(tabs)/inbox.tsx`, ADR 0052, 0055): the fourth tab, declared between `mine` and `profile` (icon `conversations`, label `t.tabs.inbox`). `inbox` (5 letters) sorts after `feed` and `mine` (4) and before `profile` (7), so Expo Router's order gives Carte (`index`, still labelled « Balades » until lot 6), Fil, Agenda, Discussions, Profil without the fallback names of ADR 0055; `navigation-order.test.ts` checks it.
+- **Tab** (`src/app/(app)/(tabs)/inbox.tsx`, ADR 0052, 0055): the fourth tab, declared between `mine` and `profile` (icon `conversations`, label `t.tabs.inbox`). `inbox` (5 letters) sorts after `feed` and `mine` (4) and before `profile` (7), so Expo Router's order gives Carte (`index`), Fil, Agenda, Discussions, Profil without the fallback names of ADR 0055; `navigation-order.test.ts` checks it.
 - **Inbox**: `useInbox(filter)` (`src/api/conversations.ts`, `GET /me/conversations`, opaque cursor, one cache entry per filter) with the `InboxFilters` chips « Toutes », « Balades », « Privées », « Gardes » (`ConversationFilter`, one chip lit). `ConversationRow`: a paw for a walk discussion, the other person's avatar for a private or care conversation (care: « Garde » tag), the title, the last message « Hugo : on se gare où ? » (« Message indisponible » when the API masks a removed or hidden message, « Pas encore de message » without any), how long ago and the unread count. A walk row opens `walks/[id]/messages`, any other `conversations/[id]`. Read again when the tab comes back in front and on pull to refresh.
 - **« Demandes »** (under the list, for « Toutes » and « Privées »): the friend requests I received (`useFriendRequests('Received')`), « {nom} souhaite t’écrire », their message, « Accepter » / « Ignorer ». Accepting opens the conversation the request starts: the accept answer has no conversation id, so `findDirectConversation(userId)` reads the newest private conversations and picks the one with that person (falls back to their profile if it is not found); ignoring removes the row silently.
 - **Badge**: `useUnreadCount()` (`GET /me/conversations/unread-count`, key `['conversations', 'unread']`) in the tabs layout; `tabBadge()` (`src/lib/unread.ts`) hides it at zero and caps it at « 99+ ». No real time (ADR 0008): it is read again when the app comes back in front (React Query `focusManager`), when the tab gets focus, after a conversation is read and when a notification arrives (`conversationsChanged`, also called by `friendsChanged`).
@@ -308,7 +324,7 @@ mobile/
     │   ├── +native-intent.ts received links: an invitation link is kept pending until sign-in
     │   ├── (auth)/        screens available when signed out (sign-in)
     │   ├── (legal)/       terms of use and privacy, without a guard (ADR 0025)
-    │   └── (app)/         stack: (tabs)/ (Balades, Fil `feed`, Agenda `mine`, Discussions `inbox`, Profil) and pushed screens
+    │   └── (app)/         stack: (tabs)/ (Carte `index`, Fil `feed`, Agenda `mine`, Discussions `inbox`, Profil) and pushed screens
     │       ├── edit-profile, home-area, carer-profile, friends, users/[id], dogs/new, dogs/[id]/{index,edit,invite}, invitation/[token]
     │       ├── walks/new, walks/[id]/{index,edit,messages}, notifications
     │       ├── souvenirs/new, souvenirs/[id]
@@ -320,7 +336,7 @@ mobile/
     ├── notifications/     push notifications: conditional loading, device registration, links, listening
     ├── auth/              session (secure store, SessionProvider, useSession), signIn, providers/ (Apple, Google)
     ├── components/        base components (Screen, Text, Button, TextField…)
-    ├── discover/          the two views of the Balades tab (panel, list), their preference and the profile setting
+    ├── discover/          the two views of the Carte tab (panel, list), their preference and the profile setting
     ├── theme/             light and dark colors (« Uzu » palette), spacing, radii, typography
     ├── strings/           all the French texts (fr.ts)
     ├── lib/               configuration, providers, age, dates, geography, location, form validation, photo picker
@@ -409,7 +425,7 @@ export function useCreateDog() {
 - **Dates**: `src/lib/dates.ts` (`formatWalkStart` → « Demain à 09:30 », `formatDuration` → « 1 h 30 »), in French and in the device's time zone (product choice to be confirmed: a walk's time is displayed in the time zone of the person looking at it, not that of the place). Plurals: `plural(t.discover.resultCount, n)`.
 - **Fields of later lots** (`isProfessional`, `organization`, `hasBlockedParticipant`) are already displayed by `WalkCard` and the detail (« Pro » badge and border in the `pro` color, organization name, discreet warning).
 
-### « Balades » tab: two views to choose from
+### « Carte » tab (formerly « Balades »): two views to choose from
 
 The tab has two views, chosen by each person in the profile, under **Réglages › Affichage des balades** (two cards with a small illustration: « Carte et panneau » and « Liste »). **« Carte et panneau » is the default view.** The choice applies immediately to the tab and is remembered on the device (`expo-secure-store`, key `uzu.discoverLayout`); an unknown value (or the old « current ») gives the panel again. It does not depend on `EXPO_PUBLIC_DEV_LOGIN`.
 

@@ -96,6 +96,10 @@ export {
 } from './WalkCard';
 export { WalkForm, walkSubmitErrors, type WalkFormProps } from './WalkForm';
 export { WalkPin, WalksMap, type WalksMapProps } from './WalksMap';
+export { ApproxZone, type ApproxZoneProps } from './ApproxZone';
+export { MapFilterChips, type MapFilterChipsProps } from './MapFilterChips';
+export { PlaceCard, type PlaceCardProps } from './PlaceCard';
+export { KindMark, PlacePin, type KindMarkProps } from './PlacePin';
 export { ActionMenu, type ActionMenuAction, type ActionMenuProps } from './ActionMenu';
 export { ParticipantRow, type ParticipantRowProps } from './ParticipantRow';
 export { ParticipantsCard, type ParticipantsCardProps } from './ParticipantsCard';

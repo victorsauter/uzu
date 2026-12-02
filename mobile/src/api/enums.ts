@@ -64,6 +64,7 @@ export const enumValues = {
   FriendSuggestionReason: ['WalkedTogether', 'FriendsOfFriends'],
   ConversationKind: ['Walk', 'Direct', 'Care'],
   ConversationFilter: ['All', 'Walks', 'Direct', 'Care'],
+  PlaceKind: ['Carer', 'Kennel', 'Professional', 'Club', 'CareRequest'],
   /**
    * In display order: the week starts on Monday here, while the API's enumeration
    * (.NET) starts with `Sunday`.
@@ -88,6 +89,7 @@ export type MyWalksRole = components['schemas']['MyWalksRole'];
 export type MyWalksPeriod = components['schemas']['MyWalksPeriod'];
 export type OrganizationStatus = EnumValue<'OrganizationStatus'>;
 export type OrganizationKind = components['schemas']['OrganizationKind'];
+export type PlaceKind = components['schemas']['PlaceKind'];
 export type MembershipRole = EnumValue<'MembershipRole'>;
 export type MembershipStatus = EnumValue<'MembershipStatus'>;
 export type ReportType = EnumValue<'ReportType'>;

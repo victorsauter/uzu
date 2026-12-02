@@ -70,6 +70,7 @@ const specLabels: Record<EnumName, string[]> = {
   FriendSuggestionReason: ['Vous avez marché ensemble', 'Amis en commun'],
   ConversationKind: ['Balade', 'Privée', 'Garde'],
   ConversationFilter: ['Toutes', 'Balades', 'Privées', 'Gardes'],
+  PlaceKind: ['Gardiens', 'Pensions', 'Professionnels', 'Clubs et éducateurs', 'Demandes'],
   // Monday first: the week is displayed that way (the API enumeration starts on Sunday).
   DayOfWeek: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
 };

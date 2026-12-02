@@ -16,6 +16,7 @@ import type {
   OrganizationSummary,
   Participant,
   Photo,
+  PlaceResponse,
   PublicUser,
   CarerProfile,
   SessionUser,
@@ -198,6 +199,63 @@ export function walkResult(overrides: Partial<WalkSearchResult> = {}): WalkSearc
     hasBlockedParticipant: false,
     ...overrides,
   };
+}
+
+/**
+ * A place of the map (`GET /places`): a kennel at an exact point by default.
+ * Pass `kind: 'Carer'` or `'CareRequest'` with `approximate`, `radiusMeters` and
+ * the matching id for an approximate one (see `carerPlace`, `requestPlace`).
+ */
+export function placeResult(overrides: Partial<PlaceResponse> = {}): PlaceResponse {
+  return {
+    kind: 'Kennel',
+    id: 'b1b1b1b1-0000-4000-8000-000000000001',
+    title: 'Pension des Collines',
+    subtitle: 'Pension · Altkirch',
+    latitude: 47.62,
+    longitude: 7.24,
+    approximate: false,
+    radiusMeters: null,
+    photoUrl: null,
+    userId: null,
+    organizationId: 'c1c1c1c1-0000-4000-8000-000000000001',
+    careRequestId: null,
+    ...overrides,
+  };
+}
+
+/** A member available to look after dogs: the centre of their cell, never their address. */
+export function carerPlace(overrides: Partial<PlaceResponse> = {}): PlaceResponse {
+  return placeResult({
+    kind: 'Carer',
+    id: 'b1b1b1b1-0000-4000-8000-000000000002',
+    title: 'Léa M.',
+    subtitle: 'Disponible pour garder · Altkirch',
+    latitude: 47.6271,
+    longitude: 7.2402,
+    approximate: true,
+    radiusMeters: 1414,
+    userId: otherUser.id,
+    organizationId: null,
+    ...overrides,
+  });
+}
+
+/** A published care request, at the centre of its creator's cell. */
+export function requestPlace(overrides: Partial<PlaceResponse> = {}): PlaceResponse {
+  return placeResult({
+    kind: 'CareRequest',
+    id: 'b1b1b1b1-0000-4000-8000-000000000003',
+    title: 'Promenade pour Filou',
+    subtitle: 'Samedi 5 décembre · Carspach',
+    latitude: 47.6091,
+    longitude: 7.2183,
+    approximate: true,
+    radiusMeters: 1414,
+    organizationId: null,
+    careRequestId: 'e1e1e1e1-0000-4000-8000-000000000001',
+    ...overrides,
+  });
 }
 
 /** A walk detail, organised by someone else (not me), in two days. */

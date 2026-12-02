@@ -47,6 +47,8 @@ export type HomeArea = Schemas['HomeAreaResponse'];
 export type GeoPoint = Schemas['GeoPoint'];
 export type UserSummary = Schemas['UserSummaryResponse'];
 export type WalkSearchResult = Schemas['WalkSearchResult'];
+/** A marker of the map other than a walk (`GET /places`, ADR 0054). */
+export type PlaceResponse = Schemas['PlaceResponse'];
 export type WalkDetail = Schemas['WalkDetailResponse'];
 export type MyWalk = Schemas['MyWalkResponse'];
 export type Participant = Schemas['ParticipantResponse'];

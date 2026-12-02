@@ -88,7 +88,8 @@ export const fr = {
     signInAsA11y: 'Se connecter comme {name}',
   },
   tabs: {
-    discover: 'Balades',
+    /** The first tab (file `index`): the map of everything (ADR 0054, 0055). */
+    discover: 'Carte',
     feed: 'Fil',
     myWalks: 'Mes balades',
     /** The third tab (file `mine`): my walks and my cares (ADR 0055). */
@@ -100,9 +101,9 @@ export const fr = {
     profile: 'Profil',
   },
   discover: {
-    title: 'Balades',
+    title: 'Carte',
     createA11y: 'Créer une balade',
-    mapLabel: 'Carte des balades proches',
+    mapLabel: 'Carte des balades et des lieux proches',
     searching: 'Recherche…',
     locationDenied:
       'Position non disponible : la carte affiche une zone par défaut. Déplace-la pour chercher ailleurs.',
@@ -147,6 +148,44 @@ export const fr = {
     panelLoading: 'Recherche des balades…',
     refresh: 'Actualiser les balades',
     locate: 'Recentrer sur ma position',
+  },
+  /** The map of everything on the first tab: chips, markers and their card (spec V2 §4.14, ADR 0054). */
+  map: {
+    filtersA11y: 'Ce que la carte montre',
+    all: 'Tout',
+    walks: 'Balades',
+    carers: 'Gardiens',
+    business: 'Pensions et pros',
+    clubs: 'Clubs et éducateurs',
+    requests: 'Demandes',
+    /** What a marker is, on its card. */
+    kindWalk: 'Balade',
+    kindCarer: 'Membre disponible pour garder',
+    kindKennel: 'Pension',
+    kindProfessional: 'Professionnel',
+    kindClub: 'Club ou éducateur',
+    kindCareRequest: 'Demande de garde',
+    openWalk: 'Voir la balade',
+    openProfile: 'Voir son profil',
+    openShowcase: 'Voir la fiche',
+    openRequest: 'Voir la demande',
+    approximate: 'Zone approximative, l’adresse reste privée.',
+    distanceApprox: 'à environ {distance}',
+    selected: 'Sélectionné sur la carte',
+    close: 'Fermer',
+    closeA11y: 'Fermer la fiche sélectionnée',
+    zoneCount: '{count} résultat dans cette zone|{count} résultats dans cette zone',
+    resultCount: '{count} résultat|{count} résultats',
+    emptyTitle: 'Rien dans cette zone',
+    emptyMessage: 'Déplace la carte, dézoome ou choisis « Tout » pour voir plus de choses.',
+    listEmptyTitle: 'Rien à cette distance',
+    listEmptyMessage: 'Choisis une distance plus grande, ou « Tout » pour voir plus de choses.',
+    mapEmpty: 'Rien dans cette zone. Dézoome, déplace la carte ou choisis « Tout ».',
+    mapHint: 'Touche un repère pour voir ce que c’est.',
+    loading: 'Recherche…',
+    /** `GET /places` failed: walks stay usable. */
+    placesError: 'Les gardiens, pros, clubs et demandes n’ont pas pu être chargés.',
+    panelError: 'Impossible de charger la carte',
   },
   /** Setting « Affichage des balades » of the profile. */
   discoverLayout: {
@@ -1566,6 +1605,13 @@ export const fr = {
     },
     ConversationKind: { Walk: 'Balade', Direct: 'Privée', Care: 'Garde' },
     ConversationFilter: { All: 'Toutes', Walks: 'Balades', Direct: 'Privées', Care: 'Gardes' },
+    PlaceKind: {
+      Carer: 'Gardiens',
+      Kennel: 'Pensions',
+      Professional: 'Professionnels',
+      Club: 'Clubs et éducateurs',
+      CareRequest: 'Demandes',
+    },
     DayOfWeek: {
       Monday: 'Lundi',
       Tuesday: 'Mardi',

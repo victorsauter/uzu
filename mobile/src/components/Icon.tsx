@@ -41,6 +41,11 @@ const icons = {
   comment: { ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' },
   group: { ios: 'person.2', android: 'group', web: 'group' },
   photo: { ios: 'photo', android: 'photo_camera', web: 'photo_camera' },
+  // Map kinds (ADR 0054): carer, kennel and other professional, club and educator, care request.
+  house: { ios: 'house.fill', android: 'home', web: 'home' },
+  building: { ios: 'building.2.fill', android: 'apartment', web: 'apartment' },
+  school: { ios: 'graduationcap.fill', android: 'school', web: 'school' },
+  handRaised: { ios: 'hand.raised.fill', android: 'front_hand', web: 'front_hand' },
 } as const;
 
 export type IconName = keyof typeof icons;

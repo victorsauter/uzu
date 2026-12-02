@@ -830,7 +830,7 @@ export interface paths {
         /** Search approved organisations by name or city (case-insensitive), by name. */
         get: operations["searchOrganizations"];
         put?: never;
-        /** Ask for the creation of an organisation: Pending until an administrator approves it; the signed-in user becomes its owner. */
+        /** Ask for the creation of an organisation with its kind, optional exact point, address and contacts: Pending until an administrator approves it; the signed-in user becomes its owner. */
         post: operations["createOrganization"];
         delete?: never;
         options?: never;
@@ -845,15 +845,49 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get an organisation with its owner and educators, member count, upcoming walks and the signed-in user's membership. Not approved: members and administrators only. */
+        /** Get an organisation's showcase page: kind, point, address, contacts and photos, with its owner and educators, member count, upcoming walks and the signed-in user's membership. Not approved: members and administrators only. */
         get: operations["getOrganization"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Update an organisation (owner only). */
+        /** Update an organisation and its showcase page (owner only). */
         patch: operations["updateOrganization"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach one of the signed-in user's photo drafts to the page (owner only, 10 photos at most, in order of addition). */
+        post: operations["addOrganizationPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a photo of the page, files included (owner only). */
+        delete: operations["deleteOrganizationPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/me/organizations": {
@@ -1805,6 +1839,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddOrganizationPhotoRequest: {
+            /** Format: uuid */
+            photoId: string;
+        };
         AdminOrganizationResponse: {
             /** Format: uuid */
             id: string;
@@ -2110,6 +2148,15 @@ export interface components {
             name: string;
             description?: null | string;
             city?: null | string;
+            kind: components["schemas"]["OrganizationKind"];
+            /** Format: double */
+            latitude?: null | number;
+            /** Format: double */
+            longitude?: null | number;
+            addressLabel?: null | string;
+            phone?: null | string;
+            website?: null | string;
+            publicEmail?: null | string;
         };
         CreateRegistrationsRequest: {
             dogIds: string[];
@@ -2562,11 +2609,23 @@ export interface components {
             educators: components["schemas"]["OrganizationEducatorResponse"][];
             myMembership: null | components["schemas"]["MyMembershipResponse"];
             upcomingWalks: components["schemas"]["WalkListItemResponse"][];
+            kind: components["schemas"]["OrganizationKind"];
+            /** Format: double */
+            latitude: null | number;
+            /** Format: double */
+            longitude: null | number;
+            addressLabel: null | string;
+            phone: null | string;
+            website: null | string;
+            publicEmail: null | string;
+            photos: components["schemas"]["PhotoResponse"][];
         };
         OrganizationEducatorResponse: {
             user: components["schemas"]["UserSummaryResponse"];
             role: components["schemas"]["MembershipRole"];
         };
+        /** @enum {string} */
+        OrganizationKind: "Club" | "Educator" | "Kennel" | "OtherProfessional";
         OrganizationMembersResponse: {
             members: components["schemas"]["MembershipResponse"][];
             requests: components["schemas"]["MembershipResponse"][];
@@ -2814,6 +2873,15 @@ export interface components {
             name?: null | string;
             description?: null | string;
             city?: null | string;
+            kind?: null | components["schemas"]["OrganizationKind"];
+            /** Format: double */
+            latitude?: null | number;
+            /** Format: double */
+            longitude?: null | number;
+            addressLabel?: null | string;
+            phone?: null | string;
+            website?: null | string;
+            publicEmail?: null | string;
         };
         UpdateReportRequest: {
             status?: null | components["schemas"]["ReportStatus"];
@@ -6404,6 +6472,134 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    addOrganizationPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddOrganizationPhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteOrganizationPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

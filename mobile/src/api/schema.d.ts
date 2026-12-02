@@ -132,7 +132,7 @@ export interface paths {
         /** Whether demo data exists, its counts and the demo accounts to sign in as, the showcase ones first (development only). */
         get: operations["getDemoData"];
         put?: never;
-        /** Replace the demo data with a fresh data set (development only; 404 unless DemoData:Enabled). Photo downloads never make it fail. */
+        /** Replace the demo data with a fresh data set (development only; 404 unless DemoData:Enabled). Photo downloads never make it fail. It goes on to the end if the client leaves; 409 demo.generation_running while one runs. */
         post: operations["generateDemoData"];
         /** Remove the demo accounts and everything that belongs to them, photo files included (development only). */
         delete: operations["deleteDemoData"];
@@ -3562,6 +3562,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

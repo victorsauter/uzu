@@ -19,8 +19,11 @@ public static class DemoDataEndpoints
 
         group.MapPost("", GenerateDemoData)
             .WithName("generateDemoData")
-            .WithSummary("Replace the demo data with a fresh data set (development only; 404 unless DemoData:Enabled). Photo downloads never make it fail.")
-            .ProducesValidationProblem();
+            .WithSummary(
+                "Replace the demo data with a fresh data set (development only; 404 unless DemoData:Enabled). Photo downloads never make it fail. " +
+                "It goes on to the end if the client leaves; 409 demo.generation_running while one runs.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapGet("", GetDemoData)
             .WithName("getDemoData")
@@ -38,12 +41,39 @@ public static class DemoDataEndpoints
         return routes;
     }
 
-    private static async Task<Ok<DemoDataGenerationResponse>> GenerateDemoData(
+    /// <summary>
+    /// The generation is tied to the application, not to the request: with photos it takes minutes on a small server, far longer
+    /// than the app waits (20 s), and a client that leaves must not undo it. The request, and with it the services of the
+    /// generation, lasts until the generation ends. A shutdown stops it, like a failure: the previous data stays.
+    /// </summary>
+    private static async Task<Results<Ok<DemoDataGenerationResponse>, ProblemHttpResult, EmptyHttpResult>> GenerateDemoData(
         GenerateDemoDataRequest? request,
         DemoDataService demoData,
-        CancellationToken cancellationToken)
+        DemoDataGenerationGate gate,
+        IHostApplicationLifetime lifetime,
+        ILoggerFactory loggers,
+        HttpContext context)
     {
-        return TypedResults.Ok(await demoData.GenerateAsync(request?.Photos ?? true, cancellationToken));
+        if (!gate.TryEnter())
+        {
+            return Problems.Conflict(ErrorCodes.DemoGenerationRunning, "A generation of the demo data is already running.");
+        }
+
+        try
+        {
+            return TypedResults.Ok(await demoData.GenerateAsync(request?.Photos ?? true, lifetime.ApplicationStopping));
+        }
+        catch (Exception e) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // Nobody is left to answer: the failure is said here, once.
+            var level = lifetime.ApplicationStopping.IsCancellationRequested ? LogLevel.Warning : LogLevel.Error;
+            loggers.CreateLogger(typeof(DemoDataEndpoints).FullName!).Log(level, e, "The generation of the demo data stopped after its client had left");
+            return TypedResults.Empty;
+        }
+        finally
+        {
+            gate.Exit();
+        }
     }
 
     private static async Task<Ok<DemoDataStatusResponse>> GetDemoData(

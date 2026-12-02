@@ -29,6 +29,7 @@ public static class ErrorCodes
 
     // Demo data (development tools).
     public const string DemoPhotoPackUnavailable = "demo.photo_pack_unavailable";
+    public const string DemoGenerationRunning = "demo.generation_running";
 
     // Users and dogs.
     public const string UserNotFound = "user.not_found";

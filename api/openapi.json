@@ -350,7 +350,7 @@
         "tags": [
           "DemoData"
         ],
-        "summary": "Replace the demo data with a fresh data set (development only; 404 unless DemoData:Enabled). Photo downloads never make it fail.",
+        "summary": "Replace the demo data with a fresh data set (development only; 404 unless DemoData:Enabled). Photo downloads never make it fail. It goes on to the end if the client leaves; 409 demo.generation_running while one runs.",
         "operationId": "generateDemoData",
         "requestBody": {
           "content": {
@@ -391,6 +391,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {

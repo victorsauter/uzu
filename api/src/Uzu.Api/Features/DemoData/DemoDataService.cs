@@ -98,7 +98,10 @@ public sealed partial class DemoDataService(
             }
 
             await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Not cancellable: cut short, it could not be told whether the new set is in, and its files would be erased.
+            await transaction.CommitAsync(CancellationToken.None);
         }
         catch
         {

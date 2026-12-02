@@ -50,7 +50,8 @@ internal sealed class DemoPicture(DemoImageKind kind, string drawSeed, object ta
 
     /// <summary>
     /// Stores the files of the picture (the thumbnail too for a <see cref="Photo"/>), names them on <see cref="Target"/> and
-    /// adds them to <paramref name="stored"/>. A failure leaves no file behind and the target untouched.
+    /// adds them to <paramref name="stored"/>. A failure leaves no file behind and the target untouched. A cancellation is
+    /// honoured between two files, never in the middle of one: a write cut short would leave a file whose name nobody knows.
     /// </summary>
     public async Task StoreAsync(IPhotoStorage storage, ProcessedPhoto picture, ConcurrentBag<string> stored, CancellationToken cancellationToken)
     {
@@ -95,8 +96,9 @@ internal sealed class DemoPicture(DemoImageKind kind, string drawSeed, object ta
 
         async Task SaveAsync(byte[] content)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             await using var stream = new MemoryStream(content, writable: false);
-            files.Add(await storage.SaveAsync(stream, picture.Format.Extension, cancellationToken));
+            files.Add(await storage.SaveAsync(stream, picture.Format.Extension, CancellationToken.None));
         }
     }
 }

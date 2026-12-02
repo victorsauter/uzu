@@ -23,6 +23,7 @@ public static class DemoDataSetup
         services.AddSingleton<DemoPhotoPack>();
         services.AddScoped<DemoPhotoFetcher>();
         services.AddScoped<DemoDataService>();
+        services.AddSingleton<DemoDataGenerationGate>();
         return services;
     }
 }

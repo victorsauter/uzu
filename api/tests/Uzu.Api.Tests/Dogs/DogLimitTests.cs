@@ -23,7 +23,7 @@ public sealed class DogLimitTests(ApiFixture fixture) : ApiTestBase(fixture)
                     LeashHabit = LeashHabit.OnLeash,
                 };
                 db.Dogs.Add(dog);
-                db.DogMembers.Add(new DogMember { DogId = dog.Id, UserId = ownerId, Role = DogMemberRole.Owner });
+                db.DogMembers.Add(new DogMember { DogId = dog.Id, UserId = ownerId, Role = DogMemberRole.Owner, IsPrimary = true });
             }
 
             await db.SaveChangesAsync(Ct);

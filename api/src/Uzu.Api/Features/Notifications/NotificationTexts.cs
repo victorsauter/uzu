@@ -13,6 +13,12 @@ public enum NotificationCategory
     /// <summary>Friends, paws, comments and dog tags (V2 spec §4.15).</summary>
     Social,
 
+    /// <summary>Care: registrations by a carer today, care requests and cares from task 50 (V2 spec §4.15).</summary>
+    Care,
+
+    /// <summary>Changes to the person's rights on a dog (new primary owner, dog deleted; V2 spec §4.15): not a user preference, always sent.</summary>
+    DogRights,
+
     /// <summary>Notifications of the administration (to administrators, or about a removal); not a user preference, always sent.</summary>
     Administration,
 }
@@ -60,6 +66,9 @@ internal static class NotificationTexts
         [NotificationType.SouvenirPawed] = (NotificationCategory.Social, c => new("Nouvelle patte", PawedBody(c))),
         [NotificationType.SouvenirCommented] = (NotificationCategory.Social, c => new("Nouveau commentaire", $"{c.ActorName} : {Excerpt(c.Detail)}")),
         [NotificationType.DogTagged] = (NotificationCategory.Social, c => new("Nouveau souvenir", $"{c.ActorName} a identifié {c.Detail ?? "ton chien"} dans un souvenir.")),
+        [NotificationType.DogRegisteredByCarer] = (NotificationCategory.Care, c => new("Inscription par un gardien", $"{c.ActorName} a inscrit {c.Detail ?? "ton chien"} à « {c.Subject.Name} ».")),
+        [NotificationType.DogPrimaryChanged] = (NotificationCategory.DogRights, c => new($"Tu es propriétaire de {c.Subject.Name}", $"Tu es maintenant le propriétaire principal de {c.Subject.Name}.")),
+        [NotificationType.DogDeleted] = (NotificationCategory.DogRights, c => new("Chien supprimé", $"{c.ActorName} a supprimé la fiche de {c.Subject.Name}.")),
     };
 
     /// <summary>French labels of the report categories (spec §2).</summary>

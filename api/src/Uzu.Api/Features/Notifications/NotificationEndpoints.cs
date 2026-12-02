@@ -96,16 +96,18 @@ public static class NotificationEndpoints
     {
         var userId = principal.GetUserId();
 
-        // One statement, safe under concurrent updates; an omitted social keeps the stored value (true without a row).
+        // One statement, safe under concurrent updates; an omitted social or care keeps the stored value (true without a row).
         var social = request.Social;
+        var care = request.Care;
         await db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO notification_preferences (user_id, registrations, walk_changes, messages, reminders, social)
-            VALUES ({userId}, {request.Registrations}, {request.WalkChanges}, {request.Messages}, {request.Reminders}, {social ?? true})
+            INSERT INTO notification_preferences (user_id, registrations, walk_changes, messages, reminders, social, care)
+            VALUES ({userId}, {request.Registrations}, {request.WalkChanges}, {request.Messages}, {request.Reminders}, {social ?? true}, {care ?? true})
             ON CONFLICT (user_id) DO UPDATE
             SET registrations = EXCLUDED.registrations, walk_changes = EXCLUDED.walk_changes,
                 messages = EXCLUDED.messages, reminders = EXCLUDED.reminders,
-                social = CASE WHEN {social is null} THEN notification_preferences.social ELSE EXCLUDED.social END
+                social = CASE WHEN {social is null} THEN notification_preferences.social ELSE EXCLUDED.social END,
+                care = CASE WHEN {care is null} THEN notification_preferences.care ELSE EXCLUDED.care END
             """,
             cancellationToken);
         var stored = await db.NotificationPreferences.AsNoTracking().SingleAsync(p => p.UserId == userId, cancellationToken);

@@ -36,7 +36,7 @@ public static class SouvenirEndpoints
 
         group.MapPost("/souvenirs", CreateSouvenir)
             .WithName("createSouvenir")
-            .WithSummary("Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 of your dogs, an optional walk you attended, the audience (Members by default) and showInFeed (true by default).")
+            .WithSummary("Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 dogs you may tag (as their owner or regular carer), an optional walk you attended, the audience (Members by default) and showInFeed (true by default).")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -69,7 +69,7 @@ public static class SouvenirEndpoints
 
         group.MapDelete("/souvenirs/{id:guid}/dogs/{dogId:guid}", DeleteSouvenirDog)
             .WithName("deleteSouvenirDog")
-            .WithSummary("Remove a dog's tag from a souvenir: the souvenir's author or an owner of the dog.")
+            .WithSummary("Remove a dog's tag from a souvenir: the souvenir's author or an owner (primary or co-owner) of the dog; not a carer.")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 

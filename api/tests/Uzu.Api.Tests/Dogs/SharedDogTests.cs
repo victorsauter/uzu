@@ -11,8 +11,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Uzu.Api.Tests.Dogs;
 
 /// <summary>
-/// A dog with several humans (spec §4.1, §4.3, §4.4, §4.7, §4.8; ADR 0042): equal rights, leaving,
-/// deleting by the last owner only, registrations by any owner, account deletion and suspension.
+/// A dog with several humans (spec §4.1, §4.3, §4.4, §4.7, §4.8; ADR 0042, refined by V2 §4.9 and ADR 0050): the
+/// co-owner's rights, leaving, deleting by the primary owner only, registrations by any owner, account deletion and
+/// suspension.
 /// </summary>
 public sealed class SharedDogTests(ApiFixture fixture) : SharedDogTestBase(fixture)
 {
@@ -38,7 +39,8 @@ public sealed class SharedDogTests(ApiFixture fixture) : SharedDogTestBase(fixtu
         Assert.NotNull(withPhoto.PhotoUrl);
         Assert.Equal(2, withPhoto.Members.Count);
 
-        await InviteOkAsync(camille, dog.Id);
+        // A co-owner invites carers, not co-owners (V2 spec §4.9).
+        await InviteOkAsync(camille, dog.Id, "Carer");
 
         var (organizer, _) = await SignedInAsync("organizer", "Organizer");
         var walk = await CreateWalkAsync(organizer);
@@ -53,7 +55,7 @@ public sealed class SharedDogTests(ApiFixture fixture) : SharedDogTestBase(fixtu
         var (camille, camilleSession) = await SignedInAsync("camille", "Camille");
         var (bob, bobSession) = await SignedInAsync("bob", "Bob");
         await ShareAsync(victor, dog.Id, camille);
-        await ShareAsync(camille, dog.Id, bob);
+        await ShareAsync(victor, dog.Id, bob);
 
         var members = (await GetDogAsync(bob, dog.Id)).Members;
 
@@ -62,14 +64,13 @@ public sealed class SharedDogTests(ApiFixture fixture) : SharedDogTestBase(fixtu
     }
 
     [Fact]
-    public async Task Only_the_last_owner_deletes_the_dog()
+    public async Task Only_the_primary_owner_deletes_the_dog()
     {
         var (victor, _, camille, _, dog) = await CoupleAsync();
 
-        await AssertProblemAsync(await victor.DeleteAsync($"/api/v1/dogs/{dog.Id}", Ct), HttpStatusCode.Conflict, "dog.has_other_owners");
-        await AssertProblemAsync(await camille.DeleteAsync($"/api/v1/dogs/{dog.Id}", Ct), HttpStatusCode.Conflict, "dog.has_other_owners");
-
-        Assert.Equal(HttpStatusCode.NoContent, (await LeaveAsync(camille, dog.Id)).StatusCode);
+        // V2 spec §4.9: dog.has_other_owners is gone; a co-owner gets dog.not_primary_owner, the primary owner deletes
+        // the dog even with a co-owner.
+        await AssertProblemAsync(await camille.DeleteAsync($"/api/v1/dogs/{dog.Id}", Ct), HttpStatusCode.Forbidden, "dog.not_primary_owner");
         Assert.Equal(HttpStatusCode.NoContent, (await victor.DeleteAsync($"/api/v1/dogs/{dog.Id}", Ct)).StatusCode);
         Assert.Equal(0, await WithDbAsync(db => db.DogMembers.CountAsync(Ct)));
     }
@@ -158,19 +159,17 @@ public sealed class SharedDogTests(ApiFixture fixture) : SharedDogTestBase(fixtu
             start.Release(2);
             await Task.WhenAll(leave, delete);
 
-            Assert.Equal(HttpStatusCode.NoContent, leave.Result.StatusCode);
+            // The primary owner always deletes (V2 spec §4.9); the co-owner left first, or finds no dog any more.
+            Assert.Equal(HttpStatusCode.NoContent, delete.Result.StatusCode);
+            if (leave.Result.StatusCode != HttpStatusCode.NoContent)
+            {
+                await AssertProblemAsync(leave.Result, HttpStatusCode.NotFound, "dog.not_found");
+            }
+
             var (dogs, links) = await WithDbAsync(async db => (
                 await db.Dogs.CountAsync(d => d.Id == dog.Id, Ct),
                 await db.DogMembers.CountAsync(m => m.DogId == dog.Id, Ct)));
-            if (delete.Result.StatusCode == HttpStatusCode.NoContent)
-            {
-                Assert.Equal((0, 0), (dogs, links));
-            }
-            else
-            {
-                await AssertProblemAsync(delete.Result, HttpStatusCode.Conflict, "dog.has_other_owners");
-                Assert.Equal((1, 1), (dogs, links));
-            }
+            Assert.Equal((0, 0), (dogs, links));
         }
     }
 
@@ -297,7 +296,7 @@ public sealed class SharedDogTests(ApiFixture fixture) : SharedDogTestBase(fixtu
         var own = await CreateDogOfSizeAsync(camille, "Pistache", "Small");
         var ownPhoto = await camille.PutAsync($"/api/v1/dogs/{own.Id}/photo", PhotoContent(TestImages.Jpeg()), Ct);
         Assert.Equal(HttpStatusCode.OK, ownPhoto.StatusCode);
-        var pending = await InviteOkAsync(camille, shared.Id);
+        var pending = await InviteOkAsync(camille, shared.Id, "Carer");
 
         // Bob registers Camille's own dog while he co-owns it, then leaves it: the registration stays hers to delete.
         var (bob, _) = await SignedInAsync("bob", "Bob");

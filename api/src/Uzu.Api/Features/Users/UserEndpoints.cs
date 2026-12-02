@@ -118,6 +118,6 @@ public static class UserEndpoints
         var friendship = await FriendQueries.ViewAsync(db, viewerId, id, cancellationToken);
         var socialProof = await SocialProof.ForAsync(db, viewerId, id, now, cancellationToken);
         return TypedResults.Ok(PublicUserResponse.From(
-            user, UserActivity.Today(timeProvider), stats, carerProfile, dogs, hidden, friendCount, friendship, socialProof));
+            user, UserActivity.Today(timeProvider), stats, carerProfile, dogs, hidden, viewerId, friendCount, friendship, socialProof));
     }
 }

@@ -9,8 +9,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Uzu.Api.Features.Dogs;
 
 /// <summary>
-/// Invitations to become one of a dog's humans (spec §4.1, ADR 0042). Owners create, list and revoke
-/// them; the invited person, signed in, looks at one by its token and accepts it.
+/// Invitations to become one of a dog's humans (spec §4.1, V2 §4.9, ADR 0042, 0050). Who creates, lists and revokes
+/// them follows the rights matrix (<see cref="DogAccess"/>): co-owner invitations are the primary owner's, carer
+/// invitations any owner's. The invited person, signed in, looks at one by its token and accepts it.
 /// </summary>
 public static class DogInvitationEndpoints
 {
@@ -20,20 +21,21 @@ public static class DogInvitationEndpoints
 
         dogs.MapPost("", CreateInvitation)
             .WithName("createDogInvitation")
-            .WithSummary("Create an invitation to the dog (any of its owners). Returns the token and the link uzu://invitation/{token}, once; valid 7 days, single use. Only the Owner role is accepted.")
+            .WithSummary("Create an invitation to the dog: role Owner (co-owner) by the primary owner only, role Carer (regular carer) by the primary owner or a co-owner. Returns the token and the link uzu://invitation/{token}, once; valid 7 days, single use; 10 pending invitations at most per dog.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         dogs.MapGet("", ListInvitations)
             .WithName("listDogInvitations")
-            .WithSummary("Pending invitations of the dog (owners only), oldest first, without their tokens.")
+            .WithSummary("Pending invitations of the dog, oldest first, without their tokens: all of them for the primary owner, Carer invitations only for a co-owner.")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         dogs.MapDelete("/{invitationId:guid}", RevokeInvitation)
             .WithName("revokeDogInvitation")
-            .WithSummary("Revoke an invitation of the dog that has not been used (owners only). Idempotent.")
+            .WithSummary("Revoke an invitation of the dog that has not been used: a co-owner invitation by the primary owner only, a carer invitation by the primary owner or a co-owner. Idempotent.")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -49,7 +51,7 @@ public static class DogInvitationEndpoints
 
         tokens.MapPost("/accept", AcceptInvitation)
             .WithName("acceptDogInvitation")
-            .WithSummary("Accept an invitation: the signed-in user becomes one of the dog's humans. Returns the dog.")
+            .WithSummary("Accept an invitation: the signed-in user becomes a co-owner or a regular carer of the dog. 409 dog.already_member when already linked to it, whatever the role. Returns the dog.")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -66,29 +68,34 @@ public static class DogInvitationEndpoints
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
-        // Trusted and Educator are planned for phase 2 (ADR 0042): not accepted yet.
-        if (request.Role != DogMemberRole.Owner)
-        {
-            return Problems.Validation("role", "Only the Owner role can be offered.");
-        }
-
-        var (dog, problem) = await DogEndpoints.FindOwnedDogAsync(db, id, principal, cancellationToken);
+        // The dog row is locked so that simultaneous creations cannot pass the cap of pending
+        // invitations together (V2 spec §4.9).
+        var userId = principal.GetUserId();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var (dog, _, problem) = await DogEndpoints.FindDogForAsync(db, id, userId, RightToInvite(request.Role), cancellationToken, forUpdate: true);
         if (dog is null)
         {
             return problem!;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        if (await Pending(db, id, now).CountAsync(cancellationToken) >= DogInvitation.MaxPendingPerDog)
+        {
+            return Problems.Conflict(ErrorCodes.InvitationLimitReached, $"A dog cannot have more than {DogInvitation.MaxPendingPerDog} pending invitations.");
         }
 
         var token = DogInvitation.NewToken();
         var invitation = new DogInvitation
         {
             DogId = dog.Id,
-            CreatedById = principal.GetUserId(),
+            CreatedById = userId,
             Role = request.Role,
             TokenHash = DogInvitation.Hash(token),
-            ExpiresAt = TruncateToMicroseconds(timeProvider.GetUtcNow() + DogInvitation.Lifetime),
+            ExpiresAt = TruncateToMicroseconds(now + DogInvitation.Lifetime),
         };
         db.DogInvitations.Add(invitation);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return TypedResults.Created(
             (string?)null,
             new CreatedDogInvitationResponse(
@@ -98,16 +105,17 @@ public static class DogInvitationEndpoints
     private static async Task<Results<Ok<List<DogInvitationResponse>>, ProblemHttpResult>> ListInvitations(
         Guid id, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
-        var (dog, problem) = await DogEndpoints.FindOwnedDogAsync(db, id, principal, cancellationToken);
+        var (dog, link, problem) = await DogEndpoints.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanManageCarers, cancellationToken);
         if (dog is null)
         {
             return problem!;
         }
 
-        var now = timeProvider.GetUtcNow();
-        var invitations = await db.DogInvitations.AsNoTracking()
+        // A co-owner sees the carer invitations only: the co-owner ones are the primary owner's (V2 spec §4.9).
+        var seesOwnerInvitations = DogAccess.CanInviteOwner(link);
+        var invitations = await Pending(db, id, timeProvider.GetUtcNow()).AsNoTracking()
+            .Where(i => seesOwnerInvitations || i.Role == DogMemberRole.Carer)
             .Include(i => i.CreatedBy)
-            .Where(i => i.DogId == id && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now)
             .OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
             .ToListAsync(cancellationToken);
         return TypedResults.Ok(invitations.Select(DogInvitationResponse.From).ToList());
@@ -116,10 +124,25 @@ public static class DogInvitationEndpoints
     private static async Task<Results<NoContent, ProblemHttpResult>> RevokeInvitation(
         Guid id, Guid invitationId, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
-        var (dog, problem) = await DogEndpoints.FindOwnedDogAsync(db, id, principal, cancellationToken);
+        var (dog, link, problem) = await DogEndpoints.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanManageCarers, cancellationToken);
         if (dog is null)
         {
             return problem!;
+        }
+
+        // Revoking follows the right to create (V2 spec §4.9): a co-owner invitation is the primary owner's.
+        var role = await db.DogInvitations.AsNoTracking()
+            .Where(i => i.Id == invitationId && i.DogId == id)
+            .Select(i => (DogMemberRole?)i.Role)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (role is null)
+        {
+            return NotFound();
+        }
+
+        if (!RightToInvite(role.Value)(link))
+        {
+            return DogAccess.Refusal(link);
         }
 
         // Conditional update: an acceptance running at the same time either used the invitation
@@ -162,7 +185,7 @@ public static class DogInvitationEndpoints
         // The inviter is shown like a deleted account when hidden for the viewer (spec §4.4).
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, principal.GetUserId(), cancellationToken);
         return TypedResults.Ok(new DogInvitationPreviewResponse(
-            DogResponse.From(dog, hidden),
+            DogResponse.From(dog, hidden, principal.GetUserId()),
             invitedBy is null || hidden.Contains(invitedBy.Id) ? null : UserSummaryResponse.From(invitedBy),
             invitation.Role,
             invitation.ExpiresAt));
@@ -194,18 +217,26 @@ public static class DogInvitationEndpoints
             return problem;
         }
 
-        // Spec §4.1, in the order of its table, after the three checks of the invitation itself.
+        // Spec §4.1, in the order of its table, after the three checks of the invitation itself. Already
+        // linked, whatever the role: a carer is never promoted in place (V2 spec §4.9).
         if (await db.DogMembers.AnyAsync(m => m.DogId == dog!.Id && m.UserId == userId, cancellationToken))
         {
-            return Problems.Conflict(ErrorCodes.DogAlreadyOwner, "You are already one of this dog's humans.");
+            return Problems.Conflict(ErrorCodes.DogAlreadyMember, "You are already one of this dog's humans.");
         }
 
-        if (await DogEndpoints.HasReachedLimitAsync(db, userId, cancellationToken))
+        // Owner links count towards the 20 dogs, carer links have their own cap (V2 spec §4.9).
+        if (invitation!.Role == DogMemberRole.Owner && await DogEndpoints.HasReachedLimitAsync(db, userId, cancellationToken))
         {
             return DogEndpoints.LimitReached();
         }
 
-        db.DogMembers.Add(new DogMember { DogId = dog!.Id, UserId = userId, Role = invitation!.Role });
+        if (invitation.Role == DogMemberRole.Carer && await DogEndpoints.HasReachedCarerLimitAsync(db, userId, cancellationToken))
+        {
+            return DogEndpoints.CarerLimitReached();
+        }
+
+        // Never primary: the dog already has its primary owner.
+        db.DogMembers.Add(new DogMember { DogId = dog!.Id, UserId = userId, Role = invitation.Role });
         invitation.UsedAt = now;
         invitation.UsedById = userId;
         await db.SaveChangesAsync(cancellationToken);
@@ -213,8 +244,16 @@ public static class DogInvitationEndpoints
 
         var accepted = await db.Dogs.AsNoTracking().WithMembers().SingleAsync(d => d.Id == dog.Id, cancellationToken);
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
-        return TypedResults.Ok(DogResponse.From(accepted, hidden));
+        return TypedResults.Ok(DogResponse.From(accepted, hidden, userId));
     }
+
+    /// <summary>The row of the matrix that creating or revoking an invitation for <paramref name="role"/> needs (V2 spec §4.9).</summary>
+    private static Func<DogMember?, bool> RightToInvite(DogMemberRole role) =>
+        role == DogMemberRole.Owner ? DogAccess.CanInviteOwner : DogAccess.CanManageCarers;
+
+    /// <summary>The dog's pending invitations: neither used, revoked nor expired at <paramref name="now"/>.</summary>
+    private static IQueryable<DogInvitation> Pending(UzuDbContext db, Guid dogId, DateTimeOffset now) =>
+        db.DogInvitations.Where(i => i.DogId == dogId && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now);
 
     /// <summary>The invitation whose token this is, read without tracking; null for a malformed or unknown token.</summary>
     private static async Task<DogInvitation?> FindByTokenAsync(UzuDbContext db, string token, CancellationToken cancellationToken)

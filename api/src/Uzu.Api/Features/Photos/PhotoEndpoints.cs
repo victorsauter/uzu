@@ -124,7 +124,8 @@ public static class PhotoEndpoints
         IOptions<PhotoProcessingOptions> processing,
         CancellationToken cancellationToken)
     {
-        var (dog, ownershipProblem) = await DogEndpoints.FindOwnedDogAsync(db, id, principal, cancellationToken);
+        var userId = principal.GetUserId();
+        var (dog, _, ownershipProblem) = await DogEndpoints.FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken);
         if (dog is null)
         {
             return ownershipProblem!;
@@ -141,13 +142,13 @@ public static class PhotoEndpoints
         dog.PhotoFileName = fileName;
         await db.SaveChangesAsync(cancellationToken);
         await DeleteFilesAsync(storage, [previous], cancellationToken);
-        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, principal.GetUserId(), cancellationToken);
-        return TypedResults.Ok(DogResponse.From(dog, hidden));
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
+        return TypedResults.Ok(DogResponse.From(dog, hidden, userId));
     }
 
     /// <summary>
-    /// Clears the dog's photo, then erases the file once the change is committed. Same right as changing it: an
-    /// owner of the dog (spec §4.1; <c>CanEdit</c> once task 49 brings co-owners and carers).
+    /// Clears the dog's photo, then erases the file once the change is committed. Same right as changing it:
+    /// <see cref="DogAccess.CanEdit"/> (primary owner or co-owner; V2 spec §4.9).
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteDogPhoto(
         Guid id, ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken)
@@ -155,7 +156,7 @@ public static class PhotoEndpoints
         string? previous;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
-            var (dog, problem) = await DogEndpoints.FindOwnedDogAsync(db, id, principal, cancellationToken, forUpdate: true);
+            var (dog, _, problem) = await DogEndpoints.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanEdit, cancellationToken, forUpdate: true);
             if (dog is null)
             {
                 return problem!;

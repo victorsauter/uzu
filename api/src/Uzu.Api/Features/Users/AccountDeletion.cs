@@ -11,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Uzu.Api.Features.Users;
 
 /// <summary>
-/// Deletes an account exactly as spec §4.8 says, in one transaction (ADR 0023): upcoming walks
+/// Deletes an account exactly as spec §4.8 says, in one transaction (ADR 0023): the primary role on each of their dogs
+/// handed to the oldest co-owner, or the dog deleted when none remains (V2 spec §4.9, ADR 0050); upcoming walks
 /// cancelled, personal data deleted, organisations left without an owner closed, messages,
 /// reports and walks kept without their author; avatar, cover and photo drafts erased, souvenirs deleted with their
 /// photos (files included), carer profile, friendships and friend requests deleted, and
@@ -39,19 +40,29 @@ public sealed partial class AccountDeletion(
             return false;
         }
 
-        // The user's dogs are locked next (lock order: account, dogs, walks; ADR 0037, 0042), by
-        // increasing id: a co-owner leaving a shared dog at the same time either left first (and
-        // this user is then its last owner) or waits and finds this user gone. Only the dogs this
-        // user was the last owner of are deleted; the others stay with their other humans.
+        // The user's dogs are locked next (lock order: account, care requests from task 50, dogs, walks;
+        // ADR 0037, 0042, 0050), by increasing id: a co-owner leaving a shared dog, or a hand-over, at
+        // the same time either ran first or waits and finds this user gone. For each dog this user is
+        // the primary owner of, the role passes to the oldest co-owner; the dog is deleted only when no
+        // co-owner remains, its carer links with it (V2 spec §4.9, §4.16). Their co-owner and carer links
+        // just go.
         var linkedDogIds = await db.DogMembers.Where(m => m.UserId == userId).Select(m => m.DogId).ToListAsync(cancellationToken);
         var lockedDogIds = linkedDogIds.Order().ToArray();
         await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM dogs WHERE id = ANY({lockedDogIds}) ORDER BY id FOR UPDATE")
             .ToListAsync(cancellationToken);
-        var lastOwnedDogs = await db.Dogs
-            .Where(d => lockedDogIds.Contains(d.Id)
-                && !d.Members.Any(m => m.UserId != userId && m.Role == DogMemberRole.Owner))
-            .Select(d => new { d.Id, d.PhotoFileName })
+        var primaryDogs = await db.Dogs.Include(d => d.Members)
+            .Where(d => lockedDogIds.Contains(d.Id) && d.Members.Any(m => m.UserId == userId && m.IsPrimary))
+            .AsNoTracking()
             .ToListAsync(cancellationToken);
+        var handOvers = primaryDogs
+            .Select(d => (Dog: d, Successor: DogEndpoints.OldestCoOwner(d, userId)))
+            .Where(x => x.Successor is not null)
+            .Select(x => (x.Dog.Id, x.Dog.Name, SuccessorId: x.Successor!.UserId))
+            .ToList();
+        var lastOwnedDogs = primaryDogs
+            .Where(d => DogEndpoints.OldestCoOwner(d, userId) is null)
+            .Select(d => new { d.Id, d.Name, d.PhotoFileName, Carers = d.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList() })
+            .ToList();
 
         // Upcoming walks are cancelled, as the organizer would (shared with the suspension).
         var cancelledWalks = await db.CancelUpcomingWalksAsync(userId, now, cancellationToken);
@@ -69,6 +80,11 @@ public sealed partial class AccountDeletion(
         await db.Registrations.Where(r => r.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.DogMembers.Where(m => m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await DogEndpoints.DeleteLockedDogsAsync(db, lastOwnedDogs.Select(d => d.Id).ToList(), now, cancellationToken);
+        foreach (var (dogId, _, successorId) in handOvers)
+        {
+            await DogEndpoints.SetPrimaryAsync(db, dogId, successorId, cancellationToken);
+        }
+
         await db.DogInvitations.Where(i => i.CreatedById == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.CreatedById, (Guid?)null), cancellationToken);
         await db.DogInvitations.Where(i => i.UsedById == userId)
@@ -135,6 +151,18 @@ public sealed partial class AccountDeletion(
         foreach (var notification in cancelledWalks)
         {
             notifications.Enqueue(notification);
+        }
+
+        // V2 spec §4.9: the new primary owners are told like after an explicit hand-over, and the carers of the dogs
+        // deleted with the account are told the dog is gone (the actor no longer exists: « Quelqu'un »).
+        foreach (var (dogId, dogName, successorId) in handOvers)
+        {
+            notifications.Enqueue(DogEndpoints.PrimaryChangedNotification(dogId, dogName, userId, successorId));
+        }
+
+        foreach (var dog in lastOwnedDogs.Where(d => d.Carers.Count > 0))
+        {
+            notifications.Enqueue(DogEndpoints.DogDeletedNotification(dog.Id, dog.Name, userId, dog.Carers));
         }
 
         return true;

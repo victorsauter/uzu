@@ -924,7 +924,7 @@
         "tags": [
           "Dogs"
         ],
-        "summary": "List the dogs the signed-in user is an owner of, each with all its humans.",
+        "summary": "List every dog the signed-in user is linked to (primary owner, co-owner or regular carer), each with its humans and myRole. Dogs of a one-off care are not included.",
         "operationId": "listMyDogs",
         "parameters": [
           {
@@ -986,7 +986,7 @@
         "tags": [
           "Dogs"
         ],
-        "summary": "Create a dog; the signed-in user becomes its owner (20 dogs at most per human, shared dogs included).",
+        "summary": "Create a dog; the signed-in user becomes its primary owner (20 owned dogs at most per human, shared dogs included).",
         "operationId": "createDog",
         "requestBody": {
           "content": {
@@ -1117,7 +1117,7 @@
         "tags": [
           "Dogs"
         ],
-        "summary": "Update a dog (any of its owners, including its « Il adore » fields and legal category). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size.",
+        "summary": "Update a dog (its primary owner or a co-owner, including its « Il adore » fields and legal category; 403 dog.forbidden for a carer). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size.",
         "operationId": "updateDog",
         "parameters": [
           {
@@ -1212,7 +1212,7 @@
         "tags": [
           "Dogs"
         ],
-        "summary": "Delete a dog. Reserved to its last owner: 409 dog.has_other_owners while another owner remains.",
+        "summary": "Delete a dog. Reserved to its primary owner, even if co-owners remain (403 dog.not_primary_owner for a co-owner); the dog's other humans receive dog_deleted.",
         "operationId": "deleteDog",
         "parameters": [
           {
@@ -1251,16 +1251,6 @@
           },
           "404": {
             "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1363,7 +1353,7 @@
         "tags": [
           "Dogs"
         ],
-        "summary": "Stop being one of the dog's humans. 409 dog.last_owner for its last owner, who can only delete it. Registrations already made are kept.",
+        "summary": "Stop being one of the dog's humans (any role). A primary owner who leaves hands the role to the oldest co-owner; 409 dog.last_owner when they are its only owner, even if carers remain. Registrations already made are kept.",
         "operationId": "leaveDog",
         "parameters": [
           {
@@ -1428,12 +1418,188 @@
         ]
       }
     },
+    "/api/v1/dogs/{id}/members/{userId}": {
+      "delete": {
+        "tags": [
+          "Dogs"
+        ],
+        "summary": "Remove a human from the dog: the primary owner removes a co-owner or a carer, a co-owner removes a carer. 409 dog.cannot_remove_primary for the primary owner, 404 dog.member_not_found for a human not linked to the dog. Registrations already made are kept.",
+        "operationId": "removeDogMember",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/dogs/{id}/primary-owner": {
+      "post": {
+        "tags": [
+          "Dogs"
+        ],
+        "summary": "Hand the primary role over to a co-owner (primary owner only): the target becomes the primary owner and receives dog_primary_changed, the former primary owner becomes a co-owner. 409 dog.target_not_owner if the target is not a co-owner.",
+        "operationId": "handOverDogPrimaryOwner",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOverPrimaryOwnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DogResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/dogs/{id}/invitations": {
       "post": {
         "tags": [
           "Dogs"
         ],
-        "summary": "Create an invitation to the dog (any of its owners). Returns the token and the link uzu://invitation/{token}, once; valid 7 days, single use. Only the Owner role is accepted.",
+        "summary": "Create an invitation to the dog: role Owner (co-owner) by the primary owner only, role Carer (regular carer) by the primary owner or a co-owner. Returns the token and the link uzu://invitation/{token}, once; valid 7 days, single use; 10 pending invitations at most per dog.",
         "operationId": "createDogInvitation",
         "parameters": [
           {
@@ -1506,6 +1672,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1518,7 +1694,7 @@
         "tags": [
           "Dogs"
         ],
-        "summary": "Pending invitations of the dog (owners only), oldest first, without their tokens.",
+        "summary": "Pending invitations of the dog, oldest first, without their tokens: all of them for the primary owner, Carer invitations only for a co-owner.",
         "operationId": "listDogInvitations",
         "parameters": [
           {
@@ -1588,7 +1764,7 @@
         "tags": [
           "Dogs"
         ],
-        "summary": "Revoke an invitation of the dog that has not been used (owners only). Idempotent.",
+        "summary": "Revoke an invitation of the dog that has not been used: a co-owner invitation by the primary owner only, a carer invitation by the primary owner or a co-owner. Idempotent.",
         "operationId": "revokeDogInvitation",
         "parameters": [
           {
@@ -1743,7 +1919,7 @@
         "tags": [
           "Dogs"
         ],
-        "summary": "Accept an invitation: the signed-in user becomes one of the dog's humans. Returns the dog.",
+        "summary": "Accept an invitation: the signed-in user becomes a co-owner or a regular carer of the dog. 409 dog.already_member when already linked to it, whatever the role. Returns the dog.",
         "operationId": "acceptDogInvitation",
         "parameters": [
           {
@@ -2982,7 +3158,7 @@
         "tags": [
           "Registrations"
         ],
-        "summary": "Register one or more dogs the signed-in user is an owner of to a walk; all or none are registered. The signed-in user is the human who comes with them.",
+        "summary": "Register one or more dogs the signed-in user may register (owner or regular carer) to a walk; all or none are registered. The signed-in user is the human who comes with them; broughtAs says in which capacity, and the owners are told when a carer registers their dog.",
         "operationId": "createRegistrations",
         "parameters": [
           {
@@ -3082,7 +3258,7 @@
         "tags": [
           "Registrations"
         ],
-        "summary": "Cancel a registration before the walk starts: its author or any owner of the dog. When another owner cancels, the author is notified. Idempotent.",
+        "summary": "Cancel a registration before the walk starts: its author or any owner (primary or co-owner) of the dog; a carer cancels only their own. When an owner cancels someone else's registration, its author is notified. Idempotent.",
         "operationId": "cancelRegistration",
         "parameters": [
           {
@@ -5434,7 +5610,7 @@
         "tags": [
           "Souvenirs"
         ],
-        "summary": "Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 of your dogs, an optional walk you attended, the audience (Members by default) and showInFeed (true by default).",
+        "summary": "Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 dogs you may tag (as their owner or regular carer), an optional walk you attended, the audience (Members by default) and showInFeed (true by default).",
         "operationId": "createSouvenir",
         "requestBody": {
           "content": {
@@ -5799,7 +5975,7 @@
         "tags": [
           "Souvenirs"
         ],
-        "summary": "Remove a dog's tag from a souvenir: the souvenir's author or an owner of the dog.",
+        "summary": "Remove a dog's tag from a souvenir: the souvenir's author or an owner (primary or co-owner) of the dog; not a carer.",
         "operationId": "deleteSouvenirDog",
         "parameters": [
           {
@@ -7818,6 +7994,14 @@
           }
         }
       },
+      "BroughtAs": {
+        "enum": [
+          "Owner",
+          "RegularCarer",
+          "OneOffCarer"
+        ],
+        "type": "string"
+      },
       "CareKind": {
         "enum": [
           "OneOffWalk",
@@ -8728,7 +8912,8 @@
       "DogMemberResponse": {
         "required": [
           "user",
-          "role"
+          "role",
+          "isPrimary"
         ],
         "type": "object",
         "properties": {
@@ -8737,12 +8922,24 @@
           },
           "role": {
             "$ref": "#/components/schemas/DogMemberRole"
+          },
+          "isPrimary": {
+            "type": "boolean"
           }
         }
       },
       "DogMemberRole": {
         "enum": [
-          "Owner"
+          "Owner",
+          "Carer"
+        ],
+        "type": "string"
+      },
+      "DogMyRole": {
+        "enum": [
+          "PrimaryOwner",
+          "CoOwner",
+          "Carer"
         ],
         "type": "string"
       },
@@ -8788,7 +8985,8 @@
           "favoriteTreat",
           "favoriteTerrain",
           "legalCategory",
-          "createdAt"
+          "createdAt",
+          "myRole"
         ],
         "type": "object",
         "properties": {
@@ -8863,6 +9061,16 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "myRole": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DogMyRole"
+              }
+            ]
           }
         }
       },
@@ -9251,6 +9459,18 @@
         "properties": {
           "idToken": {
             "type": "string"
+          }
+        }
+      },
+      "HandOverPrimaryOwnerRequest": {
+        "required": [
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -9783,7 +10003,8 @@
           "walkChanges",
           "messages",
           "reminders",
-          "social"
+          "social",
+          "care"
         ],
         "type": "object",
         "properties": {
@@ -9800,6 +10021,9 @@
             "type": "boolean"
           },
           "social": {
+            "type": "boolean"
+          },
+          "care": {
             "type": "boolean"
           }
         }
@@ -9960,7 +10184,8 @@
         "required": [
           "registrationId",
           "dog",
-          "owner"
+          "owner",
+          "broughtAs"
         ],
         "type": "object",
         "properties": {
@@ -9973,6 +10198,9 @@
           },
           "owner": {
             "$ref": "#/components/schemas/UserSummaryResponse"
+          },
+          "broughtAs": {
+            "$ref": "#/components/schemas/BroughtAs"
           }
         }
       },
@@ -10743,6 +10971,12 @@
             "type": "boolean"
           },
           "social": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "care": {
             "type": [
               "null",
               "boolean"

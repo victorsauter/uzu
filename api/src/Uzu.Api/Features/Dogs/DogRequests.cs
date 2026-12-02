@@ -135,3 +135,10 @@ public sealed record UpdateDogRequest
     [JsonIgnore]
     public bool FavoriteTerrainSpecified { get; private init; }
 }
+
+/// <summary>Hands the primary role over to one of the dog's co-owners (V2 spec §4.9).</summary>
+public sealed record HandOverPrimaryOwnerRequest
+{
+    /// <summary>The co-owner who becomes the primary owner.</summary>
+    public required Guid UserId { get; init; }
+}

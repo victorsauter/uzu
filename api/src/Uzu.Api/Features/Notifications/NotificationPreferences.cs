@@ -23,6 +23,9 @@ public sealed class NotificationPreferences
     /// <summary>Friend requests and acceptances, paws, comments and dog tags (V2 spec §4.15).</summary>
     public bool Social { get; set; } = true;
 
+    /// <summary>Registrations of my dogs by a carer; care requests and cares from task 50 (V2 spec §4.15).</summary>
+    public bool Care { get; set; } = true;
+
     public bool Allows(NotificationCategory category) => category switch
     {
         NotificationCategory.Registrations => Registrations,
@@ -30,8 +33,11 @@ public sealed class NotificationPreferences
         NotificationCategory.Messages => Messages,
         NotificationCategory.Reminders => Reminders,
         NotificationCategory.Social => Social,
+        NotificationCategory.Care => Care,
         // Not a walk notification: no preference turns it off (ADR 0036).
         NotificationCategory.Administration => true,
+        // Changes to the person's rights on a dog: no preference turns them off (V2 spec §4.15).
+        NotificationCategory.DogRights => true,
         _ => throw new ArgumentOutOfRangeException(nameof(category), category, null),
     };
 }

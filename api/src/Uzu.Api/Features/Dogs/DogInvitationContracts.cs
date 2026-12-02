@@ -2,7 +2,10 @@ using Uzu.Api.Features.Users;
 
 namespace Uzu.Api.Features.Dogs;
 
-/// <summary>Creates an invitation to a dog. Only <c>Owner</c> is accepted in V1.x (ADR 0042).</summary>
+/// <summary>
+/// Creates an invitation to a dog (V2 spec §4.9): <c>Owner</c> (co-owner), by the primary owner only; <c>Carer</c>
+/// (regular carer), by the primary owner or a co-owner.
+/// </summary>
 public sealed record CreateDogInvitationRequest
 {
     public required DogMemberRole Role { get; init; }
@@ -21,7 +24,10 @@ public sealed record CreatedDogInvitationResponse(
     DateTimeOffset ExpiresAt,
     DateTimeOffset CreatedAt);
 
-/// <summary>A pending invitation of a dog, for its owners; never the token. <c>createdBy</c> is null once that account has been deleted.</summary>
+/// <summary>
+/// A pending invitation of a dog, for its owners (a co-owner sees <c>Carer</c> invitations only); never the token.
+/// <c>createdBy</c> is null once that account has been deleted.
+/// </summary>
 public sealed record DogInvitationResponse(
     Guid Id,
     DogMemberRole Role,

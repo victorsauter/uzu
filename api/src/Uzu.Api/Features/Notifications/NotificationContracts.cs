@@ -25,13 +25,13 @@ public sealed record RegisterDeviceRequest
 public sealed record DeviceResponse(string ExpoPushToken, DevicePlatform Platform, DateTimeOffset UpdatedAt);
 
 /// <summary>Which notifications the signed-in user receives (spec §4.4, V2 §4.15). All true until changed.</summary>
-public sealed record NotificationPreferencesResponse(bool Registrations, bool WalkChanges, bool Messages, bool Reminders, bool Social)
+public sealed record NotificationPreferencesResponse(bool Registrations, bool WalkChanges, bool Messages, bool Reminders, bool Social, bool Care)
 {
     internal static NotificationPreferencesResponse From(NotificationPreferences preferences) =>
-        new(preferences.Registrations, preferences.WalkChanges, preferences.Messages, preferences.Reminders, preferences.Social);
+        new(preferences.Registrations, preferences.WalkChanges, preferences.Messages, preferences.Reminders, preferences.Social, preferences.Care);
 }
 
-/// <summary>Replaces the preferences: the four V1 ones are required; <c>social</c> keeps its value when omitted.</summary>
+/// <summary>Replaces the preferences: the four V1 ones are required; <c>social</c> and <c>care</c> keep their value when omitted.</summary>
 public sealed record UpdateNotificationPreferencesRequest
 {
     /// <summary>New registrations and requests (organizer), decisions on my registrations.</summary>
@@ -51,4 +51,10 @@ public sealed record UpdateNotificationPreferencesRequest
     /// it keep working: omitted, the current value is kept (true by default).
     /// </summary>
     public bool? Social { get; init; }
+
+    /// <summary>
+    /// My dogs registered to a walk by one of their carers (V2 spec §4.15), and later care requests and cares. Optional
+    /// for the same reason as <see cref="Social"/>: omitted, the current value is kept (true by default).
+    /// </summary>
+    public bool? Care { get; init; }
 }

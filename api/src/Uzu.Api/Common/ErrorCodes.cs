@@ -34,10 +34,16 @@ public static class ErrorCodes
     public const string DogSizeInUse = "dog.size_in_use";
     public const string DogLimitReached = "dog.limit_reached";
 
-    // Dogs shared by several humans and invitations (spec §4.1, ADR 0042).
-    public const string DogHasOtherOwners = "dog.has_other_owners";
+    // Dogs shared by several humans and invitations (spec §4.1, ADR 0042); three levels of rights (V2 spec §4.9,
+    // ADR 0050), which removed dog.has_other_owners and dog.already_owner.
     public const string DogLastOwner = "dog.last_owner";
-    public const string DogAlreadyOwner = "dog.already_owner";
+    public const string DogNotPrimaryOwner = "dog.not_primary_owner";
+    public const string DogTargetNotOwner = "dog.target_not_owner";
+    public const string DogCannotRemovePrimary = "dog.cannot_remove_primary";
+    public const string DogMemberNotFound = "dog.member_not_found";
+    public const string DogAlreadyMember = "dog.already_member";
+    public const string DogCarerLimitReached = "dog.carer_limit_reached";
+    public const string InvitationLimitReached = "invitation.limit_reached";
     public const string InvitationNotFound = "invitation.not_found";
     public const string InvitationAlreadyUsed = "invitation.already_used";
     public const string InvitationExpired = "invitation.expired";

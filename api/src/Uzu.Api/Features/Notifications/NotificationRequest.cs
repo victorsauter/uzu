@@ -89,6 +89,24 @@ public enum NotificationType
     /// of their dogs tagged. The detail is the names of their tagged dogs. Opens the souvenir.
     /// </summary>
     DogTagged,
+
+    /// <summary>
+    /// To the owners (primary and co-owners) of a dog a carer registered to a walk (V2 spec §4.10, §4.15). The detail is
+    /// the dog's name. Opens the walk.
+    /// </summary>
+    DogRegisteredByCarer,
+
+    /// <summary>
+    /// To the new primary owner of a dog, whether the role was handed over explicitly or passed on automatically (the
+    /// primary owner left or deleted their account; V2 spec §4.9). Always sent. Opens the dog.
+    /// </summary>
+    DogPrimaryChanged,
+
+    /// <summary>
+    /// To all the other humans of a deleted dog, carers included (V2 spec §4.9, §4.15). Always sent, without link (the
+    /// dog no longer opens).
+    /// </summary>
+    DogDeleted,
 }
 
 /// <summary>What a notification is about; becomes <c>data</c> and the deep link opened by the app.</summary>
@@ -112,6 +130,12 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
 
     /// <summary>A person: opens their profile (<c>uzu://users/{id}</c>).</summary>
     public static NotificationSubject ForUser(Guid userId) => new("userId", userId, $"users/{userId}", "");
+
+    /// <summary>A dog: opens its page (<c>uzu://dogs/{id}</c>); the texts show its name.</summary>
+    public static NotificationSubject ForDog(Guid dogId, string dogName) => new("dogId", dogId, $"dogs/{dogId}", dogName);
+
+    /// <summary>A deleted dog: no link, only its name in the texts.</summary>
+    public static NotificationSubject ForDeletedDog(Guid dogId, string dogName) => new("dogId", dogId, null, dogName);
 
     /// <summary>A souvenir: opens it (<c>uzu://souvenirs/{id}</c>).</summary>
     public static NotificationSubject ForSouvenir(Guid souvenirId) => new("souvenirId", souvenirId, $"souvenirs/{souvenirId}", "");

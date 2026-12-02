@@ -60,6 +60,7 @@ public static class RateLimiting
         "createDogInvitation",
         "getDogInvitation",
         "acceptDogInvitation",
+        "handOverDogPrimaryOwner",
         "sendFriendRequest",
         "acceptFriendRequest",
         "createSouvenir",

@@ -41,10 +41,25 @@ public enum DogLegalCategory
     Category2,
 }
 
-/// <summary>Role of a human towards a dog (spec §3, ADR 0042). Only <see cref="Owner"/> exists for now.</summary>
+/// <summary>
+/// Role of a human towards a dog (V2 spec §2, §4.9, ADR 0050): an <see cref="Owner"/> link is the primary owner
+/// (<see cref="DogMember.IsPrimary"/>) or a co-owner; a <see cref="Carer"/> link is a regular carer.
+/// </summary>
 public enum DogMemberRole
 {
     Owner,
+    Carer,
+}
+
+/// <summary>
+/// The signed-in user's level on a dog (<c>DogResponse.myRole</c>, V2 spec §2): « Propriétaire », « Copropriétaire »,
+/// « Gardien régulier ». Null when the user is not linked to the dog; a one-off carer has no link (task 51).
+/// </summary>
+public enum DogMyRole
+{
+    PrimaryOwner,
+    CoOwner,
+    Carer,
 }
 
 public sealed class Dog : IHasCreatedAt
@@ -63,9 +78,15 @@ public sealed class Dog : IHasCreatedAt
     /// </summary>
     public const int MaxPerOwner = 20;
 
+    /// <summary>
+    /// How many dogs one human may be a regular carer of (409 <c>dog.carer_limit_reached</c> beyond; V2 spec §4.9,
+    /// ADR 0050). <c>Carer</c> links do not count towards <see cref="MaxPerOwner"/>.
+    /// </summary>
+    public const int MaxCarerLinksPerUser = 30;
+
     public Guid Id { get; init; } = Guid.CreateVersion7();
 
-    /// <summary>The humans linked to the dog (ADR 0042); at least one owner while the dog exists.</summary>
+    /// <summary>The humans linked to the dog (ADR 0042, 0050); exactly one primary owner while the dog exists.</summary>
     public List<DogMember> Members { get; } = [];
 
     public required string Name { get; set; }

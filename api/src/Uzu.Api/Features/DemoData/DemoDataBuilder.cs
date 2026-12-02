@@ -150,7 +150,7 @@ internal sealed class DemoDataBuilder
                 Created(dog, joined.AddDays(1 + d).AddMinutes(17));
                 dogs.Add(dog);
                 _set.Dogs.Add(dog);
-                AddDogMember(dog, user, _set.CreatedAt[dog]);
+                AddDogMember(dog, user, _set.CreatedAt[dog], isPrimary: true);
             }
 
             _dogsByOwner.Add(user.Id, dogs);
@@ -167,14 +167,15 @@ internal sealed class DemoDataBuilder
                 throw new InvalidOperationException($"Shared demo dog '{shared.Name}' is linked before it or its co-owner exists.");
             }
 
-            AddDogMember(dog, coOwner, linkedAt);
+            AddDogMember(dog, coOwner, linkedAt, isPrimary: false);
             _dogsByOwner[coOwner.Id].Add(dog);
         }
     }
 
-    private void AddDogMember(Dog dog, User user, DateTimeOffset createdAt)
+    /// <summary>An <c>Owner</c> link; the dog's creator is its primary owner, the others co-owners (V2 spec §4.9).</summary>
+    private void AddDogMember(Dog dog, User user, DateTimeOffset createdAt, bool isPrimary)
     {
-        var member = new DogMember { DogId = dog.Id, UserId = user.Id, Role = DogMemberRole.Owner };
+        var member = new DogMember { DogId = dog.Id, UserId = user.Id, Role = DogMemberRole.Owner, IsPrimary = isPrimary };
         Created(member, createdAt);
         _set.DogMembers.Add(member);
     }

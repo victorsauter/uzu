@@ -20,7 +20,9 @@ namespace Uzu.Api.Features.Users;
 /// suspended (<see cref="Souvenirs.SouvenirQueries.VisibleTo"/> reads only active authors): absent from lists,
 /// galleries and the feed, 404 on direct access; they come back on reinstatement. Its paws are kept and its comments too,
 /// both hidden and left out of the counts while it is suspended (<see cref="Souvenirs.SouvenirQueries.VisiblePaws"/>,
-/// <see cref="Souvenirs.SouvenirQueries.VisibleComments"/>); they come back on reinstatement.
+/// <see cref="Souvenirs.SouvenirQueries.VisibleComments"/>); they come back on reinstatement. Its links to dogs are kept,
+/// the primary role included (V2 spec §4.9, ADR 0050): nothing is handed over, the actions reserved to the primary owner
+/// are frozen with the account's other writes, and the co-owners keep their own rights.
 /// </summary>
 public sealed partial class AccountSuspension(
     UzuDbContext db,

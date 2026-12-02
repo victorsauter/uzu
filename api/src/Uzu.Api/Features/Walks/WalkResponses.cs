@@ -195,8 +195,8 @@ public sealed record WalkDetailResponse(
 
 /// <summary>
 /// An active (<c>Pending</c> or <c>Accepted</c>) registration of one of the dogs the signed-in user
-/// is an owner of, whoever made it (ADR 0042): <c>registeredBy</c> is the human who comes with the
-/// dog. Lets the app show « Déjà inscrit par Camille » and offer to cancel it (any owner may).
+/// is linked to, whatever the role, whoever made it (ADR 0042, V2 §4.10): <c>registeredBy</c> is the human
+/// who comes with the dog. Lets the app show « Déjà inscrit par Camille » and offer to cancel it (any owner may).
 /// </summary>
 public sealed record DogRegistrationResponse(Guid Id, Guid DogId, RegistrationStatus Status, UserSummaryResponse RegisteredBy)
 {
@@ -206,14 +206,16 @@ public sealed record DogRegistrationResponse(Guid Id, Guid DogId, RegistrationSt
 }
 
 /// <summary>
-/// A registered dog with its owner: accepted participants, or pending requests for the organizer. Walks keep the V1
-/// rule (ADR 0048): participants are shown even when hidden, so the dog keeps all its humans.
+/// A registered dog with the human who brings it (<c>owner</c>, an owner or a carer of the dog) and in which capacity
+/// (<c>broughtAs</c>: « Oslo y va avec Thomas · En garde », V2 spec §4.10): accepted participants, or pending requests
+/// for the organizer. Walks keep the V1 rule (ADR 0048): participants are shown even when hidden, so the dog keeps all
+/// its humans.
 /// </summary>
-public sealed record ParticipantResponse(Guid RegistrationId, DogResponse Dog, UserSummaryResponse Owner)
+public sealed record ParticipantResponse(Guid RegistrationId, DogResponse Dog, UserSummaryResponse Owner, BroughtAs BroughtAs)
 {
-    /// <summary>Requires <see cref="Registration.Dog"/> and <see cref="Registration.User"/> to be loaded.</summary>
-    internal static ParticipantResponse From(Registration registration) =>
-        new(registration.Id, DogResponse.FromAllMembers(registration.Dog!), UserSummaryResponse.From(registration.User));
+    /// <summary>Requires <see cref="Registration.Dog"/> and <see cref="Registration.User"/> to be loaded; <c>dog.myRole</c> is <paramref name="viewerId"/>'s.</summary>
+    internal static ParticipantResponse From(Registration registration, Guid viewerId) =>
+        new(registration.Id, DogResponse.FromAllMembers(registration.Dog!, viewerId), UserSummaryResponse.From(registration.User), registration.BroughtAs);
 }
 
 /// <summary>One of the signed-in user's registrations on a walk, in any status. <c>dogId</c> is null if the dog was deleted.</summary>

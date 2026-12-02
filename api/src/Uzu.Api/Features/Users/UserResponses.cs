@@ -68,7 +68,11 @@ public sealed record PublicUserResponse(
     Guid? FriendshipId,
     SocialProofResponse? SocialProof)
 {
-    /// <summary>The humans hidden for the viewer (<paramref name="hiddenUserIds"/>) disappear from the dogs' <c>members</c>.</summary>
+    /// <summary>
+    /// The humans hidden for the viewer (<paramref name="hiddenUserIds"/>) disappear from the dogs' <c>members</c>; each
+    /// dog's <c>myRole</c> is the viewer's. <paramref name="dogs"/> are the dogs the person owns (primary or co-owner),
+    /// not those they look after (V2 spec §4.5, ADR 0050).
+    /// </summary>
     public static PublicUserResponse From(
         User user,
         DateOnly today,
@@ -76,6 +80,7 @@ public sealed record PublicUserResponse(
         CarerProfile? carerProfile,
         IEnumerable<Dog> dogs,
         IReadOnlySet<Guid> hiddenUserIds,
+        Guid viewerId,
         int friendCount,
         FriendshipView friendship,
         SocialProofResponse? socialProof) => new(
@@ -90,7 +95,7 @@ public sealed record PublicUserResponse(
         UserActivity.IsActiveRecently(user, today),
         stats,
         carerProfile is { IsAvailable: true } && user.Status == UserStatus.Active ? CarerProfileResponse.From(carerProfile) : null,
-        dogs.Select(d => DogResponse.From(d, hiddenUserIds)).ToList(),
+        dogs.Select(d => DogResponse.From(d, hiddenUserIds, viewerId)).ToList(),
         friendCount,
         friendship.State,
         friendship.FriendshipId,

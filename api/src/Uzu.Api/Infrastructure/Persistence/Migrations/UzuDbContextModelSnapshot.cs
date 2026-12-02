@@ -283,6 +283,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_primary");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -291,6 +295,11 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
 
                     b.HasKey("DogId", "UserId")
                         .HasName("pk_dog_members");
+
+                    b.HasIndex("DogId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dog_members_dog_id_primary")
+                        .HasFilter("is_primary");
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_dog_members_user_id");
@@ -453,6 +462,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
+
+                    b.Property<bool>("Care")
+                        .HasColumnType("boolean")
+                        .HasColumnName("care");
 
                     b.Property<bool>("Messages")
                         .HasColumnType("boolean")
@@ -1060,6 +1073,12 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("BroughtAs")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("brought_as");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")

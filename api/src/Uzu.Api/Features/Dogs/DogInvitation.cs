@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Uzu.Api.Features.Dogs;
 
 /// <summary>
-/// An invitation to become one of a dog's humans (spec §3, §4.1, ADR 0042): a link
+/// An invitation to become one of a dog's humans, as a co-owner (<c>Owner</c>) or a regular carer (<c>Carer</c>)
+/// (spec §3, §4.1, V2 §4.9, ADR 0042, 0050): a link
 /// <c>uzu://invitation/{token}</c>, single use, valid <see cref="Lifetime"/>, revocable. Only the
 /// SHA-256 of the token is stored. It belongs to the dog: it stays valid if its author leaves the
 /// dog or deletes their account.
@@ -16,6 +17,9 @@ namespace Uzu.Api.Features.Dogs;
 public sealed class DogInvitation : IHasCreatedAt
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
+
+    /// <summary>Pending invitations (neither used, revoked nor expired) a dog may have, all roles combined (V2 spec §4.9).</summary>
+    public const int MaxPendingPerDog = 10;
 
     /// <summary>Scheme and path of the link shared by the owner; the token follows.</summary>
     public const string LinkPrefix = "uzu://invitation/";

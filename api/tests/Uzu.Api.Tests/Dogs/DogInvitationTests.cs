@@ -40,7 +40,7 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
     }
 
     [Fact]
-    public async Task Only_the_owner_role_is_accepted()
+    public async Task Only_the_owner_and_carer_roles_are_accepted()
     {
         var (victor, _, dog) = await DogOwnerAsync("victor");
 
@@ -48,6 +48,9 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
         await AssertValidationProblemAsync(await InviteAsync(victor, dog.Id, "Educator"), "role");
         await AssertValidationProblemAsync(await victor.PostAsJsonAsync($"/api/v1/dogs/{dog.Id}/invitations", new { }, Ct), "role");
         Assert.Equal(0, await WithDbAsync(db => db.DogInvitations.CountAsync(Ct)));
+
+        // V2 spec §4.9: the Carer role is no longer refused.
+        Assert.Equal(DogMemberRole.Carer, (await InviteOkAsync(victor, dog.Id, "Carer")).Role);
     }
 
     [Fact]
@@ -78,7 +81,9 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
         var expired = await InviteOkAsync(victor, dog.Id);
         await ExpireAsync(expired.Id);
         var first = await InviteOkAsync(victor, dog.Id);
-        var second = await InviteOkAsync(camille, dog.Id);
+
+        // Camille is a co-owner: she may only invite carers (V2 spec §4.9).
+        var second = await InviteOkAsync(camille, dog.Id, "Carer");
 
         var response = await victor.GetAsync($"/api/v1/dogs/{dog.Id}/invitations", Ct);
 
@@ -143,8 +148,8 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
         var shared = (await response.Content.ReadFromJsonAsync<DogResponse>(Json, Ct))!;
         Assert.Equal(
             [
-                new DogMemberResponse(new UserSummaryResponse(victorId, "victor", null), DogMemberRole.Owner),
-                new DogMemberResponse(new UserSummaryResponse(camilleSession.User.Id, "Camille", null), DogMemberRole.Owner),
+                new DogMemberResponse(new UserSummaryResponse(victorId, "victor", null), DogMemberRole.Owner, true),
+                new DogMemberResponse(new UserSummaryResponse(camilleSession.User.Id, "Camille", null), DogMemberRole.Owner, false),
             ],
             shared.Members);
         AssertSameDog(shared, Assert.Single(await MyDogsAsync(camille)));
@@ -197,7 +202,7 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
         var (victor, _, dog) = await DogOwnerAsync("victor");
         var invitation = await InviteOkAsync(victor, dog.Id);
 
-        await AssertProblemAsync(await AcceptInvitationAsync(victor, invitation.Token), HttpStatusCode.Conflict, "dog.already_owner");
+        await AssertProblemAsync(await AcceptInvitationAsync(victor, invitation.Token), HttpStatusCode.Conflict, "dog.already_member");
 
         // Still unused: someone else can take it.
         var (camille, _) = await SignedInAsync("camille", "Camille");
@@ -289,8 +294,10 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
     public async Task An_invitation_survives_its_author_leaving_the_dog_or_deleting_their_account()
     {
         var (victor, _, camille, _, dog) = await CoupleAsync();
-        var fromCamille = await InviteOkAsync(camille, dog.Id);
-        var other = await InviteOkAsync(camille, dog.Id);
+
+        // Camille is a co-owner: her invitations are carer ones (V2 spec §4.9).
+        var fromCamille = await InviteOkAsync(camille, dog.Id, "Carer");
+        var other = await InviteOkAsync(camille, dog.Id, "Carer");
         Assert.Equal(HttpStatusCode.NoContent, (await LeaveAsync(camille, dog.Id)).StatusCode);
 
         var (bob, _) = await SignedInAsync("bob", "Bob");

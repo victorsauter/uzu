@@ -116,20 +116,21 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
 
     /// <summary>
     /// Same dog, same humans. <see cref="DogResponse"/> is a record, but its <c>members</c> list is
-    /// compared by reference, so two equal responses are not <c>Equal</c> as a whole.
+    /// compared by reference, so two equal responses are not <c>Equal</c> as a whole. <c>myRole</c> depends on
+    /// who reads the dog (V2 spec §4.9), so it is not compared.
     /// </summary>
     protected static void AssertSameDog(DogResponse expected, DogResponse? actual)
     {
         Assert.NotNull(actual);
         Assert.Equal(expected.Members, actual.Members);
-        Assert.Equal(expected with { Members = [] }, actual with { Members = [] });
+        Assert.Equal(expected with { Members = [], MyRole = null }, actual with { Members = [], MyRole = null });
     }
 
-    /// <summary>The dog has exactly one human, its owner, with the <c>Owner</c> role (ADR 0042).</summary>
+    /// <summary>The dog has exactly one human, its primary owner, with the <c>Owner</c> role (ADR 0042, 0050).</summary>
     protected static void AssertOwnedBy(DogResponse dog, Guid userId, string displayName, string? photoUrl = null)
     {
         var member = Assert.Single(dog.Members);
-        Assert.Equal(new DogMemberResponse(new UserSummaryResponse(userId, displayName, photoUrl), DogMemberRole.Owner), member);
+        Assert.Equal(new DogMemberResponse(new UserSummaryResponse(userId, displayName, photoUrl), DogMemberRole.Owner, true), member);
     }
 
     /// <summary>Gives a user a profile photo without going through an upload; the file need not exist.</summary>

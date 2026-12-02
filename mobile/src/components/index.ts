@@ -1,3 +1,5 @@
+export { AdminGate } from './AdminGate';
+export { AdminReportRow, ReportStatusBadge, type AdminReportRowProps } from './AdminReportRow';
 export { AudiencePicker, type AudiencePickerProps } from './AudiencePicker';
 export { Avatar, initials, type AvatarProps } from './Avatar';
 export { AvatarStack, type AvatarStackProps } from './AvatarStack';

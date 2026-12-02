@@ -28,20 +28,23 @@ import { targetForNotification } from './routing';
  * - registers the device again when the system renews its push token.
  */
 export function NotificationsEffects() {
-  const { status } = useSession();
+  const { status, user } = useSession();
   const router = useGuardedRouter();
   const queryClient = useQueryClient();
   const signedIn = status === 'signedIn';
   const signedInRef = useRef(signedIn);
   const statusRef = useRef(status);
+  // The moderation screen is for administrators: a report link is not followed for anyone else.
+  const isAdminRef = useRef(user?.isAdmin === true);
   const waiting = useRef<Href | null>(null);
 
   useEffect(() => {
     signedInRef.current = signedIn;
     statusRef.current = status;
+    isAdminRef.current = user?.isAdmin === true;
     // Signed out for good: a tap kept from before belongs to some other session.
     if (status === 'signedOut') waiting.current = null;
-  }, [signedIn, status]);
+  }, [signedIn, status, user]);
 
   useEffect(() => {
     if (signedIn) void registerDevice();
@@ -72,6 +75,8 @@ export function NotificationsEffects() {
       const open = (data: unknown) => {
         const target = targetForNotification(data);
         if (!target) return;
+        // While the session is still being read the role is not known yet: the screen checks it too.
+        if (target.reportId && statusRef.current !== 'loading' && !isAdminRef.current) return;
         if (signedInRef.current) router.push(target.href);
         else if (statusRef.current === 'loading') waiting.current = target.href;
       };

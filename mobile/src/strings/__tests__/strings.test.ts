@@ -40,6 +40,15 @@ const specLabels: Record<EnumName, string[]> = {
     'Harcèlement',
     'Atteinte à la vie privée',
   ],
+  ReportContentKind: [
+    'Message',
+    'Souvenir',
+    'Photo',
+    'Commentaire',
+    'Demande de garde',
+    'Avis',
+    "Demande d'ami",
+  ],
   ReportStatus: ['Ouvert', 'Examiné', 'Clos'],
   UserStatus: ['Actif', 'Suspendu'],
   InterestTag: [

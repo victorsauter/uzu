@@ -18,7 +18,8 @@ export const notificationTypes = [
   'membership_requested',
   'membership_accepted',
   'organization_approved',
-  // Administrators only (ADR 0036): shown by the system, nothing to open (no administration screen).
+  // Administrators only (ADR 0036): carries `uzu://admin/reports/<id>`, which opens the report in the
+  // moderation screen (spec V2 §4.3).
   'report_created',
   // Sent to the author of a removed content (ADR 0049): shown by the system, the content no longer opens.
   'content_removed',
@@ -54,14 +55,9 @@ export type NotificationType = (typeof notificationTypes)[number];
 
 /**
  * Types shown by the system and never followed: a tap leads nowhere, whatever link they carry.
- * `report_created` will carry `uzu://admin/reports/{id}` for the moderation screen (a later task);
- * until it exists the link is not a route of the app and is ignored.
+ * `content_removed` has no link either: the content it tells about no longer opens (spec V2 §4.15).
  */
-const informationOnlyTypes: readonly NotificationType[] = [
-  'report_created',
-  'content_removed',
-  'dog_deleted',
-];
+const informationOnlyTypes: readonly NotificationType[] = ['content_removed', 'dog_deleted'];
 
 /** Types whose link points to an organisation (payload `organizationId`), not to a walk. */
 const organizationTypes: readonly NotificationType[] = [
@@ -119,6 +115,9 @@ const CARE_REQUEST_URL = new RegExp(
 );
 const CARE_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/cares\\/([A-Za-z0-9-]{1,64})\\/?$`);
 const REVIEWS_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/reviews\\/([A-Za-z0-9-]{1,64})\\/?$`);
+const ADMIN_REPORT_URL = new RegExp(
+  `^${APP_URL_SCHEME}:\\/\\/admin\\/reports\\/([A-Za-z0-9-]{1,64})\\/?$`,
+);
 const CONVERSATION_URL = new RegExp(
   `^${APP_URL_SCHEME}:\\/\\/conversations\\/([A-Za-z0-9-]{1,64})\\/?$`,
 );
@@ -140,12 +139,14 @@ export interface NotificationTarget {
   careId?: string;
   /** Set for a conversation link (`uzu://conversations/<id>`). */
   conversationId?: string;
+  /** Set for a report link (`uzu://admin/reports/<id>`, administrators only). */
+  reportId?: string;
   type: NotificationType | null;
   href: Href;
 }
 
 /**
- * Where tapping a notification leads, or `null` to ignore it (a `report_created`
+ * Where tapping a notification leads, or `null` to ignore it (a `content_removed`
  * has no link: it is only shown, and a tap on it changes nothing). Only links that
  * match the app's own routes are followed (anything else, other schemes and
  * hosts included, is dropped), and the type must agree with the kind of link.
@@ -162,6 +163,9 @@ export interface NotificationTarget {
  * request (`uzu://care-requests/<id>`); `care_accepted`, `care_starting`, `care_cancelled` and
  * `care_completed` open the care (`uzu://cares/<id>`); each link only goes with its own types.
  * Reviews: `review_published` opens the reviews of the member it is about (`uzu://reviews/<userId>`).
+ * Moderation (spec V2 §4.3): `report_created` opens the report (`uzu://admin/reports/<id>`, payload
+ * `reportId`); the link only goes with that type, and the type needs its link. Only administrators
+ * receive it: the app also ignores it for anyone else (`NotificationsEffects`).
  * Conversations (spec V2 §4.15): `message_posted` carries `uzu://conversations/<id>` (payload
  * `conversationId`) for every conversation; the route sends a walk conversation on to the walk's
  * discussion. A `message_posted` of an older API (`uzu://walks/<id>`, payload `walkId`) still opens
@@ -180,6 +184,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
     careRequestId,
     careId,
     conversationId,
+    reportId,
   } = data as Record<string, unknown>;
   if (typeof url !== 'string') return null;
   const link = url.trim();
@@ -192,6 +197,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
   const isCareRequestType = known !== null && careRequestTypes.includes(known);
   const isCareType = known !== null && careTypes.includes(known);
   const isReviewType = known !== null && reviewTypes.includes(known);
+  const isReportType = known === 'report_created';
 
   const walk = WALK_URL.exec(link)?.[1];
   if (walk) {
@@ -203,6 +209,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
       isCareRequestType ||
       isCareType ||
       isReviewType ||
+      isReportType ||
       (walkId !== undefined && walkId !== walk)
     ) {
       return null;
@@ -282,6 +289,17 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
       userId: reviews,
       type: known,
       href: { pathname: '/reviews/[userId]', params: { userId: reviews } },
+    };
+  }
+
+  // The report link only goes with `report_created`, which only goes with this link.
+  const report = ADMIN_REPORT_URL.exec(link)?.[1];
+  if (report) {
+    if (!isReportType || (reportId !== undefined && reportId !== report)) return null;
+    return {
+      reportId: report,
+      type: known,
+      href: { pathname: '/admin/reports/[id]', params: { id: report } },
     };
   }
 

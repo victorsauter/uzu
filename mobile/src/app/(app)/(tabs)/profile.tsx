@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
+import { REPORTS_LIMIT, useAdminReports } from '@/api/admin';
 import { useMyDogs } from '@/api/dogs';
 import { flattenPages, useFriendRequests } from '@/api/friends';
 import { useMyOrganizations } from '@/api/organizations';
@@ -28,6 +29,7 @@ import {
   Text,
 } from '@/components';
 import { LayoutSetting } from '@/discover/LayoutSetting';
+import { openReportsSummary } from '@/lib/admin';
 import { ownedDogsCount } from '@/lib/dogMembers';
 import { limits } from '@/lib/forms';
 import { useRefetchOnFocus } from '@/lib/hooks';
@@ -73,6 +75,26 @@ function EntryList({ entries }: { entries: Entry[] }) {
           />
         </View>
       ))}
+    </Card>
+  );
+}
+
+/**
+ * « Modération », for administrators only: the open reports are the list the screen itself reads
+ * (`GET /admin/reports`, oldest first), counted here, so no request exists just for the figure.
+ */
+function ModerationEntry() {
+  const router = useGuardedRouter();
+  const open = useAdminReports('Open');
+  useRefetchOnFocus(open.refetch);
+  return (
+    <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
+      <ListItem
+        title={t.admin.entry}
+        subtitle={open.data ? openReportsSummary(open.data.length, REPORTS_LIMIT) : undefined}
+        right={<Icon name="chevron" size={16} color="textMuted" />}
+        onPress={() => router.push('/admin/reports')}
+      />
     </Card>
   );
 }
@@ -249,6 +271,7 @@ export default function ProfileScreen() {
       <Text variant="heading">{t.settings.title}</Text>
       <Text variant="subheading">{t.discoverLayout.title}</Text>
       <LayoutSetting />
+      {profile?.isAdmin ? <ModerationEntry /> : null}
       <EntryList entries={settingsEntries} />
 
       <Button

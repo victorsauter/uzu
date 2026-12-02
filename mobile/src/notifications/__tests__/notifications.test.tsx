@@ -379,26 +379,53 @@ describe('notification links', () => {
     });
   });
 
-  it('report_created (administrators, ADR 0036) has no link: it is ignored, even with one', () => {
-    expect(targetForNotification({ type: 'report_created' })).toBeNull();
-    expect(targetForNotification({ type: 'report_created', reportId: 'r1' })).toBeNull();
-    expect(
-      targetForNotification({ type: 'report_created', url: `uzu://walks/${walkId}` }),
-    ).toBeNull();
-    expect(
-      targetForNotification({ type: 'report_created', url: 'uzu://admin/reports' }),
-    ).toBeNull();
-    // The link the API now sends (`uzu://admin/reports/{id}`): the moderation screen does not exist yet.
-    expect(
-      targetForNotification({
+  describe('report_created (administrators, spec V2 §4.3)', () => {
+    const reportId = '6f1d3c1e-0000-4000-8000-000000000009';
+    const reportUrl = `uzu://admin/reports/${reportId}`;
+
+    it('opens the report in the moderation screen', () => {
+      expect(targetForNotification({ type: 'report_created', reportId, url: reportUrl })).toEqual({
+        reportId,
         type: 'report_created',
-        reportId: 'r1',
-        url: 'uzu://admin/reports/6f1d3c1e-0000-4000-8000-000000000009',
-      }),
-    ).toBeNull();
-    expect(
-      targetForNotification({ url: 'uzu://admin/reports/6f1d3c1e-0000-4000-8000-000000000009' }),
-    ).toBeNull();
+        href: { pathname: '/admin/reports/[id]', params: { id: reportId } },
+      });
+      // The payload id is optional: the link carries it.
+      expect(targetForNotification({ type: 'report_created', url: `${reportUrl}/` })?.href).toEqual(
+        {
+          pathname: '/admin/reports/[id]',
+          params: { id: reportId },
+        },
+      );
+    });
+
+    it('needs its own link: without one, or with another kind of link, nothing opens', () => {
+      const bad = [
+        { type: 'report_created' },
+        { type: 'report_created', reportId },
+        { type: 'report_created', url: `uzu://walks/${walkId}` },
+        { type: 'report_created', url: 'uzu://organizations/abc' },
+        { type: 'report_created', url: `uzu://souvenirs/${reportId}` },
+        { type: 'report_created', url: 'uzu://friends' },
+        { type: 'report_created', url: 'uzu://admin/reports' },
+        { type: 'report_created', url: 'uzu://admin/reports/' },
+        { type: 'report_created', url: 'uzu://admin' },
+        // Another id in the payload than in the link.
+        { type: 'report_created', reportId: 'other', url: reportUrl },
+        // Foreign schemes, hosts and paths.
+        { type: 'report_created', url: `https://evil.example/admin/reports/${reportId}` },
+        { type: 'report_created', url: `uzu://evil/admin/reports/${reportId}` },
+        { type: 'report_created', url: `${reportUrl}?x=1` },
+        { type: 'report_created', url: 'uzu://admin/reports/abc/../../x' },
+      ];
+      for (const data of bad) expect(targetForNotification(data)).toBeNull();
+    });
+
+    it('is the only type that follows the report link', () => {
+      expect(targetForNotification({ url: reportUrl })).toBeNull();
+      for (const type of ['walk_updated', 'message_posted', 'content_removed', 'friend_request']) {
+        expect(targetForNotification({ type, url: reportUrl })).toBeNull();
+      }
+    });
   });
 
   it('content_removed has no link: nothing opens, even with one', () => {
@@ -919,30 +946,94 @@ describe('receiving and tapping notifications', () => {
     );
   });
 
-  it('receives and taps report_created without navigating or failing (administrators)', async () => {
-    const { calls } = mockApi({ ...routes, 'GET /api/v1/me/organizations': () => ok([]) });
-    const consoleSpy = [
-      jest.spyOn(console, 'error').mockImplementation(() => {}),
-      jest.spyOn(console, 'warn').mockImplementation(() => {}),
-    ];
-    await start();
-    const before = calls.length;
+  describe('report_created', () => {
+    const reportId = '6f1d3c1e-0000-4000-8000-000000000009';
+    const reportData = { type: 'report_created', reportId, url: `uzu://admin/reports/${reportId}` };
+    const reportRoutes = {
+      ...routes,
+      'GET /api/v1/me/organizations': () => ok([]),
+      'GET /api/v1/me': () => ok({ ...testUser, isAdmin: true }),
+      [`GET /api/v1/admin/reports/${reportId}`]: () =>
+        ok({
+          id: reportId,
+          type: 'Spam',
+          facts: 'Publicité répétée.',
+          status: 'Open',
+          adminNote: null,
+          createdAt: '2026-11-20T10:00:00Z',
+          reporter: null,
+          targetUser: null,
+          targetDog: null,
+          walk: null,
+          contentKind: null,
+          contentId: null,
+          contentSnapshot: null,
+          content: null,
+        }),
+    };
 
-    await act(async () => {
-      notifications.__receive({ type: 'report_created' });
-      notifications.__tap({ type: 'report_created' });
+    it('opens the report when an administrator taps it', async () => {
+      mockApi(reportRoutes);
+      await sessionStore.set(authResponse({ user: { isAdmin: true } }));
+      await renderRouter(APP_DIR, { initialUrl: '/profile' });
+      await screen.findByText(t.dog.myDogsEmptyTitle);
+
+      await act(async () => notifications.__tap(reportData));
+
+      await waitFor(() => expect(screen).toHavePathname(`/admin/reports/${reportId}`));
+      expect(await screen.findByText('Publicité répétée.')).toBeTruthy();
     });
-    // Let the refresh started by the reception settle.
-    await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(before));
 
-    expect(screen).toHavePathname('/profile');
-    expect(screen.queryByText(t.states.errorTitle)).toBeNull();
-    expect(screen.queryByText(t.states.crashTitle)).toBeNull();
-    expect(notifications.clearLastNotificationResponse).toHaveBeenCalled();
-    consoleSpy.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+    it('does nothing for an account that is not an administrator, and fails nowhere', async () => {
+      const { calls } = mockApi({
+        ...reportRoutes,
+        'GET /api/v1/me': () => ok({ ...testUser, isAdmin: false }),
+      });
+      const consoleSpy = [
+        jest.spyOn(console, 'error').mockImplementation(() => {}),
+        jest.spyOn(console, 'warn').mockImplementation(() => {}),
+      ];
+      await start();
+
+      await act(async () => {
+        notifications.__receive(reportData);
+        notifications.__tap(reportData);
+      });
+      await expect(
+        waitFor(() => expect(screen).toHavePathname(`/admin/reports/${reportId}`), {
+          timeout: 400,
+        }),
+      ).rejects.toBeDefined();
+
+      expect(screen).toHavePathname('/profile');
+      expect(calls.some((call) => call.path.startsWith('/api/v1/admin/'))).toBe(false);
+      expect(screen.queryByText(t.states.errorTitle)).toBeNull();
+      expect(screen.queryByText(t.states.crashTitle)).toBeNull();
+      consoleSpy.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+    });
+
+    it('is received without a link without navigating or failing', async () => {
+      mockApi({ ...routes, 'GET /api/v1/me/organizations': () => ok([]) });
+      const consoleSpy = [
+        jest.spyOn(console, 'error').mockImplementation(() => {}),
+        jest.spyOn(console, 'warn').mockImplementation(() => {}),
+      ];
+      await start();
+
+      await act(async () => {
+        notifications.__receive({ type: 'report_created' });
+        notifications.__tap({ type: 'report_created' });
+      });
+
+      expect(screen).toHavePathname('/profile');
+      expect(screen.queryByText(t.states.errorTitle)).toBeNull();
+      expect(screen.queryByText(t.states.crashTitle)).toBeNull();
+      expect(notifications.clearLastNotificationResponse).toHaveBeenCalled();
+      consoleSpy.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+    });
   });
 
-  it('receives and taps content_removed and report_created with their links without navigating or failing', async () => {
+  it('receives and taps content_removed without navigating or failing', async () => {
     const { calls } = mockApi({ ...routes, 'GET /api/v1/me/organizations': () => ok([]) });
     const consoleSpy = [
       jest.spyOn(console, 'error').mockImplementation(() => {}),
@@ -950,13 +1041,10 @@ describe('receiving and tapping notifications', () => {
     ];
     await start();
     const before = calls.length;
-    const reportLink = { type: 'report_created', url: 'uzu://admin/reports/r1' };
 
     await act(async () => {
       notifications.__receive({ type: 'content_removed' });
       notifications.__tap({ type: 'content_removed' });
-      notifications.__receive(reportLink);
-      notifications.__tap(reportLink);
     });
     await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(before));
 

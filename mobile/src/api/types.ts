@@ -79,6 +79,12 @@ export type CreateOrganizationRequest = Schemas['CreateOrganizationRequest'];
 export type UpdateOrganizationRequest = Schemas['UpdateOrganizationRequest'];
 export type BlockedUser = Schemas['BlockResponse'];
 export type CreateReportRequest = Schemas['CreateReportRequest'];
+/** A report as an administrator reads it: reporter, target, and for content its copy and current state. */
+export type AdminReport = Schemas['AdminReportResponse'];
+/** The reported content as it is now (`exists`, `removedAt`, `purged`, `currentText`, `photos`). */
+export type AdminReportContent = Schemas['AdminReportContentResponse'];
+/** An account's status after a suspension or its lifting. */
+export type AdminUser = Schemas['AdminUserResponse'];
 /** A photo with its thumbnail (`url` is the original): draft uploads and galleries. */
 export type Photo = Schemas['PhotoResponse'];
 /** A photo of a gallery, with the souvenir it belongs to. */

@@ -10,7 +10,7 @@ import { useTheme } from '@/theme';
 
 /**
  * Signed-in area: the tabs, and the screens pushed on top of them (edit
- * profile, public profile, dogs, walks, organisations, reports, account). The
+ * profile, public profile, dogs, walks, organisations, reports, moderation for administrators, account). The
  * screens are declared in the order Expo Router sorts the route files (groups,
  * then static routes by name length, then dynamic ones): any other order makes
  * the navigator report a « not handled » ROUTE_NAMES_CHANGED action (ADR 0026).
@@ -67,7 +67,9 @@ export default function AppLayout() {
       <Stack.Screen name="delete-account" options={{ title: t.deleteAccount.title }} />
       <Stack.Screen name="care-requests/new" options={{ title: t.care.newTitle }} />
       <Stack.Screen name="organizations/new" options={{ title: t.organization.createTitle }} />
+      <Stack.Screen name="admin/reports/index" options={{ title: t.admin.listTitle }} />
       <Stack.Screen name="organizations/index" options={{ title: t.organization.findTitle }} />
+      <Stack.Screen name="admin/reports/[id]" options={{ title: t.admin.detailTitle }} />
       <Stack.Screen name="care-requests/[id]/index" options={{ title: t.care.newTitle }} />
       <Stack.Screen name="care-requests/[id]/review" options={{ title: t.review.promptTitle }} />
       <Stack.Screen name="cares/[id]/index" options={{ title: t.agenda.cares }} />

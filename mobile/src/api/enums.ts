@@ -34,6 +34,15 @@ export const enumValues = {
     'Harassment',
     'PrivacyViolation',
   ],
+  ReportContentKind: [
+    'Message',
+    'Souvenir',
+    'Photo',
+    'Comment',
+    'CareRequest',
+    'Review',
+    'FriendRequest',
+  ],
   ReportStatus: ['Open', 'Reviewed', 'Closed'],
   UserStatus: ['Active', 'Suspended'],
   InterestTag: [

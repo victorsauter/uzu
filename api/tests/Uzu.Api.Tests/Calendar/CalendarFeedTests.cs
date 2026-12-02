@@ -420,7 +420,9 @@ public sealed class CalendarFeedTests(ApiFixture fixture) : CalendarTestBase(fix
         var conditional = new HttpRequestMessage(HttpMethod.Get, PathOf(url));
         conditional.Headers.TryAddWithoutValidation("If-None-Match", (await anonymous.GetAsync(PathOf(url), Ct)).Headers.ETag!.ToString());
         Assert.Equal(HttpStatusCode.NotModified, (await anonymous.SendAsync(conditional, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"/api/v1/calendar/{token[..43]}A.ics", Ct)).StatusCode);
+        // The last character carries two bits of the signature: one token in four already ends with « A ».
+        var tampered = token[..43] + (token[43] == 'A' ? 'Q' : 'A');
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"/api/v1/calendar/{tampered}.ics", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await anonymous.GetAsync(PathOf(url), Ct)).StatusCode);
 
         var text = logs.Text();

@@ -20,6 +20,9 @@ namespace Uzu.Api.Features.DemoData;
 /// </summary>
 internal sealed record DemoPhoto(object Target, string? AvatarSeed, string? WikipediaTitle, string DrawSeed)
 {
+    /// <summary>A dog of a mixed breed: it has no breed article, its photo is one of the mixed-breed dog photos of Commons.</summary>
+    public bool Mixed { get; init; }
+
     /// <summary>The stored file, once the picture exists; null until then.</summary>
     public string? FileName { get; private set; }
 
@@ -743,8 +746,7 @@ internal sealed partial class DemoDataBuilder
     }
 
     /// <summary>
-    /// Everyone has a picture: each person an illustrated avatar, each dog a photo of its breed (mixed breeds have none to
-    /// download). Downloaded when photos are requested; a picture that is not, for whatever reason, is drawn (<see cref="DemoImages"/>).
+    /// Everyone has a picture: each person an illustrated avatar, each dog a photo of its breed (a mixed breed: a photo of a mixed-breed dog). Downloaded when photos are requested; a picture that is not, for whatever reason, is drawn (<see cref="DemoImages"/>).
     /// </summary>
     private void ChoosePhotos()
     {
@@ -756,7 +758,8 @@ internal sealed partial class DemoDataBuilder
         for (var i = 0; i < _set.Dogs.Count; i++)
         {
             var dog = _set.Dogs[i];
-            _set.Photos.Add(new DemoPhoto(dog, null, DemoBreeds.ByName[dog.Breed!].WikipediaTitle, $"dog-{i}-{dog.Name}"));
+            var title = DemoBreeds.ByName[dog.Breed!].WikipediaTitle;
+            _set.Photos.Add(new DemoPhoto(dog, null, title, $"dog-{i}-{dog.Name}") { Mixed = title is null });
         }
     }
 

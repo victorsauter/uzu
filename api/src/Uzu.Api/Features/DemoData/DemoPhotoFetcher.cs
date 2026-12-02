@@ -59,6 +59,11 @@ public sealed partial class DemoPhotoFetcher(
     /// <summary>Files stored at the same time: a remote storage takes a few hundred milliseconds per file.</summary>
     private const int ParallelSaves = 6;
 
+    /// <summary>Commons category whose files are photos of mixed-breed dogs (about 680 files).</summary>
+    private const string MixedBreedCategory = "Category:Mixed-breed dogs";
+
+    private const string MixedBreedSeed = "uzu-demo-mixed-breeds:";
+
     /// <summary>Properties asked for each image of an <c>imageinfo</c> request: address, size, type and licence.</summary>
     private const string ImageInfoProperties = "url%7Csize%7Cmime%7Cextmetadata";
 
@@ -133,9 +138,10 @@ public sealed partial class DemoPhotoFetcher(
             // The avatars and the breeds are independent: the avatars download while the breeds are looked up.
             var people = photos.Where(p => p.AvatarSeed is not null).ToList();
             var dogs = photos.Where(p => p.WikipediaTitle is not null).ToList();
+            var mixed = photos.Where(p => p.Mixed).ToList();
             await Task.WhenAll(
                 Task.WhenAll(people.Select(p => FetchAvatarAsync(p, run))),
-                FetchBreedsAsync(dogs, run));
+                FetchBreedsAsync(dogs, mixed, run));
         }
         catch
         {
@@ -148,8 +154,8 @@ public sealed partial class DemoPhotoFetcher(
             throw;
         }
 
-        // A mixed breed has nothing to download: only the downloads that were tried count.
-        var failed = photos.Count(p => !p.Downloaded && (p.AvatarSeed is not null || p.WikipediaTitle is not null));
+        // Every person and every dog is a download that was tried (a mixed breed included): what is not downloaded is drawn.
+        var failed = photos.Count(p => !p.Downloaded);
         LogFetched(run.Stored.Count, failed, stopwatch.ElapsedMilliseconds);
         return new DemoPhotoResult([.. run.Stored], failed);
     }
@@ -167,7 +173,7 @@ public sealed partial class DemoPhotoFetcher(
     /// Looks the breeds up by batches, then downloads each breed photo once and stores it for every dog of the breed. A batch whose
     /// lookup fails (after its retries) leaves its dogs without a download; the other batches are not affected.
     /// </summary>
-    private async Task FetchBreedsAsync(IReadOnlyList<DemoPhoto> dogs, Run run)
+    private async Task FetchBreedsAsync(IReadOnlyList<DemoPhoto> dogs, IReadOnlyList<DemoPhoto> mixed, Run run)
     {
         // The breeds with the most dogs come first, so that a budget running out costs the fewest pictures.
         var byTitle = dogs.GroupBy(p => p.WikipediaTitle!).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
@@ -182,6 +188,17 @@ public sealed partial class DemoPhotoFetcher(
                 unresolved.AddRange(withoutImage);
                 await Task.WhenAll(images.Select(image => FetchBreedAsync(image.Value, byTitle[image.Key], run)));
             });
+
+        // The mixed breeds come before the fallbacks: they are more dogs (19 of 95 in the set) than a breed or two.
+        if (mixed.Count > 0 && run.CanLookUpMore)
+        {
+            var images = await FindMixedBreedImagesAsync(run);
+            var assigned = DistributeMixedBreeds(mixed.Count, images);
+            var groups = assigned.Length == 0
+                ? []
+                : mixed.Select((dog, i) => (dog, url: assigned[i])).GroupBy(x => x.url, x => x.dog).ToList();
+            await Task.WhenAll(groups.Select(g => FetchBreedAsync(g.Key, [.. g], run)));
+        }
 
         // A breed whose lead photo is missing or not free gets another free image of the same breed, as far as the request budget allows
         // (the most shared breeds first).
@@ -416,6 +433,69 @@ public sealed partial class DemoPhotoFetcher(
             LogLookupFailed(1, e.GetType().Name);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Free photos of mixed-breed dogs: the first files (by name) of the Commons category <see cref="MixedBreedCategory"/>, with their licence
+    /// and thumbnail address, in one request (<c>generator=categorymembers</c> with <c>prop=imageinfo</c>). Only plain photos are kept
+    /// (<see cref="IsFreePhoto"/>). Empty when the request fails (the dogs are drawn); the answer is remembered, a failure is not.
+    /// </summary>
+    private async Task<IReadOnlyList<Uri>> FindMixedBreedImagesAsync(Run run)
+    {
+        var lifetime = run.Settings.LookupCacheLifetime;
+        if (lifetime > TimeSpan.Zero && breedCache.TryGetMixed(lifetime, out var known))
+        {
+            return known;
+        }
+
+        try
+        {
+            var query = $"{CommonsApiUrl}?action=query&format=json&formatversion=2&generator=categorymembers"
+                + $"&gcmtitle={Uri.EscapeDataString(MixedBreedCategory)}&gcmtype=file&gcmlimit=50&prop=imageinfo&iiprop={ImageInfoProperties}"
+                + $"&iiurlwidth={ThumbnailWidth}&iiextmetadatafilter=LicenseShortName";
+            using var document = await GetJsonAsync(new Uri(query), run);
+            IReadOnlyList<Uri> urls = document.RootElement.TryGetProperty("query", out var root)
+                ? [.. ReadImages(root).Where(IsFreePhoto).Select(i => i.Url).Distinct()]
+                : [];
+            if (lifetime > TimeSpan.Zero)
+            {
+                breedCache.SetMixed(urls);
+            }
+
+            return urls;
+        }
+        catch (Exception e) when ((e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+            && !run.Cancellation.IsCancellationRequested)
+        {
+            LogLookupFailed(1, e.GetType().Name);
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// The image of each mixed-breed dog (by position among those dogs): the images are put in an order that depends only on their address and
+    /// a fixed seed, then given out in turn, so that as few dogs as possible share one (none while there are enough images) and the same
+    /// dogs get the same images at each generation. Empty when there is no image.
+    /// </summary>
+    internal static Uri[] DistributeMixedBreeds(int dogs, IReadOnlyList<Uri> images)
+    {
+        if (images.Count == 0)
+        {
+            return [];
+        }
+
+        var order = images
+            .OrderBy(u => System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(MixedBreedSeed + u.AbsolutePath)), ByteOrder.Instance)
+            .ThenBy(u => u.AbsolutePath, StringComparer.Ordinal)
+            .ToArray();
+        return [.. Enumerable.Range(0, dogs).Select(i => order[i % order.Length])];
+    }
+
+    private sealed class ByteOrder : IComparer<byte[]>
+    {
+        public static readonly ByteOrder Instance = new();
+
+        public int Compare(byte[]? x, byte[]? y) => x.AsSpan().SequenceCompareTo(y);
     }
 
     /// <summary>The words of a breed article title that a photo's file name is likely to contain (« Pomeranian dog » → pomeranian).</summary>
@@ -694,4 +774,22 @@ public sealed class DemoBreedPhotoCache
     }
 
     internal void Set(string title, Uri? url) => _entries[title] = (url, DateTimeOffset.UtcNow);
+
+    private (IReadOnlyList<Uri> Urls, DateTimeOffset At)? _mixed;
+
+    /// <summary>The photos found for the mixed breeds (an empty list is an answer too).</summary>
+    internal bool TryGetMixed(TimeSpan lifetime, out IReadOnlyList<Uri> urls)
+    {
+        var entry = _mixed;
+        if (entry is { } known && DateTimeOffset.UtcNow - known.At < lifetime)
+        {
+            urls = known.Urls;
+            return true;
+        }
+
+        urls = [];
+        return false;
+    }
+
+    internal void SetMixed(IReadOnlyList<Uri> urls) => _mixed = (urls, DateTimeOffset.UtcNow);
 }

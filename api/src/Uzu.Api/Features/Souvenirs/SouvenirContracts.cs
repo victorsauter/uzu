@@ -7,8 +7,7 @@ using Uzu.Api.Features.Users;
 namespace Uzu.Api.Features.Souvenirs;
 
 /// <summary>
-/// Publishes a souvenir (V2 spec §4.7). <c>careId</c> arrives with task 51: until then a souvenir can only be linked to
-/// a walk.
+/// Publishes a souvenir (V2 spec §4.7), optionally linked to a walk or to a care (its journal), not both.
 /// </summary>
 public sealed record CreateSouvenirRequest
 {
@@ -30,6 +29,12 @@ public sealed record CreateSouvenirRequest
 
     /// <summary>A walk you attended (organizer or accepted human) that has started and was not cancelled.</summary>
     public Guid? WalkId { get; init; }
+
+    /// <summary>
+    /// A care you are a party to (its carer, or an owner of one of its dogs), whatever its status: the souvenir joins its
+    /// journal. Not together with <c>walkId</c> (400 <c>validation.failed</c>).
+    /// </summary>
+    public Guid? CareId { get; init; }
 
     /// <summary>« Afficher dans le fil »; true when omitted.</summary>
     public bool ShowInFeed { get; init; } = true;
@@ -57,7 +62,7 @@ public sealed record SouvenirWalkResponse(Guid Id, string Title, DateTimeOffset 
 
 /// <summary>
 /// A souvenir as its reader sees it (spec §3.3): photos in order (without those removed by an administrator), tagged
-/// dogs (without a dog all of whose humans are hidden for the reader). <c>careId</c> is null until task 51.
+/// dogs (without a dog all of whose humans are hidden for the reader). <c>careId</c> is the care whose journal it belongs to, or null.
 /// <c>pawCount</c> and <c>commentCount</c> are what the reader sees: the paws and comments of hidden (a block in either
 /// direction) or suspended people, and removed comments, are not counted; <c>pawedByMe</c> is the reader's own paw.
 /// </summary>

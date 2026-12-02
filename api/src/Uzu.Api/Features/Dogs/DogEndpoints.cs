@@ -291,7 +291,7 @@ public static class DogEndpoints
 
         // Reserved to the primary owner, even if co-owners remain (V2 spec §4.9): the others are told.
         var others = dog.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList();
-        await DeleteLockedDogsAsync(db, [id], timeProvider.GetUtcNow(), cancellationToken);
+        var careNotifications = await DeleteLockedDogsAsync(db, [id], userId, timeProvider.GetUtcNow(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         if (dog.PhotoFileName is not null)
         {
@@ -299,6 +299,11 @@ public static class DogEndpoints
         }
 
         notifications.Enqueue(DogDeletedNotification(dog.Id, dog.Name, userId, others));
+        foreach (var notification in careNotifications)
+        {
+            notifications.Enqueue(notification);
+        }
+
         return TypedResults.NoContent();
     }
 
@@ -443,16 +448,21 @@ public static class DogEndpoints
     /// Deletes dogs whose rows the caller has locked, with what spec §4.1 and V2 §4.9 say: their upcoming
     /// registrations (whoever made them) are cancelled, which frees their places; registrations of
     /// past walks are kept as history (the foreign key sets their dog to null); links (carers included),
-    /// invitations, souvenir tags and the dog's place in care requests go by cascade (what becomes of a request left
-    /// without dogs is task 51). The caller has locked the dogs' care requests before the dogs (lock order, V2 spec §4.11).
-    /// Photo files and notifications are the caller's business, after the commit.
+    /// invitations, souvenir tags and the dog's place in care requests go by cascade. An open or confirmed care request
+    /// left without any dog is cancelled with its upcoming cares (by <paramref name="actorId"/>; its pending candidates
+    /// and its carer get <c>care_request_cancelled</c>); a request that keeps other dogs goes on without this one (V2 spec
+    /// §4.9, §4.11). The caller has locked the dogs' care requests before the dogs (lock order, V2 spec §4.11). Returns the
+    /// care notifications; photo files and notifications are the caller's business, after the commit.
     /// </summary>
-    internal static async Task DeleteLockedDogsAsync(UzuDbContext db, IReadOnlyCollection<Guid> dogIds, DateTimeOffset now, CancellationToken cancellationToken)
+    internal static async Task<List<NotificationRequest>> DeleteLockedDogsAsync(
+        UzuDbContext db, IReadOnlyCollection<Guid> dogIds, Guid? actorId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (dogIds.Count == 0)
         {
-            return;
+            return [];
         }
+
+        var told = await CareRules.CancelRequestsLeftWithoutDogsAsync(db, dogIds, actorId, now, cancellationToken);
 
         await db.Registrations
             .Where(r => r.DogId != null && dogIds.Contains(r.DogId.Value)
@@ -460,6 +470,7 @@ public static class DogEndpoints
                 && r.Walk.StartsAt > now)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, RegistrationStatus.Cancelled), cancellationToken);
         await db.Dogs.Where(d => dogIds.Contains(d.Id)).ExecuteDeleteAsync(cancellationToken);
+        return told;
     }
 
     /// <summary>

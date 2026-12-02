@@ -5,11 +5,14 @@ using Uzu.Api.Features.Feed;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Uzu.Api.Tests.Feed;
 
-/// <summary>V2 spec §4.8: the automatic cards (new walk, new dog, dog birthday), only with « Tout » and « Autour de moi ».</summary>
+/// <summary>
+/// V2 spec §4.8: the automatic cards (new walk, new dog, dog birthday, care request), only with « Tout » and « Autour de moi ».
+/// </summary>
 public sealed class FeedCardsTests(ApiFixture fixture) : FeedTestBase(fixture)
 {
     [Fact]
@@ -193,5 +196,86 @@ public sealed class FeedCardsTests(ApiFixture fixture) : FeedTestBase(fixture)
         var point = Uzu.Api.Features.Walks.Walk.CreatePoint(ParisLatitude, ParisLongitude);
         var page = await FeedQueries.PageAsync(db, new FeedQuery(reader.Id, point, FeedFilter.All, null, 50, now), new FeedOptions(), Ct);
         return page.Items.Where(i => i.Kind == FeedItemKind.DogBirthday).Select(IdOf).ToList();
+    }
+
+    [Fact]
+    public async Task Care_request_card()
+    {
+        var reader = await PersonInParisAsync("Reader");
+        var alice = await PersonInParisAsync("Alice");
+        var bob = await PersonAsync("Bob");
+        var dog = await DogOfAsync(alice, "Oslo");
+        var startsAt = TruncateToSecond(DateTimeOffset.UtcNow.Date.AddDays(10).AddHours(10));
+
+        Task<HttpResponseMessage> RequestAsync(bool published, Guid? targetUserId = null) => alice.Client.PostAsJsonAsync(
+            "/api/v1/care-requests",
+            new
+            {
+                kind = "OneOffWalk",
+                place = "OwnerHome",
+                startsAt,
+                endsAt = startsAt.AddHours(2),
+                dogIds = new[] { dog },
+                repeatWeekly = false,
+                isPublished = published,
+                targetUserId,
+            },
+            Ct);
+
+        async Task<Guid> CreateAsync(bool published, Guid? targetUserId = null)
+        {
+            var response = await RequestAsync(published, targetUserId);
+            Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+            return (await response.Content.ReadFromJsonAsync<Uzu.Api.Features.Care.CareRequestResponse>(Json, Ct))!.Id;
+        }
+
+        var published = await CreateAsync(published: true);
+        var targetedOnly = await CreateAsync(published: false, targetUserId: bob.Id);
+        var started = await CreateAsync(published: true);
+        await WithDbAsync(db => db.CareRequests.Where(r => r.Id == started).ExecuteUpdateAsync(
+            s => s.SetProperty(r => r.StartsAt, DateTimeOffset.UtcNow.AddMinutes(-5)).SetProperty(r => r.EndsAt, DateTimeOffset.UtcNow.AddHours(1)), Ct));
+
+        // Published, open, upcoming, within the radius: one card, whose only place is the creator's commune.
+        var page = await FeedOkAsync(reader, $"{AtParis}&limit=50");
+        var card = Assert.Single(page.Items, i => i.Kind == FeedItemKind.CareRequest);
+        Assert.Equal(published, card.CareRequest!.Id);
+        Assert.Equal(("Paris", Uzu.Api.Features.Users.CareKind.OneOffWalk, alice.Id), (card.CareRequest.AreaLabel, card.CareRequest.Kind, card.CareRequest.CreatedBy!.Id));
+        Assert.Equal(dog, Assert.Single(card.CareRequest.Dogs).Id);
+        Assert.Equal((card.CareRequest.Id, card.OccurredAt), (published, await WithDbAsync(db => db.CareRequests.Where(r => r.Id == published).Select(r => r.CreatedAt).SingleAsync(Ct))));
+        Assert.Null(card.Souvenir);
+        Assert.Null(card.Walk);
+        Assert.Null(card.Dog);
+        Assert.Null(card.AreaLabel);
+        var json = await (await FeedAsync(reader, $"{AtParis}&limit=50")).Content.ReadAsStringAsync(Ct);
+        Assert.DoesNotContain("latitude", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(targetedOnly, page.Items.Select(IdOf));
+        Assert.DoesNotContain(started, page.Items.Select(IdOf));
+
+        // « Autour de moi » too; not « Mes amis »; not outside the radius.
+        Assert.Equal([published], await IdsAsync(reader, FeedItemKind.CareRequest, $"{AtParis}&filter=Nearby"));
+        Assert.Empty(await IdsAsync(reader, FeedItemKind.CareRequest, $"{AtParis}&filter=Friends"));
+        Assert.Empty(await IdsAsync(reader, FeedItemKind.CareRequest, $"lat={LyonLatitude}&lng={LyonLongitude}"));
+
+        // A creator hidden by a block, either way, or suspended: no card.
+        foreach (var (blocker, blocked) in new[] { (reader, alice), (alice, reader) })
+        {
+            await BlockAsync(blocker, blocked.Id);
+            Assert.Empty(await IdsAsync(reader, FeedItemKind.CareRequest, AtParis));
+            await UnblockAsync(blocker, blocked.Id);
+        }
+
+        Assert.Equal([published], await IdsAsync(reader, FeedItemKind.CareRequest, AtParis));
+
+        // Once a carer is accepted, the request is no longer open: no card.
+        var application = await bob.Client.PostAsJsonAsync($"/api/v1/care-requests/{published}/applications", new { message = "" }, Ct);
+        var applicationId = (await application.Content.ReadFromJsonAsync<Uzu.Api.Features.Care.CareApplicationResponse>(Json, Ct))!.Id;
+        Assert.Equal(HttpStatusCode.OK, (await alice.Client.PostAsync($"/api/v1/care-requests/{published}/applications/{applicationId}/accept", null, Ct)).StatusCode);
+        Assert.Empty(await IdsAsync(reader, FeedItemKind.CareRequest, AtParis));
+
+        // A suspended creator: no card for their other open request.
+        var another = await CreateAsync(published: true);
+        Assert.Equal([another], await IdsAsync(reader, FeedItemKind.CareRequest, AtParis));
+        await SuspendAsync(alice.Id);
+        Assert.Empty(await IdsAsync(reader, FeedItemKind.CareRequest, AtParis));
     }
 }

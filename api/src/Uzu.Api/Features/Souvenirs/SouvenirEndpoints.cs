@@ -36,7 +36,7 @@ public static class SouvenirEndpoints
 
         group.MapPost("/souvenirs", CreateSouvenir)
             .WithName("createSouvenir")
-            .WithSummary("Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 dogs you may tag (as their owner or regular carer), an optional walk you attended, the audience (Members by default) and showInFeed (true by default).")
+            .WithSummary("Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 dogs you may tag (as their owner or regular carer), an optional walk you attended or care you are a party to (its journal; not both), the audience (Members by default) and showInFeed (true by default).")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -121,6 +121,12 @@ public static class SouvenirEndpoints
         var dogIds = request.DogIds ?? [];
         Souvenir souvenir;
 
+        // A walk or a care, not both (spec §4.7).
+        if (request.WalkId is not null && request.CareId is not null)
+        {
+            return Problems.Validation("careId", "A souvenir is linked to a walk or to a care, not both.");
+        }
+
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
             // FOR NO KEY UPDATE: inserting rows that reference the account (KEY SHARE) stays possible.
@@ -179,11 +185,35 @@ public static class SouvenirEndpoints
                 area = Walk.CreatePoint(cell.Latitude, cell.Longitude);
             }
 
+            // A linked care (its journal): the author is its carer or an owner (primary or co-owner) of one of its dogs,
+            // whatever its status (spec §4.7, §4.11). The souvenir keeps the author's area.
+            if (request.CareId is { } careId)
+            {
+                var care = await db.Cares.AsNoTracking()
+                    .Where(c => c.Id == careId)
+                    .Select(c => new
+                    {
+                        c.CarerId,
+                        IsOwner = c.CareRequest.Dogs.Any(d => d.Dog.Members.Any(m => m.UserId == userId && m.Role == DogMemberRole.Owner)),
+                    })
+                    .SingleOrDefaultAsync(cancellationToken);
+                if (care is null)
+                {
+                    return Problems.NotFound(ErrorCodes.CareNotFound, "The care does not exist.");
+                }
+
+                if (care.CarerId != userId && !care.IsOwner)
+                {
+                    return Problems.Forbidden(ErrorCodes.CareForbidden, "Only the carer or an owner of one of its dogs can add to a care's journal.");
+                }
+            }
+
             souvenir = new Souvenir
             {
                 AuthorId = userId,
                 Text = request.Text?.Trim() ?? "",
                 WalkId = request.WalkId,
+                CareId = request.CareId,
                 ShowInFeed = request.ShowInFeed,
                 Audience = request.Audience,
                 Area = area,
@@ -430,7 +460,7 @@ public static class SouvenirEndpoints
     }
 
     /// <summary>One page of souvenirs, newest first, keyed on (<c>createdAt</c>, <c>id</c>).</summary>
-    private static async Task<Results<Ok<SouvenirPageResponse>, ProblemHttpResult>> SouvenirPageAsync(
+    internal static async Task<Results<Ok<SouvenirPageResponse>, ProblemHttpResult>> SouvenirPageAsync(
         UzuDbContext db,
         Guid viewerId,
         IQueryable<Souvenir> souvenirs,
@@ -551,7 +581,7 @@ public static class SouvenirEndpoints
             .Select(d => DogSummaryResponse.From(d.Dog))
             .ToList(),
         souvenir.Walk is { } walk ? new SouvenirWalkResponse(walk.Id, walk.Title, walk.StartsAt) : null,
-        null,
+        souvenir.CareId,
         souvenir.CreatedAt,
         souvenir.EditedAt,
         souvenir.ShowInFeed,

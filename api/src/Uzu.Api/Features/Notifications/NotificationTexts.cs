@@ -14,7 +14,7 @@ public enum NotificationCategory
     /// <summary>Friends, paws, comments and dog tags (V2 spec §4.15).</summary>
     Social,
 
-    /// <summary>Care: registrations by a carer today, care requests and cares from task 50 (V2 spec §4.15).</summary>
+    /// <summary>Care: registrations by a carer, care requests and cares (V2 spec §4.15); the care reminder follows <see cref="Reminders"/>.</summary>
     Care,
 
     /// <summary>Changes to the person's rights on a dog (new primary owner, dog deleted; V2 spec §4.15): not a user preference, always sent.</summary>
@@ -79,6 +79,9 @@ internal static class NotificationTexts
             : $"{Capitalize(c.Subject.Name)} le {c.When} ne se fera pas avec toi.")),
         [NotificationType.CareRequestCancelled] = (NotificationCategory.Care, c => new("Demande annulée", $"{Capitalize(c.Subject.Name)} le {c.When} est annulé.")),
         [NotificationType.CareCancelled] = (NotificationCategory.Care, c => new("Garde annulée", $"{c.ActorName} a annulé {c.Subject.Name} le {c.When}.")),
+        // A reminder, like the walk reminder: it follows the « reminders » preference (V2 spec §4.15).
+        [NotificationType.CareStarting] = (NotificationCategory.Reminders, c => new("Garde bientôt", $"{Capitalize(c.Subject.Name)} commence à {c.Time}.")),
+        [NotificationType.CareCompleted] = (NotificationCategory.Care, c => new("Garde terminée", $"{Capitalize(c.Subject.Name)} est terminé. Tu peux laisser un avis pendant 14 jours.")),
     };
 
     /// <summary>Lower-case French labels of the care kinds, the <c>{type}</c> of the care texts (V2 spec §4.15).</summary>

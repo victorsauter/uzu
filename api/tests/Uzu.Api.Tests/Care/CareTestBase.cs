@@ -4,6 +4,10 @@ using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Tests.Friends;
 using Uzu.Api.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using CareEntity = Uzu.Api.Features.Care.Care;
 
 namespace Uzu.Api.Tests.Care;
 
@@ -150,5 +154,67 @@ public abstract class CareTestBase(ApiFixture fixture) : FriendTestBase(fixture)
         var accepted = await AcceptApplicationAsync(owner.Client, request.Id, application.Id);
         Assert.True(accepted.StatusCode == HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync(Ct));
         return (request, application);
+    }
+
+    /// <summary>The cares of a request, oldest occurrence first, read from the database.</summary>
+    protected Task<List<CareEntity>> CaresOfAsync(Guid requestId) =>
+        WithDbAsync(db => db.Cares.AsNoTracking().Where(c => c.CareRequestId == requestId).OrderBy(c => c.StartsAt).ToListAsync(Ct));
+
+    /// <summary>The only care of a request.</summary>
+    protected async Task<CareEntity> CareOfAsync(Guid requestId) => Assert.Single(await CaresOfAsync(requestId));
+
+    protected Task<CareRequestStatus> RequestStatusAsync(Guid requestId) =>
+        WithDbAsync(db => db.CareRequests.Where(r => r.Id == requestId).Select(r => r.Status).SingleAsync(Ct));
+
+    /// <summary>Moves a care (and its request, so that they agree) in the database, e.g. into the past to simulate a care that has started.</summary>
+    protected async Task MoveCareAsync(Guid careId, DateTimeOffset startsAt, DateTimeOffset endsAt)
+    {
+        await WithDbAsync(db => db.Cares.Where(c => c.Id == careId)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.StartsAt, startsAt).SetProperty(c => c.EndsAt, endsAt), Ct));
+        await WithDbAsync(db => db.CareRequests.Where(r => r.Cares.Any(c => c.Id == careId))
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.StartsAt, startsAt).SetProperty(r => r.EndsAt, endsAt), Ct));
+    }
+
+    protected Task SetCareStatusAsync(Guid careId, CareStatus status) =>
+        WithDbAsync(db => db.Cares.Where(c => c.Id == careId).ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, status), Ct));
+
+    /// <summary>Runs one step of the care job, in a fresh scope (a new instance, as after a restart), as if the time were <paramref name="now"/>.</summary>
+    protected async Task<int> RunCareJobAsync(DateTimeOffset now, Func<CareJob, CancellationToken, Task<int>>? step = null)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var job = ActivatorUtilities.CreateInstance<CareJob>(scope.ServiceProvider, new FakeTimeProvider(now));
+        return await (step ?? ((j, ct) => j.RunAsync(ct)))(job, Ct);
+    }
+
+    protected static Task<HttpResponseMessage> GetCareAsync(HttpClient client, Guid careId) =>
+        client.GetAsync($"/api/v1/cares/{careId}", Ct);
+
+    protected static async Task<CareResponse> GetCareOkAsync(HttpClient client, Guid careId) =>
+        await OkAsync<CareResponse>(await GetCareAsync(client, careId));
+
+    protected static Task<HttpResponseMessage> CancelCareAsync(HttpClient client, Guid careId, string? reason = null) =>
+        client.PostAsJsonAsync($"/api/v1/cares/{careId}/cancel", new { reason }, Ct);
+
+    protected static Task<HttpResponseMessage> StopSeriesAsync(HttpClient client, Guid requestId) =>
+        client.PostAsync($"/api/v1/care-requests/{requestId}/stop-series", null, Ct);
+
+    protected static async Task<List<CareResponse>> MyCaresAsync(HttpClient client, string role, string when = "Upcoming") =>
+        await OkAsync<List<CareResponse>>(await client.GetAsync($"/api/v1/me/cares?role={role}&when={when}", Ct));
+
+    /// <summary>A walk organised by <paramref name="organizer"/> that starts at <paramref name="startsAt"/>.</summary>
+    protected static async Task<Guid> WalkStartingAtAsync(Person organizer, DateTimeOffset startsAt) =>
+        (await CreateWalkAsync(organizer.Client, ("startsAt", startsAt), ("maxDogs", 10))).Id;
+
+    protected Task<List<Uzu.Api.Features.Walks.Registration>> RegistrationsOfAsync(Guid walkId) =>
+        WithDbAsync(db => db.Registrations.AsNoTracking().Where(r => r.WalkId == walkId).ToListAsync(Ct));
+
+    /// <summary>Turns one notification preference off (all others on).</summary>
+    protected static async Task PreferencesAsync(HttpClient client, bool reminders = true, bool care = true)
+    {
+        var response = await client.PutAsJsonAsync(
+            "/api/v1/me/notification-preferences",
+            new { registrations = true, walkChanges = true, messages = true, reminders, social = true, care },
+            Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
 }

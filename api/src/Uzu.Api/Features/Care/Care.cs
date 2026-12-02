@@ -11,7 +11,7 @@ public enum CareStatus
     /// <summary>« Prévue »: created when an application is accepted.</summary>
     Scheduled,
 
-    /// <summary>« Terminée »: set by the job of task 51 at its end.</summary>
+    /// <summary>« Terminée »: set by <see cref="CareJob"/> at its end.</summary>
     Completed,
 
     /// <summary>« Annulée ».</summary>
@@ -20,8 +20,8 @@ public enum CareStatus
 
 /// <summary>
 /// A confirmed care, one row per occurrence (V2 spec §3.2, ADR 0053). Created by accepting an application, with the
-/// request's dates; the next occurrences of a weekly request, the reminder, the end and the cancellation by one party are
-/// task 51. Deleted with the request.
+/// request's dates; the next occurrences of a weekly request, the reminder and the end come from <see cref="CareJob"/>, the
+/// cancellation by one party from <see cref="CareEndpoints"/>. Deleted with the request.
 /// </summary>
 public sealed class Care : IHasCreatedAt
 {
@@ -49,10 +49,10 @@ public sealed class Care : IHasCreatedAt
 
     public User? CancelledBy { get; init; }
 
-    /// <summary>500 characters at most (task 51).</summary>
+    /// <summary>500 characters at most, stored trimmed; null when none was given.</summary>
     public string? CancelReason { get; set; }
 
-    /// <summary>Internal: when the reminder went out (task 51).</summary>
+    /// <summary>Internal: when the reminder was reserved (<see cref="CareJob.SendRemindersAsync"/>), so that it goes out once.</summary>
     public DateTimeOffset? ReminderSentAt { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

@@ -63,6 +63,19 @@ public sealed partial class AccountSuspension(
             .Where(t => t.UserId == userId && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
 
+        // Care (V2 spec §4.16): their open and confirmed requests are cancelled (pending candidates and carer told), their
+        // upcoming cares as carer cancelled (owners told), their pending applications withdrawn without notification.
+        // Nothing of it comes back on reinstatement. Done before any walk lock: a registration by a one-off carer
+        // share-locks its care after the dogs and before the walk, so cares come before walks here.
+        var ownRequestIds = await db.CareRequests
+            .Where(r => r.CreatedById == userId && (r.Status == CareRequestStatus.Open || r.Status == CareRequestStatus.Confirmed))
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        var careNotifications = await CareRules.CancelLockedRequestsAsync(db, ownRequestIds, userId, now, cancellationToken);
+        careNotifications.AddRange(await CareRules.CancelUpcomingCaresOfCarerAsync(db, userId, userId, now, cancellationToken));
+        await db.CareApplications.Where(a => a.CarerId == userId && a.Status == CareApplicationStatus.Pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, CareApplicationStatus.Withdrawn), cancellationToken);
+
         // Their weekly series stop: no new walk is created in their name. The series job locks
         // the series row and reads Active again under the lock, so it cannot race this update.
         var stoppedSeries = await db.WalkSeries.Where(s => s.OrganizerId == userId && s.Active)
@@ -75,18 +88,6 @@ public sealed partial class AccountSuspension(
         await db.Devices.Where(d => d.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
         var cancelledRegistrations = await CancelUpcomingRegistrationsAsync(userId, now, cancellationToken);
-
-        // Care (V2 spec §4.16): their open and confirmed requests are cancelled (pending candidates and carer told), their
-        // upcoming cares as carer cancelled (owners told), their pending applications withdrawn without notification.
-        // Nothing of it comes back on reinstatement.
-        var ownRequestIds = await db.CareRequests
-            .Where(r => r.CreatedById == userId && (r.Status == CareRequestStatus.Open || r.Status == CareRequestStatus.Confirmed))
-            .Select(r => r.Id)
-            .ToListAsync(cancellationToken);
-        var careNotifications = await CareRules.CancelLockedRequestsAsync(db, ownRequestIds, userId, now, cancellationToken);
-        careNotifications.AddRange(await CareRules.CancelUpcomingCaresOfCarerAsync(db, userId, userId, now, cancellationToken));
-        await db.CareApplications.Where(a => a.CarerId == userId && a.Status == CareApplicationStatus.Pending)
-            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, CareApplicationStatus.Withdrawn), cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         LogSuspended(userId, stoppedSeries, cancelledWalks.Count, cancelledRegistrations);

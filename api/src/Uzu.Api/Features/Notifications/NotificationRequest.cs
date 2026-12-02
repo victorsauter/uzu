@@ -135,10 +135,17 @@ public enum NotificationType
     CareRequestCancelled,
 
     /// <summary>
-    /// To the other party of a cancelled care (V2 spec §4.15). Sent from task 50 when a carer's account is suspended or
-    /// deleted (to the request's creator and the owners of its dogs); task 51 adds the cancellation by one party. Opens the care.
+    /// To the other party of a cancelled care (V2 spec §4.15): the carer when the creator or an owner of the dogs cancels
+    /// it, the creator and the owners of the dogs when the carer cancels it or their account is suspended or deleted.
+    /// Opens the care.
     /// </summary>
     CareCancelled,
+
+    /// <summary>To the carer and the creator, 2 hours before a care starts, once (V2 spec §4.11, §4.15). Opens the care.</summary>
+    CareStarting,
+
+    /// <summary>To the carer and the creator when a care ends (scheduled job, V2 spec §4.11, §4.15). Opens the care.</summary>
+    CareCompleted,
 }
 
 /// <summary>What a notification is about; becomes <c>data</c> and the deep link opened by the app.</summary>

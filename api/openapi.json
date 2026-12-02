@@ -3158,7 +3158,7 @@
         "tags": [
           "Registrations"
         ],
-        "summary": "Register one or more dogs the signed-in user may register (owner or regular carer) to a walk; all or none are registered. The signed-in user is the human who comes with them; broughtAs says in which capacity, and the owners are told when a carer registers their dog.",
+        "summary": "Register one or more dogs the signed-in user may register (owner, regular carer, or one-off carer for a walk starting during a care) to a walk; all or none are registered. The signed-in user is the human who comes with them; broughtAs says in which capacity, and the owners are told when a carer registers their dog.",
         "operationId": "createRegistrations",
         "parameters": [
           {
@@ -5610,7 +5610,7 @@
         "tags": [
           "Souvenirs"
         ],
-        "summary": "Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 dogs you may tag (as their owner or regular carer), an optional walk you attended, the audience (Members by default) and showInFeed (true by default).",
+        "summary": "Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 dogs you may tag (as their owner or regular carer), an optional walk you attended or care you are a party to (its journal; not both), the audience (Members by default) and showInFeed (true by default).",
         "operationId": "createSouvenir",
         "requestBody": {
           "content": {
@@ -7782,6 +7782,400 @@
         ]
       }
     },
+    "/api/v1/cares/{id}": {
+      "get": {
+        "tags": [
+          "Care"
+        ],
+        "summary": "Read a care: its carer, the request's creator and the humans of its dogs only.",
+        "operationId": "getCare",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/cares/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Care"
+        ],
+        "summary": "Cancel a care before its end (the carer, the request's creator or an owner of one of its dogs), with an optional reason of 500 characters at most. The carer's upcoming registrations of those dogs during the care are cancelled and the other party is told (care_cancelled). A one-off request whose only care is cancelled is cancelled; a weekly series goes on.",
+        "operationId": "cancelCare",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelCareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/care-requests/{id}/stop-series": {
+      "post": {
+        "tags": [
+          "Care"
+        ],
+        "summary": "Stop the weekly repetition of an open or confirmed request (its creator, an owner of one of its dogs, or its carer): no occurrence is created after the upcoming one, which stays.",
+        "operationId": "stopCareSeries",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareRequestResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/cares/{id}/journal": {
+      "get": {
+        "tags": [
+          "Care"
+        ],
+        "summary": "The care's journal: the souvenirs linked to it, newest first, whatever their audience, for its carer and the humans of its dogs (opaque cursor: send 'next' back as 'before').",
+        "operationId": "listCareJournal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SouvenirPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/cares": {
+      "get": {
+        "tags": [
+          "Care"
+        ],
+        "summary": "My cares as owner (role Owner: requests I created or for dogs I own) or as carer (role Carer), upcoming (ongoing included, soonest first) or past (most recent first), whatever their status.",
+        "operationId": "listMyCares",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/MyCareRole"
+            }
+          },
+          {
+            "name": "when",
+            "in": "query",
+            "schema": {
+              "default": "Upcoming",
+              "$ref": "#/components/schemas/MyWalksPeriod"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CareResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/reports": {
       "post": {
         "tags": [
@@ -8937,6 +9331,19 @@
         ],
         "type": "string"
       },
+      "CancelCareRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CandidateResponse": {
         "required": [
           "application",
@@ -9263,6 +9670,92 @@
           }
         }
       },
+      "CareResponse": {
+        "required": [
+          "id",
+          "careRequestId",
+          "kind",
+          "place",
+          "carer",
+          "createdBy",
+          "dogs",
+          "startsAt",
+          "endsAt",
+          "status",
+          "cancelledBy",
+          "cancelReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "careRequestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CareKind"
+          },
+          "place": {
+            "$ref": "#/components/schemas/CarePlace"
+          },
+          "carer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserSummaryResponse"
+              }
+            ]
+          },
+          "createdBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserSummaryResponse"
+              }
+            ]
+          },
+          "dogs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DogSummaryResponse"
+            }
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CareStatus"
+          },
+          "cancelledBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserSummaryResponse"
+              }
+            ]
+          },
+          "cancelReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CareReviewResponse": {
         "required": [
           "id",
@@ -9316,6 +9809,14 @@
             "format": "date-time"
           }
         }
+      },
+      "CareStatus": {
+        "enum": [
+          "Scheduled",
+          "Completed",
+          "Cancelled"
+        ],
+        "type": "string"
       },
       "CarerProfileRequest": {
         "required": [
@@ -9819,6 +10320,13 @@
             }
           },
           "walkId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "careId": {
             "type": [
               "null",
               "string"
@@ -10489,7 +10997,8 @@
           "Souvenir",
           "NewWalk",
           "NewDog",
-          "DogBirthday"
+          "DogBirthday",
+          "CareRequest"
         ],
         "type": "string"
       },
@@ -10500,7 +11009,8 @@
           "souvenir",
           "walk",
           "dog",
-          "areaLabel"
+          "areaLabel",
+          "careRequest"
         ],
         "type": "object",
         "properties": {
@@ -10545,6 +11055,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "careRequest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CareRequestSummaryResponse"
+              }
             ]
           }
         }

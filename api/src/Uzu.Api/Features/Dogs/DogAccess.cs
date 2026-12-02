@@ -1,4 +1,5 @@
 using Uzu.Api.Common;
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -23,8 +24,8 @@ namespace Uzu.Api.Features.Dogs;
 /// </list>
 /// The synchronous rows take the user's link to the dog (<see cref="LinkOf"/>, null when not linked), read after the
 /// dog row is locked when the action writes. The rows a one-off carer also holds during a care (registering, tagging)
-/// are asynchronous and take the instant that matters: task 51 adds "an accepted care covering this instant" to
-/// <see cref="RegistrableAmongAsync"/> and <see cref="TaggableAmongAsync"/> without changing their callers.
+/// are asynchronous and take the instant that matters: <see cref="RegistrableAmongAsync"/> and
+/// <see cref="TaggableAmongAsync"/> also grant them to the carer of an accepted care covering that instant (task 51).
 /// A suspended primary owner keeps the role; their writes, reserved actions included, are refused by
 /// <c>AccountStatusMiddleware</c> (<c>account.suspended</c>), so nothing here looks at the account status.
 /// </summary>
@@ -64,8 +65,8 @@ public static class DogAccess
     public static bool CanHandOverPrimary(DogMember? link) => IsPrimary(link);
 
     /// <summary>
-    /// "Register the dog for walks" (V2 spec §4.10): any linked human (owner or regular carer). Task 51 adds the
-    /// one-off carer of a <c>Scheduled</c> care during which <paramref name="walkStartsAt"/> falls.
+    /// "Register the dog for walks" (V2 spec §4.10): any linked human (owner or regular carer), or the one-off carer of a
+    /// <c>Scheduled</c> care of the dog during which <paramref name="walkStartsAt"/> falls (its start and end included).
     /// </summary>
     public static async Task<bool> CanRegisterAsync(UzuDbContext db, Guid dogId, Guid userId, DateTimeOffset walkStartsAt, CancellationToken cancellationToken) =>
         (await RegistrableAmongAsync(db, [dogId], userId, walkStartsAt, cancellationToken)).ContainsKey(dogId);
@@ -73,35 +74,83 @@ public static class DogAccess
     /// <summary>
     /// The dogs among <paramref name="dogIds"/> that <paramref name="userId"/> may register for a walk starting at
     /// <paramref name="walkStartsAt"/> (rule of <see cref="CanRegisterAsync"/>), each with the capacity it would be
-    /// brought in (<see cref="BroughtAs"/>), in one query. Called while the dogs are share-locked, so links cannot
-    /// change before the registration is written.
+    /// brought in (<see cref="BroughtAs"/>): a link wins over a care. Called while the dogs are share-locked, so links
+    /// cannot change before the registration is written; the cares that give a one-off right are share-locked too
+    /// (<c>FOR SHARE</c>, after the dogs), so that a cancellation of the care either commits first (the right is gone) or
+    /// waits for the registration and then cancels it with the carer's other registrations (task 51).
     /// </summary>
     public static async Task<IReadOnlyDictionary<Guid, BroughtAs>> RegistrableAmongAsync(
-        UzuDbContext db, IReadOnlyCollection<Guid> dogIds, Guid userId, DateTimeOffset walkStartsAt, CancellationToken cancellationToken) =>
-        (await db.DogMembers.AsNoTracking()
-            .Where(m => dogIds.Contains(m.DogId) && m.UserId == userId)
-            .Select(m => new { m.DogId, m.Role })
-            .ToListAsync(cancellationToken))
-        .ToDictionary(m => m.DogId, m => m.Role == DogMemberRole.Owner ? BroughtAs.Owner : BroughtAs.RegularCarer);
+        UzuDbContext db, IReadOnlyCollection<Guid> dogIds, Guid userId, DateTimeOffset walkStartsAt, CancellationToken cancellationToken)
+    {
+        var rights = (await db.DogMembers.AsNoTracking()
+                .Where(m => dogIds.Contains(m.DogId) && m.UserId == userId)
+                .Select(m => new { m.DogId, m.Role })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(m => m.DogId, m => m.Role == DogMemberRole.Owner ? BroughtAs.Owner : BroughtAs.RegularCarer);
+        var others = dogIds.Where(id => !rights.ContainsKey(id)).Distinct().ToArray();
+        if (others.Length == 0)
+        {
+            return rights;
+        }
+
+        // An accepted care covering the walk's start: the window is [startsAt, endsAt] of a Scheduled care (spec §4.11).
+        var scheduled = nameof(CareStatus.Scheduled);
+        var oneOff = await db.Database.SqlQuery<Guid>(
+                $"""
+                SELECT d.dog_id AS "Value" FROM cares c
+                JOIN care_request_dogs d ON d.care_request_id = c.care_request_id
+                WHERE c.carer_id = {userId} AND c.status = {scheduled}
+                  AND c.starts_at <= {walkStartsAt} AND c.ends_at >= {walkStartsAt}
+                  AND d.dog_id = ANY({others})
+                FOR SHARE OF c
+                """)
+            .ToListAsync(cancellationToken);
+        foreach (var dogId in oneOff)
+        {
+            rights[dogId] = BroughtAs.OneOffCarer;
+        }
+
+        return rights;
+    }
 
     /// <summary>
-    /// "Publish souvenirs tagging the dog" (V2 spec §4.7, §4.9): any linked human (owner or regular carer). Task 51 adds
-    /// the one-off carer during the care and 24 h after (<paramref name="at"/> is that instant).
+    /// "Publish souvenirs tagging the dog" (V2 spec §4.7, §4.9): any linked human (owner or regular carer), or the
+    /// one-off carer of a care of the dog that is not cancelled, from its start until 24 hours after its end
+    /// (<paramref name="at"/> is that instant; both bounds included).
     /// </summary>
     public static async Task<bool> CanTagAsync(UzuDbContext db, Guid dogId, Guid userId, DateTimeOffset at, CancellationToken cancellationToken) =>
         (await TaggableAmongAsync(db, [dogId], userId, at, cancellationToken)).Contains(dogId);
 
     /// <summary>
     /// The dogs among <paramref name="dogIds"/> that <paramref name="userId"/> may tag at <paramref name="at"/>
-    /// (same rule as <see cref="CanTagAsync"/>), in one query.
+    /// (same rule as <see cref="CanTagAsync"/>), in two queries.
     /// </summary>
     public static async Task<IReadOnlySet<Guid>> TaggableAmongAsync(
-        UzuDbContext db, IReadOnlyCollection<Guid> dogIds, Guid userId, DateTimeOffset at, CancellationToken cancellationToken) =>
-        (await db.DogMembers
-            .Where(m => dogIds.Contains(m.DogId) && m.UserId == userId)
-            .Select(m => m.DogId)
-            .ToListAsync(cancellationToken))
-        .ToHashSet();
+        UzuDbContext db, IReadOnlyCollection<Guid> dogIds, Guid userId, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        var taggable = (await db.DogMembers
+                .Where(m => dogIds.Contains(m.DogId) && m.UserId == userId)
+                .Select(m => m.DogId)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+        if (dogIds.All(taggable.Contains))
+        {
+            return taggable;
+        }
+
+        // A care during which, or within 24 h after which, `at` falls; a cancelled care gives nothing (spec §4.11).
+        var endedSince = at - OneOffTagGrace;
+        var oneOff = await db.Cares.AsNoTracking()
+            .Where(c => c.CarerId == userId && c.Status != CareStatus.Cancelled && c.StartsAt <= at && c.EndsAt >= endedSince)
+            .SelectMany(c => c.CareRequest.Dogs.Select(d => d.DogId))
+            .Where(id => dogIds.Contains(id))
+            .ToListAsync(cancellationToken);
+        taggable.UnionWith(oneOff);
+        return taggable;
+    }
+
+    /// <summary>How long after the end of a care its one-off carer may still tag its dogs (spec §4.11).</summary>
+    public static readonly TimeSpan OneOffTagGrace = TimeSpan.FromHours(24);
 
     /// <summary>
     /// Removing the dog's tag from someone else's souvenir (V2 spec §4.7): an owner of the dog (primary or co-owner; a

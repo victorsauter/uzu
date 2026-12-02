@@ -1,5 +1,6 @@
 using Uzu.Api.Common;
 using Uzu.Api.Features.Auth;
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Walks;
 using Microsoft.Extensions.Options;
@@ -28,7 +29,8 @@ public sealed class BackgroundJobsOptions
 
 /// <summary>
 /// Thin periodic loop (ADR 0019): every <see cref="BackgroundJobsOptions.Interval"/>, runs the
-/// reminder and weekly series jobs, and every <see cref="BackgroundJobsOptions.PurgeInterval"/>
+/// walk reminder and weekly series jobs and the care job (<see cref="CareJob"/>: end, next occurrence, reminder,
+/// expiry of requests), and every <see cref="BackgroundJobsOptions.PurgeInterval"/>
 /// the purges of refresh tokens and photo drafts, each in its own scope. The logic lives in the jobs; an exception
 /// is logged and the loop goes on. Safe with several instances: each job coordinates through
 /// the database.
@@ -56,6 +58,7 @@ public sealed partial class BackgroundJobsService(
             {
                 await RunAsync<WalkSeriesJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                 await RunAsync<WalkReminderJob>((job, ct) => job.RunAsync(ct), stoppingToken);
+                await RunAsync<CareJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                 if (timeProvider.GetUtcNow() - lastPurge >= settings.PurgeInterval)
                 {
                     lastPurge = timeProvider.GetUtcNow();

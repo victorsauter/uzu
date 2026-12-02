@@ -69,9 +69,6 @@ public sealed partial class AccountDeletion(
             .Select(d => new { d.Id, d.Name, d.PhotoFileName, Carers = d.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList() })
             .ToList();
 
-        // Upcoming walks are cancelled, as the organizer would (shared with the suspension).
-        var cancelledWalks = await db.CancelUpcomingWalksAsync(userId, now, cancellationToken);
-
         // Care (V2 spec §4.16): their open and confirmed requests are cancelled (pending candidates and carer told), then
         // kept without creator (foreign key SetNull, like their target: requests aimed at them lose it); their upcoming
         // cares as carer are cancelled, the owners told, and keep no carer (SetNull); their applications are deleted.
@@ -82,6 +79,15 @@ public sealed partial class AccountDeletion(
         var careNotifications = await CareRules.CancelLockedRequestsAsync(db, ownRequestIds, userId, now, cancellationToken);
         careNotifications.AddRange(await CareRules.CancelUpcomingCaresOfCarerAsync(db, userId, null, now, cancellationToken));
         await db.CareApplications.Where(a => a.CarerId == userId).ExecuteDeleteAsync(cancellationToken);
+
+        // The requests of the dogs deleted with the account that are left without any dog are cancelled too (V2 spec
+        // §4.9). All of this writes cares before any walk lock: a registration by a one-off carer share-locks its care
+        // after the dogs and before the walk, so cares come before walks here.
+        careNotifications.AddRange(await CareRules.CancelRequestsLeftWithoutDogsAsync(
+            db, lastOwnedDogs.Select(d => d.Id).ToList(), userId, now, cancellationToken));
+
+        // Upcoming walks are cancelled, as the organizer would (shared with the suspension).
+        var cancelledWalks = await db.CancelUpcomingWalksAsync(userId, now, cancellationToken);
 
         // Every walk they organised is kept, without organizer, for its participants' history.
         // Their series stop (the series rows go; walks keep no series).
@@ -95,7 +101,7 @@ public sealed partial class AccountDeletion(
         // without author (spec §4.8).
         await db.Registrations.Where(r => r.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.DogMembers.Where(m => m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
-        await DogEndpoints.DeleteLockedDogsAsync(db, lastOwnedDogs.Select(d => d.Id).ToList(), now, cancellationToken);
+        careNotifications.AddRange(await DogEndpoints.DeleteLockedDogsAsync(db, lastOwnedDogs.Select(d => d.Id).ToList(), userId, now, cancellationToken));
         foreach (var (dogId, _, successorId) in handOvers)
         {
             await DogEndpoints.SetPrimaryAsync(db, dogId, successorId, cancellationToken);

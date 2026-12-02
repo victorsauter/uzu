@@ -193,3 +193,29 @@ public sealed record CandidateResponse(
     int WalksTogether,
     bool SuggestWalkFirst,
     ReviewSummaryResponse? Reviews);
+
+/// <summary>Cancels a care (V2 spec §4.11): an optional reason of 500 characters at most, stored trimmed (empty: none).</summary>
+public sealed record CancelCareRequest
+{
+    [StringLength(Care.CancelReasonMaxLength)]
+    public string? Reason { get; init; }
+}
+
+/// <summary>
+/// A confirmed care, one occurrence (V2 spec §3.3). <c>carer</c> is null once their account is deleted, <c>createdBy</c>
+/// likewise; <c>cancelledBy</c> and <c>cancelReason</c> are set when it was cancelled (<c>cancelledBy</c> null if that
+/// account is gone, or when an administrator's removal cancelled it). « En cours » is <c>Scheduled</c> and started.
+/// </summary>
+public sealed record CareResponse(
+    Guid Id,
+    Guid CareRequestId,
+    CareKind Kind,
+    CarePlace Place,
+    UserSummaryResponse? Carer,
+    UserSummaryResponse? CreatedBy,
+    IReadOnlyList<DogSummaryResponse> Dogs,
+    DateTimeOffset StartsAt,
+    DateTimeOffset EndsAt,
+    CareStatus Status,
+    UserSummaryResponse? CancelledBy,
+    string? CancelReason);

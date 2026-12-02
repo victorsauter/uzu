@@ -208,7 +208,7 @@ public static class CareRules
     /// <summary>
     /// Cancels, among requests the caller has locked, those still <c>Open</c> or <c>Confirmed</c> (spec §4.11, §4.16):
     /// their pending applications become <c>Declined</c> and their upcoming cares <c>Cancelled</c> (by
-    /// <paramref name="actorId"/>). Returns one <c>care_request_cancelled</c> per request, to its pending candidates and the
+    /// <paramref name="actorId"/>), with the registrations their one-off carers made (task 51). Returns one <c>care_request_cancelled</c> per request, to its pending candidates and the
     /// carers of its cancelled cares, to enqueue after the commit.
     /// </summary>
     internal static async Task<List<NotificationRequest>> CancelLockedRequestsAsync(
@@ -228,10 +228,11 @@ public static class CareRules
             .Where(a => ids.Contains(a.CareRequestId) && a.Status == CareApplicationStatus.Pending)
             .Select(a => new { a.CareRequestId, UserId = a.CarerId })
             .ToListAsync(cancellationToken);
-        var carers = await db.Cares.Upcoming(now)
-            .Where(c => ids.Contains(c.CareRequestId) && c.CarerId != null)
-            .Select(c => new { c.CareRequestId, UserId = c.CarerId!.Value })
+        var upcoming = await db.Cares.Upcoming(now)
+            .Where(c => ids.Contains(c.CareRequestId))
+            .Select(c => new { c.Id, c.CareRequestId, c.CarerId })
             .ToListAsync(cancellationToken);
+        var carers = upcoming.Where(c => c.CarerId != null).Select(c => new { c.CareRequestId, UserId = c.CarerId!.Value }).ToList();
 
         await db.CareRequests.Where(r => ids.Contains(r.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, CareRequestStatus.Cancelled), cancellationToken);
@@ -239,6 +240,7 @@ public static class CareRules
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, CareApplicationStatus.Declined), cancellationToken);
         await db.Cares.Upcoming(now).Where(c => ids.Contains(c.CareRequestId))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, CareStatus.Cancelled).SetProperty(c => c.CancelledById, actorId), cancellationToken);
+        await CareCancellation.CancelOneOffRegistrationsAsync(db, upcoming.Select(c => c.Id).ToList(), now, cancellationToken);
 
         var recipients = candidates.Concat(carers).ToLookup(x => x.CareRequestId, x => x.UserId);
         return requests
@@ -255,7 +257,8 @@ public static class CareRules
     /// Cancels the upcoming cares of a carer whose account is suspended or deleted (spec §4.16; the caller has locked their
     /// requests): each becomes <c>Cancelled</c> by <paramref name="cancelledById"/> (null on deletion). Returns one
     /// <c>care_cancelled</c> per care, to the request's creator and the owners of its dogs, to enqueue after the commit.
-    /// The request itself is left as it is: what a confirmed request becomes once its care is cancelled is task 51's.
+    /// The registrations the carer made for those dogs as one-off carer are cancelled too, and the requests are settled
+    /// (<see cref="CareCancellation.SettleLockedRequestsAsync"/>): their series cannot go on without this carer.
     /// </summary>
     internal static async Task<List<NotificationRequest>> CancelUpcomingCaresOfCarerAsync(
         UzuDbContext db, Guid carerId, Guid? cancelledById, DateTimeOffset now, CancellationToken cancellationToken)
@@ -265,6 +268,7 @@ public static class CareRules
             .Select(c => new
             {
                 c.Id,
+                c.CareRequestId,
                 c.CareRequest.Kind,
                 c.StartsAt,
                 c.CareRequest.CreatedById,
@@ -279,6 +283,9 @@ public static class CareRules
         var ids = cares.Select(c => c.Id).ToList();
         await db.Cares.Where(c => ids.Contains(c.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, CareStatus.Cancelled).SetProperty(c => c.CancelledById, cancelledById), cancellationToken);
+        await CareCancellation.CancelOneOffRegistrationsAsync(db, ids, now, cancellationToken);
+        await CareCancellation.SettleLockedRequestsAsync(
+            db, cares.Select(c => c.CareRequestId).Distinct().ToList(), now, cancellationToken, leavingCarerId: carerId);
         return cares
             .Select(c => new NotificationRequest(
                 NotificationType.CareCancelled,
@@ -286,5 +293,28 @@ public static class CareRules
                 carerId,
                 c.Owners.Concat(c.CreatedById is { } creatorId ? [creatorId] : []).Distinct().ToList()))
             .ToList();
+    }
+
+    /// <summary>
+    /// Cancels, like <see cref="CancelLockedRequestsAsync"/>, the <c>Open</c> and <c>Confirmed</c> requests (locked by the
+    /// caller) whose dogs are all among <paramref name="dogIds"/>, the dogs about to be deleted (spec §4.9, §4.11): a
+    /// request left without any dog is cancelled with its upcoming cares. A request that keeps other dogs is left as it
+    /// is: the deleted dog just leaves it (cascade) and its care goes on for the others.
+    /// </summary>
+    internal static async Task<List<NotificationRequest>> CancelRequestsLeftWithoutDogsAsync(
+        UzuDbContext db, IReadOnlyCollection<Guid> dogIds, Guid? actorId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (dogIds.Count == 0)
+        {
+            return [];
+        }
+
+        var requestIds = await db.CareRequests
+            .Where(r => (r.Status == CareRequestStatus.Open || r.Status == CareRequestStatus.Confirmed)
+                && r.Dogs.Any(d => dogIds.Contains(d.DogId))
+                && r.Dogs.All(d => dogIds.Contains(d.DogId)))
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        return await CancelLockedRequestsAsync(db, requestIds, actorId, now, cancellationToken);
     }
 }

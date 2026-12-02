@@ -1,4 +1,5 @@
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Notifications;
@@ -35,10 +36,12 @@ public sealed record FeedQuery(Guid ViewerId, Point Point, FeedFilter Filter, Fe
 /// <b>People behind the automatic cards</b>: a walk's organizer, or the human through whom a dog is "within the
 /// radius", a buddy's or a friend's, must be active and not hidden for the reader (<see cref="BlockQueries.HiddenUserIds"/>,
 /// since the extension method does not translate inside a nested subquery). A dog all of whose humans are hidden, or
-/// whose only reachable human is suspended, therefore never appears.
+/// whose only reachable human is suspended, therefore never appears. A care request card follows
+/// <see cref="CareRules.VisibleTo"/> and requires an active creator not hidden for the reader.
 /// </description></item>
 /// <item><description>
-/// <b>Positions</b>: a "new dog" card carries the commune of a human (<c>homeAreaLabel</c>), never a point. Humans'
+/// <b>Positions</b>: a "new dog" card carries the commune of a human (<c>homeAreaLabel</c>), and a care request card
+/// the creator's commune (<c>areaLabel</c>), never a point. Humans'
 /// areas and souvenir areas are cell centres (ADR 0047): the radius test cannot reveal more than the cell.
 /// </description></item>
 /// </list>
@@ -56,6 +59,7 @@ public static class FeedQueries
             keys.AddRange(await NewWalkKeysAsync(db, query, radiusMeters, options.NewWalkDays, take, cancellationToken));
             keys.AddRange(await NewDogKeysAsync(db, query, radiusMeters, options.NewDogDays, take, cancellationToken));
             keys.AddRange(await BirthdayKeysAsync(db, query, radiusMeters, take, cancellationToken));
+            keys.AddRange(await CareRequestKeysAsync(db, query, radiusMeters, take, cancellationToken));
         }
 
         keys.Sort();
@@ -272,6 +276,44 @@ public static class FeedQueries
     }
 
     /// <summary>
+    /// Published care requests (spec §4.8, §4.11), <c>Open</c>, not started, whose cell is within the radius, whose
+    /// creator is active and not hidden for the reader, read through <see cref="CareRules.VisibleTo"/>. The card shows
+    /// the request summary, whose only place is the creator's commune.
+    /// </summary>
+    private static async Task<List<FeedKey>> CareRequestKeysAsync(
+        UzuDbContext db, FeedQuery query, double radiusMeters, int take, CancellationToken cancellationToken)
+    {
+        var now = query.Now;
+        var point = query.Point;
+        var hidden = BlockQueries.HiddenUserIds(db, query.ViewerId);
+        var requests = db.CareRequests.VisibleTo(db, query.ViewerId)
+            .Where(r => r.IsPublished
+                && r.Status == CareRequestStatus.Open
+                && r.StartsAt > now
+                && r.Area != null
+                && r.Area.IsWithinDistance(point, radiusMeters)
+                && r.CreatedById != null
+                && r.CreatedBy!.Status == UserStatus.Active
+                && !hidden.Contains(r.CreatedById.Value));
+        if (query.Before is { } before)
+        {
+            requests = Compare(FeedItemKind.CareRequest, before.Kind) switch
+            {
+                < 0 => requests.Where(r => r.CreatedAt <= before.At),
+                > 0 => requests.Where(r => r.CreatedAt < before.At),
+                _ => requests.Where(r => EF.Functions.LessThan(ValueTuple.Create(r.CreatedAt, r.Id), ValueTuple.Create(before.At, before.Id))),
+            };
+        }
+
+        var rows = await requests
+            .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+            .Take(take)
+            .Select(r => new { r.CreatedAt, r.Id })
+            .ToListAsync(cancellationToken);
+        return rows.Select(r => new FeedKey(r.CreatedAt, FeedItemKind.CareRequest, r.Id)).ToList();
+    }
+
+    /// <summary>
     /// Loads the items of a page, in its order. An item that disappeared between the two steps (deleted meanwhile) is
     /// left out; the cursor still continues after the last key.
     /// </summary>
@@ -326,19 +368,27 @@ public static class FeedQueries
                 .GroupBy(m => m.DogId)
                 .ToDictionary(g => g.Key, string? (g) => g.OrderBy(m => m.Distance).ThenBy(m => m.CreatedAt).First().Label);
 
+        var careRequestIds = IdsOf(page, FeedItemKind.CareRequest);
+        var careRequests = careRequestIds.Count == 0
+            ? new Dictionary<Guid, CareRequestSummaryResponse>()
+            : (await CareRequestViews.SummariesAsync(db.CareRequests.VisibleTo(db, viewerId).Where(r => careRequestIds.Contains(r.Id)), cancellationToken))
+                .ToDictionary(r => r.Id);
+
         var items = new List<FeedItemResponse>(page.Count);
         foreach (var key in page)
         {
             var item = key.Kind switch
             {
                 FeedItemKind.Souvenir when souvenirs.TryGetValue(key.Id, out var souvenir) =>
-                    new FeedItemResponse(key.Kind, key.At, souvenir, null, null, null),
+                    new FeedItemResponse(key.Kind, key.At, souvenir, null, null, null, null),
                 FeedItemKind.NewWalk when walks.TryGetValue(key.Id, out var walk) =>
-                    new FeedItemResponse(key.Kind, key.At, null, walk, null, null),
+                    new FeedItemResponse(key.Kind, key.At, null, walk, null, null, null),
                 FeedItemKind.NewDog when dogs.TryGetValue(key.Id, out var dog) && labels.TryGetValue(key.Id, out var label) =>
-                    new FeedItemResponse(key.Kind, key.At, null, null, DogSummaryResponse.From(dog), label),
+                    new FeedItemResponse(key.Kind, key.At, null, null, DogSummaryResponse.From(dog), label, null),
                 FeedItemKind.DogBirthday when dogs.TryGetValue(key.Id, out var dog) =>
-                    new FeedItemResponse(key.Kind, key.At, null, null, DogSummaryResponse.From(dog), null),
+                    new FeedItemResponse(key.Kind, key.At, null, null, DogSummaryResponse.From(dog), null, null),
+                FeedItemKind.CareRequest when careRequests.TryGetValue(key.Id, out var careRequest) =>
+                    new FeedItemResponse(key.Kind, key.At, null, null, null, null, careRequest),
                 _ => null,
             };
             if (item is not null)

@@ -24,6 +24,8 @@ internal sealed record RegistrationAttempt(Walk Walk, Guid UserId, IReadOnlyList
 /// </summary>
 internal static class RegistrationRules
 {
+    private const string ScheduledCare = nameof(Care.CareStatus.Scheduled);
+
     public static async Task<ProblemHttpResult?> CheckAsync(
         UzuDbContext db, RegistrationAttempt attempt, CancellationToken cancellationToken)
     {
@@ -92,8 +94,9 @@ internal static class RegistrationRules
     /// Loads dogs and share-locks their rows (<c>FOR SHARE</c>) until the transaction ends: their
     /// size cannot change, nor can they be deleted or lose an owner, until the registration is
     /// written (ADR 0037, 0042). With <paramref name="linkedUserId"/>, only the dogs that user is linked
-    /// to, whatever the role; <c>DogAccess.RegistrableAmongAsync</c> then says which of them they may
-    /// register, links being stable while the rows are share-locked. Always called <b>before</b>
+    /// to, whatever the role, or looks after in a <c>Scheduled</c> care (one-off carer, V2 spec §4.10);
+    /// <c>DogAccess.RegistrableAmongAsync</c> then says which of them they may register (and in which
+    /// capacity), links being stable while the rows are share-locked. Always called <b>before</b>
     /// <see cref="WalkQueries.LockWalkAsync"/>: deleting a dog locks the dog and then touches the
     /// walk rows (foreign key checks), so the opposite order could deadlock.
     /// </summary>
@@ -103,7 +106,10 @@ internal static class RegistrationRules
                     $"""
                     SELECT d.* FROM dogs d
                     WHERE d.id = ANY({dogIds})
-                      AND EXISTS (SELECT 1 FROM dog_members m WHERE m.dog_id = d.id AND m.user_id = {linked})
+                      AND (EXISTS (SELECT 1 FROM dog_members m WHERE m.dog_id = d.id AND m.user_id = {linked})
+                        OR EXISTS (SELECT 1 FROM care_request_dogs crd
+                                   JOIN cares c ON c.care_request_id = crd.care_request_id
+                                   WHERE crd.dog_id = d.id AND c.carer_id = {linked} AND c.status = {ScheduledCare}))
                     FOR SHARE OF d
                     """)
                 .AsNoTracking().ToListAsync(cancellationToken)

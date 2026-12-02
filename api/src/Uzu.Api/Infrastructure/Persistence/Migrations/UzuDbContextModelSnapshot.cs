@@ -1044,6 +1044,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("author_id");
 
+                    b.Property<Guid?>("CareId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("care_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1091,7 +1095,13 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.HasIndex("AuthorId", "CreatedAt")
                         .HasDatabaseName("ix_souvenirs_author_id_created_at");
 
-                    b.ToTable("souvenirs", (string)null);
+                    b.HasIndex("CareId", "CreatedAt")
+                        .HasDatabaseName("ix_souvenirs_care_id_created_at");
+
+                    b.ToTable("souvenirs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_souvenirs_walk_or_care", "walk_id IS NULL OR care_id IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Souvenirs.SouvenirDog", b =>
@@ -1851,6 +1861,12 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_souvenirs_users_author_id");
 
+                    b.HasOne("Uzu.Api.Features.Care.Care", "Care")
+                        .WithMany()
+                        .HasForeignKey("CareId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_souvenirs_cares_care_id");
+
                     b.HasOne("Uzu.Api.Features.Walks.Walk", "Walk")
                         .WithMany()
                         .HasForeignKey("WalkId")
@@ -1858,6 +1874,8 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_souvenirs_walks_walk_id");
 
                     b.Navigation("Author");
+
+                    b.Navigation("Care");
 
                     b.Navigation("Walk");
                 });

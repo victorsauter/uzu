@@ -17,7 +17,7 @@ public static class RegistrationEndpoints
 
         group.MapPost("", CreateRegistrations)
             .WithName("createRegistrations")
-            .WithSummary("Register one or more dogs the signed-in user may register (owner or regular carer) to a walk; all or none are registered. The signed-in user is the human who comes with them; broughtAs says in which capacity, and the owners are told when a carer registers their dog.")
+            .WithSummary("Register one or more dogs the signed-in user may register (owner, regular carer, or one-off carer for a walk starting during a care) to a walk; all or none are registered. The signed-in user is the human who comes with them; broughtAs says in which capacity, and the owners are told when a carer registers their dog.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)

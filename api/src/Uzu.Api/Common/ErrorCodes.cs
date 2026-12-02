@@ -135,4 +135,8 @@ public static class ErrorCodes
     public const string CareAlreadyApplied = "care.already_applied";
     public const string CareNotOpen = "care.not_open";
     public const string CareApplicationNotPending = "care.application_not_pending";
+
+    // Life of a care (V2 spec §1.1, §4.11).
+    public const string CareNotCancellable = "care.not_cancellable";
+    public const string CareNotInSeries = "care.not_in_series";
 }

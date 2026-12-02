@@ -61,11 +61,12 @@ public abstract class FeedTestBase(ApiFixture fixture) : SouvenirTestBase(fixtur
 
     protected static Task<List<Guid>> SouvenirIdsAsync(Person reader, string query = "") => IdsAsync(reader, FeedItemKind.Souvenir, query);
 
-    /// <summary>The id of what an item shows: the souvenir, the walk or the dog.</summary>
+    /// <summary>The id of what an item shows: the souvenir, the walk, the care request or the dog.</summary>
     protected static Guid IdOf(FeedItemResponse item) => item.Kind switch
     {
         FeedItemKind.Souvenir => item.Souvenir!.Id,
         FeedItemKind.NewWalk => item.Walk!.Id,
+        FeedItemKind.CareRequest => item.CareRequest!.Id,
         _ => item.Dog!.Id,
     };
 

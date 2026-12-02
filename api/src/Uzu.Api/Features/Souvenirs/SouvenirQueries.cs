@@ -21,8 +21,8 @@ namespace Uzu.Api.Features.Souvenirs;
 /// <item><description>its author is not hidden for the viewer (a block in either direction);</description></item>
 /// <item><description>
 /// its audience allows it: <c>Members</c>, anyone; <c>Friends</c>, the author, their friends (<see cref="FriendQueries"/>)
-/// and the humans, whatever their role, of the tagged dogs (they are told by <c>dog_tagged</c>, task 45). Task 51 adds
-/// the carer and the humans of the care's dogs for a souvenir linked to a care.
+/// and the humans, whatever their role, of the tagged dogs (they are told by <c>dog_tagged</c>, task 45); for a souvenir
+/// linked to a care (its journal, task 51), also the care's carer and the humans, whatever their role, of the care's dogs.
 /// </description></item>
 /// </list>
 /// <para>
@@ -42,13 +42,17 @@ public static class SouvenirQueries
         // Subqueries kept in variables: EF Core cannot translate the method calls inside the lambda.
         var friends = FriendQueries.FriendIdsOf(db, viewerId);
         var myDogs = db.DogMembers.Where(m => m.UserId == viewerId).Select(m => m.DogId);
+        var myCares = db.Cares
+            .Where(c => c.CarerId == viewerId || c.CareRequest.Dogs.Any(d => myDogs.Contains(d.DogId)))
+            .Select(c => c.Id);
         return db.Souvenirs
             .Where(s => s.RemovedAt == null && s.Author.Status == UserStatus.Active)
             .WhereNotHidden(db, viewerId, s => s.AuthorId)
             .Where(s => s.Audience == SouvenirAudience.Members
                 || s.AuthorId == viewerId
                 || friends.Contains(s.AuthorId)
-                || s.Dogs.Any(d => myDogs.Contains(d.DogId)));
+                || s.Dogs.Any(d => myDogs.Contains(d.DogId))
+                || (s.CareId != null && myCares.Contains(s.CareId.Value)));
     }
 
     /// <summary>Whether <paramref name="viewerId"/> may read the souvenir <paramref name="souvenirId"/> right now.</summary>

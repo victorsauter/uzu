@@ -19,10 +19,10 @@ public enum CareRequestStatus
     /// <summary>« Annulée »: cancelled by the creator or an owner of the dogs, by a removal, a suspension or an account deletion.</summary>
     Cancelled,
 
-    /// <summary>« Expirée »: still open when its start passed (scheduled job, task 51).</summary>
+    /// <summary>« Expirée »: still open when its start passed (<see cref="CareJob.ExpireOpenRequestsAsync"/>).</summary>
     Expired,
 
-    /// <summary>« Terminée »: its last care is completed and no occurrence follows (task 51).</summary>
+    /// <summary>« Terminée »: its last care is completed and no occurrence follows (<see cref="CareCancellation.SettleLockedRequestsAsync"/>).</summary>
     Completed,
 }
 
@@ -54,13 +54,13 @@ public sealed class CareRequest : IHasCreatedAt
 
     public DateTimeOffset EndsAt { get; set; }
 
-    /// <summary>Weekly repetition: the next occurrence is created by the job of task 51.</summary>
+    /// <summary>Weekly repetition: the next occurrence is created by <see cref="CareJob.CreateNextOccurrencesAsync"/>.</summary>
     public bool RepeatWeekly { get; set; }
 
     /// <summary>Last date of the series, after <see cref="StartsAt"/>; null for no end.</summary>
     public DateTimeOffset? RepeatUntil { get; set; }
 
-    /// <summary>When the series was stopped (task 51).</summary>
+    /// <summary>When the series was stopped (<c>POST /care-requests/{id}/stop-series</c>).</summary>
     public DateTimeOffset? SeriesStoppedAt { get; set; }
 
     /// <summary>1,000 characters at most, stored trimmed; empty by default. The reportable content of the request.</summary>

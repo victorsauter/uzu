@@ -4326,7 +4326,7 @@
         "tags": [
           "Blocks"
         ],
-        "summary": "Block a user: they can no longer register to the signed-in user's walks, and are not told. Idempotent.",
+        "summary": "Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages), and the blocked user is not told. Idempotent.",
         "operationId": "blockUser",
         "requestBody": {
           "content": {
@@ -4464,7 +4464,7 @@
         "tags": [
           "Blocks"
         ],
-        "summary": "Unblock a user. Idempotent.",
+        "summary": "Unblock a user: everything hidden becomes visible again. Idempotent.",
         "operationId": "unblockUser",
         "parameters": [
           {
@@ -6666,7 +6666,8 @@
           "createdAt",
           "author",
           "isMine",
-          "removed"
+          "removed",
+          "hidden"
         ],
         "type": "object",
         "properties": {
@@ -6695,6 +6696,9 @@
             "type": "boolean"
           },
           "removed": {
+            "type": "boolean"
+          },
+          "hidden": {
             "type": "boolean"
           }
         }

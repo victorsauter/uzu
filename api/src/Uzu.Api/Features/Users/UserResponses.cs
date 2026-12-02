@@ -45,14 +45,15 @@ public sealed record PublicUserResponse(
     string? HomeAreaLabel,
     IReadOnlyList<DogResponse> Dogs)
 {
-    public static PublicUserResponse From(User user, IEnumerable<Dog> dogs) => new(
+    /// <summary>The humans hidden for the viewer (<paramref name="hiddenUserIds"/>) disappear from the dogs' <c>members</c>.</summary>
+    public static PublicUserResponse From(User user, IEnumerable<Dog> dogs, IReadOnlySet<Guid> hiddenUserIds) => new(
         user.Id,
         user.DisplayName,
         user.Bio,
         PhotoUrls.For(user.PhotoFileName),
         PhotoUrls.For(user.CoverPhotoFileName),
         user.HomeAreaLabel,
-        dogs.Select(DogResponse.From).ToList());
+        dogs.Select(d => DogResponse.From(d, hiddenUserIds)).ToList());
 }
 
 /// <summary>A user as shown next to a walk, a participant or (later) a message.</summary>

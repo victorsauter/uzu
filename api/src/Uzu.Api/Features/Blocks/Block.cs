@@ -6,8 +6,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Uzu.Api.Features.Blocks;
 
 /// <summary>
-/// <see cref="BlockerId"/> blocked <see cref="BlockedId"/> (spec §4.7): the blocked person can no
-/// longer register to the blocker's walks and is never told.
+/// <see cref="BlockerId"/> blocked <see cref="BlockedId"/> (V1 spec §4.7, V2 spec §4.4): the blocked person can no
+/// longer register to the blocker's walks, the two are hidden from each other (read it through
+/// <see cref="BlockQueries"/>, never directly), and the blocked person is never told.
 /// </summary>
 public sealed class Block : IHasCreatedAt
 {

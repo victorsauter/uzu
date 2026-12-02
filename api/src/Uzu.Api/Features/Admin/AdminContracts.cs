@@ -78,7 +78,7 @@ public sealed record AdminReportResponse(
         report.CreatedAt,
         report.Reporter is null ? null : UserSummaryResponse.From(report.Reporter),
         report.TargetUser is null ? null : UserSummaryResponse.From(report.TargetUser),
-        report.TargetDog is null ? null : new ReportDogResponse(report.TargetDog.Id, report.TargetDog.Name, DogResponse.MembersOf(report.TargetDog)),
+        report.TargetDog is null ? null : new ReportDogResponse(report.TargetDog.Id, report.TargetDog.Name, DogResponse.AllMembersOf(report.TargetDog)),
         report.Walk is null ? null : new ReportWalkResponse(report.Walk.Id, report.Walk.Title, report.Walk.StartsAt),
         report.ContentKind,
         report.ContentId,

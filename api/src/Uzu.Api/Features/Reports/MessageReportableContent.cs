@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,7 @@ namespace Uzu.Api.Features.Reports;
 
 /// <summary>
 /// A message, reportable by the members of its thread (spec §4.3): in lot 1, a walk's organizer and the owners of
-/// its accepted dogs (V1 spec §4.4); task 56 moves this rule to conversations. A removed message stays in the thread,
+/// its accepted dogs (V1 spec §4.4), unless its author is hidden for them; task 56 moves this rule to conversations. A removed message stays in the thread,
 /// without text or author (<see cref="MessageResponse"/>). Messages have no files: never purged.
 /// </summary>
 public sealed class MessageReportableContent : IReportableContent
@@ -25,8 +26,10 @@ public sealed class MessageReportableContent : IReportableContent
 
     public async Task<bool> CanReadAsync(UzuDbContext db, Guid id, Guid readerId, CancellationToken cancellationToken)
     {
+        // A message of a hidden author is shown masked, so it cannot be read: not reportable (spec §4.3, §4.4).
         var walkId = await db.Messages
             .Where(m => m.Id == id && m.RemovedAt == null)
+            .WhereNotHidden(db, readerId, m => m.AuthorId)
             .Select(m => (Guid?)m.WalkId)
             .SingleOrDefaultAsync(cancellationToken);
         return walkId is { } thread && await MessageEndpoints.IsThreadMemberAsync(db, thread, readerId, cancellationToken);

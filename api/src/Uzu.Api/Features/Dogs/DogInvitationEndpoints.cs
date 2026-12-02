@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -145,7 +146,7 @@ public static class DogInvitationEndpoints
     }
 
     private static async Task<Results<Ok<DogInvitationPreviewResponse>, ProblemHttpResult>> GetInvitation(
-        string token, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
+        string token, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         var invitation = await FindByTokenAsync(db, token, cancellationToken);
         if (CheckUsable(invitation, timeProvider.GetUtcNow()) is { } problem)
@@ -157,9 +158,12 @@ public static class DogInvitationEndpoints
         var invitedBy = invitation!.CreatedById is { } createdById
             ? await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == createdById, cancellationToken)
             : null;
+
+        // The inviter is shown like a deleted account when hidden for the viewer (spec §4.4).
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, principal.GetUserId(), cancellationToken);
         return TypedResults.Ok(new DogInvitationPreviewResponse(
-            DogResponse.From(dog),
-            invitedBy is null ? null : UserSummaryResponse.From(invitedBy),
+            DogResponse.From(dog, hidden),
+            invitedBy is null || hidden.Contains(invitedBy.Id) ? null : UserSummaryResponse.From(invitedBy),
             invitation.Role,
             invitation.ExpiresAt));
     }
@@ -208,7 +212,8 @@ public static class DogInvitationEndpoints
         await transaction.CommitAsync(cancellationToken);
 
         var accepted = await db.Dogs.AsNoTracking().WithMembers().SingleAsync(d => d.Id == dog.Id, cancellationToken);
-        return TypedResults.Ok(DogResponse.From(accepted));
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
+        return TypedResults.Ok(DogResponse.From(accepted, hidden));
     }
 
     /// <summary>The invitation whose token this is, read without tracking; null for a malformed or unknown token.</summary>

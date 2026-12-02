@@ -205,12 +205,15 @@ public sealed record DogRegistrationResponse(Guid Id, Guid DogId, RegistrationSt
         new(registration.Id, registration.DogId!.Value, registration.Status, UserSummaryResponse.From(registration.User));
 }
 
-/// <summary>A registered dog with its owner: accepted participants, or pending requests for the organizer.</summary>
+/// <summary>
+/// A registered dog with its owner: accepted participants, or pending requests for the organizer. Walks keep the V1
+/// rule (ADR 0048): participants are shown even when hidden, so the dog keeps all its humans.
+/// </summary>
 public sealed record ParticipantResponse(Guid RegistrationId, DogResponse Dog, UserSummaryResponse Owner)
 {
     /// <summary>Requires <see cref="Registration.Dog"/> and <see cref="Registration.User"/> to be loaded.</summary>
     internal static ParticipantResponse From(Registration registration) =>
-        new(registration.Id, DogResponse.From(registration.Dog!), UserSummaryResponse.From(registration.User));
+        new(registration.Id, DogResponse.FromAllMembers(registration.Dog!), UserSummaryResponse.From(registration.User));
 }
 
 /// <summary>One of the signed-in user's registrations on a walk, in any status. <c>dogId</c> is null if the dog was deleted.</summary>

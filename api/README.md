@@ -251,7 +251,29 @@ curl -s -X POST http://localhost:5080/api/v1/walks/<walkId>/messages -H "Authori
 - `POST /blocks` `{ "userId" }` → 200 `{ user, createdAt }`, idempotent; 400 `block.self`, 404 `user.not_found`. `GET /me/blocks` → `[{ user, createdAt }]`, most recent first. `DELETE /blocks/{userId}` → 204, idempotent.
 - A blocked person can no longer register for the walks of the person who blocked them: they get **exactly the response of a full walk** (409 `walk.full`, same title, same place in the order of checks; ADR 0037). The code `walk.not_allowed` no longer exists. Their existing registrations stay; the organizer can still accept a pending request. Known limit: the detail shows the free places, so the person may notice that a « full » walk is not.
 - `hasBlockedParticipant` (search, detail, my walks) is true when the organizer or the owner of an `Accepted` dog is among the people **I** have blocked; computed in SQL (subquery on `blocks`).
-- The blocked person is not told: no response depends on other people's blocks, except this registration refusal, identical to that of a full walk.
+- The blocked person is not told: no response says that a block exists. What they can observe is what they would observe for a deleted account or content that does not exist (next section), plus the registration refusal above, identical to that of a full walk.
+
+##### Mutual hiding and `BlockQueries` (V2, [ADR 0048](../docs/adr/0048-mutual-blocking-and-content-hiding.md))
+
+A block hides, **both ways**, one person from the other: a person is **hidden** for a viewer when either of them blocked the other (never from themselves, and unblocking restores everything). Hidden content is answered as content that does not exist: 404 with the code of that content, or absence from the list; there is no block-specific code.
+
+- `GET /users/{id}` of a hidden person: 404 `user.not_found`, byte for byte the answer for an unknown or deleted account (one lookup serves the three cases).
+- `GET /dogs/{id}`, `GET /me/dogs`, the dogs of `GET /users/{id}`, the invitation preview and acceptance, and the dog responses of the dog and photo endpoints: hidden humans disappear from `members` (the dog stays visible with its other humans); `GET /dogs/{id}` answers 404 `dog.not_found` if every human is hidden. The inviter of an invitation preview is `null` when hidden.
+- `GET /walks/{id}/messages`: a message whose author is hidden has `hidden: true`, an empty `text` and a `null` `author`, in its place in the thread (`removed` and `hidden` are independent; both give the same empty message). `isMine` is never true for it. It cannot be reported (404 `conversation.not_found`: what cannot be read cannot be reported).
+- **Walks keep the V1 rule** (spec §4.4): a walk stays visible with its organizer and participants, hidden ones included (`ParticipantResponse` keeps all the humans of a dog: `DogResponse.FromAllMembers`); `hasBlockedParticipant`, the `walk.full` refusal and the thread being readable and writable by its members are unchanged. Only the messages of a hidden person are masked. Notifications of a walk stay those of V1.
+
+**Mandatory path.** Every read of a member's content goes through `Features/Blocks/BlockQueries.cs`; never read `db.Blocks` for visibility, never hide on the client. Which method:
+
+| You have | Use |
+| --- | --- |
+| A list or a lookup by id read from the database (souvenirs, comments, friends, requests, pins…) | `query.WhereNotHidden(db, viewerId, x => x.AuthorId)`. Hidden rows are absent from lists, counts and lookups by id, so a lookup answers 404 exactly like an unknown id. The `Guid?` overload keeps rows whose author is gone (deleted account) |
+| A graph already loaded, or a person nested in a response (humans of a dog, author of a message) | `await BlockQueries.HiddenUserIdSetAsync(db, viewerId, ct)` once per request, then `hidden.Contains(id)` in memory |
+| Two known people and no content to filter (opening a profile, writing to someone, sending a request) | `await BlockQueries.IsBlockedEitherWayAsync(db, a, b, ct)` |
+| A custom query that needs the subquery itself (join, aggregate) | `!BlockQueries.HiddenUserIds(db, viewerId).Contains(x)` (`IQueryable<Guid>`, evaluated by the database) |
+
+A new endpoint that returns another person's content answers a hidden one with the same code and body as a missing one, and ships with a test that blocks in each direction and compares both answers (see `Blocks/BlockVisibilityTests.cs`; the helper itself is tested in `Blocks/BlockQueriesTests.cs`). When a response must show every human (an exception to the rule, such as walks and the administration), the code says so by name (`DogResponse.FromAllMembers`) instead of omitting the filter.
+
+Known limits (specification): `POST /blocks` and `POST /reports` towards an existing account that blocked the caller still succeed, as in V1, whereas they answer 404 for an unknown account; and a walk's participants remain visible to a person who cannot open their profile (ADR 0048, "Known limit").
 
 #### Reports
 

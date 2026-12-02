@@ -19,9 +19,10 @@ public sealed record CreateBlockRequest
 public sealed record BlockResponse(UserSummaryResponse User, DateTimeOffset CreatedAt);
 
 /// <summary>
-/// Blocks (spec §4.7). Only the blocker ever sees a block: no endpoint lets the blocked person
-/// find out, and registering to the blocker's walks fails exactly like registering to a full walk
-/// (<c>walk.full</c>, ADR 0037).
+/// Blocks (V1 spec §4.7, V2 spec §4.4). Only the blocker ever sees a block: no endpoint lets the blocked person
+/// find out. Registering to the blocker's walks fails exactly like registering to a full walk
+/// (<c>walk.full</c>, ADR 0037), and the two people are hidden from each other everywhere else, as if the other
+/// account did not exist (ADR 0048): every read of member content goes through <see cref="BlockQueries"/>.
 /// </summary>
 public static class BlockEndpoints
 {
@@ -34,7 +35,7 @@ public static class BlockEndpoints
 
         group.MapPost("/blocks", BlockUser)
             .WithName("blockUser")
-            .WithSummary("Block a user: they can no longer register to the signed-in user's walks, and are not told. Idempotent.")
+            .WithSummary("Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages), and the blocked user is not told. Idempotent.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -46,7 +47,7 @@ public static class BlockEndpoints
 
         group.MapDelete("/blocks/{userId:guid}", UnblockUser)
             .WithName("unblockUser")
-            .WithSummary("Unblock a user. Idempotent.")
+            .WithSummary("Unblock a user: everything hidden becomes visible again. Idempotent.")
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         return routes;

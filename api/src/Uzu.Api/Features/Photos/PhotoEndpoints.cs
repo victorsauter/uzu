@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Auth;
@@ -140,7 +141,8 @@ public static class PhotoEndpoints
         dog.PhotoFileName = fileName;
         await db.SaveChangesAsync(cancellationToken);
         await DeleteFilesAsync(storage, [previous], cancellationToken);
-        return TypedResults.Ok(DogResponse.From(dog));
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, principal.GetUserId(), cancellationToken);
+        return TypedResults.Ok(DogResponse.From(dog, hidden));
     }
 
     /// <summary>

@@ -22,10 +22,23 @@ public sealed record DogResponse(
     string Description,
     DateTimeOffset CreatedAt)
 {
-    /// <summary>Requires <see cref="Dog.Members"/> and their users to be loaded (<see cref="DogQueries.WithMembers"/>).</summary>
-    public static DogResponse From(Dog dog) => new(
+    /// <summary>
+    /// The dog as <paramref name="hiddenUserIds"/>'s viewer sees it: the humans they cannot see disappear from
+    /// <c>members</c> (V2 spec §4.4). Requires <see cref="Dog.Members"/> and their users to be loaded
+    /// (<see cref="DogQueries.WithMembers"/>); the set comes from <c>BlockQueries.HiddenUserIdSetAsync</c>.
+    /// </summary>
+    public static DogResponse From(Dog dog, IReadOnlySet<Guid> hiddenUserIds) => Build(dog, MembersOf(dog, hiddenUserIds));
+
+    /// <summary>
+    /// The dog with every human, hidden or not. Only for what the specification exempts from hiding: the walk rule of
+    /// V1 (participants stay visible, ADR 0048), the administration, and a dog the signed-in user has just created.
+    /// Anywhere else, use <see cref="From(Dog, IReadOnlySet{Guid})"/>.
+    /// </summary>
+    internal static DogResponse FromAllMembers(Dog dog) => Build(dog, AllMembersOf(dog));
+
+    private static DogResponse Build(Dog dog, IReadOnlyList<DogMemberResponse> members) => new(
         dog.Id,
-        MembersOf(dog),
+        members,
         dog.Name,
         PhotoUrls.For(dog.PhotoFileName),
         dog.Size,
@@ -37,9 +50,15 @@ public sealed record DogResponse(
         dog.Description,
         dog.CreatedAt);
 
-    /// <summary>The humans linked to the dog, oldest link first. Requires <see cref="Dog.Members"/> and their users to be loaded.</summary>
-    internal static IReadOnlyList<DogMemberResponse> MembersOf(Dog dog) =>
-        dog.Members
+    /// <summary>The humans linked to the dog that are not hidden, oldest link first. Requires <see cref="Dog.Members"/> and their users to be loaded.</summary>
+    internal static IReadOnlyList<DogMemberResponse> MembersOf(Dog dog, IReadOnlySet<Guid> hiddenUserIds) =>
+        ToResponses(dog.Members.Where(m => !hiddenUserIds.Contains(m.UserId)));
+
+    /// <summary>Every human linked to the dog, hidden or not: see <see cref="FromAllMembers"/>.</summary>
+    internal static IReadOnlyList<DogMemberResponse> AllMembersOf(Dog dog) => ToResponses(dog.Members);
+
+    private static List<DogMemberResponse> ToResponses(IEnumerable<DogMember> members) =>
+        members
             .OrderBy(m => m.CreatedAt).ThenBy(m => m.UserId)
             .Select(m => new DogMemberResponse(UserSummaryResponse.From(m.User), m.Role))
             .ToList();
@@ -57,6 +76,13 @@ public static class DogQueries
     /// <summary>Dogs of which <paramref name="userId"/> is an owner (ADR 0042).</summary>
     public static IQueryable<Dog> OwnedBy(this IQueryable<Dog> dogs, Guid userId) =>
         dogs.Where(d => d.Members.Any(m => m.UserId == userId && m.Role == DogMemberRole.Owner));
+
+    /// <summary>
+    /// Whether none of the dog's humans is visible to the viewer: the dog is then unknown to them (404
+    /// <c>dog.not_found</c>, spec §4.4). Requires <see cref="Dog.Members"/> to be loaded.
+    /// </summary>
+    public static bool IsHidden(this Dog dog, IReadOnlySet<Guid> hiddenUserIds) =>
+        dog.Members.Count > 0 && dog.Members.All(m => hiddenUserIds.Contains(m.UserId));
 
     /// <summary>Whether <paramref name="userId"/> is an owner of the dog.</summary>
     public static Task<bool> IsOwnerAsync(this UzuDbContext db, Guid dogId, Guid userId, CancellationToken cancellationToken) =>

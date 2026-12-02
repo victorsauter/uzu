@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Infrastructure.Storage;
@@ -73,7 +74,8 @@ public static class DogEndpoints
             .OrderForDisplay()
             .Take(limit)
             .ToListAsync(cancellationToken);
-        return TypedResults.Ok(dogs.Select(DogResponse.From).ToList());
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
+        return TypedResults.Ok(dogs.Select(d => DogResponse.From(d, hidden)).ToList());
     }
 
     private static async Task<Results<Created<DogResponse>, ProblemHttpResult>> CreateDog(
@@ -105,14 +107,17 @@ public static class DogEndpoints
         db.Dogs.Add(dog);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return TypedResults.Created($"/api/v1/dogs/{dog.Id}", DogResponse.From(dog));
+        return TypedResults.Created($"/api/v1/dogs/{dog.Id}", DogResponse.FromAllMembers(dog));
     }
 
     private static async Task<Results<Ok<DogResponse>, ProblemHttpResult>> GetDog(
-        Guid id, UzuDbContext db, CancellationToken cancellationToken)
+        Guid id, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
     {
         var dog = await db.Dogs.AsNoTracking().WithMembers().SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
-        return dog is null ? DogNotFound() : TypedResults.Ok(DogResponse.From(dog));
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, principal.GetUserId(), cancellationToken);
+
+        // A dog all of whose humans are hidden is unknown to the viewer (spec §4.4), exactly like a missing one.
+        return dog is null || dog.IsHidden(hidden) ? DogNotFound() : TypedResults.Ok(DogResponse.From(dog, hidden));
     }
 
     private static async Task<Results<Ok<DogResponse>, ProblemHttpResult>> UpdateDog(
@@ -188,7 +193,8 @@ public static class DogEndpoints
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return TypedResults.Ok(DogResponse.From(dog));
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, principal.GetUserId(), cancellationToken);
+        return TypedResults.Ok(DogResponse.From(dog, hidden));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteDog(

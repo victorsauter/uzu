@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
@@ -77,15 +78,20 @@ public static class UserEndpoints
             : Problems.Unauthorized(ErrorCodes.InvalidToken, "The account no longer exists.");
 
     private static async Task<Results<Ok<PublicUserResponse>, ProblemHttpResult>> GetUser(
-        Guid id, UzuDbContext db, CancellationToken cancellationToken)
+        Guid id, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
     {
-        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+        // One lookup for an unknown, a deleted and a hidden person: the three answers cannot differ (spec §4.4).
+        var viewerId = principal.GetUserId();
+        var user = await db.Users.AsNoTracking()
+            .WhereNotHidden(db, viewerId, u => u.Id)
+            .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null)
         {
             return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
         }
 
         var dogs = await db.Dogs.AsNoTracking().WithMembers().OwnedBy(id).OrderForDisplay().ToListAsync(cancellationToken);
-        return TypedResults.Ok(PublicUserResponse.From(user, dogs));
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken);
+        return TypedResults.Ok(PublicUserResponse.From(user, dogs, hidden));
     }
 }

@@ -1,6 +1,8 @@
+using System.Collections.Frozen;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
@@ -75,7 +77,8 @@ public static class MessageEndpoints
             .Include(m => m.Author)
             .ToListAsync(cancellationToken);
         var hasMore = page.Count > limit;
-        var items = page.Take(limit).Reverse().Select(m => MessageResponse.From(m, userId)).ToList();
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
+        var items = page.Take(limit).Reverse().Select(m => MessageResponse.From(m, userId, hidden)).ToList();
         return TypedResults.Ok(new MessagePageResponse(items, hasMore));
     }
 
@@ -111,7 +114,8 @@ public static class MessageEndpoints
         notifications.Enqueue(new NotificationRequest(
             NotificationType.MessagePosted, NotificationSubject.ForWalk(walk), userId, recipients, message.Text));
 
-        return TypedResults.Created((string?)null, MessageResponse.From(message, userId));
+        // The author of the message is the reader: nobody is hidden from themselves.
+        return TypedResults.Created((string?)null, MessageResponse.From(message, userId, FrozenSet<Guid>.Empty));
     }
 
     /// <summary>

@@ -8,7 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Uzu.Api.Tests.Blocks;
 
-/// <summary>Spec §4.7 and §4.3: blocking, its effect on registrations, hasBlockedParticipant, and its invisibility.</summary>
+/// <summary>
+/// V1 spec §4.7 and §4.3: blocking, its effect on registrations, hasBlockedParticipant, and its invisibility on walks.
+/// The profile and dog hiding of V2 (spec §4.4) is in <c>BlockVisibilityTests</c>.
+/// </summary>
 public sealed class BlockTests(ApiFixture fixture) : WalkTestBase(fixture)
 {
     private static Task<HttpResponseMessage> BlockAsync(HttpClient client, Guid userId) =>
@@ -190,7 +193,7 @@ public sealed class BlockTests(ApiFixture fixture) : WalkTestBase(fixture)
     [Fact]
     public async Task The_blocked_person_cannot_detect_the_block()
     {
-        var (organizer, organizerSession) = await SignedInAsync("organizer", "Organizer");
+        var (organizer, _) = await SignedInAsync("organizer", "Organizer");
         var walk = await CreateWalkAsync(organizer);
         var (bob, bobId, dog) = await DogOwnerAsync("bob");
         await RegisterOkAsync(bob, walk.Id, dog.Id);
@@ -201,7 +204,6 @@ public sealed class BlockTests(ApiFixture fixture) : WalkTestBase(fixture)
             await bob.GetStringAsync($"/api/v1/walks/{walk.Id}", Ct),
             await bob.GetStringAsync(SearchUrl, Ct),
             await bob.GetStringAsync("/api/v1/me/walks?role=Participant", Ct),
-            await bob.GetStringAsync($"/api/v1/users/{organizerSession.User.Id}", Ct),
             await bob.GetStringAsync("/api/v1/me/blocks", Ct),
             await bob.GetStringAsync("/api/v1/me", Ct),
         ];

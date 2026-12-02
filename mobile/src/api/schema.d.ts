@@ -1218,6 +1218,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The news feed, newest first (opaque cursor: send 'next' back as 'before'). The reader's point is lat and lng when given (both or neither; never stored), otherwise the centre of your area, otherwise the default point. Filter All (default), Nearby or Friends; automatic cards only with All and Nearby. */
+        get: operations["getFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports": {
         parameters: {
             query?: never;
@@ -1709,6 +1726,23 @@ export interface components {
             photoUrl: null | string;
             size: components["schemas"]["DogSize"];
             legalCategory: components["schemas"]["DogLegalCategory"];
+        };
+        /** @enum {string} */
+        FeedFilter: "All" | "Nearby" | "Friends";
+        /** @enum {string} */
+        FeedItemKind: "Souvenir" | "NewWalk" | "NewDog" | "DogBirthday";
+        FeedItemResponse: {
+            kind: components["schemas"]["FeedItemKind"];
+            /** Format: date-time */
+            occurredAt: string;
+            souvenir: null | components["schemas"]["SouvenirResponse"];
+            walk: null | components["schemas"]["WalkSearchResult"];
+            dog: null | components["schemas"]["DogSummaryResponse"];
+            areaLabel: null | string;
+        };
+        FeedPageResponse: {
+            items: components["schemas"]["FeedItemResponse"][];
+            next: null | string;
         };
         FriendPageResponse: {
             items: components["schemas"]["FriendResponse"][];
@@ -7095,6 +7129,50 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getFeed: {
+        parameters: {
+            query?: {
+                lat?: number;
+                lng?: number;
+                filter?: components["schemas"]["FeedFilter"];
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

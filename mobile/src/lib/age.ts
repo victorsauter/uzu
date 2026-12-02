@@ -96,3 +96,19 @@ export function nearBirthday(
   const info = nextBirthday(birthDate, now);
   return info && info.daysUntil <= BIRTHDAY_NEAR_DAYS ? info : null;
 }
+
+/**
+ * The age a dog turns on its `DogBirthday` card of the feed, from its birth date and the card's
+ * `occurredAt` (midnight, Paris time, of the day). The day is read at noon so that a device in any
+ * time zone sees the same calendar date as Paris; `null` when the birth date is unknown or when
+ * the card's day is not the dog's birthday (a dog under a year old never has one).
+ */
+export function birthdayCardAge(
+  birthDate: string | null | undefined,
+  occurredAt: string,
+): number | null {
+  const day = new Date(Date.parse(occurredAt) + 12 * 3_600_000);
+  if (Number.isNaN(day.getTime())) return null;
+  const info = nextBirthday(birthDate, day);
+  return info && info.daysUntil === 0 ? info.turns : null;
+}

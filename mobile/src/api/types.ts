@@ -76,6 +76,10 @@ export type Souvenir = Schemas['SouvenirResponse'];
 export type CreateSouvenirRequest = Schemas['CreateSouvenirRequest'];
 export type UpdateSouvenirRequest = Schemas['UpdateSouvenirRequest'];
 export type Comment = Schemas['CommentResponse'];
+/** One card of the news feed: only the field of its `kind` is set. */
+export type FeedItem = Schemas['FeedItemResponse'];
+export type FeedPage = Schemas['FeedPageResponse'];
+export type FeedFilter = Schemas['FeedFilter'];
 
 /** Fields every walk shape shares (search result, my walks, detail): what `WalkCard` shows. */
 export type WalkSummary = Pick<

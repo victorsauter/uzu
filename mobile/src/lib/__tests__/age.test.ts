@@ -1,4 +1,5 @@
 import {
+  birthdayCardAge,
   birthdayIn,
   computeAge,
   formatAge,
@@ -108,5 +109,29 @@ describe('birthdays', () => {
       expect(nextBirthday('2020-02-29', day(2028, 2, 28))).toEqual({ daysUntil: 1, turns: 8 });
       expect(nextBirthday('2020-02-29', day(2028, 2, 29))).toEqual({ daysUntil: 0, turns: 8 });
     });
+  });
+});
+
+describe('birthdayCardAge', () => {
+  // Midnight, Paris time, of 18 November 2026 (UTC+1): the previous evening in UTC.
+  const occurredAt = '2026-11-17T23:00:00Z';
+
+  it('gives the age a dog turns on the day of the card', () => {
+    expect(birthdayCardAge('2022-11-18', occurredAt)).toBe(4);
+    expect(birthdayCardAge('2025-11-18', occurredAt)).toBe(1);
+  });
+
+  it('gives nothing when it is not the dog birthday, or the dog is under a year old', () => {
+    expect(birthdayCardAge('2022-11-19', occurredAt)).toBeNull();
+    expect(birthdayCardAge('2026-11-18', occurredAt)).toBeNull();
+  });
+
+  it('gives nothing without a valid birth date or card date', () => {
+    expect(birthdayCardAge(null, occurredAt)).toBeNull();
+    expect(birthdayCardAge('2022-11-18', 'not a date')).toBeNull();
+  });
+
+  it('celebrates a 29 February dog on the 28th of a non-leap year', () => {
+    expect(birthdayCardAge('2020-02-29', '2027-02-27T23:00:00Z')).toBe(7);
   });
 });

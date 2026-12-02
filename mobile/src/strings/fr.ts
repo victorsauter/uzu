@@ -89,6 +89,7 @@ export const fr = {
   },
   tabs: {
     discover: 'Balades',
+    feed: 'Fil',
     myWalks: 'Mes balades',
     profile: 'Profil',
   },
@@ -531,6 +532,36 @@ export const fr = {
     viewerClose: 'Fermer',
     viewerDelete: 'Supprimer',
     viewerReport: 'Signaler',
+  },
+  feed: {
+    title: 'Fil',
+    filtersA11y: 'Filtrer le fil',
+    nearby: 'Autour de moi',
+    friends: 'Mes amis',
+    /** « Nouvelle balade près de toi » card. */
+    newWalk: 'Nouvelle balade près de toi',
+    placesLeft: '{count} place restante|{count} places restantes',
+    openWalk: 'Voir la balade',
+    openWalkA11y: 'Voir la balade {title}',
+    /** « Nouveau chien » card. */
+    newDog: '{name} vient d’arriver dans le coin',
+    openDog: 'Voir sa fiche',
+    openDogA11y: 'Voir la fiche de {name}',
+    /** Birthday card: with the age when the dog's page gives its birth date, without otherwise. */
+    birthday: 'C’est l’anniversaire de {name} aujourd’hui',
+    birthdayAge: '{name} a {age} aujourd’hui',
+    /** Empty feed (« Tout » and « Autour de moi »): invites to take part. */
+    emptyTitle: 'Le fil est encore calme',
+    emptyMessage:
+      'Publie un souvenir de balade, ou trouve une balade près de toi pour le faire vivre.',
+    emptyPublish: 'Publier un souvenir',
+    emptyFindWalk: 'Chercher une balade',
+    /** Empty « Mes amis » filter. */
+    friendsEmptyTitle: 'Tes amis n’ont rien publié',
+    friendsEmptyMessage: 'Quand tes amis partageront un souvenir, tu le verras ici.',
+    friendsEmptyAction: 'Voir mes amis',
+    /** The next page failed to load. */
+    loadMoreFailed: 'La suite du fil n’a pas pu être chargée.',
   },
   souvenir: {
     /** Entry points: my profile, a dog, a walk I attended. */

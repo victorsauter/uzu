@@ -9,6 +9,7 @@ import { useTheme, type ColorTokens } from '@/theme';
  */
 const icons = {
   map: { ios: 'map', android: 'map', web: 'map' },
+  feed: { ios: 'newspaper', android: 'newspaper', web: 'newspaper' },
   calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
   person: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
   paw: { ios: 'pawprint', android: 'pets', web: 'pets' },

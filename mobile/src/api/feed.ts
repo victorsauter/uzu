@@ -1,0 +1,96 @@
+import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
+
+import { roundCoordinate } from '@/lib/geo';
+
+import { api, unwrap } from './client';
+import { souvenirKeys } from './souvenirs';
+import type { FeedFilter, FeedItem, FeedPage, GeoPoint } from './types';
+
+/** Cards per page (the API default): the next page is read at the end of the list. */
+export const FEED_PAGE_SIZE = 20;
+
+/**
+ * The feed sits under the souvenirs' root, so a paw, a comment or a new souvenir (which all call
+ * `souvenirsChanged`) make it current too. Only whether a position is sent is part of the key: the
+ * position itself is never stored, and a small move must not read the feed again.
+ */
+export const feedKeys = {
+  list: (filter: FeedFilter, withPosition: boolean) =>
+    [...souvenirKeys.all, 'feed', filter, withPosition] as const,
+};
+
+/**
+ * `GET /feed`: the news feed, newest first; `next` is opaque and goes back unchanged as `before`.
+ * `lat` and `lng` go together from the device position when there is one; without them the API
+ * falls back to my area, then to its default point, and the feed still answers. `enabled` holds
+ * the first read back until the position is known (or known to be missing).
+ */
+export function useFeed(filter: FeedFilter, position: GeoPoint | null, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: feedKeys.list(filter, position !== null),
+    enabled,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/feed', {
+          params: {
+            query: {
+              filter,
+              before: pageParam,
+              limit: FEED_PAGE_SIZE,
+              ...(position
+                ? {
+                    lat: roundCoordinate(position.latitude),
+                    lng: roundCoordinate(position.longitude),
+                  }
+                : {}),
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (page) => page?.next ?? undefined,
+  });
+}
+
+/**
+ * True when the card can be shown: its `kind` is one this app knows (a later version of the API may
+ * send a kind this one has never heard of, such as `CareRequest`) and the field of that kind is set.
+ */
+export function isShowableFeedItem(item: FeedItem): boolean {
+  switch (item.kind) {
+    case 'Souvenir':
+      return item.souvenir != null;
+    case 'NewWalk':
+      return item.walk != null;
+    case 'NewDog':
+    case 'DogBirthday':
+      return item.dog != null;
+    default:
+      return false;
+  }
+}
+
+/** Stable identity of a card: its kind and what it is about. */
+export function feedItemKey(item: FeedItem): string {
+  const id = item.souvenir?.id ?? item.walk?.id ?? item.dog?.id ?? '';
+  return `${item.kind}:${id}:${item.kind === 'DogBirthday' ? item.occurredAt : ''}`;
+}
+
+/**
+ * The cards of every loaded page, in order. A card of a kind this version does not know is left out
+ * (no hole, no crash), and a card seen twice (a page read again while the feed moves) shows once.
+ */
+export function feedItems(data: InfiniteData<FeedPage, unknown> | undefined): FeedItem[] {
+  const seen = new Set<string>();
+  const items: FeedItem[] = [];
+  for (const page of data?.pages ?? []) {
+    for (const item of page?.items ?? []) {
+      if (!isShowableFeedItem(item)) continue;
+      const key = feedItemKey(item);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push(item);
+    }
+  }
+  return items;
+}

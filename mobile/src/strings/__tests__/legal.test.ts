@@ -98,7 +98,8 @@ describe('the V2 topics', () => {
     expect(text).toContain('l’arrondit');
     expect(text).toContain('environ 2 km');
     expect(text).toContain('ta commune');
-    expect(text).toMatch(/cercle approximatif, jamais ton adresse/);
+    expect(text).toMatch(/repère placé au hasard dans une zone approximative, jamais ton adresse/);
+    expect(text).not.toMatch(/cercle/);
     expect(text).toMatch(/uniquement si tu choisis d’y apparaître comme gardien, ou si tu publies/);
   });
 

@@ -161,7 +161,7 @@ export const legalFr = {
         paragraphs: [
           'Ta position est utilisée sur ton téléphone pour centrer la carte et chercher les balades proches. Elle n’est pas enregistrée sur nos serveurs : la recherche envoie seulement le centre de la zone affichée pour répondre, sans le garder dans ton compte.',
           'Ta zone est facultative. Si tu l’indiques, le serveur ne garde pas le point envoyé par ton téléphone : il l’arrondit au centre d’une zone d’environ 2 km et enregistre seulement ce centre, avec le nom de ta commune. La commune est proposée par le service de localisation de ton téléphone, et tu peux la modifier.',
-          'Les autres membres voient ta commune sur ton profil. Un cercle approximatif, jamais ton adresse, apparaît sur la carte uniquement si tu choisis d’y apparaître comme gardien, ou si tu publies une demande de garde. Ta zone sert aussi à calculer des distances (fil, candidats à une garde) sans être affichée.',
+          'Les autres membres voient ta commune sur ton profil. Un repère placé au hasard dans une zone approximative, jamais ton adresse, apparaît sur la carte uniquement si tu choisis d’y apparaître comme gardien, ou si tu publies une demande de garde. Ta zone sert aussi à calculer des distances (fil, candidats à une garde) sans être affichée.',
           'Tu peux supprimer ta zone à tout moment : tu disparais alors de la carte. Les demandes de garde déjà publiées gardent leur zone.',
           'Le point de rendez-vous d’une balade que tu organises est, lui, enregistré : c’est le lieu que tu choisis, pas ta position. L’emplacement d’une organisation est exact et public, comme son adresse.',
           '[POSITION : BASE LÉGALE DU STOCKAGE DE LA ZONE ET DÉCLARATIONS DES STORES (FICHE DE SÉCURITÉ DES DONNÉES, ÉTIQUETTES APP STORE), À PRÉCISER.]',
@@ -185,7 +185,7 @@ export const legalFr = {
           'La discussion d’une balade est visible de l’organisateur et des personnes dont le chien est accepté.',
           'Une discussion privée n’est lue que par ses deux personnes. La discussion d’une garde n’est lue que par la personne qui a demandé la garde et celle qui se propose, pas par les autres propriétaires du chien.',
           'L’équipe Uzu ne lit un message privé que s’il a été signalé, et ne voit alors que ce message.',
-          'Une demande de garde publiée est vue de tous les membres (commune, cercle approximatif, chiens, dates, ton mot), jamais ton adresse. Une demande non publiée n’est vue que de toi, des propriétaires des chiens, de la personne visée et des candidats.',
+          'Une demande de garde publiée est vue de tous les membres (commune, zone approximative, chiens, dates, ton mot), jamais ton adresse. Une demande non publiée n’est vue que de toi, des propriétaires des chiens, de la personne visée et des candidats.',
           'Un avis publié est visible de tous les membres, avec le nom de son auteur.',
           'La liste des membres d’une organisation n’est visible que de son responsable et de ses éducateurs.',
           'Les signalements ne sont visibles que de l’équipe Uzu.',

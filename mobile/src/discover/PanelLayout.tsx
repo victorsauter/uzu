@@ -77,7 +77,7 @@ const GRABBER = { width: 36, height: 5 };
 /**
  * « Panneau » view (the default): the map fills the tab up to the top of the
  * screen, with controls floating over it (filter pills, chips of what the map
- * shows, « Créer »); the walks and places of the visible area live in a bottom
+ * shows, « + »); the walks and places of the visible area live in a bottom
  * panel with three positions, nearest first, the high one stopping under the
  * controls. The panel's handle is a real button that moves it (low → middle →
  * high → low), so dragging is optional. Tapping a marker brings its card to the
@@ -406,7 +406,7 @@ export function PanelLayout({
         onSelectionChange={setSelection}
         onOpenFilters={() => setFiltersOpen(true)}
         filtersOpen={filtersOpen}
-        onCreate={createWalk}
+        create
         notice={locationUnknown(location) ? t.discover.locationDenied : null}
         noticeAction={locationNoticeAction(location)}
         onHeightChange={setControlsHeight}

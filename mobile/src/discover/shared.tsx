@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState, type RefObject } from 'react';
-import { ActivityIndicator, ScrollView, View, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  View,
+  type TextStyle,
+  type ViewInstance,
+  type ViewStyle,
+} from 'react-native';
 import type MapView from 'react-native-maps';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +25,7 @@ import {
 } from '@/api/walks';
 import {
   Button,
+  CreateMenu,
   FiltersPill,
   Icon,
   MapFilterChips,
@@ -27,6 +35,7 @@ import {
   Text,
   type IconName,
 } from '@/components';
+import type { Anchor } from '@/components/AnchoredMenu';
 import { formatTime } from '@/lib/dates';
 import { distanceMeters, regionAround, type MapRegion } from '@/lib/geo';
 import { useDebouncedValue, useDelayedFlag, useRefetchOnFocusIfStale } from '@/lib/hooks';
@@ -181,7 +190,7 @@ export interface DiscoverHeaderProps extends FilterBarProps {
 }
 
 /**
- * Header of the « Liste » view, over the list: title with « Créer », then the one
+ * Header of the « Liste » view, over the list: title with « + », then the one
  * row of controls (the « Filtres » pill, then the chips of what the map shows)
  * and, under it, the distance pill.
  */
@@ -198,14 +207,13 @@ export function DiscoverHeader({
 }: DiscoverHeaderProps) {
   const { spacing } = useTheme();
   const largeText = useLargeText();
-  const { createWalk } = useDiscoverNavigation();
   return (
     <View style={[{ gap: spacing.xs }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="title" accessibilityRole="header">
           {t.discover.title}
         </Text>
-        <CreateButton onPress={createWalk} />
+        <CreateButton />
       </View>
       <MapFilterChips
         value={selection}
@@ -235,39 +243,55 @@ export function DiscoverHeader({
 /**
  * « Créer », the main action of the tab: a round button with a plus, on the
  * floating material tinted with the primary colour (like the main action of
- * an iOS toolbar), the same size as the pills.
+ * an iOS toolbar), the same size as the pills. It opens `CreateMenu` under
+ * itself, which owns what can be created and where each choice goes.
  */
-export function CreateButton({ onPress }: { onPress: () => void }) {
+export function CreateButton() {
   const { minTouchSize, controlHeight } = useTheme();
+  const anchorRef = useRef<ViewInstance>(null);
+  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
   return (
-    <PressableScale
-      testID="create-walk"
-      accessibilityRole="button"
-      accessibilityLabel={t.discover.createA11y}
-      onPress={onPress}
-      style={{ minWidth: minTouchSize, minHeight: minTouchSize, justifyContent: 'center' }}
-    >
-      <Material
-        tinted
-        style={{
-          alignSelf: 'center',
-          width: controlHeight,
-          height: controlHeight,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: controlHeight / 2,
+    <>
+      <PressableScale
+        testID="create-button"
+        accessibilityRole="button"
+        accessibilityLabel={t.discover.createA11y}
+        accessibilityHint={t.common.menuPillHint}
+        accessibilityState={{ expanded: open }}
+        onPress={() => {
+          setAnchor(null);
+          setOpen(true);
+          anchorRef.current?.measureInWindow((x, y, width, height) =>
+            setAnchor({ x, y, width, height }),
+          );
         }}
+        style={{ minWidth: minTouchSize, minHeight: minTouchSize, justifyContent: 'center' }}
       >
-        <Icon name="plus" size={20} color="onPrimary" />
-      </Material>
-    </PressableScale>
+        <View ref={anchorRef} collapsable={false} style={{ alignSelf: 'center' }}>
+          <Material
+            tinted
+            style={{
+              width: controlHeight,
+              height: controlHeight,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: controlHeight / 2,
+            }}
+          >
+            <Icon name="plus" size={20} color="onPrimary" />
+          </Material>
+        </View>
+      </PressableScale>
+      <CreateMenu visible={open} anchor={anchor} onClose={() => setOpen(false)} />
+    </>
   );
 }
 
 /**
  * Controls floating over a full-screen map, from the top of the screen and
  * without any band: one row with the « Filtres » pill then the chips of what
- * the map shows (scrolling sideways), « Créer » on the right (when `onCreate`), a
+ * the map shows (scrolling sideways), « + » on the right (when `create`), a
  * notice under them. The title stays, hidden, for screen readers (the tab bar
  * already shows it). Reports its height so the map and the panel keep clear of it.
  */
@@ -279,7 +303,7 @@ export function MapTopControls({
   filtersOpen,
   notice,
   noticeAction,
-  onCreate,
+  create = false,
   onHeightChange,
 }: {
   filters: WalkFilters;
@@ -289,7 +313,7 @@ export function MapTopControls({
   filtersOpen?: boolean;
   notice?: string | null;
   noticeAction?: { label: string; onPress: () => void };
-  onCreate?: () => void;
+  create?: boolean;
   onHeightChange: (height: number) => void;
 }) {
   const { spacing, minTouchSize, controlHeight } = useTheme();
@@ -310,18 +334,18 @@ export function MapTopControls({
         gap: spacing.xs,
       }}
     >
-      {onCreate ? (
+      {create ? (
         <Text accessibilityRole="header" style={visuallyHidden}>
           {t.discover.title}
         </Text>
       ) : null}
       <View
         pointerEvents="box-none"
-        // « Créer » keeps the screen's margin (its touch area is larger than the button).
+        // « + » keeps the screen's margin (its touch area is larger than the button).
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          paddingRight: onCreate ? spacing.lg - (minTouchSize - controlHeight) / 2 : 0,
+          paddingRight: create ? spacing.lg - (minTouchSize - controlHeight) / 2 : 0,
         }}
       >
         <MapFilterChips
@@ -337,9 +361,9 @@ export function MapTopControls({
             />
           }
         />
-        {onCreate ? (
+        {create ? (
           <View style={{ marginLeft: 'auto' }}>
-            <CreateButton onPress={onCreate} />
+            <CreateButton />
           </View>
         ) : null}
       </View>

@@ -17,6 +17,7 @@ import {
   carerPlace,
   placeResult,
   requestPlace,
+  testDog,
   testUser,
   walkResult,
 } from '@/test/fixtures';
@@ -321,6 +322,7 @@ describe('« Panneau » view — map and sliding panel', () => {
 
     expect(screen.getByRole('header', { name: t.discover.title })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t.discover.createA11y }));
+    await fireEvent.press(await screen.findByRole('menuitem', { name: t.create.walk }));
     await waitFor(() => expect(screen).toHavePathname('/walks/new'));
   });
 
@@ -706,6 +708,42 @@ describe.each(['panel', 'list'] as const)('« %s » view, « Filtres » pill and
     });
     await waitFor(() => expect(filtersSheet()).toBeNull());
     expect(searchCalls(calls)).toHaveLength(searches);
+  });
+});
+
+describe.each(['panel', 'list'] as const)('« %s » view, « + » button', (view) => {
+  const plus = () => screen.getByRole('button', { name: t.discover.createA11y });
+  const items = () =>
+    screen.getAllByRole('menuitem').map((item) => item.props.accessibilityLabel as string);
+
+  it('is called « Créer » and opens the create menu, with the care request for an owner', async () => {
+    mockApi({
+      'GET /api/v1/walks': () => ok([lake]),
+      'GET /api/v1/me/dogs': () => ok([testDog]),
+    });
+    await open(view);
+    await screen.findByText(lake.title);
+    expect(t.discover.createA11y).toBe('Créer');
+    await act(async () => {});
+
+    await fireEvent.press(plus());
+    expect(await screen.findByTestId('menu')).toBeTruthy();
+    await waitFor(() => expect(items()).toEqual([t.create.walk, t.create.care, t.create.souvenir]));
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.create.care }));
+    await waitFor(() => expect(screen).toHavePathname('/care-requests/new'));
+  });
+
+  it('opens the menu without the care request for someone with no dog of their own', async () => {
+    mockApi({ 'GET /api/v1/walks': () => ok([lake]), 'GET /api/v1/me/dogs': () => ok([]) });
+    await open(view);
+    await screen.findByText(lake.title);
+    await act(async () => {});
+
+    await fireEvent.press(plus());
+    expect(await screen.findByTestId('menu')).toBeTruthy();
+    expect(items()).toEqual([t.create.walk, t.create.souvenir]);
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.create.souvenir }));
+    await waitFor(() => expect(screen).toHavePathname('/souvenirs/new'));
   });
 });
 

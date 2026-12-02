@@ -104,7 +104,7 @@ export const fr = {
   },
   discover: {
     title: 'Carte',
-    createA11y: 'Créer une balade',
+    createA11y: 'Créer',
     mapLabel: 'Carte des balades et des lieux proches',
     searching: 'Recherche…',
     locationDenied:
@@ -149,6 +149,13 @@ export const fr = {
     panelLoading: 'Recherche des balades…',
     refresh: 'Actualiser les balades',
     locate: 'Recentrer sur ma position',
+  },
+  /** The « + » menu: what a person can create (walk, care request, souvenir). */
+  create: {
+    title: 'Créer',
+    walk: 'Proposer une balade',
+    care: 'Demander une garde',
+    souvenir: 'Publier un souvenir',
   },
   /** The « Filtres » pill and sheet of the « Carte » tab: one section per kind that has filters. */
   filters: {

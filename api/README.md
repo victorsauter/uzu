@@ -34,7 +34,7 @@ cd api
 dotnet test
 ```
 
-The integration tests start a PostGIS container with Testcontainers (a single one for the whole run; each test starts from an empty database). They run in the `Testing` environment, which, like `Development`, allows the test sign-in and the demo data; rate limiting is switched off there, except in `RateLimitingTests` and `HttpHardeningTests`, which start their own host. Only Docker is needed (a second container, MinIO, starts only for the S3 photo storage tests: image `chainguard/minio`, see « Troubleshooting »): Apple and Google tokens are validated by a fake validator, notifications and reports are recorded by fakes, the photo sources of the demo data are simulated (`FakeDemoPhotoServer`), and no test calls the network. Scheduled jobs are switched off in the tests, which call them with a controlled clock.
+The integration tests start a PostGIS container with Testcontainers (a single one for the whole run; each test starts from an empty database). They run in the `Testing` environment, which, like `Development`, allows the test sign-in and the demo data; rate limiting is switched off there, except in `RateLimitingTests` and `HttpHardeningTests`, which start their own host. Only Docker is needed (a second container, MinIO, starts only for the S3 photo storage and bucket photo pack tests: image `chainguard/minio`, see « Troubleshooting »): Apple and Google tokens are validated by a fake validator, notifications and reports are recorded by fakes, the photo sources of the demo data are simulated (`FakeDemoPhotoServer`), and no test calls the network. Scheduled jobs are switched off in the tests, which call them with a controlled clock.
 
 ## Code layout
 
@@ -42,6 +42,7 @@ The integration tests start a PostGIS container with Testcontainers (a single on
 api/
 ├── Uzu.slnx, Directory.Build.props, Directory.Packages.props (centralized versions), global.json
 ├── openapi.json                      # generated at build time, committed
+├── tools/                            # developer scripts (upload of the demo photo pack), outside the solution and the image
 ├── src/Uzu.Api/
 │   ├── Program.cs                    # composition: services, middlewares, route groups
 │   ├── Common/                       # errors (Problems, ErrorCodes), validation, OpenAPI
@@ -893,7 +894,7 @@ Interesting accounts: **`demo-marie-schmitt` shows everything** (friends and fri
 
 **What is touched.** A demo account is a `Dev` account whose `providerSubject` starts with `demo-` (reserved prefix). Generating or deleting never changes another account, nor its dogs, walks, organizations or messages: a demo walk where another account registered or wrote is kept like that of a deleted account (cancelled if upcoming, without an organizer), as is a demo organization that has another member. Only the blocks of a demo account placed by another account disappear, as on any account deletion. Dates are relative to the time of generation: regenerating puts the « upcoming » walks back in the future. A walk named after a weekday takes place on it (« Balade du dimanche » is the next Sunday), a walk planned earlier today moves to the next day at the same time, and no message points at a given weekday (`DemoDataContentTests`, which builds the set for a whole week at several hours). The texts speak of autumn and winter for recent content and of summer for the older one: they fit a generation in the cold months. The content is deterministic (same names, same walks, same threads at each generation). The generator (`Features/DemoData/`) separates the tables (`DemoPeople`, `DemoBreeds`, `DemoPlaces`, `DemoCommunity`, `DemoWalks`, `DemoConversations`, and for V2 `DemoFriends`, `DemoSouvenirs`, `DemoCare`, `DemoProfessionals`) from the logic (`DemoDataBuilder`, in partial files next to each table); it writes directly through the `DbContext` (past walks, backdated messages), respecting all the rules of the specification (`DemoDataInvariantTests`: `Covers_v2_content` for the coverage, `V2_data_follows_the_rules_of_the_api` for the rules). **Removal** (`DELETE`, or the next generation) goes through `DemoDataService.RemoveAllAsync`: it collects every file before deleting (the cascade of a souvenir, of a page or of a conversation would leave the files behind), then deletes in one transaction: requests the demo accounts created (kept and cancelled, like the request of a deleted account, when another account applied), conversations only demo accounts belong to, the comments and reviews they wrote on other people's content; what other accounts created is never touched.
 
-**Pictures** ([ADR 0061](../docs/adr/0061-demo-pictures-from-a-curated-manifest.md)). They are chosen by hand and listed in a manifest, the embedded resource `Features/DemoData/Assets/demo-photos.json`, **committed empty (`[]`) until the pictures are chosen**. The generator computes the **slots** of the set it builds, and an entry fills exactly its slot:
+**Pictures** ([ADR 0061](../docs/adr/0061-demo-pictures-from-a-curated-manifest.md)). They are chosen by hand and listed in a manifest, the embedded resource `Features/DemoData/Assets/demo-photos.json`, holding 284 entries, one per slot, all from Pixabay and therefore without an address: **their files only come from a photo pack**. The generator computes the **slots** of the set it builds, and an entry fills exactly its slot:
 
 | Slot | What it is | Without a picture |
 | --- | --- | --- |
@@ -913,7 +914,7 @@ An entry:
   "author": "…", "licence": "CC BY-SA 4.0", "breed": "Golden retriever", "scene": "dog-snow" }
 ```
 
-`source` is `pixabay`, `pexels`, `wikimedia` or `openverse`; `sourceId` is letters, digits, `_` and `-`; `url` is null or https on `upload.wikimedia.org`, `thumb.wikimedia.org`, `live.staticflickr.com`, `cdn.stocksnap.io` or `images.pexels.com` (**always null for `pixabay`**, which forbids permanent links); `licence` is `Pixabay`, `Pexels`, `CC0`, `Public domain`, `CC BY x` or `CC BY-SA x`; `breed` is the dog's breed for a dog slot, null or a breed of the dogs concerned (tagged on the souvenir, owned for a cover) otherwise, and null for a person or a page; `scene` is the scene of the slot (each souvenir and page declares one per photo). All fields are required (`url` and `breed` may be null). `DemoPhotoManifestTests` checks the committed manifest against these rules (unique slot, unique source and identifier, unique address, known slot); the test that requires **every** slot to be filled is written and skipped until the manifest is curated. An entry that breaks a rule of its own is ignored at generation.
+`source` is `pixabay`, `pexels`, `wikimedia` or `openverse`; `sourceId` is letters, digits, `_` and `-`; `url` is null or https on `upload.wikimedia.org`, `thumb.wikimedia.org`, `live.staticflickr.com`, `cdn.stocksnap.io` or `images.pexels.com` (**always null for `pixabay`**, which forbids permanent links); `licence` is `Pixabay`, `Pexels`, `CC0`, `Public domain`, `CC BY x` or `CC BY-SA x`; `breed` is the dog's breed for a dog slot, null or a breed of the dogs concerned (tagged on the souvenir, owned for a cover) otherwise, and null for a person or a page; `scene` is the scene of the slot (each souvenir and page declares one per photo). All fields are required (`url` and `breed` may be null). `DemoPhotoManifestTests` checks the committed manifest against these rules (unique slot, unique source and identifier, unique address, known slot); and that **every** slot is filled. An entry that breaks a rule of its own is ignored at generation.
 
 **The list of slots to curate**, with their kind, scene, breeds, who or what they are about, the text they illustrate and, for a souvenir, its age in days:
 
@@ -923,13 +924,35 @@ dotnet build
 UZU_DEMO_SLOTS_FILE=/tmp/demo-slots.json tests/Uzu.Api.Tests/bin/Debug/net10.0/Uzu.Api.Tests -class Uzu.Api.Tests.DemoData.DemoPhotoManifestTests
 ```
 
-**Photo pack.** `DemoData:Photos:PackDirectory` (empty by default) names a local folder **outside the repository** holding files `{source}-{sourceId}.jpg` (or `.jpeg`, `.png`, `.webp`), relative to the application folder if the path is not absolute. For each entry: the file of the pack, otherwise its `url`, otherwise the fallback. No picture file is ever committed.
+**Photo pack.** The pack holds files `{source}-{sourceId}.jpg` (or `.jpeg`, `.png`, `.webp`) named after the entries of the manifest. It can be in two places, and for each entry the order is: file of the folder, otherwise object of the bucket, otherwise the `url` of the entry, otherwise the fallback. No picture file is ever committed.
 
-**What every fetched picture goes through**: the checks and cleaning of an uploaded photo (5 MB at most, real format JPEG, PNG or WebP, decoded and re-encoded without metadata, thumbnail for souvenir and page photos), whether it comes from the pack or from a download. **The same bytes are never placed twice** in one generation (SHA-256: the second slot falls back). **A failed picture never fails the generation** and never borrows another one's: it falls back.
+- **Local folder**: `DemoData:Photos:PackDirectory` (empty by default), **outside the repository**, relative to the application folder if the path is not absolute.
+- **Bucket** (`Storage:Provider=S3` only): objects `{prefix}{source}-{sourceId}{extension}` of `Storage:S3:Bucket`, read with the same `Storage:S3` credentials. `DemoData:Photos:PackPrefix` is `demo-pack/` by default (nothing to set on a host); empty disables it; otherwise folder names (letters, digits, `.`, `_`, `-`, no leading dot) each followed by `/`, or startup is refused. The prefix is listed once per generation (page after page) and only listed objects are read, four at a time at most; listings and reads that fail for a passing reason (network, timeout, 429, 408, 5xx, « Too many connections ») are tried `DownloadAttempts` times with `RetryDelay`, each attempt within `Timeout`; reading counts against `TotalTimeout`. The photo API never serves these objects and removing the demo data never deletes them: their keys contain a `/`, which no stored photo name does.
 
-**Downloads.** The requests carry no user data: a generic user agent (`DemoData:Photos:UserAgent`), no cookie, the avatar seed is a fictional `subject`; redirects are not followed. At most **2 at a time from the Wikimedia servers** and 4 from each other host, avatars 150 ms apart (DiceBear allows 10 PNG avatars per second; style « Notionists », CC0 1.0), 10 s per request, 5 attempts when the network fails or the server answers 429, 408 or 5xx; a `Retry-After` header is waited for as long as it fits in the time left. **180 s for all the downloads** (`TotalTimeout`); what is not downloaded by then falls back. The pack does not count against that time. `photosStored` counts the pictures fetched and stored, `photosFailed` those that had a source and got nothing from it; `counts.photos` counts every person and dog with a picture. With `{"photos":false}` nothing is requested or read from the pack: everything is drawn, offline.
+**Checking the pack** without generating anything (nothing is downloaded, and the content of the files is not checked):
 
-**With the empty manifest**, a generation with photos downloads the 72 drawn avatars (50 as the stand-in of a photo, 22 on purpose) and draws everything else; no timing of a curated set has been measured.
+```bash
+curl -s http://localhost:5080/api/v1/dev/demo-data/photo-pack   # {"entries":284,"found":284}
+```
+
+`found` counts the entries whose file is in the folder or in the bucket; a bucket that cannot be listed answers 503 `demo.photo_pack_unavailable`, the detail staying in the log. The route exists like the other `/dev/demo-data` routes.
+
+**Uploading the pack to the bucket**, with the files of a local folder (a [file-based app](https://learn.microsoft.com/dotnet/core/sdk/file-based-apps), `tools/upload-demo-pack.cs`):
+
+```bash
+cd api
+# Storage__S3__ServiceUrl, Storage__S3__Region, Storage__S3__AccessKeyId and Storage__S3__SecretAccessKey set in the
+# environment; Storage__S3__Bucket is "photos" if unset, DemoData__Photos__PackPrefix "demo-pack/".
+dotnet run tools/upload-demo-pack.cs -- <folder of the photo pack>
+```
+
+It uploads the files the manifest names (and nothing else of the folder), leaves the objects already there with the same size, retries passing failures, uploads four files at a time at most, and ends with `uploaded`, `skipped`, `missing locally` and `failed` counts. Exit code 0 when the bucket has every picture of the manifest, 1 when one is missing locally or failed, 2 when nothing could be tried. It never prints a secret or the address of the storage.
+
+**What every fetched picture goes through**: the checks and cleaning of an uploaded photo (5 MB at most, real format JPEG, PNG or WebP, decoded and re-encoded without metadata, thumbnail for souvenir and page photos), whether it comes from the folder, from the bucket or from a download. **The same bytes are never placed twice** in one generation (SHA-256: the second slot falls back). **A failed picture never fails the generation** and never borrows another one's: it falls back.
+
+**Downloads.** The requests carry no user data: a generic user agent (`DemoData:Photos:UserAgent`), no cookie, the avatar seed is a fictional `subject`; redirects are not followed. At most **2 at a time from the Wikimedia servers** and 4 from each other host, avatars 150 ms apart (DiceBear allows 10 PNG avatars per second; style « Notionists », CC0 1.0), 10 s per request, 5 attempts when the network fails or the server answers 429, 408 or 5xx; a `Retry-After` header is waited for as long as it fits in the time left. **180 s for all the downloads** (`TotalTimeout`); what is not downloaded by then falls back. The pack folder does not count against that time; the pack of the bucket does. `photosStored` counts the pictures fetched and stored, `photosFailed` those that had a source and got nothing from it; `counts.photos` counts every person and dog with a picture. With `{"photos":false}` nothing is requested or read from a pack: everything is drawn, offline.
+
+**Without a photo pack**, a generation with photos downloads the 72 drawn avatars (50 as the stand-in of a photo, 22 on purpose) and draws everything else.
 
 **Drawn pictures.** A landscape drawn with SkiaSharp from a fixed seed (`DemoImages`: sky, sun, two hills, in a hue of its own), with a silhouette for a person and a paw print for a dog; written by the API itself (nothing to download, nothing to license, no metadata), always the same for the same seed.
 
@@ -980,7 +1003,7 @@ Beyond that: 429 `application/problem+json` with `code` = `rate_limit.exceeded` 
 - **Deletion**: idempotent and without exception (S3 answers success for a missing key); a failure is logged as a warning and the object stays in the bucket.
 - **Client** (`S3PhotoStorage.CreateClient`): AWSSDK.S3, explicit service address, path-style addressing (`ForcePathStyle`: the bucket is in the path and not in the host name), adjustable signing region, and checksums only when the protocol requires them (`RequestChecksumCalculation` and `ResponseChecksumValidation` set to `WHEN_REQUIRED`): since version 4 of the SDK, it adds them by default to every upload, and several S3-compatible services refuse them. The names of these properties are those of SDK 4.1.2 (the project compiles with it); only MinIO has been tried, not Supabase.
 - **Memory**: a photo is read entirely into memory before being served (5 MB at most, often much less after cleaning): no connection to the storage stays open while a client downloads.
-- **Trying it locally**: a MinIO is enough (container `server /data` with `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD`, port 9000), a bucket created with `mc` or the AWS SDK, then `Storage__Provider=S3`, `Storage__S3__ServiceUrl=http://localhost:9000`, `Storage__S3__Region=us-east-1` and the container's keys. The tests (`S3PhotoStorageTests`, `S3PhotoApiTests`) do the same with Testcontainers.
+- **Trying it locally**: a MinIO is enough (container `server /data` with `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD`, port 9000), a bucket created with `mc` or the AWS SDK, then `Storage__Provider=S3`, `Storage__S3__ServiceUrl=http://localhost:9000`, `Storage__S3__Region=us-east-1` and the container's keys. The tests (`S3PhotoStorageTests`, `S3PhotoApiTests`, `DemoPhotoS3PackTests`) do the same with Testcontainers; `DemoPhotoBucketPackTests` covers the failures of the bucket photo pack with a fake.
 
 ## Demo environment (hosted demo)
 
@@ -1065,10 +1088,11 @@ Free online demo (Render and Supabase, `Demo` environment): [guide](../docs/host
 | `Notifications:Expo:AccessToken` | `Notifications__Expo__AccessToken` | empty | Expo access token, only if enhanced push security is enabled |
 | `DemoData:Enabled` | `DemoData__Enabled` | `false` (Development: `true`) | Enables `/dev/demo-data`; startup refused if true outside Development, Testing and Demo or without `Auth:AllowDevLogin` (ADR 0027, 0031, 0043) |
 | `DemoData:Photos:PackDirectory` | `DemoData__Photos__PackDirectory` | empty | Local photo pack of the demo data (ADR 0061); relative to the application folder if not absolute |
+| `DemoData:Photos:PackPrefix` | `DemoData__Photos__PackPrefix` | `demo-pack/` | With `Storage:Provider=S3`: prefix of the photo pack in the bucket; empty disables it, otherwise it ends with `/` (startup refused) |
 | `DemoData:Photos:UserAgent` | `DemoData__Photos__UserAgent` | `uzu-demo-data/1.0 (development seed data)` | User agent of the demo photo downloads |
-| `DemoData:Photos:Timeout`, `TotalTimeout` | `DemoData__Photos__Timeout`, … | `00:00:10`, `00:03:00` | Timeout per request and for all the downloads (what is not downloaded by then falls back) |
+| `DemoData:Photos:Timeout`, `TotalTimeout` | `DemoData__Photos__Timeout`, … | `00:00:10`, `00:03:00` | Timeout per request and for all the downloads and bucket pack reads (what is not fetched by then falls back) |
 | `DemoData:Photos:MaxParallelDownloads` | `DemoData__Photos__MaxParallelDownloads` | `4` | Simultaneous downloads from each host (2 at most from the Wikimedia servers) |
-| `DemoData:Photos:DownloadAttempts`, `RetryDelay`, `AvatarInterval` | `DemoData__Photos__DownloadAttempts`, … | `5`, `00:00:00.500`, `00:00:00.150` | Attempts per download, wait between attempts (multiplied by the attempt number), spacing of the avatar requests |
+| `DemoData:Photos:DownloadAttempts`, `RetryDelay`, `AvatarInterval` | `DemoData__Photos__DownloadAttempts`, … | `5`, `00:00:00.500`, `00:00:00.150` | Attempts per download or bucket pack read, wait between attempts (multiplied by the attempt number), spacing of the avatar requests |
 | `RateLimiting:Enabled` | `RateLimiting__Enabled` | `true` | Rate limiting (see « Hardening ») |
 | `RateLimiting:Auth:PermitLimit`, `Window` | `RateLimiting__Auth__PermitLimit`, … | `60`, `00:01:00` | `/auth` requests per IP address and per window |
 | `RateLimiting:Writes:PermitLimit`, `Window` | `RateLimiting__Writes__PermitLimit`, … | `60`, `00:01:00` | Writes per user and per window |

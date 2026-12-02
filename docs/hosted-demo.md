@@ -72,6 +72,25 @@ The user is `postgres.<ref>` (with the dot and the reference), not `postgres`. `
 
 By default, Supabase exposes a REST API on the tables of the `public` schema, which includes those of the Uzu API. We do not use it: in the project settings, API section ("Data API"), disable it if the option is offered (label **not verified**). The data is fictional, but there is no reason to leave an unneeded door open.
 
+### 1.6 The demo photo pack
+
+The pictures of the demonstration set are chosen by hand ([ADR 0061](adr/0061-demo-pictures-from-a-curated-manifest.md)); their files are not in the repository, and almost none has an address to download it from. Without them, the generation draws nearly every picture. The API reads them from the `photos` bucket, under `demo-pack/`, **with no setting to add on Render**.
+
+Upload them once from the Mac, from the folder of the photo pack (and again when the manifest changes). In the terminal (zsh), the keys being typed rather than written in a command, so that they stay out of the shell history:
+
+```zsh
+cd api
+export Storage__S3__ServiceUrl='https://<ref>.storage.supabase.co/storage/v1/s3'   # section 1.3
+export Storage__S3__Region='eu-central-1'                                          # section 1.3
+read -rs "Storage__S3__AccessKeyId?Access Key ID: "; echo
+read -rs "Storage__S3__SecretAccessKey?Secret Access Key: "; echo
+export Storage__S3__AccessKeyId Storage__S3__SecretAccessKey
+dotnet run tools/upload-demo-pack.cs -- <folder of the photo pack>
+unset Storage__S3__AccessKeyId Storage__S3__SecretAccessKey
+```
+
+The bucket is `photos` unless `Storage__S3__Bucket` says otherwise. Expected last line: `uploaded: …, skipped (already there): …, missing locally: 0, failed: 0`. The script can be run again: what is already there with the same size is skipped. The files stay in the private bucket: the photo API does not serve them, and generating or deleting the demo data never removes them. They count in the 1 GB of storage.
+
 ## 2. Render: the API
 
 ### 2.1 Create the service
@@ -170,12 +189,15 @@ curl -sS -i $API/api/v1/health
 curl -sS -X POST $API/api/v1/auth/dev -H 'Content-Type: application/json' \
   -d '{"subject":"essai","displayName":"Essai"}' | jq '{ok: (.accessToken != null), user: .user.displayName}'
 
-# 3. Generate the demonstration data, photos included (expected: non-zero "counts" and photosStored > 0).
-#    Allow a few minutes: the pictures are downloaded (180 s at most) then stored in the bucket.
+# 3. The photo pack (section 1.6) is seen by the service, before touching its data (expected: "found" equal to "entries").
+curl -sS $API/api/v1/dev/demo-data/photo-pack
+
+# 4. Generate the demonstration data, photos included (expected: non-zero "counts", photosStored > 0 and photosFailed 0).
+#    Allow a few minutes: the pictures are read from the pack or downloaded (180 s at most) then stored in the bucket.
 curl -sS -X POST $API/api/v1/dev/demo-data -H 'Content-Type: application/json' -d '{"photos":true}' \
   --max-time 300 | jq
 
-# 4. A photo is served by the API (expected: 200 and an image/… type).
+# 5. A photo is served by the API (expected: 200 and an image/… type).
 PHOTO=$(curl -sS $API/api/v1/dev/demo-data | jq -r '[.accounts[] | select(.photoUrl != null)][0].photoUrl')
 echo $PHOTO
 curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' "$API$PHOTO"
@@ -184,22 +206,24 @@ curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' "$API$PHOTO"
 Then the test that proves the photos are not on Render's ephemeral disk:
 
 ```bash
-# 5. In Render: Manual Deploy > Restart, wait for "Live", then run command 4 again with the same $PHOTO.
-#    Expected: still 200. The data (command 3) is still there: GET $API/api/v1/dev/demo-data gives "exists": true.
+# 6. In Render: Manual Deploy > Restart, wait for "Live", then run command 5 again with the same $PHOTO.
+#    Expected: still 200. The data (command 4) is still there: GET $API/api/v1/dev/demo-data gives "exists": true.
 curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' "$API$PHOTO"
 ```
 
 Other useful checks:
 
 ```bash
-# 6. A protected route requires a token (expected: 401).
+# 7. A protected route requires a token (expected: 401).
 curl -sS -o /dev/null -w '%{http_code}\n' $API/api/v1/me
 
-# 7. An unknown photo: 404.
+# 8. An unknown photo: 404.
 curl -sS -o /dev/null -w '%{http_code}\n' $API/photos/00000000000000000000000000000000.jpg
 ```
 
-In the Supabase dashboard, **Storage** > `photos` should show files with 32-character names after command 3.
+In the Supabase dashboard, **Storage** > `photos` should show files with 32-character names after command 4, next to the `demo-pack` folder.
+
+With the pack in place, the **Generate** button of the app keeps the real photos: it runs the same generation as command 4, which reads them from the bucket. If command 3 gives `found: 0`, the pack is not uploaded (or not under `demo-pack/`, or the deployed version is older than this feature: command 3 then answers 404); a 503 means the bucket could not be listed (the Render logs say why). A `photosFailed` above 0 although every picture is found means some could not be read or stored in time: look at the logs, and generate again.
 
 Then, on the iPhone side: [mobile README](../mobile/README.md#demo-build-on-an-iphone-with-a-free-apple-id) with `EXPO_PUBLIC_API_URL=https://<service>.onrender.com`.
 
@@ -211,7 +235,7 @@ Then, on the iPhone side: [mobile README](../mobile/README.md#demo-build-on-an-i
 - **Ephemeral disk.** Any local file of the API disappears at each redeploy or restart: this is why the photos are in Supabase Storage. The in-memory notification queue is lost too (already the case elsewhere).
 - **The API is open to anyone who knows its address.** The test login lets anyone sign in under any name, and `/dev/demo-data` is anonymous: anyone can generate or delete the demonstration data, or fill the database. Put **only fictional data**, do not share the address, never invite real people. To close it: delete the Render service (or set `Auth__AllowDevLogin=false` and `DemoData__Enabled=false`, but the demo app will no longer be able to sign in).
 - **Shared rate limit** (see section 2.2, proxy).
-- **Demonstration photos.** The pictures come from the curated manifest of the API ([ADR 0061](adr/0061-demo-pictures-from-a-curated-manifest.md)), from DiceBear for the drawn avatars, and otherwise are drawn by the API ([API README](../api/README.md#demo-data-development)). The manifest is still empty, and **the hosted demo has no photo pack yet** (`DemoData__Photos__PackDirectory` is not set; pictures that only exist in a pack will stay drawn there). Some licences require a credit (CC BY, CC BY-SA): the pictures stay in this private demo and are not to be published.
+- **Demonstration photos.** The pictures come from the curated manifest of the API ([ADR 0061](adr/0061-demo-pictures-from-a-curated-manifest.md)), read from the photo pack of the bucket (section 1.6), from DiceBear for the drawn avatars, and otherwise are drawn by the API ([API README](../api/README.md#demo-data-development)). Reading the pack and cleaning each picture must fit in the 180 s of the generation: **not measured on Render's free instance**; if pictures come out drawn although command 3 finds them all, raise `DemoData__Photos__TotalTimeout` (for example `00:08:00`). Some licences require a credit (CC BY, CC BY-SA): the pictures stay in this private demo and are not to be published.
 - **Free Apple ID.** The iPhone build stops opening after 7 days: see the mobile README.
 - **Plans change.** Re-read the linked pages before committing.
 
@@ -224,6 +248,7 @@ Delete the service in Render, the job in cron-job.org, pause or delete the Supab
 - The whole real path: Supabase, Render and cron-job.org accounts, image build at Render, first migration on Supabase, photos in Supabase Storage. Only S3 storage was tried, **against a local MinIO** (automated tests); Supabase Storage may have particularities that MinIO does not.
 - The exact names of the buttons and fields in Supabase, Render and cron-job.org.
 - `Trust Server Certificate=true` for the Supabase database (section 1.4) and the resolution of `geography` with PostGIS in the `extensions` schema (section 1.2).
+- The photo pack on Supabase Storage (listing, reading and upload script were only tried against a local MinIO), and how long a generation with the whole pack takes on Render's free instance.
 - The network and the `X-Forwarded-For` header of the Render proxy (section 2.2), hence no `Proxy__*` configuration.
 - Whether the health ping is enough to avoid the pause of the Supabase database.
 - Whether Render asks for a bank card for the free plan.

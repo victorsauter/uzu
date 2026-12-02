@@ -94,6 +94,12 @@ describe('screen declaration order', () => {
     expect(declared.slice(0, 2)).toEqual(['(tabs)', 'agenda']);
   });
 
+  it('has no search route: the map searches in place (ADR 0054)', () => {
+    const app = join(APP_DIR, '(app)');
+    expect(routeNames(app)).not.toContain('search');
+    expect(declaredScreens(join(app, '_layout.tsx'))).not.toContain('search');
+  });
+
   it('declares the conversation screen among the dynamic routes', () => {
     expect(declaredScreens(join(APP_DIR, '(app)', '_layout.tsx'))).toContain('conversations/[id]');
   });

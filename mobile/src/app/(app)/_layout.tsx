@@ -64,7 +64,6 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="agenda" options={{ title: t.agenda.title }} />
       <Stack.Screen name="report" options={{ title: t.report.title }} />
-      <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="blocked" options={{ title: t.block.listTitle }} />
       <Stack.Screen name="friends" options={{ title: t.friends.title }} />
       <Stack.Screen name="welcome" options={{ title: t.welcome.title }} />

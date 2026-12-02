@@ -102,6 +102,9 @@ public static class ErrorCodes
     public const string SouvenirWalkNotAttended = "souvenir.walk_not_attended";
     public const string SouvenirLastPhoto = "souvenir.last_photo";
 
+    // Comments (V2 spec §1.1, §4.7).
+    public const string CommentForbidden = "comment.forbidden";
+
     // Photos.
     public const string PhotoMissing = "photo.missing";
     public const string PhotoTooLarge = "photo.too_large";

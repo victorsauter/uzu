@@ -107,6 +107,46 @@ public abstract class SouvenirTestBase(ApiFixture fixture) : FriendTestBase(fixt
         Assert.True(accepted.StatusCode == HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync(Ct));
     }
 
+    protected static Task<HttpResponseMessage> PawAsync(Person who, Guid souvenirId) =>
+        who.Client.PutAsync($"/api/v1/souvenirs/{souvenirId}/paw", null, Ct);
+
+    protected static Task<HttpResponseMessage> UnpawAsync(Person who, Guid souvenirId) =>
+        who.Client.DeleteAsync($"/api/v1/souvenirs/{souvenirId}/paw", Ct);
+
+    protected static async Task PawOkAsync(Person who, Guid souvenirId) =>
+        Assert.Equal(HttpStatusCode.NoContent, (await PawAsync(who, souvenirId)).StatusCode);
+
+    protected static Task<HttpResponseMessage> PawsAsync(Person viewer, Guid souvenirId) =>
+        viewer.Client.GetAsync($"/api/v1/souvenirs/{souvenirId}/paws", Ct);
+
+    /// <summary>The ids of the people who put a paw, as the viewer sees them, newest first.</summary>
+    protected static async Task<List<Guid>> PawerIdsAsync(Person viewer, Guid souvenirId) =>
+        (await OkAsync<List<Uzu.Api.Features.Users.UserSummaryResponse>>(await PawsAsync(viewer, souvenirId))).Select(u => u.Id).ToList();
+
+    protected static Task<HttpResponseMessage> CommentAsync(Person who, Guid souvenirId, object body) =>
+        who.Client.PostAsJsonAsync($"/api/v1/souvenirs/{souvenirId}/comments", body, Ct);
+
+    protected static async Task<CommentResponse> CommentOkAsync(Person who, Guid souvenirId, string text = "Super photo !")
+    {
+        var response = await CommentAsync(who, souvenirId, new { text });
+        var body = await response.Content.ReadAsStringAsync(Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.Created, $"Expected Created, got {response.StatusCode}: {body}");
+        return (await response.Content.ReadFromJsonAsync<CommentResponse>(Json, Ct))!;
+    }
+
+    protected static Task<HttpResponseMessage> CommentsAsync(Person viewer, Guid souvenirId, string query = "") =>
+        viewer.Client.GetAsync($"/api/v1/souvenirs/{souvenirId}/comments{query}", Ct);
+
+    protected static async Task<CommentPageResponse> CommentPageAsync(Person viewer, Guid souvenirId, string query = "") =>
+        await OkAsync<CommentPageResponse>(await CommentsAsync(viewer, souvenirId, query));
+
+    /// <summary>The ids of the comments of a souvenir, as the viewer sees them, oldest first.</summary>
+    protected static async Task<List<Guid>> CommentIdsAsync(Person viewer, Guid souvenirId) =>
+        (await CommentPageAsync(viewer, souvenirId)).Items.Select(c => c.Id).ToList();
+
+    protected static Task<HttpResponseMessage> DeleteCommentAsync(Person who, Guid souvenirId, Guid commentId) =>
+        who.Client.DeleteAsync($"/api/v1/souvenirs/{souvenirId}/comments/{commentId}", Ct);
+
     /// <summary>Where a photo URL is stored by the local storage of the tests.</summary>
     protected string StoredPath(string url) => Path.Combine(Factory.PhotoPath, url.Split('/')[^1]);
 

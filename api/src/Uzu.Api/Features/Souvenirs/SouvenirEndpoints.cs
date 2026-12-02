@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Uzu.Api.Common;
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
@@ -43,7 +44,7 @@ public static class SouvenirEndpoints
 
         group.MapGet("/souvenirs/{id:guid}", GetSouvenir)
             .WithName("getSouvenir")
-            .WithSummary("Read a souvenir; 404 souvenir.not_found when it does not exist or is not visible to you.")
+            .WithSummary("Read a souvenir (with pawCount, pawedByMe and commentCount); 404 souvenir.not_found when it does not exist or is not visible to you.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPatch("/souvenirs/{id:guid}", UpdateSouvenir)
@@ -110,6 +111,7 @@ public static class SouvenirEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         HomeAreaGrid grid,
+        NotificationQueue notifications,
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
@@ -202,6 +204,9 @@ public static class SouvenirEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
+        // dog_tagged (spec §4.15): after the commit, to the humans of the tagged dogs.
+        await SouvenirSocial.NotifyTaggedAsync(db, notifications, souvenir.Id, userId, dogIds, cancellationToken);
+
         var response = await LoadOneAsync(db, userId, souvenir.Id, cancellationToken);
         return TypedResults.Created($"/api/v1/souvenirs/{souvenir.Id}", response!);
     }
@@ -255,7 +260,7 @@ public static class SouvenirEndpoints
     }
 
     /// <summary>
-    /// Deletes the souvenir, its photos and its tags (paws and comments with task 45) by cascade, then erases the files
+    /// Deletes the souvenir, its photos, tags, paws and comments by cascade, then erases the files
     /// after the commit: content deleted by its author is erased at once, and a report on it keeps only its copy
     /// (spec §4.3). The souvenir row is locked first, so a photo removal running at the same time cannot outlive it.
     /// </summary>
@@ -511,11 +516,31 @@ public static class SouvenirEndpoints
             return [];
         }
 
+        // Paws and comments as the viewer sees them (hidden and suspended people, removed comments excluded): three
+        // grouped queries whatever the number of souvenirs.
+        var ids = rows.Select(s => s.Id).ToList();
+        var pawCounts = await SouvenirQueries.VisiblePaws(db, viewerId)
+            .Where(r => ids.Contains(r.SouvenirId))
+            .GroupBy(r => r.SouvenirId)
+            .Select(g => new { SouvenirId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.SouvenirId, x => x.Count, cancellationToken);
+        var pawed = (await db.SouvenirReactions
+            .Where(r => r.UserId == viewerId && ids.Contains(r.SouvenirId))
+            .Select(r => r.SouvenirId)
+            .ToListAsync(cancellationToken)).ToHashSet();
+        var commentCounts = await SouvenirQueries.VisibleComments(db, viewerId)
+            .Where(c => ids.Contains(c.SouvenirId))
+            .GroupBy(c => c.SouvenirId)
+            .Select(g => new { SouvenirId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.SouvenirId, x => x.Count, cancellationToken);
+
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken);
-        return rows.Select(s => ToResponse(s, hidden)).ToList();
+        return rows.Select(s => ToResponse(
+            s, hidden, pawCounts.GetValueOrDefault(s.Id), pawed.Contains(s.Id), commentCounts.GetValueOrDefault(s.Id))).ToList();
     }
 
-    private static SouvenirResponse ToResponse(Souvenir souvenir, IReadOnlySet<Guid> hidden) => new(
+    private static SouvenirResponse ToResponse(
+        Souvenir souvenir, IReadOnlySet<Guid> hidden, int pawCount, bool pawedByMe, int commentCount) => new(
         souvenir.Id,
         UserSummaryResponse.From(souvenir.Author),
         souvenir.Text,
@@ -530,7 +555,10 @@ public static class SouvenirEndpoints
         souvenir.CreatedAt,
         souvenir.EditedAt,
         souvenir.ShowInFeed,
-        souvenir.Audience);
+        souvenir.Audience,
+        pawCount,
+        pawedByMe,
+        commentCount);
 
     /// <summary>
     /// Locks the souvenir row (<c>FOR UPDATE</c>), then checks it is visible to the caller (404) and theirs (403).

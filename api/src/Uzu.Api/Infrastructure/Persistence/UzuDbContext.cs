@@ -60,6 +60,10 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
 
     public DbSet<SouvenirDog> SouvenirDogs => Set<SouvenirDog>();
 
+    public DbSet<SouvenirReaction> SouvenirReactions => Set<SouvenirReaction>();
+
+    public DbSet<Comment> Comments => Set<Comment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // PostGIS is needed from Lot 2 (walk locations); enabled from the first migration.

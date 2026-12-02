@@ -97,6 +97,9 @@ public sealed partial class AccountDeletion(
         // Their souvenirs go with their photos (files after the commit) and tags (spec V2 §4.16, ADR 0051); publishing
         // one takes the account lock held here. Tags they put on other souvenirs stay, without tagger (SetNull); the
         // tags of the dogs deleted above went with those dogs.
+        // Their souvenirs' paws and comments go with them (cascade). Their paws on other souvenirs are deleted with the
+        // account (cascade), and their comments on other souvenirs stay without author (foreign key SetNull), as the
+        // photos' uploader does. Writing a paw or a comment takes the account lock held here.
         var souvenirs = db.Souvenirs.Where(s => s.AuthorId == userId);
         var souvenirFiles = await SouvenirEndpoints.PhotoFilesAsync(db.Photos.Where(p => souvenirs.Any(s => s.Id == p.SouvenirId)), cancellationToken);
         await souvenirs.ExecuteDeleteAsync(cancellationToken);

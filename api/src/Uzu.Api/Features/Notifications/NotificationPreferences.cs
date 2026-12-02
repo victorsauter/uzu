@@ -20,7 +20,7 @@ public sealed class NotificationPreferences
 
     public bool Reminders { get; set; } = true;
 
-    /// <summary>Friend requests and acceptances (V2 spec §4.15); task 45 adds paws, comments and dog tags.</summary>
+    /// <summary>Friend requests and acceptances, paws, comments and dog tags (V2 spec §4.15).</summary>
     public bool Social { get; set; } = true;
 
     public bool Allows(NotificationCategory category) => category switch

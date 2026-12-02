@@ -10,7 +10,7 @@ public enum NotificationCategory
     Messages,
     Reminders,
 
-    /// <summary>Friends (V2 spec §4.15); later also paws, comments and dog tags (task 45).</summary>
+    /// <summary>Friends, paws, comments and dog tags (V2 spec §4.15).</summary>
     Social,
 
     /// <summary>Notifications of the administration (to administrators, or about a removal); not a user preference, always sent.</summary>
@@ -57,6 +57,9 @@ internal static class NotificationTexts
         [NotificationType.ContentRemoved] = (NotificationCategory.Administration, c => new("Contenu retiré", $"Un de tes contenus a été retiré : {(c.Detail ?? "").Trim().TrimEnd('.')}.")),
         [NotificationType.FriendRequest] = (NotificationCategory.Social, c => new("Nouvelle demande d'ami", $"{c.ActorName} veut devenir ton ami.")),
         [NotificationType.FriendAccepted] = (NotificationCategory.Social, c => new("Demande acceptée", $"{c.ActorName} et toi êtes amis.")),
+        [NotificationType.SouvenirPawed] = (NotificationCategory.Social, c => new("Nouvelle patte", PawedBody(c))),
+        [NotificationType.SouvenirCommented] = (NotificationCategory.Social, c => new("Nouveau commentaire", $"{c.ActorName} : {Excerpt(c.Detail)}")),
+        [NotificationType.DogTagged] = (NotificationCategory.Social, c => new("Nouveau souvenir", $"{c.ActorName} a identifié {c.Detail ?? "ton chien"} dans un souvenir.")),
     };
 
     /// <summary>French labels of the report categories (spec §2).</summary>
@@ -83,6 +86,12 @@ internal static class NotificationTexts
 
     /// <summary>Types without texts; empty unless a type was added without its line (checked by a test).</summary>
     public static IEnumerable<NotificationType> Missing => Enum.GetValues<NotificationType>().Where(t => !Catalog.ContainsKey(t));
+
+    /// <summary>« {nom} a mis une patte… », or « {nom} et {n} autres ont mis une patte… » (the detail is {n}).</summary>
+    private static string PawedBody(NotificationTextContext c) =>
+        int.TryParse(c.Detail, out var others) && others > 0
+            ? $"{c.ActorName} et {others} {(others == 1 ? "autre" : "autres")} ont mis une patte à ton souvenir."
+            : $"{c.ActorName} a mis une patte à ton souvenir.";
 
     private static string Excerpt(string? text)
     {

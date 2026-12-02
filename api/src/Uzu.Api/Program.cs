@@ -67,6 +67,7 @@ builder.Services.AddSingleton<IReportableContent, MessageReportableContent>();
 builder.Services.AddSingleton<IReportableContent, PhotoReportableContent>();
 builder.Services.AddSingleton<IReportableContent, FriendRequestReportableContent>();
 builder.Services.AddSingleton<IReportableContent, SouvenirReportableContent>();
+builder.Services.AddSingleton<IReportableContent, CommentReportableContent>();
 builder.Services.AddSingleton<ReportableContentRegistry>();
 
 // Notifications: in-process queue read by a background dispatcher (ADR 0019).
@@ -133,6 +134,8 @@ authenticated.MapMembershipEndpoints();
 authenticated.MapBlockEndpoints();
 authenticated.MapFriendEndpoints();
 authenticated.MapSouvenirEndpoints();
+authenticated.MapReactionEndpoints();
+authenticated.MapCommentEndpoints();
 authenticated.MapReportEndpoints();
 authenticated.MapAdminEndpoints();
 

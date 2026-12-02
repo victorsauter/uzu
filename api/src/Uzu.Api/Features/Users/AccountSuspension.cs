@@ -18,7 +18,9 @@ namespace Uzu.Api.Features.Users;
 /// (<see cref="Friends.FriendQueries"/> reads only active accounts) and comes back on reinstatement; no notification
 /// reaches it since its devices are removed. Its souvenirs and their photos stay untouched and are hidden while it is
 /// suspended (<see cref="Souvenirs.SouvenirQueries.VisibleTo"/> reads only active authors): absent from lists,
-/// galleries and the feed, 404 on direct access; they come back on reinstatement.
+/// galleries and the feed, 404 on direct access; they come back on reinstatement. Its paws are kept and its comments too,
+/// both hidden and left out of the counts while it is suspended (<see cref="Souvenirs.SouvenirQueries.VisiblePaws"/>,
+/// <see cref="Souvenirs.SouvenirQueries.VisibleComments"/>); they come back on reinstatement.
 /// </summary>
 public sealed partial class AccountSuspension(
     UzuDbContext db,

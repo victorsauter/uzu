@@ -56,6 +56,28 @@ public static class SouvenirQueries
         VisibleTo(db, viewerId).AnyAsync(s => s.Id == souvenirId, cancellationToken);
 
     /// <summary>
+    /// The paws <paramref name="viewerId"/> may see (spec §4.7, §4.16, §4.4): those of active accounts (a suspended
+    /// person's paw is kept but excluded) who are not hidden for the viewer. The source of <c>GET /souvenirs/{id}/paws</c>
+    /// and of <c>pawCount</c>. It filters the paws only: compose it with a souvenir the viewer may read
+    /// (<see cref="VisibleTo"/>, <see cref="CanReadAsync"/>).
+    /// </summary>
+    public static IQueryable<SouvenirReaction> VisiblePaws(UzuDbContext db, Guid viewerId) =>
+        db.SouvenirReactions
+            .Where(r => r.User.Status == UserStatus.Active)
+            .WhereNotHidden(db, viewerId, r => r.UserId);
+
+    /// <summary>
+    /// The comments <paramref name="viewerId"/> may see (spec §4.7, §4.16, §4.4): not removed by an administrator, and
+    /// either without author (deleted account) or by an active author who is not hidden for the viewer. The source of
+    /// <c>GET /souvenirs/{id}/comments</c> and of <c>commentCount</c>. It filters the comments only: compose it with a
+    /// souvenir the viewer may read (<see cref="VisibleTo"/>, <see cref="CanReadAsync"/>).
+    /// </summary>
+    public static IQueryable<Comment> VisibleComments(UzuDbContext db, Guid viewerId) =>
+        db.Comments
+            .Where(c => c.RemovedAt == null && (c.AuthorId == null || c.Author!.Status == UserStatus.Active))
+            .WhereNotHidden(db, viewerId, c => c.AuthorId);
+
+    /// <summary>
     /// The photos <paramref name="viewerId"/> may see: those of the souvenirs visible to them, not removed by an
     /// administrator. The source of the derived galleries (spec §4.1) and of photo reports.
     /// </summary>

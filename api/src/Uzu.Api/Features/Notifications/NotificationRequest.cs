@@ -74,6 +74,21 @@ public enum NotificationType
 
     /// <summary>To the sender of a friend request that was accepted, or that a crossing request turned into a friendship.</summary>
     FriendAccepted,
+
+    /// <summary>
+    /// To the author of a souvenir: someone put a paw on it (V2 spec §4.15). At most one per souvenir per hour
+    /// (<c>PawNotifiedAt</c>); the detail is how many other people put one since the previous notification. Opens the souvenir.
+    /// </summary>
+    SouvenirPawed,
+
+    /// <summary>To the author of a souvenir: a new comment. The detail is the comment. Opens the souvenir.</summary>
+    SouvenirCommented,
+
+    /// <summary>
+    /// To the humans (all roles) of a dog tagged in a souvenir, except its author; once per person, whatever the number
+    /// of their dogs tagged. The detail is the names of their tagged dogs. Opens the souvenir.
+    /// </summary>
+    DogTagged,
 }
 
 /// <summary>What a notification is about; becomes <c>data</c> and the deep link opened by the app.</summary>
@@ -97,6 +112,9 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
 
     /// <summary>A person: opens their profile (<c>uzu://users/{id}</c>).</summary>
     public static NotificationSubject ForUser(Guid userId) => new("userId", userId, $"users/{userId}", "");
+
+    /// <summary>A souvenir: opens it (<c>uzu://souvenirs/{id}</c>).</summary>
+    public static NotificationSubject ForSouvenir(Guid souvenirId) => new("souvenirId", souvenirId, $"souvenirs/{souvenirId}", "");
 
     /// <summary>Removed content: no link, and nothing about the report or the reporter.</summary>
     public static NotificationSubject ForRemovedContent(ReportContentKind kind, Guid contentId) =>

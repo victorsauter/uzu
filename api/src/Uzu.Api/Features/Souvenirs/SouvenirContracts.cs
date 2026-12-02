@@ -57,8 +57,9 @@ public sealed record SouvenirWalkResponse(Guid Id, string Title, DateTimeOffset 
 
 /// <summary>
 /// A souvenir as its reader sees it (spec §3.3): photos in order (without those removed by an administrator), tagged
-/// dogs (without a dog all of whose humans are hidden for the reader). <c>careId</c> is null until task 51;
-/// <c>pawCount</c>, <c>pawedByMe</c> and <c>commentCount</c> arrive with task 45.
+/// dogs (without a dog all of whose humans are hidden for the reader). <c>careId</c> is null until task 51.
+/// <c>pawCount</c> and <c>commentCount</c> are what the reader sees: the paws and comments of hidden (a block in either
+/// direction) or suspended people, and removed comments, are not counted; <c>pawedByMe</c> is the reader's own paw.
 /// </summary>
 public sealed record SouvenirResponse(
     Guid Id,
@@ -71,7 +72,10 @@ public sealed record SouvenirResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset? EditedAt,
     bool ShowInFeed,
-    SouvenirAudience Audience);
+    SouvenirAudience Audience,
+    int PawCount,
+    bool PawedByMe,
+    int CommentCount);
 
 /// <summary>A page of souvenirs, newest first; <c>next</c> is null on the last page.</summary>
 public sealed record SouvenirPageResponse(IReadOnlyList<SouvenirResponse> Items, string? Next);
@@ -84,3 +88,28 @@ public sealed record GalleryPhotoResponse(PhotoResponse Photo, Guid SouvenirId);
 /// the last page.
 /// </summary>
 public sealed record GalleryPageResponse(IReadOnlyList<GalleryPhotoResponse> Items, string? Next);
+
+/// <summary>A comment as its reader sees it: <c>author</c> is null when the account no longer exists.</summary>
+public sealed record CommentResponse(Guid Id, UserSummaryResponse? Author, string Text, DateTimeOffset CreatedAt, bool IsMine)
+{
+    internal static CommentResponse From(Comment comment, Guid viewerId) => new(
+        comment.Id,
+        comment.Author is { } author ? UserSummaryResponse.From(author) : null,
+        comment.Text,
+        comment.CreatedAt,
+        comment.AuthorId == viewerId);
+}
+
+/// <summary>Writes a comment: 1 to 500 characters once leading and trailing white space is removed.</summary>
+public sealed record CreateCommentRequest
+{
+    [Required]
+    [TrimmedLength(1, Comment.TextMaxLength)]
+    public required string Text { get; init; }
+}
+
+/// <summary>
+/// A page of comments: the most recent ones are loaded first and returned oldest first. <c>next</c> continues with the
+/// comments older than the first item (send it back as <c>before</c>); null when there is nothing older.
+/// </summary>
+public sealed record CommentPageResponse(IReadOnlyList<CommentResponse> Items, string? Next);

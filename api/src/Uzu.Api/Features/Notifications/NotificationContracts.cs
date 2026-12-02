@@ -47,7 +47,7 @@ public sealed record UpdateNotificationPreferencesRequest
     public required bool Reminders { get; init; }
 
     /// <summary>
-    /// Friend requests and acceptances (later also paws, comments and dog tags). Optional so that clients written before
+    /// Friend requests and acceptances, paws and comments on my souvenirs, my dogs tagged in a souvenir. Optional so that clients written before
     /// it keep working: omitted, the current value is kept (true by default).
     /// </summary>
     public bool? Social { get; init; }

@@ -87,6 +87,30 @@ internal static class DemoImages
         return [.. stored];
     }
 
+    /// <summary>
+    /// A souvenir never shows the same picture twice: a photo that would reuse a dog photo already used by an earlier photo of the same
+    /// souvenir (the same dog, or another dog of the same breed, which has the same downloaded photo) is drawn instead, as a landscape of its own.
+    /// </summary>
+    public static List<DemoImage> WithDistinctPicturesPerSouvenir(IReadOnlyList<DemoImage> images, IReadOnlyDictionary<Dog, byte[]> dogPhotos)
+    {
+        var used = new HashSet<(Guid Souvenir, string Hash)>();
+        var result = new List<DemoImage>(images.Count);
+        foreach (var image in images)
+        {
+            if (image.Source is { } dog && dogPhotos.TryGetValue(dog, out var bytes) && image.Target?.SouvenirId is { } souvenir
+                && !used.Add((souvenir, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)))))
+            {
+                result.Add(image with { Source = null });
+            }
+            else
+            {
+                result.Add(image);
+            }
+        }
+
+        return result;
+    }
+
     private static async Task<ProcessedPhoto> ProcessAsync(
         DemoImage image,
         IReadOnlyDictionary<Dog, byte[]> dogPhotos,

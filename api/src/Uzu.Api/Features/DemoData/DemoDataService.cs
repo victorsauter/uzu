@@ -152,7 +152,7 @@ public sealed partial class DemoDataService(
         var remaining = set.Photos
             .Where(p => p.FileName is null)
             .Select(p => new DemoImage(p.Target is User ? DemoImageKind.Avatar : DemoImageKind.DogPhoto, p.DrawSeed, Picture: p))
-            .Concat(dependent)
+            .Concat(DemoImages.WithDistinctPicturesPerSouvenir(dependent, dogPhotos))
             .ToList();
         created.AddRange(await DemoImages.ProduceAsync(remaining, dogPhotos, storage, options, cancellationToken));
         return photos;

@@ -62,7 +62,8 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         Assert.All(Requests, r => Assert.Equal(DiceBear, r.RequestUri!.Host));
         var seeds = Requests.Select(Seed).ToList();
         Assert.Equal(PeopleCount, seeds.Distinct().Count());
-        Assert.All(seeds, s => Assert.StartsWith("demo-", s, StringComparison.Ordinal));
+        var chosenSeeds = DemoPeople.DrawnAvatars.Values.OfType<string>().ToHashSet(StringComparer.Ordinal);
+        Assert.All(seeds, s => Assert.True(s.StartsWith("demo-", StringComparison.Ordinal) || chosenSeeds.Contains(s), s));
         await AssertEveryoneHasAPictureAsync();
 
         // Served like any uploaded photo: the avatar of Marie is a PNG.
@@ -419,12 +420,14 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
             Assert.Equal("uzu-demo-data/1.0 (development seed data)", string.Join(" ", r.Headers.GetValues("User-Agent")));
         });
 
-        // A curated picture is asked at its address and nothing more; an avatar is seeded with a fictional demo subject only.
+        // A curated picture is asked at its address and nothing more; an avatar is seeded with a fictional demo subject or
+        // with one of the seeds written in the demo set, never with anything else.
+        var chosenSeeds = DemoPeople.DrawnAvatars.Values.OfType<string>().ToHashSet(StringComparer.Ordinal);
         Assert.Equal(entries.Select(e => e.Url).Order(), Requests.Where(r => r.RequestUri!.Host != DiceBear).Select(r => r.RequestUri!.ToString()).Order());
         Assert.All(Requests.Where(r => r.RequestUri!.Host == DiceBear), r =>
         {
             Assert.Equal(["backgroundColor", "seed", "size"], QueryHelpers.ParseQuery(r.RequestUri!.Query).Keys.Order(StringComparer.Ordinal));
-            Assert.StartsWith("demo-", Seed(r), StringComparison.Ordinal);
+            Assert.True(Seed(r).StartsWith("demo-", StringComparison.Ordinal) || chosenSeeds.Contains(Seed(r)), Seed(r));
         });
     }
 

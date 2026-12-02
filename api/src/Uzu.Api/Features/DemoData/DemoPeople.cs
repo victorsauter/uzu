@@ -330,20 +330,20 @@ internal static class DemoPeople
     /// <summary>
     /// The 22 people whose avatar is a drawing (DiceBear « Notionists », ADR 0061), as on a real network where not everyone
     /// shows their face; the other 50 expect a real photo. The value replaces the seed of the drawing (null: the demo subject),
-    /// to choose another drawing for someone. A person who plays a bad role (reported, blocked, suspended, author of removed
+    /// chosen by eye so that the drawing suits the person. A person who plays a bad role (reported, blocked, suspended, author of removed
     /// content or of spam) must be here: a real face is never attached to such a character.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string?> DrawnAvatars = new Dictionary<string, string?>
     {
         // Mandatory: they play a bad role.
-        ["arthur-brand"] = null, ["benoit-horny"] = null, ["dylan-pfister"] = null, ["joseph-ehret"] = null,
-        ["kevin-ritter"] = null, ["mathis-weber"] = null, ["nathalie-durand"] = null, ["sebastien-stoecklin"] = null,
+        ["arthur-brand"] = "uzu-22", ["benoit-horny"] = "uzu-31", ["dylan-pfister"] = "uzu-17", ["joseph-ehret"] = "uzu-33",
+        ["kevin-ritter"] = "uzu-49", ["mathis-weber"] = "uzu-29", ["nathalie-durand"] = "uzu-12", ["sebastien-stoecklin"] = "uzu-43",
 
         // The others who prefer a drawing.
-        ["bernard-vonarb"] = null, ["brigitte-faure"] = null, ["damien-heyer"] = null, ["ines-garnier"] = null,
-        ["jade-meyer"] = null, ["laura-petit"] = null, ["lucas-brunner"] = null, ["lukas-walter"] = null,
-        ["maxime-leroy"] = null, ["nicolas-martin"] = null, ["patrick-lambert"] = null, ["quentin-strub"] = null,
-        ["sophie-rousseau"] = null, ["valerie-perrin"] = null,
+        ["bernard-vonarb"] = "uzu-52", ["brigitte-faure"] = "uzu-44", ["damien-heyer"] = "uzu-47", ["ines-garnier"] = "uzu-21",
+        ["jade-meyer"] = "uzu-18", ["laura-petit"] = "uzu-25", ["lucas-brunner"] = "uzu-67", ["lukas-walter"] = "uzu-68",
+        ["maxime-leroy"] = "uzu-35", ["nicolas-martin"] = "uzu-56", ["patrick-lambert"] = "uzu-40", ["quentin-strub"] = "uzu-30",
+        ["sophie-rousseau"] = "uzu-19", ["valerie-perrin"] = "uzu-51",
     };
 
     /// <summary>People who hide their last activity (<c>showLastActive</c> false).</summary>

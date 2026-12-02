@@ -84,6 +84,9 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
     {
         // PostGIS is needed from Lot 2 (walk locations); enabled from the first migration.
         modelBuilder.HasPostgresExtension("postgis");
+
+        // Accent-insensitive search (ADR 0057): unaccent(text), always called unqualified.
+        modelBuilder.HasPostgresExtension("unaccent");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(UzuDbContext).Assembly);
     }
 

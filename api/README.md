@@ -867,7 +867,7 @@ To try the app with a realistic community, the API can create a fictional data s
 | Route (anonymous) | Role |
 | --- | --- |
 | `POST /api/v1/dev/demo-data` `{ "photos": true }` | Deletes the existing demo data then recreates the full set, in one transaction; answers `{ counts, photosRequested, photosStored, photosFailed }`. `photos` is `true` by default (optional body): it chooses whether pictures are downloaded; everyone has one either way. |
-| `GET /api/v1/dev/demo-data` | `{ exists, counts, accounts }`: each account has `subject`, `displayName`, `photoUrl`, `kind` (`Educator` for whoever runs an organisation, otherwise `Owner`, members without a dog included), `dogNames` (the dogs of which the person is an owner) and `organizationName` (the organization an educator runs or leads, otherwise `null`). |
+| `GET /api/v1/dev/demo-data` | `{ exists, counts, accounts }`: each account has `subject`, `displayName`, `photoUrl`, `kind` (`Educator` for whoever runs an organisation, otherwise `Owner`, members without a dog included), `dogNames` (the dogs of which the person is an owner), `organizationName` (the organization an educator runs or leads, otherwise `null`) and `showcaseTag` (see « Accounts to show the app with », otherwise `null`). The showcase accounts come first, in their order, then every other account by name. |
 | `DELETE /api/v1/dev/demo-data` | Deletes the demo accounts and everything that belongs to them, **every row and every photo file** (avatars, covers, dog photos, souvenir photos and their thumbnails, photos of organisation pages, drafts) → 204. A dog a real account is also linked to stays: a demo primary owner hands the role to the oldest remaining co-owner (as after an account deletion); a dog left with regular carers only is deleted with its photo. |
 
 ```bash
@@ -878,6 +878,16 @@ curl -s -X POST http://localhost:5080/api/v1/auth/dev -H 'Content-Type: applicat
   -d '{"subject":"demo-marie-schmitt","displayName":"Marie Schmitt"}' | jq -r .accessToken
 curl -s -X DELETE http://localhost:5080/api/v1/dev/demo-data
 ```
+
+**Accounts to show the app with.** `GET /dev/demo-data` lists these five first, each with a French `showcaseTag` that the app prints on the account row (`DemoShowcaseAccounts`, derived from the `subject` when the list is read: nothing is stored, so data generated earlier gets them too; `DemoShowcaseAccountTests` checks each tag against the generated set):
+
+| Account | `showcaseTag` |
+| --- | --- |
+| `demo-marie-schmitt` | « Démo complète : discussions, amis, garde » |
+| `demo-julie-bernard` | « Nouvelle venue : balades et souvenirs » |
+| `demo-leonie-muller` | « Garde confiée, avec son journal » |
+| `demo-camille-aubry` | « Gardienne sans chien » |
+| `demo-manon-wagner` | « Pro : cani-rando et photos » |
 
 Interesting accounts: **`demo-marie-schmitt` shows everything** (friends and friends of friends, requests received, sent and ignored, souvenirs, a confirmed care to come with its journal-to-be, Camille Aubry as a regular carer of Filou, private, care and walk conversations with unread messages, the full walk and a series), `demo-julie-bernard` (new in the village: a published request with applications, a friend request to answer, Câline looked after by Théo Lang), `demo-camille-aubry` (a member without a dog: carer on the map, accepted for a care, applications, a regular carer), `demo-celine-fischer` and `demo-pierre-obrecht` (a care in progress, with its journal; Biscotte's birthday is today), `demo-leonie-muller` and `demo-melanie-roth` (a completed care, its journal and two published reviews), `demo-joseph-ehret` and `demo-dylan-pfister` (a review waiting for the other side), `demo-thomas-haas` (has blocked two people: the « Participant bloqué » warning appears on several walks; an invitation to answer), `demo-sandrine-gutzwiller` (owner of the Club canin du Sundgau), `demo-eugenie-walch` (the kennel's page and its six photos), `demo-lucie-reinhard` (organization awaiting approval), `demo-romain-gasser` and `demo-laura-petit` (co-owners of Oscar; Laura registered him for « Cani-balade au lever du soleil »), `demo-monique-biehler` and `demo-louis-fournier` (co-owners of Kiki). A **new account** (any other test sign-in) sees the map with every kind of pin, the feed with every kind of card and the souvenirs open to all members. For reports, sign in as an administrator (`admin@dogo.local`) and read `GET /admin/reports` (open, reviewed and closed reports on content, one of them purged).
 

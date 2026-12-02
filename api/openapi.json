@@ -405,7 +405,7 @@
         "tags": [
           "DemoData"
         ],
-        "summary": "Whether demo data exists, its counts and the demo accounts to sign in as (development only).",
+        "summary": "Whether demo data exists, its counts and the demo accounts to sign in as, the showcase ones first (development only).",
         "operationId": "getDemoData",
         "responses": {
           "200": {
@@ -12016,7 +12016,8 @@
           "photoUrl",
           "kind",
           "dogNames",
-          "organizationName"
+          "organizationName",
+          "showcaseTag"
         ],
         "type": "object",
         "properties": {
@@ -12042,6 +12043,12 @@
             }
           },
           "organizationName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "showcaseTag": {
             "type": [
               "null",
               "string"

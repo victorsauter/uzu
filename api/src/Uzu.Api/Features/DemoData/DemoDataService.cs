@@ -188,7 +188,10 @@ public sealed partial class DemoDataService(
                 PhotoUrls.For(u.PhotoFileName),
                 u.Organization is null ? DemoAccountKind.Owner : DemoAccountKind.Educator,
                 u.Dogs,
-                u.Organization))
+                u.Organization,
+                DemoShowcaseAccounts.TagOf(u.ProviderSubject)))
+            // Stable sort: the showcase accounts first, in their order, then every other account as the query sorted them.
+            .OrderBy(a => DemoShowcaseAccounts.RankOf(a.Subject))
             .ToList();
         return new DemoDataStatusResponse(accounts.Count > 0, counts, accounts);
     }

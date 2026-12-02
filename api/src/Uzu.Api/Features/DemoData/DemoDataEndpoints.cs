@@ -23,7 +23,7 @@ public static class DemoDataEndpoints
 
         group.MapGet("", GetDemoData)
             .WithName("getDemoData")
-            .WithSummary("Whether demo data exists, its counts and the demo accounts to sign in as (development only).");
+            .WithSummary("Whether demo data exists, its counts and the demo accounts to sign in as, the showcase ones first (development only).");
 
         group.MapDelete("", DeleteDemoData)
             .WithName("deleteDemoData")

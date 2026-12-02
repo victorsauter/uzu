@@ -112,6 +112,242 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("blocks", (string)null);
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Care.Care", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<Guid?>("CancelledById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cancelled_by_id");
+
+                    b.Property<Guid>("CareRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("care_request_id");
+
+                    b.Property<Guid?>("CarerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("carer_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<DateTimeOffset?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cares");
+
+                    b.HasIndex("CancelledById")
+                        .HasDatabaseName("ix_cares_cancelled_by_id");
+
+                    b.HasIndex("CareRequestId", "StartsAt")
+                        .HasDatabaseName("ix_cares_care_request_id_starts_at");
+
+                    b.HasIndex("CarerId", "StartsAt")
+                        .HasDatabaseName("ix_cares_carer_id_starts_at");
+
+                    b.ToTable("cares", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cares_ends_after_start", "ends_at > starts_at");
+                        });
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CareRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("care_request_id");
+
+                    b.Property<Guid>("CarerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("carer_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("origin");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_care_applications");
+
+                    b.HasIndex("CarerId")
+                        .HasDatabaseName("ix_care_applications_carer_id");
+
+                    b.HasIndex("CareRequestId", "CarerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_care_applications_care_request_id_carer_id");
+
+                    b.ToTable("care_applications", (string)null);
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Point>("Area")
+                        .HasColumnType("geography(Point, 4326)")
+                        .HasColumnName("area");
+
+                    b.Property<string>("AreaLabel")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("area_label");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_published");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Place")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("place");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<DateTimeOffset?>("RepeatUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("repeat_until");
+
+                    b.Property<bool>("RepeatWeekly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("repeat_weekly");
+
+                    b.Property<DateTimeOffset?>("SeriesStoppedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("series_stopped_at");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("TargetUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_care_requests");
+
+                    b.HasIndex("Area")
+                        .HasDatabaseName("ix_care_requests_area");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Area"), "gist");
+
+                    b.HasIndex("CreatedById")
+                        .HasDatabaseName("ix_care_requests_created_by_id");
+
+                    b.HasIndex("TargetUserId")
+                        .HasDatabaseName("ix_care_requests_target_user_id");
+
+                    b.HasIndex("Status", "StartsAt")
+                        .HasDatabaseName("ix_care_requests_status_starts_at");
+
+                    b.ToTable("care_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_care_requests_ends_after_start", "ends_at > starts_at");
+                        });
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareRequestDog", b =>
+                {
+                    b.Property<Guid>("CareRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("care_request_id");
+
+                    b.Property<Guid>("DogId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dog_id");
+
+                    b.HasKey("CareRequestId", "DogId")
+                        .HasName("pk_care_request_dogs");
+
+                    b.HasIndex("DogId")
+                        .HasDatabaseName("ix_care_request_dogs_dog_id");
+
+                    b.ToTable("care_request_dogs", (string)null);
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Dogs.Dog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1301,6 +1537,95 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("Blocked");
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Care.Care", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Users.User", "CancelledBy")
+                        .WithMany()
+                        .HasForeignKey("CancelledById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_cares_users_cancelled_by_id");
+
+                    b.HasOne("Uzu.Api.Features.Care.CareRequest", "CareRequest")
+                        .WithMany("Cares")
+                        .HasForeignKey("CareRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_cares_care_requests_care_request_id");
+
+                    b.HasOne("Uzu.Api.Features.Users.User", "Carer")
+                        .WithMany()
+                        .HasForeignKey("CarerId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_cares_users_carer_id");
+
+                    b.Navigation("CancelledBy");
+
+                    b.Navigation("CareRequest");
+
+                    b.Navigation("Carer");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareApplication", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Care.CareRequest", "CareRequest")
+                        .WithMany("Applications")
+                        .HasForeignKey("CareRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_care_applications_care_requests_care_request_id");
+
+                    b.HasOne("Uzu.Api.Features.Users.User", "Carer")
+                        .WithMany()
+                        .HasForeignKey("CarerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_care_applications_users_carer_id");
+
+                    b.Navigation("CareRequest");
+
+                    b.Navigation("Carer");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareRequest", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Users.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_care_requests_users_created_by_id");
+
+                    b.HasOne("Uzu.Api.Features.Users.User", "Target")
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_care_requests_users_target_user_id");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Target");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareRequestDog", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Care.CareRequest", "CareRequest")
+                        .WithMany("Dogs")
+                        .HasForeignKey("CareRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_care_request_dogs_care_requests_care_request_id");
+
+                    b.HasOne("Uzu.Api.Features.Dogs.Dog", "Dog")
+                        .WithMany()
+                        .HasForeignKey("DogId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_care_request_dogs_dogs_dog_id");
+
+                    b.Navigation("CareRequest");
+
+                    b.Navigation("Dog");
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Dogs.DogInvitation", b =>
                 {
                     b.HasOne("Uzu.Api.Features.Users.User", "CreatedBy")
@@ -1663,6 +1988,15 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_walk_series_users_organizer_id");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareRequest", b =>
+                {
+                    b.Navigation("Applications");
+
+                    b.Navigation("Cares");
+
+                    b.Navigation("Dogs");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Dogs.Dog", b =>

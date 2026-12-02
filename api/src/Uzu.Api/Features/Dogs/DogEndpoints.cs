@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
@@ -277,8 +278,10 @@ public static class DogEndpoints
         // it, or waits and finds no dog. An acceptance racing the update only accepts a
         // registration still pending, and the update below cancels an accepted one. The lock also
         // serialises the deletion with humans leaving, being removed, joining or handing over
-        // (ADR 0042, 0050). Lock order: account, care requests (task 51), dogs, walks.
+        // (ADR 0042, 0050). Lock order: account, care requests, dogs, walks (V2 spec §4.11): the care requests of the
+        // dog are locked first, so that an acceptance (request, then dogs) cannot deadlock with the deletion.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await CareRules.LockRequestsOfDogsAsync(db, [id], cancellationToken);
         var userId = principal.GetUserId();
         var (dog, _, problem) = await FindDogForAsync(db, id, userId, DogAccess.CanDelete, cancellationToken, forUpdate: true);
         if (dog is null)
@@ -440,7 +443,9 @@ public static class DogEndpoints
     /// Deletes dogs whose rows the caller has locked, with what spec §4.1 and V2 §4.9 say: their upcoming
     /// registrations (whoever made them) are cancelled, which frees their places; registrations of
     /// past walks are kept as history (the foreign key sets their dog to null); links (carers included),
-    /// invitations and souvenir tags go by cascade. Photo files and notifications are the caller's business, after the commit.
+    /// invitations, souvenir tags and the dog's place in care requests go by cascade (what becomes of a request left
+    /// without dogs is task 51). The caller has locked the dogs' care requests before the dogs (lock order, V2 spec §4.11).
+    /// Photo files and notifications are the caller's business, after the commit.
     /// </summary>
     internal static async Task DeleteLockedDogsAsync(UzuDbContext db, IReadOnlyCollection<Guid> dogIds, DateTimeOffset now, CancellationToken cancellationToken)
     {

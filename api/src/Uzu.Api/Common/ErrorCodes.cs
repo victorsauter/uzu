@@ -127,4 +127,12 @@ public static class ErrorCodes
     public const string FriendAlreadyFriends = "friend.already_friends";
     public const string FriendPendingLimit = "friend.pending_limit";
     public const string FriendListPrivate = "friend.list_private";
+
+    // Care requests and applications (V2 spec §1.1, §4.11); care.not_found is listed with the reportable kinds.
+    public const string CareForbidden = "care.forbidden";
+    public const string CareInvalidPeriod = "care.invalid_period";
+    public const string CareHomeAreaRequired = "care.home_area_required";
+    public const string CareAlreadyApplied = "care.already_applied";
+    public const string CareNotOpen = "care.not_open";
+    public const string CareApplicationNotPending = "care.application_not_pending";
 }

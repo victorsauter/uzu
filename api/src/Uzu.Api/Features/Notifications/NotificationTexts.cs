@@ -1,4 +1,5 @@
 using Uzu.Api.Features.Reports;
+using Uzu.Api.Features.Users;
 
 namespace Uzu.Api.Features.Notifications;
 
@@ -69,7 +70,29 @@ internal static class NotificationTexts
         [NotificationType.DogRegisteredByCarer] = (NotificationCategory.Care, c => new("Inscription par un gardien", $"{c.ActorName} a inscrit {c.Detail ?? "ton chien"} à « {c.Subject.Name} ».")),
         [NotificationType.DogPrimaryChanged] = (NotificationCategory.DogRights, c => new($"Tu es propriétaire de {c.Subject.Name}", $"Tu es maintenant le propriétaire principal de {c.Subject.Name}.")),
         [NotificationType.DogDeleted] = (NotificationCategory.DogRights, c => new("Chien supprimé", $"{c.ActorName} a supprimé la fiche de {c.Subject.Name}.")),
+        // Care (V2 spec §4.15): the subject's name is the lower-case kind (« promenade »…), capitalised at the start of a sentence.
+        [NotificationType.CareInvited] = (NotificationCategory.Care, c => new("Demande de garde", $"{c.ActorName} te demande : {c.Subject.Name}, le {c.When}.")),
+        [NotificationType.CareApplication] = (NotificationCategory.Care, c => new("Nouvelle candidature", $"{c.ActorName} se propose pour {c.Subject.Name}, le {c.When}.")),
+        [NotificationType.CareAccepted] = (NotificationCategory.Care, c => new("Garde confirmée", $"{Capitalize(c.Subject.Name)} le {c.When} : c'est confirmé avec {c.ActorName}.")),
+        [NotificationType.CareDeclined] = (NotificationCategory.Care, c => new("Demande non retenue", c.Detail == CareDeclinedToCreator
+            ? $"{c.ActorName} ne peut pas assurer {c.Subject.Name} le {c.When}."
+            : $"{Capitalize(c.Subject.Name)} le {c.When} ne se fera pas avec toi.")),
+        [NotificationType.CareRequestCancelled] = (NotificationCategory.Care, c => new("Demande annulée", $"{Capitalize(c.Subject.Name)} le {c.When} est annulé.")),
+        [NotificationType.CareCancelled] = (NotificationCategory.Care, c => new("Garde annulée", $"{c.ActorName} a annulé {c.Subject.Name} le {c.When}.")),
     };
+
+    /// <summary>Lower-case French labels of the care kinds, the <c>{type}</c> of the care texts (V2 spec §4.15).</summary>
+    private static readonly Dictionary<CareKind, string> CareKindLabels = new()
+    {
+        [CareKind.OneOffWalk] = "promenade",
+        [CareKind.DayCare] = "garde à la journée",
+        [CareKind.OvernightCare] = "garde avec nuits",
+    };
+
+    /// <summary>Detail of a <c>care_declined</c> sent to the creator (the target declined); the candidate's text otherwise.</summary>
+    public const string CareDeclinedToCreator = "creator";
+
+    public static string CareKindLabel(CareKind kind) => CareKindLabels[kind];
 
     /// <summary>French labels of the report categories (spec §2).</summary>
     private static readonly Dictionary<ReportType, string> ReportTypeLabels = new()
@@ -101,6 +124,8 @@ internal static class NotificationTexts
         int.TryParse(c.Detail, out var others) && others > 0
             ? $"{c.ActorName} et {others} {(others == 1 ? "autre" : "autres")} ont mis une patte à ton souvenir."
             : $"{c.ActorName} a mis une patte à ton souvenir.";
+
+    private static string Capitalize(string text) => text.Length == 0 ? text : string.Concat(char.ToUpperInvariant(text[0]).ToString(), text.AsSpan(1));
 
     private static string Excerpt(string? text)
     {

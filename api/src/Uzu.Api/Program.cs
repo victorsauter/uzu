@@ -4,6 +4,7 @@ using Uzu.Api.Features.Admin;
 using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.DemoData;
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Feed;
 using Uzu.Api.Features.Friends;
@@ -70,6 +71,7 @@ builder.Services.AddSingleton<IReportableContent, PhotoReportableContent>();
 builder.Services.AddSingleton<IReportableContent, FriendRequestReportableContent>();
 builder.Services.AddSingleton<IReportableContent, SouvenirReportableContent>();
 builder.Services.AddSingleton<IReportableContent, CommentReportableContent>();
+builder.Services.AddSingleton<IReportableContent, CareRequestReportableContent>();
 builder.Services.AddSingleton<ReportableContentRegistry>();
 
 // Notifications: in-process queue read by a background dispatcher (ADR 0019).
@@ -139,6 +141,8 @@ authenticated.MapSouvenirEndpoints();
 authenticated.MapReactionEndpoints();
 authenticated.MapCommentEndpoints();
 authenticated.MapFeedEndpoints();
+authenticated.MapCareRequestEndpoints();
+authenticated.MapCareApplicationEndpoints();
 authenticated.MapReportEndpoints();
 authenticated.MapAdminEndpoints();
 

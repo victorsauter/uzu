@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Reports;
+using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 
 namespace Uzu.Api.Features.Notifications;
@@ -107,6 +108,37 @@ public enum NotificationType
     /// dog no longer opens).
     /// </summary>
     DogDeleted,
+
+    /// <summary>To the target of a targeted care request (V2 spec §4.11, §4.15). Opens the request.</summary>
+    CareInvited,
+
+    /// <summary>To the creator of a care request: someone applied. Opens the request.</summary>
+    CareApplication,
+
+    /// <summary>
+    /// To the other party of an accepted application: the creator when the target accepts an invitation, the candidate
+    /// when the creator accepts. Opens the care.
+    /// </summary>
+    CareAccepted,
+
+    /// <summary>
+    /// To a candidate whose application was declined, or set aside because another one was accepted; or to the creator
+    /// when the target declines an invitation (the detail is then <see cref="NotificationTexts.CareDeclinedToCreator"/>,
+    /// which picks the creator's text). Opens the request.
+    /// </summary>
+    CareDeclined,
+
+    /// <summary>
+    /// To the pending candidates and the carer of a request that was cancelled (by its creator, an owner of its dogs, a
+    /// removal, a suspension or an account deletion). Opens the request.
+    /// </summary>
+    CareRequestCancelled,
+
+    /// <summary>
+    /// To the other party of a cancelled care (V2 spec §4.15). Sent from task 50 when a carer's account is suspended or
+    /// deleted (to the request's creator and the owners of its dogs); task 51 adds the cancellation by one party. Opens the care.
+    /// </summary>
+    CareCancelled,
 }
 
 /// <summary>What a notification is about; becomes <c>data</c> and the deep link opened by the app.</summary>
@@ -139,6 +171,14 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
 
     /// <summary>A souvenir: opens it (<c>uzu://souvenirs/{id}</c>).</summary>
     public static NotificationSubject ForSouvenir(Guid souvenirId) => new("souvenirId", souvenirId, $"souvenirs/{souvenirId}", "");
+
+    /// <summary>A care request: opens it (<c>uzu://care-requests/{id}</c>); the texts show its kind (« promenade »…) and its start.</summary>
+    public static NotificationSubject ForCareRequest(Guid careRequestId, CareKind kind, DateTimeOffset startsAt) =>
+        new("careRequestId", careRequestId, $"care-requests/{careRequestId}", NotificationTexts.CareKindLabel(kind), startsAt);
+
+    /// <summary>A confirmed care: opens it (<c>uzu://cares/{id}</c>, task 51's screen); the texts show its kind and its start.</summary>
+    public static NotificationSubject ForCare(Guid careId, CareKind kind, DateTimeOffset startsAt) =>
+        new("careId", careId, $"cares/{careId}", NotificationTexts.CareKindLabel(kind), startsAt);
 
     /// <summary>Removed content: no link, and nothing about the report or the reporter.</summary>
     public static NotificationSubject ForRemovedContent(ReportContentKind kind, Guid contentId) =>

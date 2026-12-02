@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
@@ -40,13 +41,17 @@ public sealed partial class AccountDeletion(
             return false;
         }
 
-        // The user's dogs are locked next (lock order: account, care requests from task 50, dogs, walks;
-        // ADR 0037, 0042, 0050), by increasing id: a co-owner leaving a shared dog, or a hand-over, at
-        // the same time either ran first or waits and finds this user gone. For each dog this user is
+        // Then the care requests the deletion touches, before any dog (lock order: account, care requests, dogs, walks;
+        // V2 spec §4.11): their own open and confirmed requests, those they applied to or care for, and those of their
+        // dogs, so that an acceptance (request, then dogs) cannot deadlock with the deletion.
+        var linkedDogIds = await db.DogMembers.Where(m => m.UserId == userId).Select(m => m.DogId).ToListAsync(cancellationToken);
+        await CareRules.LockRequestsOfAccountAsync(db, userId, linkedDogIds, cancellationToken);
+
+        // The user's dogs are locked next (ADR 0037, 0042, 0050), by increasing id: a co-owner leaving a shared dog, or a
+        // hand-over, at the same time either ran first or waits and finds this user gone. For each dog this user is
         // the primary owner of, the role passes to the oldest co-owner; the dog is deleted only when no
         // co-owner remains, its carer links with it (V2 spec §4.9, §4.16). Their co-owner and carer links
         // just go.
-        var linkedDogIds = await db.DogMembers.Where(m => m.UserId == userId).Select(m => m.DogId).ToListAsync(cancellationToken);
         var lockedDogIds = linkedDogIds.Order().ToArray();
         await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM dogs WHERE id = ANY({lockedDogIds}) ORDER BY id FOR UPDATE")
             .ToListAsync(cancellationToken);
@@ -66,6 +71,17 @@ public sealed partial class AccountDeletion(
 
         // Upcoming walks are cancelled, as the organizer would (shared with the suspension).
         var cancelledWalks = await db.CancelUpcomingWalksAsync(userId, now, cancellationToken);
+
+        // Care (V2 spec §4.16): their open and confirmed requests are cancelled (pending candidates and carer told), then
+        // kept without creator (foreign key SetNull, like their target: requests aimed at them lose it); their upcoming
+        // cares as carer are cancelled, the owners told, and keep no carer (SetNull); their applications are deleted.
+        var ownRequestIds = await db.CareRequests
+            .Where(r => r.CreatedById == userId && (r.Status == CareRequestStatus.Open || r.Status == CareRequestStatus.Confirmed))
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        var careNotifications = await CareRules.CancelLockedRequestsAsync(db, ownRequestIds, userId, now, cancellationToken);
+        careNotifications.AddRange(await CareRules.CancelUpcomingCaresOfCarerAsync(db, userId, null, now, cancellationToken));
+        await db.CareApplications.Where(a => a.CarerId == userId).ExecuteDeleteAsync(cancellationToken);
 
         // Every walk they organised is kept, without organizer, for its participants' history.
         // Their series stop (the series rows go; walks keep no series).
@@ -148,7 +164,7 @@ public sealed partial class AccountDeletion(
             await photos.DeleteAsync(fileName, cancellationToken);
         }
 
-        foreach (var notification in cancelledWalks)
+        foreach (var notification in cancelledWalks.Concat(careNotifications))
         {
             notifications.Enqueue(notification);
         }

@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
@@ -22,7 +23,9 @@ namespace Uzu.Api.Features.Users;
 /// both hidden and left out of the counts while it is suspended (<see cref="Souvenirs.SouvenirQueries.VisiblePaws"/>,
 /// <see cref="Souvenirs.SouvenirQueries.VisibleComments"/>); they come back on reinstatement. Its links to dogs are kept,
 /// the primary role included (V2 spec §4.9, ADR 0050): nothing is handed over, the actions reserved to the primary owner
-/// are frozen with the account's other writes, and the co-owners keep their own rights.
+/// are frozen with the account's other writes, and the co-owners keep their own rights. Its open and confirmed care
+/// requests are cancelled, its upcoming cares as carer cancelled and its pending applications withdrawn (V2 spec §4.16);
+/// they are not restored on reinstatement.
 /// </summary>
 public sealed partial class AccountSuspension(
     UzuDbContext db,
@@ -48,6 +51,10 @@ public sealed partial class AccountSuspension(
             return null;
         }
 
+        // Then the care requests the suspension touches, before anything else (lock order: account, care requests, dogs,
+        // walks; V2 spec §4.11): an acceptance at the same time either ran first or finds them changed.
+        await CareRules.LockRequestsOfAccountAsync(db, userId, [], cancellationToken);
+
         // Frozen: writes are refused at once (the status is read on every request); revoking the
         // refresh tokens ends the sessions when the current access token expires.
         user.Status = UserStatus.Suspended;
@@ -69,10 +76,22 @@ public sealed partial class AccountSuspension(
 
         var cancelledRegistrations = await CancelUpcomingRegistrationsAsync(userId, now, cancellationToken);
 
+        // Care (V2 spec §4.16): their open and confirmed requests are cancelled (pending candidates and carer told), their
+        // upcoming cares as carer cancelled (owners told), their pending applications withdrawn without notification.
+        // Nothing of it comes back on reinstatement.
+        var ownRequestIds = await db.CareRequests
+            .Where(r => r.CreatedById == userId && (r.Status == CareRequestStatus.Open || r.Status == CareRequestStatus.Confirmed))
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        var careNotifications = await CareRules.CancelLockedRequestsAsync(db, ownRequestIds, userId, now, cancellationToken);
+        careNotifications.AddRange(await CareRules.CancelUpcomingCaresOfCarerAsync(db, userId, userId, now, cancellationToken));
+        await db.CareApplications.Where(a => a.CarerId == userId && a.Status == CareApplicationStatus.Pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, CareApplicationStatus.Withdrawn), cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
         LogSuspended(userId, stoppedSeries, cancelledWalks.Count, cancelledRegistrations);
 
-        foreach (var notification in cancelledWalks)
+        foreach (var notification in cancelledWalks.Concat(careNotifications))
         {
             notifications.Enqueue(notification);
         }

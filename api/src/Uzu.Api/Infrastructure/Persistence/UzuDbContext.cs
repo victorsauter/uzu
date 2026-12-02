@@ -1,5 +1,6 @@
 using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Messages;
@@ -63,6 +64,14 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
     public DbSet<SouvenirReaction> SouvenirReactions => Set<SouvenirReaction>();
 
     public DbSet<Comment> Comments => Set<Comment>();
+
+    public DbSet<CareRequest> CareRequests => Set<CareRequest>();
+
+    public DbSet<CareRequestDog> CareRequestDogs => Set<CareRequestDog>();
+
+    public DbSet<CareApplication> CareApplications => Set<CareApplication>();
+
+    public DbSet<Care> Cares => Set<Care>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

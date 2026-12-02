@@ -66,6 +66,8 @@ public static class RateLimiting
         "createSouvenir",
         "createComment",
         "pawSouvenir",
+        "createCareRequest",
+        "applyToCareRequest",
     };
 
     private const string AuthPathPrefix = "/api/v1/auth";

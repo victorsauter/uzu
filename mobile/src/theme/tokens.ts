@@ -50,6 +50,23 @@ export interface ColorTokens {
   glassEdge: string;
   /** Hairline between rows of a material (menu items, under a floating header). */
   separator: string;
+  /**
+   * Map markers other than walks (walks keep `primary`, or `pro` for professional ones), ADR 0054.
+   * Each kind also has its own glyph: the colour is never the only cue. `pinX` is the mark
+   * (and the edge and tint of an approximate circle), `onPinX` the glyph drawn on it.
+   */
+  /** Member available to look after dogs (house). */
+  pinCarer: string;
+  onPinCarer: string;
+  /** Kennel and other professional (building): one family, one chip. */
+  pinBusiness: string;
+  onPinBusiness: string;
+  /** Club and educator (school). */
+  pinClub: string;
+  onPinClub: string;
+  /** Published care request (raised hand). */
+  pinRequest: string;
+  onPinRequest: string;
 }
 
 export const lightColors: ColorTokens = {
@@ -76,6 +93,14 @@ export const lightColors: ColorTokens = {
   glassTint: '#FBF6EC99',
   glassEdge: '#FFFFFFB3',
   separator: '#1F1A1726',
+  pinCarer: '#3B6B34',
+  onPinCarer: '#FFFFFF',
+  pinBusiness: '#2B5A8A',
+  onPinBusiness: '#FFFFFF',
+  pinClub: '#76418C',
+  onPinClub: '#FFFFFF',
+  pinRequest: '#A3365F',
+  onPinRequest: '#FFFFFF',
 };
 
 export const darkColors: ColorTokens = {
@@ -102,6 +127,14 @@ export const darkColors: ColorTokens = {
   glassTint: '#14100D40',
   glassEdge: '#FFFFFF2E',
   separator: '#F6EEE226',
+  pinCarer: '#9DCB8D',
+  onPinCarer: '#10240C',
+  pinBusiness: '#93BBE8',
+  onPinBusiness: '#0E1F33',
+  pinClub: '#D2A8E3',
+  onPinClub: '#2A1236',
+  pinRequest: '#F2A6C5',
+  onPinRequest: '#3A0F22',
 };
 
 /** Spacing scale, in points. Use these instead of raw numbers. */

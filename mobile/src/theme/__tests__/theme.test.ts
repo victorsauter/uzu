@@ -37,6 +37,19 @@ const pairs: [keyof ColorTokens, keyof ColorTokens, number][] = [
   ['info', 'infoSoft', 4.5],
   ['success', 'surface', 4.5],
   ['success', 'background', 4.5],
+  // Map markers by kind (ADR 0054): the glyph on its mark, the mark on the light or dark ground.
+  ['onPinCarer', 'pinCarer', 4.5],
+  ['onPinBusiness', 'pinBusiness', 4.5],
+  ['onPinClub', 'pinClub', 4.5],
+  ['onPinRequest', 'pinRequest', 4.5],
+  ['pinCarer', 'surface', 3],
+  ['pinCarer', 'background', 3],
+  ['pinBusiness', 'surface', 3],
+  ['pinBusiness', 'background', 3],
+  ['pinClub', 'surface', 3],
+  ['pinClub', 'background', 3],
+  ['pinRequest', 'surface', 3],
+  ['pinRequest', 'background', 3],
 ];
 
 describe.each([
@@ -45,5 +58,17 @@ describe.each([
 ])('%s colors', (_name, colors) => {
   it.each(pairs)('%s on %s reaches %p:1', (fg, bg, min) => {
     expect(contrast(colors[fg], colors[bg])).toBeGreaterThanOrEqual(min);
+  });
+
+  it('gives each kind of map marker its own colour, besides its own glyph (ADR 0054)', () => {
+    const marks = [
+      colors.primary,
+      colors.pro,
+      colors.pinCarer,
+      colors.pinBusiness,
+      colors.pinClub,
+      colors.pinRequest,
+    ];
+    expect(new Set(marks).size).toBe(marks.length);
   });
 });

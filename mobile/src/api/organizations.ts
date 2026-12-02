@@ -8,7 +8,12 @@ import {
 
 import { api, unwrap } from './client';
 import type { MembershipRole } from './enums';
-import type { CreateOrganizationRequest, MyOrganization, UpdateOrganizationRequest } from './types';
+import type {
+  CreateOrganizationRequest,
+  MyOrganization,
+  OrganizationDetail,
+  UpdateOrganizationRequest,
+} from './types';
 import { walksChanged } from './walks';
 
 export const organizationKeys = {
@@ -156,6 +161,67 @@ export function useDecideMembership(organizationId: string) {
         ),
       ),
     onSuccess: () => organizationsChanged(queryClient),
+  });
+}
+
+// ---- Showcase photos
+
+/** Photos of a showcase page (`organization.photo_limit` beyond it). */
+export const ORGANIZATION_MAX_PHOTOS = 10;
+
+/**
+ * Attaches a draft (`useUploadDraftPhoto`) to an organisation's page: owner only. The API answers
+ * with the attached photo, not the page, so it is added to the page already in the cache (then the
+ * page is read again): no flicker between the draft and the photo.
+ */
+export function useAddOrganizationPhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ organizationId, photoId }: { organizationId: string; photoId: string }) =>
+      unwrap(
+        api.POST('/api/v1/organizations/{id}/photos', {
+          params: { path: { id: organizationId } },
+          body: { photoId },
+        }),
+      ),
+    onSuccess: (photo, { organizationId }) => {
+      queryClient.setQueryData<OrganizationDetail>(
+        organizationKeys.detail(organizationId),
+        (page) =>
+          page && !page.photos.some((item) => item.id === photo.id)
+            ? { ...page, photos: [...page.photos, photo] }
+            : page,
+      );
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.detail(organizationId) });
+    },
+  });
+}
+
+/** Removes a photo from the page (owner only, 204): it leaves the page in the cache at once. */
+export function useRemoveOrganizationPhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      organizationId,
+      photoId,
+    }: {
+      organizationId: string;
+      photoId: string;
+    }) => {
+      await unwrap(
+        api.DELETE('/api/v1/organizations/{id}/photos/{photoId}', {
+          params: { path: { id: organizationId, photoId } },
+        }),
+      );
+    },
+    onSuccess: (_, { organizationId, photoId }) => {
+      queryClient.setQueryData<OrganizationDetail>(
+        organizationKeys.detail(organizationId),
+        (page) =>
+          page ? { ...page, photos: page.photos.filter((item) => item.id !== photoId) } : page,
+      );
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.detail(organizationId) });
+    },
   });
 }
 

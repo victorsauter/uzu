@@ -1,12 +1,12 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert, ScrollView } from 'react-native';
 
-import type { DogMember } from '@/api/types';
+import type { Dog, DogMember } from '@/api/types';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { pickPhoto } from '@/lib/photoPicker';
 import { t } from '@/strings';
-import { authResponse, testDog, testUser } from '@/test/fixtures';
+import { authResponse, dogMember, dogWith, testDog, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -46,10 +46,7 @@ const victor = {
   displayName: 'Victor',
   photoUrl: null,
 };
-const member = (user: DogMember['user']): DogMember => ({
-  user: { id: user.id, displayName: user.displayName, photoUrl: user.photoUrl },
-  role: 'Owner',
-});
+const member = dogMember;
 
 afterEach(async () => {
   await act(() => sessionStore.clear());
@@ -80,7 +77,7 @@ describe('dog detail', () => {
   it('is read-only for someone else’s dog: report, no edit or delete', async () => {
     mockApi({
       [`GET ${dogPath}`]: () =>
-        ok({ ...testDog, members: [member(camille)], birthDate: null, breed: null }),
+        ok(dogWith([member(camille, 'primary')], { birthDate: null, breed: null })),
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
@@ -113,14 +110,14 @@ describe('dog detail', () => {
 
   describe('the humans', () => {
     const open = async (members: DogMember[]) => {
-      mockApi({ [`GET ${dogPath}`]: () => ok({ ...testDog, members }) });
+      mockApi({ [`GET ${dogPath}`]: () => ok(dogWith(members)) });
       await signIn();
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
       await screen.findByText('Biscotte');
     };
 
     it('says « avec toi » when I am the only one, and lists me as « Toi » without a link', async () => {
-      await open([member(testUser)]);
+      await open([member(testUser, 'primary')]);
       expect(screen.getByText('avec toi')).toBeTruthy();
       expect(screen.getByLabelText('Toi, Propriétaire')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Toi, Propriétaire' })).toBeNull();
@@ -154,15 +151,17 @@ describe('dog detail', () => {
     });
 
     it('lists one row per human with the role, and opens a profile except mine', async () => {
-      await open([member(testUser), member(camille)]);
-      expect(screen.getAllByText('Propriétaire')).toHaveLength(2);
+      await open([member(testUser, 'primary'), member(camille), member(victor, 'carer')]);
+      expect(screen.getAllByText('Propriétaire')).toHaveLength(1);
+      expect(screen.getAllByText('Copropriétaire')).toHaveLength(1);
+      expect(screen.getAllByText('Gardien régulier')).toHaveLength(1);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Camille, Propriétaire' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Camille, Copropriétaire' }));
       expect(screen).toHavePathname(`/users/${camille.id}`);
     });
 
     it('does not open my own row', async () => {
-      await open([member(testUser)]);
+      await open([member(testUser, 'primary')]);
       await fireEvent.press(screen.getByLabelText('Toi, Propriétaire'));
       expect(screen).toHavePathname(`/dogs/${testDog.id}`);
     });
@@ -178,10 +177,10 @@ describe('dog detail', () => {
     });
   });
 
-  describe('mine is computed from the members', () => {
-    it('offers edit, and « Ne plus m’occuper de » instead of delete, when I am one of several owners', async () => {
+  describe('what the page offers follows myRole', () => {
+    it('offers edit, and « Ne plus m’occuper de » instead of delete, when I am a co-owner', async () => {
       mockApi({
-        [`GET ${dogPath}`]: () => ok({ ...testDog, members: [member(camille), member(testUser)] }),
+        [`GET ${dogPath}`]: () => ok(dogWith([member(camille, 'primary'), member(testUser)])),
       });
       await signIn();
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
@@ -193,7 +192,7 @@ describe('dog detail', () => {
 
     it('offers only to report when I am not a member', async () => {
       mockApi({
-        [`GET ${dogPath}`]: () => ok({ ...testDog, members: [member(camille), member(victor)] }),
+        [`GET ${dogPath}`]: () => ok(dogWith([member(camille, 'primary'), member(victor)])),
       });
       await signIn();
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
@@ -323,7 +322,8 @@ describe('dog form', () => {
     await fireEvent.changeText(screen.getByLabelText(t.dog.name), ' Nala ');
     await fireEvent.press(screen.getByRole('radio', { name: 'Petit' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Sélectif' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Aucune' }));
+    // « Aucune » is also the legal category's first choice: the reactivity group comes first.
+    await fireEvent.press(screen.getAllByRole('radio', { name: 'Aucune' })[0]!);
     await fireEvent.press(screen.getByRole('radio', { name: 'En laisse' }));
   }
 
@@ -506,8 +506,92 @@ describe('dog form', () => {
     alert.mockRestore();
   });
 
+  describe('deleting the photo of a dog', () => {
+    const withPhoto = { ...testDog, photoUrl: '/photos/biscotte.jpg' };
+
+    /** Presses the button of the last `Alert.alert` that has the given style. */
+    async function pressAlertButton(alert: jest.SpyInstance, style: 'destructive' | 'cancel') {
+      await waitFor(() => expect(alert).toHaveBeenCalled());
+      const buttons = alert.mock.calls.at(-1)![2] as { style?: string; onPress?: () => void }[];
+      await act(async () => buttons.find((b) => b.style === style)!.onPress?.());
+    }
+
+    it('offers the deletion only while the dog has a photo', async () => {
+      mockApi({ [`GET ${dogPath}`]: () => ok(testDog) });
+      await signIn();
+      await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+      await screen.findByDisplayValue('Biscotte');
+      expect(screen.queryByRole('button', { name: t.photo.remove })).toBeNull();
+    });
+
+    it('deletes it after a confirmation, then reads the dog again', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      let dog: Dog = withPhoto;
+      const { calls } = mockApi({
+        [`GET ${dogPath}`]: () => ok(dog),
+        [`DELETE ${dogPath}/photo`]: () => {
+          dog = testDog;
+          return new Response(null, { status: 204 });
+        },
+      });
+      await signIn();
+      await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+      await screen.findByDisplayValue('Biscotte');
+
+      await fireEvent.press(screen.getByRole('button', { name: t.photo.remove }));
+      expect(alert.mock.calls.at(-1)![0]).toBe(t.photo.removeConfirmTitle);
+      expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+      await pressAlertButton(alert, 'destructive');
+
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: t.photo.remove })).toBeNull(),
+      );
+      expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([
+        `${dogPath}/photo`,
+      ]);
+      // Idempotent on the server, then the dog is fetched again (here: by the screens' refresh).
+      expect(calls.filter((c) => c.method === 'GET' && c.path === dogPath).length).toBeGreaterThan(
+        1,
+      );
+      alert.mockRestore();
+    });
+
+    it('deletes nothing when the confirmation is cancelled', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const { calls } = mockApi({ [`GET ${dogPath}`]: () => ok(withPhoto) });
+      await signIn();
+      await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+      await screen.findByDisplayValue('Biscotte');
+
+      await fireEvent.press(screen.getByRole('button', { name: t.photo.remove }));
+      await pressAlertButton(alert, 'cancel');
+
+      expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+      expect(screen.getByRole('button', { name: t.photo.remove })).toBeTruthy();
+      alert.mockRestore();
+    });
+
+    it('explains the refusal of the server', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      mockApi({
+        [`GET ${dogPath}`]: () => ok(withPhoto),
+        [`DELETE ${dogPath}/photo`]: () => problemResponse(403, 'dog.forbidden'),
+      });
+      await signIn();
+      await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+      await screen.findByDisplayValue('Biscotte');
+
+      await fireEvent.press(screen.getByRole('button', { name: t.photo.remove }));
+      await pressAlertButton(alert, 'destructive');
+
+      expect(await screen.findByText(t.errors['dog.forbidden'])).toBeTruthy();
+      expect(screen.getByRole('button', { name: t.photo.remove })).toBeTruthy();
+      alert.mockRestore();
+    });
+  });
+
   it('refuses to edit a dog that is not mine', async () => {
-    mockApi({ [`GET ${dogPath}`]: () => ok({ ...testDog, members: [member(camille)] }) });
+    mockApi({ [`GET ${dogPath}`]: () => ok(dogWith([member(camille, 'primary')])) });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
     expect(await screen.findByText(t.errors['dog.forbidden'])).toBeTruthy();

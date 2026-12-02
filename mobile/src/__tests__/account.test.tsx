@@ -127,6 +127,7 @@ describe('suspended account', () => {
 
     status = 'Suspended';
     await fireEvent.changeText(await screen.findByLabelText(t.organization.name), 'Club canin');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Club' }));
     await fireEvent.press(screen.getByRole('button', { name: t.organization.createSubmit }));
     expect(await screen.findByText(t.errors['account.suspended'])).toBeTruthy();
     await waitFor(() => expect(sessionStore.getSession()?.user.status).toBe('Suspended'));
@@ -139,6 +140,7 @@ describe('suspended account', () => {
     });
     await openAt('/organizations/new');
     await fireEvent.changeText(await screen.findByLabelText(t.organization.name), 'Club canin');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Club' }));
     await fireEvent.press(screen.getByRole('button', { name: t.organization.createSubmit }));
     expect(await screen.findByText(t.errors['account.suspended'])).toBeTruthy();
   });

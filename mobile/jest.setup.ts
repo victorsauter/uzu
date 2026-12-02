@@ -72,7 +72,7 @@ jest.mock('expo-file-system', () => {
 
 // Maps are native: in tests a map is a View that forwards its events (fire
 // `regionChangeComplete` or `press` on it) and its `mapPadding`, and each marker a View labelled by its title
-// (or its accessibility label), forwarding `press` and `calloutPress`.
+// (or its accessibility label), forwarding `press` and `calloutPress` and drawing its children.
 jest.mock('react-native-maps', () => {
   // Shared by every map: tests read `jest.requireMock('react-native-maps').__animateToRegion`.
   const animateToRegion = jest.fn();
@@ -98,23 +98,51 @@ jest.mock('react-native-maps', () => {
       props.children,
     );
   });
+  // A marker draws its children (the app's pins), so tests can tell a pin from
+  // the glyph of an approximate zone; its own test ID is `map-marker` unless given.
   const Marker = (props: {
     title?: string;
     accessibilityLabel?: string;
+    testID?: string;
+    coordinate?: unknown;
+    anchor?: unknown;
     onPress?: () => void;
     onCalloutPress?: () => void;
     onDragEnd?: unknown;
+    children?: React.ReactNode;
+  }) =>
+    React.createElement(
+      View,
+      {
+        testID: props.testID ?? 'map-marker',
+        accessibilityLabel: props.accessibilityLabel ?? props.title,
+        ...({
+          coordinate: props.coordinate,
+          anchor: props.anchor,
+          onPress: props.onPress,
+          onCalloutPress: props.onCalloutPress,
+          onDragEnd: props.onDragEnd,
+        } as object),
+      },
+      props.children,
+    );
+  // The circle of an approximate area: its centre, radius and colours are read back as props.
+  const Circle = (props: {
+    center?: unknown;
+    radius?: number;
+    strokeColor?: string;
+    fillColor?: string;
   }) =>
     React.createElement(View, {
-      testID: 'map-marker',
-      accessibilityLabel: props.accessibilityLabel ?? props.title,
+      testID: 'map-circle',
       ...({
-        onPress: props.onPress,
-        onCalloutPress: props.onCalloutPress,
-        onDragEnd: props.onDragEnd,
+        center: props.center,
+        radius: props.radius,
+        strokeColor: props.strokeColor,
+        fillColor: props.fillColor,
       } as object),
     });
-  return { __esModule: true, default: MapView, Marker, __animateToRegion: animateToRegion };
+  return { __esModule: true, default: MapView, Marker, Circle, __animateToRegion: animateToRegion };
 });
 
 // Location: granted, in Altkirch (near the default centre, Seppois-le-Haut), unless a test overrides these mocks.
@@ -128,6 +156,8 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(async () => ({
     coords: { latitude: 47.6234, longitude: 7.2376 },
   })),
+  // The phone's own reverse geocoder: a commune by default, tests override it.
+  reverseGeocodeAsync: jest.fn(async () => [{ city: 'Altkirch' }]),
 }));
 
 type Listener = (...args: never[]) => void;

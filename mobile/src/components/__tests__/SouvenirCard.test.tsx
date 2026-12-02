@@ -1,0 +1,224 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import type { ReactElement } from 'react';
+import { Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import type { Souvenir } from '@/api/types';
+import { SessionProvider } from '@/auth';
+import { sessionStore } from '@/auth/sessionStore';
+import { format, plural, t } from '@/strings';
+import { ThemeProvider } from '@/theme';
+import {
+  authResponse,
+  dogSummary,
+  otherDog,
+  otherUser,
+  photoFixture,
+  souvenir,
+  testDog,
+} from '@/test/fixtures';
+import { mockApi, problemResponse } from '@/test/mockApi';
+
+import { SouvenirCard } from '..';
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 400, height: 800 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
+let client: QueryClient;
+beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+});
+afterEach(async () => {
+  client.clear();
+  await act(() => sessionStore.clear());
+});
+
+/** The card inside the providers it needs, and a few screens to land on. */
+async function renderCard(card: Souvenir, onOpen?: () => void) {
+  await sessionStore.set(authResponse());
+  return renderRouter(
+    {
+      index: function Home(): ReactElement {
+        return (
+          <QueryClientProvider client={client}>
+            <SessionProvider>
+              <ThemeProvider scheme="light">
+                <SafeAreaProvider initialMetrics={metrics}>
+                  <SouvenirCard souvenir={card} onOpen={onOpen} />
+                </SafeAreaProvider>
+              </ThemeProvider>
+            </SessionProvider>
+          </QueryClientProvider>
+        );
+      },
+      'users/[id]': () => <Text>profile screen</Text>,
+      'dogs/[id]': () => <Text>dog screen</Text>,
+      'walks/[id]': () => <Text>walk screen</Text>,
+    },
+    { initialUrl: '/' },
+  );
+}
+
+const pawLabel = (count: number) => format(t.souvenir.pawA11y, { count });
+const pawedLabel = (count: number) => format(t.souvenir.pawedA11y, { count });
+
+/** A response the test settles when it wants. */
+function deferred() {
+  let settle!: (response: Response) => void;
+  const promise = new Promise<Response>((resolve) => {
+    settle = resolve;
+  });
+  return { promise, settle };
+}
+
+describe('SouvenirCard', () => {
+  it('shows the author, how long ago, the linked walk, the text, the dogs and the counts', async () => {
+    await renderCard(
+      souvenir({
+        author: otherUser,
+        walk: { id: 'w1', title: 'Tour du lac', startsAt: '2026-11-20T09:00:00Z' },
+        dogs: [dogSummary(testDog), dogSummary(otherDog)],
+        pawCount: 3,
+        commentCount: 2,
+        createdAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+      }),
+    );
+
+    expect(screen.getByText(otherUser.displayName)).toBeTruthy();
+    expect(screen.getByText('Il y a 5 min')).toBeTruthy();
+    expect(screen.getByText(format(t.souvenir.onWalk, { title: 'Tour du lac' }))).toBeTruthy();
+    expect(screen.getByText('Belle balade au bord du lac.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: testDog.name })).toBeTruthy();
+    expect(screen.getByRole('button', { name: otherDog.name })).toBeTruthy();
+    expect(screen.getByRole('button', { name: pawLabel(3) })).toBeTruthy();
+    expect(screen.getByLabelText(plural(t.souvenir.commentCount, 2))).toBeTruthy();
+  });
+
+  it('shows one photo large and several in a grid', async () => {
+    await renderCard(souvenir({ photos: [photoFixture(1)] }));
+    expect(screen.getAllByTestId('photo-thumbnail')).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: format(t.photo.openPhoto, { index: 1, total: 1 }) }),
+    ).toBeTruthy();
+    screen.unmount();
+
+    await renderCard(souvenir({ photos: [photoFixture(1), photoFixture(2), photoFixture(3)] }));
+    expect(screen.getAllByTestId('photo-thumbnail')).toHaveLength(3);
+  });
+
+  it('flags a « Amis seulement » souvenir, and says nothing for one open to every member', async () => {
+    await renderCard(souvenir({ audience: 'Friends' }));
+    expect(screen.getByText(t.souvenir.friendsOnly)).toBeTruthy();
+    screen.unmount();
+
+    await renderCard(souvenir({ audience: 'Members' }));
+    expect(screen.queryByText(t.souvenir.friendsOnly)).toBeNull();
+  });
+
+  it('opens the page of a tagged dog when its chip is pressed', async () => {
+    await renderCard(souvenir({ dogs: [dogSummary(testDog)] }));
+
+    await fireEvent.press(screen.getByRole('button', { name: testDog.name }));
+    expect(screen).toHavePathname(`/dogs/${testDog.id}`);
+  });
+
+  it('opens the linked walk when its title is pressed', async () => {
+    await renderCard(
+      souvenir({ walk: { id: 'w1', title: 'Tour du lac', startsAt: '2026-11-20T09:00:00Z' } }),
+    );
+
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: format(t.souvenir.openWalkA11y, { title: 'Tour du lac' }),
+      }),
+    );
+    expect(screen).toHavePathname('/walks/w1');
+  });
+
+  it('opens the profile of its author', async () => {
+    await renderCard(souvenir());
+    await fireEvent.press(
+      screen.getAllByRole('button', {
+        name: format(t.souvenir.authorA11y, { name: otherUser.displayName }),
+      })[0]!,
+    );
+    expect(screen).toHavePathname(`/users/${otherUser.id}`);
+  });
+
+  it('opens the souvenir from its text and its comments count, when it can be opened', async () => {
+    const onOpen = jest.fn();
+    await renderCard(souvenir({ commentCount: 4 }), onOpen);
+
+    await fireEvent.press(screen.getByText('Belle balade au bord du lac.'));
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: `${plural(t.souvenir.commentCount, 4)}. ${t.souvenir.openComments}`,
+      }),
+    );
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  describe('the paw', () => {
+    const path = `/api/v1/souvenirs/${souvenir().id}/paw`;
+
+    it('shows at once, before the server answers, and stays once it did', async () => {
+      const answer = deferred();
+      const { calls } = mockApi({ [`PUT ${path}`]: () => answer.promise });
+      await renderCard(souvenir({ pawCount: 2 }));
+
+      await fireEvent.press(screen.getByRole('button', { name: pawLabel(2) }));
+
+      // The request has not been answered: the paw and the count are already there.
+      expect(screen.getByRole('button', { name: pawedLabel(3) })).toBeTruthy();
+      await waitFor(() => expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1));
+
+      await act(async () => answer.settle(new Response(null, { status: 204 })));
+      expect(screen.getByRole('button', { name: pawedLabel(3) })).toBeTruthy();
+      expect(screen.queryByText(t.souvenir.pawFailed)).toBeNull();
+    });
+
+    it('rolls back and says why when the server refuses', async () => {
+      const answer = deferred();
+      mockApi({ [`PUT ${path}`]: () => answer.promise });
+      await renderCard(souvenir({ pawCount: 2 }));
+
+      await fireEvent.press(screen.getByRole('button', { name: pawLabel(2) }));
+      expect(screen.getByRole('button', { name: pawedLabel(3) })).toBeTruthy();
+
+      await act(async () => answer.settle(problemResponse(500, 'server.error')));
+
+      expect(await screen.findByRole('button', { name: pawLabel(2) })).toBeTruthy();
+      expect(screen.getByText(t.errors.server)).toBeTruthy();
+    });
+
+    it('takes the paw back with DELETE, and rolls that back too on an error', async () => {
+      const answer = deferred();
+      const { calls } = mockApi({ [`DELETE ${path}`]: () => answer.promise });
+      await renderCard(souvenir({ pawCount: 3, pawedByMe: true }));
+
+      await fireEvent.press(screen.getByRole('button', { name: pawedLabel(3) }));
+      expect(screen.getByRole('button', { name: pawLabel(2) })).toBeTruthy();
+      await waitFor(() => expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1));
+
+      await act(async () => answer.settle(problemResponse(404, 'souvenir.not_found')));
+      expect(await screen.findByRole('button', { name: pawedLabel(3) })).toBeTruthy();
+      expect(screen.getByText(t.errors['souvenir.not_found'])).toBeTruthy();
+    });
+
+    it('ignores a second tap while the first request is under way', async () => {
+      const answer = deferred();
+      const { calls } = mockApi({ [`PUT ${path}`]: () => answer.promise });
+      await renderCard(souvenir({ pawCount: 0 }));
+
+      await fireEvent.press(screen.getByRole('button', { name: pawLabel(0) }));
+      await fireEvent.press(screen.getByRole('button', { name: pawedLabel(1) }));
+      await act(async () => answer.settle(new Response(null, { status: 204 })));
+
+      expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1);
+      expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(0);
+    });
+  });
+});

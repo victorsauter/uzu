@@ -20,6 +20,11 @@ export interface WalkCardProps {
   selected?: boolean;
   /** Title, time, distance and places only (a card over a map); the rest stays in the label. */
   compact?: boolean;
+  /**
+   * Says it is a walk, with the paw: in a list that mixes walks with the other
+   * kinds of the map (ADR 0054).
+   */
+  showKind?: boolean;
 }
 
 /** « Complet » when every place is taken (only accepted dogs count, spec §4.3). */
@@ -53,6 +58,7 @@ export function WalkCard({
   now = new Date(),
   selected = false,
   compact = false,
+  showKind = false,
 }: WalkCardProps) {
   const { colors, spacing } = useTheme();
   const titleLines = useLineLimit(2);
@@ -72,6 +78,7 @@ export function WalkCard({
       : walk.locationLabel;
 
   const summary = [
+    showKind ? t.map.kindWalk : null,
     selected ? t.walk.selected : null,
     walk.title,
     walk.isProfessional ? t.walk.professional : null,
@@ -94,6 +101,7 @@ export function WalkCard({
     .join(', ');
 
   const topBadges = [
+    showKind ? <Badge key="kind" icon="pawFilled" label={t.map.kindWalk} /> : null,
     selected ? <Badge key="selected" tone="primary" icon="pin" label={t.walk.selected} /> : null,
     walk.isProfessional ? (
       <Badge

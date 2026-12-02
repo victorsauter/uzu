@@ -410,17 +410,53 @@ public sealed class FriendRequestTests(ApiFixture fixture) : FriendTestBase(fixt
         Assert.Null(Assert.Single((await RequestsAsync(alice, FriendRequestDirection.Sent)).Items).Message);
         Assert.NotNull(await WithDbAsync(db => db.Friendships.Select(f => f.MessageRemovedAt).SingleAsync(Ct)));
 
-        // A removed message can no longer be reported; the request can still be accepted.
+        // A removed message can no longer be reported. Restoring it while the request is pending brings it back.
         await AssertProblemAsync(await ReportAsync(bob, sent.FriendshipId), HttpStatusCode.NotFound, "friend.not_found");
-        Assert.Equal(HttpStatusCode.OK, (await AcceptAsync(bob, sent.FriendshipId)).StatusCode);
-
-        // Restoring brings the message back.
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/v1/admin/reports/{reportId}/restore-content", null, Ct)).StatusCode);
         Assert.Null(await WithDbAsync(db => db.Friendships.Select(f => f.MessageRemovedAt).SingleAsync(Ct)));
+
+        // Removed again, the request can still be accepted, and the message is not copied into the conversation; once
+        // accepted, the request is no longer content of the FriendRequest kind: restoring it answers report.no_content.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/api/v1/admin/reports/{reportId}/remove-content", new { reason = "Propos déplacés" }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await AcceptAsync(bob, sent.FriendshipId)).StatusCode);
+        Assert.False(await WithDbAsync(db => db.Messages.AnyAsync(m => m.Text == "Message déplacé", Ct)));
+        await AssertProblemAsync(await admin.PostAsync($"/api/v1/admin/reports/{reportId}/restore-content", null, Ct), HttpStatusCode.Conflict, "report.no_content");
 
         // A request without message has nothing to report.
         var bare = await SendOkAsync(carol, bob);
         await AssertProblemAsync(await ReportAsync(bob, bare.FriendshipId), HttpStatusCode.NotFound, "friend.not_found");
+    }
+
+    [Fact]
+    public async Task Accepted_request_message_is_reported_as_a_message()
+    {
+        var alice = await PersonAsync("Alice");
+        var bob = await PersonAsync("Bob");
+        var (admin, _) = await AdminAsync();
+        var sent = await SendOkAsync(alice, bob, "Message accepté puis signalé");
+        var reportResponse = await ReportAsync(bob, sent.FriendshipId);
+        Assert.Equal(HttpStatusCode.Created, reportResponse.StatusCode);
+        var reportId = (await ReadJsonAsync(reportResponse)).GetProperty("id").GetGuid();
+
+        // Accepted: the message now lives in the direct conversation.
+        Assert.Equal(HttpStatusCode.OK, (await AcceptAsync(bob, sent.FriendshipId)).StatusCode);
+        var messageId = await WithDbAsync(db => db.Messages.Where(m => m.Text == "Message accepté puis signalé").Select(m => m.Id).SingleAsync(Ct));
+
+        // Removing it through the friend request would leave the copy readable: refused, nobody notified.
+        Factory.PushSender.Clear();
+        await AssertProblemAsync(
+            await admin.PostAsJsonAsync($"/api/v1/admin/reports/{reportId}/remove-content", new { reason = "Propos déplacés" }, Ct),
+            HttpStatusCode.Conflict,
+            "report.no_content");
+        Assert.Null(await WithDbAsync(db => db.Friendships.Where(f => f.Id == sent.FriendshipId).Select(f => f.MessageRemovedAt).SingleAsync(Ct)));
+        await AssertProblemAsync(await ReportAsync(bob, sent.FriendshipId), HttpStatusCode.NotFound, "friend.not_found");
+
+        // It is reported as a message of the conversation instead.
+        var asMessage = await bob.Client.PostAsJsonAsync(
+            "/api/v1/reports",
+            new { type = "Harassment", facts = "Ce message est insultant envers moi.", contentKind = "Message", contentId = messageId },
+            Ct);
+        Assert.True(asMessage.StatusCode == HttpStatusCode.Created, await asMessage.Content.ReadAsStringAsync(Ct));
     }
 
     [Fact]

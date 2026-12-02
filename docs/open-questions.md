@@ -19,7 +19,8 @@
 | 4. V1 scope exclusions and V2 candidates | 14 | Low: confirm that they stay out |
 | 5. Technical work remaining | 9 | Medium: device tests, Android, Walks |
 | 6. Infrastructure and going online | 7 | High for the production host, low for the rest |
-| **Total** | **75** | |
+| 7. V2 implementation: points to validate | 11 | Medium: behaviours built but not decided by the product |
+| **Total** | **86** | |
 
 ---
 
@@ -440,6 +441,35 @@ Short: what remains after the V1 was developed and the review corrections. Some 
 - [ ] **Hosted demo: points left "unverified"** — Verify them online and fix the guide?
   - Context: whether the ping is enough to avoid pausing the Supabase database; network and `X-Forwarded-For` of Render's proxy (hence `Proxy__*` not set, shared rate limit); whether Render asks for a bank card; `Trust Server Certificate=true` and `geography` with PostGIS in the `extensions` schema; exact names of the buttons; Supabase Storage only tried through local MinIO.
   - Sources: [hosted demo §7](hosted-demo.md), [ADR 0043](adr/0043-hosted-demo.md).
+  - Decision:
+
+---
+
+## 🧪 7. V2 implementation: points to validate
+
+Behaviours and gaps found while building and reviewing V2, checked against the code on 2026-12-02. Each is a known limit or a choice made during implementation, not yet confirmed by the product.
+
+- [ ] **Moderation reason not stored.** `POST /admin/reports/{id}/remove-content` (`AdminEndpoints.RemoveContent`) sends the reason to the author in the `content_removed` notification only; no column keeps it, so it cannot be shown again later. Store it?
+  - Decision:
+- [ ] **Cancelling an expired or completed care request answers 403.** `POST /care-requests/{id}/cancel` (`CareRequestEndpoints.CancelCareRequest`) returns 403 `care.forbidden` for an `Expired` or `Completed` request (an already `Cancelled` one answers 200). A 409 `care.not_open` might be more fitting.
+  - Decision:
+- [ ] **Friend request to a member who blocked the sender.** `POST /friend-requests` creates the request already ignored: it counts in the sender's cap of 30 pending requests (`friend.pending_limit`) but `GET /friend-requests?direction=Sent` leaves it out (hidden person), so the sender cannot cancel it to free the slot.
+  - Decision:
+- [ ] **Approximate radius follows the grid setting.** `GET /places` recomputes `radiusMeters` from the current `HomeArea:CellSizeKm` (`PlaceQueries`, `grid.Snap(...).RadiusMeters`) while stored centers stay those of the old grid (ADR 0047): after a change of the setting, the radius no longer matches the cells already stored.
+  - Decision:
+- [ ] **A former creator keeps receiving the notifications of a care request.** `CareJob` (`care_starting`, `care_completed`) and the cancellation notifications address `CareRequest.CreatedById` even after the creator left the dog (spec §4.11, rule A) and lost the right to manage the request.
+  - Decision:
+- [ ] **`isParty` relies on the creator alone.** In the care request views (`CareRequestViews`, `reviewDeadline`) and for care reviews (`CareReviewEndpoints.Parties.IsParty`), a party is the creator or the carer; a co-owner of the dogs is not one and cannot write or see the review deadline. Intended?
+  - Decision:
+- [ ] **The kind of care is not shown on reviews.** `CareReviewResponse` (`GET /users/{id}/reviews`, the profile) has no `kind` field: a review of a walk and one of an overnight care look the same.
+  - Decision:
+- [ ] **Walk rows in the inbox lack the date and the participants.** `ConversationSummaryResponse` of a walk conversation carries the title and avatars only (`GET /conversations`): two walks with the same title cannot be told apart.
+  - Decision:
+- [ ] **`GET /search` has no dedicated rate-limiting policy.** It is not in `RateLimiting.SensitiveEndpoints` and has no policy of its own (spec §4.17); only the general limits apply.
+  - Decision:
+- [ ] **Suspended accounts on the public profile.** `GET /users/{id}` still answers for a suspended account (its `carerProfile` is null), while search, places and friend lists exclude suspended accounts.
+  - Decision:
+- [ ] **Never run or verified.** Android (builds, rendering, reverse geocoding); real push notifications (Expo, on a device); Apple and Google sign-in on a real device.
   - Decision:
 
 ---

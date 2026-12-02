@@ -1,0 +1,297 @@
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
+
+import { api, unwrap } from './client';
+import type {
+  Comment,
+  CreateSouvenirRequest,
+  Souvenir,
+  UpdateSouvenirRequest,
+  UserSummary,
+} from './types';
+
+/** Souvenirs per page of a profile or of a dog page. */
+export const SOUVENIR_PAGE_SIZE = 10;
+/** Photos per page of a gallery (a row of three, four times). */
+export const GALLERY_PAGE_SIZE = 12;
+/** Comments per page, the most recent first. */
+export const COMMENT_PAGE_SIZE = 20;
+/** A souvenir carries 1 to 6 photos and 0 to 10 tagged dogs, and a text of 1,000 characters at most. */
+export const SOUVENIR_MAX_PHOTOS = 6;
+export const SOUVENIR_MAX_DOGS = 10;
+export const SOUVENIR_TEXT_MAX = 1000;
+/** A comment holds 1 to 500 characters once trimmed. */
+export const COMMENT_MAX_LENGTH = 500;
+
+/** Everything about souvenirs sits under one root, so one call refreshes every view of them. */
+export const souvenirKeys = {
+  all: ['souvenirs'] as const,
+  detail: (id: string) => ['souvenirs', 'detail', id] as const,
+  ofUser: (userId: string) => ['souvenirs', 'user', userId] as const,
+  ofDog: (dogId: string) => ['souvenirs', 'dog', dogId] as const,
+  /** The journal of a care: the souvenirs linked to it. */
+  ofCare: (careId: string) => ['souvenirs', 'care', careId] as const,
+  galleryOfUser: (userId: string) => ['souvenirs', 'gallery', 'user', userId] as const,
+  galleryOfDog: (dogId: string) => ['souvenirs', 'gallery', 'dog', dogId] as const,
+  paws: (id: string) => ['souvenirs', 'paws', id] as const,
+  comments: (id: string) => ['souvenirs', 'comments', id] as const,
+};
+
+/** Whose souvenirs a list shows: a person's, or those that tag a dog. */
+export type SouvenirOwner = { kind: 'user' | 'dog'; id: string };
+
+// ---- Reads
+
+/** A souvenir (`GET /souvenirs/{id}`): 404 `souvenir.not_found` when it is gone or not visible to me. */
+export function useSouvenir(id: string) {
+  return useQuery({
+    queryKey: souvenirKeys.detail(id),
+    queryFn: () => unwrap(api.GET('/api/v1/souvenirs/{id}', { params: { path: { id } } })),
+  });
+}
+
+/** The souvenirs of a person or of a dog, newest first, an opaque cursor (`next` goes back as `before`). */
+export function useSouvenirs(owner: SouvenirOwner) {
+  return useInfiniteQuery({
+    queryKey: owner.kind === 'user' ? souvenirKeys.ofUser(owner.id) : souvenirKeys.ofDog(owner.id),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => {
+      const query = { before: pageParam, limit: SOUVENIR_PAGE_SIZE };
+      return owner.kind === 'user'
+        ? unwrap(
+            api.GET('/api/v1/users/{id}/souvenirs', { params: { path: { id: owner.id }, query } }),
+          )
+        : unwrap(
+            api.GET('/api/v1/dogs/{id}/souvenirs', { params: { path: { id: owner.id }, query } }),
+          );
+    },
+    getNextPageParam: (page) => page?.next ?? undefined,
+  });
+}
+
+/** The gallery of a person or of a dog: the photos of their visible souvenirs, each with its souvenir. */
+export function useGallery(owner: SouvenirOwner) {
+  return useInfiniteQuery({
+    queryKey:
+      owner.kind === 'user'
+        ? souvenirKeys.galleryOfUser(owner.id)
+        : souvenirKeys.galleryOfDog(owner.id),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => {
+      const query = { before: pageParam, limit: GALLERY_PAGE_SIZE };
+      return owner.kind === 'user'
+        ? unwrap(
+            api.GET('/api/v1/users/{id}/photos', { params: { path: { id: owner.id }, query } }),
+          )
+        : unwrap(
+            api.GET('/api/v1/dogs/{id}/photos', { params: { path: { id: owner.id }, query } }),
+          );
+    },
+    getNextPageParam: (page) => page?.next ?? undefined,
+  });
+}
+
+/** The people who put a paw on a souvenir (`GET /souvenirs/{id}/paws`, a plain array, newest first). */
+export function useSouvenirPaws(id: string, enabled: boolean) {
+  return useQuery<UserSummary[]>({
+    queryKey: souvenirKeys.paws(id),
+    queryFn: () => unwrap(api.GET('/api/v1/souvenirs/{id}/paws', { params: { path: { id } } })),
+    enabled,
+  });
+}
+
+// ---- Cache
+
+/**
+ * Makes every view of souvenirs current: the detail, the lists of a person and of a dog, the
+ * galleries, the paws and the comments. Not awaited: the write has succeeded, and a mutation that
+ * waited for the refetches would keep its button spinning.
+ */
+export function souvenirsChanged(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: souvenirKeys.all });
+}
+
+/** Same, without the galleries (a paw or a comment changes no photo). */
+function souvenirCountsChanged(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({
+    queryKey: souvenirKeys.all,
+    predicate: (query) => query.queryKey[1] !== 'gallery',
+  });
+}
+
+/** Puts a souvenir the API just returned into the detail cache, then refreshes the rest. */
+function souvenirSaved(queryClient: QueryClient, souvenir: Souvenir): void {
+  queryClient.setQueryData(souvenirKeys.detail(souvenir.id), souvenir);
+  souvenirsChanged(queryClient);
+}
+
+// ---- Writes: the souvenir
+
+/**
+ * `POST /souvenirs` (201): attaches the author's drafts (1 to 6, in the order given) and tags the dogs
+ * (0 to 10) the author may tag. Everything refreshes: my profile, the dogs' pages, the galleries.
+ */
+export function useCreateSouvenir() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateSouvenirRequest) => unwrap(api.POST('/api/v1/souvenirs', { body })),
+    onSuccess: (souvenir) => souvenirSaved(queryClient, souvenir),
+  });
+}
+
+/** `PATCH /souvenirs/{id}`: the author edits the text, the audience, « Afficher dans le fil ». */
+export function useUpdateSouvenir(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateSouvenirRequest) =>
+      unwrap(api.PATCH('/api/v1/souvenirs/{id}', { params: { path: { id } }, body })),
+    onSuccess: (souvenir) => souvenirSaved(queryClient, souvenir),
+  });
+}
+
+/** `DELETE /souvenirs/{id}` (204): the photos, tags, paws and comments go with it. */
+export function useDeleteSouvenir(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/api/v1/souvenirs/{id}', { params: { path: { id } } })),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: souvenirKeys.detail(id) });
+      souvenirsChanged(queryClient);
+    },
+  });
+}
+
+/** `DELETE /souvenirs/{id}/photos/{photoId}`: the author only; 409 `souvenir.last_photo` for the last one. */
+export function useDeleteSouvenirPhoto(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (photoId: string) =>
+      unwrap(
+        api.DELETE('/api/v1/souvenirs/{id}/photos/{photoId}', {
+          params: { path: { id, photoId } },
+        }),
+      ),
+    onSuccess: () => souvenirsChanged(queryClient),
+  });
+}
+
+/** `DELETE /souvenirs/{id}/dogs/{dogId}`: the author, or an owner of the dog, removes a tag. */
+export function useUntagDog(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dogId: string) =>
+      unwrap(
+        api.DELETE('/api/v1/souvenirs/{id}/dogs/{dogId}', { params: { path: { id, dogId } } }),
+      ),
+    onSuccess: () => souvenirsChanged(queryClient),
+  });
+}
+
+// ---- Paws
+
+/**
+ * Puts (`PUT`) or takes back (`DELETE`) my paw on a souvenir: both answer 204 with no body and are
+ * idempotent. The caller shows the new state at once and rolls it back on an error; once the
+ * write is done, every view reads the real counts again.
+ */
+export function useSetPaw(souvenirId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (paw: boolean) =>
+      unwrap(
+        paw
+          ? api.PUT('/api/v1/souvenirs/{id}/paw', { params: { path: { id: souvenirId } } })
+          : api.DELETE('/api/v1/souvenirs/{id}/paw', { params: { path: { id: souvenirId } } }),
+      ),
+    onSuccess: () => souvenirCountsChanged(queryClient),
+  });
+}
+
+// ---- Comments
+
+/**
+ * The comments of a souvenir: the most recent page first (`pages[0]`), each page oldest first, and
+ * `next` going back in time (`before`). Use `commentsOldestFirst` to show them in reading order.
+ */
+export function useSouvenirComments(id: string) {
+  return useInfiniteQuery({
+    queryKey: souvenirKeys.comments(id),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/souvenirs/{id}/comments', {
+          params: { path: { id }, query: { before: pageParam, limit: COMMENT_PAGE_SIZE } },
+        }),
+      ),
+    getNextPageParam: (page) => page?.next ?? undefined,
+  });
+}
+
+type CommentPages = InfiniteData<{ items: Comment[]; next: string | null }, unknown>;
+
+/** Every loaded comment, in reading order: the oldest page first, and the oldest comment first. */
+export function commentsOldestFirst(data: CommentPages | undefined): Comment[] {
+  return [...(data?.pages ?? [])].reverse().flatMap((page) => page?.items ?? []);
+}
+
+/** `POST /souvenirs/{id}/comments` (201): the new comment joins the latest page at once. */
+export function useCreateComment(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (text: string) =>
+      unwrap(
+        api.POST('/api/v1/souvenirs/{id}/comments', { params: { path: { id } }, body: { text } }),
+      ),
+    onSuccess: async (comment) => {
+      const key = souvenirKeys.comments(id);
+      await queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData<CommentPages>(key, (data) => {
+        if (!data || data.pages.length === 0) return data;
+        const [latest, ...older] = data.pages;
+        if (latest!.items.some((item) => item.id === comment.id)) return data;
+        return { ...data, pages: [{ ...latest!, items: [...latest!.items, comment] }, ...older] };
+      });
+      // Nothing was loaded yet: read it all; the count of the souvenir changed in every case.
+      void queryClient.invalidateQueries({
+        queryKey: souvenirKeys.all,
+        predicate: (query) => query.queryKey[1] !== 'gallery' && query.queryKey[1] !== 'comments',
+      });
+      if (!queryClient.getQueryData(key)) void queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/** `DELETE /souvenirs/{id}/comments/{commentId}`: its author, or the author of the souvenir. */
+export function useDeleteComment(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (commentId: string) => {
+      await unwrap(
+        api.DELETE('/api/v1/souvenirs/{id}/comments/{commentId}', {
+          params: { path: { id, commentId } },
+        }),
+      );
+      return commentId;
+    },
+    onSuccess: (commentId) => {
+      queryClient.setQueryData<CommentPages>(souvenirKeys.comments(id), (data) =>
+        data
+          ? {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((item) => item.id !== commentId),
+              })),
+            }
+          : data,
+      );
+      souvenirCountsChanged(queryClient);
+    },
+  });
+}

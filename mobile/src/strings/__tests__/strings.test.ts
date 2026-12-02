@@ -18,12 +18,15 @@ const specLabels: Record<EnumName, string[]> = {
   Sociability: ['À l’aise', 'Sélectif', 'Réservé'],
   Reactivity: ['Aucune', 'Légère', 'Marquée'],
   LeashHabit: ['En laisse', 'En longe', 'En liberté'],
+  DogLegalCategory: ['Aucune', 'Catégorie 1', 'Catégorie 2'],
   LeashRule: ['Laisse obligatoire', 'Liberté possible'],
   WalkAccess: ['Ouverte', 'Sur approbation'],
   WalkStatus: ['Prévue', 'Annulée'],
   RegistrationStatus: ['En attente', 'Acceptée', 'Refusée', 'Annulée'],
   OrganizationStatus: ['En attente', 'Validée', 'Refusée', 'Fermée'],
-  DogMemberRole: ['Propriétaire'],
+  DogMemberRole: ['Propriétaire', 'Gardien régulier'],
+  DogMyRole: ['Propriétaire', 'Copropriétaire', 'Gardien régulier'],
+  BroughtAs: ['Propriétaire', 'En garde', 'En garde'],
   MembershipRole: ['Responsable', 'Éducateur', 'Membre'],
   MembershipStatus: ['En attente', 'Accepté', 'Refusé'],
   ReportType: [
@@ -31,9 +34,41 @@ const specLabels: Record<EnumName, string[]> = {
     'Altercation',
     'Morsure ou blessure',
     'Comportement d’un humain',
+    'Contenu inapproprié',
+    'Spam',
+    'Harcèlement',
+    'Atteinte à la vie privée',
   ],
   ReportStatus: ['Ouvert', 'Examiné', 'Clos'],
   UserStatus: ['Actif', 'Suspendu'],
+  InterestTag: [
+    'Randonnée',
+    'Canicross',
+    'Éducation',
+    'Agility',
+    'Baignade',
+    'Nature',
+    'Balades en ville',
+    'Chiots',
+    'Chiens âgés',
+    'Adoption',
+    'Photo',
+    'Sports canins',
+  ],
+  Housing: ['Maison', 'Appartement', 'Autre'],
+  CareKind: ['Promenade', 'Garde à la journée', 'Garde avec nuits'],
+  CarePlace: ['Chez le gardien', 'Chez le propriétaire'],
+  CareRequestStatus: ['Ouverte', 'Confirmée', 'Annulée', 'Expirée', 'Terminée'],
+  CareApplicationOrigin: ['Invitation', 'Candidature'],
+  CareApplicationStatus: ['En attente', 'Acceptée', 'Refusée', 'Retirée'],
+  CareStatus: ['Prévue', 'Terminée', 'Annulée'],
+  MyCareRole: ['Mes demandes', 'Mes gardes'],
+  FriendshipState: ['Ajouter en ami', 'Demande envoyée', 'Demande reçue', 'Ami'],
+  FriendRequestDirection: ['Demandes reçues', 'Demandes envoyées'],
+  SouvenirAudience: ['Tous les membres', 'Amis seulement'],
+  FriendSuggestionReason: ['Vous avez marché ensemble', 'Amis en commun'],
+  // Monday first: the week is displayed that way (the API enumeration starts on Sunday).
+  DayOfWeek: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
 };
 
 // The spec writes apostrophes as ' ; the app uses the typographic ’.
@@ -72,6 +107,8 @@ describe('error messages', () => {
     'membership.sole_owner',
     'block.self',
     'report.self',
+    'report.duplicate',
+    'conversation.not_found',
     'report.not_found',
     'admin.forbidden',
     'admin.self_suspension',
@@ -81,14 +118,39 @@ describe('error messages', () => {
     'photo.too_large',
     'photo.unsupported_type',
     'photo.missing',
+    'photo.not_found',
+    'photo.draft_limit',
+    'carer.home_area_required',
     'dog.not_found',
     'dog.forbidden',
     'user.not_found',
+    'friend.self',
+    'friend.already_requested',
+    'friend.already_friends',
+    'friend.pending_limit',
+    'friend.list_private',
+    'friend.not_found',
     'auth.invalid_token',
     'generic',
     'network',
   ])('has a French message for %s', (code) => {
     expect((t.errors as Record<string, string>)[code]).toMatch(/\S/);
+  });
+});
+
+describe('dog roles (ADR 0050)', () => {
+  it('names the three levels and the one-off carer', () => {
+    expect(t.enums.DogMyRole).toEqual({
+      PrimaryOwner: 'Propriétaire',
+      CoOwner: 'Copropriétaire',
+      Carer: 'Gardien régulier',
+    });
+    expect(t.dog.roleOneOffCarer).toBe('Garde en cours');
+  });
+
+  it('keeps no message for the codes the API removed', () => {
+    expect(t.errors).not.toHaveProperty('dog.has_other_owners');
+    expect(t.errors).not.toHaveProperty('dog.already_owner');
   });
 });
 
@@ -189,6 +251,10 @@ describe('new codes of the review', () => {
     ['dog.limit_reached', /20 chiens/],
     ['request.too_large', /volumineux/],
     ['rate_limit.exceeded', /Trop de demandes/],
+    ['review.forbidden', /avis/],
+    ['review.not_open', /terminée/],
+    ['review.duplicate', /déjà laissé/],
+    ['review.window_closed', /14 jours/],
   ])('%s is explained in plain words', (code, pattern) => {
     expect((t.errors as Record<string, string>)[code]).toMatch(pattern);
   });

@@ -6,7 +6,9 @@ import { enumLabel, format, t } from '@/strings';
 import { useLineLimit, useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
+import { Badge } from './Badge';
 import { Card } from './Card';
+import { LegalCategoryBadge } from './LegalCategoryBadge';
 import { Text } from './Text';
 
 export function dogSummary(dog: Dog): string {
@@ -24,22 +26,28 @@ export interface DogCardProps {
    * « aussi avec Camille » says so; without it the line is never shown.
    */
   profileUserId?: string;
+  /**
+   * My own list of dogs: a dog I only look after is marked « Gardien régulier » (the dogs I own
+   * carry no mark: being their owner is the rule).
+   */
+  showMyRole?: boolean;
 }
 
 /**
  * Dog as a card: photo, name, size and sociability on one line, breed when known,
  * and « aussi avec … » when the dog has other humans than the profile's.
  */
-export function DogCard({ dog, onPress, profileUserId }: DogCardProps) {
+export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: DogCardProps) {
   const { spacing } = useTheme();
   const lines = useLineLimit(1);
   const summary = dogSummary(dog);
   const also = profileUserId ? alsoWithPhrase(dog.members, profileUserId) : null;
   const firstOther = profileUserId ? otherHumans(dog.members, profileUserId)[0] : undefined;
+  const carerLabel = showMyRole && dog.myRole === 'Carer' ? enumLabel('DogMyRole', 'Carer') : null;
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={also ? `${dog.name}, ${summary}, ${also}` : `${dog.name}, ${summary}`}
+      accessibilityLabel={[dog.name, summary, carerLabel, also].filter(Boolean).join(', ')}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Avatar name={dog.name} photoUrl={dog.photoUrl} size={64} />
@@ -50,6 +58,8 @@ export function DogCard({ dog, onPress, profileUserId }: DogCardProps) {
           <Text color="textMuted" numberOfLines={lines}>
             {summary}
           </Text>
+          {carerLabel ? <Badge label={carerLabel} tone="primary" /> : null}
+          <LegalCategoryBadge category={dog.legalCategory} />
           {dog.breed ? (
             <Text variant="caption" color="textMuted" numberOfLines={lines}>
               {dog.breed}

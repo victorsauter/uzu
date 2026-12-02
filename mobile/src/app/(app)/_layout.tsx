@@ -53,16 +53,25 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="report" options={{ title: t.report.title }} />
       <Stack.Screen name="blocked" options={{ title: t.block.listTitle }} />
+      <Stack.Screen name="friends" options={{ title: t.friends.title }} />
       <Stack.Screen name="dogs/new" options={{ title: t.dog.addTitle }} />
+      <Stack.Screen name="home-area" options={{ title: t.homeArea.title }} />
       <Stack.Screen name="walks/new" options={{ title: t.walk.newTitle }} />
       <Stack.Screen
         name="edit-profile"
         options={{ title: t.profile.editTitle, presentation: 'modal' }}
       />
+      <Stack.Screen name="carer-profile" options={{ title: t.carer.title }} />
       <Stack.Screen name="notifications" options={{ title: t.notifications.title }} />
+      <Stack.Screen name="souvenirs/new" options={{ title: t.souvenir.newTitle }} />
       <Stack.Screen name="delete-account" options={{ title: t.deleteAccount.title }} />
+      <Stack.Screen name="care-requests/new" options={{ title: t.care.newTitle }} />
       <Stack.Screen name="organizations/new" options={{ title: t.organization.createTitle }} />
       <Stack.Screen name="organizations/index" options={{ title: t.organization.findTitle }} />
+      <Stack.Screen name="care-requests/[id]/index" options={{ title: t.care.newTitle }} />
+      <Stack.Screen name="care-requests/[id]/review" options={{ title: t.review.promptTitle }} />
+      <Stack.Screen name="cares/[id]/index" options={{ title: t.agenda.cares }} />
+      <Stack.Screen name="cares/[id]/journal" options={{ title: t.careJournal.title }} />
       <Stack.Screen name="dogs/[id]/edit" options={{ title: t.dog.editTitle }} />
       <Stack.Screen name="dogs/[id]/index" options={{ title: t.dog.detailTitle }} />
       <Stack.Screen
@@ -79,6 +88,8 @@ export default function AppLayout() {
         name="organizations/[id]/members"
         options={{ title: t.organization.membersTitle }}
       />
+      <Stack.Screen name="reviews/[userId]" options={{ title: t.review.listTitle }} />
+      <Stack.Screen name="souvenirs/[id]" options={{ title: t.souvenir.detailTitle }} />
       <Stack.Screen name="users/[id]" options={{ title: t.profile.publicTitle }} />
       <Stack.Screen name="walks/[id]/edit" options={{ title: t.walk.editTitle }} />
       <Stack.Screen name="walks/[id]/index" options={{ title: t.walk.detailTitle }} />

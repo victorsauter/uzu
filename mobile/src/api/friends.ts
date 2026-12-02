@@ -1,0 +1,267 @@
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+  type QueryClient,
+} from '@tanstack/react-query';
+
+import { api, unwrap } from './client';
+import type { FriendRequestDirection } from './enums';
+import type { Friend, FriendRequest, FriendSuggestion, PublicUser } from './types';
+
+/** Items per page of the lists: the API default is 50, the screen shows them in a few sections. */
+const PAGE_SIZE = 20;
+/** Suggestions asked for: the API default is 20 (50 at most). */
+const SUGGESTION_LIMIT = 20;
+
+export const friendKeys = {
+  all: ['friends'] as const,
+  /** My friends (`userId` undefined) or those of another member. */
+  list: (userId?: string) => ['friends', 'list', userId ?? 'me'] as const,
+  requests: (direction: FriendRequestDirection) => ['friends', 'requests', direction] as const,
+  suggestions: ['friends', 'suggestions'] as const,
+  walkBuddies: ['friends', 'walk-buddies'] as const,
+};
+
+/** Page of an API list with an opaque cursor: `next` goes back unchanged as `before`. */
+interface Page<T> {
+  items: T[];
+  next: string | null;
+}
+
+type Pages<T> = InfiniteData<Page<T>, unknown>;
+
+const nextCursor = (page: Page<unknown> | undefined) => page?.next ?? undefined;
+
+/** Friends of a member (`GET /users/{id}/friends`, 403 `friend.list_private` unless I am their friend) or mine. */
+export function useFriends(userId?: string) {
+  return useInfiniteQuery({
+    queryKey: friendKeys.list(userId),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      userId
+        ? unwrap(
+            api.GET('/api/v1/users/{id}/friends', {
+              params: { path: { id: userId }, query: { before: pageParam, limit: PAGE_SIZE } },
+            }),
+          )
+        : unwrap(
+            api.GET('/api/v1/me/friends', {
+              params: { query: { before: pageParam, limit: PAGE_SIZE } },
+            }),
+          ),
+    getNextPageParam: nextCursor,
+  });
+}
+
+/** Pending requests I received (ignored ones excluded) or sent (ignored ones included, the sender never sees the difference). */
+export function useFriendRequests(direction: FriendRequestDirection) {
+  return useInfiniteQuery({
+    queryKey: friendKeys.requests(direction),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/me/friend-requests', {
+          params: { query: { direction, before: pageParam, limit: PAGE_SIZE } },
+        }),
+      ),
+    getNextPageParam: nextCursor,
+  });
+}
+
+/** People I may want to add: walked together, then friends of friends. */
+export function useFriendSuggestions() {
+  return useQuery({
+    queryKey: friendKeys.suggestions,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/v1/me/friend-suggestions', {
+          params: { query: { limit: SUGGESTION_LIMIT } },
+        }),
+      ),
+  });
+}
+
+/**
+ * The humans I did walks with (`GET /me/walk-buddies`), most shared walks first, hidden people left
+ * out: with my friends, the people a care request can be addressed to.
+ */
+export function useMyWalkBuddies(enabled = true) {
+  return useQuery({
+    queryKey: friendKeys.walkBuddies,
+    queryFn: () => unwrap(api.GET('/api/v1/me/walk-buddies')),
+    enabled,
+  });
+}
+
+/** The items of every loaded page, in order. */
+export function flattenPages<T>(data: Pages<T> | undefined): T[] {
+  return data?.pages.flatMap((page) => page?.items ?? []) ?? [];
+}
+
+/** Every loaded friend list, request list and suggestion list, then every public profile (count and state). */
+export function friendsChanged(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: friendKeys.all });
+  void queryClient.invalidateQueries({ queryKey: ['users'] });
+}
+
+/** Drops an item from every loaded page of a list at once, before the refetch brings the truth. */
+function removeFromPages<T>(
+  queryClient: QueryClient,
+  queryKey: readonly unknown[],
+  drop: (item: T) => boolean,
+): void {
+  queryClient.setQueryData<Pages<T>>(queryKey, (data) =>
+    data
+      ? {
+          ...data,
+          pages: data.pages.map((page) => ({ ...page, items: page.items.filter((i) => !drop(i)) })),
+        }
+      : data,
+  );
+}
+
+type ProfileFriendship = Pick<PublicUser, 'friendshipState' | 'friendshipId'>;
+
+/**
+ * Shows the new state on a loaded profile at once, before the refetch. The answer of a send is the
+ * same whatever happened on the other side (ignored, blocked): the app takes it as it comes.
+ */
+function setProfileState(
+  queryClient: QueryClient,
+  change: { userId: string } | { friendshipId: string },
+  next: ProfileFriendship,
+): void {
+  queryClient.setQueriesData<ProfileFriendship & { id?: string }>(
+    { queryKey: ['users'] },
+    (user) => {
+      if (!user) return user;
+      const concerned =
+        'userId' in change ? user.id === change.userId : user.friendshipId === change.friendshipId;
+      return concerned ? { ...user, ...next } : user;
+    },
+  );
+}
+
+export interface SendFriendRequestInput {
+  userId: string;
+  /** At most 300 characters; blank means none. */
+  message?: string;
+}
+
+/** `POST /friend-requests`: always 200 with the new state, whatever the other side did. */
+export function useSendFriendRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, message }: SendFriendRequestInput) =>
+      unwrap(
+        api.POST('/api/v1/friend-requests', {
+          body: { userId, message: message?.trim() ? message.trim() : undefined },
+        }),
+      ),
+    onSuccess: (result, { userId }) => {
+      setProfileState(
+        queryClient,
+        { userId },
+        {
+          friendshipState: result.state,
+          friendshipId: result.friendshipId,
+        },
+      );
+      // The API leaves out anyone with a request in progress: the suggestion goes at once.
+      queryClient.setQueryData<FriendSuggestion[]>(friendKeys.suggestions, (suggestions) =>
+        suggestions?.filter((suggestion) => suggestion.user.id !== userId),
+      );
+      friendsChanged(queryClient);
+    },
+  });
+}
+
+/** `POST /friend-requests/{id}/accept`: both become friends. */
+export function useAcceptFriendRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (friendshipId: string) =>
+      unwrap(
+        api.POST('/api/v1/friend-requests/{id}/accept', { params: { path: { id: friendshipId } } }),
+      ),
+    onSuccess: (_result, friendshipId) => {
+      setProfileState(queryClient, { friendshipId }, { friendshipState: 'Friend', friendshipId });
+      removeFromPages<FriendRequest>(
+        queryClient,
+        friendKeys.requests('Received'),
+        (request) => request.id === friendshipId,
+      );
+      friendsChanged(queryClient);
+    },
+  });
+}
+
+/** `POST /friend-requests/{id}/ignore` (204): silent, the sender is not told. */
+export function useIgnoreFriendRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (friendshipId: string) =>
+      unwrap(
+        api.POST('/api/v1/friend-requests/{id}/ignore', { params: { path: { id: friendshipId } } }),
+      ),
+    onSuccess: (_result, friendshipId) => {
+      // For the person who ignored it, the request counts as none.
+      setProfileState(
+        queryClient,
+        { friendshipId },
+        { friendshipState: 'None', friendshipId: null },
+      );
+      removeFromPages<FriendRequest>(
+        queryClient,
+        friendKeys.requests('Received'),
+        (request) => request.id === friendshipId,
+      );
+      friendsChanged(queryClient);
+    },
+  });
+}
+
+/** `DELETE /friend-requests/{id}` (204): cancels a request I sent. */
+export function useCancelFriendRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (friendshipId: string) =>
+      unwrap(
+        api.DELETE('/api/v1/friend-requests/{id}', { params: { path: { id: friendshipId } } }),
+      ),
+    onSuccess: (_result, friendshipId) => {
+      setProfileState(
+        queryClient,
+        { friendshipId },
+        { friendshipState: 'None', friendshipId: null },
+      );
+      removeFromPages<FriendRequest>(
+        queryClient,
+        friendKeys.requests('Sent'),
+        (request) => request.id === friendshipId,
+      );
+      friendsChanged(queryClient);
+    },
+  });
+}
+
+/** `DELETE /friends/{userId}` (204): silent, by either person. */
+export function useRemoveFriend() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) =>
+      unwrap(api.DELETE('/api/v1/friends/{userId}', { params: { path: { userId } } })),
+    onSuccess: (_result, userId) => {
+      setProfileState(queryClient, { userId }, { friendshipState: 'None', friendshipId: null });
+      removeFromPages<Friend>(
+        queryClient,
+        friendKeys.list(),
+        (friend) => friend.user.id === userId,
+      );
+      friendsChanged(queryClient);
+    },
+  });
+}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { photoUri } from '@/api/photo';
@@ -39,7 +40,10 @@ export function Avatar({
   background = 'primarySoft',
 }: AvatarProps) {
   const { colors } = useTheme();
-  const uri = photoUri(photoUrl);
+  const photo = photoUri(photoUrl);
+  // A picture the server cannot serve (file gone, offline) falls back to the initials (a new URI is tried again).
+  const [failedUri, setFailedUri] = useState<string | undefined>();
+  const uri = photo && photo !== failedUri ? photo : undefined;
   // `flexShrink: 0`: a row of enlarged text must squeeze the text, not the picture.
   const shape = { width: size, height: size, borderRadius: size / 2, flexShrink: 0 };
   const letters = initials(name);
@@ -50,7 +54,13 @@ export function Avatar({
 
   if (uri) {
     return (
-      <Image source={{ uri }} style={shape} accessibilityRole="image" accessibilityLabel={label} />
+      <Image
+        source={{ uri }}
+        style={shape}
+        accessibilityRole="image"
+        accessibilityLabel={label}
+        onError={() => setFailedUri(uri)}
+      />
     );
   }
   return (

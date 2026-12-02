@@ -6590,6 +6590,100 @@
         ]
       }
     },
+    "/api/v1/feed": {
+      "get": {
+        "tags": [
+          "Feed"
+        ],
+        "summary": "The news feed, newest first (opaque cursor: send 'next' back as 'before'). The reader's point is lat and lng when given (both or neither; never stored), otherwise the centre of your area, otherwise the default point. Filter All (default), Nearby or Friends; automatic cards only with All and Nearby.",
+        "operationId": "getFeed",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "default": "All",
+              "$ref": "#/components/schemas/FeedFilter"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/reports": {
       "post": {
         "tags": [
@@ -8808,6 +8902,100 @@
           },
           "legalCategory": {
             "$ref": "#/components/schemas/DogLegalCategory"
+          }
+        }
+      },
+      "FeedFilter": {
+        "enum": [
+          "All",
+          "Nearby",
+          "Friends"
+        ],
+        "type": "string"
+      },
+      "FeedItemKind": {
+        "enum": [
+          "Souvenir",
+          "NewWalk",
+          "NewDog",
+          "DogBirthday"
+        ],
+        "type": "string"
+      },
+      "FeedItemResponse": {
+        "required": [
+          "kind",
+          "occurredAt",
+          "souvenir",
+          "walk",
+          "dog",
+          "areaLabel"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/FeedItemKind"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "souvenir": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SouvenirResponse"
+              }
+            ]
+          },
+          "walk": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WalkSearchResult"
+              }
+            ]
+          },
+          "dog": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DogSummaryResponse"
+              }
+            ]
+          },
+          "areaLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FeedPageResponse": {
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedItemResponse"
+            }
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11230,6 +11418,9 @@
     },
     {
       "name": "Souvenirs"
+    },
+    {
+      "name": "Feed"
     },
     {
       "name": "Reports"

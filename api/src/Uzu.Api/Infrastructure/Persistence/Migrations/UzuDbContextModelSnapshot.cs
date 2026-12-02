@@ -197,6 +197,9 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_dogs");
 
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_dogs_created_at");
+
                     b.ToTable("dogs", (string)null);
                 });
 

@@ -113,5 +113,8 @@ internal sealed class DogConfiguration : IEntityTypeConfiguration<Dog>
         builder.Property(d => d.FavoriteToy).HasMaxLength(Dog.FavoriteMaxLength);
         builder.Property(d => d.FavoriteTreat).HasMaxLength(Dog.FavoriteMaxLength);
         builder.Property(d => d.FavoriteTerrain).HasMaxLength(Dog.FavoriteMaxLength);
+
+        // The "new dog" cards of the feed (task 46): dogs created in the last days, newest first.
+        builder.HasIndex(d => d.CreatedAt);
     }
 }

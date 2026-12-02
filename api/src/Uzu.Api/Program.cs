@@ -5,6 +5,7 @@ using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.DemoData;
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Feed;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Health;
 using Uzu.Api.Features.Messages;
@@ -48,6 +49,7 @@ builder.Services.AddUzuPhotoStorage();
 builder.Services.AddUzuPhotoProcessing();
 builder.Services.AddUzuHomeArea();
 builder.Services.AddUzuFriends();
+builder.Services.AddUzuFeed();
 
 builder.Services.AddUzuPush();
 
@@ -136,6 +138,7 @@ authenticated.MapFriendEndpoints();
 authenticated.MapSouvenirEndpoints();
 authenticated.MapReactionEndpoints();
 authenticated.MapCommentEndpoints();
+authenticated.MapFeedEndpoints();
 authenticated.MapReportEndpoints();
 authenticated.MapAdminEndpoints();
 

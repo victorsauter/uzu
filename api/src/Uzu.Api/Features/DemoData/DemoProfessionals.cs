@@ -7,7 +7,7 @@ namespace Uzu.Api.Features.DemoData;
 /// <summary>
 /// The showcase page of a demo organisation (V2 spec §4.14): an exact point, the address shown, contacts and photos. Phone
 /// numbers are the fictional ones reserved by the regulator (01 99 00 xx xx), websites and e-mails sit under
-/// <c>example.org</c>: nothing here reaches anyone.
+/// <c>example.org</c>: nothing here reaches anyone. <see cref="Photos"/> declares one scene per photo (<see cref="DemoSlot"/>).
 /// </summary>
 internal sealed record DemoShowcase(
     string Key,
@@ -16,19 +16,25 @@ internal sealed record DemoShowcase(
     string? Phone,
     string? Website,
     string? PublicEmail,
-    int Photos);
+    string[] Photos);
 
 /// <summary>Pages of the demo organisations, one per kind at least (club, educator, kennel, other professional).</summary>
 internal static class DemoProfessionals
 {
     public static readonly IReadOnlyList<DemoShowcase> Pages =
     [
-        new("club-sundgau", DemoPlaces.ClubGround, "Chemin du Bois, 68580 Seppois-le-Haut", "03 99 00 12 01", "https://club-canin-sundgau.example.org", "contact@club-canin-sundgau.example.org", 4),
-        new("educanine-largue", DemoPlaces.DannemarieCanal, "Chemin de halage, 68210 Dannemarie", "03 99 00 12 02", "https://educanine-largue.example.org", "bonjour@educanine-largue.example.org", 3),
-        new("pattes-ill", DemoPlaces.AltkirchRiver, "Promenade de l'Ill, 68130 Altkirch", "06 99 00 12 03", null, "hugo@pattes-ill.example.org", 2),
-        new("cani-sentiers", DemoPlaces.PfetterhouseForest, "Parking de la forêt, 68480 Pfetterhouse", "06 99 00 12 04", "https://cani-sentiers.example.org", "sorties@cani-sentiers.example.org", 5),
-        new("pension-sundgau", new DemoPlace("Pension du Sundgau", 47.5481, 7.1587), "12 route de la Largue, 68580 Ueberstrass", "03 99 00 12 05", "https://pension-sundgau.example.org", "reservation@pension-sundgau.example.org", 6),
-        new("poil-doux", new DemoPlace("Toilettage Poil'Doux", 47.6139, 7.2385), "5 rue des Tanneurs, 68130 Altkirch", "03 99 00 12 06", "https://poil-doux.example.org", null, 2),
+        new("club-sundgau", DemoPlaces.ClubGround, "Chemin du Bois, 68580 Seppois-le-Haut", "03 99 00 12 01", "https://club-canin-sundgau.example.org", "contact@club-canin-sundgau.example.org",
+            ["dog-training-class", "puppy-class", "agility-course", "dog-group-walk"]),
+        new("educanine-largue", DemoPlaces.DannemarieCanal, "Chemin de halage, 68210 Dannemarie", "03 99 00 12 02", "https://educanine-largue.example.org", "bonjour@educanine-largue.example.org",
+            ["recall-training", "loose-leash-walk", "canal-towpath-dogs"]),
+        new("pattes-ill", DemoPlaces.AltkirchRiver, "Promenade de l'Ill, 68130 Altkirch", "06 99 00 12 03", null, "hugo@pattes-ill.example.org",
+            ["puppy-outdoors", "river-walk-young-dogs"]),
+        new("cani-sentiers", DemoPlaces.PfetterhouseForest, "Parking de la forêt, 68480 Pfetterhouse", "06 99 00 12 04", "https://cani-sentiers.example.org", "sorties@cani-sentiers.example.org",
+            ["canicross-forest", "sled-dog-harness", "forest-trail-dog", "mountain-hike-dog", "group-hike-dogs"]),
+        new("pension-sundgau", new DemoPlace("Pension du Sundgau", 47.5481, 7.1587), "12 route de la Largue, 68580 Ueberstrass", "03 99 00 12 05", "https://pension-sundgau.example.org", "reservation@pension-sundgau.example.org",
+            ["kennel-outdoor-run", "dogs-playing-garden", "dog-resting-bed", "countryside-house", "dog-forest-walk", "dog-food-bowls"]),
+        new("poil-doux", new DemoPlace("Toilettage Poil'Doux", 47.6139, 7.2385), "5 rue des Tanneurs, 68130 Altkirch", "03 99 00 12 06", "https://poil-doux.example.org", null,
+            ["dog-grooming", "dog-after-bath"]),
     ];
 }
 
@@ -50,10 +56,12 @@ internal sealed partial class DemoDataBuilder
             organization.PublicEmail = page.PublicEmail;
 
             var created = _set.CreatedAt[organization];
-            for (var position = 0; position < page.Photos; position++)
+            for (var position = 0; position < page.Photos.Length; position++)
             {
                 var photo = NewPhoto(organization.CreatedById!.Value, created.AddDays(2 + position), position, organizationId: organization.Id);
-                _set.Images.Add(new DemoImage(DemoImageKind.Showcase, $"{page.Key}-{position}", Target: photo));
+                var slot = new DemoSlot(
+                    $"page:{page.Key}:{position}", DemoSlotKind.Page, page.Photos[position], [], organization.Name, organization.Description);
+                _set.Images.Add(new DemoImage(DemoImageKind.Showcase, $"{page.Key}-{position}", Target: photo, Slot: slot));
             }
         }
     }

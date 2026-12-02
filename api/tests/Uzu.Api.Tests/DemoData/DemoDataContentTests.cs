@@ -23,7 +23,7 @@ public sealed partial class DemoDataContentTests
     private static readonly TimeOnly[] Hours = [new(0, 5), new(7, 0), new(10, 30), new(11, 45), new(13, 0), new(16, 45), new(21, 0), new(23, 50)];
 
     /// <summary>Seven consecutive days (a whole week), at several local hours.</summary>
-    private static IEnumerable<DateTimeOffset> GenerationTimes() =>
+    internal static IEnumerable<DateTimeOffset> GenerationTimes() =>
         from day in Enumerable.Range(0, 7)
         from hour in Hours
         select WeeklyRecurrence.ToInstant(new DateOnly(2026, 11, 30).AddDays(day).ToDateTime(hour), Zone);

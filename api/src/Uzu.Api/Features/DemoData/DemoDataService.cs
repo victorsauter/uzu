@@ -117,19 +117,15 @@ public sealed partial class DemoDataService(
     }
 
     /// <summary>
-    /// Produces every picture of the set. The downloads (people, dogs) run while the pictures that depend on none are drawn; then
-    /// whoever has no picture yet is given a drawn one, together with the pictures that reuse a downloaded dog photo. A download that
-    /// does not make it is never an error: the picture is drawn instead, so that nobody is left without one.
+    /// Produces every picture of the set. The downloads (people, dogs) run while the covers and the photos of souvenirs and pages
+    /// are drawn; then whoever has no picture yet is given a drawn one. A download that does not make it is never an error: the
+    /// picture is drawn instead, so that nobody is left without one.
     /// </summary>
     private async Task<DemoPhotoResult> ProducePicturesAsync(DemoDataSet set, bool withPhotos, List<string> created, CancellationToken cancellationToken)
     {
         var options = photoOptions.Value;
-        var noDogPhotos = new Dictionary<Dog, byte[]>();
-        var independent = set.Images.Where(i => i.Source is null).ToList();
-        var dependent = set.Images.Where(i => i.Source is not null).ToList();
-
         var downloading = withPhotos ? photoFetcher.FetchAsync(set.Photos, cancellationToken) : Task.FromResult(new DemoPhotoResult([], 0));
-        var drawing = DemoImages.ProduceAsync(independent, noDogPhotos, storage, options, cancellationToken);
+        var drawing = DemoImages.ProduceAsync(set.Images, storage, options, cancellationToken);
         try
         {
             await Task.WhenAll(downloading, drawing);
@@ -146,15 +142,11 @@ public sealed partial class DemoDataService(
         created.AddRange(photos.StoredFiles);
         created.AddRange(drawing.Result);
 
-        var dogPhotos = set.Photos
-            .Where(p => p is { Downloaded: true, Target: Dog })
-            .ToDictionary(p => (Dog)p.Target, p => p.Content!);
         var remaining = set.Photos
             .Where(p => p.FileName is null)
             .Select(p => new DemoImage(p.Target is User ? DemoImageKind.Avatar : DemoImageKind.DogPhoto, p.DrawSeed, Picture: p))
-            .Concat(DemoImages.WithDistinctPicturesPerSouvenir(dependent, dogPhotos))
             .ToList();
-        created.AddRange(await DemoImages.ProduceAsync(remaining, dogPhotos, storage, options, cancellationToken));
+        created.AddRange(await DemoImages.ProduceAsync(remaining, storage, options, cancellationToken));
         return photos;
     }
 

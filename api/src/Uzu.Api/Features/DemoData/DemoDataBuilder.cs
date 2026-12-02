@@ -20,6 +20,9 @@ namespace Uzu.Api.Features.DemoData;
 /// </summary>
 internal sealed record DemoPhoto(object Target, string? AvatarSeed, string? WikipediaTitle, string DrawSeed)
 {
+    /// <summary>Where a curated picture may take the place of this one; null for a person with a drawn avatar.</summary>
+    public DemoSlot? Slot { get; init; }
+
     /// <summary>A dog of a mixed breed: it has no breed article, its photo is one of the mixed-breed dog photos of Commons.</summary>
     public bool Mixed { get; init; }
 
@@ -29,14 +32,10 @@ internal sealed record DemoPhoto(object Target, string? AvatarSeed, string? Wiki
     /// <summary>Whether the picture was downloaded, rather than drawn.</summary>
     public bool Downloaded { get; private set; }
 
-    /// <summary>The cleaned bytes of a downloaded picture, kept so that a souvenir about the dog can reuse it without reading the storage.</summary>
-    public byte[]? Content { get; private set; }
-
-    public void Assign(string fileName, bool downloaded, byte[]? content = null)
+    public void Assign(string fileName, bool downloaded)
     {
         FileName = fileName;
         Downloaded = downloaded;
-        Content = downloaded ? content : null;
         switch (Target)
         {
             case User user:
@@ -70,10 +69,10 @@ internal enum DemoImageKind
 
 /// <summary>
 /// A picture to produce and store for a <see cref="Photo"/> row (<see cref="Target"/>), a user's cover (<see cref="Cover"/>) or the
-/// picture of a person or a dog (<see cref="Picture"/>). <see cref="Source"/> is a dog whose downloaded photo is reused when it has one;
-/// otherwise a landscape is generated from <see cref="Seed"/> (see <see cref="DemoImages"/>).
+/// picture of a person or a dog (<see cref="Picture"/>), drawn from <see cref="Seed"/> (see <see cref="DemoImages"/>).
+/// <see cref="Slot"/> is where a curated picture may take the place of a cover or of a <see cref="Photo"/>.
 /// </summary>
-internal sealed record DemoImage(DemoImageKind Kind, string Seed, Photo? Target = null, User? Cover = null, Dog? Source = null, DemoPhoto? Picture = null);
+internal sealed record DemoImage(DemoImageKind Kind, string Seed, Photo? Target = null, User? Cover = null, DemoPhoto? Picture = null, DemoSlot? Slot = null);
 
 /// <summary>Entities of the demo data set, not saved yet, and the creation date each one should carry.</summary>
 internal sealed class DemoDataSet
@@ -109,6 +108,9 @@ internal sealed class DemoDataSet
 
     /// <summary>The pictures to produce for <see cref="PhotoRows"/> and the covers.</summary>
     public List<DemoImage> Images { get; } = [];
+
+    /// <summary>Every place of the set a curated picture may fill (ADR 0061).</summary>
+    public IReadOnlyList<DemoSlot> Slots => [.. Photos.Select(p => p.Slot).Concat(Images.Select(i => i.Slot)).OfType<DemoSlot>()];
 
     /// <summary>
     /// Back-dated creation dates. <see cref="UzuDbContext"/> stamps <c>CreatedAt</c> with the current
@@ -223,10 +225,6 @@ internal sealed partial class DemoDataBuilder
             _set.Users.Add(user);
             _users.Add(person.Key, user);
             _people.Add(user.Id, person);
-            if (DemoPeople.Covers.Contains(person.Key))
-            {
-                _set.Images.Add(new DemoImage(DemoImageKind.Cover, SubjectPrefix + person.Key, Cover: user));
-            }
 
             var dogs = new List<Dog>();
             for (var d = 0; d < person.Dogs.Count; d++)
@@ -754,15 +752,23 @@ internal sealed partial class DemoDataBuilder
     {
         foreach (var user in _set.Users)
         {
-            var seed = DemoPeople.DrawnAvatars.GetValueOrDefault(_people[user.Id].Key) ?? user.ProviderSubject;
-            _set.Photos.Add(new DemoPhoto(user, seed, null, user.ProviderSubject));
+            var key = _people[user.Id].Key;
+            var seed = DemoPeople.DrawnAvatars.GetValueOrDefault(key) ?? user.ProviderSubject;
+            var slot = DemoPeople.DrawnAvatars.ContainsKey(key) ? null : DemoSlot.OfMember(key, user);
+            _set.Photos.Add(new DemoPhoto(user, seed, null, user.ProviderSubject) { Slot = slot });
+            if (DemoPeople.Covers.Contains(key))
+            {
+                var breeds = _dogsByOwner[user.Id].Select(d => d.Breed!);
+                _set.Images.Add(new DemoImage(DemoImageKind.Cover, SubjectPrefix + key, Cover: user, Slot: DemoSlot.OfCover(key, user, breeds)));
+            }
         }
 
         for (var i = 0; i < _set.Dogs.Count; i++)
         {
             var dog = _set.Dogs[i];
             var title = DemoBreeds.ByName[dog.Breed!].WikipediaTitle;
-            _set.Photos.Add(new DemoPhoto(dog, null, title, $"dog-{i}-{dog.Name}") { Mixed = title is null });
+            var owner = _people[_set.DogMembers.Single(m => m.DogId == dog.Id && m.IsPrimary).UserId];
+            _set.Photos.Add(new DemoPhoto(dog, null, title, $"dog-{i}-{dog.Name}") { Mixed = title is null, Slot = DemoSlot.OfDog(owner.Key, dog) });
         }
     }
 

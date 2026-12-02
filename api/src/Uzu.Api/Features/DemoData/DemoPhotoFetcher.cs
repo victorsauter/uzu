@@ -237,7 +237,7 @@ public sealed partial class DemoPhotoFetcher(
                 await using var cleaned = new MemoryStream(processed.Content, writable: false);
                 var fileName = await storage.SaveAsync(cleaned, processed.Format.Extension, run.Cancellation);
                 run.Stored.Add(fileName);
-                photo.Assign(fileName, downloaded: true, processed.Content);
+                photo.Assign(fileName, downloaded: true);
             }
             finally
             {

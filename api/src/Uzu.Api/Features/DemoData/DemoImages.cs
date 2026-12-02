@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using SkiaSharp;
-using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Storage;
@@ -12,8 +11,7 @@ namespace Uzu.Api.Features.DemoData;
 /// of a person or the photo of a dog that was not downloaded (photos not requested, no free photo of the breed, mixed breed,
 /// failed lookup or download: nobody is left without a picture). Each is a landscape drawn in code from its seed (sky, sun, two hills;
 /// a silhouette for a person, a paw print for a dog), always the same for the same seed, so that the demo set works offline and
-/// without any licence to respect. A souvenir about a dog whose breed photo was downloaded reuses that photo instead
-/// (<see cref="DemoPhotoFetcher"/>). Souvenir and page photos and covers go through the same cleaning as an uploaded photo
+/// without any licence to respect. Souvenir and page photos and covers go through the same cleaning as an uploaded photo
 /// (<see cref="PhotoProcessor"/>), so that files and thumbnails are those of real photos (ADR 0046); the avatars and dog photos are
 /// stored as drawn (a JPEG written by the API itself, with no metadata and nothing to decode again).
 /// </summary>
@@ -34,12 +32,10 @@ internal static class DemoImages
 
     /// <summary>
     /// Produces and stores the picture of each image, then fills in the photo rows, the covers and the pictures of people and dogs.
-    /// <paramref name="dogPhotos"/> holds the downloaded photo of the dogs that have one. Returns the names of the
-    /// stored files, so that the caller can erase them if the generation fails.
+    /// Returns the names of the stored files, so that the caller can erase them if the generation fails.
     /// </summary>
     public static async Task<List<string>> ProduceAsync(
         IReadOnlyList<DemoImage> images,
-        IReadOnlyDictionary<Dog, byte[]> dogPhotos,
         IPhotoStorage storage,
         PhotoProcessingOptions options,
         CancellationToken cancellationToken)
@@ -48,15 +44,12 @@ internal static class DemoImages
         try
         {
             var processor = new PhotoProcessor(options);
-
-            // A dog's photo is cleaned once for all the souvenirs about that dog.
-            var fromDogs = new ConcurrentDictionary<Dog, Lazy<Task<ProcessedPhoto?>>>();
             await Parallel.ForEachAsync(
                 images,
                 new ParallelOptions { MaxDegreeOfParallelism = ParallelStores, CancellationToken = cancellationToken },
                 async (image, token) =>
                 {
-                    var processed = await ProcessAsync(image, dogPhotos, fromDogs, processor, token);
+                    var processed = await ProcessAsync(image, processor, token);
                     if (image.Cover is { } user)
                     {
                         user.CoverPhotoFileName = await StoreAsync(storage, processed.Content, processed.Format, stored, token);
@@ -87,49 +80,8 @@ internal static class DemoImages
         return [.. stored];
     }
 
-    /// <summary>
-    /// A souvenir never shows the same picture twice: a photo that would reuse a dog photo already used by an earlier photo of the same
-    /// souvenir (the same dog, or another dog of the same breed, which has the same downloaded photo) is drawn instead, as a landscape of its own.
-    /// </summary>
-    public static List<DemoImage> WithDistinctPicturesPerSouvenir(IReadOnlyList<DemoImage> images, IReadOnlyDictionary<Dog, byte[]> dogPhotos)
+    private static async Task<ProcessedPhoto> ProcessAsync(DemoImage image, PhotoProcessor processor, CancellationToken cancellationToken)
     {
-        var used = new HashSet<(Guid Souvenir, string Hash)>();
-        var result = new List<DemoImage>(images.Count);
-        foreach (var image in images)
-        {
-            if (image.Source is { } dog && dogPhotos.TryGetValue(dog, out var bytes) && image.Target?.SouvenirId is { } souvenir
-                && !used.Add((souvenir, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)))))
-            {
-                result.Add(image with { Source = null });
-            }
-            else
-            {
-                result.Add(image);
-            }
-        }
-
-        return result;
-    }
-
-    private static async Task<ProcessedPhoto> ProcessAsync(
-        DemoImage image,
-        IReadOnlyDictionary<Dog, byte[]> dogPhotos,
-        ConcurrentDictionary<Dog, Lazy<Task<ProcessedPhoto?>>> fromDogs,
-        PhotoProcessor processor,
-        CancellationToken cancellationToken)
-    {
-        // A dog's downloaded photo, when the souvenir is about that dog.
-        if (image.Source is { } dog && dogPhotos.TryGetValue(dog, out var bytes))
-        {
-            var fromDog = await fromDogs.GetOrAdd(
-                dog,
-                _ => new Lazy<Task<ProcessedPhoto?>>(async () => (await processor.ProcessAsync(bytes, withThumbnail: true, cancellationToken)).Photo)).Value;
-            if (fromDog is not null)
-            {
-                return fromDog;
-            }
-        }
-
         if (Processed.TryGetValue((image.Kind, image.Seed), out var cached))
         {
             return cached;

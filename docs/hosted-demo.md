@@ -171,7 +171,7 @@ curl -sS -X POST $API/api/v1/auth/dev -H 'Content-Type: application/json' \
   -d '{"subject":"essai","displayName":"Essai"}' | jq '{ok: (.accessToken != null), user: .user.displayName}'
 
 # 3. Generate the demonstration data, photos included (expected: non-zero "counts" and photosStored > 0).
-#    Allow up to a minute or two: the photos are downloaded then stored in the bucket.
+#    Allow a few minutes: the pictures are downloaded (180 s at most) then stored in the bucket.
 curl -sS -X POST $API/api/v1/dev/demo-data -H 'Content-Type: application/json' -d '{"photos":true}' \
   --max-time 300 | jq
 
@@ -211,7 +211,7 @@ Then, on the iPhone side: [mobile README](../mobile/README.md#demo-build-on-an-i
 - **Ephemeral disk.** Any local file of the API disappears at each redeploy or restart: this is why the photos are in Supabase Storage. The in-memory notification queue is lost too (already the case elsewhere).
 - **The API is open to anyone who knows its address.** The test login lets anyone sign in under any name, and `/dev/demo-data` is anonymous: anyone can generate or delete the demonstration data, or fill the database. Put **only fictional data**, do not share the address, never invite real people. To close it: delete the Render service (or set `Auth__AllowDevLogin=false` and `DemoData__Enabled=false`, but the demo app will no longer be able to sign in).
 - **Shared rate limit** (see section 2.2, proxy).
-- **Demonstration photos.** The images of the generated accounts come from DiceBear and Wikimedia Commons, some under a CC BY or CC BY-SA licence ([API README](../api/README.md#demo-data-development)): they stay in this private demo and are not to be published.
+- **Demonstration photos.** The pictures come from the curated manifest of the API ([ADR 0061](adr/0061-demo-pictures-from-a-curated-manifest.md)), from DiceBear for the drawn avatars, and otherwise are drawn by the API ([API README](../api/README.md#demo-data-development)). The manifest is still empty, and **the hosted demo has no photo pack yet** (`DemoData__Photos__PackDirectory` is not set; pictures that only exist in a pack will stay drawn there). Some licences require a credit (CC BY, CC BY-SA): the pictures stay in this private demo and are not to be published.
 - **Free Apple ID.** The iPhone build stops opening after 7 days: see the mobile README.
 - **Plans change.** Re-read the linked pages before committing.
 

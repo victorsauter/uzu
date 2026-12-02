@@ -62,6 +62,7 @@ Each file records one technical decision: its context, what is decided, what fol
 | [0058](0058-tab-bar-with-central-create-button.md) | Tab bar with a central create button: four tabs and a raised « + » opening a « Créer » sheet, the Agenda becomes a pushed screen behind a calendar button; refines ADR 0055 | Accepted |
 | [0059](0059-calendar-subscription-feed.md) | Calendar subscription feed: a personal iCalendar feed at a secret address (random identifier plus HMAC derived from the token signing key, nothing new to configure), instead of writing into the device calendar | Accepted |
 | [0060](0060-map-refreshes-by-itself.md) | The map refreshes by itself: map move, filter change, return to the tab after 30 s and a silent refresh every 60 s while the tab is shown; no refresh button and no count row in the panel, pull-to-refresh stays in the List view; refines ADR 0028 | Accepted |
+| [0061](0061-demo-pictures-from-a-curated-manifest.md) | Demo pictures from a curated manifest: one entry per slot of the set, a local photo pack before the address, 22 drawn avatars and 50 expected photos, no picture used twice; partly supersedes ADR 0027 | Accepted |
 
 Numbers 0016 and 0024 were never assigned: there is no missing ADR.
 

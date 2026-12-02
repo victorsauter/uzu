@@ -5,6 +5,7 @@
 - **Note:** accepted by the orchestrator, by delegation, to start development; to be confirmed.
 - **Refined by:** [ADR 0031](0031-api-hardening.md) (allowed environments).
 - **Refined by:** [ADR 0043](0043-hosted-demo.md) (`Demo` environment for the hosted demo).
+- **Partly superseded by:** [ADR 0061](0061-demo-pictures-from-a-curated-manifest.md) (sources of the demo photos, amendment included).
 
 ## Context
 

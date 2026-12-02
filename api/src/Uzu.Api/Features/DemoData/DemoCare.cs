@@ -83,19 +83,19 @@ internal static class DemoCare
             Applications:
             [
                 new("theo-lang", Invited, Pending, "", 1,
-                    [new(0, 0, "Salut Théo ! Tu peux promener Oslo jeudi midi ? Je suis coincé en réunion."), new(1, 60, "Avec plaisir, je termine mes cours à 11 h 45.")], UnreadBy: 0),
+                    [new(0, 0, "Salut Théo ! Tu peux promener Oslo à midi ? Je suis coincé en réunion."), new(1, 60, "Avec plaisir, je termine mes cours à 11 h 45.")], UnreadBy: 0),
             ]),
 
         // Confirmed, with a care to come, and a second candidate who was declined.
         new("confirmed-overnight", "marie-schmitt", ["Filou", "Praline"], CareKind.OvernightCare, CarePlace.CarerHome, 6, new(10, 0), 9, new(10, 0), Confirmed, 5,
-            "Un week-end prolongé chez ma sœur, sans chiens. Ils ont l'habitude du jardin et de la vie à la maison.",
+            "Trois nuits chez ma sœur, sans chiens. Ils ont l'habitude du jardin et de la vie à la maison.",
             Published: true, Care: CareStatus.Scheduled,
             Applications:
             [
                 new("camille-aubry", Applied, Accepted, "Bonjour Marie, je peux garder Filou et Praline : mon jardin est clos.", 4,
-                    [new(1, 0, "Bonjour Marie, je peux garder Filou et Praline : mon jardin est clos."), new(0, 30, "Génial Camille, merci ! Tu connais déjà Filou."), new(1, 34, "Oui, c'est mon pote. Je passe te voir avant pour la fiche de soins."), new(0, 120, "On se voit mardi alors ?"), new(1, 130, "Mardi à 18 h, parfait.")], UnreadBy: 0),
-                new("sabine-kuntz", Applied, Declined, "Je suis libre du 6 au 9 également.", 4,
-                    [new(1, 0, "Je suis libre du 6 au 9 également."), new(0, 300, "Merci Sabine, j'ai choisi une autre personne, désolée !")], UnreadBy: 1),
+                    [new(1, 0, "Bonjour Marie, je peux garder Filou et Praline : mon jardin est clos."), new(0, 30, "Génial Camille, merci ! Tu connais déjà Filou."), new(1, 34, "Oui, c'est mon pote. Je passe te voir avant pour la fiche de soins."), new(0, 120, "Tu passes vers quelle heure ?"), new(1, 130, "Vers 18 h, si ça te va.")], UnreadBy: 0),
+                new("sabine-kuntz", Applied, Declined, "Je suis libre ces jours-là également.", 4,
+                    [new(1, 0, "Je suis libre ces jours-là également."), new(0, 300, "Merci Sabine, j'ai choisi une autre personne, désolée !")], UnreadBy: 1),
             ]),
 
         // A care in progress: it began yesterday evening, it ends tomorrow morning (always in progress today).

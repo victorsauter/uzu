@@ -460,7 +460,7 @@ internal sealed partial class DemoDataBuilder
         DateTimeOffset? previousStart = null;
         for (var week = template.PastWeeks; week >= 0; week--)
         {
-            var start = StartOf(template.Day - (7 * week), template.Time);
+            var start = StartOf(DayOf(template) - (7 * week), template.Time);
             var createdAt = previousStart ?? DefaultCreatedAt(start, index);
             var walk = CreateWalk(template, start, createdAt, series, cancelled: week == 0 && template.Cancelled);
             if (series is not null && previousStart is null)
@@ -764,20 +764,28 @@ internal sealed partial class DemoDataBuilder
     }
 
     /// <summary>
-    /// The instant of a local time <paramref name="day"/> days from today. An upcoming walk always
-    /// starts at least an hour from now: one planned earlier today is moved to the next quarter hour.
+    /// The day of a template's walk, counted from today: <see cref="DemoWalk.Day"/>, or the first day from there that falls
+    /// on <see cref="DemoWalk.On"/>, so that a walk named after a weekday always takes place on it.
+    /// </summary>
+    private int DayOf(DemoWalk template)
+    {
+        var day = template.Day;
+        while (template.On is { } weekday && _today.AddDays(day).DayOfWeek != weekday)
+        {
+            day++;
+        }
+
+        return day;
+    }
+
+    /// <summary>
+    /// The instant of a local time <paramref name="day"/> days from today. An upcoming walk always starts at least an hour
+    /// from now: one planned earlier today takes place the next day at the same time, so that a lunch walk stays at lunch.
     /// </summary>
     private DateTimeOffset StartOf(int day, TimeOnly time)
     {
-        var start = WeeklyRecurrence.ToInstant(_today.AddDays(day).ToDateTime(time), Zone);
-        if (day >= 0 && start < _now.AddHours(1))
-        {
-            var soon = _now.AddHours(1);
-            var quarter = TimeSpan.FromMinutes(15).Ticks;
-            start = new DateTimeOffset(((soon.UtcTicks + quarter - 1) / quarter) * quarter, TimeSpan.Zero);
-        }
-
-        return start;
+        var start = LocalInstant(day, time);
+        return day >= 0 && start < _now.AddHours(1) ? LocalInstant(day + 1, time) : start;
     }
 
     /// <summary>A few days before the start, and never after now (upcoming walks were created at least five days ago).</summary>

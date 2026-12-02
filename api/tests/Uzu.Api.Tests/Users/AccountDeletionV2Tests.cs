@@ -185,7 +185,7 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
             await db.Dogs.SingleAsync(d => d.Name == "Pépère", Ct),
             await db.Dogs.SingleAsync(d => d.Name == "Filou", Ct)));
         var requestIds = await WithDbAsync(db => db.CareRequests
-            .Where(r => r.Note.StartsWith("Un week-end prolongé") || r.Note.StartsWith("Quelques jours chez mes cousins"))
+            .Where(r => r.Note.StartsWith("Trois nuits chez ma sœur") || r.Note.StartsWith("Quelques jours chez mes cousins"))
             .Select(r => r.Id)
             .ToListAsync(Ct));
         Assert.Equal(2, requestIds.Count);

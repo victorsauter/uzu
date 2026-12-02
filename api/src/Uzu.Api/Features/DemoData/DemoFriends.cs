@@ -63,7 +63,7 @@ internal static class DemoFriends
         // Received by Marie Schmitt: two waiting, one ignored (she no longer sees it; Kevin Ritter still sees it as sent).
         new("mathis-weber", "marie-schmitt", 3, "Salut Marie, on s'est croisés à la balade en forêt, on garde contact ?"),
         new("elise-zimmermann", "marie-schmitt", 1),
-        new("kevin-ritter", "marie-schmitt", 6, "Bonjour, je vous ai vue à la balade du dimanche. On pourrait se voir pour discuter ?", Ignored: true),
+        new("kevin-ritter", "marie-schmitt", 6, "Bonjour, je vous ai vue à la dernière balade. On pourrait se voir pour discuter ?", Ignored: true),
 
         // Sent by Marie Schmitt.
         new("marie-schmitt", "isabelle-specklin", 4, "Salut Isabelle ! Ton cani-cross a l'air génial, je serais curieuse d'essayer avec Filou."),
@@ -80,7 +80,7 @@ internal static class DemoFriends
     public static readonly IReadOnlyList<DemoDirectThread> Threads =
     [
         new("marie-leonie", "marie-schmitt", "leonie-muller", [
-            new(0, -3 * 1440 - 40, "Tu viens à la balade de dimanche ? Le temps devrait tenir."),
+            new(0, -3 * 1440 - 40, "Tu viens à la balade de demain ? Le temps devrait tenir."),
             new(1, -3 * 1440 - 31, "Évidemment ! Je prends mes deux avec moi, et un thermos."),
             new(0, -3 * 1440 - 25, "Parfait, on se retrouve au parking. J'apporte les gâteaux pour les chiens."),
             new(1, -2 * 1440, "Merci pour la belle balade ! Gribouille dort depuis qu'on est rentrés."),
@@ -90,15 +90,15 @@ internal static class DemoFriends
             new(1, -2 * 1440 - 120, "Coucou Marie, tu connais un bon endroit pour que Câline apprenne le rappel ?"),
             new(0, -2 * 1440 - 100, "Le terrain du club le samedi matin, ils sont adorables. Je peux t'y emmener."),
             new(1, -2 * 1440 - 95, "Ce serait génial, merci !"),
-            new(1, -95, "Je me suis inscrite pour samedi. Tu viens avec Filou ?"),
+            new(1, -95, "Je me suis inscrite à la prochaine séance. Tu viens avec Filou ?"),
         ], UnreadBy: 0),
         new("marie-thomas", "marie-schmitt", "thomas-haas", [
             new(1, -1440 - 200, "Salut Marie, tu as vu la balade de midi ? Oslo adore la forêt de Pfetterhouse."),
-            new(1, -150, "Je lance une balade du soir à Pfetterhouse jeudi, ça t'intéresse ?"),
+            new(1, -150, "Je pense lancer une balade du soir à Pfetterhouse, ça t'intéresse ?"),
             new(1, -140, "Et au fait, mon chien de remplacement le week-end, c'est toi si besoin !"),
         ], UnreadBy: 0),
         new("julie-camille", "julie-bernard", "camille-aubry", [
-            new(0, -5 * 1440, "Merci encore d'avoir gardé Câline samedi, elle a adoré ton jardin."),
+            new(0, -5 * 1440, "Merci encore d'avoir gardé Câline l'autre jour, elle a adoré ton jardin."),
             new(1, -5 * 1440 + 20, "C'était un plaisir ! Elle est adorable, n'hésite pas."),
             new(0, -5 * 1440 + 22, "Je te ferai signe pour les vacances."),
         ]),
@@ -106,16 +106,16 @@ internal static class DemoFriends
             new(0, -4 * 1440, "Bonjour Pierre, Pépère a besoin de ses comprimés matin et soir. Je t'écris tout sur une fiche."),
             new(1, -4 * 1440 + 40, "Pas de souci, j'ai l'habitude. Je suis là toute la semaine."),
             new(0, -4 * 1440 + 45, "Merci infiniment, tu me rassures."),
-            new(1, -3 * 1440, "Pépère a fait la sieste au soleil toute l'après-midi, il est comme un roi."),
+            new(1, -3 * 1440, "Pépère a fait une longue sieste près du poêle, il est comme un roi."),
         ]),
         new("sandrine-marc", "sandrine-gutzwiller", "marc-hell", [
-            new(0, -1440 - 600, "N'oublie pas d'apporter les cônes samedi pour l'atelier rappel."),
+            new(0, -1440 - 600, "N'oublie pas d'apporter les cônes au prochain atelier rappel."),
             new(1, -1440 - 580, "C'est noté, je prends aussi les longes de rechange."),
         ]),
         new("isabelle-manon", "isabelle-specklin", "manon-wagner", [
             new(0, -6 * 1440, "On refait la sortie des étangs en canicross ? Sky est en pleine forme."),
-            new(1, -6 * 1440 + 30, "Avec plaisir ! Dimanche matin, avant la pluie ?"),
-            new(0, -6 * 1440 + 33, "Dimanche 9 h, parking des étangs."),
+            new(1, -6 * 1440 + 30, "Avec plaisir ! Un matin, avant la pluie ?"),
+            new(0, -6 * 1440 + 33, "Disons 9 h, parking des étangs."),
         ]),
         new("mathis-laura", "mathis-weber", "laura-petit", [
             new(0, -9 * 1440, "T'as pas l'air de gérer ton chien, c'est une honte de venir en balade comme ça."),

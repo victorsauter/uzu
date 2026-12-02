@@ -11,7 +11,8 @@ namespace Uzu.Api.Features.DemoData;
 /// the local time in <c>Europe/Paris</c>. <see cref="Accepted"/> is the number of accepted dogs to aim
 /// for, the organizer's own dogs included (<see cref="MaxDogs"/> for a full walk). A walk with
 /// <see cref="PastWeeks"/> belongs to a weekly series: that many past occurrences are created one
-/// week apart before it. <see cref="With"/> lists people registered first (person keys).
+/// week apart before it. <see cref="With"/> lists people registered first (person keys). With <see cref="On"/> (a walk
+/// whose title names a weekday), the walk takes place on the first such weekday from <see cref="Day"/> days on.
 /// </summary>
 internal sealed record DemoWalk(
     string Key,
@@ -35,7 +36,8 @@ internal sealed record DemoWalk(
     int PastWeeks = 0,
     string? Conversation = null,
     string? PastConversation = null,
-    string[]? With = null);
+    string[]? With = null,
+    DayOfWeek? On = null);
 
 /// <summary>
 /// About 25 upcoming walks over the next three weeks and 20 past walks over the last six weeks:
@@ -80,8 +82,8 @@ internal static class DemoWalks
         new("up-pond-full", "marie-schmitt", "Balade du dimanche à l'étang de Pfetterhouse",
             "Le tour complet de l'étang puis un passage en forêt, environ 4 km. Le chemin peut être boueux côté bois.",
             "Liberté possible autour de l'étang si le rappel est bon. On ramasse derrière son chien.",
-            DemoPlaces.PfetterhousePond, 6, new(10, 0), 90, 6, AllSizes, OffLeashAllowed, Open, 6,
-            OrganizerDogs: true, Conversation: "up-pond-full", With: ["julie-bernard", "leonie-muller"]),
+            DemoPlaces.PfetterhousePond, 1, new(10, 0), 90, 6, AllSizes, OffLeashAllowed, Open, 6,
+            OrganizerDogs: true, Conversation: "up-pond-full", With: ["julie-bernard", "leonie-muller"], On: DayOfWeek.Sunday),
         new("up-lunch", "thomas-haas", "Pause de midi en forêt",
             "Une petite boucle rapide pendant la pause déjeuner, pour se dégourdir les pattes.",
             "Laisse ou longe : la forêt est giboyeuse.",

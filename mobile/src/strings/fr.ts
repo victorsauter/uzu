@@ -332,6 +332,11 @@ export const fr = {
     readOnly: 'Cette balade est annulée : la discussion est en lecture seule.',
     mine: 'Moi',
     sentAt: 'à {time}',
+    /** Placeholders of a message taken out of the thread (the API sends neither its text nor its author). */
+    removed: 'Message retiré',
+    hidden: 'Message masqué',
+    /** Long press on someone else's message. */
+    messageActionsTitle: 'Message de {name}',
   },
   notifications: {
     title: 'Notifications',
@@ -360,7 +365,7 @@ export const fr = {
   },
   profile: {
     /** Title of a public profile when the person does not exist (404). */
-    notFoundTitle: 'Profil introuvable',
+    notFoundTitle: 'Ce profil n’est pas disponible',
     greeting: 'Bonjour {name} !',
     later: 'Plus tard',
     noBio: 'Pas encore de présentation.',
@@ -647,6 +652,7 @@ export const fr = {
     subjectUser: 'Tu signales la personne : {name}',
     subjectDog: 'Tu signales le chien : {name}',
     subjectWalk: 'Tu signales la balade : {name}',
+    subjectMessage: 'Tu signales un message de {name}',
     explanation:
       'Ton signalement est privé : il n’est lu que par l’équipe Uzu, par une personne et jamais par un programme. Il ne déclenche aucune sanction automatique, et la personne concernée peut répondre avant toute décision.',
     type: 'Type de signalement',
@@ -654,12 +660,52 @@ export const fr = {
     facts: 'Les faits',
     factsHint:
       'Décris ce que tu as observé : quand, où, ce qui s’est passé, qui était là. Reste factuel.',
+    factsHintContent:
+      'Explique pourquoi ce contenu pose problème. Reste factuel : le texte du message est conservé avec ton signalement.',
     factsLength: 'Entre {min} et {max} caractères.',
     submit: 'Envoyer le signalement',
     sentTitle: 'Signalement envoyé',
     sentMessage:
       'Merci. L’équipe Uzu va lire ton signalement. Il reste privé et aucune sanction n’est décidée automatiquement.',
     done: 'Terminer',
+  },
+  homeArea: {
+    entry: 'Ma zone',
+    title: 'Ma zone',
+    intro:
+      'Indique où tu habites, à peu près, pour trouver des balades et des personnes près de chez toi. C’est facultatif.',
+    privacyTitle: 'Ce qui est enregistré, ce qui est montré',
+    privacy: [
+      'Ton point exact n’est jamais conservé : le serveur l’arrondit au centre d’une zone de quelques kilomètres, et c’est seulement ce centre qui est gardé.',
+      'Les autres membres voient uniquement le nom de ta commune, jamais le cercle ni ta position.',
+      'Ta position n’est envoyée que lorsque tu enregistres ta zone. Tu peux la supprimer à tout moment.',
+    ],
+    pointLabel: 'Où habites-tu ?',
+    pointHint:
+      'Touche la carte ou déplace le repère. Seule une zone arrondie sera enregistrée, pas ce point.',
+    mapA11y: 'Carte pour choisir ma zone',
+    pointRequired: 'Place le repère sur la carte.',
+    locationDenied:
+      'La localisation n’est pas disponible : place le repère à la main sur la carte, elle reste utilisable.',
+    label: 'Commune',
+    labelHint: 'Proposée d’après la carte. Tu peux la modifier.',
+    labelSuggesting: 'Recherche de la commune…',
+    labelUnavailable: 'La commune n’a pas pu être proposée : saisis-la toi-même.',
+    labelLength: 'Entre {min} et {max} caractères.',
+    save: 'Enregistrer ma zone',
+    cancelEdit: 'Annuler',
+    savedTitle: 'Ta zone',
+    savedLabel: 'Les autres membres voient : {label}',
+    savedMapA11y: 'Carte de ma zone, cercle d’environ {radius}',
+    circleNote:
+      'Le cercle est la zone enregistrée, d’un rayon d’environ {radius}. Ta position exacte n’est pas conservée.',
+    edit: 'Modifier ma zone',
+    remove: 'Supprimer ma zone',
+    removeConfirmTitle: 'Supprimer ta zone ?',
+    removeConfirmMessage:
+      'Ta commune ne sera plus affichée et l’application n’utilisera plus ta zone. Tu pourras en choisir une autre quand tu veux.',
+    removeConfirm: 'Supprimer',
+    empty: 'Tu n’as pas encore indiqué de zone.',
   },
   settings: {
     title: 'Réglages',
@@ -722,6 +768,10 @@ export const fr = {
       Altercation: 'Altercation',
       BiteOrInjury: 'Morsure ou blessure',
       HumanBehavior: 'Comportement d’un humain',
+      InappropriateContent: 'Contenu inapproprié',
+      Spam: 'Spam',
+      Harassment: 'Harcèlement',
+      PrivacyViolation: 'Atteinte à la vie privée',
     },
     ReportStatus: { Open: 'Ouvert', Reviewed: 'Examiné', Closed: 'Clos' },
     UserStatus: { Active: 'Actif', Suspended: 'Suspendu' },
@@ -792,6 +842,18 @@ export const fr = {
       'Tu es le seul responsable de cette organisation : tu ne peux pas la quitter.',
     'block.self': 'Tu ne peux pas te bloquer toi-même.',
     'report.self': 'Tu ne peux pas te signaler toi-même.',
+    'report.duplicate':
+      'Tu as déjà signalé ce contenu : l’équipe Uzu va le lire, tu n’as rien d’autre à faire.',
+    'report.no_content': 'Ce signalement ne vise aucun contenu, ou ce contenu n’existe plus.',
+    'report.content_purged':
+      'Ce contenu ne peut plus être restauré : ses fichiers ont déjà été effacés.',
+    'conversation.not_found': 'Cette discussion n’existe pas ou plus.',
+    // Content kinds that lot 1 does not show yet: the API already answers with these codes (spec §4.3).
+    'souvenir.not_found': 'Ce souvenir n’existe pas ou plus.',
+    'comment.not_found': 'Ce commentaire n’existe pas ou plus.',
+    'care.not_found': 'Cette demande de garde n’existe pas ou plus.',
+    'review.not_found': 'Cet avis n’existe pas ou plus.',
+    'friend.not_found': 'Cette demande d’ami n’existe pas ou plus.',
     'report.not_found': 'Ce signalement n’existe pas.',
     'admin.forbidden': 'Cette action est réservée à l’équipe Uzu.',
     'admin.self_suspension': 'Tu ne peux pas suspendre ton propre compte.',

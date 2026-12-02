@@ -20,7 +20,16 @@ export const enumValues = {
   DogMemberRole: ['Owner'],
   MembershipRole: ['Owner', 'Educator', 'Member'],
   MembershipStatus: ['Pending', 'Accepted', 'Declined'],
-  ReportType: ['IncidentNoInjury', 'Altercation', 'BiteOrInjury', 'HumanBehavior'],
+  ReportType: [
+    'IncidentNoInjury',
+    'Altercation',
+    'BiteOrInjury',
+    'HumanBehavior',
+    'InappropriateContent',
+    'Spam',
+    'Harassment',
+    'PrivacyViolation',
+  ],
   ReportStatus: ['Open', 'Reviewed', 'Closed'],
   UserStatus: ['Active', 'Suspended'],
 } as const;
@@ -42,5 +51,6 @@ export type OrganizationStatus = EnumValue<'OrganizationStatus'>;
 export type MembershipRole = EnumValue<'MembershipRole'>;
 export type MembershipStatus = EnumValue<'MembershipStatus'>;
 export type ReportType = EnumValue<'ReportType'>;
+export type ReportContentKind = components['schemas']['ReportContentKind'];
 export type ReportStatus = EnumValue<'ReportStatus'>;
 export type UserStatus = components['schemas']['UserStatus'];

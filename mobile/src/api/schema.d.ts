@@ -160,6 +160,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/home-area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or replace the signed-in user's area: the position is rounded to the centre of its grid cell before anything is stored; returns the cell centre and the radius of the circle that contains the cell. */
+        put: operations["setMyHomeArea"];
+        post?: never;
+        /** Clear the signed-in user's area and its label; does nothing when there is none. */
+        delete: operations["deleteMyHomeArea"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/dogs": {
         parameters: {
             query?: never;
@@ -744,7 +762,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Block a user: they can no longer register to the signed-in user's walks, and are not told. Idempotent. */
+        /** Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages), and the blocked user is not told. Idempotent. */
         post: operations["blockUser"];
         delete?: never;
         options?: never;
@@ -779,7 +797,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Unblock a user. Idempotent. */
+        /** Unblock a user: everything hidden becomes visible again. Idempotent. */
         delete: operations["unblockUser"];
         options?: never;
         head?: never;
@@ -795,7 +813,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report a person, a dog or a walk to the administrators. Only administrators can read reports. */
+        /** Report a person, a dog, a walk, or a piece of content you can read, to the administrators. Only administrators can read reports. */
         post: operations["createReport"];
         delete?: never;
         options?: never;
@@ -861,7 +879,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List reports in one status (Open by default), oldest first, with the reporter and what they are about. */
+        /** List reports in one status (Open by default), oldest first, with the reporter, what they are about, and for content its copy and current state. */
         get: operations["adminListReports"];
         put?: never;
         post?: never;
@@ -878,7 +896,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read a report, with the copy of its content and the content's current state. */
+        get: operations["adminGetReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -886,6 +905,40 @@ export interface paths {
         head?: never;
         /** Classify a report and write an administration note. */
         patch: operations["adminUpdateReport"];
+        trace?: never;
+    };
+    "/api/v1/admin/reports/{id}/remove-content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the reported content: hidden from everyone at once; its author is told the reason, never who reported it. Idempotent: a second removal changes nothing and notifies no one. */
+        post: operations["adminRemoveReportContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/{id}/restore-content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore removed content, while its files still exist. Idempotent. */
+        post: operations["adminRestoreReportContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/users/{id}/suspend": {
@@ -939,6 +992,14 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        AdminReportContentResponse: {
+            exists: boolean;
+            /** Format: date-time */
+            removedAt: null | string;
+            purged: boolean;
+            currentText: null | string;
+            photos: components["schemas"]["PhotoResponse"][];
+        };
         AdminReportResponse: {
             /** Format: uuid */
             id: string;
@@ -952,6 +1013,11 @@ export interface components {
             targetUser: null | components["schemas"]["UserSummaryResponse"];
             targetDog: null | components["schemas"]["ReportDogResponse"];
             walk: null | components["schemas"]["ReportWalkResponse"];
+            contentKind: null | components["schemas"]["ReportContentKind"];
+            /** Format: uuid */
+            contentId: null | string;
+            contentSnapshot: null | string;
+            content: null | components["schemas"]["AdminReportContentResponse"];
         };
         AdminUserResponse: {
             /** Format: uuid */
@@ -1006,6 +1072,9 @@ export interface components {
             targetDogId?: null | string;
             /** Format: uuid */
             walkId?: null | string;
+            contentKind?: null | components["schemas"]["ReportContentKind"];
+            /** Format: uuid */
+            contentId?: null | string;
         };
         CreateWalkRequest: {
             title: string;
@@ -1166,6 +1235,22 @@ export interface components {
         HealthResponse: {
             status: string;
         };
+        HomeAreaRequest: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            label: string;
+        };
+        HomeAreaResponse: {
+            label: string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            /** Format: int32 */
+            radiusMeters: number;
+        };
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -1192,6 +1277,7 @@ export interface components {
             bio: string;
             photoUrl: null | string;
             coverUrl: null | string;
+            homeArea: null | components["schemas"]["HomeAreaResponse"];
             email: null | string;
             status: components["schemas"]["UserStatus"];
             isAdmin: boolean;
@@ -1225,6 +1311,8 @@ export interface components {
             createdAt: string;
             author: null | components["schemas"]["UserSummaryResponse"];
             isMine: boolean;
+            removed: boolean;
+            hidden: boolean;
         };
         MyMembershipResponse: {
             /** Format: uuid */
@@ -1348,6 +1436,7 @@ export interface components {
             bio: string;
             photoUrl: null | string;
             coverUrl: null | string;
+            homeAreaLabel: null | string;
             dogs: components["schemas"]["DogResponse"][];
         };
         /** @enum {string} */
@@ -1374,6 +1463,11 @@ export interface components {
         };
         /** @enum {string} */
         RegistrationStatus: "Pending" | "Accepted" | "Declined" | "Cancelled";
+        RemoveContentRequest: {
+            reason: string;
+        };
+        /** @enum {string} */
+        ReportContentKind: "Message" | "Souvenir" | "Photo" | "Comment" | "CareRequest" | "Review" | "FriendRequest";
         ReportDogResponse: {
             /** Format: uuid */
             id: string;
@@ -1389,7 +1483,7 @@ export interface components {
         /** @enum {string} */
         ReportStatus: "Open" | "Reviewed" | "Closed";
         /** @enum {string} */
-        ReportType: "IncidentNoInjury" | "Altercation" | "BiteOrInjury" | "HumanBehavior";
+        ReportType: "IncidentNoInjury" | "Altercation" | "BiteOrInjury" | "HumanBehavior" | "InappropriateContent" | "Spam" | "Harassment" | "PrivacyViolation";
         ReportWalkResponse: {
             /** Format: uuid */
             id: string;
@@ -2064,6 +2158,93 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    setMyHomeArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeAreaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeAreaResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteMyHomeArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4885,6 +5066,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
     adminListOrganizations: {
@@ -5103,6 +5293,55 @@ export interface operations {
             };
         };
     };
+    adminGetReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     adminUpdateReport: {
         parameters: {
             query?: never;
@@ -5156,6 +5395,135 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adminRemoveReportContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveContentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adminRestoreReportContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -14,6 +14,7 @@ import {
   toUpdateDogRequest,
   toUpdateWalkRequest,
   validateDog,
+  validateHomeArea,
   validateOrganization,
   validateProfile,
   validateReport,
@@ -158,6 +159,22 @@ describe('validateReport', () => {
     expect(Object.keys(validateReport({ type: 'Altercation', facts: 'a'.repeat(4001) }))).toEqual([
       'facts',
     ]);
+  });
+});
+
+describe('validateHomeArea', () => {
+  it('needs a point and a label of 2 to 80 characters once trimmed', () => {
+    expect(validateHomeArea({ placed: true, label: ' Altkirch ' })).toEqual({});
+    expect(validateHomeArea({ placed: true, label: 'ab' })).toEqual({});
+    expect(validateHomeArea({ placed: true, label: 'a'.repeat(80) })).toEqual({});
+    expect(Object.keys(validateHomeArea({ placed: true, label: ' a ' }))).toEqual(['label']);
+    expect(Object.keys(validateHomeArea({ placed: true, label: 'a'.repeat(81) }))).toEqual([
+      'label',
+    ]);
+    expect(validateHomeArea({ placed: false, label: 'Altkirch' })).toEqual({
+      point: t.homeArea.pointRequired,
+    });
+    expect(Object.keys(validateHomeArea({ placed: false, label: '' }))).toEqual(['point', 'label']);
   });
 });
 

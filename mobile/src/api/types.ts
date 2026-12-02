@@ -27,6 +27,8 @@ export type DogMemberRole = Schemas['DogMemberRole'];
 export type CreateDogRequest = Schemas['CreateDogRequest'];
 export type UpdateDogRequest = Schemas['UpdateDogRequest'];
 
+/** The area of a person: commune label and the centre and radius of its approximate circle. */
+export type HomeArea = Schemas['HomeAreaResponse'];
 export type GeoPoint = Schemas['GeoPoint'];
 export type UserSummary = Schemas['UserSummaryResponse'];
 export type WalkSearchResult = Schemas['WalkSearchResult'];

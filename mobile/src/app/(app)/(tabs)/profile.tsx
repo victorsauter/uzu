@@ -40,6 +40,7 @@ const organizationEntries: Entry[] = [
 ];
 
 const settingsEntries: Entry[] = [
+  { label: t.homeArea.entry, href: '/home-area' },
   { label: t.notifications.open, href: '/notifications' },
   { label: t.settings.blocked, href: '/blocked' },
   { label: t.settings.terms, href: '/terms' },

@@ -26,6 +26,7 @@ export {
 } from './FormScroll';
 export { OrganizationForm, type OrganizationFormProps } from './OrganizationForm';
 export { OrganizationCard, type OrganizationCardProps } from './OrganizationCard';
+export { HomeAreaMap, type HomeAreaMapProps } from './HomeAreaMap';
 export { Icon, type IconName, type IconProps } from './Icon';
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';

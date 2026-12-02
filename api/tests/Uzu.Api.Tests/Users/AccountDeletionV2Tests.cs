@@ -184,6 +184,11 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
             await db.Dogs.SingleAsync(d => d.Name == "Kiki", Ct),
             await db.Dogs.SingleAsync(d => d.Name == "Pépère", Ct),
             await db.Dogs.SingleAsync(d => d.Name == "Filou", Ct)));
+        var requestIds = await WithDbAsync(db => db.CareRequests
+            .Where(r => r.Note.StartsWith("Un week-end prolongé") || r.Note.StartsWith("Quelques jours chez mes cousins"))
+            .Select(r => r.Id)
+            .ToListAsync(Ct));
+        Assert.Equal(2, requestIds.Count);
 
         await DeleteAsync("monique-biehler");
         await DeleteAsync("odile-bilger");
@@ -203,10 +208,13 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
             Assert.False(await db.DogMembers.AnyAsync(m => m.DogId == pepere.Id || m.DogId == filou.Id, Ct));
             Assert.Equal(0, await db.CareRequestDogs.CountAsync(d => d.DogId == pepere.Id || d.DogId == filou.Id, Ct));
 
-            // Marie's confirmed request: cancelled with its care, kept without creator; Odile's too.
-            var requests = await db.CareRequests.AsNoTracking().Where(r => r.Note.StartsWith("Un week-end prolongé") || r.Note.StartsWith("Quelques jours chez mes cousins")).ToListAsync(Ct);
+            // Marie's confirmed request: cancelled with its care, kept without creator; Odile's too. Neither keeps the creator's
+            // free text nor their commune and cell.
+            var requests = await db.CareRequests.AsNoTracking().Where(r => requestIds.Contains(r.Id)).ToListAsync(Ct);
             Assert.Equal(2, requests.Count);
             Assert.All(requests, r => Assert.Equal((CareRequestStatus.Cancelled, null), (r.Status, r.CreatedById)));
+            Assert.All(requests, r => Assert.Equal(("", null, null), (r.Note, r.Area, r.AreaLabel)));
+            Assert.Equal(0, await db.CareRequests.CountAsync(r => r.CreatedById == null && (r.Note != "" || r.AreaLabel != null || r.Area != null), Ct));
             Assert.All(await db.Cares.Where(c => requests.Select(r => r.Id).Contains(c.CareRequestId)).ToListAsync(Ct), c => Assert.Equal(CareStatus.Cancelled, c.Status));
         });
     }

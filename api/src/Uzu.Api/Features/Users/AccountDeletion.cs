@@ -8,6 +8,7 @@ using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Geometries;
 
 namespace Uzu.Api.Features.Users;
 
@@ -81,6 +82,12 @@ public sealed partial class AccountDeletion(
         var careNotifications = await CareRules.CancelLockedRequestsAsync(db, ownRequestIds, userId, now, cancellationToken);
         careNotifications.AddRange(await CareRules.CancelUpcomingCaresOfCarerAsync(db, userId, null, now, cancellationToken));
         await db.CareApplications.Where(a => a.CarerId == userId).ExecuteDeleteAsync(cancellationToken);
+
+        // A request kept without creator keeps nothing of them: their free text, their commune and their cell go.
+        await db.CareRequests.Where(r => r.CreatedById == userId)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(r => r.Note, "").SetProperty(r => r.Area, (Point?)null).SetProperty(r => r.AreaLabel, (string?)null),
+                cancellationToken);
 
         // The requests of the dogs deleted with the account that are left without any dog are cancelled too (V2 spec
         // §4.9). All of this writes cares before any walk lock: a registration by a one-off carer share-locks its care

@@ -995,7 +995,9 @@ describe('after a walk I attended', () => {
     await fireEvent.press(await screen.findByRole('button', { name: t.souvenir.shareFromWalk }));
 
     await waitFor(() => expect(screen).toHavePathname('/souvenirs/new'));
-    expect(screen).toHaveSearchParams({ id: 'w-done', walkId: 'w-done' });
+    // Only `walkId` is the composer's parameter: the walk screen's own `id` may or may not still be
+    // reported by the router at this point, which is not what this test is about.
+    expect(screen).toHaveSearchParams({ walkId: 'w-done' });
   });
 
   it('is offered to the organizer too', async () => {

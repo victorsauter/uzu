@@ -147,7 +147,7 @@ internal static class DemoCommunity
     [
         new("julie-bernard", ReportType.Spam, ReportStatus.Open,
             "Ce commentaire sous mon souvenir n'a rien à voir avec les chiens : c'est de la publicité pour un site.",
-            1, ReportContentKind.Comment, "julie-snow:spam"),
+            1, ReportContentKind.Comment, "welcome-julie:spam"),
         new("laura-petit", ReportType.InappropriateContent, ReportStatus.Reviewed,
             "Ce souvenir montre ma voisine et son chien sans son accord, avec un commentaire moqueur.",
             4, ReportContentKind.Souvenir, "removed-kevin",

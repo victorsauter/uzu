@@ -39,7 +39,8 @@ internal sealed record DemoSouvenir(
     int? PurgedDaysAgo = null);
 
 /// <summary>
-/// About twenty-five souvenirs (spec §4.7): linked to past walks, free-standing, in the journal of a care; both audiences;
+/// About forty souvenirs (spec §4.7): linked to past walks, free-standing (recent ones in autumn and winter, older ones from the
+/// summer), in the journal of a care; both audiences;
 /// with paws and comments; one hidden from the profile and the dog pages' feed (<c>showInFeed</c> false); one removed by an
 /// administrator and one whose files have been erased (spec §4.3).
 /// </summary>
@@ -52,7 +53,7 @@ internal static class DemoSouvenirs
             Walk: "past-forest", HoursAfterWalk: 4,
             Paws: ["leonie-muller", "julie-bernard", "celine-fischer", "thomas-haas", "odile-bilger", "veronique-kessler"],
             Comments: [new("leonie-muller", "Gribouille en rêve encore !"), new("julie-bernard", "Merci pour l'organisation, à la prochaine !"), new("thomas-haas", "Superbes photos.")]),
-        new("forest-participant", "@participant", "Premier dimanche de l'automne dans la forêt de Seppois, merci Marie pour la balade !", 1,
+        new("forest-participant", "@participant", "Superbe sortie d'automne dans la forêt de Seppois, merci Marie pour la balade !", 1,
             Walk: "past-forest", HoursAfterWalk: 6, Paws: ["marie-schmitt"]),
         new("ponds-leonie", "", "Le tour des étangs avec les hérons en bonus. Gribouille a râlé contre un labrador, mais seulement un peu.", 2,
             SouvenirAudience.Friends, Walk: "past-ponds", HoursAfterWalk: 5,
@@ -61,7 +62,8 @@ internal static class DemoSouvenirs
         new("welcome-julie", "", "Ma première balade organisée, avec Câline et de nouveaux copains ! Merci d'être venus.", 2,
             Walk: "past-welcome", HoursAfterWalk: 3,
             Paws: ["marie-schmitt", "leonie-muller", "celine-fischer", "camille-aubry", "marc-hell"],
-            Comments: [new("marie-schmitt", "Bravo pour ta première organisation !"), new("camille-aubry", "Câline est trop mignonne.")]),
+            Comments: [new("marie-schmitt", "Bravo pour ta première organisation !"), new("camille-aubry", "Câline est trop mignonne."),
+                new("dylan-pfister", "Gagnez des croquettes gratuites pour votre chien sur mon site, cliquez vite !", 120, "spam")]),
         new("mushrooms-christophe", "", "Une récolte… de bâtons, surtout. Mais quelques girolles quand même !", 3,
             Walk: "past-mushrooms", HoursAfterWalk: 8,
             Paws: ["gerard-koenig", "joseph-ehret", "damien-heyer"]),
@@ -82,17 +84,17 @@ internal static class DemoSouvenirs
             SouvenirAudience.Friends, Walk: "past-lunch", HoursAfterWalk: 2, ShowInFeed: false, Paws: ["florian-sutter"]),
 
         // Free-standing.
-        new("julie-snow", "julie-bernard", "Câline découvre la première neige de l'année et elle n'en revient pas.", 2,
+        new("julie-snow", "julie-bernard", "Câline découvre la première neige de la saison et elle n'en revient pas.", 2,
             DaysAgo: 2, Dogs: ["julie-bernard/Câline"],
             Paws: ["marie-schmitt", "leonie-muller", "camille-aubry", "celine-fischer"],
-            Comments: [new("marie-schmitt", "Elle est magnifique !"), new("leonie-muller", "Les chiens et la neige, quel bonheur."), new("dylan-pfister", "Gagnez des croquettes gratuites pour votre chien sur mon site, cliquez vite !", 120, "spam")]),
+            Comments: [new("marie-schmitt", "Elle est magnifique !"), new("leonie-muller", "Les chiens et la neige, quel bonheur.")]),
         new("odile-pepere", "odile-bilger", "Pépère a fêté ses douze ans et demi. Un gâteau pour chiens et beaucoup de câlins.", 2,
             SouvenirAudience.Friends, DaysAgo: 4, Dogs: ["odile-bilger/Pépère"],
             Paws: ["louis-fournier", "monique-biehler", "pierre-obrecht", "marie-schmitt"],
             Comments: [new("pierre-obrecht", "Longue vie à Pépère !")]),
-        new("joseph-hector", "joseph-ehret", "Hector et son premier bain de l'année… dans la mare, évidemment.", 1,
+        new("joseph-hector", "joseph-ehret", "Hector a décidé de prendre un bain… dans la mare, évidemment.", 1,
             DaysAgo: 6, Dogs: ["joseph-ehret/Hector"], Paws: ["pierre-obrecht", "damien-heyer", "anais-bonnet"]),
-        new("isabelle-canicross", "isabelle-specklin", "Sortie canicross du dimanche avec Sky et Flocon : huit kilomètres dans les sous-bois.", 3,
+        new("isabelle-canicross", "isabelle-specklin", "Sortie canicross avec Sky et Flocon : huit kilomètres dans les sous-bois.", 3,
             DaysAgo: 3, Dogs: ["isabelle-specklin/Sky", "isabelle-specklin/Flocon"],
             Paws: ["manon-wagner", "florian-sutter", "marie-schmitt"],
             Comments: [new("florian-sutter", "On refait ça quand ?")]),
@@ -108,6 +110,54 @@ internal static class DemoSouvenirs
             DaysAgo: 5, Dogs: ["maxime-leroy/Thor", "maxime-leroy/Loki", "maxime-leroy/Freya"], Paws: ["patrick-lambert"]),
         new("arthur-largue", "arthur-brand", "Lumière du soir sur la Largue avec Whisky et Ébène.", 3,
             DaysAgo: 7, Dogs: ["arthur-brand/Whisky", "arthur-brand/Ébène"], Paws: ["marie-schmitt", "christophe-wolff"]),
+
+        // Free-standing, by people who had not posted yet: recent ones in autumn and winter…
+        new("veronique-leaves", "veronique-kessler", "Thermos vide, Lucky introuvable pendant dix minutes : il avait le nez sous les feuilles mortes.", 2,
+            DaysAgo: 9, Dogs: ["veronique-kessler/Lucky"], Paws: ["marie-schmitt", "leonie-muller", "julie-bernard"],
+            Comments: [new("leonie-muller", "Un beagle et des feuilles : tu l'as bien cherché.")]),
+        new("theo-stick", "theo-lang", "Promenade avec Câline : elle porte son bâton, moi les sacs. Partage équitable.", 1,
+            DaysAgo: 10, Dogs: ["julie-bernard/Câline"], Paws: ["julie-bernard", "camille-aubry"],
+            Comments: [new("julie-bernard", "Elle t'a choisi comme porteur officiel !")]),
+        new("aurelie-coat", "aurelie-hartmann", "Pixel a essayé son nouveau manteau d'hiver. Verdict : indigné.", 1,
+            DaysAgo: 11, Dogs: ["aurelie-hartmann/Pixel"], Paws: ["elise-zimmermann", "thomas-haas"],
+            Comments: [new("elise-zimmermann", "Ce regard en dit long.")]),
+        new("louis-fog", "louis-fournier", "Tour des étangs dans la brume avec Médor : à son rythme, on a eu le temps de tout voir. Surtout la brume.", 2,
+            DaysAgo: 12, Dogs: ["louis-fournier/Médor"], Paws: ["monique-biehler", "odile-bilger", "gerard-koenig"]),
+        new("paul-river", "paul-jermann", "Balou a jugé l'eau de la Largue parfaite. La banquette arrière n'est pas de son avis.", 1,
+            DaysAgo: 13, Dogs: ["paul-jermann/Balou"], Paws: ["joseph-ehret", "bernard-vonarb"],
+            Comments: [new("bernard-vonarb", "Par ce froid ? Quel courage.")]),
+        new("emma-frost", "emma-hug", "Première gelée sur les prés : Gaïa a cru que l'herbe lui faisait une blague.", 2,
+            DaysAgo: 14, Dogs: ["emma-hug/Gaïa"], Paws: ["quentin-strub", "arthur-brand"]),
+        new("stephanie-bath", "stephanie-lorentz", "Bain et brossage au salon : trois kilos de poils en moins et un client très fier de lui.", 2,
+            DaysAgo: 15, Paws: ["nathalie-durand", "jade-meyer"],
+            Comments: [new("jade-meyer", "Nougat demande un rendez-vous.")]),
+        new("eugenie-fireplace", "eugenie-walch", "Premier feu de cheminée à la pension : les pensionnaires ont voté à l'unanimité pour rester dedans.", 1,
+            DaysAgo: 16, Paws: ["pierre-obrecht", "melanie-roth", "odile-bilger"]),
+        new("anais-leaf-pile", "anais-bonnet", "Vanille nous a aidées à ramasser les feuilles. Enfin, à les remettre partout.", 2,
+            DaysAgo: 18, Dogs: ["anais-bonnet/Vanille"], Paws: ["joseph-ehret", "christophe-wolff"]),
+        new("claire-mud", "claire-wiederkehr", "Bärli a trouvé la seule flaque de boue entre la France et la Suisse.", 1,
+            DaysAgo: 20, Dogs: ["claire-wiederkehr/Bärli"], Paws: ["margaux-roux"],
+            Comments: [new("margaux-roux", "Un talent pareil, ça se cultive.")]),
+
+        // … and older ones from the summer.
+        new("mireille-shade", "mireille-bohrer", "Daisy et moi à l'ombre du tilleul. Programme chargé : ne rien faire.", 1,
+            DaysAgo: 95, Dogs: ["mireille-bohrer/Daisy"], Paws: ["monique-biehler"]),
+        new("yannick-field", "yannick-chevalier", "Entraînement des pompiers terminé : Ranger veut maintenant un casque à sa taille.", 1,
+            DaysAgo: 102, Dogs: ["yannick-chevalier/Ranger"], Paws: ["leonie-muller", "veronique-kessler"]),
+        new("romain-picnic", "romain-gasser", "Pique-nique en famille au bord de la rivière : Oscar a goûté à tout, Ficelle au reste.", 2,
+            DaysAgo: 110, Dogs: ["romain-gasser/Oscar", "romain-gasser/Ficelle"], Paws: ["laura-petit", "celine-fischer"],
+            Comments: [new("celine-fischer", "Et vous, vous avez mangé quoi ?")]),
+        new("jean-marc-barbecue", "jean-marc-litzler", "Zorro à la retraite : il surveille désormais le barbecue avec un grand professionnalisme.", 1,
+            DaysAgo: 120, Dogs: ["jean-marc-litzler/Zorro"], Paws: ["marie-schmitt"]),
+        new("jade-ice", "jade-meyer", "Glace pour tout le monde (sans chocolat, promis). Nougat a fini avec de la vanille jusqu'aux sourcils.", 2,
+            DaysAgo: 125, Dogs: ["jade-meyer/Nougat", "jade-meyer/Caramel"], Paws: ["ines-garnier", "nathalie-durand"]),
+        new("frederic-heat", "frederic-moreau", "Canicule à Bisel : sortie à six heures du matin, sieste jusqu'au soir.", 2,
+            DaysAgo: 135, Dogs: ["frederic-moreau/Ulysse", "frederic-moreau/Plume"], Paws: ["christophe-wolff"]),
+        new("celine-pool", "celine-fischer", "Biscotte a découvert la piscine gonflable des enfants. La piscine n'a pas survécu.", 2,
+            DaysAgo: 150, Dogs: ["celine-fischer/Biscotte"], Paws: ["marie-schmitt", "romain-gasser", "veronique-kessler"],
+            Comments: [new("marie-schmitt", "Paix à son âme gonflable.")]),
+        new("bernard-hay", "bernard-vonarb", "Les foins étaient bien rangés. Pirate s'est occupé de les déranger.", 1,
+            DaysAgo: 165, Dogs: ["bernard-vonarb/Pirate"], Paws: ["joseph-ehret", "damien-heyer"]),
 
         // Journal of a care (spec §4.11): the carer's and the owner's souvenirs.
         new("journal-gribouille-1", "melanie-roth", "Gribouille a pris ses marques en dix minutes : il surveille le jardin depuis la fenêtre.", 2,

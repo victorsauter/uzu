@@ -129,7 +129,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether demo data exists, its counts and the demo accounts to sign in as (development only). */
+        /** Whether demo data exists, its counts and the demo accounts to sign in as, the showcase ones first (development only). */
         get: operations["getDemoData"];
         put?: never;
         /** Replace the demo data with a fresh data set (development only; 404 unless DemoData:Enabled). Photo downloads never make it fail. */
@@ -2322,6 +2322,7 @@ export interface components {
             kind: components["schemas"]["DemoAccountKind"];
             dogNames: string[];
             organizationName: null | string;
+            showcaseTag: null | string;
         };
         DemoDataCounts: {
             /** Format: int32 */

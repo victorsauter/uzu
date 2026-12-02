@@ -89,6 +89,7 @@ export const fr = {
     educator: 'Éducateur',
     noDog: 'Sans chien',
     signInAsA11y: 'Se connecter comme {name}',
+    signInAsTaggedA11y: 'Se connecter comme {name}, {tag}',
   },
   tabs: {
     /** The first tab (file `index`): the map of everything (ADR 0054, 0055). */

@@ -114,3 +114,37 @@ export function useUserLocation(): UserLocation {
   }, []);
   return location;
 }
+
+/** How old a last known position may be for the search screen (10 minutes). */
+const KNOWN_POSITION_MAX_AGE_MS = 10 * 60_000;
+
+/**
+ * The device position when the app already has it, `null` otherwise: it reads
+ * the permission as it is (never asks) and then the last known position (never
+ * starts a fresh reading). For screens that only use a position to order
+ * results, such as the search.
+ */
+export function useKnownPosition(): GeoPoint | null {
+  const [position, setPosition] = useState<GeoPoint | null>(null);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const permission = await Location.getForegroundPermissionsAsync();
+        if (!permission.granted) return;
+        const last = await Location.getLastKnownPositionAsync({
+          maxAge: KNOWN_POSITION_MAX_AGE_MS,
+        });
+        if (active && last) {
+          setPosition({ latitude: last.coords.latitude, longitude: last.coords.longitude });
+        }
+      } catch {
+        // No position: the search then only leaves the distance out.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+  return position;
+}

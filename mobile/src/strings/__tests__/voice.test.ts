@@ -123,6 +123,7 @@ describe('typography', () => {
       'profile.walkBuddies',
       'friends.figure',
       'friends.walkedWithOthers',
+      'search.withDogs',
       'auth.devDefaultIdentifier',
       // « à environ 3 km », « y va avec Thomas », « par Léa », « modifié »: they complete a line.
       'map.distanceApprox',

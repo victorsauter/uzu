@@ -156,7 +156,8 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(async () => ({
     coords: { latitude: 47.6234, longitude: 7.2376 },
   })),
-  // The phone's own reverse geocoder: a commune by default, tests override it.
+  // The phone's own geocoder: nothing found by default, and a commune for a reverse lookup; tests override them.
+  geocodeAsync: jest.fn(async () => []),
   reverseGeocodeAsync: jest.fn(async () => [{ city: 'Altkirch' }]),
 }));
 

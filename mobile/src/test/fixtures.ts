@@ -19,6 +19,8 @@ import type {
   PlaceResponse,
   PublicUser,
   CarerProfile,
+  SearchMember,
+  SearchOrganization,
   SessionUser,
   Souvenir,
   WalkDetail,
@@ -239,6 +241,36 @@ export function carerPlace(overrides: Partial<PlaceResponse> = {}): PlaceRespons
     organizationId: null,
     ...overrides,
   });
+}
+
+/** A professional found by `GET /search`: a kennel with a position and a distance by default. */
+export function searchOrganization(
+  overrides: Partial<SearchOrganization> = {},
+): SearchOrganization {
+  return {
+    id: 'c1c1c1c1-0000-4000-8000-000000000001',
+    name: 'Pension des Collines',
+    kind: 'Kennel',
+    city: 'Altkirch',
+    photoUrl: null,
+    latitude: 47.62,
+    longitude: 7.24,
+    distanceMeters: 3200,
+    ...overrides,
+  };
+}
+
+/** A member found by `GET /search`: never a position, by design. */
+export function searchMember(overrides: Partial<SearchMember> = {}): SearchMember {
+  return {
+    id: '6f1d3c1e-0000-4000-8000-000000000042',
+    displayName: 'Marie Schmitt',
+    photoUrl: null,
+    isFriend: false,
+    mutualFriendsCount: 0,
+    dogs: [],
+    ...overrides,
+  };
 }
 
 /** A published care request, at the centre of its creator's cell. */

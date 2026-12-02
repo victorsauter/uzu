@@ -225,6 +225,33 @@ export const fr = {
     placesError: 'Les gardiens, pros, clubs et demandes n’ont pas pu être chargés.',
     panelError: 'Impossible de charger la carte',
   },
+  /** The search field of the map's panel and the full-screen search (spec V2 §4.17, ADR 0054). */
+  search: {
+    placeholder: 'Rechercher sur Uzu',
+    fieldHint: 'Ouvre la recherche de professionnels, de personnes et de lieux.',
+    inputLabel: 'Rechercher sur Uzu',
+    clear: 'Effacer la recherche',
+    cancel: 'Annuler',
+    cancelHint: 'Ferme la recherche et retourne à la carte.',
+    categories: 'Catégories',
+    categoryHint: 'Retourne à la carte avec cette catégorie.',
+    categoryKennels: 'Pensions',
+    categoryEducators: 'Éducateurs',
+    categoryClubs: 'Clubs',
+    categoryCarers: 'Gardiens',
+    categoryWalks: 'Balades',
+    professionals: 'Professionnels',
+    people: 'Personnes',
+    places: 'Lieux',
+    friend: 'Ami',
+    mutualFriends: '{count} ami en commun|{count} amis en commun',
+    withDogs: 'avec {dogs}',
+    placeHint: 'Retourne à la carte, centrée sur ce lieu.',
+    noResultsTitle: 'Aucun résultat pour « {query} »',
+    noResultsMessage:
+      'Vérifie l’orthographe, ou essaie le nom d’une ville, d’un chien ou d’une pension.',
+    loading: 'Recherche en cours',
+  },
   /** Setting « Affichage des balades » of the profile. */
   discoverLayout: {
     title: 'Affichage des balades',

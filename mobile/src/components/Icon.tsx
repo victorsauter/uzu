@@ -34,6 +34,7 @@ const icons = {
   close: { ios: 'xmark', android: 'close', web: 'close' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   refresh: { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' },
+  search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
   sliders: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
   more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
   locate: { ios: 'location', android: 'my_location', web: 'my_location' },

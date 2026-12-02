@@ -43,7 +43,7 @@ public sealed class DemoPhotoOptions
     public int LookupAttempts { get; set; } = 3;
 
     /// <summary>Attempts for the download of one image, the first one included.</summary>
-    public int DownloadAttempts { get; set; } = 3;
+    public int DownloadAttempts { get; set; } = 5;
 
     /// <summary>Wait before a second attempt (multiplied by the number of attempts already made; a <c>Retry-After</c> header wins, up to 3 s for an image and <see cref="MaxRetryAfter"/> for a lookup).</summary>
     public TimeSpan RetryDelay { get; set; } = TimeSpan.FromMilliseconds(500);

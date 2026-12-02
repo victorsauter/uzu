@@ -59,12 +59,12 @@ public static class CareSeries
 /// <summary>
 /// The scheduled life of cares (V2 spec §4.11, §6, ADR 0019, ADR 0053), called periodically by
 /// <see cref="Infrastructure.Jobs.BackgroundJobsService"/>; tests call it, or each of its steps, with a controlled clock.
-/// Task 52 adds the publication of reviews at the deadline.
+/// The last step publishes the reviews whose window closed (spec §4.12).
 /// </summary>
 /// <remarks>
 /// Every effect happens at most once, even after a restart or with several instances, because each step decides in the
 /// database: the end of a care, the expiry of a request and the reminder are single conditional <c>UPDATE … RETURNING</c>
-/// statements on the state they change (the reminder reserves <c>reminder_sent_at</c> before sending, like walk
+/// statements on the state they change (the publication of reviews sets <c>published_at</c> once; the reminder reserves <c>reminder_sent_at</c> before sending, like walk
 /// reminders: a crash between the two loses it, never duplicates it); the next occurrence and the settling of a request
 /// lock the request row (<c>FOR UPDATE</c>, after the carer's account: lock order account, care request, dogs, walks) and
 /// check their condition again under the lock.
@@ -86,6 +86,7 @@ public sealed partial class CareJob(
         count += await SettleRequestsAsync(cancellationToken);
         count += await ExpireOpenRequestsAsync(cancellationToken);
         count += await SendRemindersAsync(cancellationToken);
+        count += await PublishDueReviewsAsync(cancellationToken);
         return count;
     }
 
@@ -196,6 +197,38 @@ public sealed partial class CareJob(
     }
 
     /// <summary>
+    /// Publishes the reviews still private whose window has closed: 14 days after the end of the latest <c>Completed</c>
+    /// care of their request (<see cref="CareReviews.Window"/>, whatever the status of the request: a series cancelled
+    /// later keeps its completed cares). One conditional <c>UPDATE … RETURNING</c>, so that each review is published,
+    /// and its subject told (<c>review_published</c>), once, even after a restart or with several instances. A removed
+    /// review is left alone. Returns how many reviews were published.
+    /// </summary>
+    public async Task<int> PublishDueReviewsAsync(CancellationToken cancellationToken)
+    {
+        var now = Now();
+        var completed = nameof(CareStatus.Completed);
+
+        // A window is closed when the last completed care ended at or before this instant.
+        var endedBefore = now - CareReviews.Window;
+        var reviewIds = await db.Database.SqlQuery<Guid>(
+                $"""
+                UPDATE care_reviews r SET published_at = {now}
+                WHERE r.published_at IS NULL AND r.removed_at IS NULL
+                  AND (SELECT max(c.ends_at) FROM cares c WHERE c.care_request_id = r.care_request_id AND c.status = {completed}) <= {endedBefore}
+                RETURNING r.id AS "Value"
+                """)
+            .ToListAsync(cancellationToken);
+        if (reviewIds.Count == 0)
+        {
+            return 0;
+        }
+
+        await CareReviews.NotifyPublishedAsync(db, notifications, reviewIds, cancellationToken);
+        LogReviewsPublished(reviewIds.Count);
+        return reviewIds.Count;
+    }
+
+    /// <summary>
     /// Creates the next occurrence of each weekly request whose latest care has started (cancelled or not): seven days
     /// later at the same local time, same carer, unless the series is stopped, <c>repeatUntil</c> is passed or the carer
     /// is no longer active. Never two upcoming occurrences. Returns how many were created.
@@ -295,6 +328,9 @@ public sealed partial class CareJob(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Completed {Count} cares")]
     private partial void LogCompleted(int count);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Published {Count} reviews at the end of their window")]
+    private partial void LogReviewsPublished(int count);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Expired {Count} open care requests")]
     private partial void LogExpired(int count);

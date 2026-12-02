@@ -555,7 +555,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one.",
+        "summary": "Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, the summary of the published reviews received, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one.",
         "operationId": "getUser",
         "parameters": [
           {
@@ -8176,6 +8176,188 @@
         ]
       }
     },
+    "/api/v1/care-requests/{id}/reviews": {
+      "post": {
+        "tags": [
+          "Care"
+        ],
+        "summary": "Review the other party of a care request once one of its cares is completed, until 14 days after the end of the last completed care: the creator reviews the carer and the carer the creator. Rating 1 to 5, text 10 to 500 characters, one review per author and per request. The review stays private (the author sees it as myReview) until both parties have written or the window closes; the reviewed person is then told (review_published).",
+        "operationId": "createCareReview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCareReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareReviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/users/{id}/reviews": {
+      "get": {
+        "tags": [
+          "Care"
+        ],
+        "summary": "The published reviews a person received, newest published first (opaque cursor: send 'next' back as 'before'). Removed reviews and those whose author is suspended or hidden for the reader are left out. A hidden or unknown person answers 404 user.not_found.",
+        "operationId": "listUserReviews",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareReviewPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/reports": {
       "post": {
         "tags": [
@@ -9756,6 +9938,27 @@
           }
         }
       },
+      "CareReviewPageResponse": {
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CareReviewResponse"
+            }
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CareReviewResponse": {
         "required": [
           "id",
@@ -10100,6 +10303,24 @@
           },
           "isPublished": {
             "type": "boolean"
+          }
+        }
+      },
+      "CreateCareReviewRequest": {
+        "required": [
+          "rating",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "rating": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
           }
         }
       },
@@ -12181,6 +12402,7 @@
           "stats",
           "carerProfile",
           "dogs",
+          "reviews",
           "friendCount",
           "friendshipState",
           "friendshipId",
@@ -12247,6 +12469,9 @@
             "items": {
               "$ref": "#/components/schemas/DogResponse"
             }
+          },
+          "reviews": {
+            "$ref": "#/components/schemas/ReviewSummaryResponse"
           },
           "friendCount": {
             "type": "integer",

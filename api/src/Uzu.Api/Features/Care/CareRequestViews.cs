@@ -51,15 +51,39 @@ internal static class CareRequestViews
             .GroupBy(c => c.CareRequestId)
             .ToDictionary(g => g.Key, g => g.First());
 
+        // Reviews (spec §4.12): the reader's own review, whether published or not (a removed one is hidden, like for
+        // everyone), and the end of the window, shown to the creator and the carer once a care is completed. Eligibility
+        // looks at the cares, never at the request's status.
+        var myReviews = (await db.CareReviews.AsNoTracking()
+                .Include(r => r.Author).Include(r => r.Subject)
+                .Where(r => r.AuthorId == viewerId && r.RemovedAt == null && ids.Contains(r.CareRequestId))
+                .ToListAsync(cancellationToken))
+            .ToDictionary(r => r.CareRequestId);
+        var lastCompleted = (await db.Cares.AsNoTracking()
+                .Where(c => c.Status == CareStatus.Completed && ids.Contains(c.CareRequestId))
+                .GroupBy(c => c.CareRequestId)
+                .Select(g => new { CareRequestId = g.Key, EndsAt = g.Max(c => c.EndsAt) })
+                .ToListAsync(cancellationToken))
+            .ToDictionary(c => c.CareRequestId, c => c.EndsAt);
+        var carerOf = (await db.Cares.AsNoTracking()
+                .Where(c => c.CarerId == viewerId && ids.Contains(c.CareRequestId))
+                .Select(c => c.CareRequestId)
+                .Distinct()
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
+
         return requests.Select(r =>
         {
             var manages = CareRules.Manages(r, viewerId);
             var care = currentCares.GetValueOrDefault(r.Id);
+            var isParty = r.CreatedById == viewerId || carerOf.Contains(r.Id);
             return Response(
                 r,
                 target: manages || r.TargetUserId == viewerId ? r.Target : null,
                 myApplication: myApplications.GetValueOrDefault(r.Id),
-                currentCareId: care is not null && (manages || care.CarerId == viewerId) ? care.Id : null);
+                currentCareId: care is not null && (manages || care.CarerId == viewerId) ? care.Id : null,
+                myReview: myReviews.GetValueOrDefault(r.Id),
+                reviewDeadline: isParty && lastCompleted.TryGetValue(r.Id, out var endsAt) ? CareReviews.DeadlineOf(endsAt) : null);
         }).ToList();
     }
 
@@ -79,7 +103,13 @@ internal static class CareRequestViews
         request.IsPublished ? request.AreaLabel : null,
         request.Status);
 
-    private static CareRequestResponse Response(CareRequest request, User? target, CareApplication? myApplication, Guid? currentCareId) => new(
+    private static CareRequestResponse Response(
+        CareRequest request,
+        User? target,
+        CareApplication? myApplication,
+        Guid? currentCareId,
+        CareReview? myReview,
+        DateTimeOffset? reviewDeadline) => new(
         request.Id,
         request.CreatedBy is { } creator ? UserSummaryResponse.From(creator) : null,
         request.Kind,
@@ -97,8 +127,8 @@ internal static class CareRequestViews
         target is null ? null : UserSummaryResponse.From(target),
         myApplication is null ? null : CareApplicationResponse.From(myApplication),
         currentCareId,
-        MyReview: null,
-        ReviewDeadline: null,
+        myReview is null ? null : CareReviewResponse.From(myReview),
+        reviewDeadline,
         request.CreatedAt);
 
     private static List<DogSummaryResponse> Dogs(CareRequest request) =>

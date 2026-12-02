@@ -146,6 +146,12 @@ public enum NotificationType
 
     /// <summary>To the carer and the creator when a care ends (scheduled job, V2 spec §4.11, §4.15). Opens the care.</summary>
     CareCompleted,
+
+    /// <summary>
+    /// To the reviewed person when a review about them is published, because both parties wrote or the window closed
+    /// (V2 spec §4.12, §4.15). Opens their reviews (<c>uzu://reviews/{userId}</c>); never names the author.
+    /// </summary>
+    ReviewPublished,
 }
 
 /// <summary>What a notification is about; becomes <c>data</c> and the deep link opened by the app.</summary>
@@ -186,6 +192,9 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
     /// <summary>A confirmed care: opens it (<c>uzu://cares/{id}</c>, task 51's screen); the texts show its kind and its start.</summary>
     public static NotificationSubject ForCare(Guid careId, CareKind kind, DateTimeOffset startsAt) =>
         new("careId", careId, $"cares/{careId}", NotificationTexts.CareKindLabel(kind), startsAt);
+
+    /// <summary>The reviews received by a person: opens them (<c>uzu://reviews/{userId}</c>).</summary>
+    public static NotificationSubject ForReviews(Guid userId) => new("userId", userId, $"reviews/{userId}", "");
 
     /// <summary>Removed content: no link, and nothing about the report or the reporter.</summary>
     public static NotificationSubject ForRemovedContent(ReportContentKind kind, Guid contentId) =>

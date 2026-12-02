@@ -139,4 +139,10 @@ public static class ErrorCodes
     // Life of a care (V2 spec §1.1, §4.11).
     public const string CareNotCancellable = "care.not_cancellable";
     public const string CareNotInSeries = "care.not_in_series";
+
+    // Reviews after a care (V2 spec §1.1, §4.12); review.not_found is listed with the reportable kinds.
+    public const string ReviewForbidden = "review.forbidden";
+    public const string ReviewNotOpen = "review.not_open";
+    public const string ReviewDuplicate = "review.duplicate";
+    public const string ReviewWindowClosed = "review.window_closed";
 }

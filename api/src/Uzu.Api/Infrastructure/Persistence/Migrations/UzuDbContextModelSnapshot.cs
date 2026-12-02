@@ -348,6 +348,68 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("care_request_dogs", (string)null);
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<Guid>("CareRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("care_request_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<Guid>("SubjectUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_user_id");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("text");
+
+                    b.HasKey("Id")
+                        .HasName("pk_care_reviews");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_care_reviews_author_id");
+
+                    b.HasIndex("CareRequestId", "AuthorId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_care_reviews_care_request_id_author_id");
+
+                    b.HasIndex("SubjectUserId", "PublishedAt", "Id")
+                        .HasDatabaseName("ix_care_reviews_subject_user_id_published_at_id");
+
+                    b.ToTable("care_reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_care_reviews_rating", "rating BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("ck_care_reviews_text_length", "char_length(text) >= 10");
+                        });
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Dogs.Dog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1634,6 +1696,35 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("CareRequest");
 
                     b.Navigation("Dog");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareReview", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Users.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_care_reviews_users_author_id");
+
+                    b.HasOne("Uzu.Api.Features.Care.CareRequest", "CareRequest")
+                        .WithMany()
+                        .HasForeignKey("CareRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_care_reviews_care_requests_care_request_id");
+
+                    b.HasOne("Uzu.Api.Features.Users.User", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_care_reviews_users_subject_user_id");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("CareRequest");
+
+                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Dogs.DogInvitation", b =>

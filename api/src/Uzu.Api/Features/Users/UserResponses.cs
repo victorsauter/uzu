@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Notifications;
@@ -41,11 +42,12 @@ public sealed record MeResponse(
 /// <summary>
 /// Public profile of a user with their dogs (<c>GET /users/{id}</c>, V2 spec §3.3, §4.5). Never contains the e-mail,
 /// the point of the area (only its commune, <c>homeAreaLabel</c>, spec §4.2) nor the last active date (only the coarse
-/// <c>activeRecently</c>). Reviews (task 52) and <c>canMessage</c> (task 56) are added by their tasks.
+/// <c>activeRecently</c>), and the summary of the reviews received. <c>canMessage</c> (task 56) is added by its task.
 /// </summary>
 /// <param name="MemberSince">Date the account was created (Paris date).</param>
 /// <param name="ActiveRecently">Active within the last 7 days, and the person lets it be seen.</param>
 /// <param name="CarerProfile">Null when there is none, when it is not available, or while the account is suspended.</param>
+/// <param name="Reviews">Count and average of the published reviews the person received, as the viewer may read them (removed ones and those whose author is suspended or hidden for the viewer excluded); always present, with <c>average</c> null and <c>count</c> 0 without review (spec §3.3).</param>
 /// <param name="FriendCount">The person's friends, visible to every member; suspended accounts and people hidden for the viewer excluded.</param>
 /// <param name="FriendshipState">The viewer's relation with the person; a request the viewer ignored counts as <c>None</c>.</param>
 /// <param name="FriendshipId">The request or friendship behind <c>friendshipState</c>; null with <c>None</c>.</param>
@@ -63,6 +65,7 @@ public sealed record PublicUserResponse(
     UserStatsResponse Stats,
     CarerProfileResponse? CarerProfile,
     IReadOnlyList<DogResponse> Dogs,
+    ReviewSummaryResponse Reviews,
     int FriendCount,
     FriendshipState FriendshipState,
     Guid? FriendshipId,
@@ -81,6 +84,7 @@ public sealed record PublicUserResponse(
         IEnumerable<Dog> dogs,
         IReadOnlySet<Guid> hiddenUserIds,
         Guid viewerId,
+        ReviewSummaryResponse reviews,
         int friendCount,
         FriendshipView friendship,
         SocialProofResponse? socialProof) => new(
@@ -96,6 +100,7 @@ public sealed record PublicUserResponse(
         stats,
         carerProfile is { IsAvailable: true } && user.Status == UserStatus.Active ? CarerProfileResponse.From(carerProfile) : null,
         dogs.Select(d => DogResponse.From(d, hiddenUserIds, viewerId)).ToList(),
+        reviews,
         friendCount,
         friendship.State,
         friendship.FriendshipId,

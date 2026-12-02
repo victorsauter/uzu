@@ -23,7 +23,9 @@ namespace Uzu.Api.Features.Users;
 /// both hidden and left out of the counts while it is suspended (<see cref="Souvenirs.SouvenirQueries.VisiblePaws"/>,
 /// <see cref="Souvenirs.SouvenirQueries.VisibleComments"/>); they come back on reinstatement. Its links to dogs are kept,
 /// the primary role included (V2 spec §4.9, ADR 0050): nothing is handed over, the actions reserved to the primary owner
-/// are frozen with the account's other writes, and the co-owners keep their own rights. Its open and confirmed care
+/// are frozen with the account's other writes, and the co-owners keep their own rights. The reviews it wrote are hidden
+/// while it is suspended (<see cref="CareReviews.VisibleTo"/> reads only active authors, so the list, the summaries and
+/// the reports leave them out) and come back on reinstatement; the reviews about it stay. Its open and confirmed care
 /// requests are cancelled, its upcoming cares as carer cancelled and its pending applications withdrawn (V2 spec §4.16);
 /// they are not restored on reinstatement.
 /// </summary>

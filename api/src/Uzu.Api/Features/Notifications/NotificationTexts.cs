@@ -82,6 +82,7 @@ internal static class NotificationTexts
         // A reminder, like the walk reminder: it follows the « reminders » preference (V2 spec §4.15).
         [NotificationType.CareStarting] = (NotificationCategory.Reminders, c => new("Garde bientôt", $"{Capitalize(c.Subject.Name)} commence à {c.Time}.")),
         [NotificationType.CareCompleted] = (NotificationCategory.Care, c => new("Garde terminée", $"{Capitalize(c.Subject.Name)} est terminé. Tu peux laisser un avis pendant 14 jours.")),
+        [NotificationType.ReviewPublished] = (NotificationCategory.Care, c => new("Nouvel avis", "Un avis sur toi vient d'être publié.")),
     };
 
     /// <summary>Lower-case French labels of the care kinds, the <c>{type}</c> of the care texts (V2 spec §4.15).</summary>

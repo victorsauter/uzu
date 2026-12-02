@@ -14,8 +14,8 @@ namespace Uzu.Api.Features.Care;
 /// applications.
 /// </summary>
 /// <remarks>
-/// The rating plugs in through <see cref="RatingsAsync"/>: reviews are task 52, which fills it and
-/// <see cref="CandidateResponse.Reviews"/>; until then no candidate has a rating and the criterion changes nothing.
+/// The rating is the average of the published reviews a candidate received (<see cref="RatingsAsync"/>), as the reader
+/// may count them; a candidate without review ranks after those with one.
 /// </remarks>
 public static class CareCandidates
 {
@@ -106,12 +106,13 @@ public static class CareCandidates
     }
 
     /// <summary>
-    /// The published reviews received by each candidate, as <paramref name="viewerId"/> may count them. Reviews arrive
-    /// with task 52, which implements this; until then nobody has any (<c>reviews</c> null).
+    /// The published reviews received by each candidate, as <paramref name="viewerId"/> may count them
+    /// (<see cref="CareReviews.SummariesAsync"/>: not removed, author neither suspended nor hidden for the reader), in one
+    /// query. A candidate without review is absent (<c>reviews</c> null).
     /// </summary>
     internal static Task<Dictionary<Guid, ReviewSummaryResponse>> RatingsAsync(
         UzuDbContext db, IReadOnlyCollection<Guid> candidateIds, Guid viewerId, CancellationToken cancellationToken) =>
-        Task.FromResult(new Dictionary<Guid, ReviewSummaryResponse>());
+        CareReviews.SummariesAsync(db, candidateIds, viewerId, cancellationToken);
 
     /// <summary>Distance in metres from the request's cell (or the creator's area) to each candidate's area; absent without one.</summary>
     private static async Task<Dictionary<Guid, double>> DistancesAsync(

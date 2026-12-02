@@ -118,8 +118,9 @@ public sealed record CareRequestSummaryResponse(
 /// <summary>
 /// A request with what the reader may know of it (V2 spec §3.3): the summary fields, then the details. <c>target</c> is
 /// shown to the creator, the dogs' owners and the target only; <c>myApplication</c> is the reader's; <c>currentCareId</c>
-/// (upcoming or ongoing care) is shown to the creator, the dogs' owners and its carer; <c>myReview</c> and
-/// <c>reviewDeadline</c> come with reviews (task 52) and are null until then.
+/// (upcoming or ongoing care) is shown to the creator, the dogs' owners and its carer; <c>myReview</c> is the reader's own review of the request
+/// (published or not) and <c>reviewDeadline</c> the end of the review window, shown to the creator and the carer once a care
+/// of the request is completed (spec §4.12).
 /// </summary>
 public sealed record CareRequestResponse(
     Guid Id,
@@ -166,24 +167,10 @@ public sealed record CareApplicationResponse(
         null);
 }
 
-/// <summary>Count and average of the published reviews a person received (V2 spec §3.3); filled by task 52.</summary>
-public sealed record ReviewSummaryResponse(int Count, double? Average);
-
-/// <summary>A review (V2 spec §3.3). Reviews are task 52: the type is here so that <c>CareRequestResponse.myReview</c> has its shape.</summary>
-public sealed record CareReviewResponse(
-    Guid Id,
-    Guid CareRequestId,
-    UserSummaryResponse? Author,
-    UserSummaryResponse Subject,
-    int Rating,
-    string Text,
-    DateTimeOffset CreatedAt,
-    DateTimeOffset? PublishedAt);
-
 /// <summary>
 /// A candidate as the request's managers see them, ranked (V2 spec §4.11): friendship with the creator, friends in common
 /// with the creator, walks done with the creator. <c>suggestWalkFirst</c> is true for someone who is neither a friend of
-/// the creator nor has done a walk with them. <c>reviews</c> is null without reviews (task 52).
+/// the creator nor has done a walk with them. <c>reviews</c> (count and average of the published reviews the candidate received, as the reader may count them) is null without reviews.
 /// </summary>
 public sealed record CandidateResponse(
     CareApplicationResponse Application,

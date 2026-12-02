@@ -17,8 +17,9 @@ namespace Uzu.Api.Features.Users;
 /// cancelled, personal data deleted, organisations left without an owner closed, messages,
 /// reports and walks kept without their author; avatar, cover and photo drafts erased, souvenirs deleted with their
 /// photos (files included), carer profile, friendships and friend requests deleted, and
-/// interests, area and last activity erased with the user row (spec V2 §4.16). Notifications and photo files follow
-/// the commit.
+/// interests, area and last activity erased with the user row (spec V2 §4.16). The reviews they wrote stay without author
+/// (<c>care_reviews.author_id</c> is set to null; a review still private is published at its deadline as usual) and the
+/// reviews about them are deleted with the row (cascade). Notifications and photo files follow the commit.
 /// </summary>
 public sealed partial class AccountDeletion(
     UzuDbContext db,

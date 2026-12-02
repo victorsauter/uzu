@@ -181,7 +181,7 @@ public sealed partial class DemoDataContentTests
         Assert.All(set.Users, user =>
         {
             var key = user.ProviderSubject[DemoDataBuilder.SubjectPrefix.Length..];
-            var picture = set.Photos.Single(p => p.Target == (object)user);
+            var picture = set.Pictures.Single(p => p.Target == user && p.Kind == DemoImageKind.Avatar);
             Assert.Equal(DemoPeople.DrawnAvatars.GetValueOrDefault(key) ?? user.ProviderSubject, picture.AvatarSeed);
         });
     }

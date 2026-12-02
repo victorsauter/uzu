@@ -61,7 +61,7 @@ internal sealed partial class DemoDataBuilder
                 var photo = NewPhoto(organization.CreatedById!.Value, created.AddDays(2 + position), position, organizationId: organization.Id);
                 var slot = new DemoSlot(
                     $"page:{page.Key}:{position}", DemoSlotKind.Page, page.Photos[position], [], organization.Name, organization.Description);
-                _set.Images.Add(new DemoImage(DemoImageKind.Showcase, $"{page.Key}-{position}", Target: photo, Slot: slot));
+                _set.Pictures.Add(new DemoPicture(DemoImageKind.Showcase, $"{page.Key}-{position}", photo) { Slot = slot });
             }
         }
     }

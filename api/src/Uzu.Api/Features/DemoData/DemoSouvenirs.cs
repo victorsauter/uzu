@@ -333,7 +333,7 @@ internal sealed partial class DemoDataBuilder
                     ? new DemoSlot(
                         $"souvenir:{spec.Key}:{position}", DemoSlotKind.Souvenir, spec.Photos[position], breeds, about, spec.Text, (int)(_now - createdAt).TotalDays)
                     : null;
-                _set.Images.Add(new DemoImage(DemoImageKind.Souvenir, $"{spec.Key}-{position}", Target: photo, Slot: slot));
+                _set.Pictures.Add(new DemoPicture(DemoImageKind.Souvenir, $"{spec.Key}-{position}", photo) { Slot = slot });
             }
 
             Register(ReportContentKind.Photo, $"{spec.Key}:{position}", photo.Id, author.Id, $"{photo.FileName}\n{photo.ThumbnailFileName}");

@@ -14,9 +14,11 @@ public static class DemoDataSetup
             services.AddSingleton<IValidateOptions<DemoDataOptions>, DemoDataOptionsValidator>();
         }
 
+        // No redirect, so that a picture only ever comes from the address that was checked; no cookie kept between requests.
         services.AddHttpClient(DemoPhotoFetcher.HttpClientName, (serviceProvider, client) =>
-            client.Timeout = serviceProvider.GetRequiredService<IOptions<DemoDataOptions>>().Value.Photos.Timeout);
-        services.AddSingleton<DemoBreedPhotoCache>();
+                client.Timeout = serviceProvider.GetRequiredService<IOptions<DemoDataOptions>>().Value.Photos.Timeout)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+        services.AddSingleton(_ => DemoPhotoManifest.LoadEmbedded());
         services.AddScoped<DemoPhotoFetcher>();
         services.AddScoped<DemoDataService>();
         return services;

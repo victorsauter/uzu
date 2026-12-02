@@ -112,42 +112,38 @@ public sealed partial class DemoDataService(
 
         await DeleteFilesAsync(previousFiles);
         var counts = await CountAsync(cancellationToken);
-        LogGenerated(counts.Owners + counts.Educators, counts.Walks, photos.StoredFiles.Count, photos.Failed, stopwatch.ElapsedMilliseconds);
-        return new DemoDataGenerationResponse(counts, withPhotos, photos.StoredFiles.Count, photos.Failed);
+        LogGenerated(counts.Owners + counts.Educators, counts.Walks, photos.Stored, photos.Failed, stopwatch.ElapsedMilliseconds);
+        return new DemoDataGenerationResponse(counts, withPhotos, photos.Stored, photos.Failed);
     }
 
     /// <summary>
-    /// Produces every picture of the set. The downloads (people, dogs) run while the covers and the photos of souvenirs and pages
-    /// are drawn; then whoever has no picture yet is given a drawn one. A download that does not make it is never an error: the
-    /// picture is drawn instead, so that nobody is left without one.
+    /// Produces every picture of the set. Those that have a source are fetched (when photos are requested) while the others are
+    /// drawn; then whatever could not be fetched is drawn too. A source that fails is never an error, so nobody is left without
+    /// a picture.
     /// </summary>
     private async Task<DemoPhotoResult> ProducePicturesAsync(DemoDataSet set, bool withPhotos, List<string> created, CancellationToken cancellationToken)
     {
         var options = photoOptions.Value;
-        var downloading = withPhotos ? photoFetcher.FetchAsync(set.Photos, cancellationToken) : Task.FromResult(new DemoPhotoResult([], 0));
-        var drawing = DemoImages.ProduceAsync(set.Images, storage, options, cancellationToken);
+        var sourced = withPhotos ? set.Pictures.Where(photoFetcher.HasSource).ToList() : [];
+        var fetching = withPhotos ? photoFetcher.FetchAsync(sourced, cancellationToken) : Task.FromResult(new DemoPhotoResult([], 0, 0));
+        var drawing = DemoImages.ProduceAsync([.. set.Pictures.Except(sourced)], storage, options, cancellationToken);
         try
         {
-            await Task.WhenAll(downloading, drawing);
+            await Task.WhenAll(fetching, drawing);
         }
         catch
         {
             // Both are over; each one erased its own files when it failed, the other one's are ours to erase.
-            created.AddRange(downloading.IsCompletedSuccessfully ? downloading.Result.StoredFiles : []);
+            created.AddRange(fetching.IsCompletedSuccessfully ? fetching.Result.StoredFiles : []);
             created.AddRange(drawing.IsCompletedSuccessfully ? drawing.Result : []);
             throw;
         }
 
-        var photos = downloading.Result;
-        created.AddRange(photos.StoredFiles);
+        var fetched = fetching.Result;
+        created.AddRange(fetched.StoredFiles);
         created.AddRange(drawing.Result);
-
-        var remaining = set.Photos
-            .Where(p => p.FileName is null)
-            .Select(p => new DemoImage(p.Target is User ? DemoImageKind.Avatar : DemoImageKind.DogPhoto, p.DrawSeed, Picture: p))
-            .ToList();
-        created.AddRange(await DemoImages.ProduceAsync(remaining, storage, options, cancellationToken));
-        return photos;
+        created.AddRange(await DemoImages.ProduceAsync([.. sourced.Where(p => !p.IsStored)], storage, options, cancellationToken));
+        return fetched;
     }
 
     /// <summary>Removes every demo account and what belongs to it, photo files included.</summary>
@@ -390,7 +386,7 @@ public sealed partial class DemoDataService(
             new ParallelOptions { MaxDegreeOfParallelism = ParallelDeletions },
             async (file, _) => await storage.DeleteAsync(file, CancellationToken.None));
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Demo data generated: {AccountCount} accounts, {WalkCount} walks, {PhotoCount} photos stored, {FailedCount} skipped, in {ElapsedMilliseconds} ms")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo data generated: {AccountCount} accounts, {WalkCount} walks, {PhotoCount} photos fetched, {FailedCount} drawn instead, in {ElapsedMilliseconds} ms")]
     private partial void LogGenerated(int accountCount, int walkCount, int photoCount, int failedCount, long elapsedMilliseconds);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo data removed ({FileCount} photo files)")]

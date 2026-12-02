@@ -2,7 +2,7 @@ namespace Uzu.Api.Features.DemoData;
 
 public sealed record GenerateDemoDataRequest
 {
-    /// <summary>Downloads the avatar of every person and the photo of every dog whose breed has a free one (true by default); a picture that is not downloaded is drawn by the API, so everyone has one either way. Never makes the generation fail.</summary>
+    /// <summary>Fetches the pictures (true by default): the curated photos of the manifest and the drawn avatar of everyone without one; a picture that is not fetched is drawn by the API, so everyone has one either way. False keeps the generation offline. Never makes the generation fail.</summary>
     public bool Photos { get; init; } = true;
 }
 
@@ -40,6 +40,6 @@ public sealed record DemoDataCounts(
 
 public sealed record DemoDataStatusResponse(bool Exists, DemoDataCounts Counts, IReadOnlyList<DemoAccountResponse> Accounts);
 
-/// <param name="PhotosStored">Pictures downloaded and stored by this generation (one per person or dog; the drawn ones are not counted).</param>
-/// <param name="PhotosFailed">Downloads replaced by a drawn picture (network error, timeout, invalid image, no free photo of the breed); the generation succeeds anyway.</param>
+/// <param name="PhotosStored">Pictures fetched (photo pack or download) and stored by this generation; the ones the API draws are not counted.</param>
+/// <param name="PhotosFailed">Pictures that had a source and could not be fetched (network error, timeout, invalid image, missing file), drawn by the API instead; the generation succeeds anyway.</param>
 public sealed record DemoDataGenerationResponse(DemoDataCounts Counts, bool PhotosRequested, int PhotosStored, int PhotosFailed);

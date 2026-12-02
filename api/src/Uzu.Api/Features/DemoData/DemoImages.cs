@@ -1,19 +1,17 @@
 using System.Collections.Concurrent;
 using SkiaSharp;
 using Uzu.Api.Features.Photos;
-using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Storage;
 
 namespace Uzu.Api.Features.DemoData;
 
 /// <summary>
-/// The pictures of the demo set that nobody downloads: souvenir photos, covers, the photos of organisation pages, and the avatar
-/// of a person or the photo of a dog that was not downloaded (photos not requested, no free photo of the breed, mixed breed,
-/// failed lookup or download: nobody is left without a picture). Each is a landscape drawn in code from its seed (sky, sun, two hills;
-/// a silhouette for a person, a paw print for a dog), always the same for the same seed, so that the demo set works offline and
-/// without any licence to respect. Souvenir and page photos and covers go through the same cleaning as an uploaded photo
-/// (<see cref="PhotoProcessor"/>), so that files and thumbnails are those of real photos (ADR 0046); the avatars and dog photos are
-/// stored as drawn (a JPEG written by the API itself, with no metadata and nothing to decode again).
+/// The pictures the API draws itself: every picture of the demo set that was not fetched (photos not requested, no entry in
+/// the manifest, failed source: nobody is left without a picture). Each is a landscape drawn in code from its seed (sky, sun,
+/// two hills; a silhouette for a person, a paw print for a dog), always the same for the same seed, so that the demo set works
+/// offline and without any licence to respect. Souvenir and page photos and covers go through the same cleaning as an uploaded
+/// photo (<see cref="PhotoProcessor"/>), so that files and thumbnails are those of real photos (ADR 0046); the avatars and dog
+/// photos are stored as drawn (a JPEG written by the API itself, with no metadata and nothing to decode again).
 /// </summary>
 internal static class DemoImages
 {
@@ -31,11 +29,11 @@ internal static class DemoImages
     private static readonly ConcurrentDictionary<(DemoImageKind Kind, string Seed), ProcessedPhoto> Processed = new();
 
     /// <summary>
-    /// Produces and stores the picture of each image, then fills in the photo rows, the covers and the pictures of people and dogs.
-    /// Returns the names of the stored files, so that the caller can erase them if the generation fails.
+    /// Draws and stores each picture. Returns the names of the stored files, so that the caller can erase them if the
+    /// generation fails.
     /// </summary>
     public static async Task<List<string>> ProduceAsync(
-        IReadOnlyList<DemoImage> images,
+        IReadOnlyList<DemoPicture> pictures,
         IPhotoStorage storage,
         PhotoProcessingOptions options,
         CancellationToken cancellationToken)
@@ -45,27 +43,9 @@ internal static class DemoImages
         {
             var processor = new PhotoProcessor(options);
             await Parallel.ForEachAsync(
-                images,
+                pictures,
                 new ParallelOptions { MaxDegreeOfParallelism = ParallelStores, CancellationToken = cancellationToken },
-                async (image, token) =>
-                {
-                    var processed = await ProcessAsync(image, processor, token);
-                    if (image.Cover is { } user)
-                    {
-                        user.CoverPhotoFileName = await StoreAsync(storage, processed.Content, processed.Format, stored, token);
-                    }
-                    else if (image.Target is { } photo)
-                    {
-                        photo.FileName = await StoreAsync(storage, processed.Content, processed.Format, stored, token);
-                        photo.ThumbnailFileName = await StoreAsync(storage, processed.Thumbnail ?? processed.Content, processed.Format, stored, token);
-                        photo.Width = processed.Width;
-                        photo.Height = processed.Height;
-                    }
-                    else if (image.Picture is { } picture)
-                    {
-                        picture.Assign(await StoreAsync(storage, processed.Content, processed.Format, stored, token), downloaded: false);
-                    }
-                });
+                async (picture, token) => await picture.StoreAsync(storage, await DrawAsync(picture, processor, token), stored, token));
         }
         catch
         {
@@ -80,31 +60,23 @@ internal static class DemoImages
         return [.. stored];
     }
 
-    private static async Task<ProcessedPhoto> ProcessAsync(DemoImage image, PhotoProcessor processor, CancellationToken cancellationToken)
+    private static async Task<ProcessedPhoto> DrawAsync(DemoPicture picture, PhotoProcessor processor, CancellationToken cancellationToken)
     {
-        if (Processed.TryGetValue((image.Kind, image.Seed), out var cached))
+        var key = (picture.Kind, picture.DrawSeed);
+        if (Processed.TryGetValue(key, out var cached))
         {
             return cached;
         }
 
-        var rendered = Render(image.Kind, image.Seed);
-        if (image.Kind is DemoImageKind.Avatar or DemoImageKind.DogPhoto)
+        var rendered = Render(picture.Kind, picture.DrawSeed);
+        if (picture.Kind is DemoImageKind.Avatar or DemoImageKind.DogPhoto)
         {
-            var (width, height) = Size(image.Kind);
-            return Processed.GetOrAdd((image.Kind, image.Seed), new ProcessedPhoto(rendered, PhotoFormat.Jpeg, width, height));
+            var (width, height) = Size(picture.Kind);
+            return Processed.GetOrAdd(key, new ProcessedPhoto(rendered, PhotoFormat.Jpeg, width, height));
         }
 
-        var (photo, _) = await processor.ProcessAsync(rendered, withThumbnail: image.Target is not null, cancellationToken);
-        return Processed.GetOrAdd((image.Kind, image.Seed), photo ?? throw new InvalidOperationException($"The demo picture '{image.Seed}' is not accepted by the photo processor."));
-    }
-
-    private static async Task<string> StoreAsync(
-        IPhotoStorage storage, byte[] content, PhotoFormat format, ConcurrentBag<string> stored, CancellationToken cancellationToken)
-    {
-        await using var stream = new MemoryStream(content, writable: false);
-        var fileName = await storage.SaveAsync(stream, format.Extension, cancellationToken);
-        stored.Add(fileName);
-        return fileName;
+        var (photo, _) = await processor.ProcessAsync(rendered, withThumbnail: picture.Target is Photo, cancellationToken);
+        return Processed.GetOrAdd(key, photo ?? throw new InvalidOperationException($"The demo picture '{picture.DrawSeed}' is not accepted by the photo processor."));
     }
 
     private static (int Width, int Height) Size(DemoImageKind kind) => kind switch

@@ -18,7 +18,7 @@ namespace Uzu.Api.Tests.Infrastructure;
 /// In-memory API host for tests: "Testing" environment, fake identity token validator,
 /// photos in a temporary directory, push notifications recorded (never sent) and scheduled
 /// jobs disabled (tests call them directly with a controlled clock), reports recorded (and still notified),
-/// demo data enabled with its photo sources faked. <paramref name="overrides"/> replaces configuration values.
+/// demo data enabled with its photo sources and manifest faked. <paramref name="overrides"/> replaces configuration values.
 /// </summary>
 public sealed class UzuApiFactory(
     string connectionString,
@@ -59,11 +59,6 @@ public sealed class UzuApiFactory(
             ["RateLimiting:Enabled"] = "false",
             ["DemoData:Photos:AvatarInterval"] = "00:00:00",
             ["DemoData:Photos:RetryDelay"] = "00:00:00",
-            // The tests of a class share the host: lookups are not reused between generations unless a test asks; batches of 10 give several batches.
-            ["DemoData:Photos:LookupCacheLifetime"] = "00:00:00",
-            ["DemoData:Photos:LookupBatchSize"] = "10",
-            // 6 batches of breeds (12 requests) need more than the default budget of 6 requests, which fits the batches of 30 of the real set.
-            ["DemoData:Photos:MaxLookupRequests"] = "16",
         };
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {
@@ -81,6 +76,9 @@ public sealed class UzuApiFactory(
             services.AddScoped<AdminReportNotifier>();
             services.AddScoped(provider => ReportNotifier.Around(provider.GetRequiredService<AdminReportNotifier>()));
             services.AddHttpClient(DemoPhotoFetcher.HttpClientName).ConfigurePrimaryHttpMessageHandler(DemoPhotos.CreateHandler);
+            // The tests have their own pictures: the committed manifest never changes what they see.
+            services.RemoveAll<DemoPhotoManifest>();
+            services.AddScoped(_ => new DemoPhotoManifest([.. DemoPhotos.Manifest]));
             RecordStartupFailures(services);
         });
     }

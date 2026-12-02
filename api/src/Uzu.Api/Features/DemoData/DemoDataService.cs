@@ -289,7 +289,7 @@ public sealed partial class DemoDataService(
                 || r.Cares.Any(c => c.CarerId != null && !demoIds.Contains(c.CarerId.Value)))
             .Select(r => r.Id)
             .ToListAsync(cancellationToken);
-        await db.Cares.Where(c => keptRequestIds.Contains(c.CareRequestId) && c.Status == CareStatus.Scheduled && c.StartsAt > now)
+        await db.Cares.Where(c => keptRequestIds.Contains(c.CareRequestId) && c.Status == CareStatus.Scheduled && c.EndsAt > now)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, CareStatus.Cancelled), cancellationToken);
         await db.CareApplications.Where(a => keptRequestIds.Contains(a.CareRequestId) && a.Status == CareApplicationStatus.Pending)
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, CareApplicationStatus.Declined), cancellationToken);
@@ -297,7 +297,7 @@ public sealed partial class DemoDataService(
             .Where(r => keptRequestIds.Contains(r.Id) && (r.Status == CareRequestStatus.Open || r.Status == CareRequestStatus.Confirmed))
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, CareRequestStatus.Cancelled), cancellationToken);
         await db.Cares
-            .Where(c => c.CarerId != null && demoIds.Contains(c.CarerId.Value) && c.Status == CareStatus.Scheduled && c.StartsAt > now)
+            .Where(c => c.CarerId != null && demoIds.Contains(c.CarerId.Value) && c.Status == CareStatus.Scheduled && c.EndsAt > now)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, CareStatus.Cancelled), cancellationToken);
         await demoRequests.Where(r => !keptRequestIds.Contains(r.Id)).ExecuteDeleteAsync(cancellationToken);
 

@@ -214,6 +214,25 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
     }
 
     [Fact]
+    public async Task Removal_erases_the_files_of_souvenir_photos_covers_and_organisation_pages()
+    {
+        await GenerateAsync();
+        var (souvenirFiles, pageFiles, coverFiles) = await WithDbAsync(async db => (
+            (await db.Photos.Where(p => p.SouvenirId != null && p.PurgedAt == null).Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(Ct)).SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }).ToList(),
+            (await db.Photos.Where(p => p.OrganizationId != null).Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(Ct)).SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }).ToList(),
+            await db.Users.Where(u => u.CoverPhotoFileName != null).Select(u => u.CoverPhotoFileName!).ToListAsync(Ct)));
+        Assert.NotEmpty(souvenirFiles);
+        Assert.NotEmpty(pageFiles); // The rows of a page go with it by cascade: its files must go by the removal itself.
+        Assert.NotEmpty(coverFiles);
+        Assert.All(souvenirFiles.Concat(pageFiles).Concat(coverFiles), f => Assert.True(File.Exists(Path.Combine(Factory.PhotoPath, f)), f));
+
+        await RemoveAsync();
+
+        Assert.All(souvenirFiles.Concat(pageFiles).Concat(coverFiles), f => Assert.False(File.Exists(Path.Combine(Factory.PhotoPath, f)), f));
+        Assert.Empty(StoredPhotoFiles());
+    }
+
+    [Fact]
     public async Task Removal_erases_the_cover_and_photo_drafts_of_a_demo_account()
     {
         await GenerateAsync();

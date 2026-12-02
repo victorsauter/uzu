@@ -1,5 +1,6 @@
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Care;
+using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
@@ -10,9 +11,20 @@ using NetTopologySuite.Geometries;
 
 namespace Uzu.Api.Features.Places;
 
-/// <summary>What one map read is computed from. <see cref="Point"/> is the reader's point, never stored.</summary>
+/// <summary>
+/// What one map read is computed from. <see cref="Point"/> is the reader's point, never stored. <see cref="Size"/> is the
+/// size of the reader's dog: it keeps the carers who accept it. <see cref="CareKinds"/> keeps the carers who offer one of
+/// these kinds and the care requests of one of them. Both are null for no filter, and neither touches organisations.
+/// </summary>
 public sealed record PlaceQuery(
-    Guid ViewerId, Point Point, double RadiusMeters, IReadOnlySet<PlaceKind> Kinds, int Limit, DateTimeOffset Now);
+    Guid ViewerId,
+    Point Point,
+    double RadiusMeters,
+    IReadOnlySet<PlaceKind> Kinds,
+    int Limit,
+    DateTimeOffset Now,
+    DogSize? Size = null,
+    IReadOnlySet<CareKind>? CareKinds = null);
 
 /// <summary>
 /// The pins of the unified map (V2 spec §4.14, ADR 0054, ADR 0047): one distance-ordered query per family, each limited to
@@ -77,7 +89,11 @@ public static class PlaceQueries
         var radius = query.RadiusMeters;
         var viewerId = query.ViewerId;
         var hidden = BlockQueries.HiddenUserIds(db, viewerId);
+        var size = query.Size;
+        var careKinds = query.CareKinds?.ToList();
         var rows = await db.CarerProfiles.AsNoTracking()
+            .Where(p => size == null || p.AcceptedSizes.Contains(size.Value))
+            .Where(p => careKinds == null || p.CareKinds.Any(k => careKinds.Contains(k)))
             .Where(p => p.IsAvailable
                 && p.ShowOnMap
                 && p.UserId != viewerId
@@ -110,7 +126,9 @@ public static class PlaceQueries
         var radius = query.RadiusMeters;
         var now = query.Now;
         var hidden = BlockQueries.HiddenUserIds(db, query.ViewerId);
+        var careKinds = query.CareKinds?.ToList();
         var rows = await db.CareRequests.VisibleTo(db, query.ViewerId).AsNoTracking()
+            .Where(r => careKinds == null || careKinds.Contains(r.Kind))
             .Where(r => r.IsPublished
                 && r.Status == CareRequestStatus.Open
                 && r.StartsAt > now

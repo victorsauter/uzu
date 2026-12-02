@@ -7536,7 +7536,7 @@
         "tags": [
           "Places"
         ],
-        "summary": "The pins of the map other than walks (available carers, kennels, other professionals, clubs and educators, open care requests), nearest first. The point is lat and lng when given (both or neither; never stored), otherwise the default point. A carer and a care request are the centre of a grid cell with approximate = true and radiusMeters (draw a circle, never an address pin); an organisation is an exact point. kinds: comma-separated or repeated values, all by default. Walks stay on GET /walks.",
+        "summary": "The pins of the map other than walks (available carers, kennels, other professionals, clubs and educators, open care requests), nearest first. The point is lat and lng when given (both or neither; never stored), otherwise the default point. A carer and a care request are the centre of a grid cell with approximate = true and radiusMeters (draw a circle, never an address pin); an organisation is an exact point. kinds: comma-separated or repeated values, all by default. size: the size of the reader's dog (Small, Medium, Large), keeps only the carers who accept it; organisations and care requests are not affected. careKinds: comma-separated or repeated care kinds (OneOffWalk, DayCare, OvernightCare), keeps only the carers who offer at least one of them and the care requests of one of them; organisations are not affected. Walks stay on GET /walks.",
         "operationId": "getPlaces",
         "parameters": [
           {
@@ -7572,6 +7572,23 @@
           },
           {
             "name": "kinds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/DogSize"
+            }
+          },
+          {
+            "name": "careKinds",
             "in": "query",
             "schema": {
               "type": "array",

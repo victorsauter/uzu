@@ -145,7 +145,7 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
         }
 
         // Threads: only the organizer and owners of accepted dogs write (spec §4.4), before now.
-        foreach (var thread in messages.GroupBy(m => m.WalkId))
+        foreach (var thread in messages.GroupBy(m => m.ConversationId))
         {
             var walk = walks.Single(w => w.Id == thread.Key);
             var writers = registrations.Where(r => r.WalkId == walk.Id && r.Status == RegistrationStatus.Accepted).Select(r => r.UserId).Append(walk.OrganizerId!.Value).ToHashSet();
@@ -162,8 +162,8 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
             Assert.NotEqual(WalkStatus.Cancelled, walk.Status);
         }
 
-        Assert.Contains(messages, m => walks.Single(w => w.Id == m.WalkId).StartsAt > now);
-        Assert.Contains(messages, m => walks.Single(w => w.Id == m.WalkId).StartsAt <= now && m.CreatedAt > walks.Single(w => w.Id == m.WalkId).StartsAt);
+        Assert.Contains(messages, m => walks.Single(w => w.Id == m.ConversationId).StartsAt > now);
+        Assert.Contains(messages, m => walks.Single(w => w.Id == m.ConversationId).StartsAt <= now && m.CreatedAt > walks.Single(w => w.Id == m.ConversationId).StartsAt);
 
         // Blocked people never registered to the blocker's walks (spec §4.7).
         Assert.All(blocks, b => Assert.NotEqual(b.BlockerId, b.BlockedId));

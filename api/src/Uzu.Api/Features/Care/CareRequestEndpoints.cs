@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Notifications;
@@ -181,10 +182,16 @@ public static class CareRequestEndpoints
             careRequest.Dogs.Add(new CareRequestDog { CareRequestId = careRequest.Id, DogId = dog.Id });
         }
 
-        // The target's invitation; its care conversation is created with it by task 56.
+        // The target's invitation, with its care conversation between the creator and the target (V2 spec §4.11, §4.13).
         if (request.TargetUserId is { } invitedId && !targetBlocked)
         {
-            careRequest.Applications.Add(new CareApplication { CareRequestId = careRequest.Id, CarerId = invitedId, Origin = CareApplicationOrigin.Invited });
+            careRequest.Applications.Add(new CareApplication
+            {
+                CareRequestId = careRequest.Id,
+                CarerId = invitedId,
+                Origin = CareApplicationOrigin.Invited,
+                Conversation = Conversation.ForCare(userId, invitedId),
+            });
         }
 
         db.CareRequests.Add(careRequest);

@@ -410,6 +410,91 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Conversations.Conversation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CareApplicationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("care_application_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DirectKey")
+                        .HasMaxLength(65)
+                        .HasColumnType("character varying(65)")
+                        .HasColumnName("direct_key");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTimeOffset?>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_message_at");
+
+                    b.Property<Guid?>("WalkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("walk_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_conversations");
+
+                    b.HasIndex("CareApplicationId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_conversations_care_application_id");
+
+                    b.HasIndex("DirectKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_conversations_direct_key");
+
+                    b.HasIndex("LastMessageAt")
+                        .HasDatabaseName("ix_conversations_last_message_at");
+
+                    b.HasIndex("WalkId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_conversations_walk_id");
+
+                    b.ToTable("conversations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_conversations_care", "care_application_id IS NULL OR kind = 'Care'");
+
+                            t.HasCheckConstraint("ck_conversations_direct", "(kind = 'Direct') = (direct_key IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_conversations_walk", "(kind = 'Walk') = (walk_id IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Conversations.ConversationMember", b =>
+                {
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset?>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.HasKey("ConversationId", "UserId")
+                        .HasName("pk_conversation_members");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_conversation_members_user_id");
+
+                    b.ToTable("conversation_members", (string)null);
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Dogs.Dog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -685,6 +770,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("author_id");
 
+                    b.Property<Guid>("ConversationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("conversation_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -699,18 +788,14 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("text");
 
-                    b.Property<Guid>("WalkId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("walk_id");
-
                     b.HasKey("Id")
                         .HasName("pk_messages");
 
                     b.HasIndex("AuthorId")
                         .HasDatabaseName("ix_messages_author_id");
 
-                    b.HasIndex("WalkId", "CreatedAt", "Id")
-                        .HasDatabaseName("ix_messages_walk_id_created_at_id");
+                    b.HasIndex("ConversationId", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_messages_conversation_id_created_at_id");
 
                     b.ToTable("messages", (string)null);
                 });
@@ -1727,6 +1812,46 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("Subject");
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Conversations.Conversation", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Care.CareApplication", "CareApplication")
+                        .WithOne("Conversation")
+                        .HasForeignKey("Uzu.Api.Features.Conversations.Conversation", "CareApplicationId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_conversations_care_applications_care_application_id");
+
+                    b.HasOne("Uzu.Api.Features.Walks.Walk", "Walk")
+                        .WithMany()
+                        .HasForeignKey("WalkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_conversations_walks_walk_id");
+
+                    b.Navigation("CareApplication");
+
+                    b.Navigation("Walk");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Conversations.ConversationMember", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Conversations.Conversation", "Conversation")
+                        .WithMany("Members")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_members_conversations_conversation_id");
+
+                    b.HasOne("Uzu.Api.Features.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_conversation_members_users_user_id");
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Dogs.DogInvitation", b =>
                 {
                     b.HasOne("Uzu.Api.Features.Users.User", "CreatedBy")
@@ -1805,16 +1930,16 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_messages_users_author_id");
 
-                    b.HasOne("Uzu.Api.Features.Walks.Walk", "Walk")
+                    b.HasOne("Uzu.Api.Features.Conversations.Conversation", "Conversation")
                         .WithMany()
-                        .HasForeignKey("WalkId")
+                        .HasForeignKey("ConversationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("fk_messages_walks_walk_id");
+                        .HasConstraintName("fk_messages_conversations_conversation_id");
 
                     b.Navigation("Author");
 
-                    b.Navigation("Walk");
+                    b.Navigation("Conversation");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Notifications.Device", b =>
@@ -2099,6 +2224,11 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_walk_series_users_organizer_id");
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Care.CareApplication", b =>
+                {
+                    b.Navigation("Conversation");
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Care.CareRequest", b =>
                 {
                     b.Navigation("Applications");
@@ -2106,6 +2236,11 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("Cares");
 
                     b.Navigation("Dogs");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Conversations.Conversation", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Dogs.Dog", b =>

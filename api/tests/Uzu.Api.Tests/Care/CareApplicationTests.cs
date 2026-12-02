@@ -71,8 +71,8 @@ public sealed class CareApplicationTests(ApiFixture fixture) : CareTestBase(fixt
 
         var application = await ApplyOkAsync(lea.Client, request.Id, "  Je connais bien les border collies.  ");
         Assert.Equal(
-            (lea.Id, CareApplicationOrigin.Applied, "Je connais bien les border collies.", CareApplicationStatus.Pending, (Guid?)null),
-            (application.Carer.Id, application.Origin, application.Message, application.Status, application.ConversationId));
+            (lea.Id, CareApplicationOrigin.Applied, "Je connais bien les border collies.", CareApplicationStatus.Pending, true),
+            (application.Carer.Id, application.Origin, application.Message, application.Status, application.ConversationId is not null));
         var push = Assert.Single(await PushesOfAsync("care_application"));
         Assert.Equal((victor.Id, "Nouvelle candidature", $"uzu://care-requests/{request.Id}"), (push.UserId, push.Title, push.Data["url"]));
 

@@ -17,7 +17,8 @@ namespace Uzu.Api.Features.Users;
 /// cancelled, personal data deleted, organisations left without an owner closed, messages,
 /// reports and walks kept without their author; avatar, cover and photo drafts erased, souvenirs deleted with their
 /// photos (files included), carer profile, friendships and friend requests deleted, and
-/// interests, area and last activity erased with the user row (spec V2 §4.16). The reviews they wrote stay without author
+/// interests, area and last activity erased with the user row, conversation memberships deleted while direct and care
+/// conversations stay for the other person with sending closed (spec V2 §4.16). The reviews they wrote stay without author
 /// (<c>care_reviews.author_id</c> is set to null; a review still private is published at its deadline as usual) and the
 /// reviews about them are deleted with the row (cascade). Notifications and photo files follow the commit.
 /// </summary>
@@ -147,6 +148,12 @@ public sealed partial class AccountDeletion(
         // one of them waits for the account lock held here and then finds the account gone.
         await db.Blocks.Where(b => b.BlockerId == userId || b.BlockedId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.Friendships.Where(f => f.RequesterId == userId || f.AddresseeId == userId).ExecuteDeleteAsync(cancellationToken);
+
+        // Conversations (V2 spec §4.16): their member rows and read markers go; direct and care conversations stay for the
+        // other person, sending closed (ContactRules needs both accounts); a care conversation whose application was deleted
+        // above stays without it (care_application_id set to null by its foreign key). A message posted at the same time in
+        // one of their conversations share-locks this account first, so it either lands before or is refused after.
+        await db.ConversationMembers.Where(m => m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
         // Messages and reports are kept without author; reports about them lose that target.
         await db.Messages.Where(m => m.AuthorId == userId)

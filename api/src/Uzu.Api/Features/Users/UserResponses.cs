@@ -52,6 +52,7 @@ public sealed record MeResponse(
 /// <param name="FriendshipState">The viewer's relation with the person; a request the viewer ignored counts as <c>None</c>.</param>
 /// <param name="FriendshipId">The request or friendship behind <c>friendshipState</c>; null with <c>None</c>.</param>
 /// <param name="SocialProof">Null on one's own profile.</param>
+/// <param name="CanMessage">Whether the viewer can open a direct conversation with the person (<c>ContactRules</c>: friends, a shared walk or care request); false on one's own profile. The app shows « Écrire » when true, the friend button otherwise.</param>
 public sealed record PublicUserResponse(
     Guid Id,
     string DisplayName,
@@ -69,7 +70,8 @@ public sealed record PublicUserResponse(
     int FriendCount,
     FriendshipState FriendshipState,
     Guid? FriendshipId,
-    SocialProofResponse? SocialProof)
+    SocialProofResponse? SocialProof,
+    bool CanMessage)
 {
     /// <summary>
     /// The humans hidden for the viewer (<paramref name="hiddenUserIds"/>) disappear from the dogs' <c>members</c>; each
@@ -87,7 +89,8 @@ public sealed record PublicUserResponse(
         ReviewSummaryResponse reviews,
         int friendCount,
         FriendshipView friendship,
-        SocialProofResponse? socialProof) => new(
+        SocialProofResponse? socialProof,
+        bool canMessage) => new(
         user.Id,
         user.DisplayName,
         user.Bio,
@@ -104,7 +107,8 @@ public sealed record PublicUserResponse(
         friendCount,
         friendship.State,
         friendship.FriendshipId,
-        socialProof);
+        socialProof,
+        canMessage);
 }
 
 /// <summary>Walks done and walk buddies of a person (spec §4.5, <see cref="UserStats"/>).</summary>

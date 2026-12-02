@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
@@ -186,11 +187,12 @@ public sealed class MessageTests(ApiFixture fixture) : WalkTestBase(fixture)
         var createdAt = DateTimeOffset.UtcNow.AddMinutes(-5);
         createdAt = createdAt.AddTicks(-(createdAt.Ticks % TimeSpan.TicksPerMicrosecond));
         var messages = Enumerable.Range(1, 4)
-            .Select(i => new Message { WalkId = walk.Id, AuthorId = organizerId, Text = $"Message {i}" })
+            .Select(i => new Message { ConversationId = walk.Id, AuthorId = organizerId, Text = $"Message {i}" })
             .OrderBy(m => m.Id.ToString())
             .ToList();
         await WithDbAsync(async db =>
         {
+            db.Conversations.Add(Conversation.ForWalk(walk.Id));
             db.Messages.AddRange(messages);
             await db.SaveChangesAsync(Ct);
             await db.Messages.ExecuteUpdateAsync(s => s.SetProperty(m => m.CreatedAt, createdAt), Ct);

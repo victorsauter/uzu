@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -91,13 +92,14 @@ public static class CareApplicationEndpoints
             return CareRules.NotOpen();
         }
 
-        // Its care conversation is created with it by task 56.
+        // Its care conversation, between the creator and the candidate, is created with it (V2 spec §4.11, §4.13).
         var application = new CareApplication
         {
             CareRequestId = id,
             CarerId = userId,
             Origin = CareApplicationOrigin.Applied,
             Message = request.Message?.Trim() ?? "",
+            Conversation = Conversation.ForCare(careRequest.CreatedById, userId),
         };
         db.CareApplications.Add(application);
         await db.SaveChangesAsync(cancellationToken);
@@ -212,6 +214,7 @@ public static class CareApplicationEndpoints
         }
 
         await db.Entry(application).Reference(a => a.Carer).LoadAsync(cancellationToken);
+        await db.Entry(application).Reference(a => a.Conversation).LoadAsync(cancellationToken);
         return TypedResults.Ok(CareApplicationResponse.From(application));
     }
 
@@ -256,6 +259,7 @@ public static class CareApplicationEndpoints
         }
 
         await db.Entry(application).Reference(a => a.Carer).LoadAsync(cancellationToken);
+        await db.Entry(application).Reference(a => a.Conversation).LoadAsync(cancellationToken);
         return TypedResults.Ok(CareApplicationResponse.From(application));
     }
 
@@ -267,7 +271,7 @@ public static class CareApplicationEndpoints
         var careRequest = await CareRules.LockVisibleAsync(db, id, userId, cancellationToken);
         var application = careRequest is null
             ? null
-            : await db.CareApplications.Include(a => a.Carer).SingleOrDefaultAsync(a => a.Id == applicationId && a.CareRequestId == id, cancellationToken);
+            : await db.CareApplications.Include(a => a.Carer).Include(a => a.Conversation).SingleOrDefaultAsync(a => a.Id == applicationId && a.CareRequestId == id, cancellationToken);
         if (application is null)
         {
             return CareRules.NotFound();

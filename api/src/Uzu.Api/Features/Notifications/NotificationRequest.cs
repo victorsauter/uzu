@@ -37,7 +37,11 @@ public enum NotificationType
     /// <summary>To accepted and pending registrants.</summary>
     WalkCancelled,
 
-    /// <summary>To the organizer and accepted registrants, except the author.</summary>
+    /// <summary>
+    /// A new message in a conversation (V2 spec §4.13, §4.15): to its members except the author and the people hidden for
+    /// the author (a walk: the organizer and accepted owners). Opens <c>uzu://conversations/{id}</c>, the single link of
+    /// every conversation; the title is the conversation's as its recipient sees it.
+    /// </summary>
     MessagePosted,
 
     /// <summary>To the organizer and accepted registrants, 2 hours before the start.</summary>
@@ -192,6 +196,13 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
     /// <summary>A confirmed care: opens it (<c>uzu://cares/{id}</c>, task 51's screen); the texts show its kind and its start.</summary>
     public static NotificationSubject ForCare(Guid careId, CareKind kind, DateTimeOffset startsAt) =>
         new("careId", careId, $"cares/{careId}", NotificationTexts.CareKindLabel(kind), startsAt);
+
+    /// <summary>
+    /// A conversation: opens it (<c>uzu://conversations/{id}</c>; a walk conversation has its walk's id and the app shows
+    /// it on the walk's discussion screen); <paramref name="title"/> is the conversation title seen by the recipient.
+    /// </summary>
+    public static NotificationSubject ForConversation(Guid conversationId, string title) =>
+        new("conversationId", conversationId, $"conversations/{conversationId}", title);
 
     /// <summary>The reviews received by a person: opens them (<c>uzu://reviews/{userId}</c>).</summary>
     public static NotificationSubject ForReviews(Guid userId) => new("userId", userId, $"reviews/{userId}", "");

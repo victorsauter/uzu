@@ -41,6 +41,7 @@ internal static class CareRequestViews
         var ids = requests.Select(r => r.Id).ToList();
         var myApplications = await db.CareApplications.AsNoTracking()
             .Include(a => a.Carer)
+            .Include(a => a.Conversation)
             .Where(a => a.CarerId == viewerId && ids.Contains(a.CareRequestId))
             .ToDictionaryAsync(a => a.CareRequestId, cancellationToken);
         var currentCares = (await db.Cares.AsNoTracking().Upcoming(now)

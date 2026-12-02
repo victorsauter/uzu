@@ -1,4 +1,5 @@
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Tests.Infrastructure;
@@ -103,12 +104,13 @@ public sealed class BlockQueriesTests(ApiFixture fixture) : WalkTestBase(fixture
         var walkId = (await CreateWalkAsync(organizer)).Id;
         await WithDbAsync(async db =>
         {
+            db.Conversations.Add(Conversation.ForWalk(walkId));
             db.Messages.AddRange(
-                new Message { WalkId = walkId, AuthorId = p[0], Text = "by a" },
-                new Message { WalkId = walkId, AuthorId = p[1], Text = "by b" },
-                new Message { WalkId = walkId, AuthorId = p[2], Text = "by c" },
-                new Message { WalkId = walkId, AuthorId = p[3], Text = "by d" },
-                new Message { WalkId = walkId, AuthorId = null, Text = "no author" });
+                new Message { ConversationId = walkId, AuthorId = p[0], Text = "by a" },
+                new Message { ConversationId = walkId, AuthorId = p[1], Text = "by b" },
+                new Message { ConversationId = walkId, AuthorId = p[2], Text = "by c" },
+                new Message { ConversationId = walkId, AuthorId = p[3], Text = "by d" },
+                new Message { ConversationId = walkId, AuthorId = null, Text = "no author" });
             await db.SaveChangesAsync(Ct);
         });
 

@@ -53,6 +53,7 @@ public sealed partial class DemoDataService(
             db.AddRange(set.Series);
             db.AddRange(set.Walks);
             db.AddRange(set.Registrations);
+            db.AddRange(set.Conversations);
             db.AddRange(set.Messages);
             db.AddRange(set.Blocks);
             db.AddRange(set.Reports);
@@ -190,7 +191,7 @@ public sealed partial class DemoDataService(
         var demoWalks = db.Walks.Where(w => w.OrganizerId != null && demoIds.Contains(w.OrganizerId.Value));
         var keptWalkIds = await demoWalks
             .Where(w => db.Registrations.Any(r => r.WalkId == w.Id && !demoIds.Contains(r.UserId))
-                || db.Messages.Any(m => m.WalkId == w.Id && m.AuthorId != null && !demoIds.Contains(m.AuthorId.Value)))
+                || db.Messages.Any(m => m.ConversationId == w.Id && m.AuthorId != null && !demoIds.Contains(m.AuthorId.Value)))
             .Select(w => w.Id)
             .ToListAsync(cancellationToken);
         await db.Walks.Where(w => keptWalkIds.Contains(w.Id) && w.Status == WalkStatus.Scheduled && w.StartsAt > now)

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Uzu.Api.Common;
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Care;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Infrastructure.Auth;
@@ -119,7 +120,10 @@ public static class UserEndpoints
         var friendCount = await FriendQueries.FriendIdsOf(db, id, viewerId).CountAsync(cancellationToken);
         var friendship = await FriendQueries.ViewAsync(db, viewerId, id, cancellationToken);
         var socialProof = await SocialProof.ForAsync(db, viewerId, id, now, cancellationToken);
+
+        // « Écrire » or « Ajouter en ami »: the contact rules of conversations (V2 spec §4.13); false on one's own profile.
+        var canMessage = await ContactRules.AreInContactAsync(db, viewerId, id, cancellationToken);
         return TypedResults.Ok(PublicUserResponse.From(
-            user, UserActivity.Today(timeProvider), stats, carerProfile, dogs, hidden, viewerId, reviews, friendCount, friendship, socialProof));
+            user, UserActivity.Today(timeProvider), stats, carerProfile, dogs, hidden, viewerId, reviews, friendCount, friendship, socialProof, canMessage));
     }
 }

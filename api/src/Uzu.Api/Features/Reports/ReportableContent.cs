@@ -10,7 +10,7 @@ namespace Uzu.Api.Features.Reports;
 /// </summary>
 public enum ReportContentKind
 {
-    /// <summary>A message of a conversation (a walk thread in lot 1). Task 36.</summary>
+    /// <summary>A message of a conversation: walk, direct or care. Tasks 36 and 56.</summary>
     Message,
 
     /// <summary>A souvenir, text and photos. Task 44.</summary>

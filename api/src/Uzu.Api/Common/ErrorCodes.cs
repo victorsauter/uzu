@@ -103,6 +103,9 @@ public static class ErrorCodes
     public const string ReviewNotFound = "review.not_found";
     public const string FriendNotFound = "friend.not_found";
 
+    // Conversations (V2 spec §1.1, §4.13): a direct conversation or a send refused by the contact rules.
+    public const string ConversationNotAllowed = "conversation.not_allowed";
+
     // Souvenirs (V2 spec §1.1, §4.7).
     public const string SouvenirForbidden = "souvenir.forbidden";
     public const string SouvenirWalkNotAttended = "souvenir.walk_not_attended";

@@ -56,6 +56,7 @@ public static class CareCandidates
             .Where(a => a.CareRequestId == request.Id)
             .NotHiddenFor(db, viewerId)
             .Include(a => a.Carer)
+            .Include(a => a.Conversation)
             .ToListAsync(cancellationToken);
         if (applications.Count == 0)
         {
@@ -95,7 +96,7 @@ public static class CareCandidates
                 ratings.GetValueOrDefault(a.CarerId),
                 distances.TryGetValue(a.CarerId, out var distance) ? distance : null)))
             .Select(c => new CandidateResponse(
-                CareApplicationResponse.From(c.Application),
+                CareApplicationResponse.From(c.Application, showConversation: request.CreatedById == viewerId || c.Application.CarerId == viewerId),
                 UserSummaryResponse.From(c.Application.Carer),
                 c.IsFriend,
                 c.MutualFriendCount,

@@ -1,6 +1,7 @@
 using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Care;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Messages;
@@ -36,6 +37,10 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
     public DbSet<Registration> Registrations => Set<Registration>();
 
     public DbSet<WalkSeries> WalkSeries => Set<WalkSeries>();
+
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<ConversationMember> ConversationMembers => Set<ConversationMember>();
 
     public DbSet<Message> Messages => Set<Message>();
 

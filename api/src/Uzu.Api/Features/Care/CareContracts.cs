@@ -145,8 +145,8 @@ public sealed record CareRequestResponse(
     DateTimeOffset CreatedAt);
 
 /// <summary>
-/// An application (V2 spec §3.3). <c>conversationId</c> is the care conversation opened with the application; conversations
-/// arrive with task 56, so it is null until then.
+/// An application (V2 spec §3.3). <c>conversationId</c> is the care conversation opened with the application, between the
+/// request's creator and the candidate; it is null for anyone else (the dogs' other owners have no access to it).
 /// </summary>
 public sealed record CareApplicationResponse(
     Guid Id,
@@ -157,14 +157,18 @@ public sealed record CareApplicationResponse(
     DateTimeOffset CreatedAt,
     Guid? ConversationId)
 {
-    public static CareApplicationResponse From(CareApplication application) => new(
+    /// <summary>
+    /// Requires <see cref="CareApplication.Carer"/> and <see cref="CareApplication.Conversation"/> loaded.
+    /// <paramref name="showConversation"/> is false for a reader who is neither the creator nor the candidate.
+    /// </summary>
+    public static CareApplicationResponse From(CareApplication application, bool showConversation = true) => new(
         application.Id,
         UserSummaryResponse.From(application.Carer),
         application.Origin,
         application.Message,
         application.Status,
         application.CreatedAt,
-        null);
+        showConversation ? application.Conversation?.Id : null);
 }
 
 /// <summary>

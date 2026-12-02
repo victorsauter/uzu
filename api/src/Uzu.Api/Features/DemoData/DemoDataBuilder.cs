@@ -1,5 +1,6 @@
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Reports;
@@ -37,6 +38,7 @@ internal sealed class DemoDataSet
     public List<WalkSeries> Series { get; } = [];
     public List<Walk> Walks { get; } = [];
     public List<Registration> Registrations { get; } = [];
+    public List<Conversation> Conversations { get; } = [];
     public List<Message> Messages { get; } = [];
     public List<Block> Blocks { get; } = [];
     public List<Report> Reports { get; } = [];
@@ -422,6 +424,15 @@ internal sealed class DemoDataBuilder
             }
         }
 
+        // The walk's conversation (with the walk's id) holds its thread, dated by its first and last messages.
+        if (messages.Count > 0)
+        {
+            var conversation = Conversation.ForWalk(walk.Id);
+            conversation.LastMessageAt = messages[^1].At;
+            Created(conversation, messages[0].At);
+            _set.Conversations.Add(conversation);
+        }
+
         foreach (var (message, at) in messages)
         {
             Created(message, at);
@@ -489,7 +500,7 @@ internal sealed class DemoDataBuilder
             times[i] = Min(times[i], latest);
         }
 
-        return lines.Select((l, i) => (new Message { WalkId = walk.Id, AuthorId = l.AuthorId, Text = l.Text }, times[i])).ToList();
+        return lines.Select((l, i) => (new Message { ConversationId = walk.Id, AuthorId = l.AuthorId, Text = l.Text }, times[i])).ToList();
     }
 
     private void AddReports()

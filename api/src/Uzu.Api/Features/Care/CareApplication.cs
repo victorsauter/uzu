@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -26,7 +27,7 @@ public enum CareApplicationStatus
 
 /// <summary>
 /// One person's application to a care request (V2 spec §3.2, §4.11): one per person and per request. Deleted with the
-/// request or with the candidate's account. Each application opens one care conversation (task 56).
+/// request or with the candidate's account. Each application opens one care conversation (<see cref="Conversation"/>), created with it.
 /// </summary>
 public sealed class CareApplication : IHasCreatedAt
 {
@@ -51,6 +52,9 @@ public sealed class CareApplication : IHasCreatedAt
     public CareApplicationStatus Status { get; set; } = CareApplicationStatus.Pending;
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>The care conversation opened with the application (task 56), between the creator and the candidate.</summary>
+    public Conversation? Conversation { get; set; }
 }
 
 internal sealed class CareApplicationConfiguration : IEntityTypeConfiguration<CareApplication>

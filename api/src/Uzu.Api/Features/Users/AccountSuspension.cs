@@ -27,7 +27,9 @@ namespace Uzu.Api.Features.Users;
 /// while it is suspended (<see cref="CareReviews.VisibleTo"/> reads only active authors, so the list, the summaries and
 /// the reports leave them out) and come back on reinstatement; the reviews about it stay. Its open and confirmed care
 /// requests are cancelled, its upcoming cares as carer cancelled and its pending applications withdrawn (V2 spec §4.16);
-/// they are not restored on reinstatement.
+/// they are not restored on reinstatement. Its conversation memberships and messages are kept and its messages stay
+/// displayed; writing is refused like every write of a suspended account (<c>account.suspended</c>), and a message being
+/// posted at the same time share-locks the account row taken here, so it lands before or is refused after.
 /// </summary>
 public sealed partial class AccountSuspension(
     UzuDbContext db,

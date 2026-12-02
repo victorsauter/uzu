@@ -3509,7 +3509,7 @@
         "tags": [
           "Messages"
         ],
-        "summary": "Read a walk's thread (organizer and owners of accepted dogs): the most recent messages, or those older than `before`, oldest first.",
+        "summary": "Read a walk's discussion (organizer and owners of accepted dogs): the most recent messages, or those older than `before`, oldest first. Same as the walk's conversation, whose id is the walk's id.",
         "operationId": "listMessages",
         "parameters": [
           {
@@ -3603,7 +3603,7 @@
         "tags": [
           "Messages"
         ],
-        "summary": "Write in a walk's thread (organizer and owners of accepted dogs). Refused once the walk is cancelled.",
+        "summary": "Write in a walk's discussion (organizer and owners of accepted dogs). Refused once the walk is cancelled.",
         "operationId": "postMessage",
         "parameters": [
           {
@@ -3679,6 +3679,480 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/conversations": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "The inbox: walk discussions (upcoming walks, walks ended less than 7 days ago, or with messages), direct and care conversations, most recent activity first (opaque cursor: send 'next' back as 'before').",
+        "operationId": "listMyConversations",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "default": "All",
+              "$ref": "#/components/schemas/ConversationFilter"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/conversations/unread-count": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Unread messages in the inbox: the total and the total per filter (walks, direct, care).",
+        "operationId": "getMyConversationUnreadCount",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/direct": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Open the direct conversation with a person, or resume the existing one, and post a first message. Allowed between friends and between people who shared a walk or a care request; to write to anyone else, send a friend request.",
+        "operationId": "startDirectConversation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartDirectConversationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "A conversation with its members and whether you can write in it (a walk conversation's id is its walk's id).",
+        "operationId": "getConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/messages": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Read a conversation: the most recent messages, or those older than `before` (a message id), oldest first.",
+        "operationId": "listConversationMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Write in a conversation (1 to 1,000 characters). Refused once the contact is lost (conversation.not_allowed) or the walk cancelled (walk.not_open).",
+        "operationId": "postConversationMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/conversations/{id}/read": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "summary": "Mark a conversation as read up to now. Idempotent.",
+        "operationId": "markConversationRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4980,7 +5454,7 @@
         "tags": [
           "Friends"
         ],
-        "summary": "Send a friend request with an optional message of at most 300 characters. If the person already asked you, you become friends at once (state Friend). At most 30 pending sent requests, ignored ones included.",
+        "summary": "Send a friend request with an optional message of at most 300 characters. If the person already asked you, you become friends at once (state Friend) and your direct conversation opens with both messages. At most 30 pending sent requests, ignored ones included.",
         "operationId": "sendFriendRequest",
         "requestBody": {
           "content": {
@@ -5066,7 +5540,7 @@
         "tags": [
           "Friends"
         ],
-        "summary": "Accept a friend request sent to you, even one you ignored: you become friends.",
+        "summary": "Accept a friend request sent to you, even one you ignored: you become friends, and your direct conversation opens with the request's message.",
         "operationId": "acceptFriendRequest",
         "parameters": [
           {
@@ -10231,6 +10705,173 @@
           }
         }
       },
+      "ConversationFilter": {
+        "enum": [
+          "All",
+          "Walks",
+          "Direct",
+          "Care"
+        ],
+        "type": "string"
+      },
+      "ConversationKind": {
+        "enum": [
+          "Walk",
+          "Direct",
+          "Care"
+        ],
+        "type": "string"
+      },
+      "ConversationPageResponse": {
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationSummaryResponse"
+            }
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ConversationResponse": {
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "avatars",
+          "lastMessage",
+          "unreadCount",
+          "walkId",
+          "careRequestId",
+          "members",
+          "canSend"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ConversationKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "avatars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummaryResponse"
+            }
+          },
+          "lastMessage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LastMessageResponse"
+              }
+            ]
+          },
+          "unreadCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "walkId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "careRequestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummaryResponse"
+            }
+          },
+          "canSend": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ConversationSummaryResponse": {
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "avatars",
+          "lastMessage",
+          "unreadCount",
+          "walkId",
+          "careRequestId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ConversationKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "avatars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummaryResponse"
+            }
+          },
+          "lastMessage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LastMessageResponse"
+              }
+            ]
+          },
+          "unreadCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "walkId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "careRequestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "CreateBlockRequest": {
         "required": [
           "userId"
@@ -11721,6 +12362,29 @@
         ],
         "type": "string"
       },
+      "LastMessageResponse": {
+        "required": [
+          "text",
+          "authorName",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "LeashHabit": {
         "enum": [
           "OnLeash",
@@ -12406,7 +13070,8 @@
           "friendCount",
           "friendshipState",
           "friendshipId",
-          "socialProof"
+          "socialProof",
+          "canMessage"
         ],
         "type": "object",
         "properties": {
@@ -12496,6 +13161,9 @@
                 "$ref": "#/components/schemas/SocialProofResponse"
               }
             ]
+          },
+          "canMessage": {
+            "type": "boolean"
           }
         }
       },
@@ -12923,6 +13591,49 @@
           "startsAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "StartDirectConversationRequest": {
+        "required": [
+          "userId",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "UnreadCountResponse": {
+        "required": [
+          "total",
+          "walks",
+          "direct",
+          "care"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "walks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "direct": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "care": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -13825,6 +14536,9 @@
     },
     {
       "name": "Messages"
+    },
+    {
+      "name": "Conversations"
     },
     {
       "name": "Notifications"

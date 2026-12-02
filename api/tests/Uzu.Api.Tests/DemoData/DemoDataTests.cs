@@ -57,7 +57,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         Assert.Equal((false, 0, 0), (result.PhotosRequested, result.PhotosStored, result.PhotosFailed));
         Assert.Empty(Factory.DemoPhotos.Requests);
 
-        var threads = await WithDbAsync(db => db.Messages.Select(m => m.WalkId).Distinct().CountAsync(Ct));
+        var threads = await WithDbAsync(db => db.Messages.Select(m => m.ConversationId).Distinct().CountAsync(Ct));
         Assert.Equal(20, threads);
         Assert.Equal(5, await WithDbAsync(db => db.WalkSeries.CountAsync(Ct)));
         Assert.Equal(1, await WithDbAsync(db => db.Walks.CountAsync(w => w.Status == WalkStatus.Cancelled, Ct)));
@@ -288,7 +288,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
             .Select(r => new { r.Id, r.WalkId, r.DogId, r.Status, r.CreatedAt })
             .ToListAsync(Ct);
         var messages = await db.Messages.AsNoTracking().Where(m => m.AuthorId == userId).OrderBy(m => m.Id)
-            .Select(m => new { m.Id, m.WalkId, m.Text, m.CreatedAt })
+            .Select(m => new { m.Id, m.ConversationId, m.Text, m.CreatedAt })
             .ToListAsync(Ct);
         var organizations = await db.Organizations.AsNoTracking().Where(o => o.CreatedById == userId).OrderBy(o => o.Id)
             .Select(o => new { o.Id, o.Name, o.Description, o.City, o.Status, o.CreatedAt })
@@ -317,6 +317,6 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         .Select(w => w.Title + "|" + w.LocationLabel + "|" + w.MaxDogs + "|" + w.Status + "|" + w.Organizer!.ProviderSubject + "|"
             + w.Registrations.Count(r => r.Status == RegistrationStatus.Accepted) + "|"
             + w.Registrations.Count(r => r.Status == RegistrationStatus.Pending) + "|"
-            + db.Messages.Count(m => m.WalkId == w.Id))
+            + db.Messages.Count(m => m.ConversationId == w.Id))
         .ToListAsync(Ct));
 }

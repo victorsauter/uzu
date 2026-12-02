@@ -295,7 +295,8 @@ public sealed class CareRequestTests(ApiFixture fixture) : CareTestBase(fixture)
         await OkAsync<CareRequestResponse>(await GetRequestAsync(camille.Client, targeted.Id));
         var seenByTarget = await OkAsync<CareRequestResponse>(await GetRequestAsync(bob.Client, targeted.Id));
         Assert.Equal((CareApplicationOrigin.Invited, CareApplicationStatus.Pending), (seenByTarget.MyApplication!.Origin, seenByTarget.MyApplication.Status));
-        Assert.Null(seenByTarget.MyApplication.ConversationId);
+        // The invitation's care conversation (task 56) is the target's to open.
+        Assert.NotNull(seenByTarget.MyApplication.ConversationId);
         await AssertProblemAsync(await GetRequestAsync(stranger.Client, targeted.Id), HttpStatusCode.NotFound, "care.not_found");
         Assert.DoesNotContain(targeted.Id, (await SearchAsync(stranger.Client)).Select(r => r.Id));
 

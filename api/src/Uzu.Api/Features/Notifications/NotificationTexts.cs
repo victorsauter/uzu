@@ -98,6 +98,15 @@ internal static class NotificationTexts
 
     public static string CareKindLabel(CareKind kind) => CareKindLabels[kind];
 
+    /// <summary>
+    /// Name shown for the other person of a direct or care conversation once their account is deleted (conversation titles
+    /// of V2 spec §4.13 and the <c>message_posted</c> title).
+    /// </summary>
+    public const string FormerMember = "Ancien membre";
+
+    /// <summary>Title of a care conversation, e.g. « Promenade avec Julie » (V2 spec §4.13).</summary>
+    public static string CareConversationTitle(CareKind kind, string otherName) => $"{Capitalize(CareKindLabel(kind))} avec {otherName}";
+
     /// <summary>French labels of the report categories (spec §2).</summary>
     private static readonly Dictionary<ReportType, string> ReportTypeLabels = new()
     {

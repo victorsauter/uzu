@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
@@ -33,7 +34,7 @@ public static class FriendEndpoints
 
         group.MapPost("/friend-requests", SendFriendRequest)
             .WithName("sendFriendRequest")
-            .WithSummary("Send a friend request with an optional message of at most 300 characters. If the person already asked you, you become friends at once (state Friend). At most 30 pending sent requests, ignored ones included.")
+            .WithSummary("Send a friend request with an optional message of at most 300 characters. If the person already asked you, you become friends at once (state Friend) and your direct conversation opens with both messages. At most 30 pending sent requests, ignored ones included.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -41,7 +42,7 @@ public static class FriendEndpoints
 
         group.MapPost("/friend-requests/{id:guid}/accept", AcceptFriendRequest)
             .WithName("acceptFriendRequest")
-            .WithSummary("Accept a friend request sent to you, even one you ignored: you become friends.")
+            .WithSummary("Accept a friend request sent to you, even one you ignored: you become friends, and your direct conversation opens with the request's message.")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -145,6 +146,13 @@ public static class FriendEndpoints
                     existing.AcceptedAt = now;
                     result = new FriendRequestResultResponse(existing.Id, FriendshipState.Friend);
                     notification = Accepted(userId, existing.RequesterId);
+
+                    // The direct conversation opens with the waiting request's message, then the one just written (V2 spec §4.13).
+                    var conversationId = await OpenConversationAsync(db, existing, now, cancellationToken);
+                    if (message is not null)
+                    {
+                        await ConversationWrites.AddMessageAsync(db, conversationId, userId, message, cancellationToken);
+                    }
                 }
             }
             else
@@ -202,6 +210,7 @@ public static class FriendEndpoints
 
         friendship.Status = FriendshipStatus.Accepted;
         friendship.AcceptedAt = now;
+        await OpenConversationAsync(db, friendship, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifications.Enqueue(Accepted(userId, friendship.RequesterId));
@@ -420,6 +429,23 @@ public static class FriendEndpoints
     {
         var friendship = await LockAsync(db, id, cancellationToken);
         return friendship is { Status: FriendshipStatus.Pending } && friendship.AddresseeId == userId ? friendship : null;
+    }
+
+    /// <summary>
+    /// Accepting a friend request opens the pair's direct conversation (created, or the existing one) and places the
+    /// request's message in it, authored by the requester and dated now, unless there is none or an administrator removed
+    /// it (V2 spec §4.6, §4.13). Runs under the pair lock, in the acceptance's transaction; nobody is notified of that
+    /// message: its author is told of the acceptance, and its addressee is the one accepting.
+    /// </summary>
+    private static async Task<Guid> OpenConversationAsync(UzuDbContext db, Friendship friendship, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var conversationId = await ConversationWrites.OpenDirectAsync(db, friendship.RequesterId, friendship.AddresseeId, now, cancellationToken);
+        if (friendship.Message is { } message && friendship.MessageRemovedAt is null)
+        {
+            await ConversationWrites.AddMessageAsync(db, conversationId, friendship.RequesterId, message, cancellationToken);
+        }
+
+        return conversationId;
     }
 
     private static NotificationRequest Accepted(Guid accepterId, Guid requesterId) =>

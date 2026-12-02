@@ -12,3 +12,4 @@ openapi.json
 Dockerfile
 .dockerignore
 docker-compose.yml
+tools/

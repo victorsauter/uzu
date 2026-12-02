@@ -1406,6 +1406,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The pins of the map other than walks (available carers, kennels, other professionals, clubs and educators, open care requests), nearest first. The point is lat and lng when given (both or neither; never stored), otherwise the default point. A carer and a care request are the centre of a grid cell with approximate = true and radiusMeters (draw a circle, never an address pin); an organisation is an exact point. kinds: comma-separated or repeated values, all by default. Walks stay on GET /walks. */
+        get: operations["getPlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/care-requests": {
         parameters: {
             query?: never;
@@ -2660,6 +2677,29 @@ export interface components {
             width: number;
             /** Format: int32 */
             height: number;
+        };
+        /** @enum {string} */
+        PlaceKind: "Carer" | "Kennel" | "Professional" | "Club" | "CareRequest";
+        PlaceResponse: {
+            kind: components["schemas"]["PlaceKind"];
+            /** Format: uuid */
+            id: string;
+            title: string;
+            subtitle: null | string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            approximate: boolean;
+            /** Format: int32 */
+            radiusMeters: null | number;
+            photoUrl: null | string;
+            /** Format: uuid */
+            userId: null | string;
+            /** Format: uuid */
+            organizationId: null | string;
+            /** Format: uuid */
+            careRequestId: null | string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -8456,6 +8496,50 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getPlaces: {
+        parameters: {
+            query?: {
+                lat?: number;
+                lng?: number;
+                radiusKm?: number;
+                kinds?: string[];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */

@@ -87,4 +87,32 @@ public sealed class CareAcceptConcurrencyTests(ApiFixture fixture) : CareTestBas
             }
         }
     }
+
+    [Fact]
+    public async Task One_off_carer_registration_racing_their_suspension()
+    {
+        var (admin, _) = await AdminAsync();
+        for (var round = 0; round < 10; round++)
+        {
+            // Bob looks after Alice's dog and registers it for his own walk during the care while an administrator suspends
+            // him: the suspension cancels his care and his walk, the registration takes the care before the walk.
+            var alice = await OwnerAsync($"r{round}Alice");
+            var bob = await PersonAsync($"r{round}Bob");
+            var (request, _) = await ConfirmedRequestAsync(alice, bob);
+            var walk = await WalkStartingAtAsync(bob, WalkStart.AddMinutes(30));
+
+            var responses = await RaceAsync(
+                () => bob.Client.PostAsync($"/api/v1/walks/{walk}/registrations", System.Net.Http.Json.JsonContent.Create(new { dogIds = new[] { alice.Dog.Id } }), Ct),
+                () => admin.PostAsync($"/api/v1/admin/users/{bob.Id}/suspend", null, Ct));
+            foreach (var response in responses)
+            {
+                await AssertNeverFailsAsync(response);
+            }
+
+            // Consistent whatever the order: the care is cancelled and no registration of the dog by Bob is still active.
+            Assert.Equal(HttpStatusCode.OK, responses[1].StatusCode);
+            Assert.Equal(CareStatus.Cancelled, (await CareOfAsync(request.Id)).Status);
+            Assert.DoesNotContain(await RegistrationsOfAsync(walk), r => r.Status is Uzu.Api.Features.Walks.RegistrationStatus.Pending or Uzu.Api.Features.Walks.RegistrationStatus.Accepted);
+        }
+    }
 }

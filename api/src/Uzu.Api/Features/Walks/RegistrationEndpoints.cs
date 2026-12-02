@@ -60,17 +60,31 @@ public static class RegistrationEndpoints
 
         // The walk row lock serialises registrations to the same walk: capacity and duplicate
         // checks below see every registration committed before them.
-        // The dogs are share-locked first, then the walk (lock order: dogs, then walk; ADR 0037).
+        // Lock order (ADR 0037, V2 spec §4.11): the dogs are share-locked first, then the cares that give a one-off right
+        // (FOR SHARE, inside RegistrableAmongAsync), then the walk. The rights are decided for the walk's start read without
+        // lock, and checked again once the walk is locked.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var linkedDogs = await RegistrationRules.LockDogsAsync(db, [.. request.DogIds], userId, cancellationToken);
+        var startsAt = await db.Walks.Where(w => w.Id == id).Select(w => (DateTimeOffset?)w.StartsAt).SingleOrDefaultAsync(cancellationToken);
+        if (startsAt is null)
+        {
+            return WalkEndpoints.WalkNotFound();
+        }
+
+        // Who may register each dog, and in which capacity (V2 spec §4.10): the single decision point.
+        var rights = await DogAccess.RegistrableAmongAsync(db, request.DogIds, userId, startsAt.Value, cancellationToken);
         var walk = await db.LockWalkAsync(id, cancellationToken);
         if (walk is null)
         {
             return WalkEndpoints.WalkNotFound();
         }
 
-        // Who may register each dog, and in which capacity (V2 spec §4.10): the single decision point.
-        var rights = await DogAccess.RegistrableAmongAsync(db, request.DogIds, userId, walk.StartsAt, cancellationToken);
+        if (walk.StartsAt != startsAt)
+        {
+            // Moved meanwhile (rare): the rights are decided again for the new start, now that the walk is locked. Only
+            // this path share-locks cares after the walk.
+            rights = await DogAccess.RegistrableAmongAsync(db, request.DogIds, userId, walk.StartsAt, cancellationToken);
+        }
         var ownDogs = linkedDogs.Where(d => rights.ContainsKey(d.Id)).ToList();
         var attempt = new RegistrationAttempt(walk, userId, request.DogIds, ownDogs, timeProvider.GetUtcNow());
         var problem = await RegistrationRules.CheckAsync(db, attempt, cancellationToken);

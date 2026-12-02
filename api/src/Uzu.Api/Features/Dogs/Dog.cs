@@ -33,6 +33,14 @@ public enum LeashHabit
     OffLeash,
 }
 
+/// <summary>Legal category of a dangerous dog (V2 spec §3): categories 1 and 2 trigger the muzzle and leash reminder shown by the app.</summary>
+public enum DogLegalCategory
+{
+    None,
+    Category1,
+    Category2,
+}
+
 /// <summary>Role of a human towards a dog (spec §3, ADR 0042). Only <see cref="Owner"/> exists for now.</summary>
 public enum DogMemberRole
 {
@@ -44,6 +52,9 @@ public sealed class Dog : IHasCreatedAt
     public const int NameMaxLength = 50;
     public const int BreedMaxLength = 80;
     public const int DescriptionMaxLength = 1000;
+
+    /// <summary>Maximum length of each « Il adore » field (<see cref="FavoriteToy"/>, <see cref="FavoriteTreat"/>, <see cref="FavoriteTerrain"/>).</summary>
+    public const int FavoriteMaxLength = 60;
 
     /// <summary>
     /// How many dogs one human may be linked to, shared dogs included (409 <c>dog.limit_reached</c>
@@ -76,6 +87,18 @@ public sealed class Dog : IHasCreatedAt
 
     public string Description { get; set; } = "";
 
+    /// <summary>« Il adore » (V2 spec §4.9): the dog's favourite toy, null when not filled in.</summary>
+    public string? FavoriteToy { get; set; }
+
+    /// <summary>« Il adore »: the dog's favourite treat, null when not filled in.</summary>
+    public string? FavoriteTreat { get; set; }
+
+    /// <summary>« Il adore »: the dog's favourite terrain, null when not filled in.</summary>
+    public string? FavoriteTerrain { get; set; }
+
+    /// <summary>Legal category, set by an owner; <see cref="DogLegalCategory.None"/> by default.</summary>
+    public DogLegalCategory LegalCategory { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 
@@ -87,5 +110,8 @@ internal sealed class DogConfiguration : IEntityTypeConfiguration<Dog>
         builder.Property(d => d.Breed).HasMaxLength(Dog.BreedMaxLength);
         builder.Property(d => d.Description).HasMaxLength(Dog.DescriptionMaxLength);
         builder.Property(d => d.PhotoFileName).HasMaxLength(64);
+        builder.Property(d => d.FavoriteToy).HasMaxLength(Dog.FavoriteMaxLength);
+        builder.Property(d => d.FavoriteTreat).HasMaxLength(Dog.FavoriteMaxLength);
+        builder.Property(d => d.FavoriteTerrain).HasMaxLength(Dog.FavoriteMaxLength);
     }
 }

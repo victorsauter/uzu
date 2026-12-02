@@ -38,11 +38,17 @@ public static class DogEndpoints
 
         group.MapPatch("/dogs/{id:guid}", UpdateDog)
             .WithName("updateDog")
-            .WithSummary("Update a dog (any of its owners). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size.")
+            .WithSummary("Update a dog (any of its owners, including its « Il adore » fields and legal category). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapGet("/dogs/{id:guid}/buddies", GetDogBuddies)
+            .WithName("listDogBuddies")
+            .WithSummary("The dog's buddies: other dogs accepted on walks done where it was accepted, most shared walks first (6 by default, 20 at most).")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapDelete("/dogs/{id:guid}", DeleteDog)
             .WithName("deleteDog")
@@ -120,6 +126,27 @@ public static class DogEndpoints
         return dog is null || dog.IsHidden(hidden) ? DogNotFound() : TypedResults.Ok(DogResponse.From(dog, hidden));
     }
 
+    private static async Task<Results<Ok<List<DogBuddyResponse>>, ProblemHttpResult>> GetDogBuddies(
+        Guid id,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken,
+        [Range(1, DogBuddies.MaxLimit)] int limit = DogBuddies.DefaultLimit)
+    {
+        var viewerId = principal.GetUserId();
+
+        // Same answer as GET /dogs/{id}: a dog all of whose humans are hidden is unknown to the viewer (spec §4.4).
+        var dog = await db.Dogs.AsNoTracking().Include(d => d.Members).SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken);
+        if (dog is null || dog.IsHidden(hidden))
+        {
+            return DogNotFound();
+        }
+
+        return TypedResults.Ok(await DogBuddies.ListAsync(db, id, viewerId, timeProvider.GetUtcNow(), limit, cancellationToken));
+    }
+
     private static async Task<Results<Ok<DogResponse>, ProblemHttpResult>> UpdateDog(
         Guid id,
         UpdateDogRequest request,
@@ -189,6 +216,27 @@ public static class DogEndpoints
         if (request.Description is not null)
         {
             dog.Description = request.Description.Trim();
+        }
+
+        if (request.FavoriteToySpecified)
+        {
+            dog.FavoriteToy = NullIfBlank(request.FavoriteToy);
+        }
+
+        if (request.FavoriteTreatSpecified)
+        {
+            dog.FavoriteTreat = NullIfBlank(request.FavoriteTreat);
+        }
+
+        if (request.FavoriteTerrainSpecified)
+        {
+            dog.FavoriteTerrain = NullIfBlank(request.FavoriteTerrain);
+        }
+
+        // Only an owner reaches this point (FindOwnedDogAsync): once carers exist (task 49), this is where they get 403.
+        if (request.LegalCategory is { } legalCategory)
+        {
+            dog.LegalCategory = legalCategory;
         }
 
         await db.SaveChangesAsync(cancellationToken);

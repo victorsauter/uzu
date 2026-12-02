@@ -1117,7 +1117,7 @@
         "tags": [
           "Dogs"
         ],
-        "summary": "Update a dog (any of its owners). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size.",
+        "summary": "Update a dog (any of its owners, including its « Il adore » fields and legal category). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size.",
         "operationId": "updateDog",
         "parameters": [
           {
@@ -1261,6 +1261,87 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/dogs/{id}/buddies": {
+      "get": {
+        "tags": [
+          "Dogs"
+        ],
+        "summary": "The dog's buddies: other dogs accepted on walks done where it was accepted, most shared walks first (6 by default, 20 at most).",
+        "operationId": "listDogBuddies",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 20,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 6
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DogBuddyResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6550,6 +6631,22 @@
           }
         }
       },
+      "DogBuddyResponse": {
+        "required": [
+          "dog",
+          "sharedWalks"
+        ],
+        "type": "object",
+        "properties": {
+          "dog": {
+            "$ref": "#/components/schemas/DogSummaryResponse"
+          },
+          "sharedWalks": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DogInvitationPreviewResponse": {
         "required": [
           "dog",
@@ -6618,6 +6715,14 @@
           }
         }
       },
+      "DogLegalCategory": {
+        "enum": [
+          "None",
+          "Category1",
+          "Category2"
+        ],
+        "type": "string"
+      },
       "DogMemberResponse": {
         "required": [
           "user",
@@ -6677,6 +6782,10 @@
           "reactivity",
           "leashHabit",
           "description",
+          "favoriteToy",
+          "favoriteTreat",
+          "favoriteTerrain",
+          "legalCategory",
           "createdAt"
         ],
         "type": "object",
@@ -6728,6 +6837,27 @@
           "description": {
             "type": "string"
           },
+          "favoriteToy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "favoriteTreat": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "favoriteTerrain": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalCategory": {
+            "$ref": "#/components/schemas/DogLegalCategory"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -6741,6 +6871,37 @@
           "Large"
         ],
         "type": "string"
+      },
+      "DogSummaryResponse": {
+        "required": [
+          "id",
+          "name",
+          "photoUrl",
+          "size",
+          "legalCategory"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "photoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
+            "$ref": "#/components/schemas/DogSize"
+          },
+          "legalCategory": {
+            "$ref": "#/components/schemas/DogLegalCategory"
+          }
+        }
       },
       "GenerateDemoDataRequest": {
         "type": "object",
@@ -7946,6 +8107,40 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "favoriteToy": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "favoriteTreat": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "favoriteTerrain": {
+            "maxLength": 60,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "legalCategory": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DogLegalCategory"
+              }
             ]
           }
         }

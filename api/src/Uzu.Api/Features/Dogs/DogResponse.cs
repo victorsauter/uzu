@@ -8,6 +8,15 @@ namespace Uzu.Api.Features.Dogs;
 /// <summary>A human linked to a dog, with their role (ADR 0042).</summary>
 public sealed record DogMemberResponse(UserSummaryResponse User, DogMemberRole Role);
 
+/// <summary>
+/// A dog in a list or next to other content (a buddy, later a souvenir or a feed item): enough to show it, with the
+/// legal category that drives the muzzle reminder of the app (V2 spec §3.3).
+/// </summary>
+public sealed record DogSummaryResponse(Guid Id, string Name, string? PhotoUrl, DogSize Size, DogLegalCategory LegalCategory)
+{
+    public static DogSummaryResponse From(Dog dog) => new(dog.Id, dog.Name, PhotoUrls.For(dog.PhotoFileName), dog.Size, dog.LegalCategory);
+}
+
 public sealed record DogResponse(
     Guid Id,
     IReadOnlyList<DogMemberResponse> Members,
@@ -20,6 +29,10 @@ public sealed record DogResponse(
     Reactivity Reactivity,
     LeashHabit LeashHabit,
     string Description,
+    string? FavoriteToy,
+    string? FavoriteTreat,
+    string? FavoriteTerrain,
+    DogLegalCategory LegalCategory,
     DateTimeOffset CreatedAt)
 {
     /// <summary>
@@ -48,6 +61,10 @@ public sealed record DogResponse(
         dog.Reactivity,
         dog.LeashHabit,
         dog.Description,
+        dog.FavoriteToy,
+        dog.FavoriteTreat,
+        dog.FavoriteTerrain,
+        dog.LegalCategory,
         dog.CreatedAt);
 
     /// <summary>The humans linked to the dog that are not hidden, oldest link first. Requires <see cref="Dog.Members"/> and their users to be loaded.</summary>

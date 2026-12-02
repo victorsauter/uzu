@@ -30,12 +30,16 @@ public sealed record CreateDogRequest
 
 /// <summary>
 /// Partial update of a dog: an omitted property is left unchanged. A null value also
-/// leaves required properties unchanged, but clears the optional <c>birthDate</c> and <c>breed</c>.
+/// leaves required properties unchanged, but clears the optional <c>birthDate</c>, <c>breed</c> and « Il adore »
+/// fields (<c>favoriteToy</c>, <c>favoriteTreat</c>, <c>favoriteTerrain</c>).
 /// </summary>
 public sealed record UpdateDogRequest
 {
     private readonly DateOnly? _birthDate;
     private readonly string? _breed;
+    private readonly string? _favoriteToy;
+    private readonly string? _favoriteTreat;
+    private readonly string? _favoriteTerrain;
 
     [NotBlank]
     [StringLength(Dog.NameMaxLength, MinimumLength = 1)]
@@ -77,9 +81,57 @@ public sealed record UpdateDogRequest
     [StringLength(Dog.DescriptionMaxLength)]
     public string? Description { get; init; }
 
+    /// <summary>« Il adore »: null (or blank) clears the favourite toy.</summary>
+    [StringLength(Dog.FavoriteMaxLength)]
+    public string? FavoriteToy
+    {
+        get => _favoriteToy;
+        init
+        {
+            _favoriteToy = value;
+            FavoriteToySpecified = true;
+        }
+    }
+
+    /// <summary>« Il adore »: null (or blank) clears the favourite treat.</summary>
+    [StringLength(Dog.FavoriteMaxLength)]
+    public string? FavoriteTreat
+    {
+        get => _favoriteTreat;
+        init
+        {
+            _favoriteTreat = value;
+            FavoriteTreatSpecified = true;
+        }
+    }
+
+    /// <summary>« Il adore »: null (or blank) clears the favourite terrain.</summary>
+    [StringLength(Dog.FavoriteMaxLength)]
+    public string? FavoriteTerrain
+    {
+        get => _favoriteTerrain;
+        init
+        {
+            _favoriteTerrain = value;
+            FavoriteTerrainSpecified = true;
+        }
+    }
+
+    /// <summary>Legal category (reserved to an owner of the dog); null leaves it unchanged.</summary>
+    public DogLegalCategory? LegalCategory { get; init; }
+
     [JsonIgnore]
     public bool BirthDateSpecified { get; private init; }
 
     [JsonIgnore]
     public bool BreedSpecified { get; private init; }
+
+    [JsonIgnore]
+    public bool FavoriteToySpecified { get; private init; }
+
+    [JsonIgnore]
+    public bool FavoriteTreatSpecified { get; private init; }
+
+    [JsonIgnore]
+    public bool FavoriteTerrainSpecified { get; private init; }
 }

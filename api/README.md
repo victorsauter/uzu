@@ -61,7 +61,7 @@ Adding a feature: see [ADR 0011](../docs/adr/0011-api-conventions.md). In short,
 - **Enumerations by name only.** In a body, an integer (`"size": 1`) or a numeric string is refused (400 `validation.failed` on the field); in a query parameter, only a named value is accepted (`size=7` or `size=Small,Large`: 400 `validation.failed`; wrong case or empty value: 400 `request.invalid`, as before). Filter: `Common/StrictValues.cs`, applied to all of `/api/v1`.
 - **Limits.** 20 dogs per human, shared dogs included, counted on their links (409 `dog.limit_reached` on creation and on accepting an invitation, constant `Dog.MaxPerOwner`), which also bounds the dogs of the public profile `GET /users/{id}`. Lists take `limit` (50 by default, 100 at most).
 - Errors in `application/problem+json` format (RFC 9457) with a stable `code` extension (`dog.not_found`, `validation.failed`, `account.suspended`, `auth.invalid_token`…). Validation errors list the faulty fields in `errors`, by JSON name. Full list: `src/Uzu.Api/Common/ErrorCodes.cs`.
-- `PATCH` changes only the properties sent; `null` leaves a required field unchanged but clears `birthDate` and `breed`; an empty string clears `bio`, `description` and `rules`.
+- `PATCH` changes only the properties sent; `null` leaves a required field unchanged but clears `birthDate`, `breed` and the « Il adore » fields; an empty string clears `bio`, `description` and `rules`.
 - Too many requests: 429 `rate_limit.exceeded`, with the `Retry-After` header (whole seconds). See « Hardening ».
 - Request body limited to 256 KB (413 `request.too_large`), except photo upload (6 MB).
 - Every write by a suspended account returns 403 `account.suspended`, except `DELETE /me` (right to erasure, ADR 0036), and every request from an account that no longer exists (deleted, with an access token still valid) returns 401 `auth.invalid_token`: a global middleware (`AccountStatusMiddleware`) re-reads the account on every authenticated request. A route is opened to suspended accounts by `.AllowWhileSuspended()`; only `DELETE /me` uses it.
@@ -170,6 +170,25 @@ curl -s http://localhost:5080/api/v1/users/<id> -H "Authorization: Bearer $TOKEN
 ```
 
 Tests: `dotnet test --filter "FullyQualifiedName~Users"` (`RichProfileTests`, `CarerProfileTests`, `UserStatsTests`, `LastActiveTests`, plus the earlier profile and area tests).
+
+### Rich dog profile and dog buddies (V2, task 41)
+
+A dog (spec V2 §4.9) gains « Il adore » fields, a legal category and a list of buddies.
+
+- **Fields** (`dogs.favorite_toy`, `favorite_treat`, `favorite_terrain`, `legal_category`): `DogResponse` gains `favoriteToy`, `favoriteTreat`, `favoriteTerrain` (null when not filled in) and `legalCategory` (`DogLegalCategory`: `None` by default, `Category1`, `Category2`). `myRole` and `members[].isPrimary` come with task 49.
+- **Edit.** `PATCH /api/v1/dogs/{id}` accepts them, as the V1 fields: an omitted field is left unchanged; `null` or a blank string clears a favourite (stored trimmed, 60 characters at most each, otherwise 400 `validation.failed` on the field, and nothing is saved); `legalCategory` has no empty value (`null` leaves it unchanged, `None` resets it). `POST /dogs` does not take them (spec §5 lists only `PATCH`). Editing is reserved to the owners (403 `dog.forbidden` otherwise, which is also what the category rule « only an owner sets it » gives; a carer will get the same answer once task 49 adds carers).
+- **`DogSummaryResponse { id, name, photoUrl, size, legalCategory }`** (`DogSummaryResponse.From(dog)`), the compact dog to reuse in souvenirs, the feed and the map. The category drives the « Laisse et muselière obligatoires » reminder shown by the app.
+- **Buddies.** `GET /api/v1/dogs/{id}/buddies?limit` (6 by default, 1 to 20) → `[DogBuddyResponse { dog: DogSummaryResponse, sharedWalks }]`: the other dogs with an `Accepted` registration on a walk done where this dog also had one, with no date limit, most shared walks first, then the most recent shared walk (`Features/Dogs/DogBuddies.cs`). « Walk done » is `UserStats.WhereDone` (started and not cancelled), not a second definition. Readable by any member.
+- **Blocking** (ADR 0048). Through `BlockQueries.HiddenUserIds`: a buddy dog all of whose humans are hidden for the viewer (a block in either direction) is left out; a dog with at least one visible human stays, as in `GET /dogs/{id}`. A dog that is itself hidden for the viewer answers 404 `dog.not_found`, exactly like an unknown dog.
+- Migration `AddDogFavorites`: four columns on `dogs`; existing dogs get no favourite and the category `None`; `Down` drops them.
+
+```bash
+curl -s -X PATCH http://localhost:5080/api/v1/dogs/<dogId> -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"favoriteToy":"Balle verte","favoriteTreat":"Fromage","favoriteTerrain":"Forêt","legalCategory":"Category2"}'
+curl -s "http://localhost:5080/api/v1/dogs/<dogId>/buddies?limit=6" -H "Authorization: Bearer $TOKEN"
+```
+
+Tests: `dotnet test --filter "FullyQualifiedName~Dogs"` (`DogFavoritesTests`, including the migration round trip; `DogBuddiesTests`).
 
 ### Walks and registrations (lot 2)
 

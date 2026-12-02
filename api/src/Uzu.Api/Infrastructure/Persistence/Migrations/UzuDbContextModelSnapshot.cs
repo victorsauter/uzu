@@ -138,11 +138,32 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("description");
 
+                    b.Property<string>("FavoriteTerrain")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("favorite_terrain");
+
+                    b.Property<string>("FavoriteToy")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("favorite_toy");
+
+                    b.Property<string>("FavoriteTreat")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("favorite_treat");
+
                     b.Property<string>("LeashHabit")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("leash_habit");
+
+                    b.Property<string>("LegalCategory")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("legal_category");
 
                     b.Property<string>("Name")
                         .IsRequired()

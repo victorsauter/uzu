@@ -118,6 +118,7 @@ export function publicUser(overrides: Partial<PublicUser> = {}): PublicUser {
     friendshipId: null,
     socialProof: null,
     reviews: { count: 0, average: null },
+    canMessage: false,
     ...overrides,
   };
 }

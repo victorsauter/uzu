@@ -25,12 +25,15 @@ export interface CandidateRowProps {
   onDecline: () => void;
   onProposeWalk: () => void;
   onOpenProfile: () => void;
+  /** « Discuter »: opens the care conversation with this candidate (set when it exists). */
+  onOpenConversation?: () => void;
 }
 
 /**
  * One candidate of a request, for its creator (ranked by the API): the person, « {n} balades
  * ensemble », the average and count of their reviews when they have some, the highlights of their
- * carer profile (enclosed garden, housing, other animals), their message, and the answer. Only an application (`Applied`) is answered by the creator: an invitation
+ * carer profile (enclosed garden, housing, other animals), their message, « Discuter » (the care
+ * conversation with them, for the creator), and the answer. Only an application (`Applied`) is answered by the creator: an invitation
  * waits for its target. For a stranger (`suggestWalkFirst`), the quiet advice to meet on a walk first.
  */
 export function CandidateRow({
@@ -41,6 +44,7 @@ export function CandidateRow({
   onDecline,
   onProposeWalk,
   onOpenProfile,
+  onOpenConversation,
 }: CandidateRowProps) {
   const { spacing } = useTheme();
   const { application, carer, walksTogether, suggestWalkFirst, isFriend, reviews } = candidate;
@@ -85,6 +89,14 @@ export function CandidateRow({
         {reviews ? <RatingSummary summary={reviews} /> : null}
         {highlights.length > 0 ? <TagList labels={highlights} /> : null}
         {application.message ? <Text>{application.message}</Text> : null}
+        {onOpenConversation ? (
+          <Button
+            label={t.conversation.discuss}
+            accessibilityLabel={format(t.conversation.discussA11y, { name: carer.displayName })}
+            variant="secondary"
+            onPress={onOpenConversation}
+          />
+        ) : null}
         {suggestWalkFirst ? (
           <View style={{ gap: spacing.xs }}>
             <Text color="textMuted">{t.care.walkFirst}</Text>

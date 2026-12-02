@@ -344,6 +344,15 @@ function Candidates({
             onOpenProfile={() =>
               router.push({ pathname: '/users/[id]', params: { id: candidate.carer.id } })
             }
+            onOpenConversation={
+              candidate.application.conversationId
+                ? () =>
+                    router.push({
+                      pathname: '/conversations/[id]',
+                      params: { id: candidate.application.conversationId! },
+                    })
+                : undefined
+            }
           />
         ))
       )}
@@ -365,6 +374,7 @@ function CarerActions({
   clearError: () => void;
 }) {
   const { spacing } = useTheme();
+  const router = useGuardedRouter();
   const disclaimer = useCareDisclaimer();
   const [message, setMessage] = useState('');
   const apply = useApplyToCareRequest(request.id);
@@ -391,6 +401,21 @@ function CarerActions({
     return <CareDisclaimer onAccept={disclaimer.accept} />;
   }
 
+  // The care conversation with the creator, opened with my application or invitation.
+  const conversationId = mine?.conversationId ?? null;
+  const discuss = conversationId ? (
+    <Button
+      label={t.conversation.discuss}
+      accessibilityLabel={format(t.conversation.discussA11y, {
+        name: request.createdBy?.displayName ?? t.care.deletedUser,
+      })}
+      variant="secondary"
+      onPress={() =>
+        router.push({ pathname: '/conversations/[id]', params: { id: conversationId } })
+      }
+    />
+  ) : null;
+
   if (mine) {
     const status = enumLabel('CareApplicationStatus', mine.status);
     if (open && mine.status === 'Pending' && mine.origin === 'Invited') {
@@ -398,6 +423,7 @@ function CarerActions({
         <View style={{ gap: spacing.md }}>
           <Text variant="subheading">{format(t.care.myInvitation, { name: creatorName })}</Text>
           {addressLater}
+          {discuss}
           <Button
             label={t.care.acceptInvitation}
             loading={accept.isPending}
@@ -445,6 +471,7 @@ function CarerActions({
       <View style={{ gap: spacing.md }}>
         <Text variant="subheading">{format(t.care.myApplication, { status })}</Text>
         {mine.message ? <Text color="textMuted">{mine.message}</Text> : null}
+        {discuss}
         {mine.status === 'Pending' && mine.origin === 'Applied' ? (
           <Button
             label={t.care.withdraw}

@@ -93,6 +93,10 @@ export const fr = {
     myWalks: 'Mes balades',
     /** The third tab (file `mine`): my walks and my cares (ADR 0055). */
     agenda: 'Agenda',
+    /** The fourth tab (file `inbox`): walk discussions, private and care conversations (ADR 0055). */
+    inbox: 'Discussions',
+    /** Read with the tab's badge. */
+    inboxUnreadA11y: 'Discussions, {count} message non lu|Discussions, {count} messages non lus',
     profile: 'Profil',
   },
   discover: {
@@ -585,7 +589,8 @@ export const fr = {
     stopSeriesConfirm: 'Arrêter la répétition',
   },
   thread: {
-    title: 'Discussion',
+    /** « Discussion de la balade », not « Fil »: the Fil tab is something else (ADR 0055). */
+    title: 'Discussion de la balade',
     open: 'Ouvrir la discussion',
     entryHint: 'Échange avec l’organisateur et les personnes inscrites.',
     hiddenReason:
@@ -612,6 +617,52 @@ export const fr = {
     /** Long press on someone else's message. */
     messageActionsTitle: 'Message de {name}',
   },
+  /** The Discussions tab (spec V2 §4.13, ADR 0052). */
+  inbox: {
+    title: 'Discussions',
+    filtersA11y: 'Filtrer les discussions',
+    emptyAllTitle: 'Aucune discussion pour l’instant',
+    emptyAllMessage:
+      'Les discussions de tes balades, tes conversations privées et celles de tes gardes apparaîtront ici.',
+    emptyWalksTitle: 'Aucune discussion de balade',
+    emptyWalksMessage: 'Inscris ton chien à une balade : sa discussion apparaîtra ici.',
+    emptyDirectTitle: 'Aucune conversation privée',
+    emptyDirectMessage: 'Écris à un ami ou à un compagnon de balade depuis son profil.',
+    emptyCareTitle: 'Aucune conversation de garde',
+    emptyCareMessage:
+      'Chaque demande de garde ouvre une conversation avec la personne qui se propose.',
+    findWalk: 'Trouver une balade',
+    loadMoreFailed: 'La suite des discussions n’a pas pu être chargée.',
+    /** Last message of a row: « Hugo : on se gare où ? ». */
+    lastMessage: '{name} : {text}',
+    /** The last message was removed or hidden: the API sends neither its text nor its author. */
+    lastMessageUnavailable: 'Message indisponible',
+    noMessage: 'Pas encore de message',
+    unread: '{count} message non lu|{count} messages non lus',
+    /** Friend requests received, under the list. */
+    requestsTitle: 'Demandes',
+    requestCaption: '{name} souhaite t’écrire',
+  },
+  /** A private or care conversation, opened from the Discussions tab. */
+  conversation: {
+    title: 'Discussion',
+    notFoundTitle: 'Discussion introuvable',
+    emptyTitle: 'Aucun message pour l’instant',
+    emptyMessage: 'Écris le premier message.',
+    /** Spec V2 §4.13: shown instead of the composer once sending is closed. */
+    closed: 'Tu n’es plus en contact avec cette personne : ajoute-la en ami pour lui réécrire.',
+    seeCareRequest: 'Voir la demande de garde',
+    /** « Écrire » on a profile, and the first message when no conversation exists yet. */
+    write: 'Écrire',
+    writeA11y: 'Écrire à {name}',
+    firstMessageLabel: 'Ton message',
+    firstMessagePlaceholder: 'Dis bonjour, ou propose une balade.',
+    send: 'Envoyer',
+    cancel: 'Annuler',
+    /** On a care request: opens the conversation with the other person. */
+    discuss: 'Discuter',
+    discussA11y: 'Discuter avec {name}',
+  },
   notifications: {
     title: 'Notifications',
     open: 'Notifications',
@@ -620,7 +671,8 @@ export const fr = {
     walkChanges: 'Changements de balade',
     walkChangesHint: 'Balade modifiée ou annulée, nouvelle date d’une balade hebdomadaire.',
     messages: 'Messages',
-    messagesHint: 'Nouveaux messages dans la discussion d’une balade.',
+    messagesHint:
+      'Nouveaux messages dans tes discussions : balades, conversations privées et gardes.',
     reminders: 'Rappels',
     remindersHint: 'Un rappel deux heures avant le début d’une balade.',
     care: 'Gardes',
@@ -1447,6 +1499,8 @@ export const fr = {
       WalkedTogether: 'Vous avez marché ensemble',
       FriendsOfFriends: 'Amis en commun',
     },
+    ConversationKind: { Walk: 'Balade', Direct: 'Privée', Care: 'Garde' },
+    ConversationFilter: { All: 'Toutes', Walks: 'Balades', Direct: 'Privées', Care: 'Gardes' },
     DayOfWeek: {
       Monday: 'Lundi',
       Tuesday: 'Mardi',
@@ -1540,6 +1594,8 @@ export const fr = {
     'report.content_purged':
       'Ce contenu ne peut plus être restauré : ses fichiers ont déjà été effacés.',
     'conversation.not_found': 'Cette discussion n’existe pas ou plus.',
+    'conversation.not_allowed':
+      'Tu ne peux pas écrire à cette personne : envoie-lui d’abord une demande d’ami.',
     'souvenir.not_found': 'Ce souvenir n’est plus disponible.',
     'souvenir.forbidden': 'Seul l’auteur du souvenir peut faire cela.',
     'souvenir.walk_not_attended':

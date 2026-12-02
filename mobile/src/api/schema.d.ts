@@ -654,11 +654,114 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a walk's thread (organizer and owners of accepted dogs): the most recent messages, or those older than `before`, oldest first. */
+        /** Read a walk's discussion (organizer and owners of accepted dogs): the most recent messages, or those older than `before`, oldest first. Same as the walk's conversation, whose id is the walk's id. */
         get: operations["listMessages"];
         put?: never;
-        /** Write in a walk's thread (organizer and owners of accepted dogs). Refused once the walk is cancelled. */
+        /** Write in a walk's discussion (organizer and owners of accepted dogs). Refused once the walk is cancelled. */
         post: operations["postMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The inbox: walk discussions (upcoming walks, walks ended less than 7 days ago, or with messages), direct and care conversations, most recent activity first (opaque cursor: send 'next' back as 'before'). */
+        get: operations["listMyConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/conversations/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unread messages in the inbox: the total and the total per filter (walks, direct, care). */
+        get: operations["getMyConversationUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open the direct conversation with a person, or resume the existing one, and post a first message. Allowed between friends and between people who shared a walk or a care request; to write to anyone else, send a friend request. */
+        post: operations["startDirectConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A conversation with its members and whether you can write in it (a walk conversation's id is its walk's id). */
+        get: operations["getConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a conversation: the most recent messages, or those older than `before` (a message id), oldest first. */
+        get: operations["listConversationMessages"];
+        put?: never;
+        /** Write in a conversation (1 to 1,000 characters). Refused once the contact is lost (conversation.not_allowed) or the walk cancelled (walk.not_open). */
+        post: operations["postConversationMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a conversation as read up to now. Idempotent. */
+        post: operations["markConversationRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -900,7 +1003,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send a friend request with an optional message of at most 300 characters. If the person already asked you, you become friends at once (state Friend). At most 30 pending sent requests, ignored ones included. */
+        /** Send a friend request with an optional message of at most 300 characters. If the person already asked you, you become friends at once (state Friend) and your direct conversation opens with both messages. At most 30 pending sent requests, ignored ones included. */
         post: operations["sendFriendRequest"];
         delete?: never;
         options?: never;
@@ -917,7 +1020,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept a friend request sent to you, even one you ignored: you become friends. */
+        /** Accept a friend request sent to you, even one you ignored: you become friends, and your direct conversation opens with the request's message. */
         post: operations["acceptFriendRequest"];
         delete?: never;
         options?: never;
@@ -1920,6 +2023,44 @@ export interface components {
             createdAt: string;
             isMine: boolean;
         };
+        /** @enum {string} */
+        ConversationFilter: "All" | "Walks" | "Direct" | "Care";
+        /** @enum {string} */
+        ConversationKind: "Walk" | "Direct" | "Care";
+        ConversationPageResponse: {
+            items: components["schemas"]["ConversationSummaryResponse"][];
+            next: null | string;
+        };
+        ConversationResponse: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ConversationKind"];
+            title: string;
+            avatars: components["schemas"]["UserSummaryResponse"][];
+            lastMessage: null | components["schemas"]["LastMessageResponse"];
+            /** Format: int32 */
+            unreadCount: number;
+            /** Format: uuid */
+            walkId: null | string;
+            /** Format: uuid */
+            careRequestId: null | string;
+            members: components["schemas"]["UserSummaryResponse"][];
+            canSend: boolean;
+        };
+        ConversationSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ConversationKind"];
+            title: string;
+            avatars: components["schemas"]["UserSummaryResponse"][];
+            lastMessage: null | components["schemas"]["LastMessageResponse"];
+            /** Format: int32 */
+            unreadCount: number;
+            /** Format: uuid */
+            walkId: null | string;
+            /** Format: uuid */
+            careRequestId: null | string;
+        };
         CreateBlockRequest: {
             /** Format: uuid */
             userId: string;
@@ -2295,6 +2436,12 @@ export interface components {
         IFormFile: string;
         /** @enum {string} */
         InterestTag: "Hiking" | "Canicross" | "Training" | "Agility" | "Swimming" | "Nature" | "CityWalks" | "Puppies" | "SeniorDogs" | "Adoption" | "Photography" | "DogSports";
+        LastMessageResponse: {
+            text: string;
+            authorName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
         /** @enum {string} */
         LeashHabit: "OnLeash" | "LongLine" | "OffLeash";
         /** @enum {string} */
@@ -2487,6 +2634,7 @@ export interface components {
             /** Format: uuid */
             friendshipId: null | string;
             socialProof: null | components["schemas"]["SocialProofResponse"];
+            canMessage: boolean;
         };
         /** @enum {string} */
         Reactivity: "None" | "Mild" | "Strong";
@@ -2602,6 +2750,21 @@ export interface components {
             title: string;
             /** Format: date-time */
             startsAt: string;
+        };
+        StartDirectConversationRequest: {
+            /** Format: uuid */
+            userId: string;
+            text: string;
+        };
+        UnreadCountResponse: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            walks: number;
+            /** Format: int32 */
+            direct: number;
+            /** Format: int32 */
+            care: number;
         };
         UpdateCareRequestRequest: {
             note?: null | string;
@@ -5558,6 +5721,338 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMyConversations: {
+        parameters: {
+            query?: {
+                filter?: components["schemas"]["ConversationFilter"];
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getMyConversationUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    startDirectConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartDirectConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listConversationMessages: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    postConversationMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    markConversationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

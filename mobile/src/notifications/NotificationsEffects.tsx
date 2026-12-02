@@ -6,6 +6,7 @@ import { useGuardedRouter } from '@/lib/navigation';
 import { friendsChanged } from '@/api/friends';
 import { organizationsChanged } from '@/api/organizations';
 import { careChanged } from '@/api/care';
+import { conversationsChanged } from '@/api/conversations';
 import { souvenirsChanged } from '@/api/souvenirs';
 import { walksChanged } from '@/api/walks';
 import { useSession } from '@/auth';
@@ -76,13 +77,14 @@ export function NotificationsEffects() {
       };
 
       const received = notifications.addNotificationReceivedListener((notification) => {
-        // Whatever the notification says, the affected walks, organisations, friend lists, souvenirs and cares are stale: refetch them.
+        // Whatever the notification says, the affected walks, organisations, friend lists, souvenirs, cares and conversations (with the tab badge) are stale: refetch them.
         if (signedInRef.current) {
           void walksChanged(queryClient);
           careChanged(queryClient);
           void organizationsChanged(queryClient);
           friendsChanged(queryClient);
           souvenirsChanged(queryClient);
+          conversationsChanged(queryClient);
         }
         devLog('received', notification.request.content.data);
       });

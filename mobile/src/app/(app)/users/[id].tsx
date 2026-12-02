@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { useBlockedUsers, useBlockUser, useUnblockUser } from '@/api/blocks';
+import { findDirectConversation, useStartDirectConversation } from '@/api/conversations';
 import { errorMessage } from '@/api/errors';
 import {
   useAcceptFriendRequest,
@@ -13,6 +14,7 @@ import {
   useSendFriendRequest,
 } from '@/api/friends';
 import { useMyDogs } from '@/api/dogs';
+import { MESSAGE_MAX_LENGTH } from '@/api/messages';
 import { usePublicUser } from '@/api/profile';
 import { useSession } from '@/auth';
 import {
@@ -30,11 +32,99 @@ import {
   SouvenirsSection,
   TagList,
   Text,
+  TextField,
 } from '@/components';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
+
+/**
+ * « Écrire », shown when the contact rules allow it (`canMessage`: friends, or a walk or a care
+ * request shared). It opens our private conversation when there is one; otherwise the first message
+ * is written here, and sending it opens the conversation (`POST /conversations/direct`). Anyone else
+ * only gets « Ajouter en ami », whose message starts the conversation once accepted.
+ */
+function WriteButton({ userId, name }: { userId: string; name: string }) {
+  const { spacing } = useTheme();
+  const router = useGuardedRouter();
+  const start = useStartDirectConversation();
+  const [looking, setLooking] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const openConversation = (conversationId: string) =>
+    router.push({ pathname: '/conversations/[id]', params: { id: conversationId } });
+
+  async function write() {
+    setError(null);
+    setLooking(true);
+    let existing: string | null = null;
+    try {
+      existing = await findDirectConversation(userId);
+    } catch {
+      existing = null;
+    } finally {
+      setLooking(false);
+    }
+    if (existing) openConversation(existing);
+    else setComposing(true);
+  }
+
+  if (!composing) {
+    return (
+      <Button
+        label={t.conversation.write}
+        accessibilityLabel={format(t.conversation.writeA11y, { name })}
+        variant="secondary"
+        loading={looking}
+        onPress={() => void write()}
+      />
+    );
+  }
+  return (
+    <View style={{ gap: spacing.md }}>
+      <TextField
+        label={t.conversation.firstMessageLabel}
+        placeholder={t.conversation.firstMessagePlaceholder}
+        value={text}
+        onChangeText={setText}
+        maxLength={MESSAGE_MAX_LENGTH}
+        multiline
+      />
+      <Button
+        label={t.conversation.send}
+        loading={start.isPending}
+        disabled={!text.trim()}
+        onPress={() => {
+          setError(null);
+          start.mutate(
+            { userId, text },
+            {
+              onSuccess: (conversation) => {
+                setComposing(false);
+                setText('');
+                openConversation(conversation.id);
+              },
+              onError: (failure) => setError(errorMessage(failure)),
+            },
+          );
+        }}
+      />
+      <Button
+        label={t.conversation.cancel}
+        variant="secondary"
+        disabled={start.isPending}
+        onPress={() => setComposing(false)}
+      />
+      {error ? (
+        <Text color="danger" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 /**
  * Public profile of any user: cover, name, commune, figures (the friend count opens the list when I
@@ -93,6 +183,7 @@ export default function PublicProfileScreen() {
     friendshipId,
     socialProof,
     reviews,
+    canMessage,
   } = user.data;
   const itsMe = me?.id === id;
   const blocked = blocks.data?.some((entry) => entry.user.id === id) ?? false;
@@ -195,6 +286,7 @@ export default function PublicProfileScreen() {
           onRemove={friendWrite(() => removeFriend.mutate(id, friendOptions))}
         />
       ) : null}
+      {!itsMe && !blocked && canMessage ? <WriteButton userId={id} name={displayName} /> : null}
       <ProfileStats
         stats={stats}
         friendCount={friendCount}

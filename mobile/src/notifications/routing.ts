@@ -119,6 +119,9 @@ const CARE_REQUEST_URL = new RegExp(
 );
 const CARE_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/cares\\/([A-Za-z0-9-]{1,64})\\/?$`);
 const REVIEWS_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/reviews\\/([A-Za-z0-9-]{1,64})\\/?$`);
+const CONVERSATION_URL = new RegExp(
+  `^${APP_URL_SCHEME}:\\/\\/conversations\\/([A-Za-z0-9-]{1,64})\\/?$`,
+);
 
 export interface NotificationTarget {
   /** Set for a walk link. */
@@ -135,6 +138,8 @@ export interface NotificationTarget {
   careRequestId?: string;
   /** Set for a care link (`uzu://cares/<id>`). */
   careId?: string;
+  /** Set for a conversation link (`uzu://conversations/<id>`). */
+  conversationId?: string;
   type: NotificationType | null;
   href: Href;
 }
@@ -157,11 +162,25 @@ export interface NotificationTarget {
  * request (`uzu://care-requests/<id>`); `care_accepted`, `care_starting`, `care_cancelled` and
  * `care_completed` open the care (`uzu://cares/<id>`); each link only goes with its own types.
  * Reviews: `review_published` opens the reviews of the member it is about (`uzu://reviews/<userId>`).
+ * Conversations (spec V2 §4.15): `message_posted` carries `uzu://conversations/<id>` (payload
+ * `conversationId`) for every conversation; the route sends a walk conversation on to the walk's
+ * discussion. A `message_posted` of an older API (`uzu://walks/<id>`, payload `walkId`) still opens
+ * the walk's discussion.
  */
 export function targetForNotification(data: unknown): NotificationTarget | null {
   if (typeof data !== 'object' || data === null) return null;
-  const { url, type, walkId, organizationId, userId, souvenirId, dogId, careRequestId, careId } =
-    data as Record<string, unknown>;
+  const {
+    url,
+    type,
+    walkId,
+    organizationId,
+    userId,
+    souvenirId,
+    dogId,
+    careRequestId,
+    careId,
+    conversationId,
+  } = data as Record<string, unknown>;
   if (typeof url !== 'string') return null;
   const link = url.trim();
   const known = notificationTypes.find((value) => value === type) ?? null;
@@ -263,6 +282,22 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
       userId: reviews,
       type: known,
       href: { pathname: '/reviews/[userId]', params: { userId: reviews } },
+    };
+  }
+
+  // The conversation link only goes with `message_posted`.
+  const conversation = CONVERSATION_URL.exec(link)?.[1];
+  if (conversation) {
+    if (
+      known !== 'message_posted' ||
+      (conversationId !== undefined && conversationId !== conversation)
+    ) {
+      return null;
+    }
+    return {
+      conversationId: conversation,
+      type: known,
+      href: { pathname: '/conversations/[id]', params: { id: conversation } },
     };
   }
 

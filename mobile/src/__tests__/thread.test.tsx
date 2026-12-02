@@ -2,7 +2,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { Alert, FlatList } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
-import { withDayHeaders } from '@/lib/thread';
+import { newestOthersMessageId, threadPollInterval, withDayHeaders } from '@/lib/thread';
 import { format, t } from '@/strings';
 import { authResponse, otherUser, testDog, testUser, walkDetail } from '@/test/fixtures';
 import { jsonResponse, mockApi, ok, problemResponse } from '@/test/mockApi';
@@ -368,7 +368,9 @@ describe('sending', () => {
     );
     await waitFor(() => expect(screen.queryByText(t.thread.sending)).toBeNull());
     expect(screen.getAllByText('Bonjour tout le monde')).toHaveLength(1);
-    expect(calls.find((c) => c.method === 'POST')!.json).toEqual({ text: 'Bonjour tout le monde' });
+    expect(calls.find((c) => c.method === 'POST' && c.path === messagesPath)!.json).toEqual({
+      text: 'Bonjour tout le monde',
+    });
   });
 
   it('does not send an empty message and limits the length', async () => {
@@ -381,7 +383,7 @@ describe('sending', () => {
 
     await fireEvent.changeText(screen.getByLabelText(t.thread.composerLabel), '   ');
     await fireEvent.press(screen.getByRole('button', { name: t.thread.send }));
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    expect(calls.some((c) => c.method === 'POST' && c.path === messagesPath)).toBe(false);
 
     expect(screen.getByLabelText(t.thread.composerLabel).props.maxLength).toBe(1000);
     await fireEvent.changeText(screen.getByLabelText(t.thread.composerLabel), 'x'.repeat(900));
@@ -482,6 +484,57 @@ describe('walk detail entry', () => {
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walkId}` });
     expect(await screen.findByText(t.thread.hiddenReason)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.thread.open })).toBeNull();
+  });
+});
+
+describe('the walk conversation', () => {
+  it('is called « Discussion de la balade », not « Fil » (ADR 0055)', () => {
+    expect(t.thread.title).toBe('Discussion de la balade');
+  });
+
+  it('marks the walk conversation (same id as the walk) as read when it is opened', async () => {
+    const { calls } = mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () =>
+        ok({ hasMore: false, items: [message('m1', 'Coucou', at(0, 8))] }),
+      [`POST /api/v1/conversations/${walkId}/read`]: () => new Response(null, { status: 204 }),
+    });
+    await openThread();
+    await screen.findByText('Coucou');
+    await waitFor(() =>
+      expect(
+        calls.filter(
+          (c) => c.method === 'POST' && c.path === `/api/v1/conversations/${walkId}/read`,
+        ),
+      ).toHaveLength(1),
+    );
+  });
+
+  it('keeps reading the walk endpoints for its messages', async () => {
+    const { calls } = mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () => ok({ hasMore: false, items: [] }),
+    });
+    await openThread();
+    await screen.findByText(t.thread.emptyTitle);
+    expect(calls.some((c) => c.path.startsWith(messagesPath))).toBe(true);
+    expect(calls.some((c) => c.method === 'GET' && c.path.includes('/conversations/'))).toBe(false);
+  });
+
+  it('refreshes every 15 seconds only while active', () => {
+    expect(threadPollInterval(true)).toBe(15_000);
+    expect(threadPollInterval(false)).toBe(false);
+  });
+
+  it('knows the newest message written by someone else', () => {
+    expect(
+      newestOthersMessageId([
+        message('a', 'x', at(0, 8)),
+        message('b', 'y', at(0, 9)),
+        message('c', 'z', at(0, 10), { isMine: true }),
+      ]),
+    ).toBe('b');
+    expect(newestOthersMessageId([message('c', 'z', at(0, 10), { isMine: true })])).toBeNull();
   });
 });
 

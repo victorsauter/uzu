@@ -11,6 +11,11 @@ const icons = {
   map: { ios: 'map', android: 'map', web: 'map' },
   feed: { ios: 'newspaper', android: 'newspaper', web: 'newspaper' },
   calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
+  conversations: {
+    ios: 'bubble.left.and.bubble.right',
+    android: 'forum',
+    web: 'forum',
+  },
   person: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
   paw: { ios: 'pawprint', android: 'pets', web: 'pets' },
   pawFilled: { ios: 'pawprint.fill', android: 'pets', web: 'pets' },

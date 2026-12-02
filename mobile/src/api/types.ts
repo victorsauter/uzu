@@ -58,6 +58,14 @@ export type CreateWalkRequest = Schemas['CreateWalkRequest'];
 export type UpdateWalkRequest = Schemas['UpdateWalkRequest'];
 export type Message = Schemas['MessageResponse'];
 export type MessagePage = Schemas['MessagePageResponse'];
+/** A row of the Discussions tab: a walk discussion, a private conversation or a care conversation. */
+export type ConversationSummary = Schemas['ConversationSummaryResponse'];
+export type ConversationPage = Schemas['ConversationPageResponse'];
+/** A conversation opened: the summary, its members and whether I may still write (`canSend`). */
+export type Conversation = Schemas['ConversationResponse'];
+export type ConversationKind = Schemas['ConversationKind'];
+export type ConversationFilter = Schemas['ConversationFilter'];
+export type UnreadCount = Schemas['UnreadCountResponse'];
 export type NotificationPreferences = Schemas['NotificationPreferencesResponse'];
 export type DevicePlatform = Schemas['DevicePlatform'];
 export type OrganizationSummary = Schemas['OrganizationSummaryResponse'];

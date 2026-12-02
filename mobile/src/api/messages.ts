@@ -1,27 +1,49 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
+import { POLL_MS, threadPollInterval, type ThreadSource } from '@/lib/thread';
+
 import { api, unwrap } from './client';
-import { errorMessage } from './errors';
+import { ApiError, errorMessage } from './errors';
 import type { Message, MessagePage } from './types';
 
 /** Messages loaded at once (the API default). */
 export const MESSAGES_PAGE_SIZE = 50;
 /** No realtime (ADR 0008): the open thread is refetched this often. */
-export const MESSAGES_POLL_MS = 15_000;
+export const MESSAGES_POLL_MS = POLL_MS;
 /** The API refuses a message longer than this once trimmed. */
 export const MESSAGE_MAX_LENGTH = 1000;
 
-/** Under the walk key, so a change of the walk (`walksChanged`) refreshes its thread too. */
+/**
+ * A walk's thread is under the walk key, so a change of the walk (`walksChanged`) refreshes it too;
+ * a conversation's under the conversations key (`conversationsChanged`).
+ */
 export const messageKeys = {
   thread: (walkId: string) => ['walks', walkId, 'messages'] as const,
+  conversation: (conversationId: string) => ['conversations', 'messages', conversationId] as const,
+  of: (source: ThreadSource) =>
+    source.kind === 'walk' ? messageKeys.thread(source.id) : messageKeys.conversation(source.id),
 };
 
-function fetchMessages(walkId: string, before?: string): Promise<MessagePage> {
+/**
+ * A page of messages: the walk endpoints for a walk's thread (unchanged for the client), the
+ * conversation endpoints otherwise. Both keep the same contract (`before` = message id, `hasMore`).
+ */
+function fetchMessages(source: ThreadSource, before?: string): Promise<MessagePage> {
+  const params = { path: { id: source.id }, query: { limit: MESSAGES_PAGE_SIZE, before } };
   return unwrap(
-    api.GET('/api/v1/walks/{id}/messages', {
-      params: { path: { id: walkId }, query: { limit: MESSAGES_PAGE_SIZE, before } },
-    }),
+    source.kind === 'walk'
+      ? api.GET('/api/v1/walks/{id}/messages', { params })
+      : api.GET('/api/v1/conversations/{id}/messages', { params }),
+  );
+}
+
+function postMessage(source: ThreadSource, text: string): Promise<Message> {
+  const options = { params: { path: { id: source.id } }, body: { text } };
+  return unwrap(
+    source.kind === 'walk'
+      ? api.POST('/api/v1/walks/{id}/messages', options)
+      : api.POST('/api/v1/conversations/{id}/messages', options),
   );
 }
 
@@ -47,9 +69,9 @@ const MAX_GAP_PAGES = 20;
  * until they meet. The cache is read again once the network answered, so a
  * page loaded or a message sent meanwhile is merged too, not overwritten.
  */
-async function fetchThread(queryClient: QueryClient, walkId: string): Promise<MessagePage> {
-  const key = messageKeys.thread(walkId);
-  let page = await fetchMessages(walkId);
+async function fetchThread(queryClient: QueryClient, source: ThreadSource): Promise<MessagePage> {
+  const key = messageKeys.of(source);
+  let page = await fetchMessages(source);
   let fresh = page.items;
   const known = new Set((queryClient.getQueryData<MessagePage>(key)?.items ?? []).map((m) => m.id));
   let guard = 0;
@@ -61,7 +83,7 @@ async function fetchThread(queryClient: QueryClient, walkId: string): Promise<Me
     guard < MAX_GAP_PAGES
   ) {
     guard += 1;
-    page = await fetchMessages(walkId, page.items[0]!.id);
+    page = await fetchMessages(source, page.items[0]!.id);
     fresh = [...page.items, ...fresh];
   }
   const cached = queryClient.getQueryData<MessagePage>(key);
@@ -72,20 +94,22 @@ async function fetchThread(queryClient: QueryClient, walkId: string): Promise<Me
 }
 
 /**
- * The thread of a walk: the latest page (refetched on focus, on pull to refresh
+ * The thread of a walk or a conversation: the latest page (refetched on focus, on pull to refresh
  * and by polling while `active`) merged into the messages already received,
  * plus older pages loaded on demand with `before=<id of the oldest message shown>`.
- * `latest.data` is the whole cumulative thread.
+ * `latest.data` is the whole cumulative thread. `enabled` false waits (nothing is read).
  */
-export function useWalkMessages(walkId: string, active: boolean) {
+export function useThreadMessages(source: ThreadSource, active: boolean, enabled = true) {
   const queryClient = useQueryClient();
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState<string | null>(null);
+  const { kind, id } = source;
 
   const latest = useQuery({
-    queryKey: messageKeys.thread(walkId),
-    queryFn: () => fetchThread(queryClient, walkId),
-    refetchInterval: active ? MESSAGES_POLL_MS : false,
+    queryKey: messageKeys.of({ kind, id }),
+    queryFn: () => fetchThread(queryClient, { kind, id }),
+    refetchInterval: threadPollInterval(active),
+    enabled,
   });
 
   const items = latest.data?.items ?? [];
@@ -97,8 +121,8 @@ export function useWalkMessages(walkId: string, active: boolean) {
     setLoadingOlder(true);
     setOlderError(null);
     try {
-      const page = await fetchMessages(walkId, cursor);
-      queryClient.setQueryData<MessagePage>(messageKeys.thread(walkId), (current) =>
+      const page = await fetchMessages({ kind, id }, cursor);
+      queryClient.setQueryData<MessagePage>(messageKeys.of({ kind, id }), (current) =>
         current
           ? { items: mergeMessages(page.items, current.items), hasMore: page.hasMore }
           : current,
@@ -108,9 +132,14 @@ export function useWalkMessages(walkId: string, active: boolean) {
     } finally {
       setLoadingOlder(false);
     }
-  }, [queryClient, walkId, cursor, loadingOlder]);
+  }, [queryClient, kind, id, cursor, loadingOlder]);
 
   return { latest, items, hasMore, loadOlder, loadingOlder, olderError };
+}
+
+/** The thread of a walk (`GET /walks/{id}/messages`): see `useThreadMessages`. */
+export function useWalkMessages(walkId: string, active: boolean) {
+  return useThreadMessages({ kind: 'walk', id: walkId }, active);
 }
 
 /** A message being sent, or whose sending failed. */
@@ -126,8 +155,8 @@ export interface PendingMessage {
  * cancelled first: one that left before the answer would otherwise come back
  * without the message and replace it.
  */
-async function addToThread(queryClient: QueryClient, walkId: string, message: Message) {
-  const key = messageKeys.thread(walkId);
+async function addToThread(queryClient: QueryClient, source: ThreadSource, message: Message) {
+  const key = messageKeys.of(source);
   await queryClient.cancelQueries({ queryKey: key });
   const known = queryClient.getQueryData<MessagePage>(key) !== undefined;
   queryClient.setQueryData<MessagePage>(key, (page) => ({
@@ -136,13 +165,16 @@ async function addToThread(queryClient: QueryClient, walkId: string, message: Me
   }));
   // Nothing was loaded yet (the thread was still opening): read the rest.
   if (!known) void queryClient.invalidateQueries({ queryKey: key });
+  // The inbox shows the last message of each conversation: it is out of date now.
+  void queryClient.invalidateQueries({ queryKey: ['conversations', 'inbox'] });
 }
 
 /**
  * Optimistic sending: the text shows at once as `sending`, becomes a real
  * message when the API answers, or `failed` (with the reason) until retried or discarded.
  */
-export function useSendMessage(walkId: string) {
+export function useSendThreadMessage(source: ThreadSource) {
+  const { kind, id } = source;
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const counter = useRef(0);
@@ -157,15 +189,15 @@ export function useSendMessage(walkId: string) {
   const post = useCallback(
     async (localId: string, text: string) => {
       try {
-        const message = await unwrap(
-          api.POST('/api/v1/walks/{id}/messages', {
-            params: { path: { id: walkId } },
-            body: { text },
-          }),
-        );
-        await addToThread(queryClient, walkId, message);
+        const message = await postMessage({ kind, id }, text);
+        await addToThread(queryClient, { kind, id }, message);
         setPending((list) => list.filter((item) => item.localId !== localId));
       } catch (error) {
+        // Sending was closed meanwhile (a friend removed, an account deleted): the conversation,
+        // read again, replaces the composer with the reason.
+        if (kind === 'conversation' && error instanceof ApiError && error.status === 403) {
+          void queryClient.invalidateQueries({ queryKey: ['conversations', 'detail', id] });
+        }
         setPending((list) =>
           list.map((item) =>
             item.localId === localId
@@ -175,7 +207,7 @@ export function useSendMessage(walkId: string) {
         );
       }
     },
-    [queryClient, walkId],
+    [queryClient, kind, id],
   );
 
   const send = useCallback(
@@ -203,4 +235,9 @@ export function useSendMessage(walkId: string) {
   const discard = useCallback((localId: string) => update(localId, null), []);
 
   return { pending, send, retry, discard };
+}
+
+/** Optimistic sending in a walk's thread (`POST /walks/{id}/messages`): see `useSendThreadMessage`. */
+export function useSendMessage(walkId: string) {
+  return useSendThreadMessage({ kind: 'walk', id: walkId });
 }

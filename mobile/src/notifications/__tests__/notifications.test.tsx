@@ -74,6 +74,51 @@ describe('notification links', () => {
     }
   });
 
+  const conversationId = 'c0c0c0c0-0000-4000-8000-0000000000d1';
+
+  it('opens the conversation of a message (spec V2 §4.15), whatever its kind', () => {
+    expect(
+      targetForNotification({
+        type: 'message_posted',
+        conversationId,
+        url: `uzu://conversations/${conversationId}`,
+      }),
+    ).toEqual({
+      conversationId,
+      type: 'message_posted',
+      href: { pathname: '/conversations/[id]', params: { id: conversationId } },
+    });
+    // Without the payload id, the link alone is enough.
+    expect(
+      targetForNotification({
+        type: 'message_posted',
+        url: `uzu://conversations/${conversationId}`,
+      })?.href,
+    ).toEqual({ pathname: '/conversations/[id]', params: { id: conversationId } });
+  });
+
+  it('keeps opening the walk discussion for a message of an older API (walk link, no conversation id)', () => {
+    expect(
+      targetForNotification({ type: 'message_posted', url: `uzu://walks/${walkId}` })?.href,
+    ).toEqual({ pathname: '/walks/[id]/messages', params: { id: walkId } });
+  });
+
+  it('refuses a conversation link with another type, another id or a malformed path', () => {
+    const bad = [
+      { type: 'walk_updated', url: `uzu://conversations/${conversationId}` },
+      { url: `uzu://conversations/${conversationId}` },
+      {
+        type: 'message_posted',
+        conversationId: 'other',
+        url: `uzu://conversations/${conversationId}`,
+      },
+      { type: 'message_posted', url: 'uzu://conversations/' },
+      { type: 'message_posted', url: `uzu://conversations/${conversationId}/messages` },
+      { type: 'message_posted', url: `https://evil.example/conversations/${conversationId}` },
+    ];
+    for (const data of bad) expect(targetForNotification(data)).toBeNull();
+  });
+
   const organizationId = 'c0c0c0c0-0000-4000-8000-000000000001';
   const organizationUrl = `uzu://organizations/${organizationId}`;
 
@@ -639,6 +684,35 @@ describe('receiving and tapping notifications', () => {
     await start();
     await act(async () =>
       notifications.__tap({ type: 'message_posted', walkId, url: `uzu://walks/${walkId}` }),
+    );
+    await waitFor(() => expect(screen).toHavePathname(`/walks/${walkId}/messages`));
+  });
+
+  it('opens a walk conversation link on the walk discussion', async () => {
+    // A walk conversation has the walk's id: the route sends it on to the walk discussion.
+    mockApi({
+      ...routes,
+      [`GET /api/v1/conversations/${walkId}`]: () =>
+        ok({
+          id: walkId,
+          kind: 'Walk',
+          title: 'Tour du lac',
+          avatars: [],
+          lastMessage: null,
+          unreadCount: 1,
+          walkId,
+          careRequestId: null,
+          members: [],
+          canSend: true,
+        }),
+    });
+    await start();
+    await act(async () =>
+      notifications.__tap({
+        type: 'message_posted',
+        conversationId: walkId,
+        url: `uzu://conversations/${walkId}`,
+      }),
     );
     await waitFor(() => expect(screen).toHavePathname(`/walks/${walkId}/messages`));
   });

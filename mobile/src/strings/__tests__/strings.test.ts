@@ -67,6 +67,8 @@ const specLabels: Record<EnumName, string[]> = {
   FriendRequestDirection: ['Demandes reçues', 'Demandes envoyées'],
   SouvenirAudience: ['Tous les membres', 'Amis seulement'],
   FriendSuggestionReason: ['Vous avez marché ensemble', 'Amis en commun'],
+  ConversationKind: ['Balade', 'Privée', 'Garde'],
+  ConversationFilter: ['Toutes', 'Balades', 'Privées', 'Gardes'],
   // Monday first: the week is displayed that way (the API enumeration starts on Sunday).
   DayOfWeek: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
 };
@@ -109,6 +111,7 @@ describe('error messages', () => {
     'report.self',
     'report.duplicate',
     'conversation.not_found',
+    'conversation.not_allowed',
     'report.not_found',
     'admin.forbidden',
     'admin.self_suspension',

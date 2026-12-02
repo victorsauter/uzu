@@ -79,7 +79,32 @@ describe('sign-in: test account', () => {
       path: '/api/v1/auth/dev',
       json: { subject: t.auth.devDefaultIdentifier, displayName: t.auth.devDefaultDisplayName },
     });
+    // No e-mail typed: none sent, the account keeps the one it has.
+    expect(signInCalls(calls)[0]!.json).not.toHaveProperty('email');
     expect(sessionStore.getSession()?.accessToken).toMatch(/^access-/);
+  });
+
+  it('sends the optional e-mail, to sign in as an administrator, and nothing when it is left empty', async () => {
+    const { calls } = mockApi({
+      'POST /api/v1/auth/dev': () => ok(authResponse()),
+      'GET /api/v1/me/dogs': () => ok([]),
+      'GET /api/v1/me': () => ok(authResponse().user),
+    });
+    await renderRouter(APP_DIR, { initialUrl: '/sign-in' });
+    const field = await screen.findByLabelText(t.auth.devEmail);
+    expect(field.props.value).toBe('');
+    expect(field.props.accessibilityHint).toBe(t.auth.devEmailHint);
+    await fireEvent.changeText(screen.getByDisplayValue(t.auth.devDefaultIdentifier), 'admin');
+    await fireEvent.changeText(field, ' admin@dogo.local ');
+
+    await fireEvent.press(screen.getByRole('button', { name: t.auth.devLoginButton }));
+
+    await waitFor(() => expect(signInCalls(calls).length).toBeGreaterThan(0));
+    expect(signInCalls(calls)[0]!.json).toEqual({
+      subject: 'admin',
+      displayName: t.auth.devDefaultDisplayName,
+      email: 'admin@dogo.local',
+    });
   });
 
   it('shows a French error and stays on the screen when the API refuses', async () => {

@@ -15,7 +15,11 @@ type Outcome = 'signedIn' | 'cancelled';
 export function useDevSignIn() {
   const { setSession } = useSession();
   return useMutation({
-    mutationFn: async (body: { subject: string; displayName: string }): Promise<Outcome> => {
+    mutationFn: async (body: {
+      subject: string;
+      displayName: string;
+      email?: string;
+    }): Promise<Outcome> => {
       await setSession(await unwrap(api.POST('/api/v1/auth/dev', { body })));
       return 'signedIn';
     },

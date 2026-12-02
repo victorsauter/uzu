@@ -27,6 +27,7 @@ export default function SignInScreen() {
   const [googleAvailable] = useState(isGoogleSignInAvailable);
   const [subject, setSubject] = useState<string>(t.auth.devDefaultIdentifier);
   const [displayName, setDisplayName] = useState<string>(t.auth.devDefaultDisplayName);
+  const [email, setEmail] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -108,6 +109,16 @@ export default function SignInScreen() {
             onChangeText={setDisplayName}
             maxLength={50}
           />
+          <TextField
+            label={t.auth.devEmail}
+            hint={t.auth.devEmailHint}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={320}
+          />
           <Button
             label={t.auth.devLoginButton}
             variant="secondary"
@@ -116,7 +127,12 @@ export default function SignInScreen() {
             onPress={() => {
               apple.reset();
               google.reset();
-              dev.mutate({ subject: subject.trim(), displayName: displayName.trim() });
+              dev.mutate({
+                subject: subject.trim(),
+                displayName: displayName.trim(),
+                // Left empty, the account keeps the e-mail it has (none for a new one).
+                ...(email.trim() ? { email: email.trim() } : {}),
+              });
             }}
           />
         </Card>

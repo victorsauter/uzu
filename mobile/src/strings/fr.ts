@@ -38,6 +38,9 @@ export const fr = {
     devLoginButton: 'Se connecter avec un compte de test',
     devIdentifier: 'Identifiant de test',
     devDisplayName: 'Nom affiché',
+    devEmail: 'E-mail (facultatif)',
+    devEmailHint:
+      'Utile seulement pour tester « Modération » : indique l’adresse d’un administrateur de l’API.',
     devDefaultIdentifier: 'dev-user-1',
     devDefaultDisplayName: 'Camille Test',
     signOut: 'Se déconnecter',

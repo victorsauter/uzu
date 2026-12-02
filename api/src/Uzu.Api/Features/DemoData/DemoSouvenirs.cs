@@ -120,7 +120,7 @@ internal static class DemoSouvenirs
         new("theo-stick", "theo-lang", "Promenade avec Câline : elle porte son bâton, moi les sacs. Partage équitable.", ["dog-carrying-stick"],
             DaysAgo: 10, Dogs: ["julie-bernard/Câline"], Paws: ["julie-bernard", "camille-aubry"],
             Comments: [new("julie-bernard", "Elle t'a choisi comme porteur officiel !")]),
-        new("aurelie-coat", "aurelie-hartmann", "Pixel a essayé son nouveau manteau d'hiver. Verdict : indigné.", ["dog-winter-coat"],
+        new("aurelie-coat", "aurelie-hartmann", "Pixel a refusé son nouveau manteau d'hiver. Il estime que le sien suffit largement.", ["dog-winter-fluffy"],
             DaysAgo: 11, Dogs: ["aurelie-hartmann/Pixel"], Paws: ["elise-zimmermann", "thomas-haas"],
             Comments: [new("elise-zimmermann", "Ce regard en dit long.")]),
         new("louis-fog", "louis-fournier", "Tour des étangs dans la brume avec Médor : à son rythme, on a eu le temps de tout voir. Surtout la brume.", ["pond-fog", "slow-dog-walk"],

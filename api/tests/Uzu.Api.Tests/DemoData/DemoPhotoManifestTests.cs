@@ -73,7 +73,7 @@ public sealed class DemoPhotoManifestTests
         Assert.Empty(DemoPhotoManifest.LoadEmbedded().Validate(Slots));
     }
 
-    [Fact(Skip = "enabled when the manifest is curated")]
+    [Fact]
     public void Every_required_slot_has_a_picture_in_the_committed_manifest()
     {
         var manifest = DemoPhotoManifest.LoadEmbedded();

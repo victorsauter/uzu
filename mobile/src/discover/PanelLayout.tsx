@@ -77,6 +77,32 @@ const HANDLE_ICON = { 0: 'chevronUp', 1: 'chevronUp', 2: 'chevronDown' } as cons
 const GRABBER = { width: 36, height: 5 };
 
 /**
+ * The panel's three heights. Low is the pinned top itself (search field and
+ * chips, with their clearance for the raised « + »). Middle is half the visible
+ * map, but never less than low plus one card's top (on a small screen with
+ * large text, half the map would barely differ from low) and always leaving
+ * some map above. High is the whole view (the sheet's own top inset stops it
+ * under the buttons).
+ */
+export function panelSnapPoints({
+  pinnedHeight,
+  containerHeight,
+  controlsHeight,
+}: {
+  pinnedHeight: number;
+  containerHeight: number;
+  controlsHeight: number;
+}) {
+  const low = pinnedHeight;
+  const visible = containerHeight - controlsHeight;
+  if (visible <= 0) {
+    return { snapPoints: [low, '50%', '100%'], lowHeight: low, middleHeight: low + 140 };
+  }
+  const middle = Math.max(Math.min(Math.max(visible / 2, low + 140), visible - 80), low + 1);
+  return { snapPoints: [low, middle, '100%'], lowHeight: low, middleHeight: middle };
+}
+
+/**
  * « Panneau » view (the default): the map fills the tab up to the top of the
  * screen with only two small round buttons floating over it, at the top right
  * (the Agenda and « Ma position »). Everything else lives in the bottom panel
@@ -147,15 +173,10 @@ export function PanelLayout({
   // and the chips wrap onto several lines. On a small screen with large text, half the visible
   // map would barely differ from the low position: the middle one then shows at least one
   // more card's worth.
-  const { snapPoints, lowHeight, middleHeight } = useMemo(() => {
-    const low = pinnedHeight;
-    const visible = containerHeight - controlsHeight;
-    if (visible <= 0) {
-      return { snapPoints: [low, '50%', '100%'], lowHeight: low, middleHeight: low + 140 };
-    }
-    const middle = Math.max(Math.min(Math.max(visible / 2, low + 140), visible - 80), low + 1);
-    return { snapPoints: [low, middle, '100%'], lowHeight: low, middleHeight: middle };
-  }, [pinnedHeight, containerHeight, controlsHeight]);
+  const { snapPoints, lowHeight, middleHeight } = useMemo(
+    () => panelSnapPoints({ pinnedHeight, containerHeight, controlsHeight }),
+    [pinnedHeight, containerHeight, controlsHeight],
+  );
 
   const moveTo = useCallback((next: PanelPosition) => {
     sheet.current?.snapToIndex(next);

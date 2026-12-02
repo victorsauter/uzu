@@ -17,7 +17,7 @@ namespace Uzu.Api.Features.Care;
 /// journal, and my cares. The end, the next occurrence, the reminder and the expiry of requests are <see cref="CareJob"/>.
 /// </summary>
 /// <remarks>
-/// <b>Who sees a care</b> (<see cref="VisibleTo"/>): its carer, its request's creator and the humans, whatever their role,
+/// <b>Who sees a care</b> (<see cref="VisibleTo"/>): its carer, its request's creator (while they own every dog of it) and the humans, whatever their role,
 /// of its request's dogs (the journal is theirs, spec §4.11), unless the request was removed by an administrator. Anyone
 /// else gets 404 <c>care.not_found</c>.
 /// </remarks>
@@ -71,7 +71,8 @@ public static class CareEndpoints
     public static IQueryable<Care> VisibleTo(this IQueryable<Care> cares, Guid viewerId) =>
         cares.Where(c => c.CareRequest.RemovedAt == null
             && (c.CarerId == viewerId
-                || c.CareRequest.CreatedById == viewerId
+                || (c.CareRequest.CreatedById == viewerId
+                    && c.CareRequest.Dogs.All(d => d.Dog.Members.Any(m => m.UserId == viewerId && m.Role == DogMemberRole.Owner)))
                 || c.CareRequest.Dogs.Any(d => d.Dog.Members.Any(m => m.UserId == viewerId))));
 
     private static async Task<Results<Ok<CareResponse>, ProblemHttpResult>> GetCare(
@@ -213,7 +214,8 @@ public static class CareEndpoints
         var now = timeProvider.GetUtcNow();
         var cares = db.Cares.VisibleTo(userId);
         cares = role == MyCareRole.Owner
-            ? cares.Where(c => c.CareRequest.CreatedById == userId
+            ? cares.Where(c => (c.CareRequest.CreatedById == userId
+                    && c.CareRequest.Dogs.All(d => d.Dog.Members.Any(m => m.UserId == userId && m.Role == DogMemberRole.Owner)))
                 || c.CareRequest.Dogs.Any(d => d.Dog.Members.Any(m => m.UserId == userId && m.Role == DogMemberRole.Owner)))
             : cares.Where(c => c.CarerId == userId);
 

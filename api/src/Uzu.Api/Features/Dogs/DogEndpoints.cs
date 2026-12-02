@@ -308,12 +308,21 @@ public static class DogEndpoints
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> LeaveDog(
-        Guid id, ClaimsPrincipal principal, UzuDbContext db, NotificationQueue notifications, CancellationToken cancellationToken)
+        Guid id,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        NotificationQueue notifications,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
     {
         // The dog row is locked (ADR 0042, 0050): two humans leaving, removing or handing over at the
-        // same time run one after the other, so the dog keeps exactly one primary owner.
+        // same time run one after the other, so the dog keeps exactly one primary owner. Before it (lock order: account,
+        // care requests, dogs), the leaving human's account, so that they create no request meanwhile, and their open
+        // requests that include the dog, cancelled below (review).
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var userId = principal.GetUserId();
+        await LockUserAsync(db, userId, cancellationToken);
+        var requestIds = await CareRules.LockOpenRequestsOfCreatorAsync(db, userId, id, cancellationToken);
         var (dog, link, problem) = await FindDogForAsync(db, id, userId, l => l is not null, cancellationToken, forUpdate: true);
         if (dog is null)
         {
@@ -336,21 +345,38 @@ public static class DogEndpoints
             await SetPrimaryAsync(db, id, successor.UserId, cancellationToken);
         }
 
+        // A creator who no longer owns one of their request's dogs cannot manage it: their open requests that include
+        // this dog are cancelled, candidates told; confirmed ones stay with the remaining owners (review).
+        var careNotifications = await CareRules.CancelOpenRequestsOfLockedAsync(db, requestIds, userId, timeProvider.GetUtcNow(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         if (successor is not null)
         {
             notifications.Enqueue(PrimaryChangedNotification(dog.Id, dog.Name, userId, successor.UserId));
         }
 
+        foreach (var notification in careNotifications)
+        {
+            notifications.Enqueue(notification);
+        }
+
         return TypedResults.NoContent();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> RemoveDogMember(
-        Guid id, Guid userId, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
+        Guid id,
+        Guid userId,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        NotificationQueue notifications,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
     {
-        // Same lock as leaving (V2 spec §4.9): removals, departures and hand-overs run one after the other.
+        // Same locks as leaving (V2 spec §4.9): removals, departures and hand-overs run one after the other; the removed
+        // human's account and open requests that include the dog come first (lock order, review).
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var callerId = principal.GetUserId();
+        await LockUserAsync(db, userId, cancellationToken);
+        var requestIds = await CareRules.LockOpenRequestsOfCreatorAsync(db, userId, id, cancellationToken);
 
         // Removing anyone requires at least the right to remove a carer: a carer or an unlinked person
         // learns nothing about the dog's humans.
@@ -379,9 +405,16 @@ public static class DogEndpoints
             }
         }
 
-        // Registrations already made by the removed human are kept (V2 spec §4.9).
+        // Registrations already made by the removed human are kept (V2 spec §4.9); their open requests that include the dog
+        // are cancelled, as when they leave it (review).
         await db.DogMembers.Where(m => m.DogId == id && m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        var careNotifications = await CareRules.CancelOpenRequestsOfLockedAsync(db, requestIds, callerId, timeProvider.GetUtcNow(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        foreach (var notification in careNotifications)
+        {
+            notifications.Enqueue(notification);
+        }
+
         return TypedResults.NoContent();
     }
 

@@ -105,8 +105,9 @@ public static class CareRules
     public static ProblemHttpResult NotOpen() => Problems.Conflict(ErrorCodes.CareNotOpen, "The care request is no longer open.");
 
     /// <summary>
-    /// The requests <paramref name="viewerId"/> may see (spec §4.11): never a removed one; always their own and those of
-    /// the dogs they own (primary or co-owner: the dogs' other owners see the request in their Agenda); otherwise only
+    /// The requests <paramref name="viewerId"/> may see (spec §4.11): never a removed one; always their own while they
+    /// still own every dog of it (review: a creator who left or was removed from one of its dogs is an unlinked person for
+    /// it), and those of the dogs they own (primary or co-owner: the dogs' other owners see the request in their Agenda); otherwise only
     /// when the creator is neither hidden for them (block in either direction, <see cref="BlockQueries"/>) nor suspended,
     /// and the request is published, or targets them, or they applied to it. Everything else answers 404
     /// <c>care.not_found</c> and is absent from lists.
@@ -115,7 +116,7 @@ public static class CareRules
     {
         var hidden = BlockQueries.HiddenUserIds(db, viewerId);
         return requests.Where(r => r.RemovedAt == null
-            && (r.CreatedById == viewerId
+            && ((r.CreatedById == viewerId && r.Dogs.All(d => d.Dog.Members.Any(m => m.UserId == viewerId && m.Role == DogMemberRole.Owner)))
                 || r.Dogs.Any(d => d.Dog.Members.Any(m => m.UserId == viewerId && m.Role == DogMemberRole.Owner))
                 || ((r.CreatedById == null || (!hidden.Contains(r.CreatedById.Value) && r.CreatedBy!.Status == UserStatus.Active))
                     && (r.IsPublished || r.TargetUserId == viewerId || r.Applications.Any(a => a.CarerId == viewerId)))));
@@ -125,8 +126,16 @@ public static class CareRules
     public static bool OwnsADog(CareRequest request, Guid userId) =>
         request.Dogs.Any(d => DogAccess.CanCreateCareRequest(DogAccess.LinkOf(d.Dog, userId)));
 
-    /// <summary>The creator, or an owner of one of the dogs: who manages the request (candidates, cancellation).</summary>
-    public static bool Manages(CareRequest request, Guid userId) => request.CreatedById == userId || OwnsADog(request, userId);
+    /// <summary>
+    /// Whether <paramref name="userId"/> is the request's creator and still owns (primary or co-owner) every one of its
+    /// dogs; requires dogs and their members loaded. Only such a creator edits the request and decides its applications
+    /// (review): a creator who left or was removed from one of its dogs is treated as an unlinked person for it.
+    /// </summary>
+    public static bool IsActiveCreator(CareRequest request, Guid userId) =>
+        request.CreatedById == userId && request.Dogs.All(d => DogAccess.CanCreateCareRequest(DogAccess.LinkOf(d.Dog, userId)));
+
+    /// <summary>The active creator (<see cref="IsActiveCreator"/>), or an owner of one of the dogs: who manages the request (candidates, cancellation).</summary>
+    public static bool Manages(CareRequest request, Guid userId) => IsActiveCreator(request, userId) || OwnsADog(request, userId);
 
     /// <summary>
     /// Loads a request the viewer may see, locked (<c>FOR UPDATE</c>) until the current transaction ends, with its dogs and
@@ -206,6 +215,42 @@ public static class CareRules
             .Select(r => r.Id)
             .ToListAsync(cancellationToken);
         await LockRequestsAsync(db, ids, cancellationToken);
+    }
+
+    /// <summary>
+    /// The <c>Open</c> requests <paramref name="userId"/> created that include <paramref name="dogId"/>, locked: called when
+    /// they leave the dog or are removed from it, after their account is locked (<c>FOR UPDATE</c>, so that they cannot
+    /// create another one meanwhile) and before the dog row (lock order). Returns their ids, for
+    /// <see cref="CancelOpenRequestsOfLockedAsync"/> once the link is gone.
+    /// </summary>
+    internal static async Task<List<Guid>> LockOpenRequestsOfCreatorAsync(UzuDbContext db, Guid userId, Guid dogId, CancellationToken cancellationToken)
+    {
+        var ids = await db.CareRequests
+            .Where(r => r.CreatedById == userId && r.Status == CareRequestStatus.Open && r.Dogs.Any(d => d.DogId == dogId))
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        await LockRequestsAsync(db, ids, cancellationToken);
+        return ids;
+    }
+
+    /// <summary>
+    /// Cancels, like <see cref="CancelLockedRequestsAsync"/>, those of these locked requests that are still <c>Open</c>:
+    /// a creator who no longer owns one of the dogs cannot manage them any more (review). <c>Confirmed</c> requests stay;
+    /// the remaining owners can still cancel them.
+    /// </summary>
+    internal static async Task<List<NotificationRequest>> CancelOpenRequestsOfLockedAsync(
+        UzuDbContext db, IReadOnlyCollection<Guid> requestIds, Guid actorId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (requestIds.Count == 0)
+        {
+            return [];
+        }
+
+        var open = await db.CareRequests
+            .Where(r => requestIds.Contains(r.Id) && r.Status == CareRequestStatus.Open)
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        return await CancelLockedRequestsAsync(db, open, actorId, now, cancellationToken);
     }
 
     /// <summary>A care is upcoming while it is <c>Scheduled</c> and not over (an ongoing care included).</summary>

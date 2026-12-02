@@ -313,8 +313,11 @@ public static class CareApplicationEndpoints
             return (null, null, CareRules.NotFound());
         }
 
-        var decider = application.Origin == CareApplicationOrigin.Invited ? application.CarerId : careRequest.CreatedById;
-        return decider == userId
+        // An application is decided by the creator while they still own every dog of the request (review).
+        var decides = application.Origin == CareApplicationOrigin.Invited
+            ? application.CarerId == userId
+            : CareRules.IsActiveCreator(careRequest, userId);
+        return decides
             ? (careRequest, application, null)
             : (null, null, CareRules.Forbidden(application.Origin == CareApplicationOrigin.Invited
                 ? "Only the person invited can answer an invitation."

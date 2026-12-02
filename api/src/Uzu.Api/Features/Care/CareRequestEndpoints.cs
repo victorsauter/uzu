@@ -298,7 +298,7 @@ public static class CareRequestEndpoints
             return CareRules.NotFound();
         }
 
-        if (careRequest.CreatedById != userId)
+        if (!CareRules.IsActiveCreator(careRequest, userId))
         {
             return CareRules.Forbidden("Only the creator of the request can edit it.");
         }
@@ -445,7 +445,7 @@ public static class CareRequestEndpoints
         var now = timeProvider.GetUtcNow();
         var requests = db.CareRequests.VisibleTo(db, userId);
         requests = role == MyCareRole.Owner
-            ? requests.Where(r => r.CreatedById == userId
+            ? requests.Where(r => (r.CreatedById == userId && r.Dogs.All(d => d.Dog.Members.Any(m => m.UserId == userId && m.Role == DogMemberRole.Owner)))
                 || r.Dogs.Any(d => d.Dog.Members.Any(m => m.UserId == userId && m.Role == DogMemberRole.Owner)))
             : requests.Where(r => r.Applications.Any(a => a.CarerId == userId));
 

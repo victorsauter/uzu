@@ -413,6 +413,83 @@ public sealed class CareRequestTests(ApiFixture fixture) : CareTestBase(fixture)
     }
 
     [Fact]
+    public async Task A_creator_who_no_longer_owns_the_dog_no_longer_manages_the_request()
+    {
+        var alice = await OwnerAsync("Alice");
+        var bob = await PersonAsync("Bob");
+        var (carol, dave, frank, stranger) = (await PersonAsync("Carol"), await PersonAsync("Dave"), await PersonAsync("Frank"), await PersonAsync("Sam"));
+        await ShareDogAsync(alice.Client, alice.Dog.Id, bob);
+        await SetAreaAsync(bob, SeppoisLatitude, SeppoisLongitude);
+        await RegisterDeviceAsync(carol.Client, "carol");
+        await RegisterDeviceAsync(dave.Client, "dave");
+        await RegisterDeviceAsync(frank.Client, "frank");
+
+        // Bob, co-owner, created an open request Carol applied to, a confirmed one (Dave cares), and an unpublished one for Frank.
+        var open = await CreateRequestOkAsync(bob.Client, RequestBody([alice.Dog.Id]));
+        var carols = await ApplyOkAsync(carol.Client, open.Id);
+        var confirmed = await CreateRequestOkAsync(bob.Client, RequestBody([alice.Dog.Id], ("startsAt", WalkStart.AddDays(1)), ("endsAt", WalkEnd.AddDays(1))));
+        var daves = await ApplyOkAsync(dave.Client, confirmed.Id);
+        Assert.Equal(HttpStatusCode.OK, (await AcceptApplicationAsync(bob.Client, confirmed.Id, daves.Id)).StatusCode);
+        var targeted = await CreateRequestOkAsync(bob.Client, RequestBody([alice.Dog.Id], ("targetUserId", frank.Id), ("isPublished", false), ("startsAt", WalkStart.AddDays(2)), ("endsAt", WalkEnd.AddDays(2))));
+        await SentPushesAsync();
+        Factory.PushSender.Clear();
+
+        // Alice removes Bob from the dog: his open requests that include it are cancelled, candidates told; the confirmed one stays.
+        Assert.Equal(HttpStatusCode.NoContent, (await alice.Client.DeleteAsync($"/api/v1/dogs/{alice.Dog.Id}/members/{bob.Id}", Ct)).StatusCode);
+        Assert.Equal(CareRequestStatus.Cancelled, await RequestStatusAsync(open.Id));
+        Assert.Equal(CareRequestStatus.Cancelled, await RequestStatusAsync(targeted.Id));
+        Assert.Equal(CareRequestStatus.Confirmed, await RequestStatusAsync(confirmed.Id));
+        Assert.Equal(new[] { carol.Id, frank.Id }.Order(), (await PushesOfAsync("care_request_cancelled")).Select(p => p.UserId).Order());
+
+        // Bob is now an unlinked person for them: no edit, no decision, no cancellation, no stop, no candidates.
+        await AssertProblemAsync(await PatchRequestAsync(bob.Client, open.Id, new { note = "Toujours là" }), HttpStatusCode.Forbidden, "care.forbidden");
+        await AssertProblemAsync(await PatchRequestAsync(bob.Client, confirmed.Id, new { note = "Toujours là" }), HttpStatusCode.Forbidden, "care.forbidden");
+        await AssertProblemAsync(await AcceptApplicationAsync(bob.Client, open.Id, carols.Id), HttpStatusCode.Forbidden, "care.forbidden");
+        await AssertProblemAsync(await DeclineApplicationAsync(bob.Client, open.Id, carols.Id), HttpStatusCode.Forbidden, "care.forbidden");
+        await AssertProblemAsync(await CancelRequestAsync(bob.Client, confirmed.Id), HttpStatusCode.Forbidden, "care.forbidden");
+        await AssertProblemAsync(await StopSeriesAsync(bob.Client, confirmed.Id), HttpStatusCode.Forbidden, "care.forbidden");
+        await AssertProblemAsync(await CandidatesAsync(bob.Client, confirmed.Id), HttpStatusCode.Forbidden, "care.forbidden");
+
+        // He reads them as a stranger does: the unpublished one is unknown, the published one shows no target nor current care.
+        await AssertProblemAsync(await GetRequestAsync(bob.Client, targeted.Id), HttpStatusCode.NotFound, "care.not_found");
+        await AssertProblemAsync(await GetRequestAsync(stranger.Client, targeted.Id), HttpStatusCode.NotFound, "care.not_found");
+        var asBob = await GetRequestOkAsync(bob.Client, confirmed.Id);
+        var asStranger = await GetRequestOkAsync(stranger.Client, confirmed.Id);
+        Assert.Equal((asStranger.Target, asStranger.CurrentCareId), (asBob.Target, asBob.CurrentCareId));
+        Assert.Null(asBob.CurrentCareId);
+        Assert.DoesNotContain(await MyRequestsAsync(bob.Client, "Owner"), r => r.Id == confirmed.Id);
+
+        // The remaining owner still cancels the confirmed request and its care; Dave is told.
+        Factory.PushSender.Clear();
+        Assert.Equal(CareRequestStatus.Cancelled, (await OkAsync<CareRequestResponse>(await CancelRequestAsync(alice.Client, confirmed.Id))).Status);
+        Assert.Equal(CareStatus.Cancelled, (await CareOfAsync(confirmed.Id)).Status);
+        Assert.Equal(dave.Id, Assert.Single(await PushesOfAsync("care_request_cancelled")).UserId);
+    }
+
+    [Fact]
+    public async Task Leaving_the_dog_cancels_ones_open_requests_but_handing_over_does_not()
+    {
+        var alice = await OwnerAsync("Alice");
+        var colette = await PersonAsync("Colette");
+        var carol = await PersonAsync("Carol");
+        await ShareDogAsync(alice.Client, alice.Dog.Id, colette);
+        await SetAreaAsync(colette, SeppoisLatitude, SeppoisLongitude);
+
+        // A hand-over of the primary role changes no one's ownership: Alice's request stays open.
+        var alices = await PublishedRequestAsync(alice);
+        Assert.Equal(HttpStatusCode.OK, (await alice.Client.PostAsJsonAsync($"/api/v1/dogs/{alice.Dog.Id}/primary-owner", new { userId = colette.Id }, Ct)).StatusCode);
+        Assert.Equal(CareRequestStatus.Open, await RequestStatusAsync(alices.Id));
+
+        // Colette, now primary, leaves the dog: her open request is cancelled, Alice's (still an owner) is not.
+        var colettes = await CreateRequestOkAsync(colette.Client, RequestBody([alice.Dog.Id]));
+        await ApplyOkAsync(carol.Client, colettes.Id);
+        Assert.Equal(HttpStatusCode.NoContent, (await colette.Client.DeleteAsync($"/api/v1/dogs/{alice.Dog.Id}/members/me", Ct)).StatusCode);
+        Assert.Equal(CareRequestStatus.Cancelled, await RequestStatusAsync(colettes.Id));
+        Assert.Equal(CareRequestStatus.Open, await RequestStatusAsync(alices.Id));
+        Assert.Equal(CareApplicationStatus.Declined, await WithDbAsync(db => db.CareApplications.Where(a => a.CareRequestId == colettes.Id).Select(a => a.Status).SingleAsync(Ct)));
+    }
+
+    [Fact]
     public async Task Removal_cancels_a_confirmed_request_and_its_cares()
     {
         var victor = await OwnerAsync("Victor");

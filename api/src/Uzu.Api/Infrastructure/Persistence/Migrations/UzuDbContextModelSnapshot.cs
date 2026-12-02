@@ -1495,6 +1495,11 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_users");
 
+                    b.HasIndex("HomeArea")
+                        .HasDatabaseName("ix_users_home_area");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("HomeArea"), "gist");
+
                     b.HasIndex("Provider", "ProviderSubject")
                         .IsUnique()
                         .HasDatabaseName("ix_users_provider_provider_subject");

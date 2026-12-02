@@ -102,7 +102,7 @@ xcrun simctl openurl booted "exp://127.0.0.1:8081"
 
 The sign-in screen then offers a « Connexion de test » (test sign-in): each identifier you type creates a separate account, so you can play several people.
 
-To see the app with walks, dogs and messages, the same card offers fictional demo data around Seppois-le-Haut, which you can generate and delete in one tap. It is only allowed in development; see [`mobile/README.md`](mobile/README.md#demo-data-development) and [`api/README.md`](api/README.md#demo-data-development).
+To see the app with walks, dogs and messages, the same card offers fictional demo data around Seppois-le-Haut, which you can generate and delete in one tap. It is only allowed in development; see [`mobile/README.md`](mobile/README.md#run-the-app-against-the-local-api-with-the-v2-demo-data) and [`api/README.md`](api/README.md#demo-data-development).
 
 Organisations are approved with a test administrator account; the steps are in the [API README](api/README.md#acting-as-an-administrator-locally).
 

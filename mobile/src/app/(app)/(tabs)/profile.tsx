@@ -136,6 +136,29 @@ export default function ProfileScreen() {
     ({ membership }) => membership.status !== 'Declined',
   );
 
+  // Loaded and empty: a member without a dog (not while it loads, so the order does not jump).
+  const noDog = dogs.isSuccess && dogs.data.length === 0;
+  const friendsCard = (
+    <Card key="friends" style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
+      <ListItem
+        title={t.friends.entry}
+        subtitle={friendsSubtitle}
+        right={<Icon name="chevron" size={16} color="textMuted" />}
+        onPress={() => router.push('/friends')}
+      />
+    </Card>
+  );
+  const carerCard = (
+    <Card key="carer" style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
+      <ListItem
+        title={t.profile.carerEntry}
+        subtitle={carer.data?.isAvailable ? t.profile.carerEntryAvailable : t.profile.carerEntryOff}
+        right={<Icon name="chevron" size={16} color="textMuted" />}
+        onPress={() => router.push('/carer-profile')}
+      />
+    </Card>
+  );
+
   return (
     <Screen edges={['top', 'left', 'right']}>
       {profile?.status === 'Suspended' ? (
@@ -178,24 +201,8 @@ export default function ProfileScreen() {
           onPress={() => router.push('/edit-profile')}
         />
       </View>
-      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-        <ListItem
-          title={t.friends.entry}
-          subtitle={friendsSubtitle}
-          right={<Icon name="chevron" size={16} color="textMuted" />}
-          onPress={() => router.push('/friends')}
-        />
-      </Card>
-      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-        <ListItem
-          title={t.profile.carerEntry}
-          subtitle={
-            carer.data?.isAvailable ? t.profile.carerEntryAvailable : t.profile.carerEntryOff
-          }
-          right={<Icon name="chevron" size={16} color="textMuted" />}
-          onPress={() => router.push('/carer-profile')}
-        />
-      </Card>
+      {/* Someone without a dog starts with what they can offer: looking after dogs. */}
+      {noDog ? [carerCard, friendsCard] : [friendsCard, carerCard]}
 
       <Text variant="heading">{t.profile.myDogs}</Text>
       {dogs.isPending ? (

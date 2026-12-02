@@ -91,7 +91,6 @@ export const fr = {
     /** The first tab (file `index`): the map of everything (ADR 0054, 0055). */
     discover: 'Carte',
     feed: 'Fil',
-    myWalks: 'Mes balades',
     /** The third tab (file `mine`): my walks and my cares (ADR 0055). */
     agenda: 'Agenda',
     /** The fourth tab (file `inbox`): walk discussions, private and care conversations (ADR 0055). */
@@ -195,8 +194,8 @@ export const fr = {
     list: 'Liste',
     listHint: 'Les balades en liste, la carte s’ouvre quand tu en as besoin.',
   },
+  /** The « Balades » segment of the Agenda tab. */
   myWalks: {
-    title: 'Mes balades',
     role: 'Rôle',
     when: 'Période',
     organized: 'Organisées',
@@ -206,7 +205,8 @@ export const fr = {
     emptyOrganizedTitle: 'Aucune balade organisée',
     emptyOrganizedMessage: 'Propose une balade : les autres pourront y inscrire leur chien.',
     emptyJoinedTitle: 'Aucune inscription',
-    emptyJoinedMessage: 'Trouve une balade près de chez toi et inscris ton chien.',
+    emptyJoinedMessage:
+      'Trouve une balade près de chez toi et inscris-y un chien : le tien, ou celui que tu gardes.',
     emptyPastTitle: 'Aucune balade passée',
     emptyPastMessage: 'Tes balades terminées apparaîtront ici.',
     findWalk: 'Trouver une balade',
@@ -229,6 +229,9 @@ export const fr = {
     emptyOwnerTitle: 'Aucune demande de garde',
     emptyOwnerMessage:
       'Besoin d’un coup de main pour ton chien ? Demande à un ami, ou publie ta demande dans le fil.',
+    /** « Mes demandes » for a member who has no dog to entrust: nothing to ask, nothing to suggest. */
+    emptyOwnerNoDogMessage:
+      'Les demandes de garde pour tes chiens apparaîtront ici. Tu n’as pas de chien à confier pour l’instant.',
     emptyCarerTitle: 'Aucune garde prévue',
     emptyCarerMessage:
       'Quand quelqu’un te demande un coup de main, ou que tu proposes ton aide, tu le retrouves ici.',
@@ -548,9 +551,12 @@ export const fr = {
     alreadyRegisteredBy: 'Déjà inscrit par {name}',
     alreadyPendingBy: 'Demande envoyée par {name}',
     registeredBy: 'par {name}',
-    noDogTitle: 'Tu n’as pas encore de chien',
-    noDogMessage: 'Ajoute ton chien pour pouvoir l’inscrire.',
-    addDog: 'Ajouter un chien',
+    /** No dog I may register (a member without a dog, or whose carer link or care does not cover this walk). */
+    noDogTitle: 'Tu n’as pas de chien à inscrire',
+    noDogMessage:
+      'On vient à une balade avec un chien dont on est propriétaire ou gardien régulier, ou qu’on garde pendant une garde. Un propriétaire peut t’inviter comme gardien régulier ou te confier son chien : tu pourras alors l’inscrire ici.',
+    addDog: 'Ajouter mon chien',
+    openCarerProfile: 'Je peux garder des chiens',
     fullHint: 'La balade est complète : il n’y a plus de place.',
     registeredOpen: 'Inscrit ! Bonne balade.',
     registeredApproval: 'Demande envoyée : en attente de validation par l’organisateur.',
@@ -664,7 +670,8 @@ export const fr = {
     emptyAllMessage:
       'Les discussions de tes balades, tes conversations privées et celles de tes gardes apparaîtront ici.',
     emptyWalksTitle: 'Aucune discussion de balade',
-    emptyWalksMessage: 'Inscris ton chien à une balade : sa discussion apparaîtra ici.',
+    emptyWalksMessage:
+      'Inscris un chien à une balade, le tien ou celui que tu gardes : sa discussion apparaîtra ici.',
     emptyDirectTitle: 'Aucune conversation privée',
     emptyDirectMessage: 'Écris à un ami ou à un compagnon de balade depuis son profil.',
     emptyCareTitle: 'Aucune conversation de garde',
@@ -774,6 +781,33 @@ export const fr = {
     carerEntry: 'Je peux garder des chiens',
     carerEntryAvailable: 'Visible sur ton profil',
     carerEntryOff: 'Pas visible pour l’instant',
+  },
+  /**
+   * The welcome of a new member, after the profile step (task 63). Nothing is imposed: a member
+   * without a dog is first-class, and every step can be skipped and found again in the Profil tab.
+   */
+  welcome: {
+    title: 'Bienvenue',
+    intro:
+      'Comment comptes-tu profiter d’Uzu ? Rien n’est obligatoire, tu pourras tout changer plus tard.',
+    question: 'Choisis ce qui te ressemble',
+    haveDog: 'J’ai un chien',
+    haveDogHint: 'Présente-le pour l’inscrire à des balades.',
+    canCare: 'Je peux garder des chiens',
+    canCareHint: 'Dis comment tu peux donner un coup de main, puis choisis ta zone.',
+    both: 'Les deux',
+    bothHint: 'J’ai un chien, et je peux aussi en garder d’autres.',
+    discover: 'Je découvre',
+    discoverHint: 'Je regarde d’abord la carte et les balades près de chez moi.',
+    findLater:
+      'Tu retrouveras tout dans l’onglet Profil : ton chien, ce que tu proposes et ta zone.',
+    /** Shown on « Je peux garder des chiens » when it comes from the welcome. */
+    carerStep:
+      'Dis ce que tu proposes. À l’étape suivante, tu pourras choisir ta zone, pour que les personnes près de chez toi te trouvent. Tu peux aussi passer cette étape.',
+    /** Shown on « Ma zone » when it comes from the welcome. */
+    areaStep:
+      'Dernière étape : ta zone, facultative. Elle sert à te montrer ce qui se passe près de chez toi, et les autres membres ne voient que ta commune.',
+    skip: 'Plus tard',
   },
   friends: {
     title: 'Mes amis',
@@ -1012,7 +1046,8 @@ export const fr = {
     textPlaceholder: 'Une belle balade avec…',
     dogsTitle: 'Chiens sur les photos',
     dogsHint: 'Facultatif. Leurs humains sont prévenus.',
-    dogsNone: 'Tu n’as pas encore de chien à identifier.',
+    dogsNone:
+      'Tu n’as pas de chien à identifier : le souvenir sera publié sans chien. Les chiens que tu gardes apparaîtront ici.',
     dogsMax: 'Tu peux identifier {max} chiens au plus.',
     dogsGroup: 'Chiens identifiés',
     walkTitle: 'Balade',
@@ -1060,11 +1095,13 @@ export const fr = {
     /** Title of the dog screens when the dog does not exist (404). */
     notFoundTitle: 'Chien introuvable',
     limitTitle: 'Maximum de chiens atteint',
-    myDogsEmptyTitle: 'Ajoute ton premier chien',
-    myDogsEmptyMessage: 'Présente ton chien pour pouvoir l’inscrire à des balades.',
-    /** Shown on the new-dog screen right after the welcome profile edit. */
+    /** « Mes chiens » when I have none: nothing is missing, a dog can be added whenever. */
+    myDogsEmptyTitle: 'Pas de chien pour l’instant',
+    myDogsEmptyMessage:
+      'Présente ton chien quand tu veux pour l’inscrire à des balades. Sans chien, tu peux garder ceux des autres et publier des souvenirs.',
+    /** Shown on the new-dog screen right after the welcome choice « J'ai un chien ». */
     welcome:
-      'Dernière étape : présente ton chien. Sans lui, tu ne pourras pas t’inscrire à une balade.',
+      'Présente ton chien pour pouvoir l’inscrire à des balades. Tu peux aussi le faire plus tard, depuis ton profil.',
     add: 'Ajouter un chien',
     addTitle: 'Nouveau chien',
     editTitle: 'Modifier le chien',

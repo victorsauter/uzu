@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { useMyCares } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
 import { ApiError, errorMessage } from '@/api/errors';
 import type { Dog, UserSummary, WalkDetail } from '@/api/types';
 import { useCancelRegistration, useRegisterDogs } from '@/api/walks';
 import { useSession } from '@/auth';
+import { careDogsForWalk } from '@/lib/care';
 import { dogRights, isOwnerRole } from '@/lib/dogMembers';
 import { offerNotifications } from '@/notifications';
 import { enumLabel, format, plural, t } from '@/strings';
@@ -26,11 +28,16 @@ export interface WalkRegistrationPanelProps {
   /** Registrations are open: the walk is scheduled and has not started. */
   open: boolean;
   onAddDog: () => void;
+  /** Opens « Je peux garder des chiens »: what a member without a dog can do to come to walks. */
+  onOpenCarerProfile?: () => void;
   /** Opens the organisation page (professional walks reserved to members). */
   onOpenOrganization?: (organizationId: string) => void;
 }
 
 const isActive = (status: string) => status === 'Pending' || status === 'Accepted';
+
+/** What the panel needs of a dog: one of mine, or one I look after during a care. */
+type RegistrableDog = Pick<Dog, 'id' | 'name' | 'photoUrl' | 'size'>;
 
 /**
  * The registration of one of my dogs made by another of its owners
@@ -43,7 +50,11 @@ function registrationByOtherOwner(dogId: string, walk: WalkDetail, meId: string 
 }
 
 /** Why a dog cannot be picked, or `null` when it can. */
-export function dogUnavailableReason(dog: Dog, walk: WalkDetail, meId?: string): string | null {
+export function dogUnavailableReason(
+  dog: Pick<Dog, 'id' | 'size'>,
+  walk: WalkDetail,
+  meId?: string,
+): string | null {
   const byOther = registrationByOtherOwner(dog.id, walk, meId);
   if (byOther) {
     return format(
@@ -66,7 +77,7 @@ function DogChoice({
   reason,
   onToggle,
 }: {
-  dog: Dog;
+  dog: RegistrableDog;
   selected: boolean;
   reason: string | null;
   onToggle: () => void;
@@ -117,11 +128,14 @@ export function WalkRegistrationPanel({
   walk,
   open,
   onAddDog,
+  onOpenCarerProfile,
   onOpenOrganization,
 }: WalkRegistrationPanelProps) {
   const { spacing } = useTheme();
   const { user } = useSession();
   const dogs = useMyDogs();
+  // The dogs of a care I give are not in `me/dogs`: a one-off carer registers them for walks during the care.
+  const cares = useMyCares('Carer', 'Upcoming', open);
   const register = useRegisterDogs(walk.id);
   const cancel = useCancelRegistration(walk.id);
   const [selected, setSelected] = useState<string[]>([]);
@@ -129,11 +143,17 @@ export function WalkRegistrationPanel({
   const [error, setError] = useState<string | null>(null);
   const [membersOnly, setMembersOnly] = useState(false);
   const full = isWalkFull(walk);
-  // The dogs I may register: owners and regular carers (rights matrix, ADR 0050).
-  const registrable = (dogs.data ?? []).filter((dog) => dogRights(dog.myRole).canRegister);
+  // The dogs I may register: owners and regular carers (rights matrix, ADR 0050), and the dogs of a
+  // care that covers the start of this walk (one-off carer, a link wins over a care).
+  const linkedDogs = (dogs.data ?? []).filter((dog) => dogRights(dog.myRole).canRegister);
+  const careDogs = careDogsForWalk(cares.data ?? [], walk.startsAt).filter(
+    (dog) => !(dogs.data ?? []).some((linked) => linked.id === dog.id),
+  );
+  const registrable: RegistrableDog[] = [...linkedDogs, ...careDogs];
 
   const dogName = (dogId: string | null) =>
     dogs.data?.find((dog) => dog.id === dogId)?.name ??
+    careDogs.find((dog) => dog.id === dogId)?.name ??
     walk.participants.find((p) => p.dog.id === dogId)?.dog.name ??
     t.walk.deletedDog;
 
@@ -250,7 +270,7 @@ export function WalkRegistrationPanel({
       {open ? (
         <Card>
           <Text variant="heading">{t.walk.registerTitle}</Text>
-          {dogs.isPending ? (
+          {dogs.isPending || cares.isPending ? (
             <LoadingState />
           ) : dogs.isError ? (
             <ErrorState error={dogs.error} onRetry={() => dogs.refetch()} />
@@ -259,6 +279,13 @@ export function WalkRegistrationPanel({
               <Text variant="subheading">{t.walk.noDogTitle}</Text>
               <Text color="textMuted">{t.walk.noDogMessage}</Text>
               <Button label={t.walk.addDog} variant="secondary" onPress={onAddDog} />
+              {onOpenCarerProfile ? (
+                <Button
+                  label={t.walk.openCarerProfile}
+                  variant="secondary"
+                  onPress={onOpenCarerProfile}
+                />
+              ) : null}
             </View>
           ) : full ? (
             <Text color="textMuted">{t.walk.fullHint}</Text>

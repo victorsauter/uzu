@@ -277,3 +277,38 @@ describe('new codes of the review', () => {
     expect(t.errors['walk.not_open']).toMatch(/organisation/);
   });
 });
+
+describe('final navigation wording (ADR 0055)', () => {
+  /** Every string of `t`, with its path. */
+  function allStrings(node: unknown, path = 't'): { path: string; text: string }[] {
+    if (typeof node === 'string') return [{ path, text: node }];
+    if (Array.isArray(node)) return node.flatMap((item, i) => allStrings(item, `${path}[${i}]`));
+    if (typeof node === 'object' && node !== null) {
+      return Object.entries(node).flatMap(([key, value]) => allStrings(value, `${path}.${key}`));
+    }
+    return [];
+  }
+
+  it('names the five tabs Carte, Fil, Agenda, Discussions, Profil', () => {
+    expect([t.tabs.discover, t.tabs.feed, t.tabs.agenda, t.tabs.inbox, t.tabs.profile]).toEqual([
+      'Carte',
+      'Fil',
+      'Agenda',
+      'Discussions',
+      'Profil',
+    ]);
+  });
+
+  it('keeps no leftover V1 label: « Mes balades » (now « Agenda ») nor a « fil » of a walk (now « Discussion de la balade »)', () => {
+    const stale = allStrings(t).filter(({ text }) => /Mes balades|fil de (la )?balade/i.test(text));
+    expect(stale).toEqual([]);
+    expect(t.thread.title).toBe('Discussion de la balade');
+  });
+
+  it('does not impose a dog on a new member', () => {
+    const imposing = allStrings(t).filter(({ text }) =>
+      /premier chien|Sans lui|Dernière étape : présente/i.test(text),
+    );
+    expect(imposing).toEqual([]);
+  });
+});

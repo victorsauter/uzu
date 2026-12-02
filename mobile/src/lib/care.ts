@@ -404,3 +404,23 @@ export function journalRights(
       : care.dogs.filter((dog) => dogRights(roles.get(dog.id)).canTag),
   };
 }
+
+/**
+ * The dogs I look after during a care that covers the start of a walk, the ones I may register
+ * for it as their one-off carer (spec V2 §4.10, §4.11): the care is `Scheduled` and the walk starts
+ * between its start and its end, both included (`DogAccess.CanRegisterAsync`). `GET /me/dogs` does
+ * not list them (they are in `GET /me/cares`), so the registration panel adds them. Each dog once.
+ */
+export function careDogsForWalk(
+  caresAsCarer: readonly Pick<Care, 'status' | 'startsAt' | 'endsAt' | 'dogs'>[],
+  walkStartsAt: string,
+): DogSummary[] {
+  const start = Date.parse(walkStartsAt);
+  const dogs = new Map<string, DogSummary>();
+  for (const care of caresAsCarer) {
+    if (care.status !== 'Scheduled') continue;
+    if (start < Date.parse(care.startsAt) || start > Date.parse(care.endsAt)) continue;
+    for (const dog of care.dogs) if (!dogs.has(dog.id)) dogs.set(dog.id, dog);
+  }
+  return [...dogs.values()];
+}

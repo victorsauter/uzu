@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -29,6 +29,7 @@ import {
 } from '@/lib/forms';
 import { DEFAULT_CENTER, formatDistance } from '@/lib/geo';
 import { useUserLocation } from '@/lib/location';
+import { useGuardedRouter } from '@/lib/navigation';
 import { reverseGeocode } from '@/lib/reverseGeocode';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -41,6 +42,9 @@ import { useTheme } from '@/theme';
 export default function HomeAreaScreen() {
   const { user } = useSession();
   const me = useMe();
+  const router = useGuardedRouter();
+  // `?welcome=1`: the last step of the welcome. Saving, or « Plus tard », goes back to the app.
+  const { welcome } = useLocalSearchParams<{ welcome?: string }>();
   const profile = me.data ?? user;
   // `null`: follow the data (the form when there is no area, the circle when there is one).
   const [editing, setEditing] = useState<boolean | null>(null);
@@ -58,8 +62,9 @@ export default function HomeAreaScreen() {
       (editing ?? area === null) ? (
         <HomeAreaForm
           area={area}
-          onSaved={() => setEditing(false)}
+          onSaved={() => (welcome ? router.back() : setEditing(false))}
           onCancel={area ? () => setEditing(false) : undefined}
+          onSkip={welcome && !area ? () => router.back() : undefined}
         />
       ) : (
         <SavedArea area={area!} onEdit={() => setEditing(true)} />
@@ -69,6 +74,7 @@ export default function HomeAreaScreen() {
   return (
     <Screen edges={['left', 'right', 'bottom']}>
       <Stack.Screen options={{ title: t.homeArea.title }} />
+      {welcome ? <Text color="textMuted">{t.welcome.areaStep}</Text> : null}
       <Text color="textMuted">{t.homeArea.intro}</Text>
       <Card>
         <Text variant="label">{t.homeArea.privacyTitle}</Text>
@@ -131,10 +137,13 @@ function HomeAreaForm({
   area,
   onSaved,
   onCancel,
+  onSkip,
 }: {
   area: HomeArea | null;
   onSaved: () => void;
   onCancel?: () => void;
+  /** « Plus tard »: only from the welcome, where nothing is required. */
+  onSkip?: () => void;
 }) {
   const { spacing } = useTheme();
   const location = useUserLocation();
@@ -254,6 +263,7 @@ function HomeAreaForm({
         {onCancel ? (
           <Button label={t.homeArea.cancelEdit} variant="secondary" onPress={onCancel} />
         ) : null}
+        {onSkip ? <Button label={t.welcome.skip} variant="secondary" onPress={onSkip} /> : null}
       </View>
     </>
   );

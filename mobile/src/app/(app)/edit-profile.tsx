@@ -129,12 +129,12 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
         return;
       }
     }
-    // A new member cannot register to a walk without a dog: carry on to adding one.
+    // A member without a dog is a member like any other: the next step is a choice, not an obligation.
     if (welcome) {
       if (goToPendingInvitation()) return;
       const mine = dogs.data ?? (await dogs.refetch()).data;
       if (mine?.length === 0) {
-        router.replace({ pathname: '/dogs/new', params: { welcome: '1' } });
+        router.replace('/welcome');
         return;
       }
     }

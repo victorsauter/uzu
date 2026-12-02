@@ -168,7 +168,12 @@ export default function AgendaScreen() {
         <EmptyState
           icon="paw"
           title={t.agenda.emptyOwnerTitle}
-          message={t.agenda.emptyOwnerMessage}
+          // Someone with no dog to entrust (no dog, or only dogs they look after) has nothing to ask for.
+          message={
+            myDogs.isSuccess && !canAskCare
+              ? t.agenda.emptyOwnerNoDogMessage
+              : t.agenda.emptyOwnerMessage
+          }
           action={canAskCare ? { label: t.agenda.askCare, onPress: askCare } : undefined}
         />
       ) : (

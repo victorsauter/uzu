@@ -438,10 +438,11 @@ describe('first-run nudge', () => {
     await fireEvent.changeText(screen.getByLabelText(t.profile.displayName), 'Léa');
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
 
-    // No dog yet, and no registering without one: the next step is the first dog.
-    expect(await screen.findByText(t.dog.welcome)).toBeTruthy();
-    expect(screen).toHavePathname('/dogs/new');
+    // No dog yet: the next step is a choice (task 63), not an obligation to add one.
+    expect(await screen.findByText(t.welcome.intro)).toBeTruthy();
+    expect(screen).toHavePathname('/welcome');
     expect(screen.queryByText(t.profile.welcome)).toBeNull();
+    expect(screen.queryByText(t.dog.welcome)).toBeNull();
   });
 
   it('goes back to the app after the welcome edit when the member already has a dog', async () => {

@@ -341,6 +341,7 @@ function WalkDetailContent({ walk }: { walk: WalkDetail }) {
         walk={walk}
         open={open}
         onAddDog={() => router.push('/dogs/new')}
+        onOpenCarerProfile={() => router.push('/carer-profile')}
         onOpenOrganization={openOrganization}
       />
 

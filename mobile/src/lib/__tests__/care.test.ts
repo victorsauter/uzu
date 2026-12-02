@@ -5,6 +5,7 @@ import { careFixture, careRequestFixture, testUser, walkResult } from '@/test/fi
 import {
   agendaRows,
   buildAgenda,
+  careDogsForWalk,
   careStatusLabel,
   carePeriod,
   emptyCareRequestForm,
@@ -304,5 +305,33 @@ describe('the rights on a care journal (spec V2 §4.7, §4.11)', () => {
 
   it('keeps a completed care open to entries', () => {
     expect(journalRights({ ...care, status: 'Completed' }, stranger.id, []).canAdd).toBe(true);
+  });
+});
+
+describe('careDogsForWalk', () => {
+  const care = (overrides: Partial<Care> = {}) =>
+    careFixture({
+      startsAt: at(5, 9).toISOString(),
+      endsAt: at(5, 17).toISOString(),
+      ...overrides,
+    });
+
+  it('offers the dogs of a scheduled care that covers the start of the walk, bounds included', () => {
+    const dogs = care().dogs;
+    expect(careDogsForWalk([care()], at(5, 10).toISOString())).toEqual(dogs);
+    expect(careDogsForWalk([care()], at(5, 9).toISOString())).toEqual(dogs);
+    expect(careDogsForWalk([care()], at(5, 17).toISOString())).toEqual(dogs);
+  });
+
+  it('offers nothing before or after the care, nor for a cancelled or completed one', () => {
+    expect(careDogsForWalk([care()], at(5, 8, 59).toISOString())).toEqual([]);
+    expect(careDogsForWalk([care()], at(5, 17, 1).toISOString())).toEqual([]);
+    expect(careDogsForWalk([care({ status: 'Cancelled' })], at(5, 10).toISOString())).toEqual([]);
+    expect(careDogsForWalk([care({ status: 'Completed' })], at(5, 10).toISOString())).toEqual([]);
+  });
+
+  it('lists each dog once when two cares cover the walk', () => {
+    const dogs = careDogsForWalk([care(), care({ id: 'care-2' })], at(5, 10).toISOString());
+    expect(dogs).toHaveLength(1);
   });
 });

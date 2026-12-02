@@ -15,10 +15,12 @@ import { useTheme } from '@/theme';
  * then static routes by name length, then dynamic ones): any other order makes
  * the navigator report a « not handled » ROUTE_NAMES_CHANGED action (ADR 0026).
  * Also opens the edit-profile screen once for
- * a new member who still has the default display name, and the screen of an
- * invitation link that arrived before the sign-in (`pendingInvitation`): at
- * once for a known member, after the welcome screen for a new one (which
- * hands it over itself, see `edit-profile`).
+ * a new member who still has the default display name (then `welcome`, the
+ * choice « J'ai un chien / Je peux garder des chiens », for one without a dog:
+ * see `edit-profile`), and the screen of an invitation link that arrived
+ * before the sign-in (`pendingInvitation`): at once for a known member, right
+ * after the profile step for a new one (which hands it over itself, see
+ * `edit-profile`), before the welcome choice.
  */
 export default function AppLayout() {
   const { colors } = useTheme();
@@ -54,6 +56,7 @@ export default function AppLayout() {
       <Stack.Screen name="report" options={{ title: t.report.title }} />
       <Stack.Screen name="blocked" options={{ title: t.block.listTitle }} />
       <Stack.Screen name="friends" options={{ title: t.friends.title }} />
+      <Stack.Screen name="welcome" options={{ title: t.welcome.title }} />
       <Stack.Screen name="dogs/new" options={{ title: t.dog.addTitle }} />
       <Stack.Screen name="home-area" options={{ title: t.homeArea.title }} />
       <Stack.Screen name="walks/new" options={{ title: t.walk.newTitle }} />

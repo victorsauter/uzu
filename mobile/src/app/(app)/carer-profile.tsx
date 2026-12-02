@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -50,11 +50,14 @@ import { useTheme } from '@/theme';
  */
 export default function CarerProfileScreen() {
   const carer = useCarerProfile();
+  // `?welcome=1`: reached from the welcome. Saving goes on to « Ma zone » (when there is none yet),
+  // « Plus tard » leaves; nothing is required.
+  const { welcome } = useLocalSearchParams<{ welcome?: string }>();
 
   let body;
   if (carer.isPending) body = <LoadingState />;
   else if (carer.isError) body = <ErrorState error={carer.error} onRetry={() => carer.refetch()} />;
-  else body = <CarerProfileForm profile={carer.data} />;
+  else body = <CarerProfileForm profile={carer.data} welcome={Boolean(welcome)} />;
 
   return (
     <Screen edges={['left', 'right', 'bottom']}>
@@ -94,7 +97,7 @@ function toValues(profile: CarerProfile): CarerProfileFormValues {
   };
 }
 
-function CarerProfileForm({ profile }: { profile: CarerProfile }) {
+function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome: boolean }) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
   const { user } = useSession();
@@ -139,7 +142,12 @@ function CarerProfileForm({ profile }: { profile: CarerProfile }) {
         otherAnimals: values.otherAnimals.trim(),
         note: values.note.trim(),
       });
-      router.back();
+      // From the welcome, « Ma zone » is the next step (it only matters once there is none).
+      if (welcome && area === null) {
+        router.replace({ pathname: '/home-area', params: { welcome: '1' } });
+      } else {
+        router.back();
+      }
     } catch (error) {
       const fieldErrors = serverFieldErrors(error, carerProfileFields);
       setErrors(fieldErrors);
@@ -166,6 +174,7 @@ function CarerProfileForm({ profile }: { profile: CarerProfile }) {
 
   return (
     <>
+      {welcome ? <Text color="textMuted">{t.welcome.carerStep}</Text> : null}
       <Text color="textMuted">{t.carer.intro}</Text>
       <SwitchRow
         label={t.carer.available}
@@ -281,6 +290,9 @@ function CarerProfileForm({ profile }: { profile: CarerProfile }) {
       ) : null}
       <View style={{ gap: spacing.md }}>
         <Button label={t.carer.save} loading={save.isPending} onPress={submit} />
+        {welcome ? (
+          <Button label={t.welcome.skip} variant="secondary" onPress={() => router.back()} />
+        ) : null}
         {exists ? (
           <Button
             label={t.carer.remove}

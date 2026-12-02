@@ -52,6 +52,8 @@ export type CreateOrganizationRequest = Schemas['CreateOrganizationRequest'];
 export type UpdateOrganizationRequest = Schemas['UpdateOrganizationRequest'];
 export type BlockedUser = Schemas['BlockResponse'];
 export type CreateReportRequest = Schemas['CreateReportRequest'];
+/** A photo with its thumbnail (`url` is the original): draft uploads and galleries. */
+export type Photo = Schemas['PhotoResponse'];
 
 /** Fields every walk shape shares (search result, my walks, detail): what `WalkCard` shows. */
 export type WalkSummary = Pick<

@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert, ScrollView } from 'react-native';
 
-import type { DogMember } from '@/api/types';
+import type { Dog, DogMember } from '@/api/types';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { pickPhoto } from '@/lib/photoPicker';
@@ -504,6 +504,90 @@ describe('dog form', () => {
     await act(async () => buttons![1]!.onPress!());
     await waitFor(() => expect(uploads).toBe(2));
     alert.mockRestore();
+  });
+
+  describe('deleting the photo of a dog', () => {
+    const withPhoto = { ...testDog, photoUrl: '/photos/biscotte.jpg' };
+
+    /** Presses the button of the last `Alert.alert` that has the given style. */
+    async function pressAlertButton(alert: jest.SpyInstance, style: 'destructive' | 'cancel') {
+      await waitFor(() => expect(alert).toHaveBeenCalled());
+      const buttons = alert.mock.calls.at(-1)![2] as { style?: string; onPress?: () => void }[];
+      await act(async () => buttons.find((b) => b.style === style)!.onPress?.());
+    }
+
+    it('offers the deletion only while the dog has a photo', async () => {
+      mockApi({ [`GET ${dogPath}`]: () => ok(testDog) });
+      await signIn();
+      await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+      await screen.findByDisplayValue('Biscotte');
+      expect(screen.queryByRole('button', { name: t.photo.remove })).toBeNull();
+    });
+
+    it('deletes it after a confirmation, then reads the dog again', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      let dog: Dog = withPhoto;
+      const { calls } = mockApi({
+        [`GET ${dogPath}`]: () => ok(dog),
+        [`DELETE ${dogPath}/photo`]: () => {
+          dog = testDog;
+          return new Response(null, { status: 204 });
+        },
+      });
+      await signIn();
+      await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+      await screen.findByDisplayValue('Biscotte');
+
+      await fireEvent.press(screen.getByRole('button', { name: t.photo.remove }));
+      expect(alert.mock.calls.at(-1)![0]).toBe(t.photo.removeConfirmTitle);
+      expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+      await pressAlertButton(alert, 'destructive');
+
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: t.photo.remove })).toBeNull(),
+      );
+      expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([
+        `${dogPath}/photo`,
+      ]);
+      // Idempotent on the server, then the dog is fetched again (here: by the screens' refresh).
+      expect(calls.filter((c) => c.method === 'GET' && c.path === dogPath).length).toBeGreaterThan(
+        1,
+      );
+      alert.mockRestore();
+    });
+
+    it('deletes nothing when the confirmation is cancelled', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const { calls } = mockApi({ [`GET ${dogPath}`]: () => ok(withPhoto) });
+      await signIn();
+      await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+      await screen.findByDisplayValue('Biscotte');
+
+      await fireEvent.press(screen.getByRole('button', { name: t.photo.remove }));
+      await pressAlertButton(alert, 'cancel');
+
+      expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+      expect(screen.getByRole('button', { name: t.photo.remove })).toBeTruthy();
+      alert.mockRestore();
+    });
+
+    it('explains the refusal of the server', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      mockApi({
+        [`GET ${dogPath}`]: () => ok(withPhoto),
+        [`DELETE ${dogPath}/photo`]: () => problemResponse(403, 'dog.forbidden'),
+      });
+      await signIn();
+      await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+      await screen.findByDisplayValue('Biscotte');
+
+      await fireEvent.press(screen.getByRole('button', { name: t.photo.remove }));
+      await pressAlertButton(alert, 'destructive');
+
+      expect(await screen.findByText(t.errors['dog.forbidden'])).toBeTruthy();
+      expect(screen.getByRole('button', { name: t.photo.remove })).toBeTruthy();
+      alert.mockRestore();
+    });
   });
 
   it('refuses to edit a dog that is not mine', async () => {

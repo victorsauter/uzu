@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 
 import { useDog, useUpdateDog, useUploadDogPhoto } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
+import { useDeleteDogPhoto } from '@/api/photos';
 import type { PickedPhoto } from '@/api/photoUpload';
 import { DogForm, ErrorState, LoadingState, Screen } from '@/components';
 import { useSession } from '@/auth';
@@ -18,6 +19,7 @@ export default function EditDogScreen() {
   const dog = useDog(id);
   const updateDog = useUpdateDog(id);
   const uploadPhoto = useUploadDogPhoto();
+  const deletePhoto = useDeleteDogPhoto();
 
   /**
    * The dog is already saved when the photo fails: never leave the person on
@@ -60,6 +62,7 @@ export default function EditDogScreen() {
         key={dog.data.id}
         initial={dogFormFrom(dog.data)}
         photoUrl={dog.data.photoUrl}
+        onRemovePhoto={() => deletePhoto.mutateAsync(id)}
         submitLabel={t.common.save}
         onSubmit={async (values, photo) => {
           await updateDog.mutateAsync(toUpdateDogRequest(values));

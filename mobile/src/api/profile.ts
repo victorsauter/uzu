@@ -19,7 +19,7 @@ export const queryKeys = {
   dogInvitation: (token: string) => ['dog-invitations', token] as const,
 };
 
-const fetchMe = () => unwrap(api.GET('/api/v1/me'));
+export const fetchMe = () => unwrap(api.GET('/api/v1/me'));
 
 /** The signed-in user's profile (`GET /me`). */
 export function useMe() {
@@ -106,7 +106,7 @@ export function usePublicUser(id: string) {
 }
 
 /** Makes every view of my profile current: cache, session, public profiles. */
-function useProfileUpdated() {
+export function useProfileUpdated() {
   const queryClient = useQueryClient();
   const { updateUser } = useSession();
   return async (user: SessionUser) => {

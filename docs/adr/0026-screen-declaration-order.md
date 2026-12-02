@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 18/11/2026
 - **Note:** decided by the mobile agent M5, by delegation; to be confirmed.
-- **Refined by:** [ADR 0055](0055-five-tab-navigation.md) (five tab files: `index`, `feed`, `mine`, `inbox`, `profile`).
+- **Refined by:** [ADR 0055](0055-five-tab-navigation.md) (five tab files: `index`, `feed`, `mine`, `inbox`, `profile`) and [ADR 0058](0058-tab-bar-with-central-create-button.md) (four tab files, the Agenda becomes a stack screen).
 
 ## Context
 

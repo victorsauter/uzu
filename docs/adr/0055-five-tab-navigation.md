@@ -3,6 +3,7 @@
 - **Status:** Proposed
 - **Date:** 01/12/2026
 - **Note:** five tabs (Carte, Fil, Agenda, Discussions, Profil) are a decision of the project owner ([V2 scope](../scope-v2.md)).
+- **Refined by:** [ADR 0058](0058-tab-bar-with-central-create-button.md) (four tabs and a centre « + »; the Agenda becomes a screen pushed above the tabs, `mine` becomes `/agenda`).
 - **Refines:** [ADR 0026](0026-screen-declaration-order.md) (new tab files, still declared in Expo Router's sort order) and [ADR 0028](0028-walks-map-and-sliding-panel.md) (the « Balades » tab becomes « Carte »).
 
 ## Context

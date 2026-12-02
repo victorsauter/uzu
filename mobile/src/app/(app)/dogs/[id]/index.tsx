@@ -6,6 +6,7 @@ import { useGuardedRouter } from '@/lib/navigation';
 import {
   useDeleteDog,
   useDog,
+  useDogBuddies,
   useDogInvitations,
   useLeaveDog,
   useRevokeDogInvitation,
@@ -16,13 +17,19 @@ import {
   Avatar,
   AvatarStack,
   Badge,
+  Banner,
+  BirthdayBadge,
   Button,
   Card,
+  DogBuddies,
   ErrorState,
+  GallerySection,
   Icon,
   ListItem,
+  LegalCategoryBadge,
   LoadingState,
   Screen,
+  SouvenirsSection,
   Text,
 } from '@/components';
 import { formatAge } from '@/lib/age';
@@ -35,10 +42,18 @@ import { useTheme } from '@/theme';
 
 const DOG_AVATAR = 120;
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({
+  label,
+  value,
+  width = '48%',
+}: {
+  label: string;
+  value: string;
+  width?: '48%' | '100%';
+}) {
   return (
-    // Two per line: half of the card's width, the labels wrap rather than push the other column.
-    <View accessible accessibilityLabel={`${label} : ${value}`} style={{ width: '48%' }}>
+    // Two per line by default: half of the card's width, the labels wrap rather than push the other column.
+    <View accessible accessibilityLabel={`${label} : ${value}`} style={{ width }}>
       <Text variant="caption" color="textMuted">
         {label}
       </Text>
@@ -58,6 +73,7 @@ export default function DogDetailScreen() {
   const humansTop = useRef(0);
   const focusedRouter = useFocusedRouter();
   const dog = useDog(id);
+  const buddies = useDogBuddies(id);
   const deleteDog = useDeleteDog();
   const leaveDog = useLeaveDog(id);
   const revokeInvitation = useRevokeDogInvitation(id);
@@ -90,6 +106,16 @@ export default function DogDetailScreen() {
   const names = humanNames(data.members, user?.id);
   const showHumans = () =>
     scrollRef.current?.scrollTo({ y: Math.max(0, humansTop.current - spacing.lg), animated: true });
+
+  // « Il adore »: only the lines that are filled in; the whole card is absent when none is.
+  const favoriteLines: { label: string; value: string | null }[] = [
+    { label: t.dog.favoriteToy, value: data.favoriteToy },
+    { label: t.dog.favoriteTreat, value: data.favoriteTreat },
+    { label: t.dog.favoriteTerrain, value: data.favoriteTerrain },
+  ];
+  const favorites = favoriteLines.flatMap(({ label, value }) =>
+    value?.trim() ? [{ label, value: value.trim() }] : [],
+  );
 
   const owners = data.members.filter((member) => member.role === 'Owner');
   // Not the last owner: the dog stays with the others, so « Ne plus m'occuper » replaces « Supprimer ».
@@ -198,7 +224,12 @@ export default function DogDetailScreen() {
             </Text>
           </Pressable>
         ) : null}
+        <LegalCategoryBadge category={data.legalCategory} />
       </View>
+
+      {data.legalCategory !== 'None' ? (
+        <Banner tone="warning" message={t.dog.legalReminder} />
+      ) : null}
 
       <Text variant="heading">{t.dog.characterTitle}</Text>
       <Card
@@ -216,10 +247,39 @@ export default function DogDetailScreen() {
         <Row label={t.dog.age} value={formatAge(data.birthDate) ?? t.dog.noBirthDate} />
       </Card>
 
+      {favorites.length > 0 ? (
+        <View testID="dog-favorites" style={{ gap: spacing.md }}>
+          <Text variant="heading">{t.dog.favoritesTitle}</Text>
+          <Card style={{ gap: spacing.md }}>
+            {favorites.map(({ label, value }) => (
+              <Row key={label} label={label} value={value} width="100%" />
+            ))}
+          </Card>
+        </View>
+      ) : null}
+
+      <DogBuddies
+        buddies={buddies.data}
+        onOpenDog={(dogId) => router.push({ pathname: '/dogs/[id]', params: { id: dogId } })}
+      />
+
+      <BirthdayBadge birthDate={data.birthDate} />
+
       <Text variant="heading">{t.dog.descriptionTitle}</Text>
       <Card>
         <Text>{data.description || t.dog.noDescription}</Text>
       </Card>
+
+      <GallerySection owner={{ kind: 'dog', id: data.id }} />
+      <SouvenirsSection
+        owner={{ kind: 'dog', id: data.id }}
+        onAdd={
+          mine
+            ? () => router.push({ pathname: '/souvenirs/new', params: { dogId: data.id } })
+            : undefined
+        }
+        emptyMessage={t.souvenir.emptyDog}
+      />
 
       <View
         style={{ gap: spacing.lg }}

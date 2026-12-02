@@ -81,6 +81,18 @@ describe('screen declaration order', () => {
     expect(declaredScreens(layout)).toEqual(expoRouterOrder(routeNames(dir)));
   });
 
+  it('puts the Fil tab between the map and the agenda (ADR 0055)', () => {
+    const tabs = join(APP_DIR, '(app)', '(tabs)');
+    // `feed` and `mine` have the same length: the tie keeps the alphabetical order of the files.
+    expect(expoRouterOrder(routeNames(tabs))).toEqual(['index', 'feed', 'mine', 'profile']);
+    expect(declaredScreens(join(tabs, '_layout.tsx'))).toEqual([
+      'index',
+      'feed',
+      'mine',
+      'profile',
+    ]);
+  });
+
   it('knows the rule from what was observed on a device', () => {
     expect(expoRouterOrder(['index', 'my-walks', 'profile'])).toEqual([
       'index',

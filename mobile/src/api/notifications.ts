@@ -7,7 +7,13 @@ export const preferenceKeys = {
   all: ['me', 'notification-preferences'] as const,
 };
 
-export const preferenceNames = ['registrations', 'walkChanges', 'messages', 'reminders'] as const;
+export const preferenceNames = [
+  'registrations',
+  'walkChanges',
+  'messages',
+  'reminders',
+  'social',
+] as const;
 export type PreferenceName = (typeof preferenceNames)[number];
 
 export function useNotificationPreferences() {
@@ -20,7 +26,7 @@ export function useNotificationPreferences() {
 const PREFERENCES_MUTATION = ['me', 'notification-preferences', 'save'] as const;
 
 /**
- * Saves a change to the preferences (the API wants all four, so the body is
+ * Saves a change to the preferences (the API wants every value, so the body is
  * the values in the cache plus the change). The switch changes at once; a
  * failure puts the previous values back and the caller shows the error.
  *

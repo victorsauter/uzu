@@ -17,6 +17,10 @@ export interface MeetingPointPickerProps {
   recenterOn?: GeoPoint | null;
   error?: string;
   name?: string;
+  /** Texts of the walk's meeting point, unless another use (my area) gives its own. */
+  label?: string;
+  hint?: string;
+  mapLabel?: string;
 }
 
 const PICKER_DELTA = 0.01;
@@ -28,6 +32,9 @@ export function MeetingPointPicker({
   recenterOn,
   error,
   name,
+  label = t.walk.meetingPoint,
+  hint = t.walk.meetingPointHint,
+  mapLabel = t.walk.meetingPointMap,
 }: MeetingPointPickerProps) {
   const { colors, radii, spacing, dark } = useTheme();
   const map = useRef<MapView>(null);
@@ -38,7 +45,7 @@ export function MeetingPointPicker({
 
   return (
     <FieldAnchor name={name} style={{ gap: spacing.xs }}>
-      <Text variant="label">{t.walk.meetingPoint}</Text>
+      <Text variant="label">{label}</Text>
       <View
         style={{
           height: 240,
@@ -52,7 +59,7 @@ export function MeetingPointPicker({
           ref={map}
           testID="meeting-point-map"
           userInterfaceStyle={dark ? 'dark' : 'light'}
-          accessibilityLabel={t.walk.meetingPointMap}
+          accessibilityLabel={mapLabel}
           style={{ flex: 1 }}
           initialRegion={regionAround(value, PICKER_DELTA)}
           onPress={(event) => onChange(event.nativeEvent.coordinate)}
@@ -73,7 +80,7 @@ export function MeetingPointPicker({
         </Text>
       ) : (
         <Text variant="caption" color="textMuted">
-          {t.walk.meetingPointHint}
+          {hint}
         </Text>
       )}
     </FieldAnchor>

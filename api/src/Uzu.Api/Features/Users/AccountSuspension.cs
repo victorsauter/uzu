@@ -16,7 +16,9 @@ namespace Uzu.Api.Features.Users;
 /// on reinstatement; interests, area and last activity stay as they are. Friendships and friend requests are kept: the
 /// account disappears from others' friends, counts, suggestions and social proof while it is suspended
 /// (<see cref="Friends.FriendQueries"/> reads only active accounts) and comes back on reinstatement; no notification
-/// reaches it since its devices are removed.
+/// reaches it since its devices are removed. Its souvenirs and their photos stay untouched and are hidden while it is
+/// suspended (<see cref="Souvenirs.SouvenirQueries.VisibleTo"/> reads only active authors): absent from lists,
+/// galleries and the feed, 404 on direct access; they come back on reinstatement.
 /// </summary>
 public sealed partial class AccountSuspension(
     UzuDbContext db,

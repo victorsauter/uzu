@@ -97,6 +97,11 @@ public static class ErrorCodes
     public const string ReviewNotFound = "review.not_found";
     public const string FriendNotFound = "friend.not_found";
 
+    // Souvenirs (V2 spec §1.1, §4.7).
+    public const string SouvenirForbidden = "souvenir.forbidden";
+    public const string SouvenirWalkNotAttended = "souvenir.walk_not_attended";
+    public const string SouvenirLastPhoto = "souvenir.last_photo";
+
     // Photos.
     public const string PhotoMissing = "photo.missing";
     public const string PhotoTooLarge = "photo.too_large";

@@ -27,10 +27,40 @@ public static class PageCursor
         return Base64Url.EncodeToString(Encoding.UTF8.GetBytes(text));
     }
 
+    /// <summary>
+    /// The cursor that continues <paramref name="list"/> after the item at <paramref name="rank"/> within the row at
+    /// <paramref name="position"/>: for lists whose rows hold several ordered items (the photos of a souvenir in a
+    /// gallery). Read it back with <see cref="TryDecode(string, string, out CursorPosition, out int)"/>.
+    /// </summary>
+    public static string Encode(string list, CursorPosition position, int rank) =>
+        Base64Url.EncodeToString(Encoding.UTF8.GetBytes(string.Join(
+            Separator,
+            list,
+            position.At.UtcTicks.ToString(CultureInfo.InvariantCulture),
+            position.Id.ToString("N"),
+            rank.ToString(CultureInfo.InvariantCulture))));
+
     /// <summary>Reads a cursor of <paramref name="list"/>; false when it is malformed or belongs to another list.</summary>
     public static bool TryDecode(string value, string list, out CursorPosition position)
     {
+        var parts = Split(value, list, 3);
         position = default;
+        return parts is not null && TryReadPosition(parts, out position);
+    }
+
+    /// <summary>Reads a cursor written by <see cref="Encode(string, CursorPosition, int)"/>; false when malformed or of another list.</summary>
+    public static bool TryDecode(string value, string list, out CursorPosition position, out int rank)
+    {
+        var parts = Split(value, list, 4);
+        position = default;
+        rank = 0;
+        return parts is not null
+            && TryReadPosition(parts, out position)
+            && int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out rank);
+    }
+
+    private static string[]? Split(string value, string list, int count)
+    {
         string text;
         try
         {
@@ -38,13 +68,17 @@ public static class PageCursor
         }
         catch (FormatException)
         {
-            return false;
+            return null;
         }
 
         var parts = text.Split(Separator);
-        if (parts.Length != 3
-            || parts[0] != list
-            || !long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks)
+        return parts.Length == count && parts[0] == list ? parts : null;
+    }
+
+    private static bool TryReadPosition(string[] parts, out CursorPosition position)
+    {
+        position = default;
+        if (!long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks)
             || ticks < DateTimeOffset.MinValue.UtcTicks || ticks > DateTimeOffset.MaxValue.UtcTicks
             || !Guid.TryParseExact(parts[2], "N", out var id))
         {

@@ -1,14 +1,16 @@
 using Uzu.Api.Features.Photos;
+using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Uzu.Api.Features.Reports;
 
 /// <summary>
-/// A photo (spec §4.3): readable by the readers of its souvenir (task 44), or by everyone for an <c>Approved</c>
-/// organisation (task 58). In lot 1 every photo is a draft, which is not published content: nobody can report it
-/// yet (404 <c>photo.not_found</c>), and those tasks add their readable case to <see cref="CanReadAsync"/>.
-/// Removal, restoration and the erased files (<see cref="Photo.PurgedAt"/>, set by the purge of task 62) already work.
+/// A photo (spec §4.3): readable by the readers of its souvenir (task 44, <see cref="SouvenirQueries.VisiblePhotos"/>),
+/// or by everyone for an <c>Approved</c> organisation (task 58 adds that case to <see cref="CanReadAsync"/>). A draft is
+/// not published content: nobody can report it (404 <c>photo.not_found</c>). A removed photo leaves its souvenir and the
+/// galleries at once (<see cref="SouvenirQueries.VisiblePhotos"/>); the erased files (<see cref="Photo.PurgedAt"/>, set
+/// by the purge of task 62) make restoring impossible.
 /// </summary>
 public sealed class PhotoReportableContent : IReportableContent
 {
@@ -29,9 +31,9 @@ public sealed class PhotoReportableContent : IReportableContent
                 p.PurgedAt));
     }
 
-    /// <summary>No photo is published in lot 1: drafts are visible to their uploader only.</summary>
+    /// <summary>A photo of a souvenir the reader can read, not removed. Drafts are visible to their uploader only.</summary>
     public Task<bool> CanReadAsync(UzuDbContext db, Guid id, Guid readerId, CancellationToken cancellationToken) =>
-        Task.FromResult(false);
+        SouvenirQueries.VisiblePhotos(db, readerId).AnyAsync(p => p.Id == id, cancellationToken);
 
     public async Task<bool> RemoveAsync(UzuDbContext db, Guid id, DateTimeOffset now, CancellationToken cancellationToken) =>
         await db.Photos

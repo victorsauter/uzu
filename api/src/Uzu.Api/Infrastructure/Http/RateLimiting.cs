@@ -62,6 +62,7 @@ public static class RateLimiting
         "acceptDogInvitation",
         "sendFriendRequest",
         "acceptFriendRequest",
+        "createSouvenir",
     };
 
     private const string AuthPathPrefix = "/api/v1/auth";

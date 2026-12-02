@@ -7,6 +7,7 @@ using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Reports;
+using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 using Microsoft.EntityFrameworkCore;
@@ -54,6 +55,10 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
     public DbSet<CarerProfile> CarerProfiles => Set<CarerProfile>();
 
     public DbSet<Friendship> Friendships => Set<Friendship>();
+
+    public DbSet<Souvenir> Souvenirs => Set<Souvenir>();
+
+    public DbSet<SouvenirDog> SouvenirDogs => Set<SouvenirDog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

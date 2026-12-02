@@ -12,6 +12,7 @@ using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Reports;
+using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Auth;
@@ -65,6 +66,7 @@ builder.Services.AddScoped<IReportNotifier, AdminReportNotifier>();
 builder.Services.AddSingleton<IReportableContent, MessageReportableContent>();
 builder.Services.AddSingleton<IReportableContent, PhotoReportableContent>();
 builder.Services.AddSingleton<IReportableContent, FriendRequestReportableContent>();
+builder.Services.AddSingleton<IReportableContent, SouvenirReportableContent>();
 builder.Services.AddSingleton<ReportableContentRegistry>();
 
 // Notifications: in-process queue read by a background dispatcher (ADR 0019).
@@ -130,6 +132,7 @@ authenticated.MapOrganizationEndpoints();
 authenticated.MapMembershipEndpoints();
 authenticated.MapBlockEndpoints();
 authenticated.MapFriendEndpoints();
+authenticated.MapSouvenirEndpoints();
 authenticated.MapReportEndpoints();
 authenticated.MapAdminEndpoints();
 

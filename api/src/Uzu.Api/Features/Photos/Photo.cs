@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -12,8 +13,10 @@ namespace Uzu.Api.Features.Photos;
 /// the cover and a dog's photo are not <see cref="Photo"/> rows: they stay file names on their own row.
 /// </summary>
 /// <remarks>
-/// The attachments (<c>SouvenirId</c>, task 44; <c>OrganizationId</c>, task 58; at most one of the two) are added by
-/// the tasks that need them, together with their condition in <see cref="PhotoQueries.Drafts"/>.
+/// The attachments (<see cref="SouvenirId"/>, task 44; <c>OrganizationId</c>, task 58; at most one of the two) are added
+/// by the tasks that need them, together with their condition in <see cref="PhotoQueries.Drafts"/>. A draft is attached
+/// only after its row is locked (<c>FOR UPDATE</c>) and read again through <see cref="PhotoQueries.Drafts"/>: the purge
+/// and the deletion of a draft lock it the same way, so a photo is never purged or deleted while being attached.
 /// </remarks>
 public sealed class Photo : IHasCreatedAt
 {
@@ -37,8 +40,13 @@ public sealed class Photo : IHasCreatedAt
 
     public int Height { get; set; }
 
-    /// <summary>Order within its souvenir or organisation, from 0; 0 for a draft.</summary>
+    /// <summary>Order within its souvenir or organisation, from 0 (its index in <c>photoIds</c>); 0 for a draft.</summary>
     public int Position { get; set; }
+
+    /// <summary>The souvenir it belongs to (task 44); deleted with it, files erased after the commit.</summary>
+    public Guid? SouvenirId { get; set; }
+
+    public Souvenir? Souvenir { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
 
@@ -52,22 +60,33 @@ public sealed class Photo : IHasCreatedAt
 public static class PhotoQueries
 {
     /// <summary>
-    /// The photos that are drafts: no attachment. Lot 1 has no attachment yet, so every photo is a draft; task 44
-    /// adds <c>p.SouvenirId == null</c> here and task 58 <c>p.OrganizationId == null</c>. Every draft rule (limit,
-    /// deletion, purge, account deletion) goes through this filter.
+    /// The photos that are drafts: no attachment. Task 58 adds <c>p.OrganizationId == null</c> here (and to the filter
+    /// of the partial index <see cref="PhotoConfiguration.DraftsByCreationIndex"/>). Every draft rule (limit, deletion,
+    /// purge, account deletion, attachment) goes through this filter.
     /// </summary>
-    public static IQueryable<Photo> Drafts(this IQueryable<Photo> photos) => photos;
+    public static IQueryable<Photo> Drafts(this IQueryable<Photo> photos) => photos.Where(p => p.SouvenirId == null);
 }
 
 internal sealed class PhotoConfiguration : IEntityTypeConfiguration<Photo>
 {
+    /// <summary>The drafts by creation date, for the purge; its filter must follow <see cref="PhotoQueries.Drafts"/>.</summary>
+    public const string DraftsByCreationIndex = "ix_photos_created_at_drafts";
+
     public void Configure(EntityTypeBuilder<Photo> builder)
     {
         builder.Property(p => p.FileName).HasMaxLength(Photo.FileNameMaxLength);
         builder.Property(p => p.ThumbnailFileName).HasMaxLength(Photo.FileNameMaxLength);
         builder.HasOne(p => p.Uploader).WithMany().HasForeignKey(p => p.UploaderId).OnDelete(DeleteBehavior.SetNull);
 
-        // Drafts of a human (limit, account deletion) and, by creation date, the purge.
+        builder.HasOne(p => p.Souvenir).WithMany(s => s.Photos).HasForeignKey(p => p.SouvenirId).OnDelete(DeleteBehavior.Cascade);
+
+        // Drafts of a human (limit, account deletion).
         builder.HasIndex(p => new { p.UploaderId, p.CreatedAt });
+
+        // The purge reads drafts by creation date; attached photos, far more numerous, stay out of this index.
+        builder.HasIndex(p => p.CreatedAt).HasDatabaseName(DraftsByCreationIndex).HasFilter("souvenir_id IS NULL");
+
+        // The photos of a souvenir, in order.
+        builder.HasIndex(p => new { p.SouvenirId, p.Position });
     }
 }

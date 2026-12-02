@@ -608,6 +608,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("removed_at");
 
+                    b.Property<Guid?>("SouvenirId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("souvenir_id");
+
                     b.Property<string>("ThumbnailFileName")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -624,6 +628,13 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_photos");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_photos_created_at_drafts")
+                        .HasFilter("souvenir_id IS NULL");
+
+                    b.HasIndex("SouvenirId", "Position")
+                        .HasDatabaseName("ix_photos_souvenir_id_position");
 
                     b.HasIndex("UploaderId", "CreatedAt")
                         .HasDatabaseName("ix_photos_uploader_id_created_at");
@@ -717,6 +728,107 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_reports_status_created_at");
 
                     b.ToTable("reports", (string)null);
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Souvenirs.Souvenir", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Point>("Area")
+                        .HasColumnType("geography(Point, 4326)")
+                        .HasColumnName("area");
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("audience");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EditedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at");
+
+                    b.Property<DateTimeOffset?>("PawNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paw_notified_at");
+
+                    b.Property<DateTimeOffset?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.Property<bool>("ShowInFeed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_in_feed");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.Property<Guid?>("WalkId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("walk_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_souvenirs");
+
+                    b.HasIndex("Area")
+                        .HasDatabaseName("ix_souvenirs_area");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Area"), "gist");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_souvenirs_created_at");
+
+                    b.HasIndex("WalkId")
+                        .HasDatabaseName("ix_souvenirs_walk_id");
+
+                    b.HasIndex("AuthorId", "CreatedAt")
+                        .HasDatabaseName("ix_souvenirs_author_id_created_at");
+
+                    b.ToTable("souvenirs", (string)null);
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Souvenirs.SouvenirDog", b =>
+                {
+                    b.Property<Guid>("SouvenirId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("souvenir_id");
+
+                    b.Property<Guid>("DogId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dog_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("TaggedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tagged_by_id");
+
+                    b.HasKey("SouvenirId", "DogId")
+                        .HasName("pk_souvenir_dogs");
+
+                    b.HasIndex("DogId")
+                        .HasDatabaseName("ix_souvenir_dogs_dog_id");
+
+                    b.HasIndex("TaggedById")
+                        .HasDatabaseName("ix_souvenir_dogs_tagged_by_id");
+
+                    b.ToTable("souvenir_dogs", (string)null);
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Users.CarerProfile", b =>
@@ -1247,11 +1359,19 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Uzu.Api.Features.Photos.Photo", b =>
                 {
+                    b.HasOne("Uzu.Api.Features.Souvenirs.Souvenir", "Souvenir")
+                        .WithMany("Photos")
+                        .HasForeignKey("SouvenirId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_photos_souvenirs_souvenir_id");
+
                     b.HasOne("Uzu.Api.Features.Users.User", "Uploader")
                         .WithMany()
                         .HasForeignKey("UploaderId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_photos_users_uploader_id");
+
+                    b.Navigation("Souvenir");
 
                     b.Navigation("Uploader");
                 });
@@ -1289,6 +1409,55 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("TargetUser");
 
                     b.Navigation("Walk");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Souvenirs.Souvenir", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Users.User", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_souvenirs_users_author_id");
+
+                    b.HasOne("Uzu.Api.Features.Walks.Walk", "Walk")
+                        .WithMany()
+                        .HasForeignKey("WalkId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_souvenirs_walks_walk_id");
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Walk");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Souvenirs.SouvenirDog", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Dogs.Dog", "Dog")
+                        .WithMany()
+                        .HasForeignKey("DogId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_souvenir_dogs_dogs_dog_id");
+
+                    b.HasOne("Uzu.Api.Features.Souvenirs.Souvenir", "Souvenir")
+                        .WithMany("Dogs")
+                        .HasForeignKey("SouvenirId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_souvenir_dogs_souvenirs_souvenir_id");
+
+                    b.HasOne("Uzu.Api.Features.Users.User", "TaggedBy")
+                        .WithMany()
+                        .HasForeignKey("TaggedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_souvenir_dogs_users_tagged_by_id");
+
+                    b.Navigation("Dog");
+
+                    b.Navigation("Souvenir");
+
+                    b.Navigation("TaggedBy");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Users.CarerProfile", b =>
@@ -1377,6 +1546,13 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Uzu.Api.Features.Organizations.Organization", b =>
                 {
                     b.Navigation("Memberships");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Souvenirs.Souvenir", b =>
+                {
+                    b.Navigation("Dogs");
+
+                    b.Navigation("Photos");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Users.User", b =>

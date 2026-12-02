@@ -2,6 +2,7 @@ using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
+using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Infrastructure.Storage;
@@ -12,8 +13,8 @@ namespace Uzu.Api.Features.Users;
 /// <summary>
 /// Deletes an account exactly as spec §4.8 says, in one transaction (ADR 0023): upcoming walks
 /// cancelled, personal data deleted, organisations left without an owner closed, messages,
-/// reports and walks kept without their author; avatar, cover and photo drafts erased, carer profile, friendships and
-/// friend requests deleted, and
+/// reports and walks kept without their author; avatar, cover and photo drafts erased, souvenirs deleted with their
+/// photos (files included), carer profile, friendships and friend requests deleted, and
 /// interests, area and last activity erased with the user row (spec V2 §4.16). Notifications and photo files follow
 /// the commit.
 /// </summary>
@@ -93,6 +94,13 @@ public sealed partial class AccountDeletion(
         var draftFiles = await drafts.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken);
         await drafts.ExecuteDeleteAsync(cancellationToken);
 
+        // Their souvenirs go with their photos (files after the commit) and tags (spec V2 §4.16, ADR 0051); publishing
+        // one takes the account lock held here. Tags they put on other souvenirs stay, without tagger (SetNull); the
+        // tags of the dogs deleted above went with those dogs.
+        var souvenirs = db.Souvenirs.Where(s => s.AuthorId == userId);
+        var souvenirFiles = await SouvenirEndpoints.PhotoFilesAsync(db.Photos.Where(p => souvenirs.Any(s => s.Id == p.SouvenirId)), cancellationToken);
+        await souvenirs.ExecuteDeleteAsync(cancellationToken);
+
         // Blocks in both directions, then friendships and friend requests on both sides (spec V2 §4.16). A friend write on
         // one of them waits for the account lock held here and then finds the account gone.
         await db.Blocks.Where(b => b.BlockerId == userId || b.BlockedId == userId).ExecuteDeleteAsync(cancellationToken);
@@ -110,11 +118,12 @@ public sealed partial class AccountDeletion(
         await transaction.CommitAsync(cancellationToken);
         LogDeleted(userId, cancelledWalks.Count, closedCount);
 
-        // After the commit: photo files (dogs, avatar, cover, drafts), then the registrants of the cancelled walks (spec §4.8).
+        // After the commit: photo files (dogs, avatar, cover, drafts, souvenirs), then the registrants of the cancelled walks (spec §4.8).
         var files = lastOwnedDogs.Select(d => d.PhotoFileName)
             .Append(user.PhotoFileName)
             .Append(user.CoverPhotoFileName)
-            .Concat(draftFiles.SelectMany(f => new[] { f.FileName, f.ThumbnailFileName }));
+            .Concat(draftFiles.SelectMany(f => new[] { f.FileName, f.ThumbnailFileName }))
+            .Concat(souvenirFiles);
         foreach (var fileName in files.OfType<string>())
         {
             await photos.DeleteAsync(fileName, cancellationToken);

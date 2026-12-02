@@ -62,6 +62,7 @@ public static class CareApplicationEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         NotificationQueue notifications,
+        TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
         // Lock order: the candidate's account (referenced by the new row), then the request, locked so that an acceptance
@@ -86,8 +87,9 @@ public static class CareApplicationEndpoints
         }
 
         // Someone who sees an unpublished request without being one of its managers is its target or a candidate, and has
-        // an application already: only a published request reaches this point.
-        if (careRequest.Status != CareRequestStatus.Open || !careRequest.IsPublished)
+        // an application already: only a published request reaches this point. A request whose start has passed is no
+        // longer open, even before the job marks it Expired.
+        if (!CareRules.IsOpenAt(careRequest, timeProvider.GetUtcNow()) || !careRequest.IsPublished)
         {
             return CareRules.NotOpen();
         }
@@ -139,6 +141,7 @@ public static class CareApplicationEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         NotificationQueue notifications,
+        TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
@@ -162,8 +165,8 @@ public static class CareApplicationEndpoints
             return problem;
         }
 
-        // Single winner (spec §4.11): the request is locked, and only an open request accepts.
-        if (careRequest!.Status != CareRequestStatus.Open)
+        // Single winner (spec §4.11): the request is locked, and only an open request accepts, before its start.
+        if (!CareRules.IsOpenAt(careRequest!, timeProvider.GetUtcNow()))
         {
             return CareRules.NotOpen();
         }
@@ -175,7 +178,7 @@ public static class CareApplicationEndpoints
 
         // Then the dogs, by increasing id: a deletion of one of them either happened before (the dog is gone from the
         // request) or waits for the care to be written; it locks the request first, so the two cannot deadlock.
-        var dogIds = careRequest.Dogs.Select(d => d.DogId).Order().ToArray();
+        var dogIds = careRequest!.Dogs.Select(d => d.DogId).Order().ToArray();
         await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM dogs WHERE id = ANY({dogIds}) ORDER BY id FOR SHARE").ToListAsync(cancellationToken);
 
         var others = await db.CareApplications

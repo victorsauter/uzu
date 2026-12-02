@@ -127,6 +127,31 @@ public sealed class CareApplicationTests(ApiFixture fixture) : CareTestBase(fixt
     }
 
     [Fact]
+    public async Task Started_request_takes_no_application_before_it_expires()
+    {
+        var alice = await OwnerAsync("Alice");
+        var bob = await PersonAsync("Bob");
+        var carol = await PersonAsync("Carol");
+        var dave = await PersonAsync("Dave");
+        var request = await PublishedRequestAsync(alice, targetUserId: carol.Id);
+        var bobs = await ApplyOkAsync(bob.Client, request.Id);
+        var invitation = (await GetRequestOkAsync(carol.Client, request.Id)).MyApplication!;
+
+        // Its start has passed, the expiry job has not run yet: it is still Open in the database.
+        var now = DateTimeOffset.UtcNow;
+        await WithDbAsync(db => db.CareRequests.Where(r => r.Id == request.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.StartsAt, now.AddMinutes(-5)).SetProperty(r => r.EndsAt, now.AddHours(1)), Ct));
+        Assert.Equal(CareRequestStatus.Open, await RequestStatusAsync(request.Id));
+
+        // Applying, accepting the invitation and accepting an application all answer 409 care.not_open; no care exists.
+        await AssertProblemAsync(await ApplyAsync(dave.Client, request.Id), HttpStatusCode.Conflict, "care.not_open");
+        await AssertProblemAsync(await AcceptApplicationAsync(carol.Client, request.Id, invitation.Id), HttpStatusCode.Conflict, "care.not_open");
+        await AssertProblemAsync(await AcceptApplicationAsync(alice.Client, request.Id, bobs.Id), HttpStatusCode.Conflict, "care.not_open");
+        Assert.Empty(await CaresOfAsync(request.Id));
+        Assert.Equal(CareRequestStatus.Open, await RequestStatusAsync(request.Id));
+    }
+
+    [Fact]
     public async Task Application_must_be_pending()
     {
         var victor = await OwnerAsync("Victor");

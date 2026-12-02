@@ -95,6 +95,13 @@ public static class CareRules
 
     public static ProblemHttpResult Forbidden(string title) => Problems.Forbidden(ErrorCodes.CareForbidden, title);
 
+    /// <summary>
+    /// Whether a request still takes applications and acceptances at <paramref name="now"/>: <c>Open</c> and not started.
+    /// The job sets <c>Expired</c> later; until then a started request is answered as no longer open.
+    /// </summary>
+    public static bool IsOpenAt(CareRequest request, DateTimeOffset now) =>
+        request.Status == CareRequestStatus.Open && request.StartsAt > now;
+
     public static ProblemHttpResult NotOpen() => Problems.Conflict(ErrorCodes.CareNotOpen, "The care request is no longer open.");
 
     /// <summary>

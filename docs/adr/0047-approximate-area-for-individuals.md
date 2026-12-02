@@ -3,6 +3,7 @@
 - **Status:** Proposed
 - **Date:** 01/12/2026
 - **Note:** "an individual is never shown at home" and "appearing on the map is off by default" are decisions of the project owner ([V2 scope](../scope-v2.md), question 24 of the [V2 plan](../plan-v2.md)).
+- **Amended:** 2026-12-02, see the last section (how other members see an approximate place).
 - **Refines:** [ADR 0021](0021-map-and-mobile-location.md) (the phone's position was only used on the spot; a rounded area is now stored).
 
 ## Context
@@ -56,3 +57,14 @@ The pilot area is rural. An exact address, or even a point precise to 200 m, des
 - **Reverse geocoding on the server.** A third-party service would receive the raw position; the phone does it without sending anything.
 - **Phone position at each opening, no stored area.** The profile and the carer map could show nothing while the person is not using the app.
 - **Carers visible on the map by default.** Rejected by the owner: privacy in a village (question 24 of the plan).
+
+## Amendment, 2026-12-02: how other members see an approximate place
+
+The decision above is unchanged; only the drawing changed in the app (`ApproxMarker`, `approximatePoint`, `HomeAreaMap`).
+
+- **Server unchanged.** For a carer or a care request, `GET /places` still returns the center of a grid cell of about 2 km, `approximate = true` and `radiusMeters`. The raw position is never stored nor returned.
+- **No circle for other members.** The circles around every carer and request made the map unreadable. The app now draws a single marker at a pseudo-random point inside the zone, not at the center.
+- **Deterministic offset.** The offset is derived from the place id only: a hash of the id seeds a small generator that gives two numbers u1 and u2 in [0, 1). Distance from the center = 0.75 x `radiusMeters` x sqrt(u1) (uniform over the disc), bearing = 2 x pi x u2. It is deterministic on purpose: an offset that changed at each display could be averaged to recover the center. It is used for drawing only; lists, cards and distances keep the API's values.
+- **Ring.** The marker carries a thin dashed ring, which tells it from the exact pin of a professional. The place card keeps the sentence « Zone approximative, l’adresse reste privée. ».
+- **Circle kept for the owner.** The circle remains only on the member's own « Ma zone » screen, which only that member sees.
+- **Organizations** (professionals, clubs) keep their exact point.

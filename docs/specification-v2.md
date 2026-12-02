@@ -356,9 +356,9 @@ Unchanged: walks (V1 §4.2), walk recurrence (V1 §4.5), organizations (V1 §4.6
 
 - A human may set an **area**: a commune (label) and a point. The server snaps the received point to a grid of about `HomeArea:CellSizeKm` km and stores only the **cell center**. The received point is never stored, never logged, never echoed in a validation error (message without the value).
 - The grid is deterministic: latitude step = size / 111.32 km; the latitude is snapped to its cell, then the longitude step is computed on the snapped latitude. Every point of a cell gives the same center, within half a diagonal of the received point.
-- `radiusMeters` is half the cell diagonal (about 1,414 m for 2 km): the displayed circle always contains the true position.
+- `radiusMeters` is half the cell diagonal (about 1,414 m for 2 km): the zone it describes always contains the true position. Other members never see this zone as a circle: the app draws one marker at a deterministic pseudo-random point of the zone, derived from the place id alone (distance = 0.75 x `radiusMeters` x sqrt(u1), bearing = 2 x pi x u2, u1 and u2 from a generator seeded with a hash of the id), with a dashed ring that tells it from an exact pin. The offset is deterministic on purpose: an offset that changed at each display could be averaged to recover the center. The circle is drawn only on the member's own « Ma zone » screen (ADR 0047, amendment of 2026-12-02).
 - The label is suggested by the phone's reverse geocoding (no third-party service) and stays editable; the API does not check it.
-- The area is optional. The public profile shows only the label (`homeAreaLabel`), never the point. The point is only used for computations (feed, candidate distance) and, for a carer who chose it, for the map circle (§4.14). A published care request copies the creator's cell and is drawn with the same circle (§4.14).
+- The area is optional. The public profile shows only the label (`homeAreaLabel`), never the point. The point is only used for computations (feed, candidate distance) and, for a carer who chose it, for the map marker (§4.14). A published care request copies the creator's cell and is drawn the same way (§4.14).
 - `DELETE /me/home-area` clears the area and sets `CarerProfile.showOnMap` back to false. Care requests already published keep their copied cell.
 
 | Rule | Code |
@@ -743,7 +743,7 @@ Complements V1 §4.6 (ADR 0054).
 | `Professional` | `Approved` organization with a point, `kind` `OtherProfessional` | Exact point |
 | `CareRequest` | Published request, `Open`, upcoming, not removed, creator active and not hidden | Copied cell center (the creator's cell), `approximate = true`, `radiusMeters` (§4.2) |
 
-- **No point of an individual** is anything other than a cell center. An individual appears as a carer only after choosing to (`showOnMap`, false by default). A published care request sits at the center of its creator's cell: the client draws it as an approximate zone, a circle of `radiusMeters` with the request glyph, never a pin at an address.
+- **No point of an individual** is anything other than a cell center. An individual appears as a carer only after choosing to (`showOnMap`, false by default). A published care request sits at the center of its creator's cell: the client draws it as an approximate zone, a single marker with the request glyph and a dashed ring at a deterministic pseudo-random point of the zone (§4.2), never a circle around it for other members and never a pin at an address. The place card says « Zone approximative, l’adresse reste privée. ».
 - App filter chips: « Tout » (default, every family), then one chip per pin family: walks (`GET /walks`), carers (`Carer`), kennels and other professionals (one chip covering both `Kennel` and `Professional`), clubs and educators (`Club`), care requests (`CareRequest`). The chips are combined with `kinds` when calling `GET /places`. The Panel and List views (ADR 0028) are kept; the List shows the filtered kinds, sorted by distance.
 
 | Rule | Code |
@@ -971,7 +971,7 @@ Unchanged: V1 §6. Added:
 
 - Five tabs, files `index` (Carte), `feed` (Fil), `mine` (Agenda), `inbox` (Discussions), `profile` (Profil), in the Expo Router sort order checked by `navigation-order.test.ts` (ADR 0026, 0055). « Fil de balade » becomes « Discussion de la balade ».
 - Texts in `src/strings/fr.ts`, one block per feature; every new error code has a French message.
-- An area circle always comes from the API; the position sent is never displayed as such.
+- An area, and the zone of an approximate place, always come from the API; the position sent is never displayed as such. The circle is drawn only on the member's own « Ma zone » screen; other members' carers and requests are single markers (§4.2).
 
 ## 7. Autonomous choices
 
@@ -1056,7 +1056,7 @@ These points were missing from the plan or ambiguous in it; here is the reading 
 | Applications of a suspended carer | `Withdrawn`, without notification | They can no longer write; their applications must not be accepted |
 | Request of a deleted creator | Kept without creator, like a walk (ADR 0023) | Reviews written by the other party stay attached to it |
 | Care conversation of a deleted application | Kept, `careApplicationId` null | Messages are kept without author (V1) |
-| Circle radius | Half the cell diagonal | The circle always contains the true position |
+| Zone radius | Half the cell diagonal | The zone always contains the true position |
 | Clearing the area | Sets `showOnMap` back to false | No carer on the map without an area |
 | `GET /me/carer-profile` without a profile | Empty profile (`isAvailable` false), no error | Avoids one more code |
 | Default point | `Map:DefaultLatitude`, `Map:DefaultLongitude`, Seppois-le-Haut | The feed and the map need it on the API side |

@@ -3,6 +3,7 @@
 - **Status:** Proposed
 - **Date:** 01/12/2026
 - **Note:** "show everything, then filter", individuals in an approximate area, professionals at an exact point, and carers on the map only after opting in (off by default) are decisions of the project owner ([V2 scope](../scope-v2.md), question 24 of the [V2 plan](../plan-v2.md)).
+- **Amended:** 2026-12-02, see the last section (approximate places, filters, creation menu).
 - **Refines:** [ADR 0021](0021-map-and-mobile-location.md) (the map shows more than walks, with circles for individuals), [ADR 0028](0028-walks-map-and-sliding-panel.md) (the Walks tab becomes the map of everything; both views are kept) and [ADR 0030](0030-uzu-visual-identity.md) (one color token per pin type).
 
 ## Context
@@ -58,3 +59,11 @@ Constraints:
 - **Carers visible by default.** Rejected by the owner (question 24).
 - **One tab per content type.** A menu slot per type, against "show everything, then filter".
 - **Native pins colored by type.** Native pins accept no glyph (ADR 0030); the color would be the only cue.
+
+## Amendment, 2026-12-02: approximate places, filters and creation menu
+
+The decisions above stand; the app changed in three ways. The server is unchanged except for the `size` parameter of `GET /places`, which already existed.
+
+- **Approximate places.** Individuals (carers, care requests) are no longer drawn as circles for other members. The server still returns the center of a 2 km cell with `approximate` and `radiusMeters`; the app draws one marker at a deterministic pseudo-random point inside the zone (offset derived from the place id only: distance = 0.75 x `radiusMeters` x sqrt(u1), bearing = 2 x pi x u2), with a thin dashed ring to tell it from an exact pin. The circle remains only on the member's own « Ma zone » screen. Organizations keep their exact point. Details and reasons: [ADR 0047](0047-approximate-area-for-individuals.md), amendment of the same date.
+- **Filters.** The two walk filter pills (period, size) are replaced by one « Filtres » pill that opens a sheet with a general section « Mon chien » (the dog's size, which applies to walks and, through the `size` parameter of `GET /places`, to carers) and a section « Balades » (period). The kind chips are unchanged.
+- **Creation.** Creating a walk, a care request or a souvenir moved to a « Créer » menu; the tab bar side of this change is described in ADR 0058.

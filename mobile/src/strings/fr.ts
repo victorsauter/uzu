@@ -94,7 +94,7 @@ export const fr = {
     /** The first tab (file `index`): the map of everything (ADR 0054, 0055). */
     discover: 'Carte',
     feed: 'Fil',
-    /** The third tab (file `mine`): my walks and my cares (ADR 0055). */
+    /** The word « Agenda »: the title of its screen, no longer a tab (ADR 0058). */
     agenda: 'Agenda',
     /** The fourth tab (file `inbox`): walk discussions, private and care conversations (ADR 0055). */
     inbox: 'Discussions',
@@ -151,11 +151,19 @@ export const fr = {
     locate: 'Recentrer sur ma position',
   },
   /** The « + » menu: what a person can create (walk, care request, souvenir). */
+  /** The centre « + » of the tab bar and its « Créer » sheet (ADR 0058). */
   create: {
     title: 'Créer',
     walk: 'Proposer une balade',
+    walkSubtitle: 'Date, lieu, chiens bienvenus',
     care: 'Demander une garde',
+    careSubtitle: 'Promenade, journée ou nuit',
     souvenir: 'Publier un souvenir',
+    souvenirSubtitle: 'Photos et quelques mots',
+    dog: 'Ajouter un chien',
+    dogSubtitle: 'Sa fiche et ses photos',
+    organization: 'Créer une fiche',
+    organizationSubtitle: 'Pension, éducateur, club…',
   },
   /** The « Filtres » pill and sheet of the « Carte » tab: one section per kind that has filters. */
   filters: {
@@ -243,6 +251,10 @@ export const fr = {
   /** « Agenda » tab: my walks, my cares and my open requests, in one dated list (task 54). */
   agenda: {
     title: 'Agenda',
+    /** The calendar button at the top right of the tabs, opening the Agenda. */
+    buttonA11y: 'Agenda',
+    /** Read when a walk or a care starts within the next 24 hours (the button's dot). */
+    soonA11y: 'Agenda, une sortie dans les prochaines 24 heures',
     segment: 'Afficher',
     all: 'Tout',
     walks: 'Balades',

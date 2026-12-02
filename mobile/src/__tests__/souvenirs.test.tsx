@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -284,6 +285,99 @@ describe('publishing a souvenir', () => {
     await waitFor(() => expect(screen).toHavePathname('/souvenirs/new-souvenir'));
     const published = calls.find((c) => c.method === 'POST' && c.path === '/api/v1/souvenirs')!;
     expect(published.json).toMatchObject({ photoIds: [photoFixture(2).id] });
+  });
+
+  describe('drafts left behind', () => {
+    const draftPath = (index: number) => `/api/v1/photos/${photoFixture(index).id}`;
+    const draftRoutes = () =>
+      composerRoutes({
+        [`DELETE ${draftPath(1)}`]: noContent,
+        [`DELETE ${draftPath(2)}`]: noContent,
+      });
+    const deletes = (calls: { method: string; path: string }[]) =>
+      calls.filter((c) => c.method === 'DELETE' && c.path.startsWith('/api/v1/photos/'));
+
+    it('deletes the drafts uploaded during the session when the composer is left without publishing', async () => {
+      const { calls } = await openComposer(draftRoutes());
+      await addPhotos('a', 'b');
+      expect(deletes(calls)).toHaveLength(0);
+
+      await act(async () => router.replace('/profile'));
+
+      await waitFor(() =>
+        expect(
+          deletes(calls)
+            .map((c) => c.path)
+            .sort(),
+        ).toEqual([draftPath(1), draftPath(2)]),
+      );
+    });
+
+    it('does not delete a draft twice: a photo removed by the person is gone already', async () => {
+      const { calls } = await openComposer(draftRoutes());
+      await addPhotos('a', 'b');
+      await fireEvent.press(
+        screen.getByRole('button', { name: format(t.souvenir.photoRemoveA11y, { index: 1 }) }),
+      );
+      await waitFor(() => expect(deletes(calls)).toHaveLength(1));
+
+      await act(async () => router.replace('/profile'));
+
+      await waitFor(() => expect(deletes(calls)).toHaveLength(2));
+      expect(deletes(calls).map((c) => c.path)).toEqual([draftPath(1), draftPath(2)]);
+    });
+
+    it('deletes a draft that finishes uploading after the composer was left', async () => {
+      let finish!: (response: Response) => void;
+      const pending = new Promise<Response>((resolve) => {
+        finish = resolve;
+      });
+      const { calls } = await openComposer(
+        composerRoutes({
+          'POST /api/v1/photos': () => pending,
+          [`DELETE ${draftPath(1)}`]: noContent,
+        }),
+      );
+      jest.mocked(pickPhotos).mockResolvedValueOnce([pickedPhoto('a')]);
+      await fireEvent.press(screen.getByRole('button', { name: t.souvenir.addPhotos }));
+      await screen.findByText(format(t.souvenir.photoUploadingCount, { done: 0, total: 1 }));
+
+      await act(async () => router.replace('/profile'));
+      expect(deletes(calls)).toHaveLength(0);
+      await act(async () => finish(jsonResponse(photoFixture(1), 201)));
+
+      await waitFor(() => expect(deletes(calls).map((c) => c.path)).toEqual([draftPath(1)]));
+    });
+
+    it('keeps the drafts of a souvenir that was published', async () => {
+      const { calls } = await openComposer(draftRoutes());
+      await addPhotos('a', 'b');
+      await fireEvent.press(publishButton());
+      await waitFor(() => expect(screen).toHavePathname('/souvenirs/new-souvenir'));
+
+      await act(async () => router.replace('/profile'));
+      // Nothing is deleted, however long we wait.
+      await expect(
+        waitFor(() => expect(deletes(calls)).not.toHaveLength(0), { timeout: 300 }),
+      ).rejects.toBeDefined();
+
+      expect(deletes(calls)).toHaveLength(0);
+    });
+
+    it('deletes the drafts when the publication failed and the composer is left', async () => {
+      const { calls } = await openComposer({
+        ...draftRoutes(),
+        'POST /api/v1/souvenirs': () => problemResponse(400, 'souvenir.walk_not_attended'),
+      });
+      await addPhotos('a', 'b');
+      await fireEvent.press(publishButton());
+      await screen.findByText(t.errors['souvenir.walk_not_attended']);
+      expect(deletes(calls)).toHaveLength(0);
+
+      await act(async () => router.replace('/profile'));
+
+      await waitFor(() => expect(deletes(calls)).toHaveLength(2));
+    });
   });
 
   it('keeps « Publier » inactive after a failed upload, and sends the photo again on « Réessayer »', async () => {

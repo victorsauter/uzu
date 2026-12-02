@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert, Linking } from 'react-native';
 
@@ -672,6 +673,70 @@ describe('photos in the form', () => {
       { photoId: photoFixture(1).id },
       { photoId: photoFixture(2).id },
     ]);
+  });
+
+  describe('drafts of a page that is never created', () => {
+    const draftRoutes = (extra: Record<string, MockHandler> = {}) => {
+      let uploads = 0;
+      return {
+        'POST /api/v1/photos': () => {
+          uploads += 1;
+          return jsonResponse(photoFixture(uploads), 201);
+        },
+        [`DELETE /api/v1/photos/${photoFixture(1).id}`]: noContent,
+        [`DELETE /api/v1/photos/${photoFixture(2).id}`]: noContent,
+        'POST /api/v1/organizations': () =>
+          jsonResponse(organizationSummary({ status: 'Pending' }), 201),
+        [`POST ${orgPath}/photos`]: () => jsonResponse(photoFixture(1), 201),
+        [`GET ${orgPath}`]: () => ok(kennel({ status: 'Pending', myMembership: owner })),
+        'GET /api/v1/me/organizations': () => ok([]),
+        ...extra,
+      } satisfies Record<string, MockHandler>;
+    };
+    const deletes = (calls: { method: string; path: string }[]) =>
+      calls.filter((c) => c.method === 'DELETE' && c.path.startsWith('/api/v1/photos/'));
+
+    async function openWithPhotos() {
+      const mocked = mockApi(draftRoutes());
+      await openAt('/organizations/new');
+      await fireEvent.changeText(await screen.findByLabelText(t.organization.name), 'Pension');
+      await fireEvent.press(
+        screen.getByRole('radio', { name: enumLabel('OrganizationKind', 'Kennel') }),
+      );
+      jest.mocked(pickPhotos).mockResolvedValueOnce([pickedPhoto('a'), pickedPhoto('b')]);
+      await fireEvent.press(addButton());
+      await waitFor(() => expect(screen.queryByText(/Envoi des photos/)).toBeNull());
+      return mocked;
+    }
+
+    it('deletes them when the form is left without being sent', async () => {
+      const { calls } = await openWithPhotos();
+      expect(deletes(calls)).toHaveLength(0);
+
+      await act(async () => router.replace('/profile'));
+
+      await waitFor(() =>
+        expect(
+          deletes(calls)
+            .map((c) => c.path)
+            .sort(),
+        ).toEqual([`/api/v1/photos/${photoFixture(1).id}`, `/api/v1/photos/${photoFixture(2).id}`]),
+      );
+    });
+
+    it('keeps them once the page is sent: they are attached to it', async () => {
+      const { calls } = await openWithPhotos();
+      await fireEvent.press(screen.getByRole('button', { name: t.organization.createSubmit }));
+      await waitFor(() => expect(screen).toHavePathname(`/organizations/${orgId}`));
+
+      await act(async () => router.replace('/profile'));
+      // Nothing is deleted, however long we wait.
+      await expect(
+        waitFor(() => expect(deletes(calls)).not.toHaveLength(0), { timeout: 300 }),
+      ).rejects.toBeDefined();
+
+      expect(deletes(calls)).toHaveLength(0);
+    });
   });
 
   it('keeps « Envoyer la demande » inactive while a photo is uploading, and says why', async () => {

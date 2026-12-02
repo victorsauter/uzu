@@ -102,9 +102,12 @@ export function OrganizationForm({
       return;
     }
     setSubmitting(true);
+    // On a page being created, the submit attaches the drafts once the page exists.
+    if (!page) photos.hold();
     try {
       await onSubmit({ ...values, kind: values.kind }, uploadedDraftIds(photos.drafts));
     } catch (error) {
+      photos.release();
       const fieldErrors = organizationServerErrors(error);
       setErrors(fieldErrors);
       setFormError(errorMessage(error));

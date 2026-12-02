@@ -9,7 +9,7 @@ import {
   useRemoveOrganizationPhoto,
 } from '@/api/organizations';
 import type { PickedPhoto } from '@/api/photoUpload';
-import { useDeleteDraftPhoto, useUploadDraftPhoto } from '@/api/photos';
+import { useDeleteDraftPhoto, useDraftPhotoCleanup, useUploadDraftPhoto } from '@/api/photos';
 import type { Photo } from '@/api/types';
 import { pickPhotos } from '@/lib/photoPicker';
 import type { PhotoDraft } from '@/lib/souvenirs';
@@ -49,6 +49,8 @@ export function useOrganizationPhotoDrafts(organizationId: string | undefined, a
   const upload = useUploadDraftPhoto();
   const deleteDraft = useDeleteDraftPhoto();
   const attach = useAddOrganizationPhoto();
+  // The drafts still unattached when the form is left are deleted, so they do not count toward the cap.
+  const cleanup = useDraftPhotoCleanup();
   const [drafts, setDrafts] = useState<PhotoDraft[]>([]);
   const [pickError, setPickError] = useState<string | null>(null);
   const nextId = useRef(0);
@@ -72,12 +74,14 @@ export function useOrganizationPhotoDrafts(organizationId: string | undefined, a
         deleteDraft.mutate(photo.id);
         return;
       }
+      cleanup.track(photo.id);
       if (!organizationId) {
         patch(draft.localId, { status: 'done', photo });
         return;
       }
       patch(draft.localId, { photo });
       await attach.mutateAsync({ organizationId, photoId: photo.id });
+      cleanup.forget(photo.id);
       // The page in the cache has the photo now: the draft gives way to it.
       drop(draft.localId);
     } catch (error) {
@@ -110,7 +114,10 @@ export function useOrganizationPhotoDrafts(organizationId: string | undefined, a
   function remove(draft: PhotoDraft) {
     if (draft.status === 'uploading') removed.current.add(draft.localId);
     // A draft that never made it to the page is deleted (a failed attachment leaves it behind).
-    if (draft.photo) deleteDraft.mutate(draft.photo.id);
+    if (draft.photo) {
+      deleteDraft.mutate(draft.photo.id);
+      cleanup.forget(draft.photo.id);
+    }
     drop(draft.localId);
   }
 
@@ -120,6 +127,9 @@ export function useOrganizationPhotoDrafts(organizationId: string | undefined, a
     add,
     remove,
     retry: send,
+    /** The drafts are about to be attached by the form's submit: leaving the form must not delete them. */
+    hold: cleanup.hold,
+    release: cleanup.release,
     room: ORGANIZATION_MAX_PHOTOS - attached - drafts.length,
   };
 }

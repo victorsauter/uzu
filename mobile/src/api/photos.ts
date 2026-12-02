@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 
 import { api, unwrap } from './client';
 import { photoForm, type PickedPhoto } from './photoUpload';
@@ -24,6 +25,59 @@ export function useDeleteDraftPhoto() {
     mutationFn: (id: string) =>
       unwrap(api.DELETE('/api/v1/photos/{id}', { params: { path: { id } } })),
   });
+}
+
+/**
+ * Deletes drafts nobody is going to use (best effort, silently: the API deletes them after 24 h
+ * anyway, they only count toward the cap of 20 until then).
+ */
+export function discardDraftPhotos(ids: readonly string[]): void {
+  for (const id of ids) {
+    void Promise.resolve()
+      .then(() => unwrap(api.DELETE('/api/v1/photos/{id}', { params: { path: { id } } })))
+      .catch(() => undefined);
+  }
+}
+
+/**
+ * Keeps the drafts a screen uploaded from piling up: those still unused when the screen is left
+ * are deleted (`track` each draft once uploaded, `forget` it once it is deleted or attached by the
+ * screen itself). `hold` before using them (publishing), and the screen no longer deletes anything,
+ * whether or not it is left while the write is under way; `release` if the write failed, so that
+ * leaving the screen cleans up after all. A draft that arrives after the screen was left is
+ * deleted at once.
+ */
+export function useDraftPhotoCleanup() {
+  const open = useRef(new Set<string>());
+  const mounted = useRef(false);
+  const held = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    const pending = open.current;
+    return () => {
+      mounted.current = false;
+      if (!held.current) discardDraftPhotos([...pending]);
+      pending.clear();
+    };
+  }, []);
+
+  const [handle] = useState(() => ({
+    track(id: string) {
+      if (mounted.current || held.current) open.current.add(id);
+      else discardDraftPhotos([id]);
+    },
+    forget(id: string) {
+      open.current.delete(id);
+    },
+    hold() {
+      held.current = true;
+    },
+    release() {
+      held.current = false;
+    },
+  }));
+  return handle;
 }
 
 /** Sets my cover photo (`PUT /me/cover`, multipart) and refreshes my profile. */

@@ -7,7 +7,7 @@ import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import type { SouvenirAudience } from '@/api/enums';
 import type { PickedPhoto } from '@/api/photoUpload';
-import { useDeleteDraftPhoto, useUploadDraftPhoto } from '@/api/photos';
+import { useDeleteDraftPhoto, useDraftPhotoCleanup, useUploadDraftPhoto } from '@/api/photos';
 import { SOUVENIR_MAX_PHOTOS, SOUVENIR_TEXT_MAX, useCreateSouvenir } from '@/api/souvenirs';
 import { useMyWalks } from '@/api/walks';
 import { useSession } from '@/auth';
@@ -77,6 +77,8 @@ export default function NewSouvenirScreen() {
 
   const upload = useUploadDraftPhoto();
   const deleteDraft = useDeleteDraftPhoto();
+  // The drafts still unused when the composer is left are deleted, so they do not count toward the cap.
+  const cleanup = useDraftPhotoCleanup();
   const nextId = useRef(0);
   // Photos removed while their upload was still under way: the draft they became is deleted when it arrives.
   const removed = useRef(new Set<string>());
@@ -91,7 +93,10 @@ export default function NewSouvenirScreen() {
     try {
       const photo = await upload.mutateAsync(picked);
       if (removed.current.has(localId)) deleteDraft.mutate(photo.id);
-      else patch(localId, { status: 'done', photo });
+      else {
+        cleanup.track(photo.id);
+        patch(localId, { status: 'done', photo });
+      }
     } catch (error) {
       if (!removed.current.has(localId)) {
         patch(localId, { status: 'failed', error: errorMessage(error) });
@@ -121,7 +126,10 @@ export default function NewSouvenirScreen() {
 
   function removeDraft(draft: PhotoDraft) {
     if (draft.status === 'uploading') removed.current.add(draft.localId);
-    if (draft.photo) deleteDraft.mutate(draft.photo.id);
+    if (draft.photo) {
+      deleteDraft.mutate(draft.photo.id);
+      cleanup.forget(draft.photo.id);
+    }
     setDrafts((current) => current.filter((item) => item.localId !== draft.localId));
   }
 
@@ -140,6 +148,8 @@ export default function NewSouvenirScreen() {
   async function publish() {
     if (blocker) return;
     setFormError(null);
+    // The drafts belong to the souvenir from here on: leaving the screen must not delete them.
+    cleanup.hold();
     try {
       const souvenir = await create.mutateAsync({
         text: text.trim(),
@@ -153,6 +163,7 @@ export default function NewSouvenirScreen() {
       if (careParam) router.back();
       else router.replace({ pathname: '/souvenirs/[id]', params: { id: souvenir.id } });
     } catch (error) {
+      cleanup.release();
       setFormError(errorMessage(error));
     }
   }

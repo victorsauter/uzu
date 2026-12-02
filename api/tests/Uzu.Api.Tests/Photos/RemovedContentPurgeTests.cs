@@ -195,6 +195,35 @@ public sealed class RemovedContentPurgeTests(ApiFixture fixture) : SouvenirTestB
     }
 
     [Fact]
+    public async Task A_souvenir_whose_removed_photo_was_purged_can_still_be_restored()
+    {
+        var alice = await PersonAsync("Alice");
+        var bob = await PersonAsync("Bob");
+        var now = DateTimeOffset.UtcNow;
+
+        // One photo of a three-photo souvenir is removed, its report closed, and its files purged.
+        var souvenir = await SouvenirAsync(alice, 3);
+        var removedPhoto = souvenir.Photos[0];
+        var photoReport = await ReportOkAsync(bob, "Photo", removedPhoto.Id);
+        Assert.Equal(HttpStatusCode.OK, (await RemoveContentAsync(photoReport)).StatusCode);
+        await CloseAsync(photoReport);
+        Assert.Equal(1, await RunPurgeAsync(now));
+
+        // Then the souvenir itself is removed: its own files are intact, so it is not purged, and it can be restored.
+        var souvenirReport = await ReportOkAsync(bob, "Souvenir", souvenir.Id);
+        Assert.Equal(HttpStatusCode.OK, (await RemoveContentAsync(souvenirReport)).StatusCode);
+        Assert.False((await AdminReportAsync(souvenirReport)).Content!.Purged);
+        Assert.Equal(HttpStatusCode.OK, (await RestoreContentAsync(souvenirReport)).StatusCode);
+        Assert.False((await AdminReportAsync(souvenirReport)).Content!.Purged);
+
+        // Back with its other photos; the removed one stays removed.
+        var back = await GetOkAsync(bob, souvenir.Id);
+        Assert.Equal(souvenir.Photos.Skip(1).Select(p => p.Id), back.Photos.Select(p => p.Id));
+        Assert.NotNull((await AdminReportAsync(photoReport)).Content!.RemovedAt);
+        Assert.True(FilesExist(back));
+    }
+
+    [Fact]
     public async Task A_restoration_and_a_purge_at_the_same_time_never_leave_a_restored_content_without_its_files()
     {
         var alice = await PersonAsync("Alice");

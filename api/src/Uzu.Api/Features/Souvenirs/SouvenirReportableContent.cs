@@ -9,7 +9,7 @@ namespace Uzu.Api.Features.Souvenirs;
 /// A souvenir, text and photos, reportable by its readers (V2 spec §4.3, ADR 0049): <see cref="SouvenirQueries.CanReadAsync"/>.
 /// The copy is the text followed by the file names of its photos. Removal hides it at once from every reader (it
 /// leaves <see cref="SouvenirQueries.VisibleTo"/>, so every list, gallery and lookup); restoring brings it back unless
-/// the files of one of its photos were erased (<see cref="Photo.PurgedAt"/>, set by the purge of task 62).
+/// the files of one of its photos still part of it were erased (a photo removed on its own and purged stays removed) (<see cref="Photo.PurgedAt"/>, set by the purge of task 62).
 /// A souvenir deleted by its author no longer exists: its reports keep their copy and answer 409 <c>report.no_content</c>.
 /// </summary>
 public sealed class SouvenirReportableContent : IReportableContent
@@ -32,7 +32,9 @@ public sealed class SouvenirReportableContent : IReportableContent
                 s.Text,
                 s.Photos.Where(p => p.PurgedAt is null).Select(PhotoResponse.From).ToList(),
                 s.RemovedAt,
-                s.Photos.Where(p => p.PurgedAt is not null).Select(p => p.PurgedAt).Min()));
+                // Only the photos that are part of its visible content: one removed on its own and purged since stays removed
+                // whatever happens to the souvenir.
+                s.Photos.Where(p => p.PurgedAt is not null && p.RemovedAt is null).Select(p => p.PurgedAt).Min()));
     }
 
     public Task<bool> CanReadAsync(UzuDbContext db, Guid id, Guid readerId, CancellationToken cancellationToken) =>
@@ -56,7 +58,7 @@ public sealed class SouvenirReportableContent : IReportableContent
                 .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM souvenirs WHERE id = {id} FOR UPDATE")
                 .ToListAsync(cancellationToken);
             var restored = await db.Souvenirs
-                .Where(s => s.Id == id && s.RemovedAt != null && !s.Photos.Any(p => p.PurgedAt != null))
+                .Where(s => s.Id == id && s.RemovedAt != null && !s.Photos.Any(p => p.PurgedAt != null && p.RemovedAt == null))
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.RemovedAt, (DateTimeOffset?)null), cancellationToken) == 1;
             if (own is not null)
             {

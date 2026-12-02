@@ -7132,7 +7132,7 @@
         "tags": [
           "Souvenirs"
         ],
-        "summary": "The people who put a paw on a souvenir you can read, newest first, without hidden or suspended people (who are not in pawCount either).",
+        "summary": "The people who put a paw on a souvenir you can read, newest first, without hidden or suspended people (who are not in pawCount either); limit 1 to 100, 50 by default.",
         "operationId": "listSouvenirPaws",
         "parameters": [
           {
@@ -7142,6 +7142,17 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
             }
           }
         ],
@@ -7155,6 +7166,16 @@
                   "items": {
                     "$ref": "#/components/schemas/UserSummaryResponse"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }

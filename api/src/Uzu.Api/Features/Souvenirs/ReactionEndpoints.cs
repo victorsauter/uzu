@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
 using Uzu.Api.Features.Notifications;
@@ -16,6 +17,9 @@ namespace Uzu.Api.Features.Souvenirs;
 /// </summary>
 public static class ReactionEndpoints
 {
+    public const int DefaultListLimit = 50;
+    public const int MaxListLimit = 100;
+
     public static IEndpointRouteBuilder MapReactionEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/souvenirs/{id:guid}").WithTags("Souvenirs");
@@ -32,7 +36,8 @@ public static class ReactionEndpoints
 
         group.MapGet("/paws", ListPaws)
             .WithName("listSouvenirPaws")
-            .WithSummary("The people who put a paw on a souvenir you can read, newest first, without hidden or suspended people (who are not in pawCount either).")
+            .WithSummary("The people who put a paw on a souvenir you can read, newest first, without hidden or suspended people (who are not in pawCount either); limit 1 to 100, 50 by default.")
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return routes;
@@ -90,7 +95,11 @@ public static class ReactionEndpoints
     }
 
     private static async Task<Results<Ok<List<UserSummaryResponse>>, ProblemHttpResult>> ListPaws(
-        Guid id, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
+        Guid id,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        CancellationToken cancellationToken,
+        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
     {
         var viewerId = principal.GetUserId();
         if (!await SouvenirQueries.CanReadAsync(db, id, viewerId, cancellationToken))
@@ -101,6 +110,7 @@ public static class ReactionEndpoints
         var people = await SouvenirQueries.VisiblePaws(db, viewerId)
             .Where(r => r.SouvenirId == id)
             .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.UserId)
+            .Take(limit)
             .Select(r => r.User)
             .AsNoTracking()
             .ToListAsync(cancellationToken);

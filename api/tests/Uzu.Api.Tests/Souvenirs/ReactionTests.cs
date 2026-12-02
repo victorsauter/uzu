@@ -43,6 +43,25 @@ public sealed class ReactionTests(ApiFixture fixture) : SouvenirTestBase(fixture
     }
 
     [Fact]
+    public async Task Paw_list_honours_limit()
+    {
+        var alice = await PersonAsync("Alice");
+        var bob = await PersonAsync("Bob");
+        var carol = await PersonAsync("Carol");
+        var souvenir = await SouvenirAsync(alice);
+        await PawOkAsync(bob, souvenir.Id);
+        await PawOkAsync(carol, souvenir.Id);
+        await PawOkAsync(alice, souvenir.Id);
+
+        // The newest first, cut at the limit; 1 to 100, otherwise 400 validation.failed.
+        var limited = await OkAsync<List<Uzu.Api.Features.Users.UserSummaryResponse>>(
+            await bob.Client.GetAsync($"/api/v1/souvenirs/{souvenir.Id}/paws?limit=2", Ct));
+        Assert.Equal([alice.Id, carol.Id], limited.Select(u => u.Id));
+        await AssertValidationProblemAsync(await bob.Client.GetAsync($"/api/v1/souvenirs/{souvenir.Id}/paws?limit=0", Ct), "limit");
+        await AssertValidationProblemAsync(await bob.Client.GetAsync($"/api/v1/souvenirs/{souvenir.Id}/paws?limit=101", Ct), "limit");
+    }
+
+    [Fact]
     public async Task Suspension_excludes_paws_and_comments()
     {
         var alice = await PersonAsync("Alice");

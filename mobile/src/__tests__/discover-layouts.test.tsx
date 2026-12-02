@@ -262,6 +262,11 @@ describe('« Panneau » view — map and sliding panel', () => {
     // The empty state has its own title again, and the caption is short.
     expect(await screen.findByText(t.discover.emptyTitle)).toBeTruthy();
     expect(caption()).toHaveTextContent(t.discover.noWalkCount);
+    // It sits in a wrapper at the top of the list, which does not stretch: centred in the
+    // full-height list it would be off screen at the middle position.
+    const state = screen.getByTestId('panel-list-state');
+    expect(within(state).getByText(t.discover.emptyTitle)).toBeTruthy();
+    expect(StyleSheet.flatten(state.props.style)?.flex).toBeUndefined();
     // The empty state invites to move or zoom out the map, and to create a walk.
     expect(screen.getByText(/Déplace la carte ou dézoome/)).toBeTruthy();
     expect(screen.getAllByRole('button', { name: t.discover.emptyAction }).length).toBeGreaterThan(

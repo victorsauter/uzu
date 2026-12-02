@@ -440,7 +440,10 @@ export function PanelLayout({
               />
             )
           }
-          ListEmptyComponent={listEmpty}
+          // At the top of the list, not centred in it: the list is as tall as the high
+          // position, so its centre is off screen at the middle one, where the loading,
+          // empty and error states (and « Réessayer ») must stay visible.
+          ListEmptyComponent={<View testID="panel-list-state">{listEmpty}</View>}
           ListFooterComponent={
             // The search stopped at its maximum: the list is partial.
             area.walksOn && isSearchCapped(walks.length) ? (

@@ -17,6 +17,7 @@ import {
 } from '@/api/friends';
 import type { ConversationFilter, ConversationSummary, FriendRequest } from '@/api/types';
 import {
+  AgendaButton,
   Button,
   ConversationRow,
   EmptyState,
@@ -203,9 +204,12 @@ export default function InboxScreen() {
   return (
     <Screen scroll={false} padded={false} edges={['top', 'left', 'right']}>
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm }}>
-        <Text variant="title" accessibilityRole="header">
-          {t.inbox.title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <Text variant="title" accessibilityRole="header" style={{ flex: 1 }}>
+            {t.inbox.title}
+          </Text>
+          <AgendaButton />
+        </View>
         <InboxFilters value={filter} onChange={setFilter} />
         {actionError ? (
           <Text color="danger" accessibilityLiveRegion="polite">

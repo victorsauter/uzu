@@ -104,7 +104,6 @@ export const fr = {
   },
   discover: {
     title: 'Carte',
-    createA11y: 'Créer',
     mapLabel: 'Carte des balades et des lieux proches',
     searching: 'Recherche…',
     locationDenied:

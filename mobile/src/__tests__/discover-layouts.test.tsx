@@ -321,9 +321,9 @@ describe('« Panneau » view — map and sliding panel', () => {
     await screen.findByText(lake.title);
 
     expect(screen.getByRole('header', { name: t.discover.title })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: t.discover.createA11y }));
-    await fireEvent.press(await screen.findByRole('menuitem', { name: t.create.walk }));
-    await waitFor(() => expect(screen).toHavePathname('/walks/new'));
+    // The Agenda button replaces the old « + »: it opens the Agenda.
+    await fireEvent.press(screen.getByRole('button', { name: t.agenda.buttonA11y }));
+    await waitFor(() => expect(screen).toHavePathname('/agenda'));
   });
 
   it('brings the walk of a tapped pin into view, highlighted', async () => {
@@ -711,39 +711,21 @@ describe.each(['panel', 'list'] as const)('« %s » view, « Filtres » pill and
   });
 });
 
-describe.each(['panel', 'list'] as const)('« %s » view, « + » button', (view) => {
-  const plus = () => screen.getByRole('button', { name: t.discover.createA11y });
-  const items = () =>
-    screen.getAllByRole('menuitem').map((item) => item.props.accessibilityLabel as string);
+describe.each(['panel', 'list'] as const)('« %s » view, Agenda button', (view) => {
+  const agenda = () =>
+    screen.getAllByRole('button', { name: new RegExp(`^${t.agenda.buttonA11y}`) });
 
-  it('is called « Créer » and opens the create menu, with the care request for an owner', async () => {
-    mockApi({
-      'GET /api/v1/walks': () => ok([lake]),
-      'GET /api/v1/me/dogs': () => ok([testDog]),
-    });
-    await open(view);
-    await screen.findByText(lake.title);
-    expect(t.discover.createA11y).toBe('Créer');
-    await act(async () => {});
-
-    await fireEvent.press(plus());
-    expect(await screen.findByTestId('menu')).toBeTruthy();
-    await waitFor(() => expect(items()).toEqual([t.create.walk, t.create.care, t.create.souvenir]));
-    await fireEvent.press(screen.getByRole('menuitem', { name: t.create.care }));
-    await waitFor(() => expect(screen).toHavePathname('/care-requests/new'));
-  });
-
-  it('opens the menu without the care request for someone with no dog of their own', async () => {
-    mockApi({ 'GET /api/v1/walks': () => ok([lake]), 'GET /api/v1/me/dogs': () => ok([]) });
+  it('has no « + » any more and a calendar button that opens the Agenda', async () => {
+    mockApi({ 'GET /api/v1/walks': () => ok([lake]), 'GET /api/v1/me/dogs': () => ok([testDog]) });
     await open(view);
     await screen.findByText(lake.title);
     await act(async () => {});
 
-    await fireEvent.press(plus());
-    expect(await screen.findByTestId('menu')).toBeTruthy();
-    expect(items()).toEqual([t.create.walk, t.create.souvenir]);
-    await fireEvent.press(screen.getByRole('menuitem', { name: t.create.souvenir }));
-    await waitFor(() => expect(screen).toHavePathname('/souvenirs/new'));
+    expect(screen.queryByRole('button', { name: t.create.title })).toBeNull();
+    expect(screen.queryByTestId('create-button')).toBeNull();
+    expect(agenda()).toHaveLength(1);
+    await fireEvent.press(agenda()[0]!);
+    await waitFor(() => expect(screen).toHavePathname('/agenda'));
   });
 });
 

@@ -1,12 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  View,
-  type TextStyle,
-  type ViewInstance,
-  type ViewStyle,
-} from 'react-native';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { ActivityIndicator, ScrollView, View, type TextStyle, type ViewStyle } from 'react-native';
 import type MapView from 'react-native-maps';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,7 +18,7 @@ import {
 } from '@/api/walks';
 import {
   Button,
-  CreateMenu,
+  AgendaButton,
   FiltersPill,
   Icon,
   MapFilterChips,
@@ -35,7 +28,6 @@ import {
   Text,
   type IconName,
 } from '@/components';
-import type { Anchor } from '@/components/AnchoredMenu';
 import { formatTime } from '@/lib/dates';
 import { distanceMeters, regionAround, type MapRegion } from '@/lib/geo';
 import { useDebouncedValue, useDelayedFlag, useRefetchOnFocusIfStale } from '@/lib/hooks';
@@ -190,7 +182,7 @@ export interface DiscoverHeaderProps extends FilterBarProps {
 }
 
 /**
- * Header of the « Liste » view, over the list: title with « + », then the one
+ * Header of the « Liste » view, over the list: title with the Agenda button, then the one
  * row of controls (the « Filtres » pill, then the chips of what the map shows)
  * and, under it, the distance pill.
  */
@@ -213,7 +205,7 @@ export function DiscoverHeader({
         <Text variant="title" accessibilityRole="header">
           {t.discover.title}
         </Text>
-        <CreateButton />
+        <AgendaButton variant="floating" />
       </View>
       <MapFilterChips
         value={selection}
@@ -241,57 +233,9 @@ export function DiscoverHeader({
 }
 
 /**
- * « Créer », the main action of the tab: a round button with a plus, on the
- * floating material tinted with the primary colour (like the main action of
- * an iOS toolbar), the same size as the pills. It opens `CreateMenu` under
- * itself, which owns what can be created and where each choice goes.
- */
-export function CreateButton() {
-  const { minTouchSize, controlHeight } = useTheme();
-  const anchorRef = useRef<ViewInstance>(null);
-  const [open, setOpen] = useState(false);
-  const [anchor, setAnchor] = useState<Anchor | null>(null);
-  return (
-    <>
-      <PressableScale
-        testID="create-button"
-        accessibilityRole="button"
-        accessibilityLabel={t.discover.createA11y}
-        accessibilityHint={t.common.menuPillHint}
-        accessibilityState={{ expanded: open }}
-        onPress={() => {
-          setAnchor(null);
-          setOpen(true);
-          anchorRef.current?.measureInWindow((x, y, width, height) =>
-            setAnchor({ x, y, width, height }),
-          );
-        }}
-        style={{ minWidth: minTouchSize, minHeight: minTouchSize, justifyContent: 'center' }}
-      >
-        <View ref={anchorRef} collapsable={false} style={{ alignSelf: 'center' }}>
-          <Material
-            tinted
-            style={{
-              width: controlHeight,
-              height: controlHeight,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: controlHeight / 2,
-            }}
-          >
-            <Icon name="plus" size={20} color="onPrimary" />
-          </Material>
-        </View>
-      </PressableScale>
-      <CreateMenu visible={open} anchor={anchor} onClose={() => setOpen(false)} />
-    </>
-  );
-}
-
-/**
  * Controls floating over a full-screen map, from the top of the screen and
  * without any band: one row with the « Filtres » pill then the chips of what
- * the map shows (scrolling sideways), « + » on the right (when `create`), a
+ * the map shows (scrolling sideways), the Agenda button on the right (when `agenda`), a
  * notice under them. The title stays, hidden, for screen readers (the tab bar
  * already shows it). Reports its height so the map and the panel keep clear of it.
  */
@@ -303,7 +247,7 @@ export function MapTopControls({
   filtersOpen,
   notice,
   noticeAction,
-  create = false,
+  agenda = false,
   onHeightChange,
 }: {
   filters: WalkFilters;
@@ -313,7 +257,7 @@ export function MapTopControls({
   filtersOpen?: boolean;
   notice?: string | null;
   noticeAction?: { label: string; onPress: () => void };
-  create?: boolean;
+  agenda?: boolean;
   onHeightChange: (height: number) => void;
 }) {
   const { spacing, minTouchSize, controlHeight } = useTheme();
@@ -334,18 +278,18 @@ export function MapTopControls({
         gap: spacing.xs,
       }}
     >
-      {create ? (
+      {agenda ? (
         <Text accessibilityRole="header" style={visuallyHidden}>
           {t.discover.title}
         </Text>
       ) : null}
       <View
         pointerEvents="box-none"
-        // « + » keeps the screen's margin (its touch area is larger than the button).
+        // The Agenda button keeps the screen's margin (its touch area is larger than the button).
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          paddingRight: create ? spacing.lg - (minTouchSize - controlHeight) / 2 : 0,
+          paddingRight: agenda ? spacing.lg - (minTouchSize - controlHeight) / 2 : 0,
         }}
       >
         <MapFilterChips
@@ -361,9 +305,9 @@ export function MapTopControls({
             />
           }
         />
-        {create ? (
+        {agenda ? (
           <View style={{ marginLeft: 'auto' }}>
-            <CreateButton />
+            <AgendaButton variant="floating" />
           </View>
         ) : null}
       </View>

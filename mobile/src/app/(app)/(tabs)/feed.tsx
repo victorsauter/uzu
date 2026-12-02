@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native'
 import { feedItemKey, feedItems, useFeed } from '@/api/feed';
 import type { FeedFilter, FeedItem, GeoPoint } from '@/api/types';
 import {
+  AgendaButton,
   Button,
   EmptyState,
   ErrorState,
@@ -111,6 +112,7 @@ export default function FeedScreen() {
             variant="secondary"
             onPress={() => router.push('/souvenirs/new')}
           />
+          <AgendaButton />
         </View>
         <FeedFilterChips value={filter} onChange={setFilter} />
       </View>

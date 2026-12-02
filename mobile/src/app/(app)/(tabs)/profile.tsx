@@ -10,6 +10,7 @@ import { useMyOrganizations } from '@/api/organizations';
 import { useCarerProfile, useMe, usePublicUser } from '@/api/profile';
 import { useSession } from '@/auth';
 import {
+  AgendaButton,
   Banner,
   Button,
   Card,
@@ -177,6 +178,7 @@ export default function ProfileScreen() {
         areaLabel={profile?.homeArea?.label}
         memberSince={publicMe.data?.memberSince ?? profile?.createdAt.slice(0, 10)}
         activeRecently={publicMe.data?.activeRecently}
+        action={<AgendaButton variant="floating" />}
       />
       {publicMe.data ? (
         <ProfileStats

@@ -9,7 +9,6 @@ import {
   PENDING_NAVIGATION_TIMEOUT_MS,
   resetNavigationGuard,
 } from '@/lib/navigation';
-import { t } from '@/strings';
 import { authResponse, otherUser, walkDetail, walkResult } from '@/test/fixtures';
 import { mockApi, ok } from '@/test/mockApi';
 
@@ -107,57 +106,6 @@ describe('rapid repeated taps', () => {
     expect(await screen.findByText(walk.description)).toBeTruthy();
 
     // One « back » is enough to return: the screen was not stacked twice.
-    await act(async () => router.back());
-    await waitFor(() => expect(screen).toHavePathname('/'));
-  });
-
-  /** « + » opens the create menu: the choice is what navigates. */
-  async function chooseFromPlus(item: string) {
-    await fireEvent.press(screen.getByRole('button', { name: t.discover.createA11y }));
-    return fireEvent.press(await screen.findByRole('menuitem', { name: item }));
-  }
-
-  it('open the walk form once from the « + » menu, taps a second apart on a slow device', async () => {
-    await openHome();
-    const plus = screen.getByRole('button', { name: t.discover.createA11y });
-    const start = Date.now();
-    const clock = jest.spyOn(Date, 'now');
-
-    // Two taps on « + », then three taps a second apart on the item, all before the new
-    // screen has appeared: one menu, one form.
-    await act(async () => {
-      clock.mockReturnValue(start);
-      void fireEvent.press(plus);
-      void fireEvent.press(plus);
-    });
-    const item = await screen.findByRole('menuitem', { name: t.create.walk });
-    expect(screen.getAllByTestId('menu')).toHaveLength(1);
-    await act(async () => {
-      clock.mockReturnValue(start);
-      void fireEvent.press(item);
-      clock.mockReturnValue(start + 1_000);
-      void fireEvent.press(item);
-      clock.mockReturnValue(start + 2_000);
-      void fireEvent.press(item);
-    });
-    await waitFor(() => expect(screen).toHavePathname('/walks/new'));
-    clock.mockRestore();
-
-    await act(async () => router.back());
-    await waitFor(() => expect(screen).toHavePathname('/'));
-
-    // Back on the tab: the menu has closed, and « + » then the same item opens the form again.
-    await waitFor(() => expect(screen.queryByTestId('menu')).toBeNull());
-    await chooseFromPlus(t.create.walk);
-    await waitFor(() => expect(screen).toHavePathname('/walks/new'));
-  });
-
-  it('open the walk form once from the « + » menu', async () => {
-    await openHome();
-    await chooseFromPlus(t.create.walk);
-    await waitFor(() => expect(screen).toHavePathname('/walks/new'));
-    expect(await screen.findByLabelText(t.walk.title)).toBeTruthy();
-
     await act(async () => router.back());
     await waitFor(() => expect(screen).toHavePathname('/'));
   });

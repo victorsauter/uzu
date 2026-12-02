@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, View } from 'react-native';
 
 import { photoUri } from '@/api/photo';
@@ -28,6 +29,8 @@ export interface ProfileHeaderProps {
   /** API calendar date (`2026-11-17`). */
   memberSince?: string | null;
   activeRecently?: boolean;
+  /** A control floating at the top right of the cover (my own profile: the Agenda button). */
+  action?: ReactNode;
 }
 
 /**
@@ -42,6 +45,7 @@ export function ProfileHeader({
   areaLabel,
   memberSince,
   activeRecently = false,
+  action,
 }: ProfileHeaderProps) {
   const { colors, radii, spacing } = useTheme();
   const cover = photoUri(coverUrl);
@@ -65,6 +69,9 @@ export function ProfileHeader({
           />
         ) : null}
       </View>
+      {action ? (
+        <View style={{ position: 'absolute', top: spacing.xs, right: spacing.xs }}>{action}</View>
+      ) : null}
       <View
         style={{
           alignSelf: 'flex-start',

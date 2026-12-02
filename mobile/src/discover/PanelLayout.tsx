@@ -406,7 +406,7 @@ export function PanelLayout({
         onSelectionChange={setSelection}
         onOpenFilters={() => setFiltersOpen(true)}
         filtersOpen={filtersOpen}
-        create
+        agenda
         notice={locationUnknown(location) ? t.discover.locationDenied : null}
         noticeAction={locationNoticeAction(location)}
         onHeightChange={setControlsHeight}

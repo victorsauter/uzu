@@ -1071,6 +1071,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_photos_created_at_drafts")
                         .HasFilter("souvenir_id IS NULL AND organization_id IS NULL");
 
+                    b.HasIndex("RemovedAt")
+                        .HasDatabaseName("ix_photos_removed_at")
+                        .HasFilter("removed_at IS NOT NULL AND purged_at IS NULL");
+
                     b.HasIndex("OrganizationId", "Position")
                         .HasDatabaseName("ix_photos_organization_id_position");
 
@@ -1280,6 +1284,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_souvenirs_created_at");
+
+                    b.HasIndex("RemovedAt")
+                        .HasDatabaseName("ix_souvenirs_removed_at")
+                        .HasFilter("removed_at IS NOT NULL");
 
                     b.HasIndex("WalkId")
                         .HasDatabaseName("ix_souvenirs_walk_id");

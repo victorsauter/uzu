@@ -87,6 +87,7 @@ builder.Services.AddScoped<WalkReminderJob>();
 builder.Services.AddScoped<WalkSeriesJob>();
 builder.Services.AddScoped<RefreshTokenPurgeJob>();
 builder.Services.AddScoped<DraftPhotoPurgeJob>();
+builder.Services.AddScoped<RemovedContentPurgeJob>();
 builder.Services.AddScoped<CareJob>();
 builder.Services.AddOptions<BackgroundJobsOptions>().BindConfiguration(BackgroundJobsOptions.SectionName);
 builder.Services.AddHostedService<BackgroundJobsService>();

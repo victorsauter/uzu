@@ -119,6 +119,9 @@ internal sealed class SouvenirConfiguration : IEntityTypeConfiguration<Souvenir>
 
         // A care's journal.
         builder.HasIndex(s => new { s.CareId, s.CreatedAt });
+
+        // The purge of the files of removed content (RemovedContentPurgeJob) reads the removed souvenirs only: a handful among millions.
+        builder.HasIndex(s => s.RemovedAt).HasFilter("removed_at IS NOT NULL");
     }
 }
 

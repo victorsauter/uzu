@@ -18,8 +18,9 @@ public sealed class BackgroundJobsOptions
     public TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(1);
 
     /// <summary>
-    /// Time between two purges of stale refresh tokens (<see cref="RefreshTokenPurgeJob"/>) and of expired photo
-    /// drafts (<see cref="DraftPhotoPurgeJob"/>), at the first run then at most this often.
+    /// Time between two purges of stale refresh tokens (<see cref="RefreshTokenPurgeJob"/>), of expired photo
+    /// drafts (<see cref="DraftPhotoPurgeJob"/>) and of the files of removed content (<see cref="RemovedContentPurgeJob"/>),
+    /// at the first run then at most this often.
     /// </summary>
     public TimeSpan PurgeInterval { get; set; } = TimeSpan.FromHours(1);
 
@@ -31,7 +32,7 @@ public sealed class BackgroundJobsOptions
 /// Thin periodic loop (ADR 0019): every <see cref="BackgroundJobsOptions.Interval"/>, runs the
 /// walk reminder and weekly series jobs and the care job (<see cref="CareJob"/>: end, next occurrence, reminder,
 /// expiry of requests), and every <see cref="BackgroundJobsOptions.PurgeInterval"/>
-/// the purges of refresh tokens and photo drafts, each in its own scope. The logic lives in the jobs; an exception
+/// the purges of refresh tokens, photo drafts and the files of removed content, each in its own scope. The logic lives in the jobs; an exception
 /// is logged and the loop goes on. Safe with several instances: each job coordinates through
 /// the database.
 /// </summary>
@@ -64,6 +65,7 @@ public sealed partial class BackgroundJobsService(
                     lastPurge = timeProvider.GetUtcNow();
                     await RunAsync<RefreshTokenPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                     await RunAsync<DraftPhotoPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
+                    await RunAsync<RemovedContentPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

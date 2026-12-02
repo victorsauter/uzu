@@ -44,9 +44,33 @@ public sealed class SouvenirReportableContent : IReportableContent
             .Where(s => s.Id == id && s.RemovedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.RemovedAt, now), cancellationToken) == 1;
 
-    public async Task<bool> RestoreAsync(UzuDbContext db, Guid id, CancellationToken cancellationToken) =>
-        // Conditional on the files: a purge running at the same time either wins or finds the souvenir restored.
-        await db.Souvenirs
-            .Where(s => s.Id == id && s.RemovedAt != null && !s.Photos.Any(p => p.PurgedAt != null))
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RemovedAt, (DateTimeOffset?)null), cancellationToken) == 1;
+    public async Task<bool> RestoreAsync(UzuDbContext db, Guid id, CancellationToken cancellationToken)
+    {
+        // The souvenir row is locked first, as the purge of removed files does (RemovedContentPurgeJob): a purge in progress is
+        // awaited, then the files are read again by the statement below (a new snapshot), so that restoring either comes before
+        // the purge or finds the files erased. A single statement could not see what the purge commits while it waits.
+        var own = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+        try
+        {
+            await db.Database
+                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM souvenirs WHERE id = {id} FOR UPDATE")
+                .ToListAsync(cancellationToken);
+            var restored = await db.Souvenirs
+                .Where(s => s.Id == id && s.RemovedAt != null && !s.Photos.Any(p => p.PurgedAt != null))
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.RemovedAt, (DateTimeOffset?)null), cancellationToken) == 1;
+            if (own is not null)
+            {
+                await own.CommitAsync(cancellationToken);
+            }
+
+            return restored;
+        }
+        finally
+        {
+            if (own is not null)
+            {
+                await own.DisposeAsync();
+            }
+        }
+    }
 }

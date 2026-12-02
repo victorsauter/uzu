@@ -59,7 +59,7 @@ public sealed class Photo : IHasCreatedAt
     /// <summary>Removal by an administrator (spec §4.3, task 36 and later).</summary>
     public DateTimeOffset? RemovedAt { get; set; }
 
-    /// <summary>Internal: when the files of a removed photo were erased (purge of task 62).</summary>
+    /// <summary>Internal: when the files of a removed photo, or of the souvenir it belongs to, were erased (<see cref="RemovedContentPurgeJob"/>, spec §4.3).</summary>
     public DateTimeOffset? PurgedAt { get; set; }
 }
 
@@ -104,5 +104,8 @@ internal sealed class PhotoConfiguration : IEntityTypeConfiguration<Photo>
 
         // The photos of an organisation page, in order.
         builder.HasIndex(p => new { p.OrganizationId, p.Position });
+
+        // The purge of the files of removed content (RemovedContentPurgeJob) reads the removed photos whose files remain.
+        builder.HasIndex(p => p.RemovedAt).HasFilter("removed_at IS NOT NULL AND purged_at IS NULL");
     }
 }

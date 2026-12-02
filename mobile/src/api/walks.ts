@@ -105,23 +105,51 @@ export function searchParamsAround(
 export const STALE_SEARCH_RETRY_MS = 30_000;
 
 /**
- * Refetch interval of a search: none while it is up to date; every
- * `STALE_SEARCH_RETRY_MS` while its last refresh failed over walks loaded
- * earlier (« Impossible d'actualiser… »), so the notice goes away by itself once
- * the API answers again, instead of waiting for the tab to regain focus.
+ * How often the searches that follow the map refresh by themselves, silently,
+ * while the map is shown (ADR 0060).
+ */
+export const MAP_AUTO_REFRESH_MS = 60_000;
+
+/**
+ * Refetch interval of a search whose last refresh failed over walks loaded
+ * earlier (« Impossible d'actualiser… »): every `STALE_SEARCH_RETRY_MS`, so the
+ * notice goes away by itself once the API answers again, instead of waiting for
+ * the tab to regain focus. `false` otherwise.
  */
 export function staleSearchRetryInterval(state: { status: string; data: unknown }): number | false {
   return state.status === 'error' && state.data !== undefined ? STALE_SEARCH_RETRY_MS : false;
 }
 
+/** Options of the searches that follow the map (`useWalkSearch`, `usePlaces`). */
+export interface SearchRefreshOptions {
+  /**
+   * Searches again every this many milliseconds (the map passes
+   * `MAP_AUTO_REFRESH_MS` while it is shown). Nothing by default.
+   */
+  autoRefreshMs?: number | false;
+}
+
+/**
+ * Refetch interval of a search: the retry of a failed refresh (30 s) while it
+ * lasts, since it takes priority; otherwise the periodic refresh the caller
+ * asked for; otherwise none.
+ */
+export function searchRefetchInterval(
+  state: { status: string; data: unknown },
+  autoRefreshMs: number | false = false,
+): number | false {
+  return staleSearchRetryInterval(state) || autoRefreshMs;
+}
+
 /** Nearby walks. Keeps the previous results while a new area loads (no flicker). */
-export function useWalkSearch(params: WalkSearchParams | null) {
+export function useWalkSearch(params: WalkSearchParams | null, options?: SearchRefreshOptions) {
+  const autoRefreshMs = options?.autoRefreshMs;
   return useQuery({
     queryKey: params ? walkKeys.search(params) : ['walks', 'search', 'idle'],
     queryFn: () => unwrap(api.GET('/api/v1/walks', { params: { query: params! } })),
     enabled: params !== null,
     placeholderData: keepPreviousData,
-    refetchInterval: (query) => staleSearchRetryInterval(query.state),
+    refetchInterval: (query) => searchRefetchInterval(query.state, autoRefreshMs),
   });
 }
 

@@ -5,7 +5,7 @@ import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion 
 import { api, unwrap } from './client';
 import type { CareKind, DogSize, PlaceKind } from './enums';
 import type { GeoPoint } from './types';
-import { staleSearchRetryInterval } from './walks';
+import { searchRefetchInterval, type SearchRefreshOptions } from './walks';
 
 /**
  * Always sent: the API's default (50) would silently drop the farthest places
@@ -72,7 +72,8 @@ export function placeParamsFor(
  * value (`kinds=Kennel,Professional`), like `careKinds`. Keeps the previous results while a new
  * area loads, like the walk search.
  */
-export function usePlaces(params: PlaceSearchParams | null) {
+export function usePlaces(params: PlaceSearchParams | null, options?: SearchRefreshOptions) {
+  const autoRefreshMs = options?.autoRefreshMs;
   return useQuery({
     queryKey: params ? placeKeys.search(params) : ['places', 'search', 'idle'],
     queryFn: () =>
@@ -84,6 +85,6 @@ export function usePlaces(params: PlaceSearchParams | null) {
       ),
     enabled: params !== null,
     placeholderData: keepPreviousData,
-    refetchInterval: (query) => staleSearchRetryInterval(query.state),
+    refetchInterval: (query) => searchRefetchInterval(query.state, autoRefreshMs),
   });
 }

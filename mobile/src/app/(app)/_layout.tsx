@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useGuardedRouter } from '@/lib/navigation';
 import { useSession } from '@/auth';
 import { takePendingInvitation, usePendingInvitation } from '@/lib/pendingInvitation';
+import { takePendingLink, usePendingLink } from '@/lib/pendingLink';
 import { isWelcomeInProgress, shouldShowWelcome, useWelcomeInProgress } from '@/lib/welcomeNudge';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -41,6 +42,14 @@ export default function AppLayout() {
     const token = takePendingInvitation();
     if (token) router.push({ pathname: '/invitation/[token]', params: { token } });
   }, [user, invitationWaiting, welcomeOpen, router]);
+
+  // A link to a walk or a care (calendar events) waits the same way, and opens over the tabs.
+  const linkWaiting = usePendingLink();
+  useEffect(() => {
+    if (!user || !linkWaiting || welcomeOpen || isWelcomeInProgress()) return;
+    const target = takePendingLink();
+    if (target) router.push(target);
+  }, [user, linkWaiting, welcomeOpen, router]);
 
   return (
     <Stack

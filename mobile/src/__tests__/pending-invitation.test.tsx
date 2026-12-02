@@ -207,7 +207,7 @@ describe('an invitation link received while the app runs', () => {
 
 describe('redirectSystemPath', () => {
   it('keeps an invitation link to itself and leaves every other link to the router', () => {
-    expect(redirectSystemPath({ path: 'uzu://walks/abc', initial: true })).toBe('uzu://walks/abc');
+    expect(redirectSystemPath({ path: 'uzu://users/abc', initial: true })).toBe('uzu://users/abc');
     expect(redirectSystemPath({ path: '/profile', initial: false })).toBe('/profile');
     expect(hasPendingInvitation()).toBe(false);
 

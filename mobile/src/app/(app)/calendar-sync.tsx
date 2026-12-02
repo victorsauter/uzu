@@ -70,7 +70,9 @@ export default function CalendarSyncScreen() {
 
   const subscribeApple = () => run('apple', () => openAddress((f) => f.webcalUrl));
   const addGoogle = () =>
-    run('google', () => openAddress((f) => (f.webcalUrl ? googleCalendarAddUrl(f.webcalUrl) : null)));
+    run('google', () =>
+      openAddress((f) => (f.webcalUrl ? googleCalendarAddUrl(f.webcalUrl) : null)),
+    );
   const share = () =>
     run('share', async () => {
       const ready = await ensureFeed();

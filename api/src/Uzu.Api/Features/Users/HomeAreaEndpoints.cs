@@ -52,18 +52,28 @@ public static class HomeAreaEndpoints
     }
 
     /// <summary>
-    /// Clears the area and its label. Task 40 adds, in the same transaction, turning "show me on the map" off
-    /// (<c>CarerProfile.ShowOnMap</c> back to false, spec §4.2). Care requests already published keep their copied cell.
+    /// Clears the area and its label and, in the same transaction, turns "show me on the map" off
+    /// (<c>CarerProfile.ShowOnMap</c> back to false, spec §4.2): no carer on the map without an area. The update of the
+    /// user row locks it, which <c>PUT /me/carer-profile</c> waits for before reading the area. Care requests already
+    /// published keep their copied cell.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteMyHomeArea(
         ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var updated = await db.Users
             .Where(u => u.Id == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(u => u.HomeArea, (Point?)null).SetProperty(u => u.HomeAreaLabel, (string?)null), cancellationToken);
-        return updated == 0
-            ? Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.")
-            : TypedResults.NoContent();
+        if (updated == 0)
+        {
+            return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
+        }
+
+        await db.CarerProfiles
+            .Where(p => p.UserId == userId && p.ShowOnMap)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.ShowOnMap, false), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.NoContent();
     }
 }

@@ -11,6 +11,9 @@ namespace Uzu.Api.Features.Users;
 /// stopped, its upcoming walks cancelled with their registrants told, its push devices removed,
 /// and its upcoming registrations to other people's walks cancelled. The account may still
 /// delete itself. Lifting the suspension restores none of it.
+/// The V2 profile data are kept untouched (spec V2 §4.16): the carer profile stays, but the public profile and the map
+/// leave it out while the account is suspended (<see cref="PublicUserResponse"/>; task 59 for the map), so it comes back
+/// on reinstatement; interests, area and last activity stay as they are.
 /// </summary>
 public sealed partial class AccountSuspension(
     UzuDbContext db,

@@ -22,7 +22,8 @@ public enum UserStatus
 public sealed class User : IHasCreatedAt
 {
     public const int DisplayNameMaxLength = 50;
-    public const int BioMaxLength = 500;
+    public const int BioMaxLength = 1000;
+    public const int MaxInterestTags = 8;
     public const int HomeAreaLabelMinLength = 2;
     public const int HomeAreaLabelMaxLength = 80;
 
@@ -55,6 +56,19 @@ public sealed class User : IHasCreatedAt
     /// <summary>Commune of the area, the only part of it shown to others (<c>homeAreaLabel</c>).</summary>
     public string? HomeAreaLabel { get; set; }
 
+    /// <summary>At most <see cref="MaxInterestTags"/>, without duplicates, in the order the person chose (spec §4.5).</summary>
+    public List<InterestTag> InterestTags { get; set; } = [];
+
+    /// <summary>
+    /// Day of the last authenticated request (Paris date), written at most once a day by
+    /// <see cref="Infrastructure.Auth.AccountStatusMiddleware"/>. Never exposed: the public profile only shows the coarse
+    /// <c>activeRecently</c> (spec §4.5, <see cref="UserActivity"/>).
+    /// </summary>
+    public DateOnly? LastActiveOn { get; set; }
+
+    /// <summary>Whether others may see <c>activeRecently</c>; true by default (spec §4.5, question 16).</summary>
+    public bool ShowLastActive { get; set; } = true;
+
     public UserStatus Status { get; set; } = UserStatus.Active;
 
     public DateTimeOffset CreatedAt { get; set; }
@@ -75,6 +89,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.CoverPhotoFileName).HasMaxLength(64);
         builder.Property(u => u.HomeArea).HasColumnType("geography(Point, 4326)");
         builder.Property(u => u.HomeAreaLabel).HasMaxLength(User.HomeAreaLabelMaxLength);
+        builder.PrimitiveCollection(u => u.InterestTags).ElementType(e => e.HasConversion<string>());
         builder.ToTable(table => table.HasCheckConstraint(
             "ck_users_home_area_label_with_point", "(home_area IS NULL) = (home_area_label IS NULL)"));
         builder.HasIndex(u => new { u.Provider, u.ProviderSubject }).IsUnique();

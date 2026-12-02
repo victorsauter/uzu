@@ -103,4 +103,7 @@ public static class ErrorCodes
     public const string PhotoUnsupportedType = "photo.unsupported_type";
     public const string PhotoNotFound = "photo.not_found";
     public const string PhotoDraftLimit = "photo.draft_limit";
+
+    // Carer profile (V2 spec §4.5).
+    public const string CarerHomeAreaRequired = "carer.home_area_required";
 }

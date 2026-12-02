@@ -115,6 +115,7 @@ if (mapDemoData)
 var authenticated = api.MapGroup("").ProducesProblem(StatusCodes.Status401Unauthorized);
 authenticated.MapUserEndpoints();
 authenticated.MapHomeAreaEndpoints();
+authenticated.MapCarerProfileEndpoints();
 authenticated.MapDogEndpoints();
 authenticated.MapDogInvitationEndpoints();
 authenticated.MapPhotoEndpoints();

@@ -16,30 +16,44 @@ namespace Uzu.Api.Infrastructure.Auth;
 /// <c>account.suspended</c> (spec §1); reads stay possible, and so do the endpoints marked
 /// <see cref="AccountStatusEndpointExtensions.AllowWhileSuspended{TBuilder}"/> (deleting one's
 /// account, ADR 0036).</item>
+/// <item>the day of the account's last activity (<c>User.LastActiveOn</c>, V2 spec §4.5) is written at most once a day,
+/// on the first request of the day that goes through.</item>
 /// </list>
 /// Applies to every endpoint not marked anonymous, so new features get it for free.
 /// </summary>
 public sealed class AccountStatusMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, UzuDbContext db)
+    public async Task InvokeAsync(HttpContext context, UzuDbContext db, TimeProvider timeProvider)
     {
         var endpoint = context.GetEndpoint();
         if (endpoint?.Metadata.GetMetadata<IAllowAnonymous>() is null
             && context.User.TryGetUserId() is { } userId)
         {
-            var status = await db.Users.Where(u => u.Id == userId).Select(u => (UserStatus?)u.Status).SingleOrDefaultAsync(context.RequestAborted);
-            if (status is null)
+            var account = await db.Users.Where(u => u.Id == userId)
+                .Select(u => new { u.Status, u.LastActiveOn })
+                .SingleOrDefaultAsync(context.RequestAborted);
+            if (account is null)
             {
                 await Problems.Unauthorized(ErrorCodes.InvalidToken, "The account no longer exists.").ExecuteAsync(context);
                 return;
             }
 
-            if (status == UserStatus.Suspended
+            if (account.Status == UserStatus.Suspended
                 && IsWrite(context.Request.Method)
                 && endpoint?.Metadata.GetMetadata<AllowWhileSuspendedMetadata>() is null)
             {
                 await Problems.AccountSuspended().ExecuteAsync(context);
                 return;
+            }
+
+            // Once a day at most: the condition is repeated in the statement, so concurrent first requests of the day
+            // write the row once. Only the date is kept, never the time (spec §4.5).
+            var today = UserActivity.Today(timeProvider);
+            if (account.LastActiveOn != today)
+            {
+                await db.Users
+                    .Where(u => u.Id == userId && (u.LastActiveOn == null || u.LastActiveOn < today))
+                    .ExecuteUpdateAsync(set => set.SetProperty(u => u.LastActiveOn, today), context.RequestAborted);
             }
         }
 

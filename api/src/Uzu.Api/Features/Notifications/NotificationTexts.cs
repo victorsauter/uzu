@@ -86,7 +86,10 @@ internal static class NotificationTexts
     }
 }
 
-/// <summary>Dates as shown in notifications, in the pilot's time zone (spec §7), e.g. « jeudi 26 novembre à 10:00 ».</summary>
+/// <summary>
+/// Dates as shown in notifications, in the pilot's time zone (spec §7), e.g. « jeudi 26 novembre à 10:00 »; also the
+/// calendar dates of profiles.
+/// </summary>
 internal static class ParisTime
 {
     private static readonly string[] Days = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
@@ -102,6 +105,9 @@ internal static class ParisTime
         var local = TimeZoneInfo.ConvertTime(value, Zone);
         return $"{Days[(int)local.DayOfWeek]} {local.Day} {Months[local.Month - 1]} à {TimeOfDay(value)}";
     }
+
+    /// <summary>The calendar date of <paramref name="value"/> in Paris (« membre depuis », last activity).</summary>
+    public static DateOnly DateOf(DateTimeOffset value) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(value, Zone).DateTime);
 
     public static string TimeOfDay(DateTimeOffset value)
     {

@@ -555,7 +555,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Get a user's public profile and dogs.",
+        "summary": "Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, and dogs. A hidden person answers like an unknown one.",
         "operationId": "getUser",
         "parameters": [
           {
@@ -694,6 +694,215 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/carer-profile": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get the signed-in user's carer profile; an empty one (isAvailable false, updatedAt null) when there is none.",
+        "operationId": "getMyCarerProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarerProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Create or entirely replace the signed-in user's carer profile. Available requires at least one care kind and one accepted size; showOnMap requires an area (409 carer.home_area_required).",
+        "operationId": "putMyCarerProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarerProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarerProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Delete the signed-in user's carer profile; does nothing when there is none.",
+        "operationId": "deleteMyCarerProfile",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/walk-buddies": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "List the humans the signed-in user did walks with (walks started and not cancelled), most shared walks first; hidden people excluded.",
+        "operationId": "getMyWalkBuddies",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WalkBuddyResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5643,6 +5852,174 @@
           }
         }
       },
+      "CareKind": {
+        "enum": [
+          "OneOffWalk",
+          "DayCare",
+          "OvernightCare"
+        ],
+        "type": "string"
+      },
+      "CarePlace": {
+        "enum": [
+          "CarerHome",
+          "OwnerHome"
+        ],
+        "type": "string"
+      },
+      "CarerProfileRequest": {
+        "required": [
+          "isAvailable"
+        ],
+        "type": "object",
+        "properties": {
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "showOnMap": {
+            "type": "boolean"
+          },
+          "careKinds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CareKind"
+            }
+          },
+          "places": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CarePlace"
+            }
+          },
+          "acceptedSizes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DogSize"
+            }
+          },
+          "housing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Housing"
+              }
+            ]
+          },
+          "hasEnclosedGarden": {
+            "type": "boolean"
+          },
+          "otherAnimals": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "usualDays": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DayOfWeek"
+            }
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CarerProfileResponse": {
+        "required": [
+          "isAvailable",
+          "showOnMap",
+          "careKinds",
+          "places",
+          "acceptedSizes",
+          "housing",
+          "hasEnclosedGarden",
+          "otherAnimals",
+          "usualDays",
+          "note",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "showOnMap": {
+            "type": "boolean"
+          },
+          "careKinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CareKind"
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarePlace"
+            }
+          },
+          "acceptedSizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DogSize"
+            }
+          },
+          "housing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Housing"
+              }
+            ]
+          },
+          "hasEnclosedGarden": {
+            "type": "boolean"
+          },
+          "otherAnimals": {
+            "type": "string"
+          },
+          "usualDays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayOfWeek"
+            }
+          },
+          "note": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "CreateBlockRequest": {
         "required": [
           "userId"
@@ -5945,6 +6322,18 @@
             "format": "date-time"
           }
         }
+      },
+      "DayOfWeek": {
+        "enum": [
+          "Sunday",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday"
+        ],
+        "type": "string"
       },
       "DemoAccountKind": {
         "enum": [
@@ -6455,6 +6844,14 @@
           }
         }
       },
+      "Housing": {
+        "enum": [
+          "House",
+          "Apartment",
+          "Other"
+        ],
+        "type": "string"
+      },
       "HttpValidationProblemDetails": {
         "required": [
           "code"
@@ -6511,6 +6908,23 @@
         "type": "string",
         "format": "binary"
       },
+      "InterestTag": {
+        "enum": [
+          "Hiking",
+          "Canicross",
+          "Training",
+          "Agility",
+          "Swimming",
+          "Nature",
+          "CityWalks",
+          "Puppies",
+          "SeniorDogs",
+          "Adoption",
+          "Photography",
+          "DogSports"
+        ],
+        "type": "string"
+      },
       "LeashHabit": {
         "enum": [
           "OnLeash",
@@ -6533,6 +6947,8 @@
           "bio",
           "photoUrl",
           "coverUrl",
+          "interestTags",
+          "showLastActive",
           "homeArea",
           "email",
           "status",
@@ -6562,6 +6978,15 @@
               "null",
               "string"
             ]
+          },
+          "interestTags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterestTag"
+            }
+          },
+          "showLastActive": {
+            "type": "boolean"
           },
           "homeArea": {
             "oneOf": [
@@ -7156,6 +7581,11 @@
           "photoUrl",
           "coverUrl",
           "homeAreaLabel",
+          "interestTags",
+          "memberSince",
+          "activeRecently",
+          "stats",
+          "carerProfile",
           "dogs"
         ],
         "type": "object",
@@ -7186,6 +7616,32 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "interestTags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InterestTag"
+            }
+          },
+          "memberSince": {
+            "type": "string",
+            "format": "date"
+          },
+          "activeRecently": {
+            "type": "boolean"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/UserStatsResponse"
+          },
+          "carerProfile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CarerProfileResponse"
+              }
             ]
           },
           "dogs": {
@@ -7506,11 +7962,27 @@
             ]
           },
           "bio": {
-            "maxLength": 500,
+            "maxLength": 1000,
             "minLength": 0,
             "type": [
               "null",
               "string"
+            ]
+          },
+          "interestTags": {
+            "maxItems": 8,
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/InterestTag"
+            }
+          },
+          "showLastActive": {
+            "type": [
+              "null",
+              "boolean"
             ]
           }
         }
@@ -7699,6 +8171,23 @@
           }
         }
       },
+      "UserStatsResponse": {
+        "required": [
+          "walksDone",
+          "walkBuddies"
+        ],
+        "type": "object",
+        "properties": {
+          "walksDone": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "walkBuddies": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UserStatus": {
         "enum": [
           "Active",
@@ -7735,6 +8224,22 @@
           "Approval"
         ],
         "type": "string"
+      },
+      "WalkBuddyResponse": {
+        "required": [
+          "user",
+          "sharedWalks"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryResponse"
+          },
+          "sharedWalks": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "WalkDetailResponse": {
         "required": [

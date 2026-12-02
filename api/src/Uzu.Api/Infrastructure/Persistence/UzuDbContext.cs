@@ -50,6 +50,8 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
 
     public DbSet<Photo> Photos => Set<Photo>();
 
+    public DbSet<CarerProfile> CarerProfiles => Set<CarerProfile>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // PostGIS is needed from Lot 2 (walk locations); enabled from the first migration.

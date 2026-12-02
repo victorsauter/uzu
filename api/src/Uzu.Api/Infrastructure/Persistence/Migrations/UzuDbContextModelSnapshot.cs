@@ -625,6 +625,71 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("reports", (string)null);
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Users.CarerProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.PrimitiveCollection<string[]>("AcceptedSizes")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("accepted_sizes");
+
+                    b.PrimitiveCollection<string[]>("CareKinds")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("care_kinds");
+
+                    b.Property<bool>("HasEnclosedGarden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_enclosed_garden");
+
+                    b.Property<string>("Housing")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("housing");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_available");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("OtherAnimals")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("other_animals");
+
+                    b.PrimitiveCollection<string[]>("Places")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("places");
+
+                    b.Property<bool>("ShowOnMap")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_on_map");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.PrimitiveCollection<string[]>("UsualDays")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("usual_days");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_carer_profiles");
+
+                    b.ToTable("carer_profiles", (string)null);
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Users.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -634,8 +699,8 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Bio")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
                         .HasColumnName("bio");
 
                     b.Property<string>("CoverPhotoFileName")
@@ -667,6 +732,15 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(80)")
                         .HasColumnName("home_area_label");
 
+                    b.PrimitiveCollection<string[]>("InterestTags")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("interest_tags");
+
+                    b.Property<DateOnly?>("LastActiveOn")
+                        .HasColumnType("date")
+                        .HasColumnName("last_active_on");
+
                     b.Property<string>("PhotoFileName")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -683,6 +757,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("provider_subject");
+
+                    b.Property<bool>("ShowLastActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_last_active");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1096,6 +1174,18 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("TargetUser");
 
                     b.Navigation("Walk");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Users.CarerProfile", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Users.User", "User")
+                        .WithOne()
+                        .HasForeignKey("Uzu.Api.Features.Users.CarerProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_carer_profiles_users_user_id");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Walks.Registration", b =>

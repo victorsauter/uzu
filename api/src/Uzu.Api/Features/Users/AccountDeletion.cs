@@ -12,8 +12,9 @@ namespace Uzu.Api.Features.Users;
 /// <summary>
 /// Deletes an account exactly as spec §4.8 says, in one transaction (ADR 0023): upcoming walks
 /// cancelled, personal data deleted, organisations left without an owner closed, messages,
-/// reports and walks kept without their author; avatar, cover and photo drafts erased (spec V2 §4.16).
-/// Notifications and photo files follow the commit.
+/// reports and walks kept without their author; avatar, cover and photo drafts erased, carer profile deleted, and
+/// interests, area and last activity erased with the user row (spec V2 §4.16). Notifications and photo files follow
+/// the commit.
 /// </summary>
 public sealed partial class AccountDeletion(
     UzuDbContext db,
@@ -71,6 +72,7 @@ public sealed partial class AccountDeletion(
         await db.DogInvitations.Where(i => i.UsedById == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.UsedById, (Guid?)null), cancellationToken);
         await db.Devices.Where(d => d.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.CarerProfiles.Where(p => p.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.NotificationPreferences.Where(p => p.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 

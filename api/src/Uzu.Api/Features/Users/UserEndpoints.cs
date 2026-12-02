@@ -33,7 +33,7 @@ public static class UserEndpoints
 
         group.MapGet("/users/{id:guid}", GetUser)
             .WithName("getUser")
-            .WithSummary("Get a user's public profile and dogs.")
+            .WithSummary("Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, and dogs. A hidden person answers like an unknown one.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return routes;
@@ -67,6 +67,16 @@ public static class UserEndpoints
             user.Bio = request.Bio.Trim();
         }
 
+        if (request.InterestTags is not null)
+        {
+            user.InterestTags = [.. request.InterestTags];
+        }
+
+        if (request.ShowLastActive is { } showLastActive)
+        {
+            user.ShowLastActive = showLastActive;
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(MeResponse.From(user, admin.Value, homeAreaGrid));
     }
@@ -78,7 +88,7 @@ public static class UserEndpoints
             : Problems.Unauthorized(ErrorCodes.InvalidToken, "The account no longer exists.");
 
     private static async Task<Results<Ok<PublicUserResponse>, ProblemHttpResult>> GetUser(
-        Guid id, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
+        Guid id, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         // One lookup for an unknown, a deleted and a hidden person: the three answers cannot differ (spec §4.4).
         var viewerId = principal.GetUserId();
@@ -92,6 +102,14 @@ public static class UserEndpoints
 
         var dogs = await db.Dogs.AsNoTracking().WithMembers().OwnedBy(id).OrderForDisplay().ToListAsync(cancellationToken);
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken);
-        return TypedResults.Ok(PublicUserResponse.From(user, dogs, hidden));
+        var carerProfile = await db.CarerProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == id, cancellationToken);
+
+        // The buddies counted are those the person sees in their own list (hidden for them excluded, spec §4.5): the
+        // count does not depend on who looks, so it tells the viewer nothing about who blocked whom.
+        var now = timeProvider.GetUtcNow();
+        var stats = new UserStatsResponse(
+            await UserStats.CountWalksDoneAsync(db, id, now, cancellationToken),
+            await UserStats.CountWalkBuddiesAsync(db, id, now, cancellationToken));
+        return TypedResults.Ok(PublicUserResponse.From(user, UserActivity.Today(timeProvider), stats, carerProfile, dogs, hidden));
     }
 }

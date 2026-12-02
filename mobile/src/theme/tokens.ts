@@ -53,7 +53,7 @@ export interface ColorTokens {
   /**
    * Map markers other than walks (walks keep `primary`, or `pro` for professional ones), ADR 0054.
    * Each kind also has its own glyph: the colour is never the only cue. `pinX` is the mark
-   * (and the edge and tint of an approximate circle), `onPinX` the glyph drawn on it.
+   * (and the dashed ring of an approximate marker), `onPinX` the glyph drawn on it.
    */
   /** Member available to look after dogs (house). */
   pinCarer: string;

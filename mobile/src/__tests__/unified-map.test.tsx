@@ -3,6 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { DISCOVER_LAYOUT_STORAGE_KEY, resetDiscoverLayout } from '@/discover/layoutPreference';
+import { approximatePoint } from '@/lib/approximatePoint';
+import { distanceMeters } from '@/lib/geo';
 import { placeKindsFor, toggleFamily } from '@/lib/mapKinds';
 import { t } from '@/strings';
 import { authResponse, carerPlace, placeResult, requestPlace, walkResult } from '@/test/fixtures';
@@ -10,7 +12,7 @@ import { mockApi, ok, problemResponse, type MockRequest } from '@/test/mockApi';
 
 /**
  * The map of everything on the first tab (task 60, spec V2 §4.14, ADR 0047 and
- * 0054): chips, `GET /places` parameters, circles for individuals, pins for
+ * 0054): chips, `GET /places` parameters, circle-less markers for individuals, pins for
  * organisations, the card of a touched marker and a failing `GET /places`.
  */
 
@@ -196,7 +198,7 @@ describe('selection rules (mapKinds)', () => {
 });
 
 describe('markers', () => {
-  it('draws a carer and a care request as circles of radiusMeters, never as an address pin', async () => {
+  it('draws a carer and a care request as plain markers inside their zone, never with a circle', async () => {
     mockApi({
       'GET /api/v1/walks': () => ok([]),
       'GET /api/v1/places': () => ok([carer, request]),
@@ -204,12 +206,9 @@ describe('markers', () => {
     await open();
     await screen.findByText(carer.title);
 
-    const circles = screen.getAllByTestId('map-circle');
-    expect(circles.map((c) => [c.props.center, c.props.radius])).toEqual([
-      [{ latitude: carer.latitude, longitude: carer.longitude }, carer.radiusMeters],
-      [{ latitude: request.latitude, longitude: request.longitude }, request.radiusMeters],
-    ]);
-    // No pin: only the glyph, centred on the cell the API sent.
+    // No circle at all around private individuals.
+    expect(screen.queryAllByTestId('map-circle')).toHaveLength(0);
+    // Not address pins either: only the round mark with its glyph.
     expect(screen.queryAllByTestId('place-marker')).toHaveLength(0);
     expect(screen.queryAllByTestId('place-pin')).toHaveLength(0);
     const zones = screen.getAllByTestId('zone-marker');
@@ -218,13 +217,39 @@ describe('markers', () => {
       expect(zone.props.anchor).toEqual({ x: 0.5, y: 0.5 });
       expect(within(zone).getByTestId('zone-glyph', { includeHiddenElements: true })).toBeTruthy();
     }
-    expect(zones[0]!.props.coordinate).toEqual({
-      latitude: carer.latitude,
-      longitude: carer.longitude,
-    });
+    // At the point derived from the id, inside the zone, not at the centre the API sent.
+    for (const [zone, place] of [
+      [zones[0]!, carer],
+      [zones[1]!, request],
+    ] as const) {
+      expect(zone.props.coordinate).toEqual(approximatePoint(place));
+      expect(zone.props.coordinate).not.toEqual({
+        latitude: place.latitude,
+        longitude: place.longitude,
+      });
+      expect(
+        distanceMeters(
+          { latitude: place.latitude, longitude: place.longitude },
+          zone.props.coordinate,
+        ),
+      ).toBeLessThanOrEqual(place.radiusMeters! * 0.75 + 0.5);
+    }
     expect(zones[0]).toHaveAccessibleName(
       `${carer.title}, ${t.map.kindCarer}, ${t.map.approximate}`,
     );
+  });
+
+  it('draws the same place at the same spot after a reload', async () => {
+    mockApi({
+      'GET /api/v1/walks': () => ok([]),
+      'GET /api/v1/places': () => ok([carer]),
+    });
+    await open();
+    await screen.findByText(carer.title);
+    const first = screen.getByTestId('zone-marker').props.coordinate;
+    await fireEvent.press(screen.getByRole('button', { name: t.discover.refresh }));
+    await act(async () => {});
+    expect(screen.getByTestId('zone-marker').props.coordinate).toEqual(first);
   });
 
   it('draws organisations as exact pins, without a circle', async () => {

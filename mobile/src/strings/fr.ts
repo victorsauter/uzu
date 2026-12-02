@@ -297,9 +297,9 @@ export const fr = {
     friend: 'Ami',
     publish: 'Publier dans le fil',
     publishHint:
-      'Les membres autour de {area} la verront dans le fil et sur la carte, avec ta commune et un cercle approximatif, jamais ton adresse.',
+      'Les membres autour de {area} la verront dans le fil et sur la carte, avec ta commune et un repère placé au hasard dans ta zone, jamais ton adresse.',
     publishNeedsArea:
-      'Pour publier ta demande, indique d’abord où tu habites, à peu près : les autres verront ta commune et un cercle approximatif, jamais ton adresse.',
+      'Pour publier ta demande, indique d’abord où tu habites, à peu près : les autres verront ta commune et un repère placé au hasard dans ta zone, jamais ton adresse.',
     openHomeArea: 'Ma zone',
     audienceRequired: 'Choisis une personne, ou publie ta demande dans le fil.',
     note: 'Un mot (facultatif)',
@@ -898,7 +898,7 @@ export const fr = {
     noteHint: 'Facultatif : ton expérience, tes habitudes, ce que tu proposes.',
     showOnMap: 'Me montrer sur la carte',
     showOnMapHint:
-      'Les autres membres voient un cercle d’environ {radius} autour de chez toi, jamais ton adresse.',
+      'Les autres membres voient un repère placé au hasard dans une zone d’environ {radius} autour de chez toi, jamais ton adresse.',
     showOnMapNeedsArea: 'Pour apparaître sur la carte, indique d’abord où tu habites, à peu près.',
     openHomeArea: 'Ma zone',
     kindsRequired: 'Choisis au moins un type de garde.',
@@ -1575,7 +1575,7 @@ export const fr = {
     privacyTitle: 'Ce qui est enregistré, ce qui est montré',
     privacy: [
       'Ce qui est enregistré : ta commune et un point arrondi par le serveur au centre d’une zone d’environ 2 km. Ton point exact n’est jamais conservé.',
-      'Ce que voient les autres : ta commune, sur ton profil. Un cercle approximatif n’apparaît sur la carte que si tu choisis d’y apparaître comme gardien, ou si tu publies une demande de garde. Jamais ton adresse.',
+      'Ce que voient les autres : ta commune, sur ton profil. Un repère placé au hasard dans ta zone n’apparaît sur la carte que si tu choisis d’y apparaître comme gardien, ou si tu publies une demande de garde. Jamais ton adresse.',
       'Ta position n’est envoyée que lorsque tu enregistres ta zone. Tu peux la supprimer à tout moment : tu disparais alors de la carte.',
     ],
     pointLabel: 'Où habites-tu ?',

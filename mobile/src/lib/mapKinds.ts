@@ -83,7 +83,7 @@ export function toggleFamily(selection: MapSelection, family: MapFamily | 'all')
 /** How a kind looks and what its card offers. */
 export interface MapKindStyle {
   glyph: IconName;
-  /** Colour of its mark, and of an approximate circle. */
+  /** Colour of its mark (and of the dashed ring of an approximate one). */
   color: keyof ColorTokens;
   /** Colour of the glyph on the mark. */
   onColor: keyof ColorTokens;
@@ -173,8 +173,9 @@ export function placeRoute(
 
 /**
  * A carer or a care request is an approximate area (the centre of a grid cell,
- * ADR 0047): it is drawn as a circle, never as a pin at an address.
+ * ADR 0047): it is drawn as a marker at a pseudo-random point of the zone
+ * (`approximatePoint`), never as a pin at an address and never with a circle.
  */
-export function isApproximate(place: PlaceResponse): boolean {
+export function isApproximate(place: Pick<PlaceResponse, 'approximate' | 'kind'>): boolean {
   return place.approximate || place.kind === 'Carer' || place.kind === 'CareRequest';
 }

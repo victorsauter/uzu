@@ -9,7 +9,7 @@ import { isApproximate, PLACE_STYLES } from '@/lib/mapKinds';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
-import { ApproxZone } from './ApproxZone';
+import { ApproxMarker } from './ApproxMarker';
 import { Icon } from './Icon';
 import { Material } from './Material';
 import { PlacePin } from './PlacePin';
@@ -29,7 +29,8 @@ export interface WalksMapProps {
   selectedId?: string | null;
   /**
    * The other kinds of the map (`GET /places`): an exact place is a pin, a
-   * carer or a care request an approximate circle with its glyph (ADR 0047, 0054).
+   * carer or a care request a plain marker at a pseudo-random point of its
+   * zone, with no circle (ADR 0047, 0054).
    */
   places?: readonly PlaceResponse[];
   /** Tapping a place selects it; tapping the map elsewhere selects nothing (`null`). */
@@ -50,7 +51,7 @@ const SEARCHING_HEIGHT = 32;
 
 /**
  * The map of everything: one pin per walk (see `WalkPin`), one pin per exact
- * place, one circle per approximate place (carer, care request).
+ * place, one plain marker per approximate place (carer, care request).
  */
 export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
   {
@@ -103,7 +104,7 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
       >
         {places.map((place) =>
           isApproximate(place) ? (
-            <ApproxZone
+            <ApproxMarker
               key={place.id}
               place={place}
               selected={place.id === selectedPlaceId}

@@ -49,7 +49,7 @@ const PIN_SIZE_SELECTED = 40;
 /**
  * The pin of an exact place (kennel, professional, club, educator): its mark,
  * centred on the address the organisation entered. Never used for a carer or a
- * care request, which are approximate circles (`ApproxZone`).
+ * care request, which are approximate markers without a circle (`ApproxMarker`).
  */
 export function PlacePin({ kind, selected = false }: { kind: MapKindStyle; selected?: boolean }) {
   const { shadows } = useTheme();

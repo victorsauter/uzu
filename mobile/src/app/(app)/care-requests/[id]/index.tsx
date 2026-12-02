@@ -14,6 +14,7 @@ import {
 } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
+import { useReviewedPerson } from '@/api/reviews';
 import type { CareApplication, CareCandidate, CareRequest } from '@/api/types';
 import { useSession } from '@/auth';
 import {
@@ -29,6 +30,7 @@ import {
   LegalCategoryBadge,
   ListItem,
   LoadingState,
+  ReviewPrompt,
   Screen,
   Text,
   TextField,
@@ -101,6 +103,8 @@ function CareRequestView({
 }) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
+  const { user } = useSession();
+  const reviewedPerson = useReviewedPerson(request, user?.id);
   const [actionError, setActionError] = useState<string | null>(null);
   const cancel = useCancelCareRequest(request.id);
   const stopSeries = useStopCareSeries(request.id);
@@ -169,6 +173,14 @@ function CareRequestView({
           {ownerSide && request.isPublished ? <Badge label={t.care.published} tone="info" /> : null}
         </View>
       </Card>
+
+      <ReviewPrompt
+        request={request}
+        other={reviewedPerson}
+        onLeave={() =>
+          router.push({ pathname: '/care-requests/[id]/review', params: { id: request.id } })
+        }
+      />
 
       {isCreator ? (
         <Text color="textMuted">{t.care.byMe}</Text>

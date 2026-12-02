@@ -251,6 +251,10 @@ describe('new codes of the review', () => {
     ['dog.limit_reached', /20 chiens/],
     ['request.too_large', /volumineux/],
     ['rate_limit.exceeded', /Trop de demandes/],
+    ['review.forbidden', /avis/],
+    ['review.not_open', /terminée/],
+    ['review.duplicate', /déjà laissé/],
+    ['review.window_closed', /14 jours/],
   ])('%s is explained in plain words', (code, pattern) => {
     expect((t.errors as Record<string, string>)[code]).toMatch(pattern);
   });

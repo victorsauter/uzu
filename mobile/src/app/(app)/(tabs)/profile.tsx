@@ -138,6 +138,11 @@ export default function ProfileScreen() {
           stats={publicMe.data.stats}
           friendCount={publicMe.data.friendCount}
           onFriendsPress={() => router.push('/friends')}
+          reviews={publicMe.data.reviews}
+          onReviewsPress={() =>
+            router.push({ pathname: '/reviews/[userId]', params: { userId: publicMe.data.id } })
+          }
+          reviewsHint={t.review.seeAll}
         />
       ) : null}
       <View style={{ gap: spacing.md }}>

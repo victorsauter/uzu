@@ -11,6 +11,7 @@ import {
   publicUser,
   souvenir,
   testDog,
+  testUser,
   walkDetail,
 } from '@/test/fixtures';
 import { mockApi, ok } from '@/test/mockApi';
@@ -277,6 +278,38 @@ describe('notification links', () => {
         });
       },
     );
+
+    it('opens the reviews of the member when a review is published', () => {
+      const userId = '6f1d3c1e-0000-4000-8000-000000000001';
+      expect(
+        targetForNotification({ type: 'review_published', userId, url: `uzu://reviews/${userId}` }),
+      ).toEqual({
+        userId,
+        type: 'review_published',
+        href: { pathname: '/reviews/[userId]', params: { userId } },
+      });
+      // The payload may leave the user out: the link carries it.
+      expect(
+        targetForNotification({ type: 'review_published', url: `uzu://reviews/${userId}` })?.href,
+      ).toEqual({ pathname: '/reviews/[userId]', params: { userId } });
+    });
+
+    it('only follows a reviews link with its own type, and the type never opens another link', () => {
+      const userId = 'abc-123';
+      const bad = [
+        { url: `uzu://reviews/${userId}` },
+        { type: 'care_completed', url: `uzu://reviews/${userId}` },
+        { type: 'friend_accepted', url: `uzu://reviews/${userId}` },
+        { type: 'review_published', url: `uzu://users/${userId}` },
+        { type: 'review_published', url: `uzu://cares/${userId}` },
+        { type: 'review_published', url: `uzu://walks/${walkId}` },
+        { type: 'review_published', url: 'uzu://reviews/' },
+        { type: 'review_published', url: 'uzu://reviews/abc/../../admin' },
+        { type: 'review_published', url: `https://evil.example/reviews/${userId}` },
+        { type: 'review_published', userId: 'other', url: `uzu://reviews/${userId}` },
+      ];
+      for (const data of bad) expect(targetForNotification(data)).toBeNull();
+    });
 
     it('applies the same strict validation to care links', () => {
       const bad = [
@@ -687,6 +720,23 @@ describe('receiving and tapping notifications', () => {
       }),
     );
     await waitFor(() => expect(screen).toHavePathname(`/cares/${care.id}`));
+  });
+
+  it('opens the reviews of the member when « Nouvel avis » is tapped', async () => {
+    mockApi({
+      ...routes,
+      [`GET /api/v1/users/${testUser.id}/reviews`]: () => ok({ items: [], next: null }),
+      [`GET /api/v1/users/${testUser.id}`]: () => ok(publicUser({ id: testUser.id })),
+    });
+    await start();
+    await act(async () =>
+      notifications.__tap({
+        type: 'review_published',
+        userId: testUser.id,
+        url: `uzu://reviews/${testUser.id}`,
+      }),
+    );
+    await waitFor(() => expect(screen).toHavePathname(`/reviews/${testUser.id}`));
   });
 
   it('opens « Mes amis » when a friend request notification is tapped', async () => {

@@ -39,6 +39,7 @@ const subjectText: Record<ReportKind, string> = {
   souvenir: t.report.subjectSouvenir,
   photo: t.report.subjectPhoto,
   comment: t.report.subjectComment,
+  review: t.report.subjectReview,
   user: t.report.subjectUser,
   dog: t.report.subjectDog,
   walk: t.report.subjectWalk,

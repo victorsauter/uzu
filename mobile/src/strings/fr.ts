@@ -357,6 +357,85 @@ export const fr = {
     inCareWithMe: 'Tu gardes {dog} jusqu’au {date}',
     askCare: 'Demander une garde',
   },
+  /** Care journal (spec V2 §4.11): the souvenirs linked to a care, as the news the carer gives. */
+  careJournal: {
+    title: 'Carnet de garde',
+    add: 'Ajouter une nouvelle',
+    addA11y: 'Ajouter une nouvelle au carnet de garde',
+    emptyCarer: 'Donne des nouvelles de {dogs} : une photo et quelques mots suffisent.',
+    emptyOwner: 'Pas encore de nouvelles. {name} pourra en publier pendant la garde.',
+    emptyOwnerNoName: 'Pas encore de nouvelles. Le gardien pourra en publier pendant la garde.',
+    seeAll: 'Voir tout le carnet',
+    loadMore: 'Voir plus de nouvelles',
+    loadFailed: 'Le carnet de garde n’a pas pu être chargé.',
+    /** Composer opened from a care. */
+    composerTitle: 'Nouvelle de garde',
+    composerNote:
+      'Cette nouvelle rejoint le carnet de la garde : le gardien et les humains des chiens la voient, quelle que soit la visibilité choisie ci-dessous.',
+    careLoading: 'Chargement de la garde…',
+    careFailed:
+      'La garde n’a pas pu être chargée : les chiens ne sont pas présélectionnés, choisis-les toi-même.',
+  },
+  /** Reviews after a care (spec V2 §4.12): double blind, published when both wrote or at the deadline. */
+  review: {
+    listTitle: 'Avis',
+    // Prompt, on the request and the care
+    promptTitle: 'Laisse un avis',
+    promptMessage: 'Comment s’est passée la garde avec {name} ? Ton avis aide les autres membres.',
+    promptMessageNoName: 'Comment s’est passée la garde ? Ton avis aide les autres membres.',
+    promptDeadline: 'Tu as jusqu’au {date} pour le laisser.',
+    leave: 'Laisser un avis',
+    myReviewTitle: 'Ton avis',
+    /** The review is written, the other person has not written theirs yet. */
+    pending: 'Ton avis sera publié quand {name} aura donné le sien, ou le {date}.',
+    published: 'Ton avis est publié.',
+    // Form
+    formTitle: 'Ton avis sur {name}',
+    formTitleNoName: 'Ton avis sur cette garde',
+    ratingLabel: 'Ta note',
+    ratingHint: 'De 1 à 5 pattes.',
+    /** Accessible name of one value of the rating. */
+    ratingOption: '{value} sur 5',
+    ratingRequired: 'Choisis une note de 1 à 5.',
+    textLabel: 'Ton avis',
+    textHint: 'Reste factuel et bienveillant.',
+    textLength: 'Entre {min} et {max} caractères.',
+    explanation:
+      'Ton avis sera publié quand vous aurez tous les deux écrit le vôtre, ou le {date} au plus tard. Avant, personne ne voit l’avis de l’autre.',
+    submit: 'Publier mon avis',
+    doneTitle: 'Merci pour ton avis',
+    done: 'Terminer',
+    // When no review can be left
+    unavailableTitle: 'Pas d’avis possible',
+    unavailableNotOpen:
+      'Tu pourras laisser un avis dès qu’une garde de cette demande sera terminée.',
+    unavailableDone: 'Tu as déjà laissé ton avis sur cette demande.',
+    unavailableClosed: 'Le délai de 14 jours est dépassé : tu ne peux plus laisser d’avis.',
+    unavailableStopped: 'Tu ne peux pas laisser d’avis sur cette demande.',
+    // List and figure
+    summary: '{average} sur 5 · {count} avis',
+    /** « 12 avis » (the singular is used for 0 and 1). */
+    count: '{count} avis|{count} avis',
+    summaryA11y: '{count} avis, moyenne {average} sur 5',
+    figureOpenA11y: 'Voir les avis sur {name}',
+    aboutPerson: 'Avis sur {name}',
+    aboutMe: 'Avis sur toi',
+    seeAll: 'Voir les avis',
+    emptyTitle: 'Aucun avis pour l’instant',
+    emptyMine: 'Les avis laissés après tes gardes apparaîtront ici.',
+    emptyOther: 'Les avis laissés après ses gardes apparaîtront ici.',
+    loadMore: 'Voir plus d’avis',
+    loadFailed: 'Les avis n’ont pas pu être chargés.',
+    notFoundTitle: 'Ces avis ne sont pas disponibles',
+    // Row
+    deletedAuthor: 'Compte supprimé',
+    authorA11y: 'Voir le profil de {name}',
+    ratingA11y: 'Note : {value} sur 5',
+    report: 'Signaler',
+    reportA11y: 'Signaler l’avis de {name}',
+    /** `{name}` of a report whose author deleted their account. */
+    reportDeletedAuthor: 'un compte supprimé',
+  },
   walk: {
     detailTitle: 'Balade',
     /** Title of the walk screens when the walk does not exist (404). */
@@ -1189,6 +1268,7 @@ export const fr = {
     subjectSouvenir: 'Tu signales un souvenir de {name}',
     subjectPhoto: 'Tu signales une photo de {name}',
     subjectComment: 'Tu signales un commentaire de {name}',
+    subjectReview: 'Tu signales un avis laissé par {name}',
     explanation:
       'Ton signalement est privé : il n’est lu que par l’équipe Uzu, par une personne et jamais par un programme. Il ne déclenche aucune sanction automatique, et la personne concernée peut répondre avant toute décision.',
     type: 'Type de signalement',
@@ -1481,8 +1561,14 @@ export const fr = {
     'care.application_not_pending': 'Cette candidature a déjà reçu une réponse ou a été retirée.',
     'care.not_cancellable': 'Cette garde est déjà terminée ou annulée.',
     'care.not_in_series': 'Cette demande ne se répète pas, ou sa répétition est déjà arrêtée.',
-    // Content kind that no screen shows yet: the API already answers with this code (spec §4.3).
     'review.not_found': 'Cet avis n’existe pas ou plus.',
+    'review.forbidden':
+      'Seuls la personne qui a demandé la garde et celle qui l’a assurée peuvent laisser un avis.',
+    'review.not_open':
+      'Tu pourras laisser un avis dès qu’une garde de cette demande sera terminée.',
+    'review.duplicate':
+      'Tu as déjà laissé un avis sur cette demande : il n’y a rien d’autre à faire.',
+    'review.window_closed': 'Le délai de 14 jours pour laisser un avis est dépassé.',
     'friend.not_found': 'Cette demande d’ami n’existe pas ou plus.',
     'friend.self': 'Tu ne peux pas te demander toi-même en ami.',
     'friend.already_requested':

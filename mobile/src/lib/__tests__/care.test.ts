@@ -10,6 +10,7 @@ import {
   emptyCareRequestForm,
   formatCarePeriod,
   hasLegalCategoryDog,
+  journalRights,
   nightsBetween,
   repeatLabel,
   showsRequestInAgenda,
@@ -263,5 +264,45 @@ describe('the Agenda list', () => {
     expect(
       agendaRows(entries, NOW).map((row) => (row.type === 'day' ? row.label : row.key)),
     ).toEqual(['Demain', 'walk:w1', 'walk:w2', 'Samedi 5 décembre', 'walk:w3']);
+  });
+});
+
+describe('the rights on a care journal (spec V2 §4.7, §4.11)', () => {
+  const stranger = { id: 'stranger', displayName: 'Hugo', photoUrl: null };
+  const care = careFixture({ carer: stranger });
+  const dog = care.dogs[0]!;
+
+  it('lets the carer add entries and tag every dog of the care', () => {
+    const rights = journalRights(care, stranger.id, []);
+    expect(rights).toMatchObject({ iAmCarer: true, iAmOwner: false, canAdd: true });
+    expect(rights.taggableDogs).toEqual(care.dogs);
+  });
+
+  it('lets an owner of one of the dogs add entries, tagging the dogs they own', () => {
+    for (const myRole of ['PrimaryOwner', 'CoOwner'] as const) {
+      const rights = journalRights(care, testUser.id, [{ id: dog.id, myRole }]);
+      expect(rights).toMatchObject({ iAmCarer: false, iAmOwner: true, canAdd: true });
+      expect(rights.taggableDogs).toEqual([dog]);
+    }
+  });
+
+  it('offers nothing to a regular carer of the dog who is neither the carer of this care nor an owner', () => {
+    const rights = journalRights(care, testUser.id, [{ id: dog.id, myRole: 'Carer' }]);
+    expect(rights.canAdd).toBe(false);
+  });
+
+  it('offers nothing to someone with no link, nor on a cancelled care', () => {
+    expect(journalRights(care, 'nobody', []).canAdd).toBe(false);
+    expect(journalRights(care, undefined, []).canAdd).toBe(false);
+    expect(journalRights({ ...care, status: 'Cancelled' }, stranger.id, []).canAdd).toBe(false);
+    expect(
+      journalRights({ ...care, status: 'Cancelled' }, testUser.id, [
+        { id: dog.id, myRole: 'PrimaryOwner' },
+      ]).canAdd,
+    ).toBe(false);
+  });
+
+  it('keeps a completed care open to entries', () => {
+    expect(journalRights({ ...care, status: 'Completed' }, stranger.id, []).canAdd).toBe(true);
   });
 });

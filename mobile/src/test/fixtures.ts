@@ -4,6 +4,7 @@ import type {
   CareApplication,
   CareCandidate,
   CareRequest,
+  CareReview,
   Comment,
   DogSummary,
   Dog,
@@ -116,6 +117,7 @@ export function publicUser(overrides: Partial<PublicUser> = {}): PublicUser {
     friendshipState: 'None',
     friendshipId: null,
     socialProof: null,
+    reviews: { count: 0, average: null },
     ...overrides,
   };
 }
@@ -419,6 +421,22 @@ export function careFixture(overrides: Partial<Care> = {}): Care {
     status: 'Scheduled',
     cancelledBy: null,
     cancelReason: null,
+    ...overrides,
+  };
+}
+
+/** A published review of `otherUser` about me, five paws, written two days ago. */
+export function careReviewFixture(overrides: Partial<CareReview> = {}): CareReview {
+  const written = new Date(Date.now() - 2 * 24 * 3_600_000).toISOString();
+  return {
+    id: 'e1e1e1e1-0000-4000-8000-000000000001',
+    careRequestId,
+    author: otherUser,
+    subject: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+    rating: 5,
+    text: 'Tout s’est très bien passé, merci !',
+    createdAt: written,
+    publishedAt: written,
     ...overrides,
   };
 }

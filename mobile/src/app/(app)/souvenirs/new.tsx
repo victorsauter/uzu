@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 
+import { useCare } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import type { SouvenirAudience } from '@/api/enums';
@@ -9,8 +10,10 @@ import type { PickedPhoto } from '@/api/photoUpload';
 import { useDeleteDraftPhoto, useUploadDraftPhoto } from '@/api/photos';
 import { SOUVENIR_MAX_PHOTOS, SOUVENIR_TEXT_MAX, useCreateSouvenir } from '@/api/souvenirs';
 import { useMyWalks } from '@/api/walks';
+import { useSession } from '@/auth';
 import {
   AudiencePicker,
+  Banner,
   Button,
   Card,
   DogTagPicker,
@@ -21,6 +24,7 @@ import {
   Text,
   TextField,
 } from '@/components';
+import { journalRights } from '@/lib/care';
 import { formatWalkStart } from '@/lib/dates';
 import { useFocusedRouter } from '@/lib/hooks';
 import { pickPhotos } from '@/lib/photoPicker';
@@ -37,25 +41,36 @@ const GRID_COLUMNS = 3;
  * progress, and removable before publishing), a text, the dogs on the photos, a walk I attended,
  * the audience (« Tous les membres » by default) and « Afficher dans le fil ». « Publier » stays
  * inactive until there is at least one photo and every upload has finished. The `walkId` and
- * `dogId` parameters preselect the walk or the dog the person came from.
+ * `dogId` parameters preselect the walk or the dog the person came from. The `careId` parameter
+ * makes it an entry of the care journal (« Nouvelle de garde »): the care's dogs I may tag are
+ * preselected, the walk choice is left out (a souvenir has a walk or a care, never both), and
+ * publishing goes back to the care.
  */
 export default function NewSouvenirScreen() {
-  const { walkId: walkParam, dogId: dogParam } = useLocalSearchParams<{
+  const {
+    walkId: walkParam,
+    dogId: dogParam,
+    careId: careParam,
+  } = useLocalSearchParams<{
     walkId?: string;
     dogId?: string;
+    careId?: string;
   }>();
+  const { user } = useSession();
   const { colors, spacing } = useTheme();
   const router = useFocusedRouter();
   const create = useCreateSouvenir();
   const myDogs = useMyDogs();
   const organized = useMyWalks('Organizer', 'Past');
   const joined = useMyWalks('Participant', 'Past');
+  const care = useCare(careParam ?? '', !!careParam);
 
   const [drafts, setDrafts] = useState<PhotoDraft[]>([]);
   const [pickError, setPickError] = useState<string | null>(null);
   const [text, setText] = useState('');
-  const [dogIds, setDogIds] = useState<string[]>(dogParam ? [dogParam] : []);
-  const [walkId, setWalkId] = useState<string | null>(walkParam ?? null);
+  // `null` until the person chooses: then the dogs the screen came with (the care's dogs I may tag).
+  const [chosenDogIds, setDogIds] = useState<string[] | null>(dogParam ? [dogParam] : null);
+  const [walkId, setWalkId] = useState<string | null>(careParam ? null : (walkParam ?? null));
   const [audience, setAudience] = useState<SouvenirAudience>('Members');
   const [showInFeed, setShowInFeed] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
@@ -110,7 +125,15 @@ export default function NewSouvenirScreen() {
     setDrafts((current) => current.filter((item) => item.localId !== draft.localId));
   }
 
-  const blocker = publishBlocker(drafts);
+  // A care journal entry tags the care's dogs I may tag; while the care loads (or if it cannot be read), my dogs.
+  const careDogs =
+    careParam && care.data
+      ? journalRights(care.data, user?.id, myDogs.data ?? []).taggableDogs
+      : null;
+  const taggableDogs = careDogs ?? myDogs.data ?? [];
+  const dogIds = chosenDogIds ?? careDogs?.map((dog) => dog.id) ?? [];
+  const careLoading = !!careParam && care.isPending;
+  const blocker = careLoading ? t.careJournal.careLoading : publishBlocker(drafts);
   const uploaded = drafts.filter((draft) => draft.status === 'done').length;
   const uploading = drafts.some((draft) => draft.status === 'uploading');
 
@@ -122,11 +145,13 @@ export default function NewSouvenirScreen() {
         text: text.trim(),
         photoIds: draftPhotoIds(drafts),
         dogIds,
-        walkId: walkId ?? undefined,
+        walkId: careParam ? undefined : (walkId ?? undefined),
+        careId: careParam || undefined,
         audience,
         showInFeed,
       });
-      router.replace({ pathname: '/souvenirs/[id]', params: { id: souvenir.id } });
+      if (careParam) router.back();
+      else router.replace({ pathname: '/souvenirs/[id]', params: { id: souvenir.id } });
     } catch (error) {
       setFormError(errorMessage(error));
     }
@@ -139,7 +164,15 @@ export default function NewSouvenirScreen() {
 
   return (
     <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.souvenir.newTitle }} />
+      <Stack.Screen
+        options={{ title: careParam ? t.careJournal.composerTitle : t.souvenir.newTitle }}
+      />
+      {careParam ? <Banner tone="info" message={t.careJournal.composerNote} /> : null}
+      {careParam && care.isError ? (
+        <Text color="danger" accessibilityLiveRegion="polite">
+          {t.careJournal.careFailed}
+        </Text>
+      ) : null}
 
       <View style={{ gap: spacing.sm }}>
         <Text variant="heading">{t.souvenir.photosTitle}</Text>
@@ -188,49 +221,55 @@ export default function NewSouvenirScreen() {
       <View style={{ gap: spacing.sm }}>
         <Text variant="heading">{t.souvenir.dogsTitle}</Text>
         <Text color="textMuted">{t.souvenir.dogsHint}</Text>
-        <DogTagPicker dogs={myDogs.data ?? []} value={dogIds} onChange={setDogIds} />
+        <DogTagPicker dogs={taggableDogs} value={dogIds} onChange={setDogIds} />
       </View>
 
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="heading">{t.souvenir.walkTitle}</Text>
-        <Text color="textMuted">{t.souvenir.walkHint}</Text>
-        {walksLoading ? (
-          <Text color="textMuted">{t.souvenir.walkLoading}</Text>
-        ) : walksFailed ? (
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {t.souvenir.walkFailed}
-          </Text>
-        ) : walks.length === 0 ? (
-          <Text color="textMuted">{t.souvenir.walkNoneYet}</Text>
-        ) : (
-          <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-            {walks.map((walk, index) => {
-              const selected = walk.id === walkId;
-              return (
-                <View
-                  key={walk.id}
-                  style={
-                    index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined
-                  }
-                >
-                  <ListItem
-                    title={walk.title}
-                    subtitle={formatWalkStart(walk.startsAt)}
-                    accessibilityLabel={`${walk.title}, ${formatWalkStart(walk.startsAt)}`}
-                    role="radio"
-                    selected={selected}
-                    right={selected ? <Icon name="check" size={18} color="primary" /> : undefined}
-                    onPress={() => setWalkId(selected ? null : walk.id)}
-                  />
-                </View>
-              );
-            })}
-          </Card>
-        )}
-        {walkId ? (
-          <Button label={t.souvenir.walkNone} variant="secondary" onPress={() => setWalkId(null)} />
-        ) : null}
-      </View>
+      {careParam ? null : (
+        <View style={{ gap: spacing.sm }}>
+          <Text variant="heading">{t.souvenir.walkTitle}</Text>
+          <Text color="textMuted">{t.souvenir.walkHint}</Text>
+          {walksLoading ? (
+            <Text color="textMuted">{t.souvenir.walkLoading}</Text>
+          ) : walksFailed ? (
+            <Text color="danger" accessibilityLiveRegion="polite">
+              {t.souvenir.walkFailed}
+            </Text>
+          ) : walks.length === 0 ? (
+            <Text color="textMuted">{t.souvenir.walkNoneYet}</Text>
+          ) : (
+            <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
+              {walks.map((walk, index) => {
+                const selected = walk.id === walkId;
+                return (
+                  <View
+                    key={walk.id}
+                    style={
+                      index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined
+                    }
+                  >
+                    <ListItem
+                      title={walk.title}
+                      subtitle={formatWalkStart(walk.startsAt)}
+                      accessibilityLabel={`${walk.title}, ${formatWalkStart(walk.startsAt)}`}
+                      role="radio"
+                      selected={selected}
+                      right={selected ? <Icon name="check" size={18} color="primary" /> : undefined}
+                      onPress={() => setWalkId(selected ? null : walk.id)}
+                    />
+                  </View>
+                );
+              })}
+            </Card>
+          )}
+          {walkId ? (
+            <Button
+              label={t.souvenir.walkNone}
+              variant="secondary"
+              onPress={() => setWalkId(null)}
+            />
+          ) : null}
+        </View>
+      )}
 
       <View style={{ gap: spacing.sm }}>
         <Text variant="heading">{t.souvenir.audienceTitle}</Text>

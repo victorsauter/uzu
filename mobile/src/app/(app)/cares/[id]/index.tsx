@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { isCareOngoing, useCancelCare, useCare } from '@/api/care';
+import { isCareOngoing, useCancelCare, useCare, useCareRequest } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import type { Care, UserSummary } from '@/api/types';
@@ -13,11 +13,13 @@ import {
   Banner,
   Button,
   Card,
+  CareJournal,
   ErrorState,
   Icon,
   LegalCategoryBadge,
   ListItem,
   LoadingState,
+  ReviewPrompt,
   Screen,
   Text,
   TextField,
@@ -29,6 +31,7 @@ import {
   careTitle,
   formatCarePeriod,
   hasLegalCategoryDog,
+  journalRights,
 } from '@/lib/care';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -85,6 +88,7 @@ export default function CareScreen() {
     (iAmCarer || iAmOwner) &&
     data.status === 'Scheduled' &&
     now.getTime() < new Date(data.endsAt).getTime();
+  const journal = journalRights(data, user?.id, myDogs.data ?? []);
   // Who is told when I cancel: the carer when I own the dogs, the creator when I am the carer.
   const otherParty: UserSummary | null = iAmCarer ? data.createdBy : data.carer;
 
@@ -144,6 +148,8 @@ export default function CareScreen() {
         </View>
       </Card>
 
+      <CareReview care={data} otherParty={iAmCarer ? data.createdBy : data.carer} />
+
       {data.status === 'Cancelled' ? (
         <Banner
           tone="danger"
@@ -199,7 +205,7 @@ export default function CareScreen() {
         </Text>
       ) : null}
 
-      {/* Task 55 plugs in here: the care journal (`GET /cares/{id}/journal`) and « Laisser un avis ». */}
+      <CareJournal care={data} canAdd={journal.canAdd} iAmCarer={journal.iAmCarer} preview />
 
       <Button
         label={t.care.seeRequest}
@@ -244,5 +250,24 @@ export default function CareScreen() {
         </Text>
       ) : null}
     </Screen>
+  );
+}
+
+/**
+ * The invitation to review the care, or my review (spec V2 §4.12), read from the care's request:
+ * `reviewDeadline` and `myReview` live there. Nothing while the request is loading or cannot be read.
+ */
+function CareReview({ care, otherParty }: { care: Care; otherParty: UserSummary | null }) {
+  const router = useGuardedRouter();
+  const request = useCareRequest(care.careRequestId);
+  if (!request.data) return null;
+  return (
+    <ReviewPrompt
+      request={request.data}
+      other={otherParty}
+      onLeave={() =>
+        router.push({ pathname: '/care-requests/[id]/review', params: { id: care.careRequestId } })
+      }
+    />
   );
 }

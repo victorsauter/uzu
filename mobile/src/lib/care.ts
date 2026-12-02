@@ -4,12 +4,14 @@ import type {
   CareRequest,
   CareRequestSummary,
   CreateCareRequest,
+  Dog,
   DogSummary,
   MyWalk,
 } from '@/api/types';
 import { format, t } from '@/strings';
 
 import { formatDay, formatTime, formatWalkStart, toApiDateTime } from './dates';
+import { dogRights } from './dogMembers';
 import type { FieldErrors } from './forms';
 
 /**
@@ -375,4 +377,30 @@ export function agendaRows(entries: readonly AgendaEntry[], now: Date = new Date
     rows.push({ type: 'entry', key: entry.key, entry });
   }
   return rows;
+}
+
+/**
+ * What I may do in a care's journal (spec V2 §4.7, §4.11): the carer and the owners of one of the
+ * care's dogs link souvenirs to it (the API refuses anyone else with `care.forbidden`). An owner
+ * is read from my dogs, not from `createdBy`: the creator may no longer own the dogs. A cancelled
+ * care takes no new entry. `taggableDogs` are the care's dogs I may tag: all of them for the
+ * carer (during the care and 24 h after, which the API checks), those I own otherwise.
+ */
+export function journalRights(
+  care: Pick<Care, 'carer' | 'dogs' | 'status'>,
+  meId: string | null | undefined,
+  myDogs: readonly Pick<Dog, 'id' | 'myRole'>[],
+): { iAmCarer: boolean; iAmOwner: boolean; canAdd: boolean; taggableDogs: DogSummary[] } {
+  const iAmCarer = !!meId && care.carer !== null && care.carer.id === meId;
+  const roles = new Map(myDogs.map((dog) => [dog.id, dog.myRole]));
+  const mine = care.dogs.filter((dog) => dogRights(roles.get(dog.id)).canRequestCare);
+  const iAmOwner = mine.length > 0;
+  return {
+    iAmCarer,
+    iAmOwner,
+    canAdd: care.status !== 'Cancelled' && (iAmCarer || iAmOwner),
+    taggableDogs: iAmCarer
+      ? care.dogs
+      : care.dogs.filter((dog) => dogRights(roles.get(dog.id)).canTag),
+  };
 }

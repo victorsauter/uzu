@@ -45,6 +45,9 @@ export const notificationTypes = [
   'care_starting',
   'care_cancelled',
   'care_completed',
+  // Reviews (spec V2 §4.12, §4.15): a review about me was published: opens the list of my reviews
+  // (`uzu://reviews/<userId>`). `care_completed` already opens the care, which invites to review.
+  'review_published',
 ] as const;
 
 export type NotificationType = (typeof notificationTypes)[number];
@@ -93,6 +96,9 @@ const careTypes: readonly NotificationType[] = [
   'care_completed',
 ];
 
+/** Types whose link points to the reviews of a member (`uzu://reviews/<userId>`, payload `userId`). */
+const reviewTypes: readonly NotificationType[] = ['review_published'];
+
 /**
  * The only links a notification may carry: `uzu://walks/<id>`, `uzu://organizations/<id>`,
  * `uzu://users/<id>`, `uzu://souvenirs/<id>` and `uzu://friends` (the scheme is `APP_URL_SCHEME`).
@@ -112,13 +118,14 @@ const CARE_REQUEST_URL = new RegExp(
   `^${APP_URL_SCHEME}:\\/\\/care-requests\\/([A-Za-z0-9-]{1,64})\\/?$`,
 );
 const CARE_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/cares\\/([A-Za-z0-9-]{1,64})\\/?$`);
+const REVIEWS_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/reviews\\/([A-Za-z0-9-]{1,64})\\/?$`);
 
 export interface NotificationTarget {
   /** Set for a walk link. */
   walkId?: string;
   /** Set for an organisation link. */
   organizationId?: string;
-  /** Set for a member link (`uzu://users/<id>`). */
+  /** Set for a member link (`uzu://users/<id>`) and for the reviews of a member (`uzu://reviews/<id>`). */
   userId?: string;
   /** Set for a souvenir link (`uzu://souvenirs/<id>`). */
   souvenirId?: string;
@@ -149,6 +156,7 @@ export interface NotificationTarget {
  * Care: `care_invited`, `care_application`, `care_declined` and `care_request_cancelled` open the
  * request (`uzu://care-requests/<id>`); `care_accepted`, `care_starting`, `care_cancelled` and
  * `care_completed` open the care (`uzu://cares/<id>`); each link only goes with its own types.
+ * Reviews: `review_published` opens the reviews of the member it is about (`uzu://reviews/<userId>`).
  */
 export function targetForNotification(data: unknown): NotificationTarget | null {
   if (typeof data !== 'object' || data === null) return null;
@@ -164,6 +172,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
   const isDogType = known === 'dog_primary_changed';
   const isCareRequestType = known !== null && careRequestTypes.includes(known);
   const isCareType = known !== null && careTypes.includes(known);
+  const isReviewType = known !== null && reviewTypes.includes(known);
 
   const walk = WALK_URL.exec(link)?.[1];
   if (walk) {
@@ -174,6 +183,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
       isDogType ||
       isCareRequestType ||
       isCareType ||
+      isReviewType ||
       (walkId !== undefined && walkId !== walk)
     ) {
       return null;
@@ -244,6 +254,16 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
   if (care) {
     if (!isCareType || (careId !== undefined && careId !== care)) return null;
     return { careId: care, type: known, href: { pathname: '/cares/[id]', params: { id: care } } };
+  }
+
+  const reviews = REVIEWS_URL.exec(link)?.[1];
+  if (reviews) {
+    if (!isReviewType || (userId !== undefined && userId !== reviews)) return null;
+    return {
+      userId: reviews,
+      type: known,
+      href: { pathname: '/reviews/[userId]', params: { userId: reviews } },
+    };
   }
 
   if (FRIENDS_URL.test(link)) {

@@ -9,6 +9,7 @@ export { Card, type CardProps } from './Card';
 export { CandidateRow, type CandidateRowProps } from './CandidateRow';
 export { CareCard, type CareCardProps } from './CareCard';
 export { CareDisclaimer, type CareDisclaimerProps } from './CareDisclaimer';
+export { CareJournal, JOURNAL_PREVIEW, type CareJournalProps } from './CareJournal';
 export { CarerCard, type CarerCardProps } from './CarerCard';
 export { CareRequestForm, type CarePerson, type CareRequestFormProps } from './CareRequestForm';
 export {
@@ -59,6 +60,16 @@ export { PhotoPicker, type PhotoPickerProps } from './PhotoPicker';
 export { PhotoViewer, type PhotoViewerProps } from './PhotoViewer';
 export { ProfileHeader, type ProfileHeaderProps } from './ProfileHeader';
 export { ProfileStats, type ProfileStatsProps } from './ProfileStats';
+export {
+  RatingInput,
+  RatingPaws,
+  RatingSummary,
+  type RatingInputProps,
+  type RatingPawsProps,
+  type RatingSummaryProps,
+} from './RatingInput';
+export { ReviewPrompt, type ReviewPromptProps } from './ReviewPrompt';
+export { ReviewRow, type ReviewRowProps } from './ReviewRow';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
 export {
   GallerySection,

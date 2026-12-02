@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 
 import { api, unwrap } from './client';
 import type { MyCareRole, MyWalksPeriod } from './enums';
@@ -50,10 +56,34 @@ export function useCareCandidates(id: string, enabled: boolean) {
 }
 
 /** A care (`GET /cares/{id}`): its carer, the request's creator and the humans of its dogs only. */
-export function useCare(id: string) {
+export function useCare(id: string, enabled = true) {
   return useQuery({
     queryKey: careKeys.care(id),
     queryFn: () => unwrap(api.GET('/api/v1/cares/{id}', { params: { path: { id } } })),
+    enabled,
+  });
+}
+
+/** Souvenirs per page of a care journal. */
+export const JOURNAL_PAGE_SIZE = 10;
+
+/**
+ * The care journal (`GET /cares/{id}/journal`): the souvenirs linked to the care, newest first, for
+ * its carer, the request's creator and the humans of its dogs, whatever the souvenir's audience (an
+ * opaque cursor: `next` goes back as `before`). It sits under the souvenirs root, so publishing,
+ * editing or deleting a souvenir refreshes it.
+ */
+export function useCareJournal(careId: string) {
+  return useInfiniteQuery({
+    queryKey: souvenirKeys.ofCare(careId),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/v1/cares/{id}/journal', {
+          params: { path: { id: careId }, query: { before: pageParam, limit: JOURNAL_PAGE_SIZE } },
+        }),
+      ),
+    getNextPageParam: (page) => page?.next ?? undefined,
   });
 }
 

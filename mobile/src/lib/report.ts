@@ -5,9 +5,9 @@ import type { CreateReportRequest } from '@/api/types';
 
 /**
  * What a report can be about: a piece of content (a message, a souvenir, a photo of a souvenir, a
- * comment) or a person, a dog or a walk.
+ * comment, a published review) or a person, a dog or a walk.
  */
-export const contentReportKinds = ['message', 'souvenir', 'photo', 'comment'] as const;
+export const contentReportKinds = ['message', 'souvenir', 'photo', 'comment', 'review'] as const;
 export type ContentReportKind = (typeof contentReportKinds)[number];
 
 export const reportKinds = [...contentReportKinds, 'user', 'dog', 'walk'] as const;
@@ -25,6 +25,7 @@ const contentKindOf: Record<ContentReportKind, ReportContentKind> = {
   souvenir: 'Souvenir',
   photo: 'Photo',
   comment: 'Comment',
+  review: 'Review',
 };
 
 /** Categories offered for a person, a dog or a walk. */

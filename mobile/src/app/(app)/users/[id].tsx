@@ -92,6 +92,7 @@ export default function PublicProfileScreen() {
     friendshipState,
     friendshipId,
     socialProof,
+    reviews,
   } = user.data;
   const itsMe = me?.id === id;
   const blocked = blocks.data?.some((entry) => entry.user.id === id) ?? false;
@@ -204,6 +205,11 @@ export default function PublicProfileScreen() {
             : undefined
         }
         friendsHint={format(t.friends.figureOpenA11y, { name: displayName })}
+        reviews={reviews}
+        onReviewsPress={() =>
+          router.push({ pathname: '/reviews/[userId]', params: { userId: id } })
+        }
+        reviewsHint={format(t.review.figureOpenA11y, { name: displayName })}
       />
       {!itsMe && socialProof ? <SocialProof proof={socialProof} name={displayName} /> : null}
       <View style={{ gap: spacing.md }}>

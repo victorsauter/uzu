@@ -35,6 +35,8 @@ export const souvenirKeys = {
   detail: (id: string) => ['souvenirs', 'detail', id] as const,
   ofUser: (userId: string) => ['souvenirs', 'user', userId] as const,
   ofDog: (dogId: string) => ['souvenirs', 'dog', dogId] as const,
+  /** The journal of a care: the souvenirs linked to it. */
+  ofCare: (careId: string) => ['souvenirs', 'care', careId] as const,
   galleryOfUser: (userId: string) => ['souvenirs', 'gallery', 'user', userId] as const,
   galleryOfDog: (dogId: string) => ['souvenirs', 'gallery', 'dog', dogId] as const,
   paws: (id: string) => ['souvenirs', 'paws', id] as const,

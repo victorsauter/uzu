@@ -11,6 +11,7 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { Icon } from './Icon';
 import { ListItem } from './ListItem';
+import { RatingSummary } from './RatingInput';
 import { firstName } from './SocialProof';
 import { TagList } from './TagList';
 import { Text } from './Text';
@@ -28,8 +29,8 @@ export interface CandidateRowProps {
 
 /**
  * One candidate of a request, for its creator (ranked by the API): the person, « {n} balades
- * ensemble », the highlights of their carer profile (enclosed garden, housing, other animals), their
- * message, and the answer. Only an application (`Applied`) is answered by the creator: an invitation
+ * ensemble », the average and count of their reviews when they have some, the highlights of their
+ * carer profile (enclosed garden, housing, other animals), their message, and the answer. Only an application (`Applied`) is answered by the creator: an invitation
  * waits for its target. For a stranger (`suggestWalkFirst`), the quiet advice to meet on a walk first.
  */
 export function CandidateRow({
@@ -42,7 +43,7 @@ export function CandidateRow({
   onOpenProfile,
 }: CandidateRowProps) {
   const { spacing } = useTheme();
-  const { application, carer, walksTogether, suggestWalkFirst, isFriend } = candidate;
+  const { application, carer, walksTogether, suggestWalkFirst, isFriend, reviews } = candidate;
   // The carer profile is not in the candidate: it comes from the public profile, read once.
   const profile = usePublicUser(carer.id).data?.carerProfile ?? null;
   const name = firstName(carer.displayName);
@@ -81,6 +82,7 @@ export function CandidateRow({
             tone={application.status === 'Accepted' ? 'primary' : 'neutral'}
           />
         </View>
+        {reviews ? <RatingSummary summary={reviews} /> : null}
         {highlights.length > 0 ? <TagList labels={highlights} /> : null}
         {application.message ? <Text>{application.message}</Text> : null}
         {suggestWalkFirst ? (

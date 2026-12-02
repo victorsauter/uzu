@@ -89,6 +89,10 @@ export type CreateCareRequest = Schemas['CreateCareRequestRequest'];
 export type CareApplication = Schemas['CareApplicationResponse'];
 export type CareCandidate = Schemas['CandidateResponse'];
 export type Care = Schemas['CareResponse'];
+/** A review after a care (spec V2 §4.12): private to its author until both parties wrote, or the deadline. */
+export type CareReview = Schemas['CareReviewResponse'];
+/** `reviews { count, average }` of a profile or a candidate; `average` is null without a review. */
+export type ReviewSummary = Schemas['ReviewSummaryResponse'];
 export type WalkBuddy = Schemas['WalkBuddyResponse'];
 
 /** Fields every walk shape shares (search result, my walks, detail): what `WalkCard` shows. */

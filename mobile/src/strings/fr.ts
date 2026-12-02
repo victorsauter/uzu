@@ -1894,6 +1894,10 @@ export const fr = {
     'rate_limit.exceeded': 'Trop de demandes d’un coup. Réessaie dans un instant.',
     'auth.forbidden': 'Tu n’as pas accès à cette action.',
     'health.database_unavailable': 'Le service rencontre un problème. Réessaie dans un instant.',
+    'demo.generation_running':
+      'Les données de démonstration sont déjà en cours de génération. Patiente quelques minutes.',
+    'demo.photo_pack_unavailable':
+      'Le lot de photos de démonstration n’a pas pu être lu. Réessaie dans un instant.',
     'dog.not_found': 'Ce chien n’existe pas ou plus.',
     'dog.forbidden': 'Tu n’as pas le droit de faire cela avec ce chien.',
     'dog.size_in_use':

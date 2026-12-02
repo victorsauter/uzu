@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
 import { BackHandler, StyleSheet } from 'react-native';
 
+import { MAP_AUTO_REFRESH_MS, STALE_SEARCH_RETRY_MS } from '@/api/walks';
 import { sessionStore } from '@/auth/sessionStore';
 import {
   DISCOVER_LAYOUT_STORAGE_KEY,
@@ -234,33 +235,33 @@ describe('« Liste » view — list first, map on demand', () => {
 });
 
 describe('« Panneau » view — map and sliding panel', () => {
-  const handle = () => screen.getByTestId('panel-handle');
+  const grabber = () => screen.getByTestId('panel-grabber');
+  const caption = () => screen.getByTestId('panel-count');
   const sheetPosition = () => screen.getByTestId('bottom-sheet').props.accessibilityValue.now;
 
-  it('lists the walks of the map area in the panel, with their number on the handle', async () => {
+  it('lists the walks of the map area in the panel, with their number as a discreet caption', async () => {
     mockApi({ 'GET /api/v1/walks': () => ok([lake, forest]) });
     await open('panel');
 
     expect(await screen.findByText(forest.title)).toBeTruthy();
     expect(screen.getByText(lake.title)).toBeTruthy();
-    expect(screen.getByText('2 balades dans cette zone')).toBeTruthy();
+    expect(caption()).toHaveTextContent('2 balades');
     expect(screen.getAllByTestId('map-marker')).toHaveLength(2);
   });
 
-  it('says in the header that the list depends on the map, with singular and zero', async () => {
+  it('says in the caption how many walks the area holds, with singular and zero', async () => {
     let walks = [lake];
     mockApi({ 'GET /api/v1/walks': () => ok(walks) });
     await open('panel');
     await screen.findByText(lake.title);
-    expect(screen.getByText('1 balade dans cette zone')).toBeTruthy();
+    expect(caption()).toHaveTextContent('1 balade');
+    expect(caption()).not.toHaveTextContent('dans cette zone');
 
     walks = [];
-    await fireEvent.press(screen.getByRole('button', { name: t.discover.refresh }));
-    // Said once, in the handle: the empty state under it has no title of its own.
-    expect(await screen.findAllByText(t.discover.emptyTitle)).toHaveLength(1);
-    expect(screen.getByTestId('panel-handle')).toHaveAccessibleName(
-      `${t.discover.emptyTitle}. ${t.discover.panelExpand}`,
-    );
+    await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS));
+    // The empty state has its own title again, and the caption is short.
+    expect(await screen.findByText(t.discover.emptyTitle)).toBeTruthy();
+    expect(caption()).toHaveTextContent(t.discover.noWalkCount);
     // The empty state invites to move or zoom out the map, and to create a walk.
     expect(screen.getByText(/Déplace la carte ou dézoome/)).toBeTruthy();
     expect(screen.getAllByRole('button', { name: t.discover.emptyAction }).length).toBeGreaterThan(
@@ -268,20 +269,38 @@ describe('« Panneau » view — map and sliding panel', () => {
     );
   });
 
-  it('moves through its three positions with the handle button', async () => {
+  it('has no count row, chevron or refresh button: the caption and the grabber replace them', async () => {
+    mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
+    await open('panel');
+    await screen.findByText(lake.title);
+
+    expect(screen.queryByTestId('panel-handle')).toBeNull();
+    expect(screen.queryByTestId('panel-refresh')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Actualiser/ })).toBeNull();
+    // The caption sits in the band at the bottom of the pinned top, and is not a live region.
+    expect(within(screen.getByTestId('panel-pinned')).getByTestId('panel-count')).toBeTruthy();
+    expect(caption().props.accessibilityLiveRegion).toBeUndefined();
+  });
+
+  it('moves through its three positions with the grabber, an accessible button', async () => {
     mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
     await open('panel');
     await screen.findByText(lake.title);
 
     expect(sheetPosition()).toBe(1);
-    expect(handle()).toHaveAccessibleName(`1 balade dans cette zone. ${t.discover.panelExpand}`);
-    await fireEvent.press(handle());
+    expect(grabber()).toHaveAccessibleName(t.discover.panelExpand);
+    expect(grabber().props.accessibilityRole).toBe('button');
+    expect(grabber().props.accessibilityHint).toBe(t.discover.panelA11yHint);
+    expect(grabber().props.accessibilityValue).toEqual({ min: 0, max: 2, now: 1 });
+    await fireEvent.press(grabber());
     expect(sheetPosition()).toBe(2);
-    expect(handle()).toHaveAccessibleName(`1 balade dans cette zone. ${t.discover.panelShowMap}`);
-    await fireEvent.press(handle());
+    expect(grabber()).toHaveAccessibleName(t.discover.panelShowMap);
+    expect(grabber().props.accessibilityValue).toEqual({ min: 0, max: 2, now: 2 });
+    await fireEvent.press(grabber());
     expect(sheetPosition()).toBe(0);
-    expect(handle()).toHaveAccessibleName(`1 balade dans cette zone. ${t.discover.panelShowList}`);
-    await fireEvent.press(handle());
+    expect(grabber()).toHaveAccessibleName(t.discover.panelShowList);
+    expect(grabber().props.accessibilityValue).toEqual({ min: 0, max: 2, now: 0 });
+    await fireEvent.press(grabber());
     expect(sheetPosition()).toBe(1);
   });
 
@@ -292,13 +311,13 @@ describe('« Panneau » view — map and sliding panel', () => {
     const bottom = () => screen.getByTestId('walks-map').props.mapPadding.bottom as number;
 
     const middle = bottom();
-    await fireEvent.press(handle()); // high: the list covers the map, the logo stays put
+    await fireEvent.press(grabber()); // high: the list covers the map, the logo stays put
     expect(bottom()).toBe(middle);
-    await fireEvent.press(handle()); // low
+    await fireEvent.press(grabber()); // low
     const low = bottom();
     expect(low).toBeGreaterThan(0);
     expect(low).toBeLessThan(middle);
-    await fireEvent.press(handle()); // middle again
+    await fireEvent.press(grabber()); // middle again
     expect(bottom()).toBe(middle);
   });
 
@@ -308,11 +327,11 @@ describe('« Panneau » view — map and sliding panel', () => {
     await screen.findByText(lake.title);
     const searches = searchCalls(calls).length;
 
-    for (let i = 0; i < 3; i++) await fireEvent.press(handle());
+    for (let i = 0; i < 3; i++) await fireEvent.press(grabber());
     // Past the search's debounce (the router's tests run on fake timers).
     await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(searchCalls(calls)).toHaveLength(searches);
-    expect(screen.getByText('2 balades dans cette zone')).toBeTruthy();
+    expect(caption()).toHaveTextContent('2 balades');
   });
 
   it('floats its controls over the map, the title kept for screen readers only', async () => {
@@ -330,8 +349,8 @@ describe('« Panneau » view — map and sliding panel', () => {
     mockApi({ 'GET /api/v1/walks': () => ok([lake, forest]) });
     await open('panel');
     await screen.findByText(forest.title);
-    await fireEvent.press(handle());
-    await fireEvent.press(handle());
+    await fireEvent.press(grabber());
+    await fireEvent.press(grabber());
     expect(sheetPosition()).toBe(0);
 
     await fireEvent.press(screen.getAllByTestId('map-marker')[1]!);
@@ -355,7 +374,6 @@ describe('refreshing the walks', () => {
   const settle = async () => {
     for (let i = 0; i < 20; i += 1) await act(async () => {});
   };
-  const refreshButton = () => screen.getByRole('button', { name: t.discover.refresh });
 
   /** Leaves the tab and comes back to it, `secondsAway` later. */
   async function leaveAndReturn(secondsAway: number, clock: { offsetMs: number }) {
@@ -418,63 +436,151 @@ describe('refreshing the walks', () => {
     });
   });
 
-  it('has a discreet « Actualiser les balades » button in the panel header', async () => {
-    const { calls } = mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
-    await open('panel');
-    await screen.findByText(lake.title);
-    await waitFor(() => expect(refreshButton()).not.toBeDisabled());
-    expect(searchCalls(calls)).toHaveLength(1);
+  describe.each(['panel', 'list'] as const)('« %s » view, periodic refresh', (view) => {
+    const placesCalls = (calls: { method: string; path: string }[]) =>
+      calls.filter((c) => c.method === 'GET' && c.path.startsWith('/api/v1/places'));
+    const routes = () => ({
+      ...profileRoutes,
+      'GET /api/v1/walks': () => ok([lake]),
+      'GET /api/v1/places': () => ok([]),
+    });
 
-    await fireEvent.press(refreshButton());
+    it('searches walks and places again after a minute while the tab is shown', async () => {
+      const { calls } = mockApi(routes());
+      await open(view);
+      await screen.findByText(lake.title);
+      await settle();
+      expect(searchCalls(calls)).toHaveLength(1);
+      expect(placesCalls(calls)).toHaveLength(1);
 
-    await waitFor(() => expect(searchCalls(calls)).toHaveLength(2));
-    expect(lastSearch(calls)).toMatchObject({ lat: '47.6234', lng: '7.2376' });
+      await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS - 1000));
+      expect(searchCalls(calls)).toHaveLength(1);
+      await act(() => jest.advanceTimersByTimeAsync(1000));
+
+      await waitFor(() => expect(searchCalls(calls)).toHaveLength(2));
+      expect(placesCalls(calls)).toHaveLength(2);
+      expect(lastSearch(calls)).toMatchObject({ lat: '47.6234', lng: '7.2376' });
+      // And again a minute later.
+      await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS));
+      await waitFor(() => expect(searchCalls(calls)).toHaveLength(3));
+    });
+
+    it('does not search while another screen has the focus', async () => {
+      const { calls } = mockApi(routes());
+      await open(view);
+      await screen.findByText(lake.title);
+      await settle();
+
+      await act(() => router.navigate('/profile'));
+      await screen.findByLabelText(t.discoverLayout.title);
+      await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS * 3));
+
+      expect(searchCalls(calls)).toHaveLength(1);
+      expect(placesCalls(calls)).toHaveLength(1);
+    });
   });
 
-  it('shows that the walks are being fetched, and ignores presses meanwhile', async () => {
+  it('refreshes the panel silently: no « Recherche… » pill, the cards stay where they are', async () => {
+    let answers = 0;
     let release: (() => void) | undefined;
-    let count = 0;
     mockApi({
       'GET /api/v1/walks': async () => {
-        count += 1;
-        if (count === 2) await new Promise<void>((resolve) => (release = resolve));
+        answers += 1;
+        if (answers === 2) await new Promise<void>((resolve) => (release = resolve));
         return ok([lake]);
       },
     });
     await open('panel');
     await screen.findByText(lake.title);
-    await waitFor(() => expect(refreshButton()).not.toBeDisabled());
+    const searching = () => screen.queryByRole('progressbar', { name: t.discover.searching });
+    expect(searching()).toBeNull();
+    const before = screen.getByTestId('walks-panel-list').props.data;
 
-    await fireEvent.press(refreshButton());
-    await waitFor(() => expect(refreshButton()).toBeBusy());
-    expect(refreshButton()).toBeDisabled();
-    await fireEvent.press(refreshButton());
-    expect(count).toBe(2);
+    // The refresh starts and stays pending well past the delay of the pill.
+    await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS));
+    expect(answers).toBe(2);
+    await act(() => jest.advanceTimersByTimeAsync(2000));
+    expect(searching()).toBeNull();
 
     await act(async () => release?.());
-    await waitFor(() => expect(refreshButton()).not.toBeBusy());
+    expect(screen.getByText(lake.title)).toBeTruthy();
+    // Same walks: the list is the very same array, nothing was rebuilt.
+    expect(screen.getByTestId('walks-panel-list').props.data).toBe(before);
+    expect(searching()).toBeNull();
   });
 
-  it('keeps the button out of the handle: two separate buttons', async () => {
-    mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
+  it('still shows the « Recherche… » pill when the map moves to a new area', async () => {
+    let release: (() => void) | undefined;
+    let answers = 0;
+    mockApi({
+      'GET /api/v1/walks': async () => {
+        answers += 1;
+        if (answers === 2) await new Promise<void>((resolve) => (release = resolve));
+        return ok([lake]);
+      },
+    });
     await open('panel');
     await screen.findByText(lake.title);
 
-    const handle = screen.getByTestId('panel-handle');
-    expect(within(handle).queryByRole('button', { name: t.discover.refresh })).toBeNull();
-    expect(handle).toHaveAccessibleName(`1 balade dans cette zone. ${t.discover.panelExpand}`);
+    await act(async () =>
+      screen.getByTestId('walks-map').props.onRegionChangeComplete({
+        latitude: 47.9,
+        longitude: 7.5,
+        latitudeDelta: 0.1,
+        longitudeDelta: 0.1,
+      }),
+    );
+    await act(() => jest.advanceTimersByTimeAsync(2000));
+    expect(screen.getByRole('progressbar', { name: t.discover.searching })).toBeTruthy();
+
+    await act(async () => release?.());
+    await waitFor(() =>
+      expect(screen.queryByRole('progressbar', { name: t.discover.searching })).toBeNull(),
+    );
   });
 
-  it('keeps the pull-to-refresh of the « Liste » view', async () => {
+  it('retries a failed refresh every 30 seconds, ahead of the minute', async () => {
+    let failing = false;
+    const { calls } = mockApi({
+      'GET /api/v1/walks': () =>
+        failing ? problemResponse(429, 'rate_limit.exceeded') : ok([lake]),
+    });
+    await open('panel');
+    await screen.findByText(lake.title);
+    expect(searchCalls(calls)).toHaveLength(1);
+
+    failing = true;
+    await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS));
+    await waitFor(() => expect(searchCalls(calls)).toHaveLength(2));
+    expect(await screen.findByTestId('stale-notice')).toBeTruthy();
+
+    // The API is back: the next try is half a minute after the failure, not a minute.
+    failing = false;
+    await act(() => jest.advanceTimersByTimeAsync(STALE_SEARCH_RETRY_MS));
+    await waitFor(() => expect(searchCalls(calls)).toHaveLength(3));
+    await waitFor(() => expect(screen.queryByTestId('stale-notice')).toBeNull());
+    expect(screen.getByText(lake.title)).toBeTruthy();
+  });
+
+  it('keeps the pull-to-refresh of the « Liste » view, and its count', async () => {
     const { calls } = mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
     await open('list');
     await screen.findByText(lake.title);
+    expect(screen.getByText('1 balade')).toBeTruthy();
 
     const list = screen.getByTestId('walks-list');
     await act(async () => list.props.refreshControl.props.onRefresh());
 
     await waitFor(() => expect(searchCalls(calls)).toHaveLength(2));
-    expect(screen.queryByRole('button', { name: t.discover.refresh })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Actualiser/ })).toBeNull();
+  });
+
+  it('has no pull-to-refresh in the panel (it would capture the drag that lowers it)', async () => {
+    mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
+    await open('panel');
+    await screen.findByText(lake.title);
+
+    expect(screen.getByTestId('walks-panel-list').props.refreshControl).toBeUndefined();
   });
 });
 
@@ -891,12 +997,12 @@ describe('« Panneau » view, « Ma position » button and the panel', () => {
     const locate = () => screen.queryByRole('button', { name: t.discover.locate });
 
     expect(locate()).toBeTruthy(); // middle
-    await fireEvent.press(screen.getByTestId('panel-handle')); // high
+    await fireEvent.press(screen.getByTestId('panel-grabber')); // high
     expect(locate()).toBeNull();
     expect(
       screen.getByTestId('locate-anchor', { includeHiddenElements: true }).props.pointerEvents,
     ).toBe('none');
-    await fireEvent.press(screen.getByTestId('panel-handle')); // low
+    await fireEvent.press(screen.getByTestId('panel-grabber')); // low
     expect(locate()).toBeTruthy();
     expect(
       screen.getByTestId('locate-anchor', { includeHiddenElements: true }).props.pointerEvents,
@@ -918,7 +1024,8 @@ describe('a search that is full, or that failed', () => {
     await open('panel');
 
     expect(await screen.findByText('100 balades affichées : zoome pour affiner')).toBeTruthy();
-    expect(screen.queryByText('100 balades dans cette zone')).toBeNull();
+    expect(screen.getByTestId('panel-count')).toHaveTextContent('100+ balades');
+    expect(screen.queryByText('100 balades')).toBeNull();
   });
 
   it('says the list is partial (list view)', async () => {
@@ -933,22 +1040,35 @@ describe('a search that is full, or that failed', () => {
     expect(screen.queryByText('100 balades')).toBeNull();
   });
 
-  it('still counts a search below the maximum as the whole area', async () => {
+  it('still counts a search below the maximum as the whole area, without the partial footer', async () => {
     mockApi({ 'GET /api/v1/walks': () => ok(fullPage.slice(0, 99)) });
     await open('panel');
-    expect(await screen.findByText('99 balades dans cette zone')).toBeTruthy();
+    await screen.findByText('Balade 1');
+
+    expect(screen.getByTestId('panel-count')).toHaveTextContent('99 balades');
+    expect(screen.queryByTestId('panel-capped')).toBeNull();
+    expect(screen.queryByText(/affichées/)).toBeNull();
   });
 
-  it('does not announce « Aucune balade » when the search failed (panel header)', async () => {
+  it('shows the partial footer under the list of a full search', async () => {
+    mockApi({ 'GET /api/v1/walks': () => ok(fullPage) });
+    await open('panel');
+    await screen.findByText('Balade 1');
+
+    expect(screen.getByTestId('panel-capped')).toHaveTextContent(
+      '100 balades affichées : zoome pour affiner',
+    );
+  });
+
+  it('says nothing in the caption, and does not announce « Aucune balade », when the search failed', async () => {
     mockApi({ 'GET /api/v1/walks': () => problemResponse(400, 'validation.failed') });
     await open('panel');
 
-    expect(await screen.findByText(t.discover.panelError)).toBeTruthy();
-    expect(screen.getByTestId('panel-handle')).toHaveAccessibleName(
-      `${t.discover.panelError}. ${t.discover.panelExpand}`,
-    );
-    // The empty-area title is only for an area that really is empty.
+    await screen.findAllByRole('button', { name: t.common.retry });
+    expect(screen.getByTestId('panel-count')).toHaveTextContent('');
+    // The empty-area title and caption are only for an area that really is empty.
     expect(screen.queryByText(t.discover.emptyTitle)).toBeNull();
+    expect(screen.queryByText(t.discover.noWalkCount)).toBeNull();
   });
 });
 
@@ -973,14 +1093,14 @@ describe('API out of reach while earlier walks are shown', () => {
     expect(screen.queryByTestId('stale-notice')).toBeNull();
 
     setFailing(true);
-    await fireEvent.press(screen.getByRole('button', { name: t.discover.refresh }));
+    await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS));
     expect(await screen.findByText(stale)).toBeTruthy();
     // The old walks stay: the notice does not replace them.
     expect(screen.getByText(lake.title)).toBeTruthy();
-    expect(screen.queryByText(t.discover.panelError)).toBeNull();
+    expect(screen.getByTestId('panel-count')).toHaveTextContent('1 balade');
 
     setFailing(false);
-    await fireEvent.press(screen.getByRole('button', { name: t.discover.refresh }));
+    await act(() => jest.advanceTimersByTimeAsync(STALE_SEARCH_RETRY_MS));
     await waitFor(() => expect(screen.queryByTestId('stale-notice')).toBeNull());
   });
 
@@ -1009,20 +1129,18 @@ describe('API out of reach while earlier walks are shown', () => {
   it('shows no such notice when nothing was ever loaded (the error state speaks)', async () => {
     mockApi({ 'GET /api/v1/walks': () => problemResponse(429, 'rate_limit.exceeded') });
     await open('panel');
-    expect(await screen.findByText(t.discover.panelError)).toBeTruthy();
+    expect(await screen.findAllByRole('button', { name: t.common.retry })).not.toHaveLength(0);
     expect(screen.queryByTestId('stale-notice')).toBeNull();
   });
 });
 
 describe('empty area (panel)', () => {
-  it('says « Aucune balade dans cette zone » once, in the handle, not again as a title', async () => {
+  it('says « Aucune balade » in the caption and « Aucune balade dans cette zone » as the title', async () => {
     mockApi({ 'GET /api/v1/walks': () => ok([]) });
     await open('panel');
     expect(await screen.findByText(t.discover.emptyMessage)).toBeTruthy();
+    expect(screen.getByTestId('panel-count')).toHaveTextContent(t.discover.noWalkCount);
     expect(screen.getAllByText(t.discover.emptyTitle)).toHaveLength(1);
-    expect(
-      within(screen.getByTestId('panel-handle')).getByText(t.discover.emptyTitle),
-    ).toBeTruthy();
   });
 });
 

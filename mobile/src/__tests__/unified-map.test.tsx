@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
 
+import { MAP_AUTO_REFRESH_MS } from '@/api/walks';
 import { sessionStore } from '@/auth/sessionStore';
 import { DISCOVER_LAYOUT_STORAGE_KEY, resetDiscoverLayout } from '@/discover/layoutPreference';
 import { approximatePoint } from '@/lib/approximatePoint';
@@ -247,7 +248,8 @@ describe('markers', () => {
     await open();
     await screen.findByText(carer.title);
     const first = screen.getByTestId('zone-marker').props.coordinate;
-    await fireEvent.press(screen.getByRole('button', { name: t.discover.refresh }));
+    // The periodic refresh draws the places again.
+    await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS));
     await act(async () => {});
     expect(screen.getByTestId('zone-marker').props.coordinate).toEqual(first);
   });
@@ -370,7 +372,7 @@ describe('when GET /places fails', () => {
     expect(screen.getAllByTestId('map-marker')).toHaveLength(1);
     expect(await screen.findByText(t.map.placesError)).toBeTruthy();
     // The walk count stays the walk wording, not an error.
-    expect(screen.getByText('1 balade dans cette zone')).toBeTruthy();
+    expect(screen.getByTestId('panel-count')).toHaveTextContent('1 balade');
 
     // A touched walk still opens.
     await fireEvent.press(screen.getByTestId('map-marker'));
@@ -395,7 +397,9 @@ describe('when GET /places fails', () => {
     await screen.findByText(lake.title);
 
     await fireEvent.press(chip('clubs'));
-    expect(await screen.findByText(t.map.panelError)).toBeTruthy();
+    // The list shows the error; the caption under the chips says nothing.
+    expect(await screen.findByText(t.states.errorTitle)).toBeTruthy();
+    expect(screen.getByTestId('panel-count')).toHaveTextContent('');
     expect(screen.queryByText(lake.title)).toBeNull();
   });
 });

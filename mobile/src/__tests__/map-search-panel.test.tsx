@@ -1,15 +1,16 @@
 import * as Location from 'expo-location';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
-import { CREATE_BUTTON_RAISE } from '@/components';
+import { CREATE_BUTTON_RAISE, CREATE_GAP } from '@/components';
 import { DISCOVER_LAYOUT_STORAGE_KEY, resetDiscoverLayout } from '@/discover/layoutPreference';
 import { panelSnapPoints } from '@/discover/PanelLayout';
 import { resetMapIntent } from '@/lib/mapIntent';
 import { t } from '@/strings';
 import { authResponse, carerPlace, placeResult, walkResult } from '@/test/fixtures';
+import { setFontScale } from '@/test/fontScale';
 import { mockApi, ok, type MockRequest } from '@/test/mockApi';
 
 /**
@@ -72,9 +73,10 @@ describe('« panel » view', () => {
       .getAllByTestId(/^(search-field|map-filter-chips)$/)
       .map((node) => node.props.testID);
     expect(order).toEqual(['search-field', 'map-filter-chips']);
-    // The count line, with its refresh button, comes under the chips.
-    expect(panel.getByTestId('panel-handle')).toBeTruthy();
-    expect(panel.getByTestId('panel-refresh')).toBeTruthy();
+    // The count is a discreet caption in the band under the chips; no count row, no refresh button.
+    expect(within(screen.getByTestId('panel-pinned')).getByTestId('panel-count')).toBeTruthy();
+    expect(panel.queryByTestId('panel-handle')).toBeNull();
+    expect(panel.queryByTestId('panel-refresh')).toBeNull();
   });
 
   it('keeps only the Agenda and « Ma position » buttons over the top of the map', async () => {
@@ -117,20 +119,19 @@ describe('« panel » view', () => {
     await fireEvent.press(screen.getByTestId('map-chip-business'));
     await waitFor(() => expect(screen.queryByText(lake.title)).toBeNull());
     expect(visible()).toEqual(before);
-    expect(screen.getByTestId('panel-handle')).toBeTruthy();
-    expect(screen.getByTestId('panel-refresh')).toBeTruthy();
+    expect(screen.getByTestId('panel-count')).toBeTruthy();
+    expect(screen.getByTestId('panel-grabber')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('map-chip-all'));
     await screen.findByText(lake.title);
     expect(visible()).toEqual(before);
   });
 
-  it('leaves the selection of a place, the list and the refresh as they were', async () => {
+  it('counts walks and places together in the caption', async () => {
     await open('panel');
     await screen.findByText(lake.title);
     expect(screen.getByText(kennel.title)).toBeTruthy();
-    expect(screen.getByText(t.map.zoneCount.split('|')[1]!.replace('{count}', '3'))).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('panel-refresh'));
+    expect(screen.getByTestId('panel-count')).toHaveTextContent('3 résultats');
     expect(screen.getByTestId('walks-panel-list')).toBeTruthy();
   });
 
@@ -138,8 +139,45 @@ describe('« panel » view', () => {
     await open('panel');
     await screen.findByText(lake.title);
 
+    // The band under the chips holds the caption in the same 24 pt as the empty padding it
+    // replaces (its negative margin takes back the gap above it): the block does not grow.
     const pinned = StyleSheet.flatten(screen.getByTestId('panel-pinned').props.style);
-    expect(pinned.paddingBottom).toBeGreaterThanOrEqual(CREATE_BUTTON_RAISE);
+    const band = StyleSheet.flatten(screen.getByTestId('panel-count-band').props.style);
+    const below =
+      (pinned.paddingBottom ?? 0) +
+      (pinned.gap as number) +
+      (band.minHeight as number) +
+      (band.marginTop as number);
+    expect(below).toBe(CREATE_BUTTON_RAISE + (pinned.gap as number));
+    expect(band.minHeight).toBeGreaterThanOrEqual(CREATE_BUTTON_RAISE);
+  });
+
+  it('keeps the caption left of the raised « + », on one line at the normal text size', async () => {
+    await open('panel');
+    await screen.findByText(lake.title);
+
+    const band = within(screen.getByTestId('panel-count-band'));
+    const [left, centre, right] = screen
+      .getByTestId('panel-count-band')
+      .children.map(
+        (child) =>
+          StyleSheet.flatten(
+            (child as unknown as { props: { style: object } }).props.style,
+          ) as ViewStyle,
+      );
+    // Two equal halves around the gap the tab bar leaves for the button.
+    expect(left!.flex).toBe(1);
+    expect(centre!.width).toBe(CREATE_GAP);
+    expect(right!.flex).toBe(1);
+    expect(band.getByTestId('panel-count').props.numberOfLines).toBe(1);
+  });
+
+  it('lets the caption wrap on two lines with large text', async () => {
+    setFontScale(2.5);
+    await open('panel');
+    await screen.findByText(lake.title);
+
+    expect(screen.getByTestId('panel-count').props.numberOfLines).toBe(2);
   });
 });
 

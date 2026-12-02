@@ -36,6 +36,17 @@ describe('Screen keyboard avoidance', () => {
     );
     expect(screen.getByText('contenu')).toBeTruthy();
     expect(mockKeyboardAvoidingView.mock.calls.at(-1)![0].behavior).toBe('padding');
+    expect(mockKeyboardAvoidingView.mock.calls.at(-1)![0].enabled).toBe(true);
+  });
+
+  it('stops avoiding the keyboard when asked to', async () => {
+    await renderWithTheme(
+      <Screen avoidKeyboard={false}>
+        <Text>contenu</Text>
+      </Screen>,
+    );
+    expect(screen.getByText('contenu')).toBeTruthy();
+    expect(mockKeyboardAvoidingView.mock.calls.at(-1)![0].enabled).toBe(false);
   });
 });
 

@@ -1,6 +1,6 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, type ViewStyle } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { CREATE_BUTTON_RAISE, CREATE_GAP } from '@/components';
@@ -271,4 +271,31 @@ describe('« list » view', () => {
     expect(screen).toHavePathname('/');
     expect(screen.getByTestId('search-surface')).toBeTruthy();
   });
+});
+
+describe('the keyboard', () => {
+  it.each(['panel', 'list'] as const)(
+    'does not shrink the %s view of the tab, so the map stays where it is',
+    async (layout) => {
+      mockApi({
+        'GET /api/v1/walks': () => ok([lake]),
+        'GET /api/v1/places': () => ok([kennel, carer]),
+      });
+      const enabled: unknown[] = [];
+      const render = KeyboardAvoidingView.prototype.render;
+      jest.spyOn(KeyboardAvoidingView.prototype, 'render').mockImplementation(function (this: {
+        props: { enabled?: boolean };
+      }) {
+        enabled.push(this.props.enabled);
+        return render.call(this);
+      });
+
+      await open(layout);
+      await screen.findByText(lake.title);
+
+      // The tab's `Screen` is the only one on screen, and it opts out of the avoidance.
+      expect(enabled.length).toBeGreaterThan(0);
+      expect(enabled.every((value) => value === false)).toBe(true);
+    },
+  );
 });

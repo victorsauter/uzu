@@ -22,7 +22,14 @@ export default function DiscoverScreen() {
   const filters = useDiscoverFilterState();
 
   return (
-    <Screen scroll={false} padded={false} edges={['left', 'right']} contentStyle={{ gap: 0 }}>
+    // The map does not move for the keyboard: the search deals with it in place.
+    <Screen
+      scroll={false}
+      padded={false}
+      edges={['left', 'right']}
+      contentStyle={{ gap: 0 }}
+      avoidKeyboard={false}
+    >
       {layout === 'list' ? (
         <ListLayout location={location} filterState={filters} />
       ) : layout === 'panel' ? (

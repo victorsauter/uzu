@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import type MapView from 'react-native-maps';
 import Animated, {
@@ -24,12 +24,13 @@ import {
   WalkCard,
   WalksMap,
 } from '@/components';
-import { DEFAULT_CENTER, regionForRadius, type MapRegion } from '@/lib/geo';
+import { DEFAULT_CENTER, regionAround, regionForRadius, type MapRegion } from '@/lib/geo';
 import { haptics } from '@/lib/haptics';
 import type { UserLocation } from '@/lib/location';
+import type { CenterRequest } from '@/lib/mapIntent';
 import { placeKindsFor, showsWalks, type MapSelection } from '@/lib/mapKinds';
 import { format, plural, t } from '@/strings';
-import { useTheme } from '@/theme';
+import { useLargeText, useTheme } from '@/theme';
 
 import { FiltersSheet } from './FiltersSheet';
 import {
@@ -41,9 +42,9 @@ import {
   locationUnknown,
   mapItems,
   MapNotice,
-  MapTopControls,
   placeFiltersFor,
   PlacesErrorNotice,
+  SearchAndFilters,
   StaleNotice,
   useDiscoverNavigation,
   useMapAreaSearch,
@@ -59,18 +60,26 @@ import {
  * first, each with its glyph, over the whole screen. A floating « Carte »
  * button opens a full-screen map with the same filters, where the search
  * follows the visible area and a tapped marker shows its card. The list stays
- * mounted under the map, so its scroll position survives.
+ * mounted under the map, so its scroll position survives. The search field
+ * and the row of the « Filtres » pill and the chips are at the top of the
+ * list's header. `centerRequest` (a locality chosen in the search) opens the
+ * map on that locality: the list itself stays around the user.
  */
 export function ListLayout({
   location,
   filterState,
+  centerRequest,
+  onCenterHandled,
 }: {
   location: UserLocation;
   filterState: DiscoverFilterState;
+  centerRequest?: CenterRequest | null;
+  /** Tells the tab the request was applied, so a later change of view does not replay it. */
+  onCenterHandled?: () => void;
 }) {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { openWalk, createWalk, openPlace } = useDiscoverNavigation();
+  const { openWalk, createWalk, openPlace, openSearch } = useDiscoverNavigation();
   const { filters, setFilters, radiusKm, setRadiusKm, selection, setSelection } = filterState;
   const [mapOpen, setMapOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -78,6 +87,16 @@ export function ListLayout({
   const [mapButtonHeight, setMapButtonHeight] = useState(FLOATING_BUTTON_HEIGHT);
   // Last area seen on the map: reopening the map shows it again.
   const [mapArea, setMapArea] = useState<MapRegion | null>(null);
+
+  // A locality chosen in the search: the map opens there.
+  const handledCenter = useRef<number | null>(null);
+  useEffect(() => {
+    if (!centerRequest || handledCenter.current === centerRequest.id) return;
+    handledCenter.current = centerRequest.id;
+    setMapArea(regionAround(centerRequest.point));
+    setMapOpen(true);
+    onCenterHandled?.();
+  }, [centerRequest, onCenterHandled]);
 
   const located = location.status !== 'pending';
   const center = location.coords ?? DEFAULT_CENTER;
@@ -155,6 +174,7 @@ export function ListLayout({
                 onSelectionChange={setSelection}
                 onOpenFilters={() => setFiltersOpen(true)}
                 filtersOpen={filtersOpen}
+                onOpenSearch={openSearch}
                 radius={{ value: radiusKm, onChange: setRadiusKm }}
                 notice={locationUnknown(location) ? t.discover.listLocationDenied : null}
                 noticeAction={locationNoticeAction(location)}
@@ -250,6 +270,7 @@ export function ListLayout({
           onClose={() => setMapOpen(false)}
           onOpenWalk={openWalk}
           onOpenPlace={openPlace}
+          onOpenSearch={openSearch}
         />
       ) : null}
     </View>
@@ -258,8 +279,9 @@ export function ListLayout({
 
 /**
  * The full-screen map of the « Liste » view, up to the top of the screen, with
- * the same pills and chips as the list floating over it (no distance: the
- * search follows the visible area). Its last area is reported to the parent.
+ * the same search field and chips as the list, at the bottom of the map above
+ * the « Liste » button (nothing sits at the top; no distance: the search
+ * follows the visible area). Its last area is reported to the parent.
  */
 function FullScreenMap({
   location,
@@ -272,6 +294,7 @@ function FullScreenMap({
   onClose,
   onOpenWalk,
   onOpenPlace,
+  onOpenSearch,
 }: {
   location: UserLocation;
   filters: DiscoverFilterState['filters'];
@@ -283,13 +306,15 @@ function FullScreenMap({
   onClose: () => void;
   onOpenWalk: (id: string) => void;
   onOpenPlace: (place: PlaceResponse) => void;
+  onOpenSearch: () => void;
 }) {
   const { colors, radii, spacing, minTouchSize, controlHeight } = useTheme();
+  const insets = useSafeAreaInsets();
+  const largeText = useLargeText();
   const map = useRef<MapView>(null);
   const located = location.status !== 'pending';
   // Fixed for this opening: the map must not jump when the reported area comes back as a prop.
   const [initialRegion] = useState(startRegion);
-  const [headerHeight, setHeaderHeight] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const area = useMapAreaSearch({
     located,
@@ -344,7 +369,7 @@ function FullScreenMap({
         }}
         selectedPlaceId={selectedPlace?.id}
         searching={searching}
-        topInset={headerHeight}
+        topInset={insets.top}
         showsUserLocation={location.status === 'granted'}
       />
       <View
@@ -436,6 +461,15 @@ function FullScreenMap({
             </Material>
           </View>
         ) : null}
+        <SearchAndFilters
+          filters={filters}
+          selection={selection}
+          onSelectionChange={onSelectionChange}
+          onOpenFilters={() => setFiltersOpen(true)}
+          filtersOpen={filtersOpen}
+          onOpenSearch={onOpenSearch}
+          wrap={largeText}
+        />
         <FloatingButton
           label={t.discover.showList}
           accessibilityLabel={t.discover.showListA11y}
@@ -443,14 +477,6 @@ function FullScreenMap({
           onPress={onClose}
         />
       </View>
-      <MapTopControls
-        filters={filters}
-        selection={selection}
-        onSelectionChange={onSelectionChange}
-        onOpenFilters={() => setFiltersOpen(true)}
-        filtersOpen={filtersOpen}
-        onHeightChange={setHeaderHeight}
-      />
       <FiltersSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}

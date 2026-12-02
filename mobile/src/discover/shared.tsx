@@ -25,6 +25,7 @@ import {
   Material,
   MenuPill,
   PressableScale,
+  SearchField,
   Text,
   type IconName,
 } from '@/components';
@@ -66,6 +67,8 @@ export function useDiscoverNavigation() {
   return {
     openWalk: (id: string) => router.push({ pathname: '/walks/[id]', params: { id } }),
     createWalk: () => router.push('/walks/new'),
+    /** The full-screen search (the search field of the panel and of the list). */
+    openSearch: () => router.push('/search'),
     /** The person's profile (carer), the showcase page or the request. */
     openPlace: (place: PlaceResponse) => {
       const route = placeRoute(place);
@@ -166,7 +169,7 @@ export function FilterBar({ radius, style, contentContainerStyle, wrap = false }
   );
 }
 
-export interface DiscoverHeaderProps extends FilterBarProps {
+export interface SearchAndFiltersProps {
   filters: WalkFilters;
   selection: MapSelection;
   onSelectionChange: (selection: MapSelection) => void;
@@ -174,17 +177,61 @@ export interface DiscoverHeaderProps extends FilterBarProps {
   onOpenFilters: () => void;
   /** The sheet is open. */
   filtersOpen?: boolean;
-  /** Sentence under the filters (position unknown). */
-  notice?: string | null;
-  /** Button after the sentence: « Ouvrir les réglages » when the location was refused. */
-  noticeAction?: { label: string; onPress: () => void };
+  /** Opens the search screen (the search field). */
+  onOpenSearch: () => void;
+  /** The chips go to the next line (large text) instead of scrolling sideways. */
+  wrap?: boolean;
   style?: ViewStyle;
 }
 
 /**
- * Header of the « Liste » view, over the list: title with the Agenda button, then the one
- * row of controls (the « Filtres » pill, then the chips of what the map shows)
- * and, under it, the distance pill.
+ * The search field with, under it, the one row of controls: the « Filtres »
+ * pill, then the chips of what the map shows. The top of every layout of the
+ * « Carte » tab (the panel's header, the list's header, the list's full-screen
+ * map): the same two things in the same order, whatever chip is lit.
+ */
+export function SearchAndFilters({
+  filters,
+  selection,
+  onSelectionChange,
+  onOpenFilters,
+  filtersOpen,
+  onOpenSearch,
+  wrap = false,
+  style,
+}: SearchAndFiltersProps) {
+  const { spacing } = useTheme();
+  return (
+    <View testID="search-and-filters" style={[{ gap: spacing.sm }, style]}>
+      <SearchField onPress={onOpenSearch} />
+      <MapFilterChips
+        value={selection}
+        onChange={onSelectionChange}
+        wrap={wrap}
+        contentContainerStyle={wrap ? undefined : { paddingVertical: spacing.xs }}
+        leading={
+          <FiltersPill
+            count={activeFilterCount(filters)}
+            onPress={onOpenFilters}
+            expanded={filtersOpen}
+          />
+        }
+      />
+    </View>
+  );
+}
+
+export interface DiscoverHeaderProps extends FilterBarProps, SearchAndFiltersProps {
+  /** Sentence under the filters (position unknown). */
+  notice?: string | null;
+  /** Button after the sentence: « Ouvrir les réglages » when the location was refused. */
+  noticeAction?: { label: string; onPress: () => void };
+}
+
+/**
+ * Header of the « Liste » view, over the list: title with the Agenda button,
+ * the search field, the one row of controls (the « Filtres » pill, then the
+ * chips of what the map shows) and, under it, the distance pill.
  */
 export function DiscoverHeader({
   filters,
@@ -193,6 +240,7 @@ export function DiscoverHeader({
   onSelectionChange,
   onOpenFilters,
   filtersOpen,
+  onOpenSearch,
   notice,
   noticeAction,
   style,
@@ -207,17 +255,14 @@ export function DiscoverHeader({
         </Text>
         <AgendaButton variant="floating" />
       </View>
-      <MapFilterChips
-        value={selection}
-        onChange={onSelectionChange}
+      <SearchAndFilters
+        filters={filters}
+        selection={selection}
+        onSelectionChange={onSelectionChange}
+        onOpenFilters={onOpenFilters}
+        filtersOpen={filtersOpen}
+        onOpenSearch={onOpenSearch}
         wrap={largeText}
-        leading={
-          <FiltersPill
-            count={activeFilterCount(filters)}
-            onPress={onOpenFilters}
-            expanded={filtersOpen}
-          />
-        }
       />
       <FilterBar radius={radius} wrap={largeText} />
       {notice ? (
@@ -233,31 +278,19 @@ export function DiscoverHeader({
 }
 
 /**
- * Controls floating over a full-screen map, from the top of the screen and
- * without any band: one row with the « Filtres » pill then the chips of what
- * the map shows (scrolling sideways), the Agenda button on the right (when `agenda`), a
- * notice under them. The title stays, hidden, for screen readers (the tab bar
- * already shows it). Reports its height so the map and the panel keep clear of it.
+ * What floats over the top of the panel view's map: only the small round
+ * Agenda button at the right and, under it, a notice when the position is
+ * unknown. No chips and no search: they live in the panel (ADR 0054). The title
+ * stays, hidden, for screen readers (the tab bar already shows it). Reports its
+ * height so the panel, at its high position, keeps clear of it.
  */
 export function MapTopControls({
-  filters,
-  selection,
-  onSelectionChange,
-  onOpenFilters,
-  filtersOpen,
   notice,
   noticeAction,
-  agenda = false,
   onHeightChange,
 }: {
-  filters: WalkFilters;
-  selection: MapSelection;
-  onSelectionChange: (selection: MapSelection) => void;
-  onOpenFilters: () => void;
-  filtersOpen?: boolean;
   notice?: string | null;
   noticeAction?: { label: string; onPress: () => void };
-  agenda?: boolean;
   onHeightChange: (height: number) => void;
 }) {
   const { spacing, minTouchSize, controlHeight } = useTheme();
@@ -278,41 +311,26 @@ export function MapTopControls({
         gap: spacing.xs,
       }}
     >
-      {agenda ? (
-        <Text accessibilityRole="header" style={visuallyHidden}>
-          {t.discover.title}
-        </Text>
-      ) : null}
+      <Text accessibilityRole="header" style={visuallyHidden}>
+        {t.discover.title}
+      </Text>
       <View
         pointerEvents="box-none"
         // The Agenda button keeps the screen's margin (its touch area is larger than the button).
         style={{
           flexDirection: 'row',
-          alignItems: 'center',
-          paddingRight: agenda ? spacing.lg - (minTouchSize - controlHeight) / 2 : 0,
+          justifyContent: 'flex-end',
+          paddingRight: spacing.lg - (minTouchSize - controlHeight) / 2,
         }}
       >
-        <MapFilterChips
-          value={selection}
-          onChange={onSelectionChange}
-          style={{ marginHorizontal: 0, flexShrink: 1 }}
-          contentContainerStyle={{ paddingVertical: spacing.xs, paddingRight: spacing.sm }}
-          leading={
-            <FiltersPill
-              count={activeFilterCount(filters)}
-              onPress={onOpenFilters}
-              expanded={filtersOpen}
-            />
-          }
-        />
-        {agenda ? (
-          <View style={{ marginLeft: 'auto' }}>
-            <AgendaButton variant="floating" />
-          </View>
-        ) : null}
+        <AgendaButton variant="floating" />
       </View>
       {notice ? (
-        <View pointerEvents="box-none" style={{ paddingHorizontal: spacing.lg }}>
+        <View
+          pointerEvents="box-none"
+          // Leaves the right edge to the « Ma position » button under the Agenda button.
+          style={{ paddingLeft: spacing.lg, paddingRight: spacing.lg + minTouchSize }}
+        >
           <MapNotice message={notice} action={noticeAction} align="start" />
         </View>
       ) : null}
@@ -587,6 +605,11 @@ export function useMapAreaSearch({
     mapRegion: pannedRegion ?? startRegion,
     onRegionChange: (next: MapRegion) => {
       if (located) setPannedRegion(next);
+    },
+    /** Moves the map to `next` (a locality chosen in the search): the area searched follows. */
+    centerOn: (next: MapRegion) => {
+      setPannedRegion(next);
+      map.current?.animateToRegion(next, 400);
     },
   };
 }

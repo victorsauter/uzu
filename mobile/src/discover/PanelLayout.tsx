@@ -3,7 +3,7 @@ import BottomSheet, {
   type BottomSheetBackgroundProps,
   type BottomSheetFlatListMethods,
 } from '@gorhom/bottom-sheet';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -19,10 +19,12 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isSearchCapped } from '@/api/walks';
 import {
   Button,
+  CREATE_BUTTON_RAISE,
   EmptyState,
   ErrorState,
   Icon,
@@ -34,10 +36,11 @@ import {
   WalksMap,
 } from '@/components';
 import { DEFAULT_CENTER, regionAround } from '@/lib/geo';
+import type { CenterRequest } from '@/lib/mapIntent';
 import { haptics } from '@/lib/haptics';
 import type { UserLocation } from '@/lib/location';
 import { format, plural, t } from '@/strings';
-import { useTheme } from '@/theme';
+import { useLargeText, useTheme } from '@/theme';
 
 import { FiltersSheet } from './FiltersSheet';
 import {
@@ -49,6 +52,7 @@ import {
   MapTopControls,
   placeKey,
   PlacesErrorNotice,
+  SearchAndFilters,
   StaleNotice,
   useDiscoverNavigation,
   useMapAreaSearch,
@@ -69,29 +73,39 @@ const HANDLE_ACTION: Record<PanelPosition, string> = {
 };
 const HANDLE_ICON = { 0: 'chevronUp', 1: 'chevronUp', 2: 'chevronDown' } as const;
 
-/** Height of the top of the first card shown under the handle at the low position. */
-const PEEK_HEIGHT = 72;
 /** Size of the grabber at the top of the panel (as on iOS sheets). */
 const GRABBER = { width: 36, height: 5 };
 
 /**
  * « Panneau » view (the default): the map fills the tab up to the top of the
- * screen, with controls floating over it (filter pills, chips of what the map
- * shows, « + »); the walks and places of the visible area live in a bottom
- * panel with three positions, nearest first, the high one stopping under the
- * controls. The panel's handle is a real button that moves it (low → middle →
- * high → low), so dragging is optional. Tapping a marker brings its card to the
- * top of the panel, highlighted, with its button.
+ * screen with only two small round buttons floating over it, at the top right
+ * (the Agenda and « Ma position »). Everything else lives in the bottom panel
+ * (ADR 0054, « Apple Maps » style): at its top the search field and the row of
+ * the « Filtres » pill and the chips, then the count with the panel's handle,
+ * then the walks and places of the visible area, nearest first. Three
+ * positions: low shows the search field and the chips (clear of the raised
+ * « + » of the tab bar), middle the list, high the list up under the buttons.
+ * The count line is a real button that moves the panel (low → middle → high →
+ * low), so dragging is optional. Tapping a marker brings its card to the top
+ * of the panel, highlighted, with its button. `centerRequest` (a locality
+ * chosen in the search) moves the map there.
  */
 export function PanelLayout({
   location,
   filterState,
+  centerRequest,
+  onCenterHandled,
 }: {
   location: UserLocation;
   filterState: DiscoverFilterState;
+  centerRequest?: CenterRequest | null;
+  /** Tells the tab the request was applied, so a later change of view does not replay it. */
+  onCenterHandled?: () => void;
 }) {
   const { colors, radii, spacing, shadows, minTouchSize, controlHeight } = useTheme();
-  const { openWalk, createWalk, openPlace } = useDiscoverNavigation();
+  const insets = useSafeAreaInsets();
+  const largeText = useLargeText();
+  const { openWalk, createWalk, openPlace, openSearch } = useDiscoverNavigation();
   const { filters, setFilters, selection, setSelection } = filterState;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const map = useRef<MapView>(null);
@@ -100,7 +114,7 @@ export function PanelLayout({
   const [position, setPosition] = useState<PanelPosition>(1);
   /** `walk-…` or `place-…` (see `walkKey`, `placeKey`). */
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [handleHeight, setHandleHeight] = useState(64);
+  const [pinnedHeight, setPinnedHeight] = useState(150);
   const [containerHeight, setContainerHeight] = useState(0);
   const [controlsHeight, setControlsHeight] = useState(0);
   // Top of the panel in the view, followed frame by frame (drag or snap).
@@ -112,24 +126,36 @@ export function PanelLayout({
     [location.coords],
   );
   const area = useMapAreaSearch({ located, startRegion, filters, selection, map });
-  const { search, walks, places, searching, refresh, onRegionChange } = area;
+  const { search, walks, places, searching, refresh, onRegionChange, centerOn } = area;
+
+  // A locality chosen in the search: the map goes there and the area searched follows.
+  const handledCenter = useRef<number | null>(null);
+  useEffect(() => {
+    if (!centerRequest || handledCenter.current === centerRequest.id) return;
+    handledCenter.current = centerRequest.id;
+    setSelectedKey(null);
+    centerOn(regionAround(centerRequest.point));
+    onCenterHandled?.();
+  }, [centerRequest, centerOn, onCenterHandled]);
   const origin = location.coords ?? DEFAULT_CENTER;
   const items = useMemo(() => mapItems(walks, places, origin), [walks, places, origin]);
   // Walk cards say they are walks once other kinds share the list.
   const mixed = places.length > 0;
 
-  // The low position follows the handle's real height (larger text makes it taller).
-  // On a small screen with large text, half the visible map would barely differ from
-  // the low position: the middle one then shows at least one more card's worth.
+  // The low position follows the real height of the pinned top of the panel (grabber, search
+  // field, chips, and the room under them for the raised « + »): larger text makes it taller,
+  // and the chips wrap onto several lines. On a small screen with large text, half the visible
+  // map would barely differ from the low position: the middle one then shows at least one
+  // more card's worth.
   const { snapPoints, lowHeight, middleHeight } = useMemo(() => {
-    const low = handleHeight + PEEK_HEIGHT;
+    const low = pinnedHeight;
     const visible = containerHeight - controlsHeight;
     if (visible <= 0) {
       return { snapPoints: [low, '50%', '100%'], lowHeight: low, middleHeight: low + 140 };
     }
     const middle = Math.max(Math.min(Math.max(visible / 2, low + 140), visible - 80), low + 1);
     return { snapPoints: [low, middle, '100%'], lowHeight: low, middleHeight: middle };
-  }, [handleHeight, containerHeight, controlsHeight]);
+  }, [pinnedHeight, containerHeight, controlsHeight]);
 
   const moveTo = useCallback((next: PanelPosition) => {
     sheet.current?.snapToIndex(next);
@@ -153,14 +179,6 @@ export function PanelLayout({
   const selectPlace = (id: string | null) => select(id ? placeKey(id) : null);
   const selectedWalkId = selectedKey?.startsWith('walk-') ? selectedKey.slice(5) : null;
   const selectedPlaceId = selectedKey?.startsWith('place-') ? selectedKey.slice(6) : null;
-
-  // « Ma position » rides on the panel's top edge, never above the controls at
-  // the top (while the panel is dragged up); it gives way at the high position.
-  const locateStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: Math.max(sheetTop.value - minTouchSize - spacing.sm, controlsHeight) },
-    ],
-  }));
 
   // The map's own controls (the « Plans » logo, « Légal ») sit just above the
   // panel where it rests, low or middle; at the high position the list covers
@@ -230,20 +248,22 @@ export function PanelLayout({
         searching={searching}
         showsUserLocation={location.status === 'granted'}
       />
-      {/* At the high position the list covers the map: the button gives way. */}
-      <Animated.View
+      {/* Under the Agenda button, top right. At the high position the list covers the map:
+          the button gives way. */}
+      <View
         testID="locate-anchor"
         pointerEvents={position === 2 ? 'none' : 'box-none'}
         accessibilityElementsHidden={position === 2}
         importantForAccessibility={position === 2 ? 'no-hide-descendants' : 'auto'}
         // The button (not its larger touch area) keeps the screen's margin.
-        style={[
-          { position: 'absolute', top: 0, right: spacing.lg - (minTouchSize - controlHeight) / 2 },
-          locateStyle,
-        ]}
+        style={{
+          position: 'absolute',
+          top: insets.top + minTouchSize,
+          right: spacing.lg - (minTouchSize - controlHeight) / 2,
+        }}
       >
         <LocateButton location={location} map={map} hidden={position === 2} />
-      </Animated.View>
+      </View>
       <BottomSheet
         ref={sheet}
         index={1}
@@ -271,15 +291,27 @@ export function PanelLayout({
         style={shadows.panel}
       >
         <View
-          // The handle's real height (with its refresh button) sets the low position.
+          testID="panel-pinned"
+          // The real height of this block sets the low position: it shows the search field
+          // and the chips, and leaves room under them for the raised « + » of the tab bar.
           onLayout={(event: LayoutChangeEvent) => {
             const height = Math.ceil(event.nativeEvent.layout.height);
-            if (Math.abs(height - handleHeight) > 1) setHandleHeight(height);
+            if (Math.abs(height - pinnedHeight) > 1) setPinnedHeight(height);
           }}
-          style={{ paddingTop: spacing.sm }}
+          style={{
+            paddingTop: spacing.sm,
+            paddingHorizontal: spacing.lg,
+            paddingBottom: CREATE_BUTTON_RAISE + spacing.sm,
+            gap: spacing.sm,
+          }}
         >
-          <View
-            pointerEvents="none"
+          {/* A tap on the grabber moves the panel too (the count line below is its
+              accessible button, so this one stays out of the accessibility tree). */}
+          <Pressable
+            testID="panel-grabber"
+            accessible={false}
+            onPress={() => moveTo(NEXT_POSITION[position])}
+            hitSlop={{ top: 8, bottom: 8, left: 48, right: 48 }}
             style={{
               alignSelf: 'center',
               width: GRABBER.width,
@@ -288,6 +320,17 @@ export function PanelLayout({
               backgroundColor: colors.border,
             }}
           />
+          <SearchAndFilters
+            filters={filters}
+            selection={selection}
+            onSelectionChange={setSelection}
+            onOpenFilters={() => setFiltersOpen(true)}
+            filtersOpen={filtersOpen}
+            onOpenSearch={openSearch}
+            wrap={largeText}
+          />
+        </View>
+        <View>
           {/* One line: the count on the left, the panel's actions on the right. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: spacing.xs }}>
             <Pressable
@@ -401,12 +444,6 @@ export function PanelLayout({
         />
       </BottomSheet>
       <MapTopControls
-        filters={filters}
-        selection={selection}
-        onSelectionChange={setSelection}
-        onOpenFilters={() => setFiltersOpen(true)}
-        filtersOpen={filtersOpen}
-        agenda
         notice={locationUnknown(location) ? t.discover.locationDenied : null}
         noticeAction={locationNoticeAction(location)}
         onHeightChange={setControlsHeight}

@@ -53,7 +53,12 @@ export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
 export { LoadingState } from './LoadingState';
 export { MessageBubble, PendingBubble } from './MessageBubble';
-export { CentreTabBar, CREATE_GAP, type CentreTabBarProps } from './CentreTabBar';
+export {
+  CentreTabBar,
+  CREATE_BUTTON_RAISE,
+  CREATE_GAP,
+  type CentreTabBarProps,
+} from './CentreTabBar';
 export { AgendaButton, type AgendaButtonProps } from './AgendaButton';
 export { Material, type MaterialProps } from './Material';
 export { MenuPill, placeMenu, type MenuPillProps } from './MenuPill';
@@ -78,6 +83,7 @@ export {
 } from './RatingInput';
 export { ReviewPrompt, type ReviewPromptProps } from './ReviewPrompt';
 export { ReviewRow, type ReviewRowProps } from './ReviewRow';
+export { SearchField, type SearchFieldProps } from './SearchField';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
 export {
   GallerySection,

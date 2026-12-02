@@ -1,5 +1,6 @@
 using Uzu.Api.Common;
 using Uzu.Api.Features.Admin;
+using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
@@ -86,6 +87,12 @@ internal static class OrganizationQueries
             .ToRows(db, viewerId)
             .ToListAsync(cancellationToken);
 
+        // Not the photos an administrator removed: they leave the page at once (V2 spec §4.3).
+        var photos = await db.Photos.AsNoTracking()
+            .Where(p => p.OrganizationId == organization.Id && p.RemovedAt == null)
+            .OrderBy(p => p.Position).ThenBy(p => p.Id)
+            .ToListAsync(cancellationToken);
+
         return new OrganizationDetailResponse(
             organization.Id,
             organization.Name,
@@ -96,7 +103,15 @@ internal static class OrganizationQueries
             memberCount,
             educators.Select(m => new OrganizationEducatorResponse(Users.UserSummaryResponse.From(m.User), m.Role)).ToList(),
             access.Mine is null ? null : MyMembershipResponse.From(access.Mine),
-            walks.Select(r => WalkListItemResponse.From(r, LaterLotFields.For(r))).ToList());
+            walks.Select(r => WalkListItemResponse.From(r, LaterLotFields.For(r))).ToList(),
+            organization.Kind,
+            organization.Location?.Y,
+            organization.Location?.X,
+            organization.AddressLabel,
+            organization.Phone,
+            organization.Website,
+            organization.PublicEmail,
+            photos.Select(PhotoResponse.From).ToList());
     }
 
     /// <summary>Accepted owners and educators: told about join requests.</summary>

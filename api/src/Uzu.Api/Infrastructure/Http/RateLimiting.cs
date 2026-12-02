@@ -71,6 +71,7 @@ public static class RateLimiting
         "createCareReview",
         "startDirectConversation",
         "postConversationMessage",
+        "addOrganizationPhoto",
     };
 
     private const string AuthPathPrefix = "/api/v1/auth";

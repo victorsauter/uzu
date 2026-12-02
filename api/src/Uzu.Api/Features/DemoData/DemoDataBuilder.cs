@@ -192,6 +192,7 @@ internal sealed class DemoDataBuilder
             var organization = new Organization
             {
                 Name = spec.Name,
+                Kind = OrganizationKind.Club,
                 Description = spec.Description,
                 City = spec.City,
                 Status = spec.Status,

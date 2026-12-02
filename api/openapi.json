@@ -4389,7 +4389,7 @@
         "tags": [
           "Organizations"
         ],
-        "summary": "Ask for the creation of an organisation: Pending until an administrator approves it; the signed-in user becomes its owner.",
+        "summary": "Ask for the creation of an organisation with its kind, optional exact point, address and contacts: Pending until an administrator approves it; the signed-in user becomes its owner.",
         "operationId": "createOrganization",
         "requestBody": {
           "content": {
@@ -4534,7 +4534,7 @@
         "tags": [
           "Organizations"
         ],
-        "summary": "Get an organisation with its owner and educators, member count, upcoming walks and the signed-in user's membership. Not approved: members and administrators only.",
+        "summary": "Get an organisation's showcase page: kind, point, address, contacts and photos, with its owner and educators, member count, upcoming walks and the signed-in user's membership. Not approved: members and administrators only.",
         "operationId": "getOrganization",
         "parameters": [
           {
@@ -4589,7 +4589,7 @@
         "tags": [
           "Organizations"
         ],
-        "summary": "Update an organisation (owner only).",
+        "summary": "Update an organisation and its showcase page (owner only).",
         "operationId": "updateOrganization",
         "parameters": [
           {
@@ -4632,6 +4632,182 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/photos": {
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Attach one of the signed-in user's photo drafts to the page (owner only, 10 photos at most, in order of addition).",
+        "operationId": "addOrganizationPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddOrganizationPhotoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/photos/{photoId}": {
+      "delete": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Delete a photo of the page, files included (owner only).",
+        "operationId": "deleteOrganizationPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "401": {
             "description": "Unauthorized",
@@ -9705,6 +9881,18 @@
   },
   "components": {
     "schemas": {
+      "AddOrganizationPhotoRequest": {
+        "required": [
+          "photoId"
+        ],
+        "type": "object",
+        "properties": {
+          "photoId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "AdminOrganizationResponse": {
         "required": [
           "id",
@@ -11052,7 +11240,8 @@
       },
       "CreateOrganizationRequest": {
         "required": [
-          "name"
+          "name",
+          "kind"
         ],
         "type": "object",
         "properties": {
@@ -11070,6 +11259,51 @@
           "city": {
             "maxLength": 80,
             "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OrganizationKind"
+          },
+          "latitude": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "addressLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicEmail": {
             "type": [
               "null",
               "string"
@@ -12814,7 +13048,15 @@
           "memberCount",
           "educators",
           "myMembership",
-          "upcomingWalks"
+          "upcomingWalks",
+          "kind",
+          "latitude",
+          "longitude",
+          "addressLabel",
+          "phone",
+          "website",
+          "publicEmail",
+          "photos"
         ],
         "type": "object",
         "properties": {
@@ -12866,6 +13108,53 @@
             "items": {
               "$ref": "#/components/schemas/WalkListItemResponse"
             }
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OrganizationKind"
+          },
+          "latitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "addressLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoResponse"
+            }
           }
         }
       },
@@ -12883,6 +13172,15 @@
             "$ref": "#/components/schemas/MembershipRole"
           }
         }
+      },
+      "OrganizationKind": {
+        "enum": [
+          "Club",
+          "Educator",
+          "Kennel",
+          "OtherProfessional"
+        ],
+        "type": "string"
       },
       "OrganizationMembersResponse": {
         "required": [
@@ -13906,6 +14204,58 @@
           "city": {
             "maxLength": 80,
             "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationKind"
+              }
+            ]
+          },
+          "latitude": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "longitude": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "addressLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicEmail": {
             "type": [
               "null",
               "string"

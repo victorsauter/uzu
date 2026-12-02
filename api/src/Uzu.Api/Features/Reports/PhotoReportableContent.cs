@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Infrastructure.Persistence;
@@ -7,9 +8,9 @@ namespace Uzu.Api.Features.Reports;
 
 /// <summary>
 /// A photo (spec §4.3): readable by the readers of its souvenir (task 44, <see cref="SouvenirQueries.VisiblePhotos"/>),
-/// or by everyone for an <c>Approved</c> organisation (task 58 adds that case to <see cref="CanReadAsync"/>). A draft is
-/// not published content: nobody can report it (404 <c>photo.not_found</c>). A removed photo leaves its souvenir and the
-/// galleries at once (<see cref="SouvenirQueries.VisiblePhotos"/>); the erased files (<see cref="Photo.PurgedAt"/>, set
+/// or by every member for the page of an <c>Approved</c> organisation (task 58): the page is public, so blocking plays
+/// no part. A draft is not published content: nobody can report it (404 <c>photo.not_found</c>). A removed photo leaves
+/// its souvenir, the galleries and the organisation page at once; the erased files (<see cref="Photo.PurgedAt"/>, set
 /// by the purge of task 62) make restoring impossible.
 /// </summary>
 public sealed class PhotoReportableContent : IReportableContent
@@ -31,9 +32,14 @@ public sealed class PhotoReportableContent : IReportableContent
                 p.PurgedAt));
     }
 
-    /// <summary>A photo of a souvenir the reader can read, not removed. Drafts are visible to their uploader only.</summary>
-    public Task<bool> CanReadAsync(UzuDbContext db, Guid id, Guid readerId, CancellationToken cancellationToken) =>
-        SouvenirQueries.VisiblePhotos(db, readerId).AnyAsync(p => p.Id == id, cancellationToken);
+    /// <summary>
+    /// A photo, not removed, of a souvenir the reader can read or of an <c>Approved</c> organisation. A draft, or a photo of
+    /// a page that is not approved (pending, rejected, closed), is not readable by a reporter.
+    /// </summary>
+    public async Task<bool> CanReadAsync(UzuDbContext db, Guid id, Guid readerId, CancellationToken cancellationToken) =>
+        await SouvenirQueries.VisiblePhotos(db, readerId).AnyAsync(p => p.Id == id, cancellationToken)
+        || await db.Photos.AnyAsync(
+            p => p.Id == id && p.RemovedAt == null && p.Organization!.Status == OrganizationStatus.Approved, cancellationToken);
 
     public async Task<bool> RemoveAsync(UzuDbContext db, Guid id, DateTimeOffset now, CancellationToken cancellationToken) =>
         await db.Photos

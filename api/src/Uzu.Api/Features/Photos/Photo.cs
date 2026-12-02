@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Persistence;
@@ -13,8 +14,8 @@ namespace Uzu.Api.Features.Photos;
 /// the cover and a dog's photo are not <see cref="Photo"/> rows: they stay file names on their own row.
 /// </summary>
 /// <remarks>
-/// The attachments (<see cref="SouvenirId"/>, task 44; <c>OrganizationId</c>, task 58; at most one of the two) are added
-/// by the tasks that need them, together with their condition in <see cref="PhotoQueries.Drafts"/>. A draft is attached
+/// The attachments (<see cref="SouvenirId"/>, task 44; <see cref="OrganizationId"/>, task 58; at most one of the two) each
+/// have their condition in <see cref="PhotoQueries.Drafts"/>. A draft is attached
 /// only after its row is locked (<c>FOR UPDATE</c>) and read again through <see cref="PhotoQueries.Drafts"/>: the purge
 /// and the deletion of a draft lock it the same way, so a photo is never purged or deleted while being attached.
 /// </remarks>
@@ -48,6 +49,11 @@ public sealed class Photo : IHasCreatedAt
 
     public Souvenir? Souvenir { get; set; }
 
+    /// <summary>The organisation whose showcase page it belongs to (task 58); deleted with it, files erased after the commit.</summary>
+    public Guid? OrganizationId { get; set; }
+
+    public Organization? Organization { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>Removal by an administrator (spec §4.3, task 36 and later).</summary>
@@ -60,17 +66,21 @@ public sealed class Photo : IHasCreatedAt
 public static class PhotoQueries
 {
     /// <summary>
-    /// The photos that are drafts: no attachment. Task 58 adds <c>p.OrganizationId == null</c> here (and to the filter
-    /// of the partial index <see cref="PhotoConfiguration.DraftsByCreationIndex"/>). Every draft rule (limit, deletion,
-    /// purge, account deletion, attachment) goes through this filter.
+    /// The photos that are drafts: attached neither to a souvenir nor to an organisation. The filter of the partial index
+    /// <see cref="PhotoConfiguration.DraftsByCreationIndex"/> follows it. Every draft rule (limit, deletion, purge,
+    /// account deletion, attachment) goes through this filter.
     /// </summary>
-    public static IQueryable<Photo> Drafts(this IQueryable<Photo> photos) => photos.Where(p => p.SouvenirId == null);
+    public static IQueryable<Photo> Drafts(this IQueryable<Photo> photos) =>
+        photos.Where(p => p.SouvenirId == null && p.OrganizationId == null);
 }
 
 internal sealed class PhotoConfiguration : IEntityTypeConfiguration<Photo>
 {
     /// <summary>The drafts by creation date, for the purge; its filter must follow <see cref="PhotoQueries.Drafts"/>.</summary>
     public const string DraftsByCreationIndex = "ix_photos_created_at_drafts";
+
+    /// <summary>A photo belongs to a souvenir or to an organisation, not both (spec §3.2).</summary>
+    public const string SingleAttachmentConstraint = "ck_photos_single_attachment";
 
     public void Configure(EntityTypeBuilder<Photo> builder)
     {
@@ -80,13 +90,19 @@ internal sealed class PhotoConfiguration : IEntityTypeConfiguration<Photo>
 
         builder.HasOne(p => p.Souvenir).WithMany(s => s.Photos).HasForeignKey(p => p.SouvenirId).OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne(p => p.Organization).WithMany(o => o.Photos).HasForeignKey(p => p.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        builder.ToTable(t => t.HasCheckConstraint(SingleAttachmentConstraint, "souvenir_id IS NULL OR organization_id IS NULL"));
+
         // Drafts of a human (limit, account deletion).
         builder.HasIndex(p => new { p.UploaderId, p.CreatedAt });
 
         // The purge reads drafts by creation date; attached photos, far more numerous, stay out of this index.
-        builder.HasIndex(p => p.CreatedAt).HasDatabaseName(DraftsByCreationIndex).HasFilter("souvenir_id IS NULL");
+        builder.HasIndex(p => p.CreatedAt).HasDatabaseName(DraftsByCreationIndex).HasFilter("souvenir_id IS NULL AND organization_id IS NULL");
 
         // The photos of a souvenir, in order.
         builder.HasIndex(p => new { p.SouvenirId, p.Position });
+
+        // The photos of an organisation page, in order.
+        builder.HasIndex(p => new { p.OrganizationId, p.Position });
     }
 }

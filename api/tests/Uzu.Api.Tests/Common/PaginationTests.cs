@@ -83,7 +83,7 @@ public sealed class PaginationTests(ApiFixture fixture) : OrganizationTestBase(f
         {
             for (var i = 0; i < MoreThanDefault; i++)
             {
-                var organization = new Organization { Name = $"Club {i:D3}", Status = OrganizationStatus.Approved };
+                var organization = new Organization { Name = $"Club {i:D3}", Kind = OrganizationKind.Club, Status = OrganizationStatus.Approved };
                 db.Organizations.Add(organization);
                 db.Memberships.Add(new Membership
                 {
@@ -108,7 +108,7 @@ public sealed class PaginationTests(ApiFixture fixture) : OrganizationTestBase(f
         {
             for (var i = 0; i < MoreThanDefault; i++)
             {
-                db.Organizations.Add(new Organization { Name = $"Club {i:D3}" });
+                db.Organizations.Add(new Organization { Name = $"Club {i:D3}", Kind = OrganizationKind.Club });
                 db.Reports.Add(new Report { TargetUserId = users[0], Type = ReportType.HumanBehavior, Facts = "Des faits assez longs." });
             }
 

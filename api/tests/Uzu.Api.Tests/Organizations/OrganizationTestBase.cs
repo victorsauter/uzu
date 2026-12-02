@@ -14,9 +14,9 @@ public abstract class OrganizationTestBase(ApiFixture fixture) : WalkTestBase(fi
 
     /// <summary>Creates a <c>Pending</c> organisation owned by the client's user.</summary>
     protected static async Task<OrganizationDetailResponse> CreateOrganizationOkAsync(
-        HttpClient client, string name = "Club canin du lac", string? city = "Annecy", string? description = "Éducation positive.")
+        HttpClient client, string name = "Club canin du lac", string? city = "Annecy", string? description = "Éducation positive.", string kind = "Club")
     {
-        var response = await CreateOrganizationAsync(client, new { name, city, description });
+        var response = await CreateOrganizationAsync(client, new { name, city, description, kind });
         Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
         return (await response.Content.ReadFromJsonAsync<OrganizationDetailResponse>(Json, Ct))!;
     }

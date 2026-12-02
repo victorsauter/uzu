@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 
@@ -17,11 +18,38 @@ public sealed record CreateOrganizationRequest
 
     [StringLength(Organization.CityMaxLength)]
     public string? City { get; init; }
+
+    /// <summary>What it is; required (V2 spec §4.14).</summary>
+    public required OrganizationKind Kind { get; init; }
+
+    /// <summary>The exact point of the page, public once approved: both <c>latitude</c> and <c>longitude</c>, or neither.</summary>
+    [Range(-90d, 90d)]
+    public double? Latitude { get; init; }
+
+    [Range(-180d, 180d)]
+    public double? Longitude { get; init; }
+
+    [TrimmedLength(0, Organization.AddressLabelMaxLength)]
+    public string? AddressLabel { get; init; }
+
+    [TrimmedLength(0, Organization.PhoneMaxLength)]
+    [ContactPhone]
+    public string? Phone { get; init; }
+
+    /// <summary><c>https</c> only.</summary>
+    [TrimmedLength(0, Organization.WebsiteMaxLength)]
+    [HttpsWebsite]
+    public string? Website { get; init; }
+
+    [TrimmedLength(0, Organization.PublicEmailMaxLength)]
+    [ContactEmail]
+    public string? PublicEmail { get; init; }
 }
 
 /// <summary>
 /// Partial update of an organisation (owner only): an omitted or null property is left unchanged.
-/// Send an empty string to clear <c>description</c> or <c>city</c>.
+/// Send an empty string to clear <c>description</c>, <c>city</c>, <c>addressLabel</c>, <c>phone</c>, <c>website</c> or
+/// <c>publicEmail</c>. The point is replaced when both <c>latitude</c> and <c>longitude</c> are sent; one alone is refused.
 /// </summary>
 public sealed record UpdateOrganizationRequest
 {
@@ -33,6 +61,37 @@ public sealed record UpdateOrganizationRequest
 
     [StringLength(Organization.CityMaxLength)]
     public string? City { get; init; }
+
+    public OrganizationKind? Kind { get; init; }
+
+    /// <summary>The exact point of the page, public once approved: both <c>latitude</c> and <c>longitude</c>, or neither; replaces the current point.</summary>
+    [Range(-90d, 90d)]
+    public double? Latitude { get; init; }
+
+    [Range(-180d, 180d)]
+    public double? Longitude { get; init; }
+
+    [TrimmedLength(0, Organization.AddressLabelMaxLength)]
+    public string? AddressLabel { get; init; }
+
+    [TrimmedLength(0, Organization.PhoneMaxLength)]
+    [ContactPhone]
+    public string? Phone { get; init; }
+
+    /// <summary><c>https</c> only.</summary>
+    [TrimmedLength(0, Organization.WebsiteMaxLength)]
+    [HttpsWebsite]
+    public string? Website { get; init; }
+
+    [TrimmedLength(0, Organization.PublicEmailMaxLength)]
+    [ContactEmail]
+    public string? PublicEmail { get; init; }
+}
+
+/// <summary>Attaches a draft photo of the caller to the page (manager only, V2 spec §4.14).</summary>
+public sealed record AddOrganizationPhotoRequest
+{
+    public required Guid PhotoId { get; init; }
 }
 
 /// <summary>New role of a member (owner only): <c>Member</c> or <c>Educator</c>.</summary>
@@ -63,7 +122,9 @@ public sealed record OrganizationEducatorResponse(UserSummaryResponse User, Memb
 /// <summary>
 /// An organisation's page (<c>GET /organizations/{id}</c>), as seen by the signed-in user.
 /// <c>myMembership</c> is the user's pending or accepted membership, else their latest declined
-/// request, else null. <c>upcomingWalks</c>: its next 20 scheduled walks, soonest first.
+/// request, else null. <c>upcomingWalks</c>: its next 20 scheduled walks, soonest first. The showcase (V2 spec §3.3,
+/// §4.14): <c>kind</c>; the exact point (<c>latitude</c> and <c>longitude</c>, both null without one) and the contacts,
+/// null when not given; <c>photos</c> in order, 10 at most, those removed by an administrator left out.
 /// </summary>
 public sealed record OrganizationDetailResponse(
     Guid Id,
@@ -75,7 +136,15 @@ public sealed record OrganizationDetailResponse(
     int MemberCount,
     IReadOnlyList<OrganizationEducatorResponse> Educators,
     MyMembershipResponse? MyMembership,
-    IReadOnlyList<WalkListItemResponse> UpcomingWalks);
+    IReadOnlyList<WalkListItemResponse> UpcomingWalks,
+    OrganizationKind Kind,
+    double? Latitude,
+    double? Longitude,
+    string? AddressLabel,
+    string? Phone,
+    string? Website,
+    string? PublicEmail,
+    IReadOnlyList<PhotoResponse> Photos);
 
 /// <summary>One of the signed-in user's memberships (any status) with its organisation (any status).</summary>
 public sealed record MyOrganizationResponse(OrganizationSummaryResponse Organization, MyMembershipResponse Membership);

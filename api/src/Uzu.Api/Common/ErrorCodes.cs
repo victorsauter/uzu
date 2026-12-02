@@ -75,6 +75,7 @@ public static class ErrorCodes
     public const string OrganizationTooManyPending = "organization.too_many_pending";
     public const string OrganizationNotApproved = "organization.not_approved";
     public const string OrganizationClosed = "organization.closed";
+    public const string OrganizationPhotoLimit = "organization.photo_limit";
     public const string MembershipNotFound = "membership.not_found";
     public const string MembershipDuplicate = "membership.duplicate";
     public const string MembershipNotPending = "membership.not_pending";

@@ -931,6 +931,11 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AddressLabel")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("address_label");
+
                     b.Property<string>("City")
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
@@ -950,11 +955,31 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("description");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<Point>("Location")
+                        .HasColumnType("geography(Point, 4326)")
+                        .HasColumnName("location");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
                         .HasColumnName("name");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("PublicEmail")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("public_email");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -962,8 +987,18 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<string>("Website")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("website");
+
                     b.HasKey("Id")
                         .HasName("pk_organizations");
+
+                    b.HasIndex("Location")
+                        .HasDatabaseName("ix_organizations_location");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Location"), "gist");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_organizations_status");
@@ -994,6 +1029,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Property<int>("Height")
                         .HasColumnType("integer")
                         .HasColumnName("height");
+
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer")
@@ -1030,7 +1069,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_photos_created_at_drafts")
-                        .HasFilter("souvenir_id IS NULL");
+                        .HasFilter("souvenir_id IS NULL AND organization_id IS NULL");
+
+                    b.HasIndex("OrganizationId", "Position")
+                        .HasDatabaseName("ix_photos_organization_id_position");
 
                     b.HasIndex("SouvenirId", "Position")
                         .HasDatabaseName("ix_photos_souvenir_id_position");
@@ -1038,7 +1080,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.HasIndex("UploaderId", "CreatedAt")
                         .HasDatabaseName("ix_photos_uploader_id_created_at");
 
-                    b.ToTable("photos", (string)null);
+                    b.ToTable("photos", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_photos_single_attachment", "souvenir_id IS NULL OR organization_id IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Reports.Report", b =>
@@ -1996,6 +2041,12 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Uzu.Api.Features.Photos.Photo", b =>
                 {
+                    b.HasOne("Uzu.Api.Features.Organizations.Organization", "Organization")
+                        .WithMany("Photos")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_photos_organizations_organization_id");
+
                     b.HasOne("Uzu.Api.Features.Souvenirs.Souvenir", "Souvenir")
                         .WithMany("Photos")
                         .HasForeignKey("SouvenirId")
@@ -2007,6 +2058,8 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UploaderId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_photos_users_uploader_id");
+
+                    b.Navigation("Organization");
 
                     b.Navigation("Souvenir");
 
@@ -2251,6 +2304,8 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Uzu.Api.Features.Organizations.Organization", b =>
                 {
                     b.Navigation("Memberships");
+
+                    b.Navigation("Photos");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Souvenirs.Souvenir", b =>

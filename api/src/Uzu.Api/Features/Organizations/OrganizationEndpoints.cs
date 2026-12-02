@@ -1,8 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Photos;
+using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
+using Uzu.Api.Infrastructure.Storage;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -21,7 +24,7 @@ public static class OrganizationEndpoints
 
         group.MapPost("/organizations", CreateOrganization)
             .WithName("createOrganization")
-            .WithSummary("Ask for the creation of an organisation: Pending until an administrator approves it; the signed-in user becomes its owner.")
+            .WithSummary("Ask for the creation of an organisation with its kind, optional exact point, address and contacts: Pending until an administrator approves it; the signed-in user becomes its owner.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -33,13 +36,29 @@ public static class OrganizationEndpoints
 
         group.MapGet("/organizations/{id:guid}", GetOrganization)
             .WithName("getOrganization")
-            .WithSummary("Get an organisation with its owner and educators, member count, upcoming walks and the signed-in user's membership. Not approved: members and administrators only.")
+            .WithSummary("Get an organisation's showcase page: kind, point, address, contacts and photos, with its owner and educators, member count, upcoming walks and the signed-in user's membership. Not approved: members and administrators only.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPatch("/organizations/{id:guid}", UpdateOrganization)
             .WithName("updateOrganization")
-            .WithSummary("Update an organisation (owner only).")
+            .WithSummary("Update an organisation and its showcase page (owner only).")
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/organizations/{id:guid}/photos", AddOrganizationPhoto)
+            .WithName("addOrganizationPhoto")
+            .WithSummary("Attach one of the signed-in user's photo drafts to the page (owner only, 10 photos at most, in order of addition).")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapDelete("/organizations/{id:guid}/photos/{photoId:guid}", DeleteOrganizationPhoto)
+            .WithName("deleteOrganizationPhoto")
+            .WithSummary("Delete a photo of the page, files included (owner only).")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -60,6 +79,10 @@ public static class OrganizationEndpoints
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
+        if (CheckPoint(request.Latitude, request.Longitude) is { } invalidPoint)
+        {
+            return invalidPoint;
+        }
 
         // The user row lock serialises concurrent requests of one user, so the limit holds.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -78,6 +101,12 @@ public static class OrganizationEndpoints
             Name = request.Name.Trim(),
             Description = request.Description?.Trim() ?? "",
             City = OrganizationQueries.NullIfBlank(request.City),
+            Kind = request.Kind,
+            Location = PointOf(request.Latitude, request.Longitude),
+            AddressLabel = OrganizationQueries.NullIfBlank(request.AddressLabel),
+            Phone = OrganizationQueries.NullIfBlank(request.Phone),
+            Website = OrganizationQueries.NullIfBlank(request.Website),
+            PublicEmail = OrganizationQueries.NullIfBlank(request.PublicEmail),
             CreatedById = userId,
         };
         var owner = new Membership
@@ -155,6 +184,11 @@ public static class OrganizationEndpoints
             return OrganizationQueries.Forbidden("Only the owner can modify this organisation.");
         }
 
+        if (CheckPoint(request.Latitude, request.Longitude) is { } invalidPoint)
+        {
+            return invalidPoint;
+        }
+
         var organization = access.Organization;
         if (organization.Status == OrganizationStatus.Closed)
         {
@@ -176,9 +210,184 @@ public static class OrganizationEndpoints
             organization.City = OrganizationQueries.NullIfBlank(request.City);
         }
 
+        if (request.Kind is { } kind)
+        {
+            organization.Kind = kind;
+        }
+
+        if (PointOf(request.Latitude, request.Longitude) is { } location)
+        {
+            organization.Location = location;
+        }
+
+        if (request.AddressLabel is not null)
+        {
+            organization.AddressLabel = OrganizationQueries.NullIfBlank(request.AddressLabel);
+        }
+
+        if (request.Phone is not null)
+        {
+            organization.Phone = OrganizationQueries.NullIfBlank(request.Phone);
+        }
+
+        if (request.Website is not null)
+        {
+            organization.Website = OrganizationQueries.NullIfBlank(request.Website);
+        }
+
+        if (request.PublicEmail is not null)
+        {
+            organization.PublicEmail = OrganizationQueries.NullIfBlank(request.PublicEmail);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(await db.LoadDetailAsync(access, userId, timeProvider.GetUtcNow(), cancellationToken));
     }
+
+    /// <summary>
+    /// Attaches a draft to the page (V2 spec §4.1, §4.14). Locks, always in this order, the account (so that an account
+    /// deletion running at the same time either ran first or finds the photo attached, not a draft whose files it would
+    /// erase), the organisation row (so that the limit and the position hold under concurrency) and the draft row, which
+    /// is read again through <see cref="PhotoQueries.Drafts"/> (a purge, a deletion or another attachment cannot take it
+    /// meanwhile). A draft of someone else, an attached photo or an unknown id: 404 <c>photo.not_found</c>.
+    /// </summary>
+    private static async Task<Results<Created<PhotoResponse>, ProblemHttpResult>> AddOrganizationPhoto(
+        Guid id,
+        AddOrganizationPhotoRequest request,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        IOptions<AdminOptions> admin,
+        CancellationToken cancellationToken)
+    {
+        var userId = principal.GetUserId();
+        Photo photo;
+        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            // FOR NO KEY UPDATE: inserting rows that reference the account (KEY SHARE) stays possible.
+            var locked = await db.Database
+                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR NO KEY UPDATE")
+                .ToListAsync(cancellationToken);
+            if (locked.Count == 0)
+            {
+                return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
+            }
+
+            var (access, problem) = await LockManagedAsync(db, admin.Value, id, userId, cancellationToken);
+            if (access is null)
+            {
+                return problem!;
+            }
+
+            await db.Database
+                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = {request.PhotoId} FOR UPDATE")
+                .ToListAsync(cancellationToken);
+            var draft = await db.Photos.Drafts()
+                .SingleOrDefaultAsync(p => p.Id == request.PhotoId && p.UploaderId == userId, cancellationToken);
+            if (draft is null)
+            {
+                return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+            }
+
+            // The page shows the photos an administrator did not remove; those count toward the limit.
+            var attached = await db.Photos.Where(p => p.OrganizationId == id).Select(p => new { p.Position, p.RemovedAt }).ToListAsync(cancellationToken);
+            if (attached.Count(p => p.RemovedAt is null) >= Organization.MaxPhotos)
+            {
+                return Problems.Conflict(
+                    ErrorCodes.OrganizationPhotoLimit,
+                    $"An organisation page holds at most {Organization.MaxPhotos} photos.");
+            }
+
+            draft.OrganizationId = id;
+            draft.Position = attached.Count == 0 ? 0 : attached.Max(p => p.Position) + 1;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            photo = draft;
+        }
+
+        return TypedResults.Created((string?)null, PhotoResponse.From(photo));
+    }
+
+    /// <summary>
+    /// Deletes a photo of the page, then its two files after the commit (V2 spec §4.1). The organisation row is locked, so
+    /// that it cannot race an attachment. A photo removed by an administrator cannot be targeted (404
+    /// <c>photo.not_found</c>), like a photo of another page: its files are evidence until the reports are closed.
+    /// </summary>
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteOrganizationPhoto(
+        Guid id,
+        Guid photoId,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        IPhotoStorage storage,
+        IOptions<AdminOptions> admin,
+        CancellationToken cancellationToken)
+    {
+        var userId = principal.GetUserId();
+        Photo photo;
+        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            var (access, problem) = await LockManagedAsync(db, admin.Value, id, userId, cancellationToken);
+            if (access is null)
+            {
+                return problem!;
+            }
+
+            var found = await db.Photos.SingleOrDefaultAsync(
+                p => p.Id == photoId && p.OrganizationId == id && p.RemovedAt == null, cancellationToken);
+            if (found is null)
+            {
+                return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+            }
+
+            photo = found;
+            db.Photos.Remove(photo);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await PhotoEndpoints.DeleteFilesAsync(storage, [photo.FileName, photo.ThumbnailFileName], cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Locks the organisation row (inside the caller's transaction), then loads it for <paramref name="userId"/> and
+    /// checks that they may manage its page: visible (404 otherwise), its owner (403 <c>organization.forbidden</c>) and not
+    /// <c>Closed</c> (409 <c>organization.closed</c>).
+    /// </summary>
+    private static async Task<(OrganizationAccess? Access, ProblemHttpResult? Problem)> LockManagedAsync(
+        UzuDbContext db, AdminOptions admin, Guid id, Guid userId, CancellationToken cancellationToken)
+    {
+        await db.Database
+            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM organizations WHERE id = {id} FOR UPDATE")
+            .ToListAsync(cancellationToken);
+        var (access, problem) = await db.FindVisibleAsync(admin, id, userId, cancellationToken);
+        if (access is null)
+        {
+            return (null, problem);
+        }
+
+        if (!access.IsOwner)
+        {
+            return (null, OrganizationQueries.Forbidden("Only the owner can modify this organisation."));
+        }
+
+        return access.Organization.Status == OrganizationStatus.Closed
+            ? (null, OrganizationQueries.Closed())
+            : (access, null);
+    }
+
+    /// <summary>
+    /// A point is given as both <c>latitude</c> and <c>longitude</c> or not at all. The message never carries the value
+    /// (the range itself is checked by the request's attributes).
+    /// </summary>
+    private static ProblemHttpResult? CheckPoint(double? latitude, double? longitude) => (latitude, longitude) switch
+    {
+        (not null, null) => Problems.Validation("longitude", "The longitude is required with the latitude."),
+        (null, not null) => Problems.Validation("latitude", "The latitude is required with the longitude."),
+        _ => null,
+    };
+
+    private static NetTopologySuite.Geometries.Point? PointOf(double? latitude, double? longitude) =>
+        latitude is { } lat && longitude is { } lng ? Walk.CreatePoint(lat, lng) : null;
 
     private static async Task<Ok<List<MyOrganizationResponse>>> ListMyOrganizations(
         ClaimsPrincipal principal,

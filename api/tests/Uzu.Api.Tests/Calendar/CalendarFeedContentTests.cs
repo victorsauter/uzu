@@ -81,14 +81,14 @@ public sealed class CalendarFeedContentTests(ApiFixture fixture) : CalendarTestB
         Assert.Equal(Utc(ownerCare.StartsAt), asOwner["DTSTART"]);
         Assert.Equal(Utc(ownerCare.EndsAt), asOwner["DTEND"]);
         Assert.Equal(Utc(ownerCare.CreatedAt), asOwner["DTSTAMP"]);
-        Assert.Equal("Promenade de Oslo", asOwner["SUMMARY"]);
+        Assert.Equal("Promenade : Oslo", asOwner["SUMMARY"]);
         Assert.Equal("Tes chiens sont gardés par un membre Uzu.", asOwner["DESCRIPTION"]);
         Assert.Equal($"uzu://cares/{ownerCare.Id}", asOwner["URL"]);
         Assert.False(asOwner.Has("LOCATION"));
         Assert.Equal("-PT1H", asOwner.Alarm["TRIGGER"]);
 
         var asCarer = EventWithUid(body, $"care-{carerCare.Id}@uzu");
-        Assert.Equal("Promenade de Luna (en garde)", asCarer["SUMMARY"]);
+        Assert.Equal("Promenade : Luna", asCarer["SUMMARY"]);
         Assert.Equal("Tu gardes ces chiens.", asCarer["DESCRIPTION"]);
         Assert.Equal($"uzu://cares/{carerCare.Id}", asCarer["URL"]);
         Assert.False(asCarer.Has("LOCATION"));

@@ -188,13 +188,13 @@ public sealed class CalendarFeedBuilder(UzuDbContext db, TimeProvider timeProvid
     private static CalendarEvent CareEvent(CareProjection care)
     {
         var kind = NotificationTexts.CareRequestPlaceTitle(care.Kind);
-        var dogs = care.Dogs.Count > 0 ? $" de {JoinNames(care.Dogs)}" : "";
+        var dogs = care.Dogs.Count > 0 ? $" : {JoinNames(care.Dogs)}" : "";
         return new CalendarEvent(
             $"care-{care.Id}@uzu",
             care.CreatedAt,
             care.StartsAt,
             care.EndsAt,
-            care.IsCarer ? $"{kind}{dogs} (en garde)" : $"{kind}{dogs}",
+            $"{kind}{dogs}",
             null,
             care.IsCarer ? "Tu gardes ces chiens." : "Tes chiens sont gardés par un membre Uzu.",
             $"{NotificationService.DeepLinkPrefix}cares/{care.Id}");

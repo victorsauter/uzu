@@ -875,7 +875,7 @@ A member can subscribe their phone's calendar (Apple Calendar, Google Calendar, 
 
 | | Walk | Care |
 | --- | --- | --- |
-| `SUMMARY` | « Balade : {title} » | « Promenade de {dogs} », « Garde à la journée de {dogs} » or « Garde avec nuits de {dogs} »; « (en garde) » is added on the carer's side |
+| `SUMMARY` | « Balade : {title} » | « Promenade : {dogs} », « Garde à la journée : {dogs} » or « Garde avec nuits : {dogs} » (the role is in the description) |
 | `LOCATION` | the public meeting point label of the walk | none (a care has no place beyond « chez le propriétaire » or « chez le gardien », which is not an address) |
 | `DESCRIPTION` | « Tu organises cette balade. », « Tu y participes avec {dogs}. » or « Inscription de {dogs} en attente de validation. » | « Tu gardes ces chiens. » (carer) or « Tes chiens sont gardés par un membre Uzu. » (owner side) |
 | `URL` | `uzu://walks/{id}` | `uzu://cares/{id}` |

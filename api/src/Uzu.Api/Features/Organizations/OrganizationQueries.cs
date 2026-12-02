@@ -53,6 +53,14 @@ internal static class OrganizationQueries
         return (null, NotFound());
     }
 
+    /// <summary>
+    /// The organisations every member can see, whoever they are: the <c>Approved</c> ones (spec §4.6, the same rule as
+    /// <see cref="FindVisibleAsync"/> for a reader who is neither a member nor an administrator). A pending, rejected or
+    /// closed organisation is not listed.
+    /// </summary>
+    public static IQueryable<Organization> VisibleToEveryone(this IQueryable<Organization> organizations) =>
+        organizations.Where(o => o.Status == OrganizationStatus.Approved);
+
     /// <summary>Organisations as list items, with their number of accepted members, in one SQL query.</summary>
     public static IQueryable<OrganizationSummaryResponse> ToSummaries(this IQueryable<Organization> organizations) =>
         organizations.Select(o => new OrganizationSummaryResponse(

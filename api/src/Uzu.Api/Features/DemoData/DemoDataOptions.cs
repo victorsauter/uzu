@@ -29,10 +29,25 @@ public sealed class DemoPhotoOptions
     /// <summary>Time allowed for each request.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(10);
 
-    /// <summary>Time allowed for all photos; the ones not fetched by then are skipped.</summary>
+    /// <summary>
+    /// Time allowed for all downloads; a picture not downloaded by then is replaced by a drawn one (see <see cref="DemoPhotoFetcher"/>).
+    /// </summary>
     public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>Downloads in progress at the same time, from each of the two sources (DiceBear for the avatars, Wikimedia for the breed photos).</summary>
     public int MaxParallelDownloads { get; set; } = 4;
+
+    /// <summary>Attempts for each request of the breed lookup (Wikipedia and Commons), the first one included.</summary>
+    public int LookupAttempts { get; set; } = 3;
+
+    /// <summary>Attempts for the download of one image, the first one included.</summary>
+    public int DownloadAttempts { get; set; } = 2;
+
+    /// <summary>Wait before a second attempt (multiplied by the number of attempts already made; a <c>Retry-After</c> header wins, up to 3 s).</summary>
+    public TimeSpan RetryDelay { get; set; } = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>Breeds looked up per request pair: one failed lookup only costs its own batch (the MediaWiki APIs accept up to 50 titles).</summary>
+    public int LookupBatchSize { get; set; } = 10;
 
     /// <summary>Minimum delay between two avatar requests: DiceBear limits PNG avatars to 10 per second.</summary>
     public TimeSpan AvatarInterval { get; set; } = TimeSpan.FromMilliseconds(150);

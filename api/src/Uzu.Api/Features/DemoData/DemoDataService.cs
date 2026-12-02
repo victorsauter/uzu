@@ -30,6 +30,8 @@ public sealed partial class DemoDataService(
     ILogger<DemoDataService> logger)
 {
     /// <summary>Transaction-level advisory lock key: two generations or removals never interleave.</summary>
+    private const int ParallelDeletions = 8;
+
     private const long LockKey = 0x646f676f_64656d6f; // "dogodemo"
 
     private static readonly Expression<Func<User, bool>> IsDemoUser = u =>
@@ -41,11 +43,19 @@ public sealed partial class DemoDataService(
         var stopwatch = Stopwatch.StartNew();
         var set = DemoDataBuilder.Build(timeProvider.GetUtcNow(), homeAreaGrid);
 
-        // Photos first, outside the transaction: downloads may take a while.
-        var photos = withPhotos ? await photoFetcher.FetchAsync(set.Photos, cancellationToken) : new DemoPhotoResult([], 0);
-
-        // The pictures of the V2 data (souvenir photos, covers, organisation pages), after the dogs' photos they may reuse.
-        var images = await DemoImages.ProduceAsync(set.Images, storage, photoOptions.Value, cancellationToken);
+        // Pictures first, outside the transaction: downloads may take a while. Every file created is listed, to delete it if the
+        // generation fails.
+        var created = new List<string>();
+        DemoPhotoResult photos;
+        try
+        {
+            photos = await ProducePicturesAsync(set, withPhotos, created, cancellationToken);
+        }
+        catch
+        {
+            await DeleteFilesAsync(created);
+            throw;
+        }
 
         IReadOnlyList<string> previousFiles;
         try
@@ -92,8 +102,7 @@ public sealed partial class DemoDataService(
         }
         catch
         {
-            await DeleteFilesAsync(photos.StoredFiles);
-            await DeleteFilesAsync(images);
+            await DeleteFilesAsync(created);
             throw;
         }
         finally
@@ -105,6 +114,48 @@ public sealed partial class DemoDataService(
         var counts = await CountAsync(cancellationToken);
         LogGenerated(counts.Owners + counts.Educators, counts.Walks, photos.StoredFiles.Count, photos.Failed, stopwatch.ElapsedMilliseconds);
         return new DemoDataGenerationResponse(counts, withPhotos, photos.StoredFiles.Count, photos.Failed);
+    }
+
+    /// <summary>
+    /// Produces every picture of the set. The downloads (people, dogs) run while the pictures that depend on none are drawn; then
+    /// whoever has no picture yet is given a drawn one, together with the pictures that reuse a downloaded dog photo. A download that
+    /// does not make it is never an error: the picture is drawn instead, so that nobody is left without one.
+    /// </summary>
+    private async Task<DemoPhotoResult> ProducePicturesAsync(DemoDataSet set, bool withPhotos, List<string> created, CancellationToken cancellationToken)
+    {
+        var options = photoOptions.Value;
+        var noDogPhotos = new Dictionary<Dog, byte[]>();
+        var independent = set.Images.Where(i => i.Source is null).ToList();
+        var dependent = set.Images.Where(i => i.Source is not null).ToList();
+
+        var downloading = withPhotos ? photoFetcher.FetchAsync(set.Photos, cancellationToken) : Task.FromResult(new DemoPhotoResult([], 0));
+        var drawing = DemoImages.ProduceAsync(independent, noDogPhotos, storage, options, cancellationToken);
+        try
+        {
+            await Task.WhenAll(downloading, drawing);
+        }
+        catch
+        {
+            // Both are over; each one erased its own files when it failed, the other one's are ours to erase.
+            created.AddRange(downloading.IsCompletedSuccessfully ? downloading.Result.StoredFiles : []);
+            created.AddRange(drawing.IsCompletedSuccessfully ? drawing.Result : []);
+            throw;
+        }
+
+        var photos = downloading.Result;
+        created.AddRange(photos.StoredFiles);
+        created.AddRange(drawing.Result);
+
+        var dogPhotos = set.Photos
+            .Where(p => p is { Downloaded: true, Target: Dog })
+            .ToDictionary(p => (Dog)p.Target, p => p.Content!);
+        var remaining = set.Photos
+            .Where(p => p.FileName is null)
+            .Select(p => new DemoImage(p.Target is User ? DemoImageKind.Avatar : DemoImageKind.DogPhoto, p.DrawSeed, Picture: p))
+            .Concat(dependent)
+            .ToList();
+        created.AddRange(await DemoImages.ProduceAsync(remaining, dogPhotos, storage, options, cancellationToken));
+        return photos;
     }
 
     /// <summary>Removes every demo account and what belongs to it, photo files included.</summary>
@@ -340,13 +391,12 @@ public sealed partial class DemoDataService(
     private Task LockAsync(CancellationToken cancellationToken) =>
         db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({LockKey})", cancellationToken);
 
-    private async Task DeleteFilesAsync(IEnumerable<string> files)
-    {
-        foreach (var file in files)
-        {
-            await storage.DeleteAsync(file, CancellationToken.None);
-        }
-    }
+    /// <summary>Deletes files, several at a time: a remote storage answers one request at a time slowly, and a set holds hundreds of files.</summary>
+    private async Task DeleteFilesAsync(IEnumerable<string> files) =>
+        await Parallel.ForEachAsync(
+            files,
+            new ParallelOptions { MaxDegreeOfParallelism = ParallelDeletions },
+            async (file, _) => await storage.DeleteAsync(file, CancellationToken.None));
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Demo data generated: {AccountCount} accounts, {WalkCount} walks, {PhotoCount} photos stored, {FailedCount} skipped, in {ElapsedMilliseconds} ms")]
     private partial void LogGenerated(int accountCount, int walkCount, int photoCount, int failedCount, long elapsedMilliseconds);

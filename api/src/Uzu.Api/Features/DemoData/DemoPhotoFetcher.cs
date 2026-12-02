@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 namespace Uzu.Api.Features.DemoData;
 
 /// <param name="StoredFiles">Names of the files saved in <see cref="IPhotoStorage"/>, to delete if the generation fails.</param>
+/// <param name="Failed">Pictures that were not downloaded (and are drawn instead).</param>
 internal sealed record DemoPhotoResult(IReadOnlyList<string> StoredFiles, int Failed);
 
 /// <summary>
@@ -20,7 +21,12 @@ internal sealed record DemoPhotoResult(IReadOnlyList<string> StoredFiles, int Fa
 /// Wikimedia Commons under a free licence (CC0, public domain, CC BY, CC BY-SA, « copyrighted free use »).</item>
 /// </list>
 /// Requests carry no user data. Each image goes through the checks and the cleaning of uploaded photos (size,
-/// real format, decoding and re-encoding without metadata, ADR 0032) before being stored. Any failure only skips that photo.
+/// real format, decoding and re-encoding without metadata, ADR 0032) before being stored. Any failure only leaves that picture
+/// without a download: <see cref="DemoImages"/> draws it instead, so that nobody is left without a picture.
+/// <para>
+/// Breeds are looked up in batches, each request retried; a breed shared by several dogs is downloaded and cleaned once, then stored
+/// once per dog (each row keeps its own file: removal deletes the files row by row).
+/// </para>
 /// </summary>
 public sealed partial class DemoPhotoFetcher(
     IHttpClientFactory httpClientFactory,
@@ -35,177 +41,268 @@ public sealed partial class DemoPhotoFetcher(
     internal const string WikipediaApiUrl = "https://en.wikipedia.org/w/api.php";
     internal const string CommonsApiUrl = "https://commons.wikimedia.org/w/api.php";
 
-    /// <summary>The MediaWiki APIs accept up to 50 titles per request.</summary>
-    private const int TitlesPerRequest = 50;
-
     private const int ThumbnailWidth = 500;
 
-    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
+    /// <summary>Breed lookups in progress at the same time: Wikimedia asks anonymous clients to stay modest.</summary>
+    private const int ParallelLookups = 2;
+
+    /// <summary>Files stored at the same time: a remote storage takes a few hundred milliseconds per file.</summary>
+    private const int ParallelSaves = 6;
+
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(3);
 
     private static readonly string[] CommonsHosts = ["upload.wikimedia.org", "thumb.wikimedia.org"];
     private static readonly string[] FreeLicences = ["CC0", "CC BY", "CC-BY", "Public domain", "PD", "Copyrighted free use", "GFDL", "Attribution"];
 
+    /// <summary>What the downloads of one generation share.</summary>
+    private sealed class Run(DemoPhotoOptions settings, CancellationToken budget, CancellationToken cancellationToken) : IDisposable
+    {
+        public DemoPhotoOptions Settings { get; } = settings;
+
+        /// <summary>Cancelled when the total time is used up or the request is cancelled.</summary>
+        public CancellationToken Budget { get; } = budget;
+
+        /// <summary>The request's own token: cancelling it fails the generation, unlike the budget running out.</summary>
+        public CancellationToken Cancellation { get; } = cancellationToken;
+
+        public ConcurrentBag<string> Stored { get; } = [];
+
+        /// <summary>
+        /// Downloads in progress from DiceBear, and from Wikimedia: each source has its own places, so that neither starves the other
+        /// (the avatars are spaced out, and wait for their turn while holding a place).
+        /// </summary>
+        public SemaphoreSlim AvatarDownloads { get; } = new(Math.Max(1, settings.MaxParallelDownloads));
+
+        public SemaphoreSlim BreedDownloads { get; } = new(Math.Max(1, settings.MaxParallelDownloads));
+
+        /// <summary>Files being stored.</summary>
+        public SemaphoreSlim Saves { get; } = new(ParallelSaves);
+
+        /// <summary>Spaces the avatar requests: DiceBear answers 429 above 10 PNG avatars per second.</summary>
+        public SemaphoreSlim AvatarGate { get; } = new(1, 1);
+
+        public Stopwatch LastAvatar { get; } = Stopwatch.StartNew();
+
+        public bool FirstAvatar { get; set; } = true;
+
+        public void Dispose()
+        {
+            AvatarDownloads.Dispose();
+            BreedDownloads.Dispose();
+            Saves.Dispose();
+            AvatarGate.Dispose();
+        }
+    }
+
     internal async Task<DemoPhotoResult> FetchAsync(IReadOnlyList<DemoPhoto> photos, CancellationToken cancellationToken)
     {
-        var settings = options.Value.Photos;
         var stopwatch = Stopwatch.StartNew();
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        budget.CancelAfter(settings.TotalTimeout);
+        budget.CancelAfter(options.Value.Photos.TotalTimeout);
+        using var run = new Run(options.Value.Photos, budget.Token, cancellationToken);
 
-        var titles = photos.Select(p => p.WikipediaTitle).OfType<string>().Distinct().ToList();
-        var breedImages = await FindBreedImagesAsync(titles, budget.Token, cancellationToken);
-
-        var stored = new ConcurrentBag<string>();
-        var failed = 0;
-        using var avatarGate = new SemaphoreSlim(1, 1);
-        var lastAvatar = Stopwatch.StartNew();
-        var firstAvatar = true;
-
-        await Parallel.ForEachAsync(
-            photos,
-            new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, settings.MaxParallelDownloads), CancellationToken = cancellationToken },
-            async (photo, _) =>
+        try
+        {
+            // The avatars and the breeds are independent: the avatars download while the breeds are looked up.
+            var people = photos.Where(p => p.AvatarSeed is not null).ToList();
+            var dogs = photos.Where(p => p.WikipediaTitle is not null).ToList();
+            await Task.WhenAll(
+                Task.WhenAll(people.Select(p => FetchAvatarAsync(p, run))),
+                FetchBreedsAsync(dogs, run));
+        }
+        catch
+        {
+            // The request was cancelled: nothing is saved by this generation.
+            foreach (var file in run.Stored)
             {
-                Uri? url;
-                if (photo.AvatarSeed is { } seed)
-                {
-                    url = AvatarUri(seed);
+                await storage.DeleteAsync(file, CancellationToken.None);
+            }
 
-                    // Spaced requests: DiceBear answers 429 above 10 PNG avatars per second.
-                    await avatarGate.WaitAsync(cancellationToken);
-                    try
-                    {
-                        var wait = settings.AvatarInterval - lastAvatar.Elapsed;
-                        if (!firstAvatar && wait > TimeSpan.Zero)
-                        {
-                            await Task.Delay(wait, cancellationToken);
-                        }
+            throw;
+        }
 
-                        firstAvatar = false;
-                        lastAvatar.Restart();
-                    }
-                    finally
-                    {
-                        avatarGate.Release();
-                    }
-                }
-                else
-                {
-                    url = breedImages.GetValueOrDefault(photo.WikipediaTitle!);
-                }
+        // A mixed breed has nothing to download: only the downloads that were tried count.
+        var failed = photos.Count(p => !p.Downloaded && (p.AvatarSeed is not null || p.WikipediaTitle is not null));
+        LogFetched(run.Stored.Count, failed, stopwatch.ElapsedMilliseconds);
+        return new DemoPhotoResult([.. run.Stored], failed);
+    }
 
-                var fileName = url is null ? null : await DownloadAsync(url, budget.Token, cancellationToken);
-                if (fileName is null)
-                {
-                    Interlocked.Increment(ref failed);
-                    return;
-                }
+    private async Task FetchAvatarAsync(DemoPhoto photo, Run run)
+    {
+        var processed = await DownloadAsync(AvatarUri(photo.AvatarSeed!), run, spaced: true);
+        if (processed is not null)
+        {
+            await StoreAsync(photo, processed, run);
+        }
+    }
 
-                photo.Assign(fileName);
-                stored.Add(fileName);
+    /// <summary>
+    /// Looks the breeds up by batches, then downloads each breed photo once and stores it for every dog of the breed. A batch whose
+    /// lookup fails (after its retries) leaves its dogs without a download; the other batches are not affected.
+    /// </summary>
+    private async Task FetchBreedsAsync(IReadOnlyList<DemoPhoto> dogs, Run run)
+    {
+        var byTitle = dogs.GroupBy(p => p.WikipediaTitle!).ToDictionary(g => g.Key, g => g.ToList());
+        await Parallel.ForEachAsync(
+            byTitle.Keys.Chunk(Math.Max(1, run.Settings.LookupBatchSize)),
+            new ParallelOptions { MaxDegreeOfParallelism = ParallelLookups, CancellationToken = run.Cancellation },
+            async (titles, _) =>
+            {
+                var images = await FindBreedImagesAsync(titles, run);
+                await Task.WhenAll(images.Select(image => FetchBreedAsync(image.Value, byTitle[image.Key], run)));
             });
+    }
 
-        LogFetched(stored.Count, failed, stopwatch.ElapsedMilliseconds);
-        return new DemoPhotoResult([.. stored], failed);
+    private async Task FetchBreedAsync(Uri url, List<DemoPhoto> dogs, Run run)
+    {
+        var processed = await DownloadAsync(url, run, spaced: false);
+        if (processed is not null)
+        {
+            await Task.WhenAll(dogs.Select(dog => StoreAsync(dog, processed, run)));
+        }
+    }
+
+    /// <summary>Stores a cleaned image for a row; a failure leaves the row without a download (it is drawn instead).</summary>
+    private async Task StoreAsync(DemoPhoto photo, ProcessedPhoto processed, Run run)
+    {
+        try
+        {
+            await run.Saves.WaitAsync(run.Cancellation);
+            try
+            {
+                await using var cleaned = new MemoryStream(processed.Content, writable: false);
+                var fileName = await storage.SaveAsync(cleaned, processed.Format.Extension, run.Cancellation);
+                run.Stored.Add(fileName);
+                photo.Assign(fileName, downloaded: true, processed.Content);
+            }
+            finally
+            {
+                run.Saves.Release();
+            }
+        }
+        catch (Exception e) when (!run.Cancellation.IsCancellationRequested)
+        {
+            LogStoreFailed(e);
+        }
     }
 
     internal static Uri AvatarUri(string seed) =>
         new($"{AvatarUrl}?seed={Uri.EscapeDataString(seed)}&size=256&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf");
 
-    /// <summary>Downloads, checks and stores one image; null when anything goes wrong.</summary>
-    private async Task<string?> DownloadAsync(Uri url, CancellationToken budget, CancellationToken cancellationToken)
+    /// <summary>Downloads, checks and cleans one image; null when anything goes wrong.</summary>
+    private async Task<ProcessedPhoto?> DownloadAsync(Uri url, Run run, bool spaced)
     {
         try
         {
-            var response = await SendAsync(url, budget);
-            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            var places = spaced ? run.AvatarDownloads : run.BreedDownloads;
+            await places.WaitAsync(run.Budget);
+            try
             {
-                // Throttled (Wikimedia limits anonymous clients): one more try after the advised delay.
-                var delay = response.Headers.RetryAfter?.Delta ?? RetryDelay;
-                response.Dispose();
-                await Task.Delay(delay < MaxRetryDelay ? delay : MaxRetryDelay, budget);
-                response = await SendAsync(url, budget);
-            }
+                if (spaced)
+                {
+                    await WaitForAvatarTurnAsync(run);
+                }
 
-            using var _ = response;
-            if (!response.IsSuccessStatusCode)
+                using var response = await SendWithRetryAsync(url, run.Settings.DownloadAttempts, run);
+                if (!response.IsSuccessStatusCode)
+                {
+                    LogDownloadFailed(url, $"HTTP {(int)response.StatusCode}");
+                    return null;
+                }
+
+                if (response.Content.Headers.ContentLength > PhotoFormat.MaxSizeBytes)
+                {
+                    LogDownloadFailed(url, "too large");
+                    return null;
+                }
+
+                // Same checks and cleaning as an uploaded photo: 5 MB at most, a real JPEG, PNG or WebP image, decoded and re-encoded.
+                await using var source = await response.Content.ReadAsStreamAsync(run.Budget);
+                var content = await ReadAtMostAsync(source, PhotoFormat.MaxSizeBytes, run.Budget);
+                if (content is null || content.Length == 0)
+                {
+                    LogDownloadFailed(url, "empty or too large");
+                    return null;
+                }
+
+                var (photo, rejection) = await new PhotoProcessor(processing.Value)
+                    .ProcessAsync(content.ToArray(), run.Cancellation);
+                if (photo is null)
+                {
+                    LogDownloadFailed(url, $"not a supported image ({rejection})");
+                }
+
+                return photo;
+            }
+            finally
             {
-                LogDownloadFailed(url, $"HTTP {(int)response.StatusCode}");
-                return null;
+                places.Release();
             }
-
-            if (response.Content.Headers.ContentLength > PhotoFormat.MaxSizeBytes)
-            {
-                LogDownloadFailed(url, "too large");
-                return null;
-            }
-
-            // Same checks and cleaning as an uploaded photo: 5 MB at most, a real JPEG, PNG or WebP image, decoded and re-encoded.
-            await using var source = await response.Content.ReadAsStreamAsync(budget);
-            var content = await ReadAtMostAsync(source, PhotoFormat.MaxSizeBytes, budget);
-            if (content is null || content.Length == 0)
-            {
-                LogDownloadFailed(url, "empty or too large");
-                return null;
-            }
-
-            var (photo, rejection) = await new PhotoProcessor(processing.Value)
-                .ProcessAsync(content.ToArray(), cancellationToken);
-            if (photo is null)
-            {
-                LogDownloadFailed(url, $"not a supported image ({rejection})");
-                return null;
-            }
-
-            await using var cleaned = new MemoryStream(photo.Content, writable: false);
-            return await storage.SaveAsync(cleaned, photo.Format.Extension, cancellationToken);
         }
-        catch (Exception e) when ((e is HttpRequestException or OperationCanceledException or IOException) && !cancellationToken.IsCancellationRequested)
+        catch (Exception e) when ((e is HttpRequestException or OperationCanceledException or IOException) && !run.Cancellation.IsCancellationRequested)
         {
             LogDownloadFailed(url, e.GetType().Name);
             return null;
         }
     }
 
+    /// <summary>Waits for this avatar's turn: two avatar requests never start less than <see cref="DemoPhotoOptions.AvatarInterval"/> apart.</summary>
+    private static async Task WaitForAvatarTurnAsync(Run run)
+    {
+        await run.AvatarGate.WaitAsync(run.Budget);
+        try
+        {
+            var wait = run.Settings.AvatarInterval - run.LastAvatar.Elapsed;
+            if (!run.FirstAvatar && wait > TimeSpan.Zero)
+            {
+                await Task.Delay(wait, run.Budget);
+            }
+
+            run.FirstAvatar = false;
+            run.LastAvatar.Restart();
+        }
+        finally
+        {
+            run.AvatarGate.Release();
+        }
+    }
+
     /// <summary>
     /// Breed article title → URL of its lead photo, for the photos hosted on Commons under a free
-    /// licence. Two requests per 50 titles; an empty result when the APIs cannot be reached.
+    /// licence. Two requests (Wikipedia, then Commons), each retried, for a batch of titles; empty when the APIs cannot be reached,
+    /// so that the dogs of this batch alone are drawn instead.
     /// </summary>
-    private async Task<Dictionary<string, Uri>> FindBreedImagesAsync(
-        IReadOnlyList<string> titles, CancellationToken budget, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, Uri>> FindBreedImagesAsync(string[] titles, Run run)
     {
         var images = new Dictionary<string, Uri>();
         try
         {
-            foreach (var chunk in titles.Chunk(TitlesPerRequest))
+            var leads = await FindLeadImagesAsync(titles, run);
+            var licences = await FindLicencesAsync(leads.Values.Select(l => l.File).Distinct().ToList(), run);
+            foreach (var (title, (file, url)) in leads)
             {
-                var leads = await FindLeadImagesAsync(chunk, budget);
-                var licences = await FindLicencesAsync(leads.Values.Select(l => l.File).Distinct().ToList(), budget);
-                foreach (var (title, (file, url)) in leads)
+                if (licences.TryGetValue(NormalizeFileName(file), out var licence) && IsFreeLicence(licence))
                 {
-                    if (licences.TryGetValue(NormalizeFileName(file), out var licence) && IsFreeLicence(licence))
-                    {
-                        images[title] = url;
-                    }
+                    images[title] = url;
                 }
             }
         }
         catch (Exception e) when ((e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
-            && !cancellationToken.IsCancellationRequested)
+            && !run.Cancellation.IsCancellationRequested)
         {
-            LogLookupFailed(e.GetType().Name);
+            images.Clear();
+            LogLookupFailed(titles.Length, e.GetType().Name);
         }
 
         return images;
     }
 
     /// <summary>Requested title → (file name, thumbnail URL) of the article's lead image, following normalisation and redirects.</summary>
-    private async Task<Dictionary<string, (string File, Uri Url)>> FindLeadImagesAsync(string[] titles, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, (string File, Uri Url)>> FindLeadImagesAsync(string[] titles, Run run)
     {
         var query = $"{WikipediaApiUrl}?action=query&format=json&formatversion=2&redirects=1&prop=pageimages&piprop=thumbnail%7Cname"
             + $"&pithumbsize={ThumbnailWidth}&titles={Uri.EscapeDataString(string.Join('|', titles))}";
-        using var document = await GetJsonAsync(new Uri(query), cancellationToken);
+        using var document = await GetJsonAsync(new Uri(query), run);
         var root = document.RootElement.GetProperty("query");
 
         var renamed = new Dictionary<string, string>();
@@ -253,7 +350,7 @@ public sealed partial class DemoPhotoFetcher(
     }
 
     /// <summary>Normalised file name → licence short name, as Commons states it.</summary>
-    private async Task<Dictionary<string, string>> FindLicencesAsync(IReadOnlyList<string> files, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, string>> FindLicencesAsync(IReadOnlyList<string> files, Run run)
     {
         var licences = new Dictionary<string, string>();
         if (files.Count == 0)
@@ -264,7 +361,7 @@ public sealed partial class DemoPhotoFetcher(
         var titles = string.Join('|', files.Select(f => "File:" + f));
         var query = $"{CommonsApiUrl}?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=extmetadata"
             + $"&iiextmetadatafilter=LicenseShortName&titles={Uri.EscapeDataString(titles)}";
-        using var document = await GetJsonAsync(new Uri(query), cancellationToken);
+        using var document = await GetJsonAsync(new Uri(query), run);
         foreach (var page in document.RootElement.GetProperty("query").GetProperty("pages").EnumerateArray())
         {
             if (page.TryGetProperty("imageinfo", out var info)
@@ -280,13 +377,46 @@ public sealed partial class DemoPhotoFetcher(
         return licences;
     }
 
-    private async Task<JsonDocument> GetJsonAsync(Uri url, CancellationToken cancellationToken)
+    private async Task<JsonDocument> GetJsonAsync(Uri url, Run run)
     {
-        using var response = await SendAsync(url, cancellationToken);
+        using var response = await SendWithRetryAsync(url, run.Settings.LookupAttempts, run);
         response.EnsureSuccessStatusCode();
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        await using var stream = await response.Content.ReadAsStreamAsync(run.Budget);
+        return await JsonDocument.ParseAsync(stream, cancellationToken: run.Budget);
     }
+
+    /// <summary>
+    /// Sends a request, up to <paramref name="attempts"/> times when the network fails, a request times out or the server answers
+    /// 429, 408 or 5xx (cold instance, slow first connection, throttling); the wait grows with each attempt, and a <c>Retry-After</c>
+    /// header is honoured up to 3 s. The last answer is returned as is, the last failure thrown; nothing is retried once the budget is spent.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendWithRetryAsync(Uri url, int attempts, Run run)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            TimeSpan delay;
+            try
+            {
+                var response = await SendAsync(url, run.Budget);
+                if (attempt >= attempts || !IsTransient(response.StatusCode))
+                {
+                    return response;
+                }
+
+                delay = response.Headers.RetryAfter?.Delta ?? run.Settings.RetryDelay * attempt;
+                response.Dispose();
+            }
+            catch (Exception e) when ((e is HttpRequestException or OperationCanceledException) && !run.Budget.IsCancellationRequested && attempt < attempts)
+            {
+                delay = run.Settings.RetryDelay * attempt;
+            }
+
+            await Task.Delay(delay < MaxRetryDelay ? delay : MaxRetryDelay, run.Budget);
+        }
+    }
+
+    private static bool IsTransient(HttpStatusCode status) =>
+        status is HttpStatusCode.TooManyRequests or HttpStatusCode.RequestTimeout || (int)status >= 500;
 
     private async Task<HttpResponseMessage> SendAsync(Uri url, CancellationToken cancellationToken)
     {
@@ -326,12 +456,15 @@ public sealed partial class DemoPhotoFetcher(
             && !value.Contains("ND", StringComparison.Ordinal);
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Demo photos: {Stored} stored, {Failed} skipped in {ElapsedMilliseconds} ms")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Demo photos: {Stored} downloaded and stored, {Failed} to draw instead, in {ElapsedMilliseconds} ms")]
     private partial void LogFetched(int stored, int failed, long elapsedMilliseconds);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Demo photo skipped ({Reason}): {Url}")]
     private partial void LogDownloadFailed(Uri url, string reason);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Breed photos unavailable: the Wikipedia lookup failed ({Reason}); dogs keep the placeholder")]
-    private partial void LogLookupFailed(string reason);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Breed photos unavailable for {Breeds} breeds: the lookup failed ({Reason}); their dogs get a drawn picture")]
+    private partial void LogLookupFailed(int breeds, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Demo photo could not be stored; a drawn picture takes its place")]
+    private partial void LogStoreFailed(Exception exception);
 }

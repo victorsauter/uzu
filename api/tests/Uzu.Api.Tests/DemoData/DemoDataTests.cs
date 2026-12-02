@@ -56,7 +56,8 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         Assert.InRange(counts.Registrations, 150, 400);
         Assert.InRange(counts.Messages, 20 * 3, 20 * 15);
         Assert.Equal((3, 4 + DemoCommunity.ContentReports.Count), (counts.Blocks, counts.Reports));
-        Assert.Equal(0, counts.Photos);
+        // Without photos, nothing is downloaded, and everyone still has a picture, drawn by the API itself.
+        Assert.Equal(TablePeopleCount + TableDogCount, counts.Photos);
         Assert.Equal((false, 0, 0), (result.PhotosRequested, result.PhotosStored, result.PhotosFailed));
         Assert.Empty(Factory.DemoPhotos.Requests);
 
@@ -79,6 +80,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         Assert.True(result.PhotosFailed > 0);
         Assert.NotEmpty(Factory.DemoPhotos.Requests);
         Assert.Equal(TablePeopleCount, result.Counts.Owners + result.Counts.Educators);
+        Assert.Equal(TablePeopleCount + TableDogCount, result.Counts.Photos); // Every download failed: every picture is drawn.
     }
 
     [Fact]
@@ -112,7 +114,8 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         var marie = status.Accounts.Single(a => a.Subject == "demo-marie-schmitt");
         Assert.Equal(("Marie Schmitt", DemoAccountKind.Owner, null), (marie.DisplayName, marie.Kind, marie.OrganizationName));
         Assert.Equal(["Filou", "Praline"], marie.DogNames);
-        Assert.Null(marie.PhotoUrl);
+        Assert.NotNull(marie.PhotoUrl); // Drawn, as photos were not downloaded.
+        Assert.All(status.Accounts, a => Assert.NotNull(a.PhotoUrl));
 
         var sandrine = status.Accounts.Single(a => a.Subject == "demo-sandrine-gutzwiller");
         Assert.Equal((DemoAccountKind.Educator, "Club canin du Sundgau"), (sandrine.Kind, sandrine.OrganizationName));

@@ -14,11 +14,26 @@ using Uzu.Api.Infrastructure.Persistence;
 
 namespace Uzu.Api.Features.DemoData;
 
-/// <summary>A photo to fetch for a demo person (<see cref="AvatarSeed"/>) or dog (<see cref="WikipediaTitle"/> of its breed).</summary>
-internal sealed record DemoPhoto(object Target, string? AvatarSeed, string? WikipediaTitle)
+/// <summary>
+/// The picture of a demo person (<see cref="AvatarSeed"/>) or dog (<see cref="WikipediaTitle"/> of its breed, null for a mixed breed):
+/// downloaded when photos are requested, drawn from <see cref="DrawSeed"/> otherwise or when the download fails (see <see cref="DemoImages"/>).
+/// </summary>
+internal sealed record DemoPhoto(object Target, string? AvatarSeed, string? WikipediaTitle, string DrawSeed)
 {
-    public void Assign(string fileName)
+    /// <summary>The stored file, once the picture exists; null until then.</summary>
+    public string? FileName { get; private set; }
+
+    /// <summary>Whether the picture was downloaded, rather than drawn.</summary>
+    public bool Downloaded { get; private set; }
+
+    /// <summary>The cleaned bytes of a downloaded picture, kept so that a souvenir about the dog can reuse it without reading the storage.</summary>
+    public byte[]? Content { get; private set; }
+
+    public void Assign(string fileName, bool downloaded, byte[]? content = null)
     {
+        FileName = fileName;
+        Downloaded = downloaded;
+        Content = downloaded ? content : null;
         switch (Target)
         {
             case User user:
@@ -42,14 +57,20 @@ internal enum DemoImageKind
 
     /// <summary>A photo of an organisation's page (3:2).</summary>
     Showcase,
+
+    /// <summary>The picture of a person whose avatar was not downloaded (square, a silhouette on a landscape).</summary>
+    Avatar,
+
+    /// <summary>The picture of a dog whose photo was not downloaded (4:3, a paw print on a landscape).</summary>
+    DogPhoto,
 }
 
 /// <summary>
-/// A picture to produce and store for a <see cref="Photo"/> row (<see cref="Target"/>) or a user's cover (<see cref="Cover"/>).
-/// <see cref="Source"/> is a dog whose downloaded photo is reused when it has one; otherwise a landscape is generated from
-/// <see cref="Seed"/> (see <see cref="DemoImages"/>).
+/// A picture to produce and store for a <see cref="Photo"/> row (<see cref="Target"/>), a user's cover (<see cref="Cover"/>) or the
+/// picture of a person or a dog (<see cref="Picture"/>). <see cref="Source"/> is a dog whose downloaded photo is reused when it has one;
+/// otherwise a landscape is generated from <see cref="Seed"/> (see <see cref="DemoImages"/>).
 /// </summary>
-internal sealed record DemoImage(DemoImageKind Kind, string Seed, Photo? Target = null, User? Cover = null, Dog? Source = null);
+internal sealed record DemoImage(DemoImageKind Kind, string Seed, Photo? Target = null, User? Cover = null, Dog? Source = null, DemoPhoto? Picture = null);
 
 /// <summary>Entities of the demo data set, not saved yet, and the creation date each one should carry.</summary>
 internal sealed class DemoDataSet
@@ -722,29 +743,20 @@ internal sealed partial class DemoDataBuilder
     }
 
     /// <summary>
-    /// Half of the people get an illustrated avatar, half of the dogs a photo of their breed: the
-    /// first dog of each breed that has one, so that no two dogs share the same picture.
+    /// Everyone has a picture: each person an illustrated avatar, each dog a photo of its breed (mixed breeds have none to
+    /// download). Downloaded when photos are requested; a picture that is not, for whatever reason, is drawn (<see cref="DemoImages"/>).
     /// </summary>
     private void ChoosePhotos()
     {
-        for (var i = 0; i < _set.Users.Count; i += 2)
+        foreach (var user in _set.Users)
         {
-            _set.Photos.Add(new DemoPhoto(_set.Users[i], _set.Users[i].ProviderSubject, null));
+            _set.Photos.Add(new DemoPhoto(user, user.ProviderSubject, null, user.ProviderSubject));
         }
 
-        var breeds = new HashSet<string>();
-        foreach (var dog in _set.Dogs)
+        for (var i = 0; i < _set.Dogs.Count; i++)
         {
-            if (breeds.Count == _set.Dogs.Count / 2)
-            {
-                break;
-            }
-
-            var title = DemoBreeds.ByName[dog.Breed!].WikipediaTitle;
-            if (title is not null && breeds.Add(dog.Breed!))
-            {
-                _set.Photos.Add(new DemoPhoto(dog, null, title));
-            }
+            var dog = _set.Dogs[i];
+            _set.Photos.Add(new DemoPhoto(dog, null, DemoBreeds.ByName[dog.Breed!].WikipediaTitle, $"dog-{i}-{dog.Name}"));
         }
     }
 

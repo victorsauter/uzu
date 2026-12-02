@@ -2,7 +2,7 @@ namespace Uzu.Api.Features.DemoData;
 
 public sealed record GenerateDemoDataRequest
 {
-    /// <summary>Downloads photos for half of the people and dogs (true by default). Never makes the generation fail.</summary>
+    /// <summary>Downloads the avatar of every person and the photo of every dog whose breed has a free one (true by default); a picture that is not downloaded is drawn by the API, so everyone has one either way. Never makes the generation fail.</summary>
     public bool Photos { get; init; } = true;
 }
 
@@ -40,6 +40,6 @@ public sealed record DemoDataCounts(
 
 public sealed record DemoDataStatusResponse(bool Exists, DemoDataCounts Counts, IReadOnlyList<DemoAccountResponse> Accounts);
 
-/// <param name="PhotosStored">Photos downloaded and stored by this generation.</param>
-/// <param name="PhotosFailed">Photos skipped (network error, timeout, invalid image); the generation succeeds anyway.</param>
+/// <param name="PhotosStored">Pictures downloaded and stored by this generation (one per person or dog; the drawn ones are not counted).</param>
+/// <param name="PhotosFailed">Downloads replaced by a drawn picture (network error, timeout, invalid image, no free photo of the breed); the generation succeeds anyway.</param>
 public sealed record DemoDataGenerationResponse(DemoDataCounts Counts, bool PhotosRequested, int PhotosStored, int PhotosFailed);

@@ -58,6 +58,7 @@ public sealed class UzuApiFactory(
             // Off for the suite (hundreds of requests a minute); RateLimitingTests turn it on.
             ["RateLimiting:Enabled"] = "false",
             ["DemoData:Photos:AvatarInterval"] = "00:00:00",
+            ["DemoData:Photos:RetryDelay"] = "00:00:00",
         };
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {

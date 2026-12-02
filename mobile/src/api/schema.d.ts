@@ -1413,8 +1413,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The pins of the map other than walks (available carers, kennels, other professionals, clubs and educators, open care requests), nearest first. The point is lat and lng when given (both or neither; never stored), otherwise the default point. A carer and a care request are the centre of a grid cell with approximate = true and radiusMeters (draw a circle, never an address pin); an organisation is an exact point. kinds: comma-separated or repeated values, all by default. Walks stay on GET /walks. */
+        /** The pins of the map other than walks (available carers, kennels, other professionals, clubs and educators, open care requests), nearest first. The point is lat and lng when given (both or neither; never stored), otherwise the default point. A carer and a care request are the centre of a grid cell with approximate = true and radiusMeters (draw a circle, never an address pin); an organisation is an exact point. kinds: comma-separated or repeated values, all by default. size: the size of the reader's dog (Small, Medium, Large), keeps only the carers who accept it; organisations and care requests are not affected. careKinds: comma-separated or repeated care kinds (OneOffWalk, DayCare, OvernightCare), keeps only the carers who offer at least one of them and the care requests of one of them; organisations are not affected. Walks stay on GET /walks. */
         get: operations["getPlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Searches organisations (name or city, approved ones only, nearest first when lat and lng are sent, else by name) and members (display name or the name of a dog they own, friends first, then mutual friends). q: 2 to 50 characters once trimmed, matched without regard to case or accents, never as a pattern. lat and lng: both or neither, only used to order and measure organisations; never stored. limit: per section, 1 to 20 (10 by default). A member carries no position, area, distance or e-mail. */
+        get: operations["search"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2792,6 +2809,39 @@ export interface components {
             count: number;
             /** Format: double */
             average: null | number;
+        };
+        SearchDogResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        SearchMemberResponse: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            photoUrl: null | string;
+            isFriend: boolean;
+            /** Format: int32 */
+            mutualFriendsCount: number;
+            dogs: components["schemas"]["SearchDogResponse"][];
+        };
+        SearchOrganizationResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["OrganizationKind"];
+            city: null | string;
+            photoUrl: null | string;
+            /** Format: double */
+            latitude: null | number;
+            /** Format: double */
+            longitude: null | number;
+            /** Format: double */
+            distanceMeters: null | number;
+        };
+        SearchResponse: {
+            organizations: components["schemas"]["SearchOrganizationResponse"][];
+            members: components["schemas"]["SearchMemberResponse"][];
         };
         SendFriendRequestRequest: {
             /** Format: uuid */
@@ -8527,6 +8577,8 @@ export interface operations {
                 lng?: number;
                 radiusKm?: number;
                 kinds?: string[];
+                size?: components["schemas"]["DogSize"];
+                careKinds?: string[];
                 limit?: number;
             };
             header?: never;
@@ -8542,6 +8594,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaceResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                q?: string;
+                lat?: number;
+                lng?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResponse"];
                 };
             };
             /** @description Bad Request */

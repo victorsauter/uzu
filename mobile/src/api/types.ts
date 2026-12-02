@@ -147,3 +147,8 @@ export interface ProblemDetails {
   /** Validation errors: field name → messages. */
   errors?: Record<string, string[]>;
 }
+
+/** `GET /search`: organisations (with a position) and members (never one, by design). */
+export type SearchResponse = Schemas['SearchResponse'];
+export type SearchOrganization = Schemas['SearchOrganizationResponse'];
+export type SearchMember = Schemas['SearchMemberResponse'];

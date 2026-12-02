@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { ActivityIndicator, ScrollView, View, type TextStyle, type ViewStyle } from 'react-native';
 import type MapView from 'react-native-maps';
@@ -9,9 +10,12 @@ import type { GeoPoint, PlaceResponse, WalkSearchResult } from '@/api/types';
 import {
   DEFAULT_SEARCH_RADIUS_KM,
   defaultWalkFilters,
+  isSearchCapped,
+  MAP_AUTO_REFRESH_MS,
   SEARCH_RADII_KM,
   searchParamsFor,
   useWalkSearch,
+  type SearchRefreshOptions,
   type SearchRadiusKm,
   type WalkFilters,
   type WalkSearchParams,
@@ -394,11 +398,15 @@ export function StaleNotice({
 }
 
 /**
- * A walk search with a manual refresh (pull-to-refresh, refresh button) and an
+ * A walk search with a manual refresh (pull-to-refresh of the list) and an
  * automatic one when the tab regains focus, if the data is older than 30 s.
+ * `options.autoRefreshMs` adds the periodic refresh of the map.
  */
-export function useRefreshableSearch(params: WalkSearchParams | null) {
-  const search = useWalkSearch(params);
+export function useRefreshableSearch(
+  params: WalkSearchParams | null,
+  options?: SearchRefreshOptions,
+) {
+  const search = useWalkSearch(params, options);
   useRefetchOnFocusIfStale({
     refetch: search.refetch,
     dataUpdatedAt: search.dataUpdatedAt,
@@ -424,10 +432,14 @@ export function useRefreshableSearch(params: WalkSearchParams | null) {
 
 /**
  * Places around the map (`GET /places`) with the same refreshes as the walk
- * search: when the tab regains focus if older than 30 s.
+ * search: when the tab regains focus if older than 30 s, and every
+ * `options.autoRefreshMs` if given.
  */
-export function useRefreshablePlaces(params: PlaceSearchParams | null) {
-  const query = usePlaces(params);
+export function useRefreshablePlaces(
+  params: PlaceSearchParams | null,
+  options?: SearchRefreshOptions,
+) {
+  const query = usePlaces(params, options);
   useRefetchOnFocusIfStale({
     refetch: query.refetch,
     dataUpdatedAt: query.dataUpdatedAt,
@@ -438,6 +450,15 @@ export function useRefreshablePlaces(params: PlaceSearchParams | null) {
 }
 
 const NO_WALKS: WalkSearchResult[] = [];
+
+/** A query is waiting for the first answer of its parameters (previous results may be shown meanwhile). */
+function isLoadingNew(query: {
+  isPending: boolean;
+  isFetching: boolean;
+  isPlaceholderData: boolean;
+}) {
+  return query.isPending || (query.isFetching && query.isPlaceholderData);
+}
 
 /**
  * The tab's filters as `GET /places` parameters, the single place to extend
@@ -497,7 +518,11 @@ export function mapItems(
  * What the map shows, from the two searches: walks (`GET /walks`, when the
  * walks are not filtered out) and the other places (`GET /places`, with the
  * `kinds` of the lit chips). Either can fail without hiding the other: a failed
- * `GET /places` leaves the walks usable, with a notice.
+ * `GET /places` leaves the walks usable, with a notice. Both searches refresh
+ * by themselves every `MAP_AUTO_REFRESH_MS`, silently, while the screen is
+ * focused (the tabs stay mounted behind another tab or a pushed screen, where
+ * polling would be wasted; React Query already pauses while the app is in the
+ * background).
  */
 export function useMapContent({
   walkParams,
@@ -508,8 +533,12 @@ export function useMapContent({
   placeParams: PlaceSearchParams | null;
   selection: MapSelection;
 }) {
-  const walkResult = useRefreshableSearch(walkParams);
-  const placesQuery = useRefreshablePlaces(placeParams);
+  const focused = useIsFocused();
+  const refreshOptions: SearchRefreshOptions = {
+    autoRefreshMs: focused ? MAP_AUTO_REFRESH_MS : false,
+  };
+  const walkResult = useRefreshableSearch(walkParams, refreshOptions);
+  const placesQuery = useRefreshablePlaces(placeParams, refreshOptions);
   const walksOn = walkParams !== null;
   const placesOn = placeParams !== null;
   // A stable empty list, so the lists built from it are not rebuilt on every render.
@@ -543,7 +572,12 @@ export function useMapContent({
     pending:
       (walksOn && walkResult.search.isPending) ||
       (placesOn && placesQuery.isPending && walks.length === 0),
-    fetching: (walksOn && walkResult.search.isFetching) || (placesOn && placesQuery.isFetching),
+    /**
+     * A search is loading new parameters (the first time, or another area or filters, with
+     * the previous results still shown): not a refresh of the same search, which is silent.
+     */
+    loadingNew:
+      (walksOn && isLoadingNew(walkResult.search)) || (placesOn && isLoadingNew(placesQuery)),
     /** `GET /places` failed with nothing to show from it. */
     placesFailed,
     /**
@@ -595,7 +629,7 @@ export function useMapAreaSearch({
   }, [searchRegion, selection, filters]);
   const content = useMapContent({ walkParams, placeParams, selection });
   const searching = useDelayedFlag(
-    region !== null && (content.fetching || region !== searchRegion) && !content.refreshing,
+    region !== null && (content.loadingNew || region !== searchRegion) && !content.refreshing,
     LOADING_DELAY_MS,
   );
   return {
@@ -632,26 +666,33 @@ export function PlacesErrorNotice({ onRetry, style }: { onRetry: () => void; sty
 }
 
 /**
- * The count over a map's list: « 3 résultats dans cette zone », or the walk
- * wording when only walks can be shown.
+ * The discreet count in the panel's header (the caption under the chips): a
+ * short « 12 résultats », « 3 balades », « 100+ balades »; « Recherche… » while
+ * nothing has answered yet; nothing (`null`) when the search failed and there
+ * is nothing to show, where the list itself shows the error.
  */
-export function mapCountLabel({
+export function mapCountCaption({
+  loading,
+  failed,
   count,
   walkWording,
-  walks,
-  empty,
-  mixed,
 }: {
+  /** Not located yet, or a search has not answered the first time. */
+  loading: boolean;
+  /** The search failed and nothing is shown (the list shows the error). */
+  failed: boolean;
   count: number;
+  /** Only walks can be shown: the caption says « balades » rather than « résultats ». */
   walkWording: boolean;
-  /** The walk wording, used when `walkWording` (empty or not). */
-  walks: (count: number) => string;
-  empty: string;
-  /** Plural form of the mixed count. */
-  mixed: string;
-}): string {
-  if (walkWording) return walks(count);
-  return count === 0 ? empty : plural(mixed, count);
+}): string | null {
+  if (loading) return t.map.loading;
+  if (failed) return null;
+  if (walkWording) {
+    if (count === 0) return t.discover.noWalkCount;
+    if (isSearchCapped(count)) return format(t.discover.resultCountCapped, { count });
+    return plural(t.discover.resultCount, count);
+  }
+  return count === 0 ? t.map.noResultCount : plural(t.map.resultCount, count);
 }
 
 export interface FloatingButtonProps {

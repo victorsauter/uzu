@@ -290,6 +290,16 @@ describe('plural forms for 0, 1 and many', () => {
     expect(gauge(4)).toBe('4 chiens inscrits sur 6, 3 places');
   });
 
+  it('reads the short counts of the map caption: « 1 balade », « 12 résultats », « 100+ balades »', () => {
+    expect(plural(t.discover.resultCount, 1)).toBe('1 balade');
+    expect(plural(t.discover.resultCount, 3)).toBe('3 balades');
+    expect(plural(t.map.resultCount, 1)).toBe('1 résultat');
+    expect(plural(t.map.resultCount, 12)).toBe('12 résultats');
+    expect(format(t.discover.resultCountCapped, { count: 100 })).toBe('100+ balades');
+    expect(t.discover.noWalkCount).toBe('Aucune balade');
+    expect(t.map.noResultCount).toBe('Aucun résultat');
+  });
+
   it('reads « 1 photo » and « 3 photos » on a souvenir', () => {
     expect(plural(t.souvenir.photoCount, 1)).toBe('1 photo');
     expect(plural(t.souvenir.photoCount, 3)).toBe('3 photos');

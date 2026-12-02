@@ -4,14 +4,7 @@ import BottomSheet, {
   type BottomSheetFlatListMethods,
 } from '@gorhom/bottom-sheet';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import type MapView from 'react-native-maps';
 import Animated, {
   Extrapolation,
@@ -25,9 +18,9 @@ import { isSearchCapped } from '@/api/walks';
 import {
   Button,
   CREATE_BUTTON_RAISE,
+  CREATE_GAP,
   EmptyState,
   ErrorState,
-  Icon,
   LoadingState,
   Material,
   PlaceCard,
@@ -39,7 +32,7 @@ import { DEFAULT_CENTER, regionAround } from '@/lib/geo';
 import type { CenterRequest } from '@/lib/mapIntent';
 import { haptics } from '@/lib/haptics';
 import type { UserLocation } from '@/lib/location';
-import { format, plural, t } from '@/strings';
+import { format, t } from '@/strings';
 import { useLargeText, useTheme } from '@/theme';
 
 import { FiltersSheet } from './FiltersSheet';
@@ -47,7 +40,7 @@ import {
   LocateButton,
   locationNoticeAction,
   locationUnknown,
-  mapCountLabel,
+  mapCountCaption,
   mapItems,
   MapTopControls,
   placeKey,
@@ -64,21 +57,20 @@ import {
 /** Panel positions: 0 low (handle and the top of the first card), 1 middle, 2 high. */
 export type PanelPosition = 0 | 1 | 2;
 
-/** What the handle button does at each position: low → middle → high → low. */
+/** What the grabber button does at each position: low → middle → high → low. */
 const NEXT_POSITION: Record<PanelPosition, PanelPosition> = { 0: 1, 1: 2, 2: 0 };
-const HANDLE_ACTION: Record<PanelPosition, string> = {
+const GRABBER_ACTION: Record<PanelPosition, string> = {
   0: t.discover.panelShowList,
   1: t.discover.panelExpand,
   2: t.discover.panelShowMap,
 };
-const HANDLE_ICON = { 0: 'chevronUp', 1: 'chevronUp', 2: 'chevronDown' } as const;
 
 /** Size of the grabber at the top of the panel (as on iOS sheets). */
 const GRABBER = { width: 36, height: 5 };
 
 /**
  * The panel's three heights. Low is the pinned top itself (search field and
- * chips, with their clearance for the raised « + »). Middle is half the visible
+ * chips, with the band under them that keeps the raised « + » clear). Middle is half the visible
  * map, but never less than low plus one card's top (on a small screen with
  * large text, half the map would barely differ from low) and always leaving
  * some map above. High is the whole view (the sheet's own top inset stops it
@@ -106,15 +98,18 @@ export function panelSnapPoints({
  * « Panneau » view (the default): the map fills the tab up to the top of the
  * screen with only two small round buttons floating over it, at the top right
  * (the Agenda and « Ma position »). Everything else lives in the bottom panel
- * (ADR 0054, « Apple Maps » style): at its top the search field and the row of
- * the « Filtres » pill and the chips, then the count with the panel's handle,
- * then the walks and places of the visible area, nearest first. Three
- * positions: low shows the search field and the chips (clear of the raised
- * « + » of the tab bar), middle the list, high the list up under the buttons.
- * The count line is a real button that moves the panel (low → middle → high →
- * low), so dragging is optional. Tapping a marker brings its card to the top
- * of the panel, highlighted, with its button. `centerRequest` (a locality
- * chosen in the search) moves the map there.
+ * (ADR 0054, « Apple Maps » style): at its top the grabber, the search field
+ * and the row of the « Filtres » pill and the chips, then the walks and places
+ * of the visible area, nearest first. Under the chips, in the band that keeps
+ * clear of the raised « + » of the tab bar, a discreet caption gives the count
+ * (« 12 résultats »): no count row, no chevron and no refresh button, which
+ * wasted about 48 pt (ADR 0060). Three positions: low shows the search field
+ * and the chips with that caption, middle the list, high the list up under the
+ * buttons. The grabber is the accessible button that moves the panel (low →
+ * middle → high → low), so dragging is optional. The search refreshes by
+ * itself (see the list below). Tapping a marker brings its card to the top of
+ * the panel, highlighted, with its button. `centerRequest` (a locality chosen
+ * in the search) moves the map there.
  */
 export function PanelLayout({
   location,
@@ -152,7 +147,7 @@ export function PanelLayout({
     [location.coords],
   );
   const area = useMapAreaSearch({ located, startRegion, filters, selection, map });
-  const { search, walks, places, searching, refresh, onRegionChange, centerOn } = area;
+  const { search, walks, places, searching, onRegionChange, centerOn } = area;
 
   // A locality chosen in the search: the map goes there and the area searched follows.
   const handledCenter = useRef<number | null>(null);
@@ -169,10 +164,10 @@ export function PanelLayout({
   const mixed = places.length > 0;
 
   // The low position follows the real height of the pinned top of the panel (grabber, search
-  // field, chips, and the room under them for the raised « + »): larger text makes it taller,
-  // and the chips wrap onto several lines. On a small screen with large text, half the visible
-  // map would barely differ from the low position: the middle one then shows at least one
-  // more card's worth.
+  // field, chips, and the count band under them, clear of the raised « + »): larger text makes
+  // it taller, and the chips and the caption wrap onto several lines. On a small screen with
+  // large text, half the visible map would barely differ from the low position: the middle one
+  // then shows at least one more card's worth.
   const { snapPoints, lowHeight, middleHeight } = useMemo(
     () => panelSnapPoints({ pinnedHeight, containerHeight, controlsHeight }),
     [pinnedHeight, containerHeight, controlsHeight],
@@ -212,23 +207,15 @@ export function PanelLayout({
   const coveredBottom = Platform.OS === 'ios' && position === 0 ? lowHeight : middleHeight;
 
   const walksFailed = area.walksOn && search.isError;
-  const count =
-    !located || area.pending
-      ? area.placesOn
-        ? t.map.loading
-        : t.discover.panelLoading
-      : items.length === 0 && (walksFailed || (area.placesFailed && !area.walksOn))
-        ? walksFailed
-          ? t.discover.panelError
-          : t.map.panelError
-        : mapCountLabel({
-            count: items.length,
-            walkWording: area.walkWording,
-            walks: searchCountLabel,
-            empty: t.map.emptyTitle,
-            mixed: t.map.zoneCount,
-          });
-  const action = HANDLE_ACTION[position];
+  // Nothing to show because a search failed: the list shows the error, the caption says nothing.
+  const failed = items.length === 0 && (walksFailed || (area.placesFailed && !area.walksOn));
+  const count = mapCountCaption({
+    loading: !located || area.pending,
+    failed,
+    count: items.length,
+    walkWording: area.walkWording,
+  });
+  const action = GRABBER_ACTION[position];
 
   const listEmpty =
     !located || area.pending ? (
@@ -238,14 +225,14 @@ export function PanelLayout({
     ) : area.placesFailed && !area.walksOn ? (
       <ErrorState error={area.placesQuery.error} onRetry={() => area.placesQuery.refetch()} />
     ) : area.walkWording ? (
-      // No title of its own: the handle above already says « Aucune balade dans cette zone ».
       <EmptyState
         icon="paw"
+        title={t.discover.emptyTitle}
         message={t.discover.emptyMessage}
         action={{ label: t.discover.emptyAction, onPress: createWalk }}
       />
     ) : (
-      <EmptyState icon="map" message={t.map.emptyMessage} />
+      <EmptyState icon="map" title={t.map.emptyTitle} message={t.map.emptyMessage} />
     );
 
   return (
@@ -314,7 +301,8 @@ export function PanelLayout({
         <View
           testID="panel-pinned"
           // The real height of this block sets the low position: it shows the search field
-          // and the chips, and leaves room under them for the raised « + » of the tab bar.
+          // and the chips, and the count band under them, which keeps clear of the raised « + »
+          // of the tab bar.
           onLayout={(event: LayoutChangeEvent) => {
             const height = Math.ceil(event.nativeEvent.layout.height);
             if (Math.abs(height - pinnedHeight) > 1) setPinnedHeight(height);
@@ -322,17 +310,20 @@ export function PanelLayout({
           style={{
             paddingTop: spacing.sm,
             paddingHorizontal: spacing.lg,
-            paddingBottom: CREATE_BUTTON_RAISE + spacing.sm,
             gap: spacing.sm,
           }}
         >
-          {/* A tap on the grabber moves the panel too (the count line below is its
-              accessible button, so this one stays out of the accessibility tree). */}
+          {/* The accessible button that moves the panel (low → middle → high → low): its
+              label is the action of the current position. Its touch area stretches sideways
+              (above and below it would reach the search field). */}
           <Pressable
             testID="panel-grabber"
-            accessible={false}
+            accessibilityRole="button"
+            accessibilityLabel={action}
+            accessibilityHint={t.discover.panelA11yHint}
+            accessibilityValue={{ min: 0, max: 2, now: position }}
             onPress={() => moveTo(NEXT_POSITION[position])}
-            hitSlop={{ top: 8, bottom: 8, left: 48, right: 48 }}
+            hitSlop={{ top: 8, bottom: 8, left: 80, right: 80 }}
             style={{
               alignSelf: 'center',
               width: GRABBER.width,
@@ -350,50 +341,36 @@ export function PanelLayout({
             onOpenSearch={openSearch}
             wrap={largeText}
           />
+          {/* The band that keeps clear of the raised « + » (it rises `CREATE_BUTTON_RAISE` above
+              the bar), and holds the count: its height is what the empty band measured before
+              (the negative margin takes back the gap above it), so the caption adds nothing.
+              Left of the « + »: the left half of the panel less the gap the tab bar leaves
+              for the button. */}
+          <View
+            testID="panel-count-band"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              minHeight: CREATE_BUTTON_RAISE + spacing.sm,
+              marginTop: -spacing.sm,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              {/* Not a live region: it changes at each move of the map. */}
+              <Text
+                testID="panel-count"
+                variant="caption"
+                color="textMuted"
+                numberOfLines={largeText ? 2 : 1}
+              >
+                {count ?? ''}
+              </Text>
+            </View>
+            <View style={{ width: CREATE_GAP }} />
+            <View style={{ flex: 1 }} />
+          </View>
         </View>
         <View>
-          {/* One line: the count on the left, the panel's actions on the right. */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: spacing.xs }}>
-            <Pressable
-              testID="panel-handle"
-              accessibilityRole="button"
-              accessibilityLabel={`${count}. ${action}`}
-              accessibilityHint={t.discover.panelA11yHint}
-              accessibilityValue={{ min: 0, max: 2, now: position }}
-              onPress={() => moveTo(NEXT_POSITION[position])}
-              style={{
-                flex: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: spacing.sm,
-                minHeight: minTouchSize,
-                paddingLeft: spacing.lg,
-              }}
-            >
-              {({ pressed }) => (
-                <>
-                  {/* Wraps with large text rather than being cut. */}
-                  <Text variant="subheading" style={{ flex: 1 }}>
-                    {count}
-                  </Text>
-                  <View
-                    style={{
-                      width: minTouchSize - spacing.lg,
-                      height: minTouchSize - spacing.lg,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderRadius: radii.pill,
-                      backgroundColor: pressed ? colors.border : colors.surfaceMuted,
-                    }}
-                  >
-                    <Icon name={HANDLE_ICON[position]} color="textMuted" size={14} />
-                  </View>
-                </>
-              )}
-            </Pressable>
-            {/* Beside the handle, not inside it: a button cannot nest in a button. */}
-            <RefreshButton busy={area.fetching} onPress={() => void refresh()} />
-          </View>
           {area.walksOn ? (
             <StaleNotice
               isRefetchError={search.isRefetchError}
@@ -410,8 +387,10 @@ export function PanelLayout({
           ) : null}
         </View>
         {/* No pull-to-refresh here: at the high position it captures the downward
-            drag meant to lower the panel. The refresh button next to the handle, coming
-            back to the tab, moving the map or a filter search again. */}
+            drag meant to lower the panel. The search refreshes by itself: when the map moves,
+            when a filter changes, on coming back to the tab after 30 s, and every minute while
+            the tab is shown (`MAP_AUTO_REFRESH_MS`, silent). The data changes under the list
+            without moving it: nothing here resets the scroll offset. */}
         <BottomSheetFlatList
           ref={list}
           testID="walks-panel-list"
@@ -462,6 +441,14 @@ export function PanelLayout({
             )
           }
           ListEmptyComponent={listEmpty}
+          ListFooterComponent={
+            // The search stopped at its maximum: the list is partial.
+            area.walksOn && isSearchCapped(walks.length) ? (
+              <Text testID="panel-capped" variant="caption" color="textMuted">
+                {format(t.discover.zoneCountPartial, { count: walks.length })}
+              </Text>
+            ) : undefined
+          }
         />
       </BottomSheet>
       <MapTopControls
@@ -510,39 +497,4 @@ function PanelBackground({ style, animatedIndex }: BottomSheetBackgroundProps) {
       />
     </Material>
   );
-}
-
-/** Discreet icon button of the panel header: spinner while the walks are being fetched. */
-function RefreshButton({ busy, onPress }: { busy: boolean; onPress: () => void }) {
-  const { colors, radii, minTouchSize } = useTheme();
-  return (
-    <Pressable
-      testID="panel-refresh"
-      accessibilityRole="button"
-      accessibilityLabel={t.discover.refresh}
-      accessibilityState={{ busy, disabled: busy }}
-      disabled={busy}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: minTouchSize,
-        height: minTouchSize,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: radii.pill,
-        backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
-      })}
-    >
-      {busy ? (
-        <ActivityIndicator size="small" color={colors.primary} />
-      ) : (
-        <Icon name="refresh" color="primary" size={18} />
-      )}
-    </Pressable>
-  );
-}
-
-function searchCountLabel(count: number): string {
-  if (count === 0) return t.discover.emptyTitle;
-  if (isSearchCapped(count)) return format(t.discover.zoneCountPartial, { count });
-  return plural(t.discover.zoneCount, count);
 }

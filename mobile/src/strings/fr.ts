@@ -118,14 +118,15 @@ export const fr = {
       'Déplace la carte ou dézoome pour chercher ailleurs : la liste suit la zone visible. Tu peux aussi organiser ta propre balade.',
     emptyAction: 'Créer une balade',
     resultCount: '{count} balade|{count} balades',
-    zoneCount: '{count} balade dans cette zone|{count} balades dans cette zone',
+    /** Caption of the map's panel when the area holds no walk. */
+    noWalkCount: 'Aucune balade',
+    /** Caption of the map's panel when the search stopped at its maximum (« 100+ balades »). */
+    resultCountCapped: '{count}+ balades',
     /** The search stopped at its maximum: the list is partial. */
     zoneCountPartial: '{count} balades affichées : zoome pour affiner',
     resultCountPartial: '{count} balades affichées : choisis une distance plus courte pour affiner',
     /** The refresh failed (server unreachable) while earlier walks are still shown. */
     staleNotice: 'Impossible d’actualiser : ces balades datent de {time}.',
-    /** Header of the panel when the search failed and nothing is shown. */
-    panelError: 'Impossible de charger les balades',
     radius: 'Distance',
     radiusOption: '{km} km',
     listLocationDenied:
@@ -145,8 +146,6 @@ export const fr = {
     panelExpand: 'Agrandir la liste',
     panelShowMap: 'Voir la carte',
     panelA11yHint: 'Change la hauteur du panneau des balades.',
-    panelLoading: 'Recherche des balades…',
-    refresh: 'Actualiser les balades',
     locate: 'Recentrer sur ma position',
   },
   /** The « + » menu: what a person can create (walk, care request, souvenir). */
@@ -212,8 +211,9 @@ export const fr = {
     selected: 'Sélectionné sur la carte',
     close: 'Fermer',
     closeA11y: 'Fermer la fiche sélectionnée',
-    zoneCount: '{count} résultat dans cette zone|{count} résultats dans cette zone',
     resultCount: '{count} résultat|{count} résultats',
+    /** Caption of the map's panel when the area holds nothing. */
+    noResultCount: 'Aucun résultat',
     emptyTitle: 'Rien dans cette zone',
     emptyMessage: 'Déplace la carte, dézoome ou choisis « Tout » pour voir plus de choses.',
     listEmptyTitle: 'Rien à cette distance',
@@ -223,7 +223,6 @@ export const fr = {
     loading: 'Recherche…',
     /** `GET /places` failed: walks stay usable. */
     placesError: 'Les gardiens, pros, clubs et demandes n’ont pas pu être chargés.',
-    panelError: 'Impossible de charger la carte',
   },
   /** The search field of the map's panel and the full-screen search (spec V2 §4.17, ADR 0054). */
   search: {

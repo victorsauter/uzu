@@ -12,7 +12,7 @@ export interface StateAction {
 }
 
 export interface EmptyStateProps {
-  /** Left out when the screen already says it right above (the panel's handle: « Aucune balade… »). */
+  /** Left out when the screen already says it right above. */
   title?: string;
   message?: string;
   icon?: IconName;

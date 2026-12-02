@@ -1,6 +1,7 @@
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   FlatList,
   RefreshControl,
   View,
@@ -11,7 +12,7 @@ import {
 import { useGuardedRouter } from '@/lib/navigation';
 import { ApiError } from '@/api/errors';
 import { useSendMessage, useWalkMessages } from '@/api/messages';
-import type { WalkDetail } from '@/api/types';
+import type { Message, WalkDetail } from '@/api/types';
 import { useWalk } from '@/api/walks';
 import {
   Button,
@@ -24,8 +25,9 @@ import {
   Screen,
   Text,
 } from '@/components';
+import { reportHref } from '@/lib/report';
 import { canUseThread, withDayHeaders, type ThreadRow } from '@/lib/thread';
-import { t } from '@/strings';
+import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 /** The thread of a walk: messages by day, composer above the keyboard. */
@@ -94,6 +96,18 @@ function Thread({ walk }: { walk: WalkDetail }) {
 
   const openAuthor = (userId: string) =>
     router.push({ pathname: '/users/[id]', params: { id: userId } });
+
+  // Long press on someone else's message: a menu with « Signaler », which opens the report of that message.
+  const reportMessage = (message: Message) => {
+    const name = message.author?.displayName ?? t.thread.deletedAccount;
+    Alert.alert(format(t.thread.messageActionsTitle, { name }), undefined, [
+      {
+        text: t.report.action,
+        onPress: () => router.push(reportHref('message', message.id, name)),
+      },
+      { text: t.common.cancel, style: 'cancel' },
+    ]);
+  };
 
   // The scroll view's `scrollToEnd` uses the real content height; the list's
   // own estimates the rows not measured yet (a long message) and stopped short.
@@ -192,7 +206,14 @@ function Thread({ walk }: { walk: WalkDetail }) {
             );
           }
           if (item.kind === 'message') {
-            return <MessageBubble message={item.message} onOpenAuthor={openAuthor} />;
+            const { message } = item;
+            return (
+              <MessageBubble
+                message={message}
+                onOpenAuthor={openAuthor}
+                onReport={message.isMine ? undefined : reportMessage}
+              />
+            );
           }
           const entry = pending.find((p) => p.localId === item.localId);
           return entry ? (

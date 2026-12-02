@@ -9,7 +9,12 @@ import type {
   WalkDetail,
 } from '@/api/types';
 import type {
+  CareKind,
+  CarePlace,
+  DayOfWeek,
   DogSize,
+  Housing,
+  InterestTag,
   LeashHabit,
   LeashRule,
   Reactivity,
@@ -25,7 +30,10 @@ import { latestWalkStart, toApiDateTime } from './dates';
 /** Limits of the API (`api/openapi.json`): keep in sync with the request schemas. */
 export const limits = {
   displayName: 50,
-  bio: 500,
+  bio: 1000,
+  interestTags: 8,
+  carerOtherAnimals: 200,
+  carerNote: 500,
   dogName: 50,
   dogBreed: 80,
   dogDescription: 1000,
@@ -45,6 +53,8 @@ export const limits = {
   organizationName: 80,
   organizationDescription: 2000,
   organizationCity: 80,
+  homeAreaLabelMin: 2,
+  homeAreaLabel: 80,
   reportFactsMin: 10,
   reportFacts: 4000,
 } as const;
@@ -91,9 +101,11 @@ export function serverFieldErrors<K extends string>(error: unknown, fields: read
 export interface ProfileFormValues {
   displayName: string;
   bio: string;
+  interestTags: InterestTag[];
+  showLastActive: boolean;
 }
 
-export const profileFields = ['displayName', 'bio'] as const;
+export const profileFields = ['displayName', 'bio', 'interestTags'] as const;
 
 export function validateProfile(values: ProfileFormValues) {
   const errors: FieldErrors<keyof ProfileFormValues> = {};
@@ -101,6 +113,42 @@ export function validateProfile(values: ProfileFormValues) {
   if (!name) errors.displayName = t.common.required;
   else if (name.length > limits.displayName) errors.displayName = tooLong(limits.displayName);
   if (values.bio.trim().length > limits.bio) errors.bio = tooLong(limits.bio);
+  if (values.interestTags.length > limits.interestTags) {
+    errors.interestTags = format(t.profile.interestsMax, { max: limits.interestTags });
+  }
+  return errors;
+}
+
+// ---- Carer profile
+
+export interface CarerProfileFormValues {
+  isAvailable: boolean;
+  showOnMap: boolean;
+  careKinds: CareKind[];
+  places: CarePlace[];
+  acceptedSizes: DogSize[];
+  housing: Housing | null;
+  hasEnclosedGarden: boolean;
+  otherAnimals: string;
+  usualDays: DayOfWeek[];
+  note: string;
+}
+
+export const carerProfileFields = ['careKinds', 'acceptedSizes', 'otherAnimals', 'note'] as const;
+
+export function validateCarerProfile(values: CarerProfileFormValues) {
+  const errors: FieldErrors<(typeof carerProfileFields)[number]> = {};
+  // Not available: nothing is required (spec §4.5).
+  if (values.isAvailable && values.careKinds.length === 0) {
+    errors.careKinds = t.carer.kindsRequired;
+  }
+  if (values.isAvailable && values.acceptedSizes.length === 0) {
+    errors.acceptedSizes = t.carer.sizesRequired;
+  }
+  if (values.otherAnimals.trim().length > limits.carerOtherAnimals) {
+    errors.otherAnimals = tooLong(limits.carerOtherAnimals);
+  }
+  if (values.note.trim().length > limits.carerNote) errors.note = tooLong(limits.carerNote);
   return errors;
 }
 
@@ -245,6 +293,29 @@ export function validateReport(values: ReportFormValues) {
     errors.facts = format(t.report.factsLength, {
       min: limits.reportFactsMin,
       max: limits.reportFacts,
+    });
+  }
+  return errors;
+}
+
+// ---- Home area
+
+export interface HomeAreaFormValues {
+  label: string;
+  /** Whether a point is chosen (placed on the map, or the phone's position). */
+  placed: boolean;
+}
+
+export const homeAreaFields = ['point', 'label'] as const;
+
+export function validateHomeArea(values: HomeAreaFormValues) {
+  const errors: FieldErrors<(typeof homeAreaFields)[number]> = {};
+  if (!values.placed) errors.point = t.homeArea.pointRequired;
+  const label = values.label.trim().length;
+  if (label < limits.homeAreaLabelMin || label > limits.homeAreaLabel) {
+    errors.label = format(t.homeArea.labelLength, {
+      min: limits.homeAreaLabelMin,
+      max: limits.homeAreaLabel,
     });
   }
   return errors;

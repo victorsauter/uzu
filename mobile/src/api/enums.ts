@@ -20,9 +20,40 @@ export const enumValues = {
   DogMemberRole: ['Owner'],
   MembershipRole: ['Owner', 'Educator', 'Member'],
   MembershipStatus: ['Pending', 'Accepted', 'Declined'],
-  ReportType: ['IncidentNoInjury', 'Altercation', 'BiteOrInjury', 'HumanBehavior'],
+  ReportType: [
+    'IncidentNoInjury',
+    'Altercation',
+    'BiteOrInjury',
+    'HumanBehavior',
+    'InappropriateContent',
+    'Spam',
+    'Harassment',
+    'PrivacyViolation',
+  ],
   ReportStatus: ['Open', 'Reviewed', 'Closed'],
   UserStatus: ['Active', 'Suspended'],
+  InterestTag: [
+    'Hiking',
+    'Canicross',
+    'Training',
+    'Agility',
+    'Swimming',
+    'Nature',
+    'CityWalks',
+    'Puppies',
+    'SeniorDogs',
+    'Adoption',
+    'Photography',
+    'DogSports',
+  ],
+  Housing: ['House', 'Apartment', 'Other'],
+  CareKind: ['OneOffWalk', 'DayCare', 'OvernightCare'],
+  CarePlace: ['CarerHome', 'OwnerHome'],
+  /**
+   * In display order: the week starts on Monday here, while the API's enumeration
+   * (.NET) starts with `Sunday`.
+   */
+  DayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
 } as const;
 
 export type EnumName = keyof typeof enumValues;
@@ -42,5 +73,19 @@ export type OrganizationStatus = EnumValue<'OrganizationStatus'>;
 export type MembershipRole = EnumValue<'MembershipRole'>;
 export type MembershipStatus = EnumValue<'MembershipStatus'>;
 export type ReportType = EnumValue<'ReportType'>;
+export type ReportContentKind = components['schemas']['ReportContentKind'];
 export type ReportStatus = EnumValue<'ReportStatus'>;
 export type UserStatus = components['schemas']['UserStatus'];
+export type InterestTag = components['schemas']['InterestTag'];
+export type Housing = components['schemas']['Housing'];
+export type CareKind = components['schemas']['CareKind'];
+export type CarePlace = components['schemas']['CarePlace'];
+export type DayOfWeek = components['schemas']['DayOfWeek'];
+
+/** The values of `name` present in `values`, in the order of `enumValues` (taps arrive in any order). */
+export function inEnumOrder<E extends EnumName>(
+  name: E,
+  values: readonly string[],
+): EnumValue<E>[] {
+  return enumValues[name].filter((value) => values.includes(value)) as EnumValue<E>[];
+}

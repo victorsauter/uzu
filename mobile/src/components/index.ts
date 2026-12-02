@@ -4,6 +4,7 @@ export { Banner, type BannerProps, type BannerTone } from './Banner';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { CarerCard, type CarerCardProps } from './CarerCard';
 export {
   Chip,
   ChoiceGroup,
@@ -26,6 +27,7 @@ export {
 } from './FormScroll';
 export { OrganizationForm, type OrganizationFormProps } from './OrganizationForm';
 export { OrganizationCard, type OrganizationCardProps } from './OrganizationCard';
+export { HomeAreaMap, type HomeAreaMapProps } from './HomeAreaMap';
 export { Icon, type IconName, type IconProps } from './Icon';
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
@@ -35,11 +37,16 @@ export { Material, type MaterialProps } from './Material';
 export { MenuPill, placeMenu, type MenuPillProps } from './MenuPill';
 export { MessageComposer } from './MessageComposer';
 export { MeetingPointPicker, type MeetingPointPickerProps } from './MeetingPointPicker';
+export { PhotoGrid, type PhotoGridProps } from './PhotoGrid';
 export { PhotoPicker, type PhotoPickerProps } from './PhotoPicker';
+export { PhotoViewer, type PhotoViewerProps } from './PhotoViewer';
+export { ProfileHeader, type ProfileHeaderProps } from './ProfileHeader';
+export { ProfileStats, type ProfileStatsProps } from './ProfileStats';
 export { PressableScale, type PressableScaleProps } from './PressableScale';
 export { SwitchRow, type SwitchRowProps } from './SwitchRow';
 export { Screen, type ScreenProps } from './Screen';
 export { Stepper, type StepperProps } from './Stepper';
+export { TagList, type TagListProps } from './TagList';
 export { Text, type TextProps } from './Text';
 export { TextField, type TextFieldProps } from './TextField';
 export {

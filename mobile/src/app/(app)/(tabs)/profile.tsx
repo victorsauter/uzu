@@ -5,10 +5,9 @@ import { View } from 'react-native';
 import { useGuardedRouter } from '@/lib/navigation';
 import { useMyDogs } from '@/api/dogs';
 import { useMyOrganizations } from '@/api/organizations';
-import { useMe } from '@/api/profile';
+import { useCarerProfile, useMe, usePublicUser } from '@/api/profile';
 import { useSession } from '@/auth';
 import {
-  Avatar,
   Banner,
   Button,
   Card,
@@ -19,13 +18,16 @@ import {
   ListItem,
   LoadingState,
   OrganizationCard,
+  ProfileHeader,
+  ProfileStats,
   Screen,
+  TagList,
   Text,
 } from '@/components';
 import { LayoutSetting } from '@/discover/LayoutSetting';
 import { limits } from '@/lib/forms';
 import { useRefetchOnFocus } from '@/lib/hooks';
-import { format, t } from '@/strings';
+import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 interface Entry {
@@ -40,6 +42,7 @@ const organizationEntries: Entry[] = [
 ];
 
 const settingsEntries: Entry[] = [
+  { label: t.homeArea.entry, href: '/home-area' },
   { label: t.notifications.open, href: '/notifications' },
   { label: t.settings.blocked, href: '/blocked' },
   { label: t.settings.terms, href: '/terms' },
@@ -75,11 +78,16 @@ export default function ProfileScreen() {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
   const me = useMe();
+  // My own public profile: the figures other members see (walks done, walk buddies).
+  const publicMe = usePublicUser(user?.id ?? '');
+  const carer = useCarerProfile();
   const dogs = useMyDogs();
   const organizations = useMyOrganizations();
   const [signingOut, setSigningOut] = useState(false);
   useRefetchOnFocus(organizations.refetch);
   useRefetchOnFocus(me.refetch);
+  useRefetchOnFocus(publicMe.refetch);
+  useRefetchOnFocus(carer.refetch);
   const profile = me.data ?? user;
   const name = profile?.displayName ?? '';
   // « Refusée » memberships are requests that went nowhere: they are not « mine » any more.
@@ -97,20 +105,37 @@ export default function ProfileScreen() {
         />
       ) : null}
 
-      <View style={{ alignItems: 'center', gap: spacing.sm }}>
-        <Avatar name={name} photoUrl={profile?.photoUrl} size={72} />
-        <Text variant="heading" align="center">
-          {format(t.profile.greeting, { name })}
-        </Text>
-        <Text color="textMuted" align="center" numberOfLines={3}>
-          {profile?.bio || t.profile.noBio}
-        </Text>
+      <ProfileHeader
+        name={name}
+        title={format(t.profile.greeting, { name })}
+        photoUrl={profile?.photoUrl}
+        coverUrl={profile?.coverUrl}
+        areaLabel={profile?.homeArea?.label}
+        memberSince={publicMe.data?.memberSince ?? profile?.createdAt.slice(0, 10)}
+        activeRecently={publicMe.data?.activeRecently}
+      />
+      {publicMe.data ? <ProfileStats stats={publicMe.data.stats} /> : null}
+      <View style={{ gap: spacing.md }}>
+        <Text color={profile?.bio ? 'text' : 'textMuted'}>{profile?.bio || t.profile.noBio}</Text>
+        <TagList
+          labels={(profile?.interestTags ?? []).map((tag) => enumLabel('InterestTag', tag))}
+        />
         <Button
           label={t.profile.editButton}
           variant="secondary"
           onPress={() => router.push('/edit-profile')}
         />
       </View>
+      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
+        <ListItem
+          title={t.profile.carerEntry}
+          subtitle={
+            carer.data?.isAvailable ? t.profile.carerEntryAvailable : t.profile.carerEntryOff
+          }
+          right={<Icon name="chevron" size={16} color="textMuted" />}
+          onPress={() => router.push('/carer-profile')}
+        />
+      </Card>
 
       <Text variant="heading">{t.profile.myDogs}</Text>
       {dogs.isPending ? (

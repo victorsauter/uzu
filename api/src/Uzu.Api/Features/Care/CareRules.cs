@@ -306,6 +306,69 @@ public static class CareRules
     }
 
     /// <summary>
+    /// What a block does to care between the two people (review; called in the block's transaction, after the pair lock on
+    /// both accounts, so in the lock order: account, care requests, then cares and registrations). Blocking ends the care
+    /// relationship: pending applications between them (one the creator, the other the candidate, invitations included) are
+    /// closed without notification, <c>Withdrawn</c> when the candidate is the blocker, <c>Declined</c> otherwise; their
+    /// upcoming cares (one the creator, the other the carer) are cancelled by the blocker as <c>POST /cares/{id}/cancel</c>
+    /// does (one-off registrations cancelled, requests settled), with the ordinary <c>care_cancelled</c>; an <c>Open</c>
+    /// request targeted at the other person loses its target, and is cancelled if it is not published either. Returns the
+    /// notifications to enqueue after the commit. Unblocking restores nothing.
+    /// </summary>
+    internal static async Task<List<NotificationRequest>> EndCareBetweenAsync(
+        UzuDbContext db, Guid blockerId, Guid blockedId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        Guid[] pair = [blockerId, blockedId];
+        var requestIds = await db.CareRequests
+            .Where(r => r.CreatedById != null && pair.Contains(r.CreatedById.Value)
+                && (r.Applications.Any(a => a.Status == CareApplicationStatus.Pending && pair.Contains(a.CarerId) && a.CarerId != r.CreatedById)
+                    || r.Cares.Any(c => c.Status == CareStatus.Scheduled && c.EndsAt > now && c.CarerId != null && pair.Contains(c.CarerId.Value) && c.CarerId != r.CreatedById)
+                    || (r.Status == CareRequestStatus.Open && r.TargetUserId != null && pair.Contains(r.TargetUserId.Value) && r.TargetUserId != r.CreatedById)))
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        if (requestIds.Count == 0)
+        {
+            return [];
+        }
+
+        // Read again under the locks: an acceptance or a cancellation may have happened meanwhile.
+        await LockRequestsAsync(db, requestIds, cancellationToken);
+        var between = db.CareRequests.Where(r => requestIds.Contains(r.Id) && r.CreatedById != null && pair.Contains(r.CreatedById.Value));
+
+        await db.CareApplications
+            .Where(a => a.Status == CareApplicationStatus.Pending && a.CarerId == blockerId && between.Any(r => r.Id == a.CareRequestId && r.CreatedById == blockedId))
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, CareApplicationStatus.Withdrawn), cancellationToken);
+        await db.CareApplications
+            .Where(a => a.Status == CareApplicationStatus.Pending && a.CarerId == blockedId && between.Any(r => r.Id == a.CareRequestId && r.CreatedById == blockerId))
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, CareApplicationStatus.Declined), cancellationToken);
+
+        var cares = await db.Cares.AsNoTracking().Upcoming(now)
+            .Where(c => c.CarerId != null && pair.Contains(c.CarerId.Value) && between.Any(r => r.Id == c.CareRequestId && r.CreatedById != c.CarerId))
+            .Include(c => c.CareRequest).ThenInclude(r => r.Dogs).ThenInclude(d => d.Dog).ThenInclude(d => d.Members)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+        var careIds = cares.Select(c => c.Id).ToList();
+        if (careIds.Count > 0)
+        {
+            await db.Cares.Where(c => careIds.Contains(c.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, CareStatus.Cancelled).SetProperty(c => c.CancelledById, blockerId), cancellationToken);
+            await CareCancellation.CancelOneOffRegistrationsAsync(db, careIds, now, cancellationToken);
+            await CareCancellation.SettleLockedRequestsAsync(db, cares.Select(c => c.CareRequestId).Distinct().ToList(), now, cancellationToken);
+        }
+
+        var told = cares
+            .Select(c => CareCancellation.Cancelled(c, c.CareRequest.Kind, blockerId, CareCancellation.OtherParty(c, c.CareRequest, blockerId)))
+            .ToList();
+
+        // A request targeted at the other person is no longer theirs; left neither targeted nor published, it is cancelled.
+        var targeted = between.Where(r => r.Status == CareRequestStatus.Open && r.TargetUserId != null && pair.Contains(r.TargetUserId.Value) && r.TargetUserId != r.CreatedById);
+        var unpublished = await targeted.Where(r => !r.IsPublished).Select(r => r.Id).ToListAsync(cancellationToken);
+        await targeted.ExecuteUpdateAsync(s => s.SetProperty(r => r.TargetUserId, (Guid?)null), cancellationToken);
+        told.AddRange(await CancelLockedRequestsAsync(db, unpublished, blockerId, now, cancellationToken));
+        return told;
+    }
+
+    /// <summary>
     /// Cancels the upcoming cares of a carer whose account is suspended or deleted (spec §4.16; the caller has locked their
     /// requests): each becomes <c>Cancelled</c> by <paramref name="cancelledById"/> (null on deletion). Returns one
     /// <c>care_cancelled</c> per care, to the request's creator and the owners of its dogs, to enqueue after the commit.

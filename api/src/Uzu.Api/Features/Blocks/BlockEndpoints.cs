@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Friends;
+using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
@@ -36,7 +38,7 @@ public static class BlockEndpoints
 
         group.MapPost("/blocks", BlockUser)
             .WithName("blockUser")
-            .WithSummary("Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages, friends), their friendship and the signed-in user's friend request are deleted, their friend request becomes ignored, and the blocked user is not told. Idempotent.")
+            .WithSummary("Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages, friends), their friendship and the signed-in user's friend request are deleted, their friend request becomes ignored, the care between them ends (pending applications closed silently, upcoming cares cancelled with care_cancelled, a request targeted at the other loses its target), and the blocked user is not told of the block. Idempotent.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -55,7 +57,12 @@ public static class BlockEndpoints
     }
 
     private static async Task<Results<Ok<BlockResponse>, ProblemHttpResult>> BlockUser(
-        CreateBlockRequest request, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
+        CreateBlockRequest request,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        NotificationQueue notifications,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
         if (request.UserId == userId)
@@ -89,7 +96,15 @@ public static class BlockEndpoints
 
         // The friendship and the blocker's request go, the blocked person's request becomes ignored; idempotent.
         await FriendshipWrites.ApplyBlockAsync(db, userId, blocked.Id, now, cancellationToken);
+
+        // Blocking ends the care relationship between the two (review): applications closed silently, cares cancelled.
+        var careNotifications = await CareRules.EndCareBetweenAsync(db, userId, blocked.Id, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        foreach (var notification in careNotifications)
+        {
+            notifications.Enqueue(notification);
+        }
+
         var createdAt = await db.Blocks
             .Where(b => b.BlockerId == userId && b.BlockedId == blocked.Id)
             .Select(b => b.CreatedAt)

@@ -114,9 +114,10 @@ public sealed class CareJournalTests(ApiFixture fixture) : CareTestBase(fixture)
         var feed = await OkAsync<Uzu.Api.Features.Feed.FeedPageResponse>(await alice.Client.GetAsync("/api/v1/feed", Ct));
         Assert.DoesNotContain(feed.Items, i => i.Souvenir?.Id == entry.Id);
 
-        // A block hides it from the blocked party, journal included (every read goes through BlockQueries).
+        // A block ends the care between them (review): the care, journal included, is now unknown to both.
         await BlockAsync(alice.Person, bob.Id);
-        Assert.Empty(await JournalIdsAsync(alice.Person, care.Id));
+        await AssertProblemAsync(await alice.Client.GetAsync($"/api/v1/cares/{care.Id}/journal", Ct), HttpStatusCode.NotFound, "care.not_found");
+        await AssertProblemAsync(await bob.Client.GetAsync($"/api/v1/cares/{care.Id}/journal", Ct), HttpStatusCode.NotFound, "care.not_found");
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Souvenirs;
@@ -18,8 +19,8 @@ namespace Uzu.Api.Features.Care;
 /// </summary>
 /// <remarks>
 /// <b>Who sees a care</b> (<see cref="VisibleTo"/>): its carer, its request's creator (while they own every dog of it) and the humans, whatever their role,
-/// of its request's dogs (the journal is theirs, spec §4.11), unless the request was removed by an administrator. Anyone
-/// else gets 404 <c>care.not_found</c>.
+/// of its request's dogs (the journal is theirs, spec §4.11), unless the request was removed by an administrator or the
+/// care's counterpart is hidden for them (block). Anyone else gets 404 <c>care.not_found</c>.
 /// </remarks>
 public static class CareEndpoints
 {
@@ -67,18 +68,29 @@ public static class CareEndpoints
         return routes;
     }
 
-    /// <summary>The cares <paramref name="viewerId"/> may see (see the remarks of the class).</summary>
-    public static IQueryable<Care> VisibleTo(this IQueryable<Care> cares, Guid viewerId) =>
-        cares.Where(c => c.CareRequest.RemovedAt == null
+    /// <summary>
+    /// The cares <paramref name="viewerId"/> may see (see the remarks of the class), except those whose counterpart is
+    /// hidden for them (<see cref="BlockQueries"/>, either direction): the request's creator for its carer, the carer for
+    /// everyone else. Such a care answers 404 like an unknown one and is absent from lists (review: a block ends the care
+    /// relationship, <see cref="CareRules.EndCareBetweenAsync"/>).
+    /// </summary>
+    public static IQueryable<Care> VisibleTo(this IQueryable<Care> cares, UzuDbContext db, Guid viewerId)
+    {
+        var hidden = BlockQueries.HiddenUserIds(db, viewerId);
+        return cares.Where(c => c.CareRequest.RemovedAt == null
+            && (c.CarerId == viewerId
+                ? c.CareRequest.CreatedById == null || !hidden.Contains(c.CareRequest.CreatedById.Value)
+                : c.CarerId == null || !hidden.Contains(c.CarerId.Value))
             && (c.CarerId == viewerId
                 || (c.CareRequest.CreatedById == viewerId
                     && c.CareRequest.Dogs.All(d => d.Dog.Members.Any(m => m.UserId == viewerId && m.Role == DogMemberRole.Owner)))
                 || c.CareRequest.Dogs.Any(d => d.Dog.Members.Any(m => m.UserId == viewerId))));
+    }
 
     private static async Task<Results<Ok<CareResponse>, ProblemHttpResult>> GetCare(
         Guid id, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
     {
-        var response = (await ResponsesAsync(db.Cares.VisibleTo(principal.GetUserId()).Where(c => c.Id == id), cancellationToken)).SingleOrDefault();
+        var response = (await ResponsesAsync(db.Cares.VisibleTo(db, principal.GetUserId()).Where(c => c.Id == id), cancellationToken)).SingleOrDefault();
         return response is null ? NotFound() : TypedResults.Ok(response);
     }
 
@@ -93,7 +105,7 @@ public static class CareEndpoints
     {
         var userId = principal.GetUserId();
         var now = timeProvider.GetUtcNow();
-        var requestId = await db.Cares.VisibleTo(userId).Where(c => c.Id == id).Select(c => (Guid?)c.CareRequestId).SingleOrDefaultAsync(cancellationToken);
+        var requestId = await db.Cares.VisibleTo(db, userId).Where(c => c.Id == id).Select(c => (Guid?)c.CareRequestId).SingleOrDefaultAsync(cancellationToken);
         if (requestId is null)
         {
             return NotFound();
@@ -104,7 +116,7 @@ public static class CareEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await CareRules.LockAccountsForKeyShareAsync(db, [userId], cancellationToken);
         await CareRules.LockRequestsAsync(db, [requestId.Value], cancellationToken);
-        var care = await db.Cares.VisibleTo(userId).SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var care = await db.Cares.VisibleTo(db, userId).SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
         var careRequest = await db.CareRequests.AsNoTracking()
             .Include(r => r.Dogs).ThenInclude(d => d.Dog).ThenInclude(d => d.Members)
             .AsSplitQuery()
@@ -184,7 +196,7 @@ public static class CareEndpoints
         [Range(1, MaxListLimit)] int limit = DefaultListLimit)
     {
         var viewerId = principal.GetUserId();
-        if (!await db.Cares.VisibleTo(viewerId).AnyAsync(c => c.Id == id, cancellationToken))
+        if (!await db.Cares.VisibleTo(db, viewerId).AnyAsync(c => c.Id == id, cancellationToken))
         {
             return NotFound();
         }
@@ -212,7 +224,7 @@ public static class CareEndpoints
 
         var userId = principal.GetUserId();
         var now = timeProvider.GetUtcNow();
-        var cares = db.Cares.VisibleTo(userId);
+        var cares = db.Cares.VisibleTo(db, userId);
         cares = role == MyCareRole.Owner
             ? cares.Where(c => (c.CareRequest.CreatedById == userId
                     && c.CareRequest.Dogs.All(d => d.Dog.Members.Any(m => m.UserId == userId && m.Role == DogMemberRole.Owner)))

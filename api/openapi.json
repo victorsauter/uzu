@@ -5442,7 +5442,7 @@
         "tags": [
           "Blocks"
         ],
-        "summary": "Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages, friends), their friendship and the signed-in user's friend request are deleted, their friend request becomes ignored, and the blocked user is not told. Idempotent.",
+        "summary": "Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages, friends), their friendship and the signed-in user's friend request are deleted, their friend request becomes ignored, the care between them ends (pending applications closed silently, upcoming cares cancelled with care_cancelled, a request targeted at the other loses its target), and the blocked user is not told of the block. Idempotent.",
         "operationId": "blockUser",
         "requestBody": {
           "content": {

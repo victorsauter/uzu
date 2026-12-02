@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Infrastructure.Persistence;
@@ -299,7 +300,7 @@ public static class CareApplicationEndpoints
     /// <summary>
     /// Locks the request (visible to <paramref name="userId"/>) and loads the application, then checks that the user is the
     /// one who decides it (spec §4.11): the target for an invitation, the creator for an application; otherwise 403
-    /// <c>care.forbidden</c>. Unknown or invisible: 404 <c>care.not_found</c>.
+    /// <c>care.forbidden</c>. Unknown or invisible, or whose other party is hidden for the user: 404 <c>care.not_found</c>.
     /// </summary>
     private static async Task<(CareRequest? Request, CareApplication? Application, ProblemHttpResult? Problem)> DecidableAsync(
         UzuDbContext db, Guid id, Guid applicationId, Guid userId, CancellationToken cancellationToken)
@@ -309,6 +310,14 @@ public static class CareApplicationEndpoints
             ? null
             : await db.CareApplications.SingleOrDefaultAsync(a => a.Id == applicationId && a.CareRequestId == id, cancellationToken);
         if (careRequest is null || application is null)
+        {
+            return (null, null, CareRules.NotFound());
+        }
+
+        // An application whose other party is hidden for the user (block, either direction) does not exist for them
+        // (review): the candidate for anyone else, the creator for the candidate.
+        var counterpart = application.CarerId == userId ? careRequest.CreatedById : application.CarerId;
+        if (counterpart is { } otherId && await BlockQueries.IsBlockedEitherWayAsync(db, userId, otherId, cancellationToken))
         {
             return (null, null, CareRules.NotFound());
         }

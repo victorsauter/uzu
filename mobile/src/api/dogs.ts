@@ -20,6 +20,14 @@ export function useDog(id: string) {
   });
 }
 
+/** The dog's walk buddies (`GET /dogs/{id}/buddies`), most shared walks first (6 by default). */
+export function useDogBuddies(id: string) {
+  return useQuery({
+    queryKey: queryKeys.dogBuddies(id),
+    queryFn: () => unwrap(api.GET('/api/v1/dogs/{id}/buddies', { params: { path: { id } } })),
+  });
+}
+
 export function useCreateDog() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -32,6 +40,19 @@ export function useUpdateDog(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: UpdateDogRequest) =>
+      unwrap(api.PATCH('/api/v1/dogs/{id}', { params: { path: { id } }, body })),
+    onSuccess: () => invalidateDogs(queryClient),
+  });
+}
+
+/**
+ * Sets the fields `POST /dogs` does not accept (« Il adore », legal category) right after the
+ * dog is created: the id is known only then, so unlike `useUpdateDog` it is given per call.
+ */
+export function useCompleteNewDog() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: UpdateDogRequest }) =>
       unwrap(api.PATCH('/api/v1/dogs/{id}', { params: { path: { id } }, body })),
     onSuccess: () => invalidateDogs(queryClient),
   });

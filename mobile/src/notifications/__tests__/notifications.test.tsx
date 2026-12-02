@@ -110,6 +110,24 @@ describe('notification links', () => {
     expect(
       targetForNotification({ type: 'report_created', url: 'uzu://admin/reports' }),
     ).toBeNull();
+    // The link the API now sends (`uzu://admin/reports/{id}`): the moderation screen does not exist yet.
+    expect(
+      targetForNotification({
+        type: 'report_created',
+        reportId: 'r1',
+        url: 'uzu://admin/reports/6f1d3c1e-0000-4000-8000-000000000009',
+      }),
+    ).toBeNull();
+    expect(
+      targetForNotification({ url: 'uzu://admin/reports/6f1d3c1e-0000-4000-8000-000000000009' }),
+    ).toBeNull();
+  });
+
+  it('content_removed has no link: nothing opens, even with one', () => {
+    expect(targetForNotification({ type: 'content_removed' })).toBeNull();
+    expect(
+      targetForNotification({ type: 'content_removed', url: `uzu://walks/${walkId}` }),
+    ).toBeNull();
   });
 
   it('ignores anything that is not one of our own walk links', () => {
@@ -464,6 +482,30 @@ describe('receiving and tapping notifications', () => {
     expect(screen.queryByText(t.states.errorTitle)).toBeNull();
     expect(screen.queryByText(t.states.crashTitle)).toBeNull();
     expect(notifications.clearLastNotificationResponse).toHaveBeenCalled();
+    consoleSpy.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+  });
+
+  it('receives and taps content_removed and report_created with their links without navigating or failing', async () => {
+    const { calls } = mockApi({ ...routes, 'GET /api/v1/me/organizations': () => ok([]) });
+    const consoleSpy = [
+      jest.spyOn(console, 'error').mockImplementation(() => {}),
+      jest.spyOn(console, 'warn').mockImplementation(() => {}),
+    ];
+    await start();
+    const before = calls.length;
+    const reportLink = { type: 'report_created', url: 'uzu://admin/reports/r1' };
+
+    await act(async () => {
+      notifications.__receive({ type: 'content_removed' });
+      notifications.__tap({ type: 'content_removed' });
+      notifications.__receive(reportLink);
+      notifications.__tap(reportLink);
+    });
+    await waitFor(() => expect(calls.length).toBeGreaterThanOrEqual(before));
+
+    expect(screen).toHavePathname('/profile');
+    expect(screen.queryByText(t.states.errorTitle)).toBeNull();
+    expect(screen.queryByText(t.states.crashTitle)).toBeNull();
     consoleSpy.forEach((spy) => expect(spy).not.toHaveBeenCalled());
   });
 

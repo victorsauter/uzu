@@ -6,6 +6,8 @@ import type {
   OrganizationDetail,
   OrganizationSummary,
   Participant,
+  PublicUser,
+  CarerProfile,
   SessionUser,
   WalkDetail,
   WalkSearchResult,
@@ -16,6 +18,10 @@ export const testUser: SessionUser = {
   displayName: 'Léa Martin',
   bio: '',
   photoUrl: null,
+  coverUrl: null,
+  interestTags: [],
+  showLastActive: true,
+  homeArea: null,
   email: 'lea@example.test',
   status: 'Active',
   isAdmin: false,
@@ -62,6 +68,10 @@ export const testDog: Dog = {
   reactivity: 'Mild',
   leashHabit: 'LongLine',
   description: 'Adore les balades en forêt.',
+  favoriteToy: null,
+  favoriteTreat: null,
+  favoriteTerrain: null,
+  legalCategory: 'None',
   createdAt: '2026-11-02T10:00:00Z',
 };
 
@@ -77,6 +87,41 @@ export const otherUser = {
   displayName: 'Hugo Bernard',
   photoUrl: null,
 };
+
+/** The public profile of `otherUser`: no dog, no cover, no carer block, no figure. */
+export function publicUser(overrides: Partial<PublicUser> = {}): PublicUser {
+  return {
+    ...otherUser,
+    bio: '',
+    coverUrl: null,
+    homeAreaLabel: null,
+    interestTags: [],
+    memberSince: '2026-09-14',
+    activeRecently: false,
+    stats: { walksDone: 0, walkBuddies: 0 },
+    carerProfile: null,
+    dogs: [],
+    ...overrides,
+  };
+}
+
+/** What `GET /me/carer-profile` answers when there is no profile (`updatedAt` null). */
+export function carerProfile(overrides: Partial<CarerProfile> = {}): CarerProfile {
+  return {
+    isAvailable: false,
+    showOnMap: false,
+    careKinds: [],
+    places: [],
+    acceptedSizes: [],
+    housing: null,
+    hasEnclosedGarden: false,
+    otherAnimals: '',
+    usualDays: [],
+    note: '',
+    updatedAt: null,
+    ...overrides,
+  };
+}
 
 export const otherDog: Dog = {
   ...testDog,

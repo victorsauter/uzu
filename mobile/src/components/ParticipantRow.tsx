@@ -8,6 +8,7 @@ import { useLineLimit, useTheme, type ColorTokens } from '@/theme';
 
 import { ActionMenu } from './ActionMenu';
 import { Avatar } from './Avatar';
+import { LegalCategoryBadge } from './LegalCategoryBadge';
 import { Text } from './Text';
 
 const DOG_SIZE = 44;
@@ -157,6 +158,8 @@ export function ParticipantRow({
                 {size}
               </Text>
             </View>
+            {/* Category 1 or 2: the muzzle reminder is on the row, where the organizer decides. */}
+            <LegalCategoryBadge category={dog.legalCategory} />
           </View>
           <Pressable
             testID={`participant-owner-name-${participant.registrationId}`}

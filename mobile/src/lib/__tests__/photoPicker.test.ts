@@ -1,7 +1,14 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
-import { CameraPermissionError, MAX_PHOTO_SIDE, pickPhoto, pickPhotos } from '../photoPicker';
+import {
+  CameraPermissionError,
+  MAX_PHOTO_SIDE,
+  centeredCrop,
+  pickPhoto,
+  pickPhotos,
+} from '../photoPicker';
 
 jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(),
@@ -10,11 +17,13 @@ jest.mock('expo-image-picker', () => ({
 }));
 
 const mockResize = jest.fn();
+const mockCrop = jest.fn();
 jest.mock('expo-image-manipulator', () => ({
   SaveFormat: { JPEG: 'jpeg' },
   ImageManipulator: {
     manipulate: jest.fn(() => ({
       resize: mockResize,
+      crop: mockCrop,
       renderAsync: async () => ({
         saveAsync: async () => ({ uri: 'file:///cache/out.jpg' }),
       }),
@@ -98,12 +107,83 @@ describe('pickPhoto', () => {
     );
   });
 
-  it('crops to the ratio asked for (a cover)', async () => {
+  it('crops to the ratio asked for (a cover) with the system editor on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
     library.mockResolvedValue({ canceled: false, assets: [asset(1)] } as never);
     await pickPhoto('library', { aspect: [16, 9] });
     expect(library).toHaveBeenCalledWith(
       expect.objectContaining({ allowsEditing: true, aspect: [16, 9] }),
     );
+    expect(mockCrop).not.toHaveBeenCalled();
+  });
+
+  describe('a 16:9 cover on iOS, where the system crop frame is always square', () => {
+    beforeEach(() => {
+      jest.replaceProperty(Platform, 'OS', 'ios');
+    });
+
+    it('does not open the square editor, and crops a landscape photo to 16:9 around its centre', async () => {
+      library.mockResolvedValue({
+        canceled: false,
+        assets: [asset(1, 1600, 1200)],
+      } as never);
+      const photo = await pickPhoto('library', { aspect: [16, 9] });
+
+      const options = library.mock.calls[0]![0]!;
+      expect(options.allowsEditing).toBe(false);
+      expect(options).not.toHaveProperty('aspect');
+      expect(mockCrop).toHaveBeenCalledWith({ originX: 0, originY: 150, width: 1600, height: 900 });
+      expect(photo).toEqual({
+        uri: 'file:///cache/out.jpg',
+        name: 'photo.jpg',
+        type: 'image/jpeg',
+      });
+    });
+
+    it('does the same for a photo taken with the camera', async () => {
+      jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue({
+        granted: true,
+      } as never);
+      jest
+        .mocked(ImagePicker.launchCameraAsync)
+        .mockResolvedValue({ canceled: false, assets: [asset(1, 1200, 1600)] } as never);
+      await pickPhoto('camera', { aspect: [16, 9] });
+
+      expect(ImagePicker.launchCameraAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ allowsEditing: false }),
+      );
+      expect(mockCrop).toHaveBeenCalledWith({ originX: 0, originY: 462, width: 1200, height: 675 });
+    });
+
+    it('resizes after the crop, from the cropped size', async () => {
+      library.mockResolvedValue({
+        canceled: false,
+        assets: [asset(1, 4000, 3000)],
+      } as never);
+      await pickPhoto('library', { aspect: [16, 9] });
+
+      expect(mockCrop).toHaveBeenCalledWith({
+        originX: 0,
+        originY: 375,
+        width: 4000,
+        height: 2250,
+      });
+      expect(mockResize).toHaveBeenCalledWith({ width: MAX_PHOTO_SIDE });
+      expect(mockCrop.mock.invocationCallOrder[0]).toBeLessThan(
+        mockResize.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it('still uses the system editor for a square photo, and none for a null ratio', async () => {
+      library.mockResolvedValue({ canceled: false, assets: [asset(1)] } as never);
+      await pickPhoto('library');
+      expect(library).toHaveBeenLastCalledWith(
+        expect.objectContaining({ allowsEditing: true, aspect: [1, 1] }),
+      );
+      await pickPhoto('library', { aspect: null });
+      expect(library.mock.calls.at(-1)![0]!.allowsEditing).toBe(false);
+      expect(mockCrop).not.toHaveBeenCalled();
+    });
   });
 
   it('skips the cropping step with a null ratio', async () => {
@@ -133,5 +213,57 @@ describe('pickPhoto', () => {
   it('returns null when the person cancels', async () => {
     library.mockResolvedValue({ canceled: true, assets: null } as never);
     expect(await pickPhoto('library')).toBeNull();
+  });
+});
+
+describe('centeredCrop (16:9)', () => {
+  const ratio = 16 / 9;
+
+  it('cuts the top and bottom of a 4:3 photo, and the sides of one wider than 16:9', () => {
+    expect(centeredCrop(4000, 3000, ratio)).toEqual({
+      originX: 0,
+      originY: 375,
+      width: 4000,
+      height: 2250,
+    });
+    expect(centeredCrop(3000, 1000, ratio)).toEqual({
+      originX: 611,
+      originY: 0,
+      width: 1778,
+      height: 1000,
+    });
+  });
+
+  it('keeps a band of the middle of a portrait photo', () => {
+    expect(centeredCrop(3000, 4000, ratio)).toEqual({
+      originX: 0,
+      originY: 1156,
+      width: 3000,
+      height: 1688,
+    });
+  });
+
+  it('keeps a photo that is already 16:9 whole', () => {
+    expect(centeredCrop(1920, 1080, ratio)).toEqual({
+      originX: 0,
+      originY: 0,
+      width: 1920,
+      height: 1080,
+    });
+  });
+
+  it('never goes outside the photo, whatever its size', () => {
+    for (const [width, height] of [
+      [1, 1],
+      [17, 9],
+      [1081, 1920],
+      [5000, 5001],
+    ] as const) {
+      const rect = centeredCrop(width, height, ratio);
+      expect(rect.originX).toBeGreaterThanOrEqual(0);
+      expect(rect.originY).toBeGreaterThanOrEqual(0);
+      expect(rect.originX + rect.width).toBeLessThanOrEqual(width);
+      expect(rect.originY + rect.height).toBeLessThanOrEqual(height);
+    }
   });
 });

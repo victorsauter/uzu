@@ -2,11 +2,12 @@ import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { BackHandler, Keyboard, StyleSheet } from 'react-native';
+import { BackHandler, Keyboard, StyleSheet, TextInput } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { DISCOVER_LAYOUT_STORAGE_KEY, resetDiscoverLayout } from '@/discover/layoutPreference';
-import { keyboardCover } from '@/discover/MapSearch';
+import { keyboardCover, SURFACE_SLIDE_MS } from '@/discover/MapSearch';
 import { t } from '@/strings';
 import {
   authResponse,
@@ -751,6 +752,53 @@ describe('« Liste » view', () => {
       await fireEvent.press(screen.getByRole('button', { name: t.search.cancel }));
       expect(screen.queryByTestId('search-surface')).toBeNull();
       expect(screen.getByLabelText(t.discover.mapLabel)).toBeTruthy();
+    });
+
+    describe('the focus of its field', () => {
+      // Spies on every `focus()` of a text input and tells which input it was called on.
+      function spyOnFocus() {
+        const focused: unknown[] = [];
+        jest.spyOn(TextInput.prototype, 'focus').mockImplementation(function (this: unknown) {
+          focused.push(this);
+        });
+        return focused;
+      }
+      const surfaceInput = () =>
+        within(screen.getByTestId('search-surface')).getByTestId('search-input');
+
+      it('is given to the input of the surface once it has slid in', async () => {
+        mockMap();
+        await openMapSearch();
+        const focused = spyOnFocus();
+
+        // Not before the end of the slide: `autoFocus` alone left it on the field under the surface.
+        await pause(SURFACE_SLIDE_MS - 50);
+        expect(focused).toHaveLength(0);
+        await pause(100);
+        expect(focused).toHaveLength(1);
+        expect(surfaceInput()).toBeTruthy();
+      });
+
+      it('is not given again when the surface is closed before the end of the slide', async () => {
+        mockMap();
+        await openMapSearch();
+        const focused = spyOnFocus();
+
+        await fireEvent.press(screen.getByRole('button', { name: t.search.cancel }));
+        await pause(SURFACE_SLIDE_MS + 100);
+        expect(focused).toHaveLength(0);
+      });
+
+      it('relies on autoFocus alone with reduced motion, as nothing slides', async () => {
+        jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true);
+        mockMap();
+        await openMapSearch();
+        const focused = spyOnFocus();
+
+        await pause(SURFACE_SLIDE_MS + 100);
+        expect(focused).toHaveLength(0);
+        expect(surfaceInput().props.autoFocus).toBe(true);
+      });
     });
 
     it('lights the chip of a category, the map still shown', async () => {

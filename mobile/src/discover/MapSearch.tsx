@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type RefAttributes,
+  type RefObject,
+} from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -12,6 +19,7 @@ import {
   type KeyboardEvent,
   type SectionListData,
   type SectionListProps,
+  type TextInputInstance,
   type TextInputProps,
   type ViewInstance,
 } from 'react-native';
@@ -43,7 +51,7 @@ import {
  */
 
 /** A text input component: React Native's, or the bottom sheet's (`BottomSheetTextInput`). */
-export type SearchInputComponent = ComponentType<TextInputProps>;
+export type SearchInputComponent = ComponentType<TextInputProps & RefAttributes<TextInputInstance>>;
 /** A section list component: React Native's, or the bottom sheet's (`BottomSheetSectionList`). */
 export type SearchListComponent = ComponentType<SectionListProps<SearchRow, SearchSection>>;
 
@@ -57,6 +65,8 @@ export interface MapSearchBarProps {
   /** « Annuler »: the layout clears the text, lowers the keyboard and closes the search. */
   onCancel: () => void;
   autoFocus?: boolean;
+  /** Reference to the text input, for a layout that gives it the focus itself. */
+  inputRef?: RefObject<TextInputInstance | null>;
   /** The text input to use (React Native's by default). */
   Input?: SearchInputComponent;
   /** Test ID of the field's capsule (the input itself is always `search-input`). */
@@ -77,6 +87,7 @@ export function MapSearchBar({
   onFocus,
   onCancel,
   autoFocus,
+  inputRef,
   Input = TextInput,
   testID = 'search-field',
 }: MapSearchBarProps) {
@@ -99,6 +110,7 @@ export function MapSearchBar({
       >
         <Icon name="search" size={18} color="textMuted" />
         <Input
+          ref={inputRef}
           testID="search-input"
           autoFocus={autoFocus}
           value={value}
@@ -440,8 +452,18 @@ export function SearchSurface({
   const { openOrganization, openMember } = useDiscoverNavigation();
   const search = useMapSearch();
   const surface = useRef<ViewInstance>(null);
+  const input = useRef<TextInputInstance>(null);
   const keyboardInset = useKeyboardInset(surface);
   const animate = slide && !reducedMotion;
+
+  // `autoFocus` is not enough while the surface slides in: its input is not on screen yet when
+  // it mounts, and the focus would stay on the field under the surface (seen on iOS: the text
+  // typed went nowhere). The focus is given again once the slide is over.
+  useEffect(() => {
+    if (!animate) return;
+    const timer = setTimeout(() => input.current?.focus(), SURFACE_SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [animate]);
 
   function close() {
     Keyboard.dismiss();
@@ -489,6 +511,7 @@ export function SearchSurface({
           onChangeText={search.setText}
           open
           autoFocus
+          inputRef={input}
           onFocus={() => undefined}
           onCancel={close}
           testID="search-surface-field"
@@ -500,4 +523,4 @@ export function SearchSurface({
 }
 
 /** Duration of the search surface's slide over the full-screen map. */
-const SURFACE_SLIDE_MS = 250;
+export const SURFACE_SLIDE_MS = 250;

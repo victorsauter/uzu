@@ -443,7 +443,7 @@ describe('organizer tools', () => {
   });
 });
 
-describe('« Mes balades » tab', () => {
+describe('« Agenda » tab, « Balades » segment', () => {
   it('switches between organised / joined and upcoming / past', async () => {
     const { calls } = mockApi({
       'GET /api/v1/me/walks': (req) => {
@@ -461,6 +461,7 @@ describe('« Mes balades » tab', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: '/mine' });
+    await fireEvent.press(await screen.findByRole('radio', { name: t.agenda.walks }));
 
     expect(await screen.findByText(t.myWalks.emptyOrganizedTitle)).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: t.myWalks.joined }));
@@ -472,6 +473,7 @@ describe('« Mes balades » tab', () => {
     const asked = calls
       .filter((c) => c.path.startsWith('/api/v1/me/walks'))
       .map((c) => query(c.path));
+    // « Tout » reads both lists first; the « Balades » segment then reads only the role it shows.
     expect(asked).toEqual([
       { role: 'Organizer', when: 'Upcoming' },
       { role: 'Participant', when: 'Upcoming' },

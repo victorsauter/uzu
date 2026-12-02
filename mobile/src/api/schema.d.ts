@@ -150,8 +150,62 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a user's public profile and dogs. */
+        /** Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, the summary of the published reviews received, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one. */
         get: operations["getUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/home-area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set or replace the signed-in user's area: the position is rounded to the centre of its grid cell before anything is stored; returns the cell centre and the radius of the circle that contains the cell. */
+        put: operations["setMyHomeArea"];
+        post?: never;
+        /** Clear the signed-in user's area and its label; does nothing when there is none. */
+        delete: operations["deleteMyHomeArea"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/carer-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the signed-in user's carer profile; an empty one (isAvailable false, updatedAt null) when there is none. */
+        get: operations["getMyCarerProfile"];
+        /** Create or entirely replace the signed-in user's carer profile. Available requires at least one care kind and one accepted size; showOnMap requires an area (409 carer.home_area_required). */
+        put: operations["putMyCarerProfile"];
+        post?: never;
+        /** Delete the signed-in user's carer profile; does nothing when there is none. */
+        delete: operations["deleteMyCarerProfile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/walk-buddies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the humans the signed-in user did walks with (walks started and not cancelled), most shared walks first; hidden people excluded. */
+        get: operations["getMyWalkBuddies"];
         put?: never;
         post?: never;
         delete?: never;
@@ -167,7 +221,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the dogs the signed-in user is an owner of, each with all its humans. */
+        /** List every dog the signed-in user is linked to (primary owner, co-owner or regular carer), each with its humans and myRole. Dogs of a one-off care are not included. */
         get: operations["listMyDogs"];
         put?: never;
         post?: never;
@@ -186,7 +240,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a dog; the signed-in user becomes its owner (20 dogs at most per human, shared dogs included). */
+        /** Create a dog; the signed-in user becomes its primary owner (20 owned dogs at most per human, shared dogs included). */
         post: operations["createDog"];
         delete?: never;
         options?: never;
@@ -205,12 +259,29 @@ export interface paths {
         get: operations["getDog"];
         put?: never;
         post?: never;
-        /** Delete a dog. Reserved to its last owner: 409 dog.has_other_owners while another owner remains. */
+        /** Delete a dog. Reserved to its primary owner, even if co-owners remain (403 dog.not_primary_owner for a co-owner); the dog's other humans receive dog_deleted. */
         delete: operations["deleteDog"];
         options?: never;
         head?: never;
-        /** Update a dog (any of its owners). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size. */
+        /** Update a dog (its primary owner or a co-owner, including its « Il adore » fields and legal category; 403 dog.forbidden for a carer). The size cannot change while the dog is registered to an upcoming walk that does not allow the new size. */
         patch: operations["updateDog"];
+        trace?: never;
+    };
+    "/api/v1/dogs/{id}/buddies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The dog's buddies: other dogs accepted on walks done where it was accepted, most shared walks first (6 by default, 20 at most). */
+        get: operations["listDogBuddies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/dogs/{id}/members/me": {
@@ -223,8 +294,42 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Stop being one of the dog's humans. 409 dog.last_owner for its last owner, who can only delete it. Registrations already made are kept. */
+        /** Stop being one of the dog's humans (any role). A primary owner who leaves hands the role to the oldest co-owner; 409 dog.last_owner when they are its only owner, even if carers remain. Registrations already made are kept. */
         delete: operations["leaveDog"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dogs/{id}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a human from the dog: the primary owner removes a co-owner or a carer, a co-owner removes a carer. 409 dog.cannot_remove_primary for the primary owner, 404 dog.member_not_found for a human not linked to the dog. Registrations already made are kept. */
+        delete: operations["removeDogMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dogs/{id}/primary-owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hand the primary role over to a co-owner (primary owner only): the target becomes the primary owner and receives dog_primary_changed, the former primary owner becomes a co-owner. 409 dog.target_not_owner if the target is not a co-owner. */
+        post: operations["handOverDogPrimaryOwner"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -237,10 +342,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Pending invitations of the dog (owners only), oldest first, without their tokens. */
+        /** Pending invitations of the dog, oldest first, without their tokens: all of them for the primary owner, Carer invitations only for a co-owner. */
         get: operations["listDogInvitations"];
         put?: never;
-        /** Create an invitation to the dog (any of its owners). Returns the token and the link uzu://invitation/{token}, once; valid 7 days, single use. Only the Owner role is accepted. */
+        /** Create an invitation to the dog: role Owner (co-owner) by the primary owner only, role Carer (regular carer) by the primary owner or a co-owner. Returns the token and the link uzu://invitation/{token}, once; valid 7 days, single use; 10 pending invitations at most per dog. */
         post: operations["createDogInvitation"];
         delete?: never;
         options?: never;
@@ -258,7 +363,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke an invitation of the dog that has not been used (owners only). Idempotent. */
+        /** Revoke an invitation of the dog that has not been used: a co-owner invitation by the primary owner only, a carer invitation by the primary owner or a co-owner. Idempotent. */
         delete: operations["revokeDogInvitation"];
         options?: never;
         head?: never;
@@ -291,7 +396,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept an invitation: the signed-in user becomes one of the dog's humans. Returns the dog. */
+        /** Accept an invitation: the signed-in user becomes a co-owner or a regular carer of the dog. 409 dog.already_member when already linked to it, whatever the role. Returns the dog. */
         post: operations["acceptDogInvitation"];
         delete?: never;
         options?: never;
@@ -310,7 +415,26 @@ export interface paths {
         /** Upload or replace the signed-in user's photo (JPEG, PNG or WebP, 5 MB max, metadata removed). */
         put: operations["uploadMyPhoto"];
         post?: never;
-        delete?: never;
+        /** Delete the signed-in user's photo; does nothing when there is none. */
+        delete: operations["deleteMyPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload or replace the signed-in user's cover photo (JPEG, PNG or WebP, 5 MB max, metadata removed). */
+        put: operations["uploadMyCover"];
+        post?: never;
+        /** Delete the signed-in user's cover photo; does nothing when there is none. */
+        delete: operations["deleteMyCover"];
         options?: never;
         head?: never;
         patch?: never;
@@ -324,10 +448,45 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Upload or replace a dog's photo (JPEG, PNG or WebP, 5 MB max, metadata removed). */
+        /** Upload or replace a dog's photo (JPEG, PNG or WebP, 5 MB max, metadata removed); owners only. */
         put: operations["uploadDogPhoto"];
         post?: never;
+        /** Delete a dog's photo; owners only; does nothing when there is none. */
+        delete: operations["deleteDogPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a photo as a draft, with its thumbnail, to attach to a content later; unattached drafts are deleted after 24 hours. */
+        post: operations["uploadDraftPhoto"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/photos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of the signed-in user's drafts, files included. */
+        delete: operations["deleteDraftPhoto"];
         options?: never;
         head?: never;
         patch?: never;
@@ -429,7 +588,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register one or more dogs the signed-in user is an owner of to a walk; all or none are registered. The signed-in user is the human who comes with them. */
+        /** Register one or more dogs the signed-in user may register (owner, regular carer, or one-off carer for a walk starting during a care) to a walk; all or none are registered. The signed-in user is the human who comes with them; broughtAs says in which capacity, and the owners are told when a carer registers their dog. */
         post: operations["createRegistrations"];
         delete?: never;
         options?: never;
@@ -447,7 +606,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Cancel a registration before the walk starts: its author or any owner of the dog. When another owner cancels, the author is notified. Idempotent. */
+        /** Cancel a registration before the walk starts: its author or any owner (primary or co-owner) of the dog; a carer cancels only their own. When an owner cancels someone else's registration, its author is notified. Idempotent. */
         delete: operations["cancelRegistration"];
         options?: never;
         head?: never;
@@ -495,11 +654,114 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a walk's thread (organizer and owners of accepted dogs): the most recent messages, or those older than `before`, oldest first. */
+        /** Read a walk's discussion (organizer and owners of accepted dogs): the most recent messages, or those older than `before`, oldest first. Same as the walk's conversation, whose id is the walk's id. */
         get: operations["listMessages"];
         put?: never;
-        /** Write in a walk's thread (organizer and owners of accepted dogs). Refused once the walk is cancelled. */
+        /** Write in a walk's discussion (organizer and owners of accepted dogs). Refused once the walk is cancelled. */
         post: operations["postMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The inbox: walk discussions (upcoming walks, walks ended less than 7 days ago, or with messages), direct and care conversations, most recent activity first (opaque cursor: send 'next' back as 'before'). */
+        get: operations["listMyConversations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/conversations/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Unread messages in the inbox: the total and the total per filter (walks, direct, care). */
+        get: operations["getMyConversationUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/direct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open the direct conversation with a person, or resume the existing one, and post a first message. Allowed between friends and between people who shared a walk or a care request; to write to anyone else, send a friend request. */
+        post: operations["startDirectConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A conversation with its members and whether you can write in it (a walk conversation's id is its walk's id). */
+        get: operations["getConversation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a conversation: the most recent messages, or those older than `before` (a message id), oldest first. */
+        get: operations["listConversationMessages"];
+        put?: never;
+        /** Write in a conversation (1 to 1,000 characters). Refused once the contact is lost (conversation.not_allowed) or the walk cancelled (walk.not_open). */
+        post: operations["postConversationMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a conversation as read up to now. Idempotent. */
+        post: operations["markConversationRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -568,7 +830,7 @@ export interface paths {
         /** Search approved organisations by name or city (case-insensitive), by name. */
         get: operations["searchOrganizations"];
         put?: never;
-        /** Ask for the creation of an organisation: Pending until an administrator approves it; the signed-in user becomes its owner. */
+        /** Ask for the creation of an organisation with its kind, optional exact point, address and contacts: Pending until an administrator approves it; the signed-in user becomes its owner. */
         post: operations["createOrganization"];
         delete?: never;
         options?: never;
@@ -583,15 +845,49 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get an organisation with its owner and educators, member count, upcoming walks and the signed-in user's membership. Not approved: members and administrators only. */
+        /** Get an organisation's showcase page: kind, point, address, contacts and photos, with its owner and educators, member count, upcoming walks and the signed-in user's membership. Not approved: members and administrators only. */
         get: operations["getOrganization"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Update an organisation (owner only). */
+        /** Update an organisation and its showcase page (owner only). */
         patch: operations["updateOrganization"];
+        trace?: never;
+    };
+    "/api/v1/organizations/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach one of the signed-in user's photo drafts to the page (owner only, 10 photos at most, in order of addition). */
+        post: operations["addOrganizationPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a photo of the page, files included (owner only). */
+        delete: operations["deleteOrganizationPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/me/organizations": {
@@ -690,7 +986,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Block a user: they can no longer register to the signed-in user's walks, and are not told. Idempotent. */
+        /** Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages, friends), their friendship and the signed-in user's friend request are deleted, their friend request becomes ignored, and the blocked user is not told. Idempotent. */
         post: operations["blockUser"];
         delete?: never;
         options?: never;
@@ -725,8 +1021,644 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Unblock a user. Idempotent. */
+        /** Unblock a user: everything hidden becomes visible again. Idempotent. */
         delete: operations["unblockUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/friend-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a friend request with an optional message of at most 300 characters. If the person already asked you, you become friends at once (state Friend) and your direct conversation opens with both messages. At most 30 pending sent requests, ignored ones included. */
+        post: operations["sendFriendRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/friend-requests/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a friend request sent to you, even one you ignored: you become friends, and your direct conversation opens with the request's message. */
+        post: operations["acceptFriendRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/friend-requests/{id}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ignore a friend request sent to you: it leaves your received requests, nobody is told, and its sender still sees it sent. Idempotent. */
+        post: operations["ignoreFriendRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/friend-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel a pending friend request you sent (ignored ones included). A new request is possible afterwards. */
+        delete: operations["cancelFriendRequest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/friends/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a friend. Nobody is told. */
+        delete: operations["removeFriend"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the signed-in user's friends, most recent friendship first (opaque cursor: send 'next' back as 'before'). */
+        get: operations["listMyFriends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a person's friends, most recent friendship first; reserved to the person and their friends (403 friend.list_private otherwise). */
+        get: operations["listUserFriends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/friend-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List pending friend requests, most recent first: Received excludes the requests you ignored, Sent includes every request you sent that is still pending. */
+        get: operations["listMyFriendRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/friend-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest people to add: those you walked with, then friends of your friends; sorted by walks together, then friends in common. */
+        get: operations["listMyFriendSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/souvenirs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a souvenir: 1 to 6 of your photo drafts (in display order), an optional text of at most 1,000 characters, up to 10 dogs you may tag (as their owner or regular carer), an optional walk you attended or care you are a party to (its journal; not both), the audience (Members by default) and showInFeed (true by default). */
+        post: operations["createSouvenir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/souvenirs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a souvenir (with pawCount, pawedByMe and commentCount); 404 souvenir.not_found when it does not exist or is not visible to you. */
+        get: operations["getSouvenir"];
+        put?: never;
+        post?: never;
+        /** Delete your souvenir with its photos (files erased at once) and tags. */
+        delete: operations["deleteSouvenir"];
+        options?: never;
+        head?: never;
+        /** Edit your souvenir's text, showInFeed or audience; omitted properties are left unchanged, the audience applies at once. */
+        patch: operations["updateSouvenir"];
+        trace?: never;
+    };
+    "/api/v1/souvenirs/{id}/photos/{photoId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a photo from your souvenir (file erased at once); the last photo cannot be removed (409 souvenir.last_photo). */
+        delete: operations["deleteSouvenirPhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/souvenirs/{id}/dogs/{dogId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a dog's tag from a souvenir: the souvenir's author or an owner (primary or co-owner) of the dog; not a carer. */
+        delete: operations["deleteSouvenirDog"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/souvenirs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A person's souvenirs visible to you, newest first (opaque cursor: send 'next' back as 'before'). */
+        get: operations["listUserSouvenirs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dogs/{id}/souvenirs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The souvenirs visible to you that tag this dog, newest first (opaque cursor: send 'next' back as 'before'). */
+        get: operations["listDogSouvenirs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A person's gallery: the photos of their souvenirs visible to you, newest souvenir first (opaque cursor). */
+        get: operations["listUserGallery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dogs/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A dog's gallery: the photos of the souvenirs visible to you that tag it, newest souvenir first (opaque cursor). */
+        get: operations["listDogGallery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/souvenirs/{id}/paw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put your paw on a souvenir you can read. Idempotent: a second call changes nothing and notifies nobody. The author is told once an hour at most. */
+        put: operations["pawSouvenir"];
+        post?: never;
+        /** Take your paw back. Idempotent: no paw is not an error. */
+        delete: operations["unpawSouvenir"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/souvenirs/{id}/paws": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people who put a paw on a souvenir you can read, newest first, without hidden or suspended people (who are not in pawCount either). */
+        get: operations["listSouvenirPaws"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/souvenirs/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The comments of a souvenir you can read: the most recent are loaded first and returned oldest first (opaque cursor: send 'next' back as 'before' for the older ones). */
+        get: operations["listSouvenirComments"];
+        put?: never;
+        /** Comment a souvenir you can read: 1 to 500 characters. The author is told, unless it is you. */
+        post: operations["createComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/souvenirs/{id}/comments/{commentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a comment: its author or the souvenir's author, at once and for good. */
+        delete: operations["deleteComment"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The news feed, newest first (opaque cursor: send 'next' back as 'before'). The reader's point is lat and lng when given (both or neither; never stored), otherwise the centre of your area, otherwise the default point. Filter All (default), Nearby or Friends; automatic cards only with All and Nearby. */
+        get: operations["getFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published, open, upcoming requests around a point, soonest first, then nearest. */
+        get: operations["searchCareRequests"];
+        put?: never;
+        /** Create a walk or care request for 1 to 5 dogs one owns (primary or co-owner), targeted at one person and/or published around one's area. A target receives an invitation (care_invited). */
+        post: operations["createCareRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a care request as the signed-in user may see it. */
+        get: operations["getCareRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit an open request (its creator only): note, dates, place, repetition, publication. Dogs, kind and target do not change. */
+        patch: operations["updateCareRequest"];
+        trace?: never;
+    };
+    "/api/v1/care-requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an open or confirmed request (its creator or an owner of one of its dogs): pending applications are declined, upcoming cares cancelled, candidates and carer told. Idempotent on a cancelled request. */
+        post: operations["cancelCareRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/care-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My requests (role Owner: created by me or for dogs I own) or the requests I applied or was invited to (role Carer), upcoming or past. */
+        get: operations["listMyCareRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-requests/{id}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The request's applications, ranked: friends of the creator first, then friends in common, walks done together, rating and distance (the creator and the owners of the dogs). */
+        get: operations["listCareCandidates"];
+        put?: never;
+        /** Apply to a published, open request (500-character message at most); its creator receives care_application. One application per person; an owner of the dogs cannot apply. */
+        post: operations["applyToCareRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-requests/{id}/applications/{applicationId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a pending application (an invitation: its target; an application: the creator). Creates the care, confirms the request, declines the other pending applications; of two simultaneous acceptances only one succeeds (409 care.not_open). */
+        post: operations["acceptCareApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-requests/{id}/applications/{applicationId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a pending application (an invitation: its target; an application: the creator); the other party receives care_declined. */
+        post: operations["declineCareApplication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-requests/{id}/applications/{applicationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Withdraw one's pending application, without notification. */
+        delete: operations["withdrawCareApplication"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cares/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a care: its carer, the request's creator and the humans of its dogs only. */
+        get: operations["getCare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cares/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a care before its end (the carer, the request's creator or an owner of one of its dogs), with an optional reason of 500 characters at most. The carer's upcoming registrations of those dogs during the care are cancelled and the other party is told (care_cancelled). A one-off request whose only care is cancelled is cancelled; a weekly series goes on. */
+        post: operations["cancelCare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-requests/{id}/stop-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop the weekly repetition of an open or confirmed request (its creator, an owner of one of its dogs, or its carer): no occurrence is created after the upcoming one, which stays. */
+        post: operations["stopCareSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cares/{id}/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The care's journal: the souvenirs linked to it, newest first, whatever their audience, for its carer and the humans of its dogs (opaque cursor: send 'next' back as 'before'). */
+        get: operations["listCareJournal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/cares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My cares as owner (role Owner: requests I created or for dogs I own) or as carer (role Carer), upcoming (ongoing included, soonest first) or past (most recent first), whatever their status. */
+        get: operations["listMyCares"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/care-requests/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review the other party of a care request once one of its cares is completed, until 14 days after the end of the last completed care: the creator reviews the carer and the carer the creator. Rating 1 to 5, text 10 to 500 characters, one review per author and per request. The review stays private (the author sees it as myReview) until both parties have written or the window closes; the reviewed person is then told (review_published). */
+        post: operations["createCareReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The published reviews a person received, newest published first (opaque cursor: send 'next' back as 'before'). Removed reviews and those whose author is suspended or hidden for the reader are left out. A hidden or unknown person answers 404 user.not_found. */
+        get: operations["listUserReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -741,7 +1673,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report a person, a dog or a walk to the administrators. Only administrators can read reports. */
+        /** Report a person, a dog, a walk, or a piece of content you can read, to the administrators. Only administrators can read reports. */
         post: operations["createReport"];
         delete?: never;
         options?: never;
@@ -807,7 +1739,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List reports in one status (Open by default), oldest first, with the reporter and what they are about. */
+        /** List reports in one status (Open by default), oldest first, with the reporter, what they are about, and for content its copy and current state. */
         get: operations["adminListReports"];
         put?: never;
         post?: never;
@@ -824,7 +1756,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read a report, with the copy of its content and the content's current state. */
+        get: operations["adminGetReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -832,6 +1765,40 @@ export interface paths {
         head?: never;
         /** Classify a report and write an administration note. */
         patch: operations["adminUpdateReport"];
+        trace?: never;
+    };
+    "/api/v1/admin/reports/{id}/remove-content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the reported content: hidden from everyone at once; its author is told the reason, never who reported it. Idempotent: a second removal changes nothing and notifies no one. */
+        post: operations["adminRemoveReportContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/{id}/restore-content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore removed content, while its files still exist. Idempotent. */
+        post: operations["adminRestoreReportContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/users/{id}/suspend": {
@@ -872,6 +1839,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddOrganizationPhotoRequest: {
+            /** Format: uuid */
+            photoId: string;
+        };
         AdminOrganizationResponse: {
             /** Format: uuid */
             id: string;
@@ -884,6 +1855,14 @@ export interface components {
             memberCount: number;
             /** Format: date-time */
             createdAt: string;
+        };
+        AdminReportContentResponse: {
+            exists: boolean;
+            /** Format: date-time */
+            removedAt: null | string;
+            purged: boolean;
+            currentText: null | string;
+            photos: components["schemas"]["PhotoResponse"][];
         };
         AdminReportResponse: {
             /** Format: uuid */
@@ -898,6 +1877,11 @@ export interface components {
             targetUser: null | components["schemas"]["UserSummaryResponse"];
             targetDog: null | components["schemas"]["ReportDogResponse"];
             walk: null | components["schemas"]["ReportWalkResponse"];
+            contentKind: null | components["schemas"]["ReportContentKind"];
+            /** Format: uuid */
+            contentId: null | string;
+            contentSnapshot: null | string;
+            content: null | components["schemas"]["AdminReportContentResponse"];
         };
         AdminUserResponse: {
             /** Format: uuid */
@@ -909,14 +1893,239 @@ export interface components {
             identityToken: string;
             displayName?: null | string;
         };
+        ApplyToCareRequestRequest: {
+            message?: null | string;
+        };
         BlockResponse: {
             user: components["schemas"]["UserSummaryResponse"];
             /** Format: date-time */
             createdAt: string;
         };
+        /** @enum {string} */
+        BroughtAs: "Owner" | "RegularCarer" | "OneOffCarer";
+        CancelCareRequest: {
+            reason?: null | string;
+        };
+        CandidateResponse: {
+            application: components["schemas"]["CareApplicationResponse"];
+            carer: components["schemas"]["UserSummaryResponse"];
+            isFriend: boolean;
+            /** Format: int32 */
+            mutualFriendCount: number;
+            /** Format: int32 */
+            walksTogether: number;
+            suggestWalkFirst: boolean;
+            reviews: null | components["schemas"]["ReviewSummaryResponse"];
+        };
+        /** @enum {string} */
+        CareApplicationOrigin: "Invited" | "Applied";
+        CareApplicationResponse: {
+            /** Format: uuid */
+            id: string;
+            carer: components["schemas"]["UserSummaryResponse"];
+            origin: components["schemas"]["CareApplicationOrigin"];
+            message: string;
+            status: components["schemas"]["CareApplicationStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            conversationId: null | string;
+        };
+        /** @enum {string} */
+        CareApplicationStatus: "Pending" | "Accepted" | "Declined" | "Withdrawn";
+        /** @enum {string} */
+        CareKind: "OneOffWalk" | "DayCare" | "OvernightCare";
+        /** @enum {string} */
+        CarePlace: "CarerHome" | "OwnerHome";
+        CareRequestResponse: {
+            /** Format: uuid */
+            id: string;
+            createdBy: null | components["schemas"]["UserSummaryResponse"];
+            kind: components["schemas"]["CareKind"];
+            place: components["schemas"]["CarePlace"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            repeatWeekly: boolean;
+            dogs: components["schemas"]["DogSummaryResponse"][];
+            areaLabel: null | string;
+            status: components["schemas"]["CareRequestStatus"];
+            note: string;
+            /** Format: date-time */
+            repeatUntil: null | string;
+            seriesStopped: boolean;
+            isPublished: boolean;
+            target: null | components["schemas"]["UserSummaryResponse"];
+            myApplication: null | components["schemas"]["CareApplicationResponse"];
+            /** Format: uuid */
+            currentCareId: null | string;
+            myReview: null | components["schemas"]["CareReviewResponse"];
+            /** Format: date-time */
+            reviewDeadline: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        CareRequestStatus: "Open" | "Confirmed" | "Cancelled" | "Expired" | "Completed";
+        CareRequestSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            createdBy: null | components["schemas"]["UserSummaryResponse"];
+            kind: components["schemas"]["CareKind"];
+            place: components["schemas"]["CarePlace"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            repeatWeekly: boolean;
+            dogs: components["schemas"]["DogSummaryResponse"][];
+            areaLabel: null | string;
+            status: components["schemas"]["CareRequestStatus"];
+        };
+        CareResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            careRequestId: string;
+            kind: components["schemas"]["CareKind"];
+            place: components["schemas"]["CarePlace"];
+            carer: null | components["schemas"]["UserSummaryResponse"];
+            createdBy: null | components["schemas"]["UserSummaryResponse"];
+            dogs: components["schemas"]["DogSummaryResponse"][];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            status: components["schemas"]["CareStatus"];
+            cancelledBy: null | components["schemas"]["UserSummaryResponse"];
+            cancelReason: null | string;
+        };
+        CareReviewPageResponse: {
+            items: components["schemas"]["CareReviewResponse"][];
+            next: null | string;
+        };
+        CareReviewResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            careRequestId: string;
+            author: null | components["schemas"]["UserSummaryResponse"];
+            subject: components["schemas"]["UserSummaryResponse"];
+            /** Format: int32 */
+            rating: number;
+            text: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            publishedAt: null | string;
+        };
+        /** @enum {string} */
+        CareStatus: "Scheduled" | "Completed" | "Cancelled";
+        CarerProfileRequest: {
+            isAvailable: boolean;
+            showOnMap?: boolean;
+            careKinds?: null | components["schemas"]["CareKind"][];
+            places?: null | components["schemas"]["CarePlace"][];
+            acceptedSizes?: null | components["schemas"]["DogSize"][];
+            housing?: null | components["schemas"]["Housing"];
+            hasEnclosedGarden?: boolean;
+            otherAnimals?: null | string;
+            usualDays?: null | components["schemas"]["DayOfWeek"][];
+            note?: null | string;
+        };
+        CarerProfileResponse: {
+            isAvailable: boolean;
+            showOnMap: boolean;
+            careKinds: components["schemas"]["CareKind"][];
+            places: components["schemas"]["CarePlace"][];
+            acceptedSizes: components["schemas"]["DogSize"][];
+            housing: null | components["schemas"]["Housing"];
+            hasEnclosedGarden: boolean;
+            otherAnimals: string;
+            usualDays: components["schemas"]["DayOfWeek"][];
+            note: string;
+            /** Format: date-time */
+            updatedAt: null | string;
+        };
+        CommentPageResponse: {
+            items: components["schemas"]["CommentResponse"][];
+            next: null | string;
+        };
+        CommentResponse: {
+            /** Format: uuid */
+            id: string;
+            author: null | components["schemas"]["UserSummaryResponse"];
+            text: string;
+            /** Format: date-time */
+            createdAt: string;
+            isMine: boolean;
+        };
+        /** @enum {string} */
+        ConversationFilter: "All" | "Walks" | "Direct" | "Care";
+        /** @enum {string} */
+        ConversationKind: "Walk" | "Direct" | "Care";
+        ConversationPageResponse: {
+            items: components["schemas"]["ConversationSummaryResponse"][];
+            next: null | string;
+        };
+        ConversationResponse: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ConversationKind"];
+            title: string;
+            avatars: components["schemas"]["UserSummaryResponse"][];
+            lastMessage: null | components["schemas"]["LastMessageResponse"];
+            /** Format: int32 */
+            unreadCount: number;
+            /** Format: uuid */
+            walkId: null | string;
+            /** Format: uuid */
+            careRequestId: null | string;
+            members: components["schemas"]["UserSummaryResponse"][];
+            canSend: boolean;
+        };
+        ConversationSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ConversationKind"];
+            title: string;
+            avatars: components["schemas"]["UserSummaryResponse"][];
+            lastMessage: null | components["schemas"]["LastMessageResponse"];
+            /** Format: int32 */
+            unreadCount: number;
+            /** Format: uuid */
+            walkId: null | string;
+            /** Format: uuid */
+            careRequestId: null | string;
+        };
         CreateBlockRequest: {
             /** Format: uuid */
             userId: string;
+        };
+        CreateCareRequestRequest: {
+            kind: components["schemas"]["CareKind"];
+            place: components["schemas"]["CarePlace"];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            dogIds: string[];
+            repeatWeekly?: boolean;
+            /** Format: date-time */
+            repeatUntil?: null | string;
+            note?: null | string;
+            /** Format: uuid */
+            targetUserId?: null | string;
+            isPublished?: boolean;
+        };
+        CreateCareReviewRequest: {
+            /** Format: int32 */
+            rating: number;
+            text: string;
+        };
+        CreateCommentRequest: {
+            text: string;
         };
         CreateDogInvitationRequest: {
             role: components["schemas"]["DogMemberRole"];
@@ -939,6 +2148,15 @@ export interface components {
             name: string;
             description?: null | string;
             city?: null | string;
+            kind: components["schemas"]["OrganizationKind"];
+            /** Format: double */
+            latitude?: null | number;
+            /** Format: double */
+            longitude?: null | number;
+            addressLabel?: null | string;
+            phone?: null | string;
+            website?: null | string;
+            publicEmail?: null | string;
         };
         CreateRegistrationsRequest: {
             dogIds: string[];
@@ -952,6 +2170,20 @@ export interface components {
             targetDogId?: null | string;
             /** Format: uuid */
             walkId?: null | string;
+            contentKind?: null | components["schemas"]["ReportContentKind"];
+            /** Format: uuid */
+            contentId?: null | string;
+        };
+        CreateSouvenirRequest: {
+            text?: null | string;
+            photoIds: string[];
+            dogIds?: null | string[];
+            /** Format: uuid */
+            walkId?: null | string;
+            /** Format: uuid */
+            careId?: null | string;
+            showInFeed?: boolean;
+            audience?: components["schemas"]["SouvenirAudience"];
         };
         CreateWalkRequest: {
             title: string;
@@ -985,6 +2217,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @enum {string} */
+        DayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
         /** @enum {string} */
         DemoAccountKind: "Owner" | "Educator";
         DemoAccountResponse: {
@@ -1047,6 +2281,11 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        DogBuddyResponse: {
+            dog: components["schemas"]["DogSummaryResponse"];
+            /** Format: int32 */
+            sharedWalks: number;
+        };
         DogInvitationPreviewResponse: {
             dog: components["schemas"]["DogResponse"];
             invitedBy: null | components["schemas"]["UserSummaryResponse"];
@@ -1064,12 +2303,17 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @enum {string} */
+        DogLegalCategory: "None" | "Category1" | "Category2";
         DogMemberResponse: {
             user: components["schemas"]["UserSummaryResponse"];
             role: components["schemas"]["DogMemberRole"];
+            isPrimary: boolean;
         };
         /** @enum {string} */
-        DogMemberRole: "Owner";
+        DogMemberRole: "Owner" | "Carer";
+        /** @enum {string} */
+        DogMyRole: "PrimaryOwner" | "CoOwner" | "Carer";
         DogRegistrationResponse: {
             /** Format: uuid */
             id: string;
@@ -1092,11 +2336,99 @@ export interface components {
             reactivity: components["schemas"]["Reactivity"];
             leashHabit: components["schemas"]["LeashHabit"];
             description: string;
+            favoriteToy: null | string;
+            favoriteTreat: null | string;
+            favoriteTerrain: null | string;
+            legalCategory: components["schemas"]["DogLegalCategory"];
             /** Format: date-time */
             createdAt: string;
+            myRole: null | components["schemas"]["DogMyRole"];
         };
         /** @enum {string} */
         DogSize: "Small" | "Medium" | "Large";
+        DogSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            photoUrl: null | string;
+            size: components["schemas"]["DogSize"];
+            legalCategory: components["schemas"]["DogLegalCategory"];
+        };
+        /** @enum {string} */
+        FeedFilter: "All" | "Nearby" | "Friends";
+        /** @enum {string} */
+        FeedItemKind: "Souvenir" | "NewWalk" | "NewDog" | "DogBirthday" | "CareRequest";
+        FeedItemResponse: {
+            kind: components["schemas"]["FeedItemKind"];
+            /** Format: date-time */
+            occurredAt: string;
+            souvenir: null | components["schemas"]["SouvenirResponse"];
+            walk: null | components["schemas"]["WalkSearchResult"];
+            dog: null | components["schemas"]["DogSummaryResponse"];
+            areaLabel: null | string;
+            careRequest: null | components["schemas"]["CareRequestSummaryResponse"];
+        };
+        FeedPageResponse: {
+            items: components["schemas"]["FeedItemResponse"][];
+            next: null | string;
+        };
+        FriendPageResponse: {
+            items: components["schemas"]["FriendResponse"][];
+            next: null | string;
+        };
+        /** @enum {string} */
+        FriendRequestDirection: "Received" | "Sent";
+        FriendRequestPageResponse: {
+            items: components["schemas"]["FriendRequestResponse"][];
+            next: null | string;
+        };
+        FriendRequestResponse: {
+            /** Format: uuid */
+            id: string;
+            direction: components["schemas"]["FriendRequestDirection"];
+            user: components["schemas"]["UserSummaryResponse"];
+            message: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        FriendRequestResultResponse: {
+            /** Format: uuid */
+            friendshipId: string;
+            state: components["schemas"]["FriendshipState"];
+        };
+        FriendResponse: {
+            /** Format: uuid */
+            friendshipId: string;
+            user: components["schemas"]["UserSummaryResponse"];
+            /** Format: date-time */
+            friendsSince: string;
+        };
+        /** @enum {string} */
+        FriendSuggestionReason: "WalkedTogether" | "FriendsOfFriends";
+        FriendSuggestionResponse: {
+            user: components["schemas"]["UserSummaryResponse"];
+            reason: components["schemas"]["FriendSuggestionReason"];
+            /** Format: int32 */
+            walksTogether: number;
+            /** Format: int32 */
+            mutualFriendCount: number;
+        };
+        FriendsWhoWalkedWithResponse: {
+            /** Format: int32 */
+            count: number;
+            friends: components["schemas"]["UserSummaryResponse"][];
+        };
+        /** @enum {string} */
+        FriendshipState: "None" | "RequestSent" | "RequestReceived" | "Friend";
+        GalleryPageResponse: {
+            items: components["schemas"]["GalleryPhotoResponse"][];
+            next: null | string;
+        };
+        GalleryPhotoResponse: {
+            photo: components["schemas"]["PhotoResponse"];
+            /** Format: uuid */
+            souvenirId: string;
+        };
         GenerateDemoDataRequest: {
             photos?: boolean;
         };
@@ -1109,9 +2441,31 @@ export interface components {
         GoogleSignInRequest: {
             idToken: string;
         };
+        HandOverPrimaryOwnerRequest: {
+            /** Format: uuid */
+            userId: string;
+        };
         HealthResponse: {
             status: string;
         };
+        HomeAreaRequest: {
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            label: string;
+        };
+        HomeAreaResponse: {
+            label: string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            /** Format: int32 */
+            radiusMeters: number;
+        };
+        /** @enum {string} */
+        Housing: "House" | "Apartment" | "Other";
         HttpValidationProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -1128,6 +2482,14 @@ export interface components {
         /** Format: binary */
         IFormFile: string;
         /** @enum {string} */
+        InterestTag: "Hiking" | "Canicross" | "Training" | "Agility" | "Swimming" | "Nature" | "CityWalks" | "Puppies" | "SeniorDogs" | "Adoption" | "Photography" | "DogSports";
+        LastMessageResponse: {
+            text: string;
+            authorName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
         LeashHabit: "OnLeash" | "LongLine" | "OffLeash";
         /** @enum {string} */
         LeashRule: "LeashRequired" | "OffLeashAllowed";
@@ -1137,6 +2499,10 @@ export interface components {
             displayName: string;
             bio: string;
             photoUrl: null | string;
+            coverUrl: null | string;
+            interestTags: components["schemas"]["InterestTag"][];
+            showLastActive: boolean;
+            homeArea: null | components["schemas"]["HomeAreaResponse"];
             email: null | string;
             status: components["schemas"]["UserStatus"];
             isAdmin: boolean;
@@ -1170,7 +2536,11 @@ export interface components {
             createdAt: string;
             author: null | components["schemas"]["UserSummaryResponse"];
             isMine: boolean;
+            removed: boolean;
+            hidden: boolean;
         };
+        /** @enum {string} */
+        MyCareRole: "Owner" | "Carer";
         MyMembershipResponse: {
             /** Format: uuid */
             id: string;
@@ -1222,6 +2592,8 @@ export interface components {
             walkChanges: boolean;
             messages: boolean;
             reminders: boolean;
+            social: boolean;
+            care: boolean;
         };
         OrganizationDetailResponse: {
             /** Format: uuid */
@@ -1237,11 +2609,23 @@ export interface components {
             educators: components["schemas"]["OrganizationEducatorResponse"][];
             myMembership: null | components["schemas"]["MyMembershipResponse"];
             upcomingWalks: components["schemas"]["WalkListItemResponse"][];
+            kind: components["schemas"]["OrganizationKind"];
+            /** Format: double */
+            latitude: null | number;
+            /** Format: double */
+            longitude: null | number;
+            addressLabel: null | string;
+            phone: null | string;
+            website: null | string;
+            publicEmail: null | string;
+            photos: components["schemas"]["PhotoResponse"][];
         };
         OrganizationEducatorResponse: {
             user: components["schemas"]["UserSummaryResponse"];
             role: components["schemas"]["MembershipRole"];
         };
+        /** @enum {string} */
+        OrganizationKind: "Club" | "Educator" | "Kennel" | "OtherProfessional";
         OrganizationMembersResponse: {
             members: components["schemas"]["MembershipResponse"][];
             requests: components["schemas"]["MembershipResponse"][];
@@ -1265,6 +2649,17 @@ export interface components {
             registrationId: string;
             dog: components["schemas"]["DogResponse"];
             owner: components["schemas"]["UserSummaryResponse"];
+            broughtAs: components["schemas"]["BroughtAs"];
+        };
+        PhotoResponse: {
+            /** Format: uuid */
+            id: string;
+            url: string;
+            thumbnailUrl: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
         };
         ProblemDetails: {
             type?: null | string;
@@ -1282,7 +2677,23 @@ export interface components {
             displayName: string;
             bio: string;
             photoUrl: null | string;
+            coverUrl: null | string;
+            homeAreaLabel: null | string;
+            interestTags: components["schemas"]["InterestTag"][];
+            /** Format: date */
+            memberSince: string;
+            activeRecently: boolean;
+            stats: components["schemas"]["UserStatsResponse"];
+            carerProfile: null | components["schemas"]["CarerProfileResponse"];
             dogs: components["schemas"]["DogResponse"][];
+            reviews: components["schemas"]["ReviewSummaryResponse"];
+            /** Format: int32 */
+            friendCount: number;
+            friendshipState: components["schemas"]["FriendshipState"];
+            /** Format: uuid */
+            friendshipId: null | string;
+            socialProof: null | components["schemas"]["SocialProofResponse"];
+            canMessage: boolean;
         };
         /** @enum {string} */
         Reactivity: "None" | "Mild" | "Strong";
@@ -1308,6 +2719,11 @@ export interface components {
         };
         /** @enum {string} */
         RegistrationStatus: "Pending" | "Accepted" | "Declined" | "Cancelled";
+        RemoveContentRequest: {
+            reason: string;
+        };
+        /** @enum {string} */
+        ReportContentKind: "Message" | "Souvenir" | "Photo" | "Comment" | "CareRequest" | "Review" | "FriendRequest";
         ReportDogResponse: {
             /** Format: uuid */
             id: string;
@@ -1323,13 +2739,24 @@ export interface components {
         /** @enum {string} */
         ReportStatus: "Open" | "Reviewed" | "Closed";
         /** @enum {string} */
-        ReportType: "IncidentNoInjury" | "Altercation" | "BiteOrInjury" | "HumanBehavior";
+        ReportType: "IncidentNoInjury" | "Altercation" | "BiteOrInjury" | "HumanBehavior" | "InappropriateContent" | "Spam" | "Harassment" | "PrivacyViolation";
         ReportWalkResponse: {
             /** Format: uuid */
             id: string;
             title: string;
             /** Format: date-time */
             startsAt: string;
+        };
+        ReviewSummaryResponse: {
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            average: null | number;
+        };
+        SendFriendRequestRequest: {
+            /** Format: uuid */
+            userId: string;
+            message?: null | string;
         };
         SessionResponse: {
             accessToken: string;
@@ -1340,6 +2767,76 @@ export interface components {
         };
         /** @enum {string} */
         Sociability: "Easygoing" | "Selective" | "Reserved";
+        SocialProofResponse: {
+            /** Format: int32 */
+            mutualFriendCount: number;
+            mutualFriends: components["schemas"]["UserSummaryResponse"][];
+            /** Format: int32 */
+            walksTogether: number;
+            friendsWhoWalkedWith: components["schemas"]["FriendsWhoWalkedWithResponse"];
+        };
+        /** @enum {string} */
+        SouvenirAudience: "Members" | "Friends";
+        SouvenirPageResponse: {
+            items: components["schemas"]["SouvenirResponse"][];
+            next: null | string;
+        };
+        SouvenirResponse: {
+            /** Format: uuid */
+            id: string;
+            author: components["schemas"]["UserSummaryResponse"];
+            text: string;
+            photos: components["schemas"]["PhotoResponse"][];
+            dogs: components["schemas"]["DogSummaryResponse"][];
+            walk: null | components["schemas"]["SouvenirWalkResponse"];
+            /** Format: uuid */
+            careId: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            editedAt: null | string;
+            showInFeed: boolean;
+            audience: components["schemas"]["SouvenirAudience"];
+            /** Format: int32 */
+            pawCount: number;
+            pawedByMe: boolean;
+            /** Format: int32 */
+            commentCount: number;
+        };
+        SouvenirWalkResponse: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** Format: date-time */
+            startsAt: string;
+        };
+        StartDirectConversationRequest: {
+            /** Format: uuid */
+            userId: string;
+            text: string;
+        };
+        UnreadCountResponse: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            walks: number;
+            /** Format: int32 */
+            direct: number;
+            /** Format: int32 */
+            care: number;
+        };
+        UpdateCareRequestRequest: {
+            note?: null | string;
+            /** Format: date-time */
+            startsAt?: null | string;
+            /** Format: date-time */
+            endsAt?: null | string;
+            place?: null | components["schemas"]["CarePlace"];
+            repeatWeekly?: null | boolean;
+            /** Format: date-time */
+            repeatUntil?: null | string;
+            isPublished?: null | boolean;
+        };
         UpdateDogRequest: {
             name?: null | string;
             size?: null | components["schemas"]["DogSize"];
@@ -1350,10 +2847,16 @@ export interface components {
             reactivity?: null | components["schemas"]["Reactivity"];
             leashHabit?: null | components["schemas"]["LeashHabit"];
             description?: null | string;
+            favoriteToy?: null | string;
+            favoriteTreat?: null | string;
+            favoriteTerrain?: null | string;
+            legalCategory?: null | components["schemas"]["DogLegalCategory"];
         };
         UpdateMeRequest: {
             displayName?: null | string;
             bio?: null | string;
+            interestTags?: null | components["schemas"]["InterestTag"][];
+            showLastActive?: null | boolean;
         };
         UpdateMembershipRequest: {
             role: components["schemas"]["MembershipRole"];
@@ -1363,15 +2866,31 @@ export interface components {
             walkChanges: boolean;
             messages: boolean;
             reminders: boolean;
+            social?: null | boolean;
+            care?: null | boolean;
         };
         UpdateOrganizationRequest: {
             name?: null | string;
             description?: null | string;
             city?: null | string;
+            kind?: null | components["schemas"]["OrganizationKind"];
+            /** Format: double */
+            latitude?: null | number;
+            /** Format: double */
+            longitude?: null | number;
+            addressLabel?: null | string;
+            phone?: null | string;
+            website?: null | string;
+            publicEmail?: null | string;
         };
         UpdateReportRequest: {
             status?: null | components["schemas"]["ReportStatus"];
             adminNote?: null | string;
+        };
+        UpdateSouvenirRequest: {
+            text?: null | string;
+            showInFeed?: null | boolean;
+            audience?: null | components["schemas"]["SouvenirAudience"];
         };
         UpdateWalkRequest: {
             title?: null | string;
@@ -1389,6 +2908,12 @@ export interface components {
             rules?: null | string;
             access?: null | components["schemas"]["WalkAccess"];
         };
+        UserStatsResponse: {
+            /** Format: int32 */
+            walksDone: number;
+            /** Format: int32 */
+            walkBuddies: number;
+        };
         /** @enum {string} */
         UserStatus: "Active" | "Suspended";
         UserSummaryResponse: {
@@ -1399,6 +2924,11 @@ export interface components {
         };
         /** @enum {string} */
         WalkAccess: "Open" | "Approval";
+        WalkBuddyResponse: {
+            user: components["schemas"]["UserSummaryResponse"];
+            /** Format: int32 */
+            sharedWalks: number;
+        };
         WalkDetailResponse: {
             /** Format: uuid */
             id: string;
@@ -2007,6 +3537,258 @@ export interface operations {
             };
         };
     };
+    setMyHomeArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeAreaRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeAreaResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteMyHomeArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getMyCarerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarerProfileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    putMyCarerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarerProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarerProfileResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteMyCarerProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getMyWalkBuddies: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkBuddyResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     listMyDogs: {
         parameters: {
             query?: {
@@ -2192,15 +3974,6 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
         };
     };
     updateDog: {
@@ -2274,6 +4047,57 @@ export interface operations {
             };
         };
     };
+    listDogBuddies: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DogBuddyResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     leaveDog: {
         parameters: {
             query?: never;
@@ -2291,6 +4115,134 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    removeDogMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    handOverDogPrimaryOwner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandOverPrimaryOwnerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DogResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -2432,6 +4384,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2694,6 +4655,149 @@ export interface operations {
             };
         };
     };
+    deleteMyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    uploadMyCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file?: components["schemas"]["IFormFile"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteMyCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     uploadDogPhoto: {
         parameters: {
             query?: never;
@@ -2767,6 +4871,180 @@ export interface operations {
             };
             /** @description Unsupported Media Type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteDogPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    uploadDraftPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file?: components["schemas"]["IFormFile"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported Media Type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteDraftPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3520,6 +5798,338 @@ export interface operations {
             };
         };
     };
+    listMyConversations: {
+        parameters: {
+            query?: {
+                filter?: components["schemas"]["ConversationFilter"];
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getMyConversationUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    startDirectConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartDirectConversationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listConversationMessages: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    postConversationMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    markConversationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     registerDevice: {
         parameters: {
             query?: never;
@@ -3862,6 +6472,134 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    addOrganizationPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddOrganizationPhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteOrganizationPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {
@@ -4444,6 +7182,2293 @@ export interface operations {
             };
         };
     };
+    sendFriendRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendFriendRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendRequestResultResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    acceptFriendRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendRequestResultResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ignoreFriendRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancelFriendRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    removeFriend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMyFriends: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listUserFriends: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMyFriendRequests: {
+        parameters: {
+            query: {
+                direction: components["schemas"]["FriendRequestDirection"];
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendRequestPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMyFriendSuggestions: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FriendSuggestionResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createSouvenir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSouvenirRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SouvenirResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getSouvenir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SouvenirResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteSouvenir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateSouvenir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSouvenirRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SouvenirResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteSouvenirPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteSouvenirDog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                dogId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listUserSouvenirs: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SouvenirPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listDogSouvenirs: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SouvenirPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listUserGallery: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalleryPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listDogGallery: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalleryPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    pawSouvenir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    unpawSouvenir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listSouvenirPaws: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSummaryResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listSouvenirComments: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deleteComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                commentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getFeed: {
+        parameters: {
+            query?: {
+                lat?: number;
+                lng?: number;
+                filter?: components["schemas"]["FeedFilter"];
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    searchCareRequests: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+                radiusKm?: number;
+                from?: string;
+                to?: string;
+                kind?: components["schemas"]["CareKind"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareRequestSummaryResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createCareRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCareRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareRequestResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getCareRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateCareRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCareRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareRequestResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancelCareRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMyCareRequests: {
+        parameters: {
+            query: {
+                role: components["schemas"]["MyCareRole"];
+                when?: components["schemas"]["MyWalksPeriod"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareRequestResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listCareCandidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateResponse"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    applyToCareRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyToCareRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareApplicationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    acceptCareApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                applicationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareApplicationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    declineCareApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                applicationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareApplicationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    withdrawCareApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                applicationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareApplicationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getCare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancelCare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelCareRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    stopCareSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listCareJournal: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SouvenirPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMyCares: {
+        parameters: {
+            query: {
+                role: components["schemas"]["MyCareRole"];
+                when?: components["schemas"]["MyWalksPeriod"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createCareReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCareReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareReviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listUserReviews: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareReviewPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     createReport: {
         parameters: {
             query?: never;
@@ -4495,6 +9520,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4720,6 +9754,55 @@ export interface operations {
             };
         };
     };
+    adminGetReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     adminUpdateReport: {
         parameters: {
             query?: never;
@@ -4773,6 +9856,135 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adminRemoveReportContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveContentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adminRestoreReportContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

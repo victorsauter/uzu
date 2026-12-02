@@ -136,3 +136,42 @@ export function latestWalkStart(now: Date = new Date()): Date {
   latest.setFullYear(latest.getFullYear() + WALK_START_MAX_YEARS);
   return latest;
 }
+
+const monthYearFormat = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
+
+/**
+ * « novembre 2026 » from an API calendar date (`2026-11-17`, no time, no zone):
+ * read as written, so the device's time zone cannot move it to another month.
+ */
+export function formatMonthYear(date: string): string {
+  const [year, month] = date.split('-').map(Number);
+  if (!year || !month) return date;
+  return monthYearFormat.format(new Date(year, month - 1, 1));
+}
+
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+/**
+ * How long ago something was published, for a souvenir or a comment: « À l’instant », « Il y a 5 min »,
+ * « Il y a 3 h » within the day, « Hier », « Il y a 4 jours » within the week, then the date
+ * (« 27 novembre », with the year when it is not the current one). An instant in the future counts as now.
+ */
+export function formatRelative(date: Date | string, now: Date = new Date()): string {
+  const value = new Date(date);
+  const elapsed = Math.max(0, now.getTime() - value.getTime());
+  if (elapsed < MINUTE_MS) return t.dates.justNow;
+  if (elapsed < HOUR_MS) {
+    return format(t.dates.minutesAgo, { minutes: Math.floor(elapsed / MINUTE_MS) });
+  }
+  if (sameDay(value, now) || elapsed < 12 * HOUR_MS) {
+    return format(t.dates.hoursAgo, { hours: Math.floor(elapsed / HOUR_MS) });
+  }
+  if (sameDay(value, addDays(now, -1))) return t.dates.yesterday;
+  const days = Math.round((startOfDay(now) - startOfDay(value)) / (24 * HOUR_MS));
+  if (days < 7) return format(t.dates.daysAgo, { days });
+  return formatDate(value, now);
+}

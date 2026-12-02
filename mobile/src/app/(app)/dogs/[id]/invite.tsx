@@ -4,16 +4,19 @@ import { Pressable, Share, View } from 'react-native';
 
 import { useCreateDogInvitation, useDog } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
+import type { DogMemberRole } from '@/api/types';
 import { Badge, Button, ErrorState, Icon, LoadingState, Screen, Text } from '@/components';
+import { dogRights } from '@/lib/dogMembers';
 import { useFocusedRouter } from '@/lib/hooks';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 interface RoleOption {
-  key: 'owner' | 'trusted' | 'educator';
+  /** `Owner` creates a co-owner invitation, `Carer` a regular carer one; `educator` is not available yet. */
+  key: DogMemberRole | 'educator';
   title: string;
   hint: string;
-  /** Roles of phase 2 (ADR 0042): shown, not selectable yet. */
+  /** « Éducateur » (ADR 0042, phase 2): shown, not selectable yet. */
   soon: boolean;
 }
 
@@ -67,10 +70,13 @@ function RoleCard({
 
 /**
  * « Ajouter un humain à {nom} » (the title is the navigation bar's, as on
- * `edit-profile`, not repeated in the content): choose the role (only « Propriétaire » for now),
- * then create the invitation and hand its link to the system share sheet. The
- * link is created once: sharing again after the share sheet was dismissed reuses
- * it instead of piling up invitations.
+ * `edit-profile`, not repeated in the content): choose the role among those my own role allows
+ * (rights matrix, ADR 0050: « Copropriétaire » for the primary owner only, « Gardien régulier »
+ * for the primary owner and the co-owners; « Éducateur » is « Bientôt »), then create the
+ * invitation and hand its link to the system share sheet. « Gardien régulier » is selected at
+ * first: the role with the fewest rights is never chosen by accident. The link is created once
+ * per role: sharing again after the share sheet was dismissed reuses it instead of piling up
+ * invitations.
  */
 export default function InviteHumanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -78,7 +84,9 @@ export default function InviteHumanScreen() {
   const dog = useDog(id);
   const create = useCreateDogInvitation(id);
   const router = useFocusedRouter();
-  const [link, setLink] = useState<string | null>(null);
+  const [role, setRole] = useState<DogMemberRole>('Carer');
+  // The link created for a role; choosing another role leaves it behind (a link is made for one role).
+  const [created, setCreated] = useState<{ role: DogMemberRole; link: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
 
@@ -101,18 +109,31 @@ export default function InviteHumanScreen() {
   }
 
   const name = dog.data.name;
+  const rights = dogRights(dog.data.myRole);
+  if (!rights.canManageCarers) {
+    // Reached without the right to invite (a regular carer, or someone not linked): nothing to offer.
+    return (
+      <Screen scroll={false}>
+        <ErrorState message={t.errors['dog.forbidden']} />
+      </Screen>
+    );
+  }
   const options: RoleOption[] = [
+    ...(rights.canInviteOwner
+      ? [
+          {
+            key: 'Owner' as const,
+            title: t.dogInvitation.roleCoOwner,
+            hint: format(t.dogInvitation.roleCoOwnerHint, { name }),
+            soon: false,
+          },
+        ]
+      : []),
     {
-      key: 'owner',
-      title: t.dogInvitation.roleOwner,
-      hint: format(t.dogInvitation.roleOwnerHint, { name }),
+      key: 'Carer',
+      title: t.dogInvitation.roleCarer,
+      hint: format(t.dogInvitation.roleCarerHint, { name }),
       soon: false,
-    },
-    {
-      key: 'trusted',
-      title: t.dogInvitation.roleTrusted,
-      hint: t.dogInvitation.roleTrustedHint,
-      soon: true,
     },
     {
       key: 'educator',
@@ -126,11 +147,11 @@ export default function InviteHumanScreen() {
     setError(null);
     setSharing(true);
     try {
-      let url = link;
+      let url = created?.role === role ? created.link : null;
       if (!url) {
-        const invitation = await create.mutateAsync('Owner');
+        const invitation = await create.mutateAsync(role);
         url = invitation.link;
-        setLink(url);
+        setCreated({ role, link: url });
       }
       const result = await Share.share({
         message: format(t.dogInvitation.shareMessage, { name, link: url }),
@@ -152,8 +173,10 @@ export default function InviteHumanScreen() {
           <RoleCard
             key={option.key}
             option={option}
-            selected={option.key === 'owner'}
-            onSelect={() => {}}
+            selected={option.key === role}
+            onSelect={() => {
+              if (option.key !== 'educator') setRole(option.key);
+            }}
           />
         ))}
       </View>

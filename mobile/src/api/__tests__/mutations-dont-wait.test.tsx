@@ -86,7 +86,7 @@ describe('mutations do not wait for the cache to refresh', () => {
       }),
     );
     const organization = await act(() =>
-      result.current.organization.mutateAsync({ name: 'Club canin du lac' }),
+      result.current.organization.mutateAsync({ name: 'Club canin du lac', kind: 'Club' }),
     );
 
     expect(dog.id).toBe(testDog.id);

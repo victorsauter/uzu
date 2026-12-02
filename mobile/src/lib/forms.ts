@@ -1,17 +1,27 @@
 import { ApiError } from '@/api/errors';
 import type {
   CreateDogRequest,
+  CreateOrganizationRequest,
   CreateWalkRequest,
   Dog,
   GeoPoint,
+  OrganizationDetail,
   UpdateDogRequest,
+  UpdateOrganizationRequest,
   UpdateWalkRequest,
   WalkDetail,
 } from '@/api/types';
 import type {
+  CareKind,
+  CarePlace,
+  DayOfWeek,
+  DogLegalCategory,
   DogSize,
+  Housing,
+  InterestTag,
   LeashHabit,
   LeashRule,
+  OrganizationKind,
   Reactivity,
   ReportType,
   Sociability,
@@ -25,10 +35,15 @@ import { latestWalkStart, toApiDateTime } from './dates';
 /** Limits of the API (`api/openapi.json`): keep in sync with the request schemas. */
 export const limits = {
   displayName: 50,
-  bio: 500,
+  bio: 1000,
+  interestTags: 8,
+  carerOtherAnimals: 200,
+  carerNote: 500,
   dogName: 50,
   dogBreed: 80,
   dogDescription: 1000,
+  /** Each of « Il adore »: favourite toy, treat and terrain. */
+  dogFavorite: 60,
   walkTitleMin: 3,
   walkTitle: 80,
   walkDescription: 2000,
@@ -45,6 +60,12 @@ export const limits = {
   organizationName: 80,
   organizationDescription: 2000,
   organizationCity: 80,
+  organizationAddressLabel: 160,
+  organizationPhone: 30,
+  organizationWebsite: 200,
+  organizationEmail: 320,
+  homeAreaLabelMin: 2,
+  homeAreaLabel: 80,
   reportFactsMin: 10,
   reportFacts: 4000,
 } as const;
@@ -91,9 +112,11 @@ export function serverFieldErrors<K extends string>(error: unknown, fields: read
 export interface ProfileFormValues {
   displayName: string;
   bio: string;
+  interestTags: InterestTag[];
+  showLastActive: boolean;
 }
 
-export const profileFields = ['displayName', 'bio'] as const;
+export const profileFields = ['displayName', 'bio', 'interestTags'] as const;
 
 export function validateProfile(values: ProfileFormValues) {
   const errors: FieldErrors<keyof ProfileFormValues> = {};
@@ -101,6 +124,42 @@ export function validateProfile(values: ProfileFormValues) {
   if (!name) errors.displayName = t.common.required;
   else if (name.length > limits.displayName) errors.displayName = tooLong(limits.displayName);
   if (values.bio.trim().length > limits.bio) errors.bio = tooLong(limits.bio);
+  if (values.interestTags.length > limits.interestTags) {
+    errors.interestTags = format(t.profile.interestsMax, { max: limits.interestTags });
+  }
+  return errors;
+}
+
+// ---- Carer profile
+
+export interface CarerProfileFormValues {
+  isAvailable: boolean;
+  showOnMap: boolean;
+  careKinds: CareKind[];
+  places: CarePlace[];
+  acceptedSizes: DogSize[];
+  housing: Housing | null;
+  hasEnclosedGarden: boolean;
+  otherAnimals: string;
+  usualDays: DayOfWeek[];
+  note: string;
+}
+
+export const carerProfileFields = ['careKinds', 'acceptedSizes', 'otherAnimals', 'note'] as const;
+
+export function validateCarerProfile(values: CarerProfileFormValues) {
+  const errors: FieldErrors<(typeof carerProfileFields)[number]> = {};
+  // Not available: nothing is required (spec §4.5).
+  if (values.isAvailable && values.careKinds.length === 0) {
+    errors.careKinds = t.carer.kindsRequired;
+  }
+  if (values.isAvailable && values.acceptedSizes.length === 0) {
+    errors.acceptedSizes = t.carer.sizesRequired;
+  }
+  if (values.otherAnimals.trim().length > limits.carerOtherAnimals) {
+    errors.otherAnimals = tooLong(limits.carerOtherAnimals);
+  }
+  if (values.note.trim().length > limits.carerNote) errors.note = tooLong(limits.carerNote);
   return errors;
 }
 
@@ -115,6 +174,10 @@ export interface DogFormValues {
   birthDate: Date | null;
   breed: string;
   description: string;
+  favoriteToy: string;
+  favoriteTreat: string;
+  favoriteTerrain: string;
+  legalCategory: DogLegalCategory;
 }
 
 export const dogFields = [
@@ -126,7 +189,14 @@ export const dogFields = [
   'birthDate',
   'breed',
   'description',
+  'favoriteToy',
+  'favoriteTreat',
+  'favoriteTerrain',
+  'legalCategory',
 ] as const;
+
+/** The three « Il adore » fields, in display order. */
+export const dogFavoriteFields = ['favoriteToy', 'favoriteTreat', 'favoriteTerrain'] as const;
 
 export const emptyDogForm: DogFormValues = {
   name: '',
@@ -137,6 +207,10 @@ export const emptyDogForm: DogFormValues = {
   birthDate: null,
   breed: '',
   description: '',
+  favoriteToy: '',
+  favoriteTreat: '',
+  favoriteTerrain: '',
+  legalCategory: 'None',
 };
 
 export function dogFormFrom(dog: Dog): DogFormValues {
@@ -149,6 +223,10 @@ export function dogFormFrom(dog: Dog): DogFormValues {
     birthDate: dog.birthDate ? parseBirthDate(dog.birthDate) : null,
     breed: dog.breed ?? '',
     description: dog.description,
+    favoriteToy: dog.favoriteToy ?? '',
+    favoriteTreat: dog.favoriteTreat ?? '',
+    favoriteTerrain: dog.favoriteTerrain ?? '',
+    legalCategory: dog.legalCategory,
   };
 }
 
@@ -169,6 +247,10 @@ export function validateDog(values: DogFormValues, now: Date = new Date()) {
   if (values.description.trim().length > limits.dogDescription) {
     errors.description = tooLong(limits.dogDescription);
   }
+  for (const field of dogFavoriteFields) {
+    if (values[field].trim().length > limits.dogFavorite)
+      errors[field] = tooLong(limits.dogFavorite);
+  }
   return errors;
 }
 
@@ -187,8 +269,9 @@ export function toCreateDogRequest(values: DogFormValues): CreateDogRequest {
 }
 
 /**
- * Body of `PATCH /dogs/{id}`: every field is sent. `null` clears `birthDate`
- * and `breed`, an empty string clears `description` (API semantics).
+ * Body of `PATCH /dogs/{id}`: every field is sent. `null` clears `birthDate`, `breed` and the
+ * « Il adore » fields, an empty string clears `description` (API semantics). The legal
+ * category is always sent: `'None'` means none, never `null`.
  */
 export function toUpdateDogRequest(values: DogFormValues): UpdateDogRequest {
   return {
@@ -196,7 +279,25 @@ export function toUpdateDogRequest(values: DogFormValues): UpdateDogRequest {
     birthDate: values.birthDate ? toApiDate(values.birthDate) : null,
     breed: values.breed.trim() || null,
     description: values.description.trim(),
+    favoriteToy: values.favoriteToy.trim() || null,
+    favoriteTreat: values.favoriteTreat.trim() || null,
+    favoriteTerrain: values.favoriteTerrain.trim() || null,
+    legalCategory: values.legalCategory,
   };
+}
+
+/**
+ * What `POST /dogs` cannot take (« Il adore », legal category), as the body of the `PATCH` sent
+ * right after the dog is created; `null` when there is nothing to send.
+ */
+export function toNewDogExtras(values: DogFormValues): UpdateDogRequest | null {
+  const body: UpdateDogRequest = {
+    ...(values.favoriteToy.trim() ? { favoriteToy: values.favoriteToy.trim() } : {}),
+    ...(values.favoriteTreat.trim() ? { favoriteTreat: values.favoriteTreat.trim() } : {}),
+    ...(values.favoriteTerrain.trim() ? { favoriteTerrain: values.favoriteTerrain.trim() } : {}),
+    ...(values.legalCategory !== 'None' ? { legalCategory: values.legalCategory } : {}),
+  };
+  return Object.keys(body).length > 0 ? body : null;
 }
 
 // ---- Organization
@@ -205,9 +306,82 @@ export interface OrganizationFormValues {
   name: string;
   description: string;
   city: string;
+  /** Required, with no default: nobody ends up a « Club » by accident. */
+  kind: OrganizationKind | null;
+  /** The exact point, public. `null` until the owner places it; the API cannot clear it once saved. */
+  point: GeoPoint | null;
+  addressLabel: string;
+  phone: string;
+  website: string;
+  publicEmail: string;
 }
 
-export const organizationFields = ['name', 'description', 'city'] as const;
+/** A new page: nothing chosen yet, not even the kind. */
+export const emptyOrganizationValues: OrganizationFormValues = {
+  name: '',
+  description: '',
+  city: '',
+  kind: null,
+  point: null,
+  addressLabel: '',
+  phone: '',
+  website: '',
+  publicEmail: '',
+};
+
+/** The form values of a page as the API gives it (an empty field is an empty string). */
+export function organizationFormValues(page: OrganizationDetail): OrganizationFormValues {
+  return {
+    name: page.name,
+    description: page.description,
+    city: page.city ?? '',
+    kind: page.kind,
+    point:
+      page.latitude !== null && page.longitude !== null
+        ? { latitude: page.latitude, longitude: page.longitude }
+        : null,
+    addressLabel: page.addressLabel ?? '',
+    phone: page.phone ?? '',
+    website: page.website ?? '',
+    publicEmail: page.publicEmail ?? '',
+  };
+}
+
+/** The values of a form that passed `validateOrganization`: the kind is chosen. */
+export type ValidOrganizationValues = OrganizationFormValues & { kind: OrganizationKind };
+
+export const organizationFields = [
+  'name',
+  'description',
+  'city',
+  'kind',
+  'point',
+  'addressLabel',
+  'phone',
+  'website',
+  'publicEmail',
+] as const;
+
+/** Digits, spaces, `.`, `-`, `()` and an optional leading `+`; 6 to 15 digits (the API's rule). */
+export function isPhoneNumber(value: string): boolean {
+  let digits = 0;
+  for (let i = 0; i < value.length; i++) {
+    const c = value.charAt(i);
+    if (c >= '0' && c <= '9') digits++;
+    else if (!(c === '+' && i === 0) && !' .-()'.includes(c)) return false;
+  }
+  return digits >= 6 && digits <= 15;
+}
+
+/** An absolute `https://` address with a host and no space (the API refuses `http` and the rest). */
+export function isHttpsUrl(value: string): boolean {
+  return /^https:\/\/[^\s/?#@]+\S*$/i.test(value);
+}
+
+/** A plain `name@domain.tld` address. */
+export function isEmailAddress(value: string): boolean {
+  return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(value);
+}
 
 export function validateOrganization(values: OrganizationFormValues) {
   const errors: FieldErrors<keyof OrganizationFormValues> = {};
@@ -219,13 +393,86 @@ export function validateOrganization(values: OrganizationFormValues) {
       max: limits.organizationName,
     });
   }
+  if (values.kind === null) errors.kind = t.common.required;
   if (values.description.trim().length > limits.organizationDescription) {
     errors.description = tooLong(limits.organizationDescription);
   }
   if (values.city.trim().length > limits.organizationCity) {
     errors.city = tooLong(limits.organizationCity);
   }
+  if (values.addressLabel.trim().length > limits.organizationAddressLabel) {
+    errors.addressLabel = tooLong(limits.organizationAddressLabel);
+  }
+  const phone = values.phone.trim();
+  if (phone && (phone.length > limits.organizationPhone || !isPhoneNumber(phone))) {
+    errors.phone = t.organization.phoneInvalid;
+  }
+  const website = values.website.trim();
+  if (website) {
+    if (website.length > limits.organizationWebsite) {
+      errors.website = tooLong(limits.organizationWebsite);
+    } else if (!isHttpsUrl(website)) {
+      errors.website = t.organization.websiteInvalid;
+    }
+  }
+  const email = values.publicEmail.trim();
+  if (email && (email.length > limits.organizationEmail || !isEmailAddress(email))) {
+    errors.publicEmail = t.organization.publicEmailInvalid;
+  }
   return errors;
+}
+
+/**
+ * Field errors of a refused organisation request. The point is two fields on the wire
+ * (`latitude`, `longitude`), one on the screen.
+ */
+export function organizationServerErrors(error: unknown) {
+  const errors = serverFieldErrors(error, organizationFields);
+  if (
+    error instanceof ApiError &&
+    Object.keys(error.fieldErrors).some((name) => /^(latitude|longitude)$/i.test(name))
+  ) {
+    errors.point = t.common.fieldInvalid;
+  }
+  return errors;
+}
+
+/** The body of `POST /organizations`: only what is filled in, with the required kind. */
+export function toCreateOrganizationRequest(
+  values: ValidOrganizationValues,
+): CreateOrganizationRequest {
+  const filled = (value: string) => value.trim() || undefined;
+  return {
+    name: values.name.trim(),
+    kind: values.kind,
+    ...(filled(values.description) ? { description: filled(values.description) } : {}),
+    ...(filled(values.city) ? { city: filled(values.city) } : {}),
+    ...(values.point ? { latitude: values.point.latitude, longitude: values.point.longitude } : {}),
+    ...(filled(values.addressLabel) ? { addressLabel: filled(values.addressLabel) } : {}),
+    ...(filled(values.phone) ? { phone: filled(values.phone) } : {}),
+    ...(filled(values.website) ? { website: filled(values.website) } : {}),
+    ...(filled(values.publicEmail) ? { publicEmail: filled(values.publicEmail) } : {}),
+  };
+}
+
+/**
+ * The body of `PATCH /organizations/{id}`: every text is sent, and an empty one clears the field
+ * (API semantics). The point goes as a pair, and only when there is one: it cannot be cleared.
+ */
+export function toUpdateOrganizationRequest(
+  values: ValidOrganizationValues,
+): UpdateOrganizationRequest {
+  return {
+    name: values.name.trim(),
+    description: values.description.trim(),
+    city: values.city.trim(),
+    kind: values.kind,
+    ...(values.point ? { latitude: values.point.latitude, longitude: values.point.longitude } : {}),
+    addressLabel: values.addressLabel.trim(),
+    phone: values.phone.trim(),
+    website: values.website.trim(),
+    publicEmail: values.publicEmail.trim(),
+  };
 }
 
 // ---- Report
@@ -245,6 +492,29 @@ export function validateReport(values: ReportFormValues) {
     errors.facts = format(t.report.factsLength, {
       min: limits.reportFactsMin,
       max: limits.reportFacts,
+    });
+  }
+  return errors;
+}
+
+// ---- Home area
+
+export interface HomeAreaFormValues {
+  label: string;
+  /** Whether a point is chosen (placed on the map, or the phone's position). */
+  placed: boolean;
+}
+
+export const homeAreaFields = ['point', 'label'] as const;
+
+export function validateHomeArea(values: HomeAreaFormValues) {
+  const errors: FieldErrors<(typeof homeAreaFields)[number]> = {};
+  if (!values.placed) errors.point = t.homeArea.pointRequired;
+  const label = values.label.trim().length;
+  if (label < limits.homeAreaLabelMin || label > limits.homeAreaLabel) {
+    errors.label = format(t.homeArea.labelLength, {
+      min: limits.homeAreaLabelMin,
+      max: limits.homeAreaLabel,
     });
   }
   return errors;

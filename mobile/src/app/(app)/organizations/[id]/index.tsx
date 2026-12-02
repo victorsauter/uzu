@@ -1,11 +1,12 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { errorMessage } from '@/api/errors';
 import { useOrganization, useRemoveMembership, useRequestMembership } from '@/api/organizations';
-import type { OrganizationDetail } from '@/api/types';
+import type { OrganizationDetail, Photo } from '@/api/types';
 import {
   Avatar,
   Badge,
@@ -13,15 +14,23 @@ import {
   Button,
   Card,
   ErrorState,
+  Icon,
   ListItem,
   LoadingState,
+  PhotoGrid,
   Screen,
   Text,
   WalkCard,
 } from '@/components';
+import { regionAround } from '@/lib/geo';
 import { useRefetchOnFocus } from '@/lib/hooks';
+import { mailtoUrl, openExternal, openMapsAt, telUrl, websiteUrl } from '@/lib/linking';
+import { reportHref } from '@/lib/report';
 import { enumLabel, format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
+
+/** The columns of the gallery: one photo large, two side by side, more in a grid of three. */
+const galleryColumns = (count: number) => (count === 1 ? 1 : count === 2 ? 2 : 3);
 
 /** An organisation: who runs it, its next walks, and my membership. */
 export default function OrganizationDetailScreen() {
@@ -52,6 +61,125 @@ export default function OrganizationDetailScreen() {
       <Stack.Screen options={{ title: t.organization.detailTitle }} />
       <OrganizationContent organization={organization.data} />
     </Screen>
+  );
+}
+
+/**
+ * The address: the exact pin on a small fixed map, the label the owner wrote, and « Ouvrir dans
+ * Plans » (the phone's maps app). Nothing at all when the owner gave neither point nor label.
+ */
+function AddressCard({ organization }: { organization: OrganizationDetail }) {
+  const { colors, radii, dark } = useTheme();
+  const { latitude, longitude, addressLabel } = organization;
+  const point = latitude !== null && longitude !== null ? { latitude, longitude } : null;
+  if (!point && !addressLabel) return null;
+  const place = addressLabel ?? organization.name;
+
+  return (
+    <Card>
+      <Text variant="heading">{t.organization.addressTitle}</Text>
+      {point ? (
+        <View style={{ height: 180, borderRadius: radii.md, overflow: 'hidden' }}>
+          <MapView
+            testID="organization-map"
+            userInterfaceStyle={dark ? 'dark' : 'light'}
+            accessibilityLabel={format(t.organization.addressMapA11y, { name: organization.name })}
+            style={{ flex: 1 }}
+            initialRegion={regionAround(point, 0.01)}
+            scrollEnabled={false}
+            zoomEnabled={false}
+            rotateEnabled={false}
+            pitchEnabled={false}
+            toolbarEnabled={false}
+          >
+            <Marker coordinate={point} title={place} pinColor={colors.primary} />
+          </MapView>
+        </View>
+      ) : null}
+      {addressLabel ? <Text>{addressLabel}</Text> : null}
+      {point ? (
+        <Button
+          label={
+            Platform.OS === 'ios' ? t.organization.openInMaps : t.organization.openInMapsAndroid
+          }
+          variant="secondary"
+          onPress={() => {
+            void openMapsAt(point, place).then((opened) => {
+              if (!opened) Alert.alert(t.organization.openInMapsFailed);
+            });
+          }}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+/**
+ * The contact actions: call, open the website, write an e-mail. Each one appears only when the
+ * owner filled the field, and hands over to the system (phone, browser, mail app).
+ */
+function ContactCard({ organization }: { organization: OrganizationDetail }) {
+  const { colors, spacing } = useTheme();
+  const phone = organization.phone?.trim();
+  const website = organization.website?.trim();
+  const email = organization.publicEmail?.trim();
+  const phoneUrl = phone ? telUrl(phone) : null;
+  const siteUrl = website ? websiteUrl(website) : null;
+
+  const actions: { key: string; title: string; value: string; a11y: string; url: string }[] = [];
+  if (phone && phoneUrl) {
+    actions.push({
+      key: 'phone',
+      title: t.organization.call,
+      value: phone,
+      a11y: format(t.organization.callA11y, { phone }),
+      url: phoneUrl,
+    });
+  }
+  if (website && siteUrl) {
+    actions.push({
+      key: 'website',
+      title: t.organization.openWebsite,
+      value: website,
+      a11y: format(t.organization.openWebsiteA11y, { website }),
+      url: siteUrl,
+    });
+  }
+  if (email) {
+    actions.push({
+      key: 'email',
+      title: t.organization.writeEmail,
+      value: email,
+      a11y: format(t.organization.writeEmailA11y, { email }),
+      url: mailtoUrl(email),
+    });
+  }
+  if (actions.length === 0) return null;
+
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <Text variant="heading">{t.organization.contactTitle}</Text>
+      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
+        {actions.map((action, index) => (
+          <View
+            key={action.key}
+            style={index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined}
+          >
+            <ListItem
+              title={action.title}
+              subtitle={action.value}
+              accessibilityLabel={action.a11y}
+              right={<Icon name="chevron" size={16} color="textMuted" />}
+              onPress={() => {
+                void openExternal(action.url).then((opened) => {
+                  if (!opened) Alert.alert(t.organization.contactOpenFailed);
+                });
+              }}
+            />
+          </View>
+        ))}
+      </Card>
+    </View>
   );
 }
 
@@ -108,8 +236,24 @@ function OrganizationContent({ organization }: { organization: OrganizationDetai
         />
       ) : null}
 
+      {organization.photos.length > 0 ? (
+        <PhotoGrid
+          photos={organization.photos}
+          columns={galleryColumns(organization.photos.length)}
+          // The owner manages the photos in the edit form; anyone else may report one.
+          onReport={
+            owner
+              ? undefined
+              : (photo: Photo) => router.push(reportHref('photo', photo.id, organization.name))
+          }
+        />
+      ) : null}
+
       <View style={{ gap: spacing.xs }}>
         <Text variant="title">{organization.name}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          <Badge tone="primary" label={enumLabel('OrganizationKind', organization.kind)} />
+        </View>
         <Text color="textMuted">
           {[organization.city, plural(t.organization.memberCount, organization.memberCount)]
             .filter(Boolean)
@@ -120,6 +264,9 @@ function OrganizationContent({ organization }: { organization: OrganizationDetai
       <Card>
         <Text>{organization.description || t.organization.noDescription}</Text>
       </Card>
+
+      <AddressCard organization={organization} />
+      <ContactCard organization={organization} />
 
       <Text variant="heading">{t.organization.educators}</Text>
       <Card style={{ padding: 0, overflow: 'hidden' }}>

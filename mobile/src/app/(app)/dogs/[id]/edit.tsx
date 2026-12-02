@@ -3,21 +3,21 @@ import { Alert } from 'react-native';
 
 import { useDog, useUpdateDog, useUploadDogPhoto } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
+import { useDeleteDogPhoto } from '@/api/photos';
 import type { PickedPhoto } from '@/api/photoUpload';
 import { DogForm, ErrorState, LoadingState, Screen } from '@/components';
-import { useSession } from '@/auth';
-import { isDogOwner } from '@/lib/dogMembers';
+import { dogRights } from '@/lib/dogMembers';
 import { dogFormFrom, toUpdateDogRequest } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
 import { t } from '@/strings';
 
 export default function EditDogScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { user } = useSession();
   const router = useFocusedRouter();
   const dog = useDog(id);
   const updateDog = useUpdateDog(id);
   const uploadPhoto = useUploadDogPhoto();
+  const deletePhoto = useDeleteDogPhoto();
 
   /**
    * The dog is already saved when the photo fails: never leave the person on
@@ -41,7 +41,7 @@ export default function EditDogScreen() {
         <LoadingState />
       </Screen>
     );
-  if (dog.isError || !isDogOwner(dog.data, user?.id)) {
+  if (dog.isError || !dogRights(dog.data.myRole).canEdit) {
     return (
       <Screen scroll={false}>
         <ErrorState
@@ -60,6 +60,7 @@ export default function EditDogScreen() {
         key={dog.data.id}
         initial={dogFormFrom(dog.data)}
         photoUrl={dog.data.photoUrl}
+        onRemovePhoto={() => deletePhoto.mutateAsync(id)}
         submitLabel={t.common.save}
         onSubmit={async (values, photo) => {
           await updateDog.mutateAsync(toUpdateDogRequest(values));

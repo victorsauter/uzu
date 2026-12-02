@@ -19,9 +19,9 @@ import {
   type StateAction,
 } from '@/components';
 import { formatDate } from '@/lib/dates';
-import { isDogOwner, listNames } from '@/lib/dogMembers';
+import { invitedRoleLabel, isDogMember, listNames } from '@/lib/dogMembers';
 import { useFocusedRouter } from '@/lib/hooks';
-import { enumLabel, format, t } from '@/strings';
+import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 const DOG_AVATAR = 96;
@@ -63,12 +63,18 @@ function problemFor(
         message: t.dogInvitation.expiredMessage,
         action: { label: t.common.back, onPress: leaveScreen },
       };
-    case 'dog.already_owner':
-      return alreadyOwner(dog, seeDog);
+    case 'dog.already_member':
+      return alreadyMember(dog, seeDog);
     case 'dog.limit_reached':
       return {
         title: t.dogInvitation.limitTitle,
         message: t.errors['dog.limit_reached'],
+        action: { label: t.common.back, onPress: leaveScreen },
+      };
+    case 'dog.carer_limit_reached':
+      return {
+        title: t.dogInvitation.carerLimitTitle,
+        message: t.errors['dog.carer_limit_reached'],
         action: { label: t.common.back, onPress: leaveScreen },
       };
     default:
@@ -76,17 +82,18 @@ function problemFor(
   }
 }
 
-function alreadyOwner(
+/** Already linked to the dog, whatever the role (`dog.already_member`): nothing to accept. */
+function alreadyMember(
   dog: { id: string; name: string } | undefined,
   seeDog: (id: string) => void,
 ): Problem {
   return {
     title: dog
-      ? format(t.dogInvitation.alreadyOwnerTitle, { name: dog.name })
-      : t.errors['dog.already_owner'],
+      ? format(t.dogInvitation.alreadyMemberTitle, { name: dog.name })
+      : t.errors['dog.already_member'],
     message: dog
-      ? format(t.dogInvitation.alreadyOwnerMessage, { name: dog.name })
-      : t.errors['dog.already_owner'],
+      ? format(t.dogInvitation.alreadyMemberMessage, { name: dog.name })
+      : t.errors['dog.already_member'],
     action: dog
       ? { label: format(t.dogInvitation.seeDog, { name: dog.name }), onPress: () => seeDog(dog.id) }
       : { label: t.common.back, onPress: leaveScreen },
@@ -127,7 +134,7 @@ export default function DogInvitationScreen() {
 
     const { dog, invitedBy, role, expiresAt } = preview.data;
     const problem =
-      (isDogOwner(dog, user?.id) ? alreadyOwner(dog, seeDog) : null) ??
+      (isDogMember(dog, user?.id) ? alreadyMember(dog, seeDog) : null) ??
       problemFor(acceptError, dog, seeDog);
     if (problem) return { content: <EmptyState icon="warning" {...problem} />, centered: true };
 
@@ -174,8 +181,16 @@ export default function DogInvitationScreen() {
         <View style={{ alignItems: 'center', gap: spacing.xs }}>
           <Badge
             tone="primary"
-            label={format(t.dogInvitation.roleOffered, { role: enumLabel('DogMemberRole', role) })}
+            label={format(t.dogInvitation.roleOffered, { role: invitedRoleLabel(role) })}
           />
+          <Text variant="caption" color="textMuted" align="center">
+            {format(
+              role === 'Owner' ? t.dogInvitation.roleCoOwnerHint : t.dogInvitation.roleCarerHint,
+              {
+                name: dog.name,
+              },
+            )}
+          </Text>
           <Text variant="caption" color="textMuted" align="center">
             {format(t.dogInvitation.expiresOn, { date: formatDate(expiresAt) })}
           </Text>

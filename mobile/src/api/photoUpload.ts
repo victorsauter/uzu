@@ -9,7 +9,8 @@ export interface PickedPhoto {
 }
 
 /**
- * Multipart body of `PUT /me/photo` and `PUT /dogs/{id}/photo`: one `file` field.
+ * Multipart body of every photo upload (`PUT /me/photo`, `PUT /me/cover`,
+ * `PUT /dogs/{id}/photo`, `POST /photos` for a draft): one `file` field.
  *
  * Expo SDK 58 replaces the global `fetch` with `expo/fetch`, which encodes
  * `FormData` itself and only accepts strings and `Blob`-like parts: React

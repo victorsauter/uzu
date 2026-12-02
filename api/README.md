@@ -130,7 +130,7 @@ A human may set an area: a commune (label) and a point. **The server never keeps
 | Key | Default | Purpose |
 | --- | --- | --- |
 | `HomeArea:CellSizeKm` | 2 (1 to 10, clamped) | Side of a cell. Changing it only affects later writes: stored centres stay those of the old grid, and their `radiusMeters` is computed with the current size |
-| `Map:DefaultLatitude`, `Map:DefaultLongitude` | 47.5339, 7.1844 (Seppois-le-Haut) | Reader's point without a position or an area; used by the feed and the map (tasks 46 and 59), nothing reads it yet |
+| `Map:DefaultLatitude`, `Map:DefaultLongitude` | 47.5339, 7.1844 (Seppois-le-Haut) | Reader's point without a position or an area; read by the feed (task 46), later by the map (task 59) |
 
 ```bash
 curl -s -X PUT http://localhost:5080/api/v1/me/home-area -H "Authorization: Bearer $TOKEN" \
@@ -310,6 +310,36 @@ curl -s "http://localhost:5080/api/v1/souvenirs/<id>/comments?limit=20" -H "Auth
 ```
 
 Tests: `dotnet test --filter "FullyQualifiedName~Reaction|FullyQualifiedName~Comment|FullyQualifiedName~Social"`.
+
+### News feed (V2, task 46)
+
+Specification §4.8, ADR 0051. `Features/Feed/`: the feed is computed on read (`FeedQueries`), with no copy per reader.
+
+- **Endpoint**: `GET /feed?lat&lng&filter&before&limit` → `FeedPageResponse { items, next }`, newest first. `filter` is `All` (default), `Nearby` (« Autour de moi ») or `Friends` (« Mes amis »); `limit` 20 by default, 50 at most (400 `validation.failed` beyond). `next` (null on the last page) is sent back unchanged as `before`; a malformed cursor, one of another list or with an unknown kind is 400 `request.invalid`.
+- **Item**: `FeedItemResponse { kind, occurredAt, souvenir, walk, dog, areaLabel }`; only the field of the `kind` is set: `Souvenir` → `souvenir` (`SouvenirResponse`, with paws and comment counts), `NewWalk` → `walk` (the shape of a `GET /walks` item, `distanceMeters` from the reader's point), `NewDog` → `dog` (`DogSummaryResponse`) and `areaLabel` (a human's commune, never a point or a distance), `DogBirthday` → `dog`. Task 51 adds `CareRequest` and its field.
+- **Reader's point**: `lat` and `lng` when both are given (only one: 400 `validation.failed`, without echoing the value), used for this request only, never stored or logged; otherwise the centre of the reader's area; otherwise `Map:DefaultLatitude` / `Map:DefaultLongitude` (Seppois-le-Haut). Radius `Feed:RadiusKm` (15 km).
+- **Souvenirs** (always through `SouvenirQueries.VisibleTo`, and `showInFeed`): with `All`, area within the radius, or author is a walk buddy (`UserStats`, walk done), or a friend (`FriendQueries`) at any distance; with `Nearby`, area within the radius only; with `Friends`, friends' souvenirs at any distance. A « Amis seulement » souvenir appears only when its author is a friend (or the reader): never for a buddy or a neighbour, even one who can open it as the human of a tagged dog.
+- **Automatic cards**, with `All` and `Nearby` only:
+
+| `kind` | Shown when | `occurredAt` |
+| --- | --- | --- |
+| `NewWalk` | `Scheduled`, not started, created at most `Feed:NewWalkDays` (7) days ago, meeting point within the radius, organizer active and not hidden for the reader (a block either way; `GET /walks` and the map keep the V1 rule) | Walk creation |
+| `NewDog` | Created at most `Feed:NewDogDays` (14) days ago, one of its humans active, not hidden and with an area within the radius; `areaLabel` is the commune of the nearest such human | Dog creation |
+| `DogBirthday` | Born on today's month and day, Paris time (born on 29 February: the 28th in a non-leap year), before today; reachable through an active, not hidden human whose area is within the radius, or who is a walk buddy or a friend (with `Nearby`: within the radius only) | Midnight, Paris time |
+
+- **Order and cursor**: one stream ordered by (`occurredAt`, `kind`, `id`), all descending (for the same instant: `DogBirthday`, `NewDog`, `NewWalk`, `Souvenir`; ids in PostgreSQL's `uuid` order). Each kind is one keyset query returning at most `limit + 1` keys after the cursor; the keys are merged in memory (`FeedKey`) and only the page's items are loaded (souvenirs through `SouvenirEndpoints.LoadAsync`, no N+1). New items arriving between two pages are above the cursor: no duplicate, no gap. The cursor (`FeedCursor`) is the key of the last item (`PageCursor` with the kind as rank).
+- **Hidden content**: a removed souvenir, a hidden or suspended author or organizer, and a dog all of whose humans are hidden (or whose only reachable human is suspended) are absent from every item. Unblocking, reinstating or becoming friends shows them again on the next read.
+- **Privacy**: humans' areas and souvenir areas are cell centres (ADR 0047): the radius test cannot place a person more precisely than their cell, and no item carries a person's point.
+- **Indexes** (migration `AddFeedIndexes`, `Down` drops it): `ix_dogs_created_at` for the "new dog" cards. The GiST index on `souvenirs.area` and the index on `souvenirs.created_at` already come from `AddSouvenirs` (task 44).
+- **Cost** (`EXPLAIN ANALYZE`, reviewed once on the demo set and on a synthetic set of 20,000 users, 25,000 dogs, 50,000 souvenirs, 10,000 walks): 5 to 14 queries per page, each under 5 ms, about 30 ms per request. Souvenirs walk `ix_souvenirs_created_at` backwards and filter row by row (the `All` condition is an `OR`, so the GiST index serves `Nearby` only); new walks use the GiST index on `walks.location`; new dogs use `ix_dogs_created_at`; birthdays scan `dogs` (a month/day filter; an expression index is the next step if it grows).
+
+```bash
+curl -s "http://localhost:5080/api/v1/feed" -H "Authorization: Bearer $ALICE"
+curl -s "http://localhost:5080/api/v1/feed?lat=47.5339&lng=7.1844&filter=Nearby&limit=20" -H "Authorization: Bearer $ALICE"
+curl -s "http://localhost:5080/api/v1/feed?filter=Friends&before=<next>" -H "Authorization: Bearer $ALICE"
+```
+
+Tests: `dotnet test --filter "FullyQualifiedName~Feed"`.
 
 ### Walks and registrations (lot 2)
 
@@ -669,6 +699,9 @@ Free online demo (Render and Supabase, `Demo` environment): [guide](../docs/host
 | `Photos:MaxSide` | `Photos__MaxSide` | `2048` | Long side kept, in pixels (reduction beyond); brought back between 16 and 16,384 |
 | `Photos:JpegQuality`, `Photos:WebpQuality` | `Photos__JpegQuality`, `Photos__WebpQuality` | `90`, `85` | Quality of rewritten JPEGs and WebPs; brought back between 1 and 100 |
 | `Friends:MaxPendingSent` | `Friends__MaxPendingSent` | `30` | Pending sent friend requests per person, ignored ones included (409 `friend.pending_limit` beyond); at least 1, startup refused otherwise |
+| `Feed:RadiusKm` | `Feed__RadiusKm` | `15` | Feed radius around the reader's point, in kilometres; positive, startup refused otherwise |
+| `Feed:NewWalkDays` | `Feed__NewWalkDays` | `7` | Maximum age of a "new walk" card, in days; at least 1 |
+| `Feed:NewDogDays` | `Feed__NewDogDays` | `14` | Maximum age of a "new dog" card, in days; at least 1 |
 | `Photos:ThumbnailSide` | `Photos__ThumbnailSide` | `640` | Long side of a draft's thumbnail, in pixels; brought back between 16 and `Photos:MaxSide` (ADR 0046) |
 | `Photos:DraftLifetime` | `Photos__DraftLifetime` | `1.00:00:00` | Age after which an unattached draft is purged; at least one minute |
 | `Photos:MaxDraftsPerUser` | `Photos__MaxDraftsPerUser` | `20` | Pending drafts per person (409 `photo.draft_limit` beyond); at least 1 |

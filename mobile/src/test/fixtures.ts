@@ -16,6 +16,8 @@ export const testUser: SessionUser = {
   displayName: 'Léa Martin',
   bio: '',
   photoUrl: null,
+  coverUrl: null,
+  homeArea: null,
   email: 'lea@example.test',
   status: 'Active',
   isAdmin: false,

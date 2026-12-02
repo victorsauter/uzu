@@ -114,7 +114,13 @@ jest.mock('react-native-maps', () => {
         onDragEnd: props.onDragEnd,
       } as object),
     });
-  return { __esModule: true, default: MapView, Marker, __animateToRegion: animateToRegion };
+  // The circle of an approximate area: its centre and radius are read back as props.
+  const Circle = (props: { center?: unknown; radius?: number }) =>
+    React.createElement(View, {
+      testID: 'map-circle',
+      ...({ center: props.center, radius: props.radius } as object),
+    });
+  return { __esModule: true, default: MapView, Marker, Circle, __animateToRegion: animateToRegion };
 });
 
 // Location: granted, in Altkirch (near the default centre, Seppois-le-Haut), unless a test overrides these mocks.
@@ -128,6 +134,8 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(async () => ({
     coords: { latitude: 47.6234, longitude: 7.2376 },
   })),
+  // The phone's own reverse geocoder: a commune by default, tests override it.
+  reverseGeocodeAsync: jest.fn(async () => [{ city: 'Altkirch' }]),
 }));
 
 type Listener = (...args: never[]) => void;

@@ -20,12 +20,18 @@ export const notificationTypes = [
   'organization_approved',
   // Administrators only (ADR 0036): shown by the system, nothing to open (no administration screen).
   'report_created',
+  // Sent to the author of a removed content (ADR 0049): shown by the system, the content no longer opens.
+  'content_removed',
 ] as const;
 
 export type NotificationType = (typeof notificationTypes)[number];
 
-/** Types shown by the system and never followed: a tap leads nowhere, whatever link they carry. */
-const informationOnlyTypes: readonly NotificationType[] = ['report_created'];
+/**
+ * Types shown by the system and never followed: a tap leads nowhere, whatever link they carry.
+ * `report_created` will carry `uzu://admin/reports/{id}` for the moderation screen (a later task);
+ * until it exists the link is not a route of the app and is ignored.
+ */
+const informationOnlyTypes: readonly NotificationType[] = ['report_created', 'content_removed'];
 
 /** Types whose link points to an organisation (payload `organizationId`), not to a walk. */
 const organizationTypes: readonly NotificationType[] = [

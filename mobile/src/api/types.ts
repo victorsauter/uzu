@@ -27,6 +27,8 @@ export type DogMemberRole = Schemas['DogMemberRole'];
 export type CreateDogRequest = Schemas['CreateDogRequest'];
 export type UpdateDogRequest = Schemas['UpdateDogRequest'];
 
+/** The area of a person: commune label and the centre and radius of its approximate circle. */
+export type HomeArea = Schemas['HomeAreaResponse'];
 export type GeoPoint = Schemas['GeoPoint'];
 export type UserSummary = Schemas['UserSummaryResponse'];
 export type WalkSearchResult = Schemas['WalkSearchResult'];
@@ -52,6 +54,8 @@ export type CreateOrganizationRequest = Schemas['CreateOrganizationRequest'];
 export type UpdateOrganizationRequest = Schemas['UpdateOrganizationRequest'];
 export type BlockedUser = Schemas['BlockResponse'];
 export type CreateReportRequest = Schemas['CreateReportRequest'];
+/** A photo with its thumbnail (`url` is the original): draft uploads and galleries. */
+export type Photo = Schemas['PhotoResponse'];
 
 /** Fields every walk shape shares (search result, my walks, detail): what `WalkCard` shows. */
 export type WalkSummary = Pick<

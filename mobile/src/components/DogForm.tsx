@@ -30,6 +30,12 @@ export interface DogFormProps {
   submitLabel: string;
   /** Creates or updates the dog. Throw an `ApiError` to show it on the form. */
   onSubmit: (values: DogFormValues, photo: PickedPhoto | null) => Promise<void>;
+  /**
+   * Deletes the dog's current photo on the server (edit only). When given, a
+   * « Supprimer la photo » button shows while the dog has a photo; the picker
+   * confirms first and shows the error of a failed deletion.
+   */
+  onRemovePhoto?: () => Promise<unknown>;
 }
 
 function GroupError({ message }: { message?: string }) {
@@ -41,7 +47,7 @@ function GroupError({ message }: { message?: string }) {
 }
 
 /** Create and edit form of a dog, with client validation and server errors on fields. */
-export function DogForm({ initial, photoUrl, submitLabel, onSubmit }: DogFormProps) {
+export function DogForm({ initial, photoUrl, submitLabel, onSubmit, onRemovePhoto }: DogFormProps) {
   const { spacing } = useTheme();
   const [values, setValues] = useState(initial);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
@@ -90,6 +96,15 @@ export function DogForm({ initial, photoUrl, submitLabel, onSubmit }: DogFormPro
         photoUrl={photoUrl}
         picked={photo}
         onPick={setPhoto}
+        onRemove={
+          onRemovePhoto
+            ? async () => {
+                await onRemovePhoto();
+                // A photo chosen but not saved yet is dropped with the old one.
+                setPhoto(null);
+              }
+            : undefined
+        }
         disabled={submitting}
       />
       <TextField

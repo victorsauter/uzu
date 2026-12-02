@@ -45,6 +45,8 @@ export const limits = {
   organizationName: 80,
   organizationDescription: 2000,
   organizationCity: 80,
+  homeAreaLabelMin: 2,
+  homeAreaLabel: 80,
   reportFactsMin: 10,
   reportFacts: 4000,
 } as const;
@@ -245,6 +247,29 @@ export function validateReport(values: ReportFormValues) {
     errors.facts = format(t.report.factsLength, {
       min: limits.reportFactsMin,
       max: limits.reportFacts,
+    });
+  }
+  return errors;
+}
+
+// ---- Home area
+
+export interface HomeAreaFormValues {
+  label: string;
+  /** Whether a point is chosen (placed on the map, or the phone's position). */
+  placed: boolean;
+}
+
+export const homeAreaFields = ['point', 'label'] as const;
+
+export function validateHomeArea(values: HomeAreaFormValues) {
+  const errors: FieldErrors<(typeof homeAreaFields)[number]> = {};
+  if (!values.placed) errors.point = t.homeArea.pointRequired;
+  const label = values.label.trim().length;
+  if (label < limits.homeAreaLabelMin || label > limits.homeAreaLabel) {
+    errors.label = format(t.homeArea.labelLength, {
+      min: limits.homeAreaLabelMin,
+      max: limits.homeAreaLabel,
     });
   }
   return errors;

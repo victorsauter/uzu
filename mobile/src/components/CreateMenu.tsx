@@ -1,77 +1,202 @@
-import { useMemo } from 'react';
-import { useWindowDimensions } from 'react-native';
+import BottomSheet, {
+  BottomSheetBackdrop,
+  BottomSheetScrollView,
+  type BottomSheetBackdropProps,
+} from '@gorhom/bottom-sheet';
+import type { Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { BackHandler, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMyDogs } from '@/api/dogs';
+import { createActionsFor, type CreateActionId } from '@/lib/createActions';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { haptics } from '@/lib/haptics';
 import { useGuardedRouter } from '@/lib/navigation';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
-import { AnchoredMenu, type Anchor, type MenuOption } from './AnchoredMenu';
-
-type CreateChoice = 'walk' | 'care' | 'souvenir';
+import { Icon, type IconName } from './Icon';
+import { PressableScale } from './PressableScale';
+import { Text } from './Text';
 
 export interface CreateMenuProps {
-  /** The menu is shown. The caller owns this state: any trigger can open it. */
+  /** The sheet is shown. The caller owns this state: any trigger can open it. */
   visible: boolean;
-  /** Called once the menu has closed (after a choice, or a touch outside). */
+  /** Called when the sheet closes (a row, the backdrop, a swipe down, the Android back button). */
   onClose: () => void;
   /**
-   * Where the menu grows from (the trigger's position in the window, from
-   * `measureInWindow`). Without it the menu opens at the top right of the screen.
+   * The tab the member is on (its route name: `index`, `feed`, `inbox`, `profile`): the action
+   * that belongs to it comes first. Without it, the default order.
    */
-  anchor?: Anchor | null;
+  activeTab?: string | null;
 }
 
+interface ActionDefinition {
+  label: string;
+  subtitle: string;
+  icon: IconName;
+  href: Href;
+}
+
+const ACTIONS: Record<CreateActionId, ActionDefinition> = {
+  walk: {
+    label: t.create.walk,
+    subtitle: t.create.walkSubtitle,
+    icon: 'paw',
+    href: '/walks/new',
+  },
+  care: {
+    label: t.create.care,
+    subtitle: t.create.careSubtitle,
+    icon: 'handRaised',
+    href: '/care-requests/new',
+  },
+  souvenir: {
+    label: t.create.souvenir,
+    subtitle: t.create.souvenirSubtitle,
+    icon: 'photo',
+    href: '/souvenirs/new',
+  },
+  dog: {
+    label: t.create.dog,
+    subtitle: t.create.dogSubtitle,
+    icon: 'pawFilled',
+    href: '/dogs/new',
+  },
+  organization: {
+    label: t.create.organization,
+    subtitle: t.create.organizationSubtitle,
+    icon: 'building',
+    href: '/organizations/new',
+  },
+};
+
 /**
- * What a person can create from the app: « Proposer une balade »,
- * « Demander une garde » (only for someone who owns, or co-owns, at least one
- * dog: the same rule as the Agenda's button) and « Publier un souvenir ». The
- * menu owns its items and their destinations; it knows nothing of the screen
- * or the button that opens it, so the trigger can live anywhere.
+ * « Créer »: the bottom sheet of everything a member can create, opened by the centre « + » of the
+ * tab bar (ADR 0058). One row per action (an icon in a tinted circle, a label, a one-line
+ * description); « Demander une garde » only for someone who owns, or co-owns, at least one dog
+ * (the Agenda's rule); the action of the current tab comes first (`createActionsFor`). A row closes
+ * the sheet, then goes to its screen. The sheet knows nothing of the button that opens it.
  */
-export function CreateMenu({ visible, onClose, anchor }: CreateMenuProps) {
+export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
   const router = useGuardedRouter();
   const myDogs = useMyDogs();
-  const { spacing, controlHeight } = useTheme();
-  const window = useWindowDimensions();
+  const { colors, radii, spacing, minTouchSize } = useTheme();
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const sheet = useRef<BottomSheet>(null);
 
   const canAskCare = dogsICanRequestCareFor(myDogs.data ?? []).length > 0;
-  const options = useMemo(() => {
-    const items: MenuOption<CreateChoice>[] = [
-      { value: 'walk', label: t.create.walk, icon: 'paw' },
-    ];
-    if (canAskCare) items.push({ value: 'care', label: t.create.care, icon: 'handRaised' });
-    items.push({ value: 'souvenir', label: t.create.souvenir, icon: 'photo' });
-    return items;
-  }, [canAskCare]);
+  const actions = useMemo(
+    () => createActionsFor(activeTab, { canAskCare }),
+    [activeTab, canAskCare],
+  );
 
-  if (!visible) return null;
+  useEffect(() => {
+    if (visible) sheet.current?.snapToIndex(0);
+    else sheet.current?.close();
+  }, [visible]);
 
-  function choose(choice: CreateChoice) {
+  // Android's back button closes the sheet first.
+  useEffect(() => {
+    if (!visible) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [visible, onClose]);
+
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        pressBehavior="close"
+        accessible={false}
+      />
+    ),
+    [],
+  );
+
+  function choose(id: CreateActionId) {
     haptics.selection();
-    if (choice === 'walk') router.push('/walks/new');
-    else if (choice === 'care') router.push('/care-requests/new');
-    else router.push('/souvenirs/new');
+    onClose();
+    router.push(ACTIONS[id].href);
   }
 
   return (
-    <AnchoredMenu
-      label={t.create.title}
-      anchor={
-        anchor ?? {
-          x: window.width - spacing.lg,
-          y: insets.top,
-          width: 0,
-          height: controlHeight,
-        }
-      }
-      options={options}
-      onChoose={choose}
+    <BottomSheet
+      ref={sheet}
+      index={-1}
+      enableDynamicSizing
+      maxDynamicContentSize={Math.round(window.height * 0.9)}
+      enablePanDownToClose
       onClose={onClose}
-    />
+      backdropComponent={renderBackdrop}
+      backgroundStyle={{
+        backgroundColor: colors.background,
+        borderTopLeftRadius: radii.lg,
+        borderTopRightRadius: radii.lg,
+      }}
+      handleIndicatorStyle={{ backgroundColor: colors.border }}
+      accessible={false}
+    >
+      <BottomSheetScrollView
+        testID="create-sheet"
+        accessibilityViewIsModal
+        accessibilityLabel={t.create.title}
+        contentContainerStyle={{
+          paddingHorizontal: spacing.lg,
+          paddingBottom: insets.bottom + spacing.lg,
+          gap: spacing.xs,
+        }}
+      >
+        <Text variant="title" accessibilityRole="header" style={{ paddingBottom: spacing.sm }}>
+          {t.create.title}
+        </Text>
+        {actions.map((id) => {
+          const action = ACTIONS[id];
+          return (
+            <PressableScale
+              key={id}
+              testID={`create-${id}`}
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              accessibilityHint={action.subtitle}
+              onPress={() => choose(id)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.md,
+                minHeight: minTouchSize + spacing.md,
+                paddingVertical: spacing.xs,
+              }}
+            >
+              <View
+                style={{
+                  width: minTouchSize,
+                  height: minTouchSize,
+                  borderRadius: minTouchSize / 2,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.primarySoft,
+                }}
+              >
+                <Icon name={action.icon} size={22} color="primary" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text variant="subheading">{action.label}</Text>
+                <Text variant="caption" color="textMuted">
+                  {action.subtitle}
+                </Text>
+              </View>
+            </PressableScale>
+          );
+        })}
+      </BottomSheetScrollView>
+    </BottomSheet>
   );
 }

@@ -715,14 +715,16 @@ describe.each(['panel', 'list'] as const)('« %s » view, Agenda button', (view)
   const agenda = () =>
     screen.getAllByRole('button', { name: new RegExp(`^${t.agenda.buttonA11y}`) });
 
-  it('has no « + » any more and a calendar button that opens the Agenda', async () => {
+  it('has no « + » of its own in the header and a calendar button that opens the Agenda', async () => {
     mockApi({ 'GET /api/v1/walks': () => ok([lake]), 'GET /api/v1/me/dogs': () => ok([testDog]) });
     await open(view);
     await screen.findByText(lake.title);
     await act(async () => {});
 
-    expect(screen.queryByRole('button', { name: t.create.title })).toBeNull();
+    // The only « Créer » is the centre button of the tab bar, not one in the map's header.
     expect(screen.queryByTestId('create-button')).toBeNull();
+    expect(screen.getAllByRole('button', { name: t.create.title })).toHaveLength(1);
+    expect(screen.getByTestId('create-tab-button')).toBeTruthy();
     expect(agenda()).toHaveLength(1);
     await fireEvent.press(agenda()[0]!);
     await waitFor(() => expect(screen).toHavePathname('/agenda'));

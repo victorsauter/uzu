@@ -137,10 +137,35 @@ public static class PhotoEndpoints
             return problem!;
         }
 
+        // Swapped under the dog lock, as the avatar is under the account lock: of two uploads at the same time each erases
+        // the file it replaced, and an upload racing the dog's deletion either commits first (its file goes with the dog) or
+        // finds no dog, or no right, and erases its own file.
         var fileName = await StoreAsync(storage, photo.Content, photo.Format, cancellationToken);
-        var previous = dog.PhotoFileName;
-        dog.PhotoFileName = fileName;
-        await db.SaveChangesAsync(cancellationToken);
+        string? previous;
+        try
+        {
+            // The dog read above is forgotten, so that the row is read again under the lock rather than taken from the context.
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            (dog, _, ownershipProblem) = await DogEndpoints.FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken, forUpdate: true);
+            if (dog is null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                await DeleteFilesAsync(storage, [fileName], cancellationToken);
+                return ownershipProblem!;
+            }
+
+            previous = dog.PhotoFileName;
+            dog.PhotoFileName = fileName;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await DeleteFilesAsync(storage, [fileName], CancellationToken.None);
+            throw;
+        }
+
         await DeleteFilesAsync(storage, [previous], cancellationToken);
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
         return TypedResults.Ok(DogResponse.From(dog, hidden, userId));

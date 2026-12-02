@@ -129,6 +129,38 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
     }
 
     [Fact]
+    public async Task Concurrent_dog_photo_uploads_keep_one_file()
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        var dog = await CreateDogAsync(owner);
+
+        // Uploads at the same time: one wins, the files of the others are erased, nothing is left behind.
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
+            owner.PutAsync($"/api/v1/dogs/{dog.Id}/photo", PhotoDraftTests.PhotoContent(TestImages.Jpeg()), Ct)));
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        var photoUrl = (await owner.GetFromJsonAsync<DogResponse>($"/api/v1/dogs/{dog.Id}", Json, Ct))!.PhotoUrl!;
+        Assert.Equal([StoredPath(photoUrl)], Directory.GetFiles(Factory.PhotoPath));
+    }
+
+    [Fact]
+    public async Task Dog_photo_upload_racing_the_dog_deletion_leaves_no_file()
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        for (var i = 0; i < 5; i++)
+        {
+            var dog = await CreateDogAsync(owner);
+            var upload = owner.PutAsync($"/api/v1/dogs/{dog.Id}/photo", PhotoDraftTests.PhotoContent(TestImages.Jpeg()), Ct);
+            var deletion = owner.DeleteAsync($"/api/v1/dogs/{dog.Id}", Ct);
+            var (uploaded, deleted) = (await upload, await deletion);
+
+            // Never a 500: the upload comes first (its file goes with the dog) or finds no dog (its file is erased).
+            Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+            Assert.True(uploaded.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound, await uploaded.Content.ReadAsStringAsync(Ct));
+            Assert.Empty(Directory.Exists(Factory.PhotoPath) ? Directory.GetFiles(Factory.PhotoPath) : []);
+        }
+    }
+
+    [Fact]
     public async Task Account_deletion_removes_cover_and_drafts()
     {
         var (alice, _) = await SignedInAsync();

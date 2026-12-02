@@ -60,6 +60,7 @@ describe('« Je peux garder des chiens »', () => {
 
     expect(screen.getByText(t.carer.intro)).toBeTruthy();
     expect(screen.getByRole('switch', { name: t.carer.available }).props.value).toBe(false);
+    expect(screen.getByText(t.carer.availableHint)).toBeTruthy();
     // Nothing to fill in while I am not available, and nothing to delete.
     expect(screen.queryByText(t.carer.kinds)).toBeNull();
     expect(screen.queryByRole('button', { name: t.carer.remove })).toBeNull();
@@ -68,6 +69,10 @@ describe('« Je peux garder des chiens »', () => {
   it('shows the fields once available, with every label in French and the week from Monday', async () => {
     await openCarer();
     await fireEvent(screen.getByRole('switch', { name: t.carer.available }), 'valueChange', true);
+
+    // The hint follows the switch: it no longer says « Désactivé » once on.
+    expect(screen.getByText(t.carer.availableOnHint)).toBeTruthy();
+    expect(screen.queryByText(t.carer.availableHint)).toBeNull();
 
     for (const label of ['Promenade', 'Garde à la journée', 'Garde avec nuits']) {
       expect(chip(label)).toBeTruthy();

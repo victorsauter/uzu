@@ -169,7 +169,7 @@ function CarerProfileForm({ profile }: { profile: CarerProfile }) {
       <Text color="textMuted">{t.carer.intro}</Text>
       <SwitchRow
         label={t.carer.available}
-        description={t.carer.availableHint}
+        description={values.isAvailable ? t.carer.availableOnHint : t.carer.availableHint}
         value={values.isAvailable}
         onValueChange={(isAvailable) => set('isAvailable', isAvailable)}
       />

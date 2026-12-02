@@ -472,6 +472,7 @@ export const fr = {
       'Dis aux autres membres si tu peux garder leur chien. Ce bloc apparaît sur ton profil tant que tu es disponible.',
     available: 'Je peux garder des chiens',
     availableHint: 'Désactivé, ton profil ne montre pas ce bloc.',
+    availableOnHint: 'Activé, ton profil montre ce bloc aux autres membres.',
     kinds: 'Type de garde',
     places: 'Lieu de la garde (facultatif)',
     sizes: 'Tailles de chiens acceptées',

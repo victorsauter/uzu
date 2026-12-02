@@ -555,7 +555,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, and dogs. A hidden person answers like an unknown one.",
+        "summary": "Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one.",
         "operationId": "getUser",
         "parameters": [
           {
@@ -4616,7 +4616,7 @@
         "tags": [
           "Blocks"
         ],
-        "summary": "Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages), and the blocked user is not told. Idempotent.",
+        "summary": "Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages, friends), their friendship and the signed-in user's friend request are deleted, their friend request becomes ignored, and the blocked user is not told. Idempotent.",
         "operationId": "blockUser",
         "requestBody": {
           "content": {
@@ -4783,6 +4783,636 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/friend-requests": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Send a friend request with an optional message of at most 300 characters. If the person already asked you, you become friends at once (state Friend). At most 30 pending sent requests, ignored ones included.",
+        "operationId": "sendFriendRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendFriendRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestResultResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/friend-requests/{id}/accept": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Accept a friend request sent to you, even one you ignored: you become friends.",
+        "operationId": "acceptFriendRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestResultResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/friend-requests/{id}/ignore": {
+      "post": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Ignore a friend request sent to you: it leaves your received requests, nobody is told, and its sender still sees it sent. Idempotent.",
+        "operationId": "ignoreFriendRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/friend-requests/{id}": {
+      "delete": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Cancel a pending friend request you sent (ignored ones included). A new request is possible afterwards.",
+        "operationId": "cancelFriendRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/friends/{userId}": {
+      "delete": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Remove a friend. Nobody is told.",
+        "operationId": "removeFriend",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/friends": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "List the signed-in user's friends, most recent friendship first (opaque cursor: send 'next' back as 'before').",
+        "operationId": "listMyFriends",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/users/{id}/friends": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "List a person's friends, most recent friendship first; reserved to the person and their friends (403 friend.list_private otherwise).",
+        "operationId": "listUserFriends",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/friend-requests": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "List pending friend requests, most recent first: Received excludes the requests you ignored, Sent includes every request you sent that is still pending.",
+        "operationId": "listMyFriendRequests",
+        "parameters": [
+          {
+            "name": "direction",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FriendRequestDirection"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/me/friend-suggestions": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Suggest people to add: those you walked with, then friends of your friends; sorted by walks together, then friends in common.",
+        "operationId": "listMyFriendSuggestions",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FriendSuggestionResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6903,6 +7533,184 @@
           }
         }
       },
+      "FriendPageResponse": {
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FriendResponse"
+            }
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FriendRequestDirection": {
+        "enum": [
+          "Received",
+          "Sent"
+        ],
+        "type": "string"
+      },
+      "FriendRequestPageResponse": {
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FriendRequestResponse"
+            }
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FriendRequestResponse": {
+        "required": [
+          "id",
+          "direction",
+          "user",
+          "message",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/FriendRequestDirection"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryResponse"
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FriendRequestResultResponse": {
+        "required": [
+          "friendshipId",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "friendshipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "$ref": "#/components/schemas/FriendshipState"
+          }
+        }
+      },
+      "FriendResponse": {
+        "required": [
+          "friendshipId",
+          "user",
+          "friendsSince"
+        ],
+        "type": "object",
+        "properties": {
+          "friendshipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryResponse"
+          },
+          "friendsSince": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FriendSuggestionReason": {
+        "enum": [
+          "WalkedTogether",
+          "FriendsOfFriends"
+        ],
+        "type": "string"
+      },
+      "FriendSuggestionResponse": {
+        "required": [
+          "user",
+          "reason",
+          "walksTogether",
+          "mutualFriendCount"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryResponse"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/FriendSuggestionReason"
+          },
+          "walksTogether": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mutualFriendCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "FriendsWhoWalkedWithResponse": {
+        "required": [
+          "count",
+          "friends"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "friends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummaryResponse"
+            }
+          }
+        }
+      },
+      "FriendshipState": {
+        "enum": [
+          "None",
+          "RequestSent",
+          "RequestReceived",
+          "Friend"
+        ],
+        "type": "string"
+      },
       "GenerateDemoDataRequest": {
         "type": "object",
         "properties": {
@@ -7471,7 +8279,8 @@
           "registrations",
           "walkChanges",
           "messages",
-          "reminders"
+          "reminders",
+          "social"
         ],
         "type": "object",
         "properties": {
@@ -7485,6 +8294,9 @@
             "type": "boolean"
           },
           "reminders": {
+            "type": "boolean"
+          },
+          "social": {
             "type": "boolean"
           }
         }
@@ -7747,7 +8559,11 @@
           "activeRecently",
           "stats",
           "carerProfile",
-          "dogs"
+          "dogs",
+          "friendCount",
+          "friendshipState",
+          "friendshipId",
+          "socialProof"
         ],
         "type": "object",
         "properties": {
@@ -7810,6 +8626,30 @@
             "items": {
               "$ref": "#/components/schemas/DogResponse"
             }
+          },
+          "friendCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "friendshipState": {
+            "$ref": "#/components/schemas/FriendshipState"
+          },
+          "friendshipId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "socialProof": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SocialProofResponse"
+              }
+            ]
           }
         }
       },
@@ -8003,6 +8843,26 @@
           }
         }
       },
+      "SendFriendRequestRequest": {
+        "required": [
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "maxLength": 300,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SessionResponse": {
         "required": [
           "accessToken",
@@ -8034,6 +8894,34 @@
           "Reserved"
         ],
         "type": "string"
+      },
+      "SocialProofResponse": {
+        "required": [
+          "mutualFriendCount",
+          "mutualFriends",
+          "walksTogether",
+          "friendsWhoWalkedWith"
+        ],
+        "type": "object",
+        "properties": {
+          "mutualFriendCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mutualFriends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSummaryResponse"
+            }
+          },
+          "walksTogether": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "friendsWhoWalkedWith": {
+            "$ref": "#/components/schemas/FriendsWhoWalkedWithResponse"
+          }
+        }
       },
       "UpdateDogRequest": {
         "type": "object",
@@ -8213,6 +9101,12 @@
           },
           "reminders": {
             "type": "boolean"
+          },
+          "social": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -8849,6 +9743,9 @@
     },
     {
       "name": "Blocks"
+    },
+    {
+      "name": "Friends"
     },
     {
       "name": "Reports"

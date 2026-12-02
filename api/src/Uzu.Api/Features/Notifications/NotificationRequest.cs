@@ -65,6 +65,15 @@ public enum NotificationType
     /// whatever the preferences, without link (removed content no longer opens); never names the reporter.
     /// </summary>
     ContentRemoved,
+
+    /// <summary>
+    /// To the addressee of a friend request (V2 spec §4.6, §4.15); never for a request created already ignored (block).
+    /// Opens « Mes amis ».
+    /// </summary>
+    FriendRequest,
+
+    /// <summary>To the sender of a friend request that was accepted, or that a crossing request turned into a friendship.</summary>
+    FriendAccepted,
 }
 
 /// <summary>What a notification is about; becomes <c>data</c> and the deep link opened by the app.</summary>
@@ -82,6 +91,12 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
     /// <summary>A report: a link to its moderation screen, and only its category in the texts (shown on the lock screen).</summary>
     public static NotificationSubject ForReport(Report report) =>
         new("reportId", report.Id, $"admin/reports/{report.Id}", NotificationTexts.ReportTypeLabel(report.Type));
+
+    /// <summary>A friend request from <paramref name="requesterId"/>: opens « Mes amis » (<c>uzu://friends</c>).</summary>
+    public static NotificationSubject ForFriendRequests(Guid requesterId) => new("userId", requesterId, "friends", "");
+
+    /// <summary>A person: opens their profile (<c>uzu://users/{id}</c>).</summary>
+    public static NotificationSubject ForUser(Guid userId) => new("userId", userId, $"users/{userId}", "");
 
     /// <summary>Removed content: no link, and nothing about the report or the reporter.</summary>
     public static NotificationSubject ForRemovedContent(ReportContentKind kind, Guid contentId) =>

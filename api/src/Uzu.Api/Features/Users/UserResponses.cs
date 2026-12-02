@@ -1,4 +1,5 @@
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Infrastructure.Auth;
@@ -40,12 +41,15 @@ public sealed record MeResponse(
 /// <summary>
 /// Public profile of a user with their dogs (<c>GET /users/{id}</c>, V2 spec §3.3, §4.5). Never contains the e-mail,
 /// the point of the area (only its commune, <c>homeAreaLabel</c>, spec §4.2) nor the last active date (only the coarse
-/// <c>activeRecently</c>). Reviews (task 52), friends and social proof (task 67) and <c>canMessage</c> (task 56) are
-/// added by their tasks.
+/// <c>activeRecently</c>). Reviews (task 52) and <c>canMessage</c> (task 56) are added by their tasks.
 /// </summary>
 /// <param name="MemberSince">Date the account was created (Paris date).</param>
 /// <param name="ActiveRecently">Active within the last 7 days, and the person lets it be seen.</param>
 /// <param name="CarerProfile">Null when there is none, when it is not available, or while the account is suspended.</param>
+/// <param name="FriendCount">The person's friends, visible to every member; suspended accounts and people hidden for the viewer excluded.</param>
+/// <param name="FriendshipState">The viewer's relation with the person; a request the viewer ignored counts as <c>None</c>.</param>
+/// <param name="FriendshipId">The request or friendship behind <c>friendshipState</c>; null with <c>None</c>.</param>
+/// <param name="SocialProof">Null on one's own profile.</param>
 public sealed record PublicUserResponse(
     Guid Id,
     string DisplayName,
@@ -58,7 +62,11 @@ public sealed record PublicUserResponse(
     bool ActiveRecently,
     UserStatsResponse Stats,
     CarerProfileResponse? CarerProfile,
-    IReadOnlyList<DogResponse> Dogs)
+    IReadOnlyList<DogResponse> Dogs,
+    int FriendCount,
+    FriendshipState FriendshipState,
+    Guid? FriendshipId,
+    SocialProofResponse? SocialProof)
 {
     /// <summary>The humans hidden for the viewer (<paramref name="hiddenUserIds"/>) disappear from the dogs' <c>members</c>.</summary>
     public static PublicUserResponse From(
@@ -67,7 +75,10 @@ public sealed record PublicUserResponse(
         UserStatsResponse stats,
         CarerProfile? carerProfile,
         IEnumerable<Dog> dogs,
-        IReadOnlySet<Guid> hiddenUserIds) => new(
+        IReadOnlySet<Guid> hiddenUserIds,
+        int friendCount,
+        FriendshipView friendship,
+        SocialProofResponse? socialProof) => new(
         user.Id,
         user.DisplayName,
         user.Bio,
@@ -79,7 +90,11 @@ public sealed record PublicUserResponse(
         UserActivity.IsActiveRecently(user, today),
         stats,
         carerProfile is { IsAvailable: true } && user.Status == UserStatus.Active ? CarerProfileResponse.From(carerProfile) : null,
-        dogs.Select(d => DogResponse.From(d, hiddenUserIds)).ToList());
+        dogs.Select(d => DogResponse.From(d, hiddenUserIds)).ToList(),
+        friendCount,
+        friendship.State,
+        friendship.FriendshipId,
+        socialProof);
 }
 
 /// <summary>Walks done and walk buddies of a person (spec §4.5, <see cref="UserStats"/>).</summary>

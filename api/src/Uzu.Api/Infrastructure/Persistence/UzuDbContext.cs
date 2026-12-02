@@ -1,6 +1,7 @@
 using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
@@ -51,6 +52,8 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
     public DbSet<Photo> Photos => Set<Photo>();
 
     public DbSet<CarerProfile> CarerProfiles => Set<CarerProfile>();
+
+    public DbSet<Friendship> Friendships => Set<Friendship>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

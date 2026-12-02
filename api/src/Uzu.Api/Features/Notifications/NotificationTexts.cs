@@ -10,6 +10,9 @@ public enum NotificationCategory
     Messages,
     Reminders,
 
+    /// <summary>Friends (V2 spec §4.15); later also paws, comments and dog tags (task 45).</summary>
+    Social,
+
     /// <summary>Notifications of the administration (to administrators, or about a removal); not a user preference, always sent.</summary>
     Administration,
 }
@@ -52,6 +55,8 @@ internal static class NotificationTexts
         [NotificationType.ReportCreated] = (NotificationCategory.Administration, c => new("Nouveau signalement", $"Un signalement « {c.Subject.Name} » attend d'être examiné.")),
         // The administrator's reason, never the reporter (V2 spec §4.3); its final full stop is the text's.
         [NotificationType.ContentRemoved] = (NotificationCategory.Administration, c => new("Contenu retiré", $"Un de tes contenus a été retiré : {(c.Detail ?? "").Trim().TrimEnd('.')}.")),
+        [NotificationType.FriendRequest] = (NotificationCategory.Social, c => new("Nouvelle demande d'ami", $"{c.ActorName} veut devenir ton ami.")),
+        [NotificationType.FriendAccepted] = (NotificationCategory.Social, c => new("Demande acceptée", $"{c.ActorName} et toi êtes amis.")),
     };
 
     /// <summary>French labels of the report categories (spec §2).</summary>

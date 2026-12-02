@@ -95,16 +95,21 @@ public static class NotificationEndpoints
         UpdateNotificationPreferencesRequest request, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
+
+        // One statement, safe under concurrent updates; an omitted social keeps the stored value (true without a row).
+        var social = request.Social;
         await db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO notification_preferences (user_id, registrations, walk_changes, messages, reminders)
-            VALUES ({userId}, {request.Registrations}, {request.WalkChanges}, {request.Messages}, {request.Reminders})
+            INSERT INTO notification_preferences (user_id, registrations, walk_changes, messages, reminders, social)
+            VALUES ({userId}, {request.Registrations}, {request.WalkChanges}, {request.Messages}, {request.Reminders}, {social ?? true})
             ON CONFLICT (user_id) DO UPDATE
             SET registrations = EXCLUDED.registrations, walk_changes = EXCLUDED.walk_changes,
-                messages = EXCLUDED.messages, reminders = EXCLUDED.reminders
+                messages = EXCLUDED.messages, reminders = EXCLUDED.reminders,
+                social = CASE WHEN {social is null} THEN notification_preferences.social ELSE EXCLUDED.social END
             """,
             cancellationToken);
-        return TypedResults.Ok(new NotificationPreferencesResponse(request.Registrations, request.WalkChanges, request.Messages, request.Reminders));
+        var stored = await db.NotificationPreferences.AsNoTracking().SingleAsync(p => p.UserId == userId, cancellationToken);
+        return TypedResults.Ok(NotificationPreferencesResponse.From(stored));
     }
 
     /// <summary>PostgreSQL keeps microseconds: the value returned equals the one stored.</summary>

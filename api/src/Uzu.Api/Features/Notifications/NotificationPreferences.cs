@@ -20,12 +20,16 @@ public sealed class NotificationPreferences
 
     public bool Reminders { get; set; } = true;
 
+    /// <summary>Friend requests and acceptances (V2 spec §4.15); task 45 adds paws, comments and dog tags.</summary>
+    public bool Social { get; set; } = true;
+
     public bool Allows(NotificationCategory category) => category switch
     {
         NotificationCategory.Registrations => Registrations,
         NotificationCategory.WalkChanges => WalkChanges,
         NotificationCategory.Messages => Messages,
         NotificationCategory.Reminders => Reminders,
+        NotificationCategory.Social => Social,
         // Not a walk notification: no preference turns it off (ADR 0036).
         NotificationCategory.Administration => true,
         _ => throw new ArgumentOutOfRangeException(nameof(category), category, null),

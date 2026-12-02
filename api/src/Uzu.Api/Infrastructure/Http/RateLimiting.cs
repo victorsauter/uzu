@@ -40,7 +40,7 @@ public static class RateLimiting
 {
     /// <summary>
     /// Endpoint names (operation ids) of the sensitive requests: registrations, messages, membership
-    /// requests and reports notify other people; photos fill the disk; devices are stored per user;
+    /// requests, friend requests and acceptances, and reports notify other people; photos fill the disk; devices are stored per user;
     /// dog invitations hand out a token, and the routes taking a token (reading included) are
     /// limited so that tokens cannot be tried in bulk (ADR 0042). Matched by name so that feature
     /// files stay free of rate limiting concerns.
@@ -60,6 +60,8 @@ public static class RateLimiting
         "createDogInvitation",
         "getDogInvitation",
         "acceptDogInvitation",
+        "sendFriendRequest",
+        "acceptFriendRequest",
     };
 
     private const string AuthPathPrefix = "/api/v1/auth";

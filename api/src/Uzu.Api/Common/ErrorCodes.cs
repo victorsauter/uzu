@@ -106,4 +106,11 @@ public static class ErrorCodes
 
     // Carer profile (V2 spec §4.5).
     public const string CarerHomeAreaRequired = "carer.home_area_required";
+
+    // Friends (V2 spec §4.6); friend.not_found is listed with the reportable kinds.
+    public const string FriendSelf = "friend.self";
+    public const string FriendAlreadyRequested = "friend.already_requested";
+    public const string FriendAlreadyFriends = "friend.already_friends";
+    public const string FriendPendingLimit = "friend.pending_limit";
+    public const string FriendListPrivate = "friend.list_private";
 }

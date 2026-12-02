@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Uzu.Api.Common;
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Friends;
 using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -33,7 +34,7 @@ public static class UserEndpoints
 
         group.MapGet("/users/{id:guid}", GetUser)
             .WithName("getUser")
-            .WithSummary("Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, and dogs. A hidden person answers like an unknown one.")
+            .WithSummary("Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return routes;
@@ -110,6 +111,13 @@ public static class UserEndpoints
         var stats = new UserStatsResponse(
             await UserStats.CountWalksDoneAsync(db, id, now, cancellationToken),
             await UserStats.CountWalkBuddiesAsync(db, id, now, cancellationToken));
-        return TypedResults.Ok(PublicUserResponse.From(user, UserActivity.Today(timeProvider), stats, carerProfile, dogs, hidden));
+
+        // Friends as the viewer may see them (FriendQueries: suspended and hidden people excluded), the viewer's relation
+        // with the person, and the social proof on another member's profile (spec §4.6).
+        var friendCount = await FriendQueries.FriendIdsOf(db, id, viewerId).CountAsync(cancellationToken);
+        var friendship = await FriendQueries.ViewAsync(db, viewerId, id, cancellationToken);
+        var socialProof = await SocialProof.ForAsync(db, viewerId, id, now, cancellationToken);
+        return TypedResults.Ok(PublicUserResponse.From(
+            user, UserActivity.Today(timeProvider), stats, carerProfile, dogs, hidden, friendCount, friendship, socialProof));
     }
 }

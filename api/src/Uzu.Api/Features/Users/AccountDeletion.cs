@@ -12,7 +12,8 @@ namespace Uzu.Api.Features.Users;
 /// <summary>
 /// Deletes an account exactly as spec §4.8 says, in one transaction (ADR 0023): upcoming walks
 /// cancelled, personal data deleted, organisations left without an owner closed, messages,
-/// reports and walks kept without their author; avatar, cover and photo drafts erased, carer profile deleted, and
+/// reports and walks kept without their author; avatar, cover and photo drafts erased, carer profile, friendships and
+/// friend requests deleted, and
 /// interests, area and last activity erased with the user row (spec V2 §4.16). Notifications and photo files follow
 /// the commit.
 /// </summary>
@@ -92,8 +93,10 @@ public sealed partial class AccountDeletion(
         var draftFiles = await drafts.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken);
         await drafts.ExecuteDeleteAsync(cancellationToken);
 
-        // Blocks in both directions.
+        // Blocks in both directions, then friendships and friend requests on both sides (spec V2 §4.16). A friend write on
+        // one of them waits for the account lock held here and then finds the account gone.
         await db.Blocks.Where(b => b.BlockerId == userId || b.BlockedId == userId).ExecuteDeleteAsync(cancellationToken);
+        await db.Friendships.Where(f => f.RequesterId == userId || f.AddresseeId == userId).ExecuteDeleteAsync(cancellationToken);
 
         // Messages and reports are kept without author; reports about them lose that target.
         await db.Messages.Where(m => m.AuthorId == userId)

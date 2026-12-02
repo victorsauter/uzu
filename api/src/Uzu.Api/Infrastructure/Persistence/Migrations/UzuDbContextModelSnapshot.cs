@@ -295,6 +295,75 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("dog_members", (string)null);
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Friends.Friendship", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<Guid>("AddresseeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("addressee_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("IgnoredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ignored_at");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("message");
+
+                    b.Property<DateTimeOffset?>("MessageRemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("message_removed_at");
+
+                    b.Property<string>("PairKey")
+                        .IsRequired()
+                        .HasMaxLength(65)
+                        .HasColumnType("character varying(65)")
+                        .HasColumnName("pair_key");
+
+                    b.Property<Guid>("RequesterId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requester_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_friendships");
+
+                    b.HasIndex("PairKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_friendships_pair_key");
+
+                    b.HasIndex("AddresseeId", "Status")
+                        .HasDatabaseName("ix_friendships_addressee_id_status");
+
+                    b.HasIndex("RequesterId", "Status")
+                        .HasDatabaseName("ix_friendships_requester_id_status");
+
+                    b.ToTable("friendships", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_friendships_accepted_at", "(status = 'Accepted') = (accepted_at IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_friendships_not_self", "requester_id <> addressee_id");
+                        });
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Messages.Message", b =>
                 {
                     b.Property<Guid>("Id")
@@ -393,6 +462,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Reminders")
                         .HasColumnType("boolean")
                         .HasColumnName("reminders");
+
+                    b.Property<bool>("Social")
+                        .HasColumnType("boolean")
+                        .HasColumnName("social");
 
                     b.Property<bool>("WalkChanges")
                         .HasColumnType("boolean")
@@ -1077,6 +1150,27 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Navigation("Dog");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Friends.Friendship", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Users.User", "Addressee")
+                        .WithMany()
+                        .HasForeignKey("AddresseeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_friendships_users_addressee_id");
+
+                    b.HasOne("Uzu.Api.Features.Users.User", "Requester")
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_friendships_users_requester_id");
+
+                    b.Navigation("Addressee");
+
+                    b.Navigation("Requester");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Messages.Message", b =>

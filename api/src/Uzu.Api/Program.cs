@@ -5,6 +5,7 @@ using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.DemoData;
 using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Health;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Notifications;
@@ -45,6 +46,7 @@ builder.Services.AddUzuAuth();
 builder.Services.AddUzuPhotoStorage();
 builder.Services.AddUzuPhotoProcessing();
 builder.Services.AddUzuHomeArea();
+builder.Services.AddUzuFriends();
 
 builder.Services.AddUzuPush();
 
@@ -62,6 +64,7 @@ builder.Services.AddScoped<IReportNotifier, AdminReportNotifier>();
 // Reportable content (spec §4.3): one registration per kind; tasks 44 to 67 add theirs here.
 builder.Services.AddSingleton<IReportableContent, MessageReportableContent>();
 builder.Services.AddSingleton<IReportableContent, PhotoReportableContent>();
+builder.Services.AddSingleton<IReportableContent, FriendRequestReportableContent>();
 builder.Services.AddSingleton<ReportableContentRegistry>();
 
 // Notifications: in-process queue read by a background dispatcher (ADR 0019).
@@ -126,6 +129,7 @@ authenticated.MapNotificationEndpoints();
 authenticated.MapOrganizationEndpoints();
 authenticated.MapMembershipEndpoints();
 authenticated.MapBlockEndpoints();
+authenticated.MapFriendEndpoints();
 authenticated.MapReportEndpoints();
 authenticated.MapAdminEndpoints();
 

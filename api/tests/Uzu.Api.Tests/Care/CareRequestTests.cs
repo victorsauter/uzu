@@ -413,6 +413,53 @@ public sealed class CareRequestTests(ApiFixture fixture) : CareTestBase(fixture)
     }
 
     [Fact]
+    public async Task Removal_cancels_a_confirmed_request_and_its_cares()
+    {
+        var victor = await OwnerAsync("Victor");
+        var bob = await PersonAsync("Bob");
+        var organizer = await PersonAsync("Olga");
+        await RegisterDeviceAsync(victor.Client, "victor");
+        await RegisterDeviceAsync(bob.Client, "bob");
+        var (admin, _) = await AdminAsync();
+
+        // A confirmed weekly request; Bob registers Victor's dog for a walk during the care (one-off carer).
+        var request = await CreateRequestOkAsync(victor.Client, RequestBody([victor.Dog.Id], ("repeatWeekly", true)));
+        var application = await ApplyOkAsync(bob.Client, request.Id);
+        Assert.Equal(HttpStatusCode.OK, (await AcceptApplicationAsync(victor.Client, request.Id, application.Id)).StatusCode);
+        var care = await CareOfAsync(request.Id);
+        var walk = await WalkStartingAtAsync(organizer, WalkStart.AddMinutes(30));
+        await RegisterOkAsync(bob.Client, walk, victor.Dog.Id);
+        var report = await bob.Client.PostAsJsonAsync("/api/v1/reports", new { type = "Spam", facts = "Cette demande est une arnaque.", contentKind = "CareRequest", contentId = request.Id }, Ct);
+        Assert.Equal(HttpStatusCode.Created, report.StatusCode);
+        var reportId = (await ReadJsonAsync(report)).GetProperty("id").GetGuid();
+        await SentPushesAsync();
+        Factory.PushSender.Clear();
+
+        // Removed: the request and its care are cancelled, the one-off right and registration with them; both parties
+        // receive the ordinary care_cancelled (and the creator content_removed).
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/api/v1/admin/reports/{reportId}/remove-content", new { reason = "Arnaque" }, Ct)).StatusCode);
+        Assert.Equal(CareRequestStatus.Cancelled, await RequestStatusAsync(request.Id));
+        Assert.Equal(CareStatus.Cancelled, (await CareOfAsync(request.Id)).Status);
+        Assert.Equal(Uzu.Api.Features.Walks.RegistrationStatus.Cancelled, Assert.Single(await RegistrationsOfAsync(walk)).Status);
+        Assert.False(await WithDbAsync(db => Uzu.Api.Features.Dogs.DogAccess.CanRegisterAsync(db, victor.Dog.Id, bob.Id, WalkStart.AddMinutes(30), Ct)));
+        Assert.Equal(
+            new[] { (victor.Id, "content_removed"), (victor.Id, "care_cancelled"), (bob.Id, "care_cancelled") }.Order(),
+            (await SentPushesAsync()).Select(p => (p.UserId, p.Data["type"])).Order());
+
+        // The job sends no reminder, completes nothing and creates no next occurrence.
+        Assert.Equal(0, await RunCareJobAsync(WalkStart - CareJob.ReminderLead));
+        Assert.Equal(0, await RunCareJobAsync(WalkEnd.AddDays(1)));
+        Assert.Equal(0, await RunCareJobAsync(WalkStart.AddDays(7).AddMinutes(1)));
+        Assert.Equal(care.Id, (await CareOfAsync(request.Id)).Id);
+        Assert.Null((await CareOfAsync(request.Id)).ReminderSentAt);
+
+        // Restoring shows it again, still cancelled, its care too.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/v1/admin/reports/{reportId}/restore-content", null, Ct)).StatusCode);
+        Assert.Equal(CareRequestStatus.Cancelled, (await GetRequestOkAsync(victor.Client, request.Id)).Status);
+        Assert.Equal(CareStatus.Cancelled, (await GetCareOkAsync(bob.Client, care.Id)).Status);
+    }
+
+    [Fact]
     public async Task Migration_rolls_back()
     {
         var database = $"migration_{Guid.NewGuid():N}";

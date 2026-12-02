@@ -18,6 +18,12 @@ export type Dog = Schemas['DogResponse'];
 export type DogMember = Schemas['DogMemberResponse'];
 export type PublicUser = Schemas['PublicUserResponse'];
 export type UserStats = Schemas['UserStatsResponse'];
+/** What links me to another member: friends in common, walks together, friends who walked with them. */
+export type SocialProof = Schemas['SocialProofResponse'];
+export type Friend = Schemas['FriendResponse'];
+export type FriendRequest = Schemas['FriendRequestResponse'];
+export type FriendSuggestion = Schemas['FriendSuggestionResponse'];
+export type FriendRequestResult = Schemas['FriendRequestResultResponse'];
 /** « Je peux garder des chiens »: what a member offers, as the API returns it. */
 export type CarerProfile = Schemas['CarerProfileResponse'];
 export type SaveCarerProfileRequest = Schemas['CarerProfileRequest'];

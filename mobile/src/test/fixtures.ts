@@ -101,6 +101,10 @@ export function publicUser(overrides: Partial<PublicUser> = {}): PublicUser {
     stats: { walksDone: 0, walkBuddies: 0 },
     carerProfile: null,
     dogs: [],
+    friendCount: 0,
+    friendshipState: 'None',
+    friendshipId: null,
+    socialProof: null,
     ...overrides,
   };
 }

@@ -50,6 +50,9 @@ export const enumValues = {
   Housing: ['House', 'Apartment', 'Other'],
   CareKind: ['OneOffWalk', 'DayCare', 'OvernightCare'],
   CarePlace: ['CarerHome', 'OwnerHome'],
+  FriendshipState: ['None', 'RequestSent', 'RequestReceived', 'Friend'],
+  FriendRequestDirection: ['Received', 'Sent'],
+  FriendSuggestionReason: ['WalkedTogether', 'FriendsOfFriends'],
   /**
    * In display order: the week starts on Monday here, while the API's enumeration
    * (.NET) starts with `Sunday`.
@@ -83,6 +86,9 @@ export type Housing = components['schemas']['Housing'];
 export type CareKind = components['schemas']['CareKind'];
 export type CarePlace = components['schemas']['CarePlace'];
 export type DayOfWeek = components['schemas']['DayOfWeek'];
+export type FriendshipState = components['schemas']['FriendshipState'];
+export type FriendRequestDirection = components['schemas']['FriendRequestDirection'];
+export type FriendSuggestionReason = components['schemas']['FriendSuggestionReason'];
 
 /** The values of `name` present in `values`, in the order of `enumValues` (taps arrive in any order). */
 export function inEnumOrder<E extends EnumName>(

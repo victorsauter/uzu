@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { useMyDogs } from '@/api/dogs';
+import { flattenPages, useFriendRequests } from '@/api/friends';
 import { useMyOrganizations } from '@/api/organizations';
 import { useCarerProfile, useMe, usePublicUser } from '@/api/profile';
 import { useSession } from '@/auth';
@@ -27,7 +28,7 @@ import {
 import { LayoutSetting } from '@/discover/LayoutSetting';
 import { limits } from '@/lib/forms';
 import { useRefetchOnFocus } from '@/lib/hooks';
-import { enumLabel, format, t } from '@/strings';
+import { enumLabel, format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 interface Entry {
@@ -81,6 +82,7 @@ export default function ProfileScreen() {
   // My own public profile: the figures other members see (walks done, walk buddies).
   const publicMe = usePublicUser(user?.id ?? '');
   const carer = useCarerProfile();
+  const friendRequests = useFriendRequests('Received');
   const dogs = useMyDogs();
   const organizations = useMyOrganizations();
   const [signingOut, setSigningOut] = useState(false);
@@ -88,9 +90,23 @@ export default function ProfileScreen() {
   useRefetchOnFocus(me.refetch);
   useRefetchOnFocus(publicMe.refetch);
   useRefetchOnFocus(carer.refetch);
+  useRefetchOnFocus(friendRequests.refetch);
   const profile = me.data ?? user;
   const name = profile?.displayName ?? '';
   // « Refusée » memberships are requests that went nowhere: they are not « mine » any more.
+  const receivedRequests = flattenPages(friendRequests.data).length;
+  const friendCount = publicMe.data?.friendCount;
+  // What the « Mes amis » row says: the requests waiting for an answer first, else how many friends I have.
+  const friendsSubtitle =
+    receivedRequests > 0
+      ? friendRequests.hasNextPage
+        ? format(t.friends.entryRequestsMore, { count: receivedRequests })
+        : plural(t.friends.entryRequests, receivedRequests)
+      : friendCount === undefined
+        ? undefined
+        : friendCount === 0
+          ? t.friends.entryNone
+          : plural(t.friends.entryFriends, friendCount);
   const myOrganizations = (organizations.data ?? []).filter(
     ({ membership }) => membership.status !== 'Declined',
   );
@@ -114,7 +130,13 @@ export default function ProfileScreen() {
         memberSince={publicMe.data?.memberSince ?? profile?.createdAt.slice(0, 10)}
         activeRecently={publicMe.data?.activeRecently}
       />
-      {publicMe.data ? <ProfileStats stats={publicMe.data.stats} /> : null}
+      {publicMe.data ? (
+        <ProfileStats
+          stats={publicMe.data.stats}
+          friendCount={publicMe.data.friendCount}
+          onFriendsPress={() => router.push('/friends')}
+        />
+      ) : null}
       <View style={{ gap: spacing.md }}>
         <Text color={profile?.bio ? 'text' : 'textMuted'}>{profile?.bio || t.profile.noBio}</Text>
         <TagList
@@ -126,6 +148,14 @@ export default function ProfileScreen() {
           onPress={() => router.push('/edit-profile')}
         />
       </View>
+      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
+        <ListItem
+          title={t.friends.entry}
+          subtitle={friendsSubtitle}
+          right={<Icon name="chevron" size={16} color="textMuted" />}
+          onPress={() => router.push('/friends')}
+        />
+      </Card>
       <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
         <ListItem
           title={t.profile.carerEntry}

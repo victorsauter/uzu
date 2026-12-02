@@ -27,6 +27,9 @@ export {
   useScrollToFirstError,
   type FieldAnchorProps,
 } from './FormScroll';
+export { FriendButton, FRIEND_MESSAGE_MAX, type FriendButtonProps } from './FriendButton';
+export { FriendRow, type FriendRowProps } from './FriendRow';
+export { firstName, joinNames, SocialProof, type SocialProofProps } from './SocialProof';
 export { OrganizationForm, type OrganizationFormProps } from './OrganizationForm';
 export { OrganizationCard, type OrganizationCardProps } from './OrganizationCard';
 export { HomeAreaMap, type HomeAreaMapProps } from './HomeAreaMap';

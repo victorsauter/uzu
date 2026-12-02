@@ -56,6 +56,9 @@ const specLabels: Record<EnumName, string[]> = {
   Housing: ['Maison', 'Appartement', 'Autre'],
   CareKind: ['Promenade', 'Garde à la journée', 'Garde avec nuits'],
   CarePlace: ['Chez le gardien', 'Chez le propriétaire'],
+  FriendshipState: ['Ajouter en ami', 'Demande envoyée', 'Demande reçue', 'Ami'],
+  FriendRequestDirection: ['Demandes reçues', 'Demandes envoyées'],
+  FriendSuggestionReason: ['Vous avez marché ensemble', 'Amis en commun'],
   // Monday first: the week is displayed that way (the API enumeration starts on Sunday).
   DayOfWeek: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
 };
@@ -113,6 +116,12 @@ describe('error messages', () => {
     'dog.not_found',
     'dog.forbidden',
     'user.not_found',
+    'friend.self',
+    'friend.already_requested',
+    'friend.already_friends',
+    'friend.pending_limit',
+    'friend.list_private',
+    'friend.not_found',
     'auth.invalid_token',
     'generic',
     'network',

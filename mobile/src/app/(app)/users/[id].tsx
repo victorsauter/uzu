@@ -5,6 +5,13 @@ import { Alert, View } from 'react-native';
 import { useGuardedRouter } from '@/lib/navigation';
 import { useBlockedUsers, useBlockUser, useUnblockUser } from '@/api/blocks';
 import { errorMessage } from '@/api/errors';
+import {
+  useAcceptFriendRequest,
+  useCancelFriendRequest,
+  useIgnoreFriendRequest,
+  useRemoveFriend,
+  useSendFriendRequest,
+} from '@/api/friends';
 import { usePublicUser } from '@/api/profile';
 import { useSession } from '@/auth';
 import {
@@ -12,10 +19,12 @@ import {
   CarerCard,
   DogCard,
   ErrorState,
+  FriendButton,
   LoadingState,
   ProfileHeader,
   ProfileStats,
   Screen,
+  SocialProof,
   TagList,
   Text,
 } from '@/components';
@@ -24,9 +33,9 @@ import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 /**
- * Public profile of any user: cover, name, commune, figures, « À propos » with the interests,
- * the dogs and the « Garde » block (first for a member without a dog); block and report when
- * it is not me.
+ * Public profile of any user: cover, name, commune, figures (the friend count opens the list when I
+ * may see it), the friend button and « Ce qui vous relie », « À propos » with the interests, the dogs
+ * and the « Garde » block (first for a member without a dog); block and report when it is not me.
  */
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,7 +46,13 @@ export default function PublicProfileScreen() {
   const blocks = useBlockedUsers();
   const block = useBlockUser();
   const unblock = useUnblockUser();
+  const sendRequest = useSendFriendRequest();
+  const cancelRequest = useCancelFriendRequest();
+  const acceptRequest = useAcceptFriendRequest();
+  const ignoreRequest = useIgnoreFriendRequest();
+  const removeFriend = useRemoveFriend();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [friendError, setFriendError] = useState<string | null>(null);
 
   if (user.isPending)
     return (
@@ -68,10 +83,28 @@ export default function PublicProfileScreen() {
     stats,
     carerProfile,
     dogs,
+    friendCount,
+    friendshipState,
+    friendshipId,
+    socialProof,
   } = user.data;
   const itsMe = me?.id === id;
   const blocked = blocks.data?.some((entry) => entry.user.id === id) ?? false;
   const onError = (error: unknown) => setActionError(errorMessage(error));
+  // The list of friends is mine, or that of a friend: the count of anyone else stays a figure.
+  const friendsVisible = itsMe || friendshipState === 'Friend';
+  const friendBusy =
+    sendRequest.isPending ||
+    cancelRequest.isPending ||
+    acceptRequest.isPending ||
+    ignoreRequest.isPending ||
+    removeFriend.isPending;
+  const friendOptions = { onError: (error: unknown) => setFriendError(errorMessage(error)) };
+  /** Starts a friend write, forgetting the last refusal. */
+  const friendWrite = (run: () => void) => () => {
+    setFriendError(null);
+    run();
+  };
 
   function confirmBlock() {
     setActionError(null);
@@ -124,7 +157,40 @@ export default function PublicProfileScreen() {
         activeRecently={activeRecently}
       />
       {blocked ? <Text color="textMuted">{t.block.blockedNote}</Text> : null}
-      <ProfileStats stats={stats} />
+      {!itsMe && !blocked ? (
+        <FriendButton
+          state={friendshipState}
+          name={displayName}
+          busy={friendBusy}
+          error={friendError}
+          onSend={(message) => {
+            setFriendError(null);
+            sendRequest.mutate({ userId: id, message }, friendOptions);
+          }}
+          onCancel={friendWrite(
+            () => friendshipId && cancelRequest.mutate(friendshipId, friendOptions),
+          )}
+          onAccept={friendWrite(
+            () => friendshipId && acceptRequest.mutate(friendshipId, friendOptions),
+          )}
+          onIgnore={friendWrite(
+            () => friendshipId && ignoreRequest.mutate(friendshipId, friendOptions),
+          )}
+          onRemove={friendWrite(() => removeFriend.mutate(id, friendOptions))}
+        />
+      ) : null}
+      <ProfileStats
+        stats={stats}
+        friendCount={friendCount}
+        onFriendsPress={
+          friendsVisible
+            ? () =>
+                router.push(itsMe ? '/friends' : { pathname: '/friends', params: { userId: id } })
+            : undefined
+        }
+        friendsHint={format(t.friends.figureOpenA11y, { name: displayName })}
+      />
+      {!itsMe && socialProof ? <SocialProof proof={socialProof} name={displayName} /> : null}
       <View style={{ gap: spacing.md }}>
         <Text variant="heading">{t.profile.about}</Text>
         <Text color={bio ? 'text' : 'textMuted'}>{bio || t.profile.noBio}</Text>

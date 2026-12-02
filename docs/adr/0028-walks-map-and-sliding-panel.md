@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 18/11/2026
 - **Note:** decision made by the product owner after trying two prototypes on the simulator and on an iPhone. Both views were delivered by pull requests #15 and #16; still to do: testing on Android, listening with a screen reader and testing with real users. See the [plan](../plan-walks-panel.md). The choice of a single view is postponed until after the tests with real users.
-- **Refined by:** [ADR 0054](0054-unified-map-and-typed-organizations.md) (the tab becomes the map of everything, both views kept) and [ADR 0055](0055-five-tab-navigation.md) (renamed « Carte »).
+- **Refined by:** [ADR 0054](0054-unified-map-and-typed-organizations.md) (the tab becomes the map of everything, both views kept) and [ADR 0055](0055-five-tab-navigation.md) (renamed « Carte »), and [ADR 0060](0060-map-refreshes-by-itself.md) (the map refreshes by itself: no refresh button and no count row in the panel).
 
 ## Context
 

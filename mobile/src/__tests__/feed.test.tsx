@@ -1,0 +1,489 @@
+import { router } from 'expo-router';
+import * as Location from 'expo-location';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import type { FeedItem, FeedPage } from '@/api/types';
+import { sessionStore } from '@/auth/sessionStore';
+import { format, plural, t } from '@/strings';
+import {
+  authResponse,
+  dogSummary,
+  otherDog,
+  otherUser,
+  souvenir,
+  testDog,
+  walkResult,
+} from '@/test/fixtures';
+import { mockApi, ok, problemResponse, type MockHandler, type MockRequest } from '@/test/mockApi';
+
+const APP_DIR = './src/app';
+const noContent = () => new Response(null, { status: 204 });
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
+afterEach(async () => {
+  await act(() => sessionStore.clear());
+  jest.restoreAllMocks();
+});
+
+// ---- Fixtures: one card per kind
+
+const none = { souvenir: null, walk: null, dog: null, areaLabel: null } as const;
+
+function souvenirItem(overrides: Parameters<typeof souvenir>[0] = {}): FeedItem {
+  const shown = souvenir(overrides);
+  return { ...none, kind: 'Souvenir', occurredAt: shown.createdAt, souvenir: shown };
+}
+
+function walkItem(overrides: Parameters<typeof walkResult>[0] = {}): FeedItem {
+  return { ...none, kind: 'NewWalk', occurredAt: hoursAgo(5), walk: walkResult(overrides) };
+}
+
+function newDogItem(areaLabel: string | null = 'Altkirch'): FeedItem {
+  return {
+    ...none,
+    kind: 'NewDog',
+    occurredAt: hoursAgo(8),
+    dog: dogSummary(otherDog),
+    areaLabel,
+  };
+}
+
+/** Midnight of today in the device's time zone: the card's day, read at noon, is today. */
+const todayMidnight = () => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+};
+
+function birthdayItem(): FeedItem {
+  return { ...none, kind: 'DogBirthday', occurredAt: todayMidnight(), dog: dogSummary(testDog) };
+}
+
+/** The birth date that makes today the birthday of a dog that turns `years`. */
+function birthDateOfDogTurning(years: number): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear() - years}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+const page = (items: FeedItem[], next: string | null = null): FeedPage => ({ items, next });
+
+/** An item of a kind this version does not know (« CareRequest » arrives with a later task). */
+const futureItem = (): FeedItem =>
+  ({ ...none, kind: 'CareRequest', occurredAt: hoursAgo(1) }) as unknown as FeedItem;
+
+// ---- Helpers
+
+async function openFeed(routes: Record<string, MockHandler>, url = '/feed') {
+  const mocked = mockApi(routes);
+  await sessionStore.set(authResponse());
+  await renderRouter(APP_DIR, { initialUrl: url });
+  return mocked;
+}
+
+const feedCalls = (calls: MockRequest[]) =>
+  calls.filter((call) => call.method === 'GET' && call.path.startsWith('/api/v1/feed'));
+const queryOf = (call: MockRequest) => new URL(call.request.url).searchParams;
+
+const chip = (name: string) => screen.getByRole('button', { name });
+
+describe('the Fil tab', () => {
+  it('is a tab of the app, after the map and before the agenda', async () => {
+    mockApi({ 'GET /api/v1/walks': () => ok([]), 'GET /api/v1/feed': () => ok(page([])) });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+
+    await fireEvent.press(await screen.findByText(t.tabs.feed));
+
+    expect(screen).toHavePathname('/feed');
+    expect(await screen.findByText(t.feed.emptyTitle)).toBeTruthy();
+  });
+
+  it('shows one card per kind: a souvenir, a new walk, a new dog, a birthday', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () =>
+        ok(
+          page([
+            souvenirItem({ text: 'Belle balade au bord du lac.' }),
+            walkItem({ title: 'Tour du lac', acceptedDogsCount: 2, maxDogs: 6 }),
+            newDogItem(),
+            birthdayItem(),
+          ]),
+        ),
+      [`GET /api/v1/dogs/${testDog.id}`]: () => ok(testDog),
+    });
+
+    // Souvenir: the card of task 47, with its paw.
+    expect(await screen.findByText('Belle balade au bord du lac.')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: format(t.souvenir.pawA11y, { count: 0 }) }),
+    ).toBeTruthy();
+    // New walk: title, day and time, place, places left and the button.
+    expect(screen.getByText(t.feed.newWalk)).toBeTruthy();
+    expect(screen.getByText('Tour du lac')).toBeTruthy();
+    expect(screen.getByText(/Entrée du parc/)).toBeTruthy();
+    expect(screen.getByText(plural(t.feed.placesLeft, 4))).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Voir la balade/ })).toBeTruthy();
+    // New dog: its name, size, commune and the button.
+    expect(screen.getByText(format(t.feed.newDog, { name: otherDog.name }))).toBeTruthy();
+    expect(screen.getByText('Petit · Altkirch')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Voir la fiche de Pixel/ })).toBeTruthy();
+    // Birthday: a soft card that names the dog.
+    expect(screen.getByLabelText(new RegExp(`${testDog.name}.*aujourd`))).toBeTruthy();
+  });
+
+  it('leaves out a card of a kind it does not know, with no hole and no crash', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () =>
+        ok(page([futureItem(), souvenirItem({ text: 'Avant' }), futureItem(), walkItem()])),
+    });
+
+    expect(await screen.findByText('Avant')).toBeTruthy();
+    expect(screen.getByText(t.feed.newWalk)).toBeTruthy();
+    expect(screen.queryByText(t.feed.emptyTitle)).toBeNull();
+  });
+
+  it('shows a walk that is full as « Complet »', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () => ok(page([walkItem({ acceptedDogsCount: 6, maxDogs: 6 })])),
+    });
+
+    expect(await screen.findByText(t.walk.full)).toBeTruthy();
+  });
+
+  it('opens the walk, the dog page and the souvenir from their cards', async () => {
+    const shown = souvenir({ id: 'souvenir-open', text: 'À ouvrir' });
+    await openFeed({
+      'GET /api/v1/feed': () =>
+        ok(page([souvenirItem({ id: shown.id, text: shown.text }), walkItem(), newDogItem()])),
+    });
+
+    await fireEvent.press(await screen.findByRole('button', { name: /Voir la balade/ }));
+    expect(screen).toHavePathname(`/walks/${walkResult().id}`);
+
+    await act(async () => router.back());
+    await fireEvent.press(await screen.findByRole('button', { name: /Voir la fiche de Pixel/ }));
+    expect(screen).toHavePathname(`/dogs/${otherDog.id}`);
+
+    await act(async () => router.back());
+    await fireEvent.press(await screen.findByText('À ouvrir'));
+    expect(screen).toHavePathname('/souvenirs/souvenir-open');
+  });
+});
+
+describe('the birthday card', () => {
+  it('says how old the dog turns, from the birth date on its page', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () => ok(page([birthdayItem()])),
+      [`GET /api/v1/dogs/${testDog.id}`]: () =>
+        ok({ ...testDog, birthDate: birthDateOfDogTurning(4) }),
+    });
+
+    expect(
+      await screen.findByText(
+        format(t.feed.birthdayAge, { name: testDog.name, age: plural(t.dog.ageYears, 4) }),
+      ),
+    ).toBeTruthy();
+  });
+
+  it('still celebrates when the birth date cannot be read', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () => ok(page([birthdayItem()])),
+      [`GET /api/v1/dogs/${testDog.id}`]: () => problemResponse(404, 'dog.not_found'),
+    });
+
+    expect(await screen.findByText(format(t.feed.birthday, { name: testDog.name }))).toBeTruthy();
+  });
+
+  it('opens the dog page', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () => ok(page([birthdayItem()])),
+      [`GET /api/v1/dogs/${testDog.id}`]: () => ok(testDog),
+    });
+
+    await fireEvent.press(await screen.findByLabelText(new RegExp(`${testDog.name}.*aujourd`)));
+    expect(screen).toHavePathname(`/dogs/${testDog.id}`);
+  });
+});
+
+describe('the position', () => {
+  it('sends the device position as a pair of coordinates', async () => {
+    const { calls } = await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
+
+    await screen.findByText(t.feed.newWalk);
+    const query = queryOf(feedCalls(calls)[0]!);
+    expect(query.get('lat')).toBe('47.6234');
+    expect(query.get('lng')).toBe('7.2376');
+    expect(query.get('limit')).toBe('20');
+  });
+
+  it('loads the feed anyway, without a position, when the location is refused', async () => {
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockResolvedValueOnce({ granted: false } as never);
+    const { calls } = await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
+
+    expect(await screen.findByText(t.feed.newWalk)).toBeTruthy();
+    const query = queryOf(feedCalls(calls)[0]!);
+    expect(query.has('lat')).toBe(false);
+    expect(query.has('lng')).toBe(false);
+  });
+
+  it('loads the feed anyway when no position can be read', async () => {
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce(null);
+    jest.mocked(Location.getCurrentPositionAsync).mockResolvedValueOnce(null as never);
+    const { calls } = await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
+
+    expect(await screen.findByText(t.feed.newWalk)).toBeTruthy();
+    expect(queryOf(feedCalls(calls)[0]!).has('lat')).toBe(false);
+  });
+});
+
+describe('the filters', () => {
+  const routes = () => ({
+    'GET /api/v1/feed': (call: MockRequest) => {
+      const filter = queryOf(call).get('filter');
+      return ok(
+        page([
+          filter === 'Friends'
+            ? souvenirItem({ text: 'Chez les amis' })
+            : filter === 'Nearby'
+              ? souvenirItem({ text: 'Autour de moi' })
+              : souvenirItem({ text: 'Tout le fil' }),
+        ]),
+      );
+    },
+  });
+
+  it('shows everything at first, with no chip lit', async () => {
+    const { calls } = await openFeed(routes());
+
+    expect(await screen.findByText('Tout le fil')).toBeTruthy();
+    expect(chip(t.feed.nearby)).not.toBeSelected();
+    expect(chip(t.feed.friends)).not.toBeSelected();
+    expect(queryOf(feedCalls(calls)[0]!).get('filter')).toBe('All');
+  });
+
+  it('reads the feed again with the chip pressed', async () => {
+    const { calls } = await openFeed(routes());
+    await screen.findByText('Tout le fil');
+
+    await fireEvent.press(chip(t.feed.nearby));
+    expect(await screen.findByText('Autour de moi')).toBeTruthy();
+    expect(queryOf(feedCalls(calls).at(-1)!).get('filter')).toBe('Nearby');
+    expect(chip(t.feed.nearby)).toBeSelected();
+
+    await fireEvent.press(chip(t.feed.friends));
+    expect(await screen.findByText('Chez les amis')).toBeTruthy();
+    expect(queryOf(feedCalls(calls).at(-1)!).get('filter')).toBe('Friends');
+  });
+
+  it('lights one chip at a time', async () => {
+    await openFeed(routes());
+    await screen.findByText('Tout le fil');
+
+    await fireEvent.press(chip(t.feed.nearby));
+    await screen.findByText('Autour de moi');
+    await fireEvent.press(chip(t.feed.friends));
+    await screen.findByText('Chez les amis');
+
+    expect(chip(t.feed.friends)).toBeSelected();
+    expect(chip(t.feed.nearby)).not.toBeSelected();
+  });
+
+  it('goes back to everything when the lit chip is pressed again', async () => {
+    await openFeed(routes());
+    await screen.findByText('Tout le fil');
+
+    await fireEvent.press(chip(t.feed.nearby));
+    await screen.findByText('Autour de moi');
+    await fireEvent.press(chip(t.feed.nearby));
+
+    expect(await screen.findByText('Tout le fil')).toBeTruthy();
+    expect(chip(t.feed.nearby)).not.toBeSelected();
+  });
+});
+
+describe('more pages and refreshing', () => {
+  const firstPage = page([souvenirItem({ id: 's-1', text: 'Premier souvenir' })], 'cursor-2');
+  const secondPage = page([souvenirItem({ id: 's-2', text: 'Deuxième souvenir' })]);
+
+  async function endReached() {
+    await fireEvent(screen.getByTestId('feed-list'), 'endReached');
+  }
+
+  it('loads the next page at the end of the list, with the cursor sent back unchanged', async () => {
+    const { calls } = await openFeed({
+      'GET /api/v1/feed': (call) =>
+        ok(queryOf(call).get('before') === 'cursor-2' ? secondPage : firstPage),
+    });
+    await screen.findByText('Premier souvenir');
+    expect(screen.queryByText('Deuxième souvenir')).toBeNull();
+
+    await endReached();
+
+    expect(await screen.findByText('Deuxième souvenir')).toBeTruthy();
+    expect(screen.getByText('Premier souvenir')).toBeTruthy();
+    expect(queryOf(feedCalls(calls).at(-1)!).get('before')).toBe('cursor-2');
+  });
+
+  it('asks for nothing more once the last page is there', async () => {
+    const { calls } = await openFeed({ 'GET /api/v1/feed': () => ok(secondPage) });
+    await screen.findByText('Deuxième souvenir');
+
+    await endReached();
+
+    expect(feedCalls(calls)).toHaveLength(1);
+  });
+
+  it('says the next page failed and tries again', async () => {
+    let failing = true;
+    await openFeed({
+      'GET /api/v1/feed': (call) => {
+        if (queryOf(call).get('before') !== 'cursor-2') return ok(firstPage);
+        return failing ? problemResponse(429, 'rate_limit.exceeded') : ok(secondPage);
+      },
+    });
+    await screen.findByText('Premier souvenir');
+
+    await endReached();
+    expect(await screen.findByText(t.feed.loadMoreFailed)).toBeTruthy();
+    expect(screen.getByText('Premier souvenir')).toBeTruthy();
+
+    failing = false;
+    await fireEvent.press(screen.getByRole('button', { name: t.common.retry }));
+    expect(await screen.findByText('Deuxième souvenir')).toBeTruthy();
+  });
+
+  it('keeps reading when a whole page holds only cards it cannot show', async () => {
+    await openFeed({
+      'GET /api/v1/feed': (call) =>
+        ok(
+          queryOf(call).get('before') === 'cursor-2'
+            ? secondPage
+            : page([futureItem(), futureItem()], 'cursor-2'),
+        ),
+    });
+
+    expect(await screen.findByText('Deuxième souvenir')).toBeTruthy();
+    expect(screen.queryByText(t.feed.emptyTitle)).toBeNull();
+  });
+
+  it('reads the feed again on pull to refresh', async () => {
+    let served = 0;
+    const { calls } = await openFeed({
+      'GET /api/v1/feed': () => {
+        served += 1;
+        return ok(page([souvenirItem({ text: served === 1 ? 'Ancien' : 'Récent' })]));
+      },
+    });
+    await screen.findByText('Ancien');
+
+    const { onRefresh } = screen.getByTestId('feed-list').props.refreshControl.props;
+    await act(async () => onRefresh());
+
+    expect(await screen.findByText('Récent')).toBeTruthy();
+    expect(feedCalls(calls)).toHaveLength(2);
+  });
+
+  it('is read again after a paw, since the feed shares the souvenirs cache', async () => {
+    let paws = 0;
+    const { calls } = await openFeed({
+      'GET /api/v1/feed': () => ok(page([souvenirItem({ id: 's-paw', pawCount: paws })])),
+      'PUT /api/v1/souvenirs/s-paw/paw': () => {
+        paws = 1;
+        return noContent();
+      },
+    });
+    await screen.findByRole('button', { name: format(t.souvenir.pawA11y, { count: 0 }) });
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: format(t.souvenir.pawA11y, { count: 0 }) }),
+    );
+
+    await waitFor(() => expect(feedCalls(calls)).toHaveLength(2));
+    expect(
+      await screen.findByRole('button', { name: format(t.souvenir.pawedA11y, { count: 1 }) }),
+    ).toBeTruthy();
+  });
+});
+
+describe('empty and failed feed', () => {
+  it('invites to publish a souvenir or to look for a walk when nothing is there', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([])) });
+
+    expect(await screen.findByText(t.feed.emptyTitle)).toBeTruthy();
+    expect(screen.getByText(t.feed.emptyMessage)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: t.feed.emptyPublish }));
+    expect(screen).toHavePathname('/souvenirs/new');
+  });
+
+  it('sends to the walks from the empty feed', async () => {
+    mockApi({ 'GET /api/v1/feed': () => ok(page([])), 'GET /api/v1/walks': () => ok([]) });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: '/feed' });
+
+    await fireEvent.press(await screen.findByRole('button', { name: t.feed.emptyFindWalk }));
+
+    expect(screen).toHavePathname('/');
+  });
+
+  it('says friends have published nothing, with a way to « Mes amis »', async () => {
+    await openFeed({
+      'GET /api/v1/feed': (call) =>
+        ok(page(queryOf(call).get('filter') === 'Friends' ? [] : [souvenirItem({ text: 'Tout' })])),
+      'GET /api/v1/me/friends': () => ok({ items: [], next: null }),
+      'GET /api/v1/me/friend-requests': () => ok({ items: [], next: null }),
+      'GET /api/v1/me/friend-suggestions': () => ok([]),
+    });
+    await screen.findByText('Tout');
+
+    await fireEvent.press(chip(t.feed.friends));
+
+    expect(await screen.findByText(t.feed.friendsEmptyTitle)).toBeTruthy();
+    expect(screen.queryByText(t.feed.emptyTitle)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t.feed.friendsEmptyAction }));
+    expect(screen).toHavePathname('/friends');
+  });
+
+  it('shows « Réessayer » when the feed cannot be read, and reads it again', async () => {
+    let failing = true;
+    await openFeed({
+      'GET /api/v1/feed': () =>
+        failing ? problemResponse(429, 'rate_limit.exceeded') : ok(page([walkItem()])),
+    });
+
+    const retry = await screen.findByRole('button', { name: t.common.retry });
+    failing = false;
+    await fireEvent.press(retry);
+
+    expect(await screen.findByText(t.feed.newWalk)).toBeTruthy();
+  });
+});
+
+describe('« + Souvenir »', () => {
+  it('opens the composer from the tab header', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
+    await screen.findByText(t.feed.newWalk);
+
+    await fireEvent.press(screen.getByRole('button', { name: t.souvenir.addA11y }));
+
+    expect(screen).toHavePathname('/souvenirs/new');
+  });
+});
+
+describe('the author of a feed souvenir', () => {
+  it('opens their profile', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([souvenirItem({ author: otherUser })])) });
+
+    await fireEvent.press(
+      await screen
+        .findAllByRole('button', {
+          name: format(t.souvenir.authorA11y, { name: otherUser.displayName }),
+        })
+        .then((buttons) => buttons[0]!),
+    );
+
+    expect(screen).toHavePathname(`/users/${otherUser.id}`);
+  });
+});

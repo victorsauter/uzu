@@ -1,4 +1,5 @@
 import {
+  emptyDogForm,
   emptyWalkForm,
   toCreateDogRequest,
   toCreateWalkRequest,
@@ -44,14 +45,13 @@ const walkValues: WalkFormValues = {
 };
 
 const dogValues: DogFormValues = {
+  ...emptyDogForm,
   name: 'Nala',
   size: 'Small',
   sociability: 'Selective',
   reactivity: 'None',
   leashHabit: 'OnLeash',
   birthDate: new Date(2021, 2, 5),
-  breed: '',
-  description: '',
 };
 
 describe('dates sent to the API', () => {

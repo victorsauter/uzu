@@ -5,14 +5,40 @@ import { Alert, View } from 'react-native';
 import { useGuardedRouter } from '@/lib/navigation';
 import { useBlockedUsers, useBlockUser, useUnblockUser } from '@/api/blocks';
 import { errorMessage } from '@/api/errors';
+import {
+  useAcceptFriendRequest,
+  useCancelFriendRequest,
+  useIgnoreFriendRequest,
+  useRemoveFriend,
+  useSendFriendRequest,
+} from '@/api/friends';
 import { usePublicUser } from '@/api/profile';
 import { useSession } from '@/auth';
-import { Avatar, Button, DogCard, ErrorState, LoadingState, Screen, Text } from '@/components';
+import {
+  Button,
+  CarerCard,
+  DogCard,
+  ErrorState,
+  FriendButton,
+  GallerySection,
+  LoadingState,
+  ProfileHeader,
+  ProfileStats,
+  Screen,
+  SocialProof,
+  SouvenirsSection,
+  TagList,
+  Text,
+} from '@/components';
 import { reportHref } from '@/lib/report';
-import { format, t } from '@/strings';
+import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
-/** Public profile of any user: name, bio, photo and dogs; block and report when it is not me. */
+/**
+ * Public profile of any user: cover, name, commune, figures (the friend count opens the list when I
+ * may see it), the friend button and « Ce qui vous relie », « À propos » with the interests, the dogs
+ * and the « Garde » block (first for a member without a dog); block and report when it is not me.
+ */
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { spacing } = useTheme();
@@ -22,7 +48,13 @@ export default function PublicProfileScreen() {
   const blocks = useBlockedUsers();
   const block = useBlockUser();
   const unblock = useUnblockUser();
+  const sendRequest = useSendFriendRequest();
+  const cancelRequest = useCancelFriendRequest();
+  const acceptRequest = useAcceptFriendRequest();
+  const ignoreRequest = useIgnoreFriendRequest();
+  const removeFriend = useRemoveFriend();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [friendError, setFriendError] = useState<string | null>(null);
 
   if (user.isPending)
     return (
@@ -41,10 +73,40 @@ export default function PublicProfileScreen() {
       </Screen>
     );
   }
-  const { displayName, bio, photoUrl, dogs } = user.data;
+  const {
+    displayName,
+    bio,
+    photoUrl,
+    coverUrl,
+    homeAreaLabel,
+    interestTags,
+    memberSince,
+    activeRecently,
+    stats,
+    carerProfile,
+    dogs,
+    friendCount,
+    friendshipState,
+    friendshipId,
+    socialProof,
+  } = user.data;
   const itsMe = me?.id === id;
   const blocked = blocks.data?.some((entry) => entry.user.id === id) ?? false;
   const onError = (error: unknown) => setActionError(errorMessage(error));
+  // The list of friends is mine, or that of a friend: the count of anyone else stays a figure.
+  const friendsVisible = itsMe || friendshipState === 'Friend';
+  const friendBusy =
+    sendRequest.isPending ||
+    cancelRequest.isPending ||
+    acceptRequest.isPending ||
+    ignoreRequest.isPending ||
+    removeFriend.isPending;
+  const friendOptions = { onError: (error: unknown) => setFriendError(errorMessage(error)) };
+  /** Starts a friend write, forgetting the last refusal. */
+  const friendWrite = (run: () => void) => () => {
+    setFriendError(null);
+    run();
+  };
 
   function confirmBlock() {
     setActionError(null);
@@ -62,37 +124,95 @@ export default function PublicProfileScreen() {
     );
   }
 
-  return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <View style={{ alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={displayName} photoUrl={photoUrl} size={96} />
-        <Text variant="heading" align="center">
-          {displayName}
-        </Text>
-        <Text color="textMuted" align="center">
-          {bio || t.profile.noBio}
-        </Text>
-        {blocked ? (
-          <Text color="textMuted" align="center">
-            {t.block.blockedNote}
-          </Text>
-        ) : null}
-      </View>
+  const dogsSection = (
+    <View style={{ gap: spacing.md }}>
       <Text variant="heading">{format(t.profile.dogsOf, { name: displayName })}</Text>
       {dogs.length === 0 ? (
         <Text color="textMuted">{t.profile.noDogsPublic}</Text>
       ) : (
-        <View style={{ gap: spacing.md }}>
-          {dogs.map((dog) => (
-            <DogCard
-              key={dog.id}
-              dog={dog}
-              profileUserId={id}
-              onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
-            />
-          ))}
-        </View>
+        dogs.map((dog) => (
+          <DogCard
+            key={dog.id}
+            dog={dog}
+            profileUserId={id}
+            onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
+          />
+        ))
       )}
+    </View>
+  );
+  const carerSection = carerProfile ? (
+    <View style={{ gap: spacing.md }}>
+      <Text variant="heading">{t.carer.blockTitle}</Text>
+      <CarerCard profile={carerProfile} />
+    </View>
+  ) : null;
+
+  return (
+    <Screen edges={['left', 'right', 'bottom']}>
+      <ProfileHeader
+        name={displayName}
+        photoUrl={photoUrl}
+        coverUrl={coverUrl}
+        areaLabel={homeAreaLabel}
+        memberSince={memberSince}
+        activeRecently={activeRecently}
+      />
+      {blocked ? <Text color="textMuted">{t.block.blockedNote}</Text> : null}
+      {!itsMe && !blocked ? (
+        <FriendButton
+          state={friendshipState}
+          name={displayName}
+          busy={friendBusy}
+          error={friendError}
+          onSend={(message) => {
+            setFriendError(null);
+            sendRequest.mutate({ userId: id, message }, friendOptions);
+          }}
+          onCancel={friendWrite(
+            () => friendshipId && cancelRequest.mutate(friendshipId, friendOptions),
+          )}
+          onAccept={friendWrite(
+            () => friendshipId && acceptRequest.mutate(friendshipId, friendOptions),
+          )}
+          onIgnore={friendWrite(
+            () => friendshipId && ignoreRequest.mutate(friendshipId, friendOptions),
+          )}
+          onRemove={friendWrite(() => removeFriend.mutate(id, friendOptions))}
+        />
+      ) : null}
+      <ProfileStats
+        stats={stats}
+        friendCount={friendCount}
+        onFriendsPress={
+          friendsVisible
+            ? () =>
+                router.push(itsMe ? '/friends' : { pathname: '/friends', params: { userId: id } })
+            : undefined
+        }
+        friendsHint={format(t.friends.figureOpenA11y, { name: displayName })}
+      />
+      {!itsMe && socialProof ? <SocialProof proof={socialProof} name={displayName} /> : null}
+      <View style={{ gap: spacing.md }}>
+        <Text variant="heading">{t.profile.about}</Text>
+        <Text color={bio ? 'text' : 'textMuted'}>{bio || t.profile.noBio}</Text>
+        <TagList labels={interestTags.map((tag) => enumLabel('InterestTag', tag))} />
+      </View>
+      {dogs.length === 0 ? (
+        // Without a dog, what the person offers comes first; an empty « chiens » list only shows without it.
+        (carerSection ?? dogsSection)
+      ) : (
+        <>
+          {dogsSection}
+          {carerSection}
+        </>
+      )}
+      <GallerySection owner={{ kind: 'user', id }} />
+      <SouvenirsSection
+        owner={{ kind: 'user', id }}
+        onAdd={itsMe ? () => router.push('/souvenirs/new') : undefined}
+        emptyMessage={itsMe ? t.souvenir.emptyMine : t.souvenir.emptyOther}
+      />
       {!itsMe ? (
         <View style={{ gap: spacing.md }}>
           {blocked ? (

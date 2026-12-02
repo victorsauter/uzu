@@ -6,28 +6,47 @@ import { useGuardedRouter } from '@/lib/navigation';
 import {
   useDeleteDog,
   useDog,
+  useDogBuddies,
   useDogInvitations,
+  useHandOverDogPrimaryOwner,
   useLeaveDog,
+  useRemoveDogMember,
   useRevokeDogInvitation,
 } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
+import type { DogMember } from '@/api/types';
 import { useSession } from '@/auth';
 import {
+  ActionMenu,
   Avatar,
   AvatarStack,
   Badge,
+  Banner,
+  BirthdayBadge,
   Button,
   Card,
+  DogBuddies,
   ErrorState,
+  GallerySection,
   Icon,
   ListItem,
+  LegalCategoryBadge,
   LoadingState,
   Screen,
+  SouvenirsSection,
   Text,
+  type ActionMenuAction,
 } from '@/components';
 import { formatAge } from '@/lib/age';
 import { formatDate } from '@/lib/dates';
-import { humanNames, isDogOwner, listNames, withHumansPhrase } from '@/lib/dogMembers';
+import {
+  dogRights,
+  humanNames,
+  invitedRoleLabel,
+  listNames,
+  memberRoleLabel,
+  withHumansPhrase,
+} from '@/lib/dogMembers';
 import { useFocusedRouter } from '@/lib/hooks';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, t } from '@/strings';
@@ -35,10 +54,18 @@ import { useTheme } from '@/theme';
 
 const DOG_AVATAR = 120;
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({
+  label,
+  value,
+  width = '48%',
+}: {
+  label: string;
+  value: string;
+  width?: '48%' | '100%';
+}) {
   return (
-    // Two per line: half of the card's width, the labels wrap rather than push the other column.
-    <View accessible accessibilityLabel={`${label} : ${value}`} style={{ width: '48%' }}>
+    // Two per line by default: half of the card's width, the labels wrap rather than push the other column.
+    <View accessible accessibilityLabel={`${label} : ${value}`} style={{ width }}>
       <Text variant="caption" color="textMuted">
         {label}
       </Text>
@@ -47,7 +74,11 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Read-only profile of a dog; the owner also gets edit and delete. */
+/**
+ * Profile of a dog. What else the page offers depends on `myRole` (the rights matrix, ADR 0050):
+ * the primary owner edits, manages every human and deletes; a co-owner edits and manages carers;
+ * a regular carer only leaves. An action a person cannot do is not shown.
+ */
 export default function DogDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useSession();
@@ -58,12 +89,15 @@ export default function DogDetailScreen() {
   const humansTop = useRef(0);
   const focusedRouter = useFocusedRouter();
   const dog = useDog(id);
+  const buddies = useDogBuddies(id);
   const deleteDog = useDeleteDog();
   const leaveDog = useLeaveDog(id);
   const revokeInvitation = useRevokeDogInvitation(id);
-  const owner = dog.data ? isDogOwner(dog.data, user?.id) : false;
-  const invitations = useDogInvitations(id, owner);
-  // Refusal of delete, leave or cancel-invitation: the state may have changed meanwhile (409).
+  const removeMember = useRemoveDogMember(id);
+  const handOver = useHandOverDogPrimaryOwner(id);
+  const manageCarers = dog.data ? dogRights(dog.data.myRole).canManageCarers : false;
+  const invitations = useDogInvitations(id, manageCarers);
+  // Refusal of delete, leave, remove, hand over or cancel-invitation: the state may have changed meanwhile (409).
   const [actionError, setActionError] = useState<string | null>(null);
 
   if (dog.isPending)
@@ -85,15 +119,26 @@ export default function DogDetailScreen() {
   }
 
   const data = dog.data;
-  const mine = isDogOwner(data, user?.id);
+  const rights = dogRights(data.myRole);
+  const linked = data.myRole != null;
   const users = data.members.map((member) => member.user);
   const names = humanNames(data.members, user?.id);
   const showHumans = () =>
     scrollRef.current?.scrollTo({ y: Math.max(0, humansTop.current - spacing.lg), animated: true });
 
+  // « Il adore »: only the lines that are filled in; the whole card is absent when none is.
+  const favoriteLines: { label: string; value: string | null }[] = [
+    { label: t.dog.favoriteToy, value: data.favoriteToy },
+    { label: t.dog.favoriteTreat, value: data.favoriteTreat },
+    { label: t.dog.favoriteTerrain, value: data.favoriteTerrain },
+  ];
+  const favorites = favoriteLines.flatMap(({ label, value }) =>
+    value?.trim() ? [{ label, value: value.trim() }] : [],
+  );
+
   const owners = data.members.filter((member) => member.role === 'Owner');
-  // Not the last owner: the dog stays with the others, so « Ne plus m'occuper » replaces « Supprimer ».
-  const lastOwner = owners.length <= 1;
+  // Leaving: a carer or a co-owner always may; the primary owner only when a co-owner can take the role over.
+  const canLeave = linked && (data.myRole !== 'PrimaryOwner' || owners.length > 1);
   const otherOwners = humanNames(
     owners.filter((member) => member.user.id !== user?.id),
     user?.id,
@@ -120,10 +165,14 @@ export default function DogDetailScreen() {
     setActionError(null);
     Alert.alert(
       format(t.dog.leaveConfirmTitle, { name: data.name }),
-      format(t.dog.leaveConfirmMessage, {
-        name: data.name,
-        others: listNames(otherOwners, 3),
-      }),
+      format(
+        data.myRole === 'PrimaryOwner'
+          ? t.dog.leavePrimaryConfirmMessage
+          : data.myRole === 'Carer'
+            ? t.dog.leaveCarerConfirmMessage
+            : t.dog.leaveConfirmMessage,
+        { name: data.name, others: listNames(otherOwners, 3) },
+      ),
       [
         { text: t.common.cancel, style: 'cancel' },
         {
@@ -132,6 +181,66 @@ export default function DogDetailScreen() {
           onPress: () => {
             leaveDog.mutate(undefined, {
               onSuccess: () => focusedRouter.back(),
+              onError: (error) => setActionError(errorMessage(error)),
+            });
+          },
+        },
+      ],
+    );
+  }
+
+  /** « … » menu of a human of the dog: what my rights allow on them, never on me or on the primary owner. */
+  function actionsOn(member: DogMember): ActionMenuAction[] {
+    if (member.user.id === user?.id || member.isPrimary) return [];
+    const actions: ActionMenuAction[] = [];
+    if (member.role === 'Owner' && rights.canHandOver) {
+      actions.push({
+        id: 'handOver',
+        label: format(t.dog.handOver, { name: member.user.displayName }),
+      });
+    }
+    if (member.role === 'Owner' ? rights.canRemoveOwner : rights.canManageCarers) {
+      actions.push({ id: 'remove', label: t.dog.removeMember, destructive: true });
+    }
+    return actions;
+  }
+
+  function confirmRemove(member: DogMember) {
+    setActionError(null);
+    const name = member.user.displayName;
+    Alert.alert(
+      format(t.dog.removeMemberTitle, { name }),
+      format(member.role === 'Owner' ? t.dog.removeCoOwnerMessage : t.dog.removeCarerMessage, {
+        name,
+        dog: data.name,
+      }),
+      [
+        { text: t.common.cancel, style: 'cancel' },
+        {
+          text: t.dog.removeMember,
+          style: 'destructive',
+          onPress: () => {
+            removeMember.mutate(member.user.id, {
+              onError: (error) => setActionError(errorMessage(error)),
+            });
+          },
+        },
+      ],
+    );
+  }
+
+  function confirmHandOver(member: DogMember) {
+    setActionError(null);
+    const name = member.user.displayName;
+    Alert.alert(
+      format(t.dog.handOverTitle, { name }),
+      format(t.dog.handOverMessage, { name, dog: data.name }),
+      [
+        { text: t.common.cancel, style: 'cancel' },
+        {
+          text: t.dog.handOverAction,
+          onPress: () => {
+            handOver.mutate(member.user.id, {
               onError: (error) => setActionError(errorMessage(error)),
             });
           },
@@ -198,7 +307,12 @@ export default function DogDetailScreen() {
             </Text>
           </Pressable>
         ) : null}
+        <LegalCategoryBadge category={data.legalCategory} />
       </View>
+
+      {data.legalCategory !== 'None' ? (
+        <Banner tone="warning" message={t.dog.legalReminder} />
+      ) : null}
 
       <Text variant="heading">{t.dog.characterTitle}</Text>
       <Card
@@ -216,10 +330,39 @@ export default function DogDetailScreen() {
         <Row label={t.dog.age} value={formatAge(data.birthDate) ?? t.dog.noBirthDate} />
       </Card>
 
+      {favorites.length > 0 ? (
+        <View testID="dog-favorites" style={{ gap: spacing.md }}>
+          <Text variant="heading">{t.dog.favoritesTitle}</Text>
+          <Card style={{ gap: spacing.md }}>
+            {favorites.map(({ label, value }) => (
+              <Row key={label} label={label} value={value} width="100%" />
+            ))}
+          </Card>
+        </View>
+      ) : null}
+
+      <DogBuddies
+        buddies={buddies.data}
+        onOpenDog={(dogId) => router.push({ pathname: '/dogs/[id]', params: { id: dogId } })}
+      />
+
+      <BirthdayBadge birthDate={data.birthDate} />
+
       <Text variant="heading">{t.dog.descriptionTitle}</Text>
       <Card>
         <Text>{data.description || t.dog.noDescription}</Text>
       </Card>
+
+      <GallerySection owner={{ kind: 'dog', id: data.id }} />
+      <SouvenirsSection
+        owner={{ kind: 'dog', id: data.id }}
+        onAdd={
+          rights.canTag
+            ? () => router.push({ pathname: '/souvenirs/new', params: { dogId: data.id } })
+            : undefined
+        }
+        emptyMessage={t.souvenir.emptyDog}
+      />
 
       <View
         style={{ gap: spacing.lg }}
@@ -231,41 +374,59 @@ export default function DogDetailScreen() {
         <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
           {data.members.map((member, index) => {
             const itsMe = member.user.id === user?.id;
-            const role = enumLabel('DogMemberRole', member.role);
+            const role = memberRoleLabel(member);
             const name = itsMe ? t.dog.you : member.user.displayName;
+            const actions = actionsOn(member);
             return (
               <View
                 key={member.user.id}
-                style={index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined}
+                style={[
+                  { flexDirection: 'row', alignItems: 'center' },
+                  index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined,
+                ]}
               >
-                <ListItem
-                  title={name}
-                  accessibilityLabel={format(t.dog.memberA11y, { name, role })}
-                  left={
-                    <Avatar
-                      name={member.user.displayName}
-                      photoUrl={member.user.photoUrl}
-                      size={40}
-                    />
-                  }
-                  below={<Badge label={role} tone="primary" />}
-                  right={itsMe ? undefined : <Icon name="chevron" size={16} color="textMuted" />}
-                  onPress={
-                    itsMe
-                      ? undefined
-                      : () =>
-                          router.push({
-                            pathname: '/users/[id]',
-                            params: { id: member.user.id },
-                          })
-                  }
-                />
+                <View style={{ flex: 1 }}>
+                  <ListItem
+                    title={name}
+                    accessibilityLabel={format(t.dog.memberA11y, { name, role })}
+                    left={
+                      <Avatar
+                        name={member.user.displayName}
+                        photoUrl={member.user.photoUrl}
+                        size={40}
+                      />
+                    }
+                    below={<Badge label={role} tone="primary" />}
+                    right={itsMe ? undefined : <Icon name="chevron" size={16} color="textMuted" />}
+                    onPress={
+                      itsMe
+                        ? undefined
+                        : () =>
+                            router.push({
+                              pathname: '/users/[id]',
+                              params: { id: member.user.id },
+                            })
+                    }
+                  />
+                </View>
+                {actions.length > 0 ? (
+                  <ActionMenu
+                    testID={`dog-member-menu-${member.user.id}`}
+                    label={format(t.dog.memberActionsA11y, { name: member.user.displayName })}
+                    actions={actions}
+                    onAction={(action) => {
+                      if (action === 'remove') confirmRemove(member);
+                      else if (action === 'handOver') confirmHandOver(member);
+                    }}
+                  />
+                ) : null}
               </View>
             );
           })}
-          {mine
+          {manageCarers
             ? (invitations.data ?? []).map((invitation) => {
                 const text = format(t.dog.pendingInvitation, {
+                  role: invitedRoleLabel(invitation.role),
                   date: formatDate(invitation.expiresAt),
                 });
                 return (
@@ -299,7 +460,7 @@ export default function DogDetailScreen() {
                 );
               })
             : null}
-          {mine ? (
+          {manageCarers ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={format(t.dog.addHumanA11y, { name: data.name })}
@@ -340,7 +501,7 @@ export default function DogDetailScreen() {
         </Card>
       </View>
 
-      {!mine ? (
+      {!linked ? (
         <View style={{ gap: spacing.md }}>
           <Button
             label={t.report.action}
@@ -349,27 +510,30 @@ export default function DogDetailScreen() {
           />
         </View>
       ) : null}
-      {mine ? (
+      {linked ? (
         <View style={{ gap: spacing.md }}>
-          <Button
-            label={t.common.edit}
-            onPress={() => router.push({ pathname: '/dogs/[id]/edit', params: { id: data.id } })}
-          />
-          {lastOwner ? (
+          {rights.canEdit ? (
             <Button
-              label={t.common.delete}
-              variant="danger"
-              loading={deleteDog.isPending}
-              onPress={confirmDelete}
+              label={t.common.edit}
+              onPress={() => router.push({ pathname: '/dogs/[id]/edit', params: { id: data.id } })}
             />
-          ) : (
+          ) : null}
+          {canLeave ? (
             <Button
               label={format(t.dog.leave, { name: data.name })}
               variant="secondary"
               loading={leaveDog.isPending}
               onPress={confirmLeave}
             />
-          )}
+          ) : null}
+          {rights.canDelete ? (
+            <Button
+              label={t.common.delete}
+              variant="danger"
+              loading={deleteDog.isPending}
+              onPress={confirmDelete}
+            />
+          ) : null}
           {actionError ? (
             <Text color="danger" accessibilityLiveRegion="polite">
               {actionError}

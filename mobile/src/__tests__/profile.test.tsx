@@ -1,10 +1,17 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import type { PropsWithChildren } from 'react';
+import { Alert } from 'react-native';
+
+import { errorMessage } from '@/api/errors';
+import { useUploadDraftPhoto } from '@/api/photos';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { pickPhoto } from '@/lib/photoPicker';
 import { resetWelcomeNudge } from '@/lib/welcomeNudge';
 import { t } from '@/strings';
-import { authResponse, testDog, testUser } from '@/test/fixtures';
+import { authResponse, publicUser, testDog, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -54,8 +61,8 @@ describe('profile tab', () => {
             id: 'd2',
             name: 'Noux',
             members: [
-              { user: testUser, role: 'Owner' },
-              { user: lea, role: 'Owner' },
+              { user: testUser, role: 'Owner', isPrimary: true },
+              { user: lea, role: 'Owner', isPrimary: false },
             ],
           },
         ]),
@@ -131,6 +138,8 @@ describe('edit profile', () => {
     expect(calls.find((c) => c.method === 'PATCH')?.json).toEqual({
       displayName: 'Léa M.',
       bio: 'Salut !',
+      interestTags: [],
+      showLastActive: true,
     });
     expect(sessionStore.getSession()?.user.displayName).toBe('Léa M.');
   });
@@ -202,6 +211,211 @@ describe('edit profile', () => {
     expect(await screen.findByText(t.errors[code as 'photo.too_large'])).toBeTruthy();
     expect(screen.getByText(t.profile.photoSaveFailed)).toBeTruthy();
     expect(screen).toHavePathname('/edit-profile');
+  });
+});
+
+describe('photos of my profile', () => {
+  const withPhotos = { ...testUser, photoUrl: '/photos/me.jpg', coverUrl: '/photos/cover.jpg' };
+
+  /** Presses the button of the last `Alert.alert` that has the given style. */
+  async function pressAlertButton(alert: jest.SpyInstance, style: 'destructive' | 'cancel') {
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    const buttons = alert.mock.calls.at(-1)![2] as { style?: string; onPress?: () => void }[];
+    await act(async () => buttons.find((b) => b.style === style)!.onPress?.());
+  }
+
+  async function openEdit(me: () => unknown, extra: Record<string, () => Response> = {}) {
+    const { calls } = mockApi({
+      'GET /api/v1/me': () => ok(me()),
+      'GET /api/v1/me/dogs': () => ok([]),
+      'GET /api/v1/me/organizations': () => ok([]),
+      ...extra,
+    });
+    await sessionStore.set(authResponse({ user: me() as Partial<typeof testUser> }));
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByRole('button', { name: t.profile.editButton }));
+    await screen.findByDisplayValue('Léa Martin');
+    return calls;
+  }
+
+  it('offers to delete the photo and the cover only while they exist', async () => {
+    await openEdit(() => testUser);
+    expect(screen.queryByRole('button', { name: t.photo.remove })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.photo.removeCover })).toBeNull();
+  });
+
+  it('deletes my profile photo after a confirmation, then reads my profile again', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let me = withPhotos;
+    const calls = await openEdit(() => me, {
+      'DELETE /api/v1/me/photo': () => {
+        me = { ...me, photoUrl: null as never };
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: t.photo.remove }));
+    expect(alert.mock.calls.at(-1)![0]).toBe(t.photo.removeConfirmTitle);
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    await pressAlertButton(alert, 'destructive');
+
+    await waitFor(() => expect(sessionStore.getSession()?.user.photoUrl).toBeNull());
+    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([
+      '/api/v1/me/photo',
+    ]);
+    expect(screen.queryByRole('button', { name: t.photo.remove })).toBeNull();
+    // The cover is untouched.
+    expect(sessionStore.getSession()?.user.coverUrl).toBe('/photos/cover.jpg');
+    alert.mockRestore();
+  });
+
+  it('deletes nothing when the confirmation is cancelled', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const calls = await openEdit(() => withPhotos);
+
+    await fireEvent.press(screen.getByRole('button', { name: t.photo.removeCover }));
+    expect(alert.mock.calls.at(-1)![0]).toBe(t.photo.removeCoverConfirmTitle);
+    await pressAlertButton(alert, 'cancel');
+
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(screen.getByRole('button', { name: t.photo.removeCover })).toBeTruthy();
+    alert.mockRestore();
+  });
+
+  it('deletes my cover after a confirmation, then reads my profile again', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let me = withPhotos;
+    const calls = await openEdit(() => me, {
+      'DELETE /api/v1/me/cover': () => {
+        me = { ...me, coverUrl: null as never };
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: t.photo.removeCover }));
+    await pressAlertButton(alert, 'destructive');
+
+    await waitFor(() => expect(sessionStore.getSession()?.user.coverUrl).toBeNull());
+    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([
+      '/api/v1/me/cover',
+    ]);
+    expect(screen.queryByRole('button', { name: t.photo.removeCover })).toBeNull();
+    expect(sessionStore.getSession()?.user.photoUrl).toBe('/photos/me.jpg');
+    alert.mockRestore();
+  });
+
+  it('shows the error of a failed deletion and keeps the photo', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await openEdit(() => withPhotos, {
+      'DELETE /api/v1/me/photo': () => problemResponse(429, 'rate_limit.exceeded'),
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: t.photo.remove }));
+    await pressAlertButton(alert, 'destructive');
+
+    expect(await screen.findByText(t.errors.tooManyRequests)).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.photo.remove })).toBeTruthy();
+    expect(sessionStore.getSession()?.user.photoUrl).toBe('/photos/me.jpg');
+    alert.mockRestore();
+  });
+
+  it('crops the cover to 16:9 and uploads it as multipart after saving the profile', async () => {
+    jest.mocked(pickPhoto).mockResolvedValue(photo);
+    const calls = await openEdit(() => testUser, {
+      'PATCH /api/v1/me': () => ok(testUser),
+      'PUT /api/v1/me/cover': () => ok({ ...testUser, coverUrl: '/photos/new-cover.jpg' }),
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: t.photo.coverFromLibrary }));
+    expect(pickPhoto).toHaveBeenCalledWith('library', { aspect: [16, 9] });
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+
+    await waitFor(() =>
+      expect(sessionStore.getSession()?.user.coverUrl).toBe('/photos/new-cover.jpg'),
+    );
+    const upload = calls.find((c) => c.method === 'PUT');
+    expect(upload?.path).toBe('/api/v1/me/cover');
+    expect(upload?.contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect((upload?.form?.get('file') as File).name).toBe('photo.jpg');
+    // No avatar was chosen: nothing is sent for it.
+    expect(calls.some((c) => c.path === '/api/v1/me/photo')).toBe(false);
+    expect(screen).toHavePathname('/profile');
+  });
+
+  it('explains a refused cover in French and stays on the form', async () => {
+    jest.mocked(pickPhoto).mockResolvedValue(photo);
+    await openEdit(() => testUser, {
+      'PATCH /api/v1/me': () => ok(testUser),
+      'PUT /api/v1/me/cover': () => problemResponse(413, 'photo.too_large'),
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: t.photo.coverFromLibrary }));
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+
+    expect(await screen.findByText(t.errors['photo.too_large'])).toBeTruthy();
+    expect(screen.getByText(t.profile.coverSaveFailed)).toBeTruthy();
+    expect(screen).toHavePathname('/edit-profile');
+  });
+});
+
+describe('photo drafts', () => {
+  const clients: QueryClient[] = [];
+  afterEach(() => {
+    clients.splice(0).forEach((client) => client.clear());
+  });
+
+  it('translates the error photo.draft_limit (21st pending photo) in French', async () => {
+    mockApi({ 'POST /api/v1/photos': () => problemResponse(409, 'photo.draft_limit') });
+    await sessionStore.set(authResponse());
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    clients.push(client);
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = await renderHook(() => useUploadDraftPhoto(), { wrapper });
+
+    let failure: unknown;
+    await act(async () => {
+      failure = await result.current.mutateAsync(photo).catch((error: unknown) => error);
+    });
+
+    expect(errorMessage(failure)).toBe(t.errors['photo.draft_limit']);
+    expect(t.errors['photo.draft_limit']).toMatch(/20/);
+    await act(() => sessionStore.clear());
+  });
+
+  it('uploads a draft as multipart and returns its thumbnail', async () => {
+    const draft = {
+      id: 'p1',
+      url: '/photos/p1.jpg',
+      thumbnailUrl: '/photos/p1-t.jpg',
+      width: 800,
+      height: 600,
+    };
+    const { calls } = mockApi({
+      'POST /api/v1/photos': () =>
+        new Response(JSON.stringify(draft), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    });
+    await sessionStore.set(authResponse());
+    const client = new QueryClient();
+    clients.push(client);
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = await renderHook(() => useUploadDraftPhoto(), { wrapper });
+
+    let created: unknown;
+    await act(async () => {
+      created = await result.current.mutateAsync(photo);
+    });
+
+    expect(created).toEqual(draft);
+    expect(calls[0]?.contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect((calls[0]?.form?.get('file') as File).type).toBe('image/jpeg');
+    await act(() => sessionStore.clear());
   });
 });
 
@@ -291,21 +505,26 @@ describe('public profile', () => {
   it('shows name, bio and dogs, read-only', async () => {
     mockApi({
       [`GET /api/v1/users/${other}`]: () =>
-        ok({
-          id: other,
-          displayName: 'Paul Durand',
-          bio: 'Petit chien, grandes balades',
-          photoUrl: null,
-          dogs: [
-            {
-              ...testDog,
-              members: [
-                { user: { id: other, displayName: 'Paul Durand', photoUrl: null }, role: 'Owner' },
-              ],
-              name: 'Pixel',
-            },
-          ],
-        }),
+        ok(
+          publicUser({
+            id: other,
+            displayName: 'Paul Durand',
+            bio: 'Petit chien, grandes balades',
+            dogs: [
+              {
+                ...testDog,
+                members: [
+                  {
+                    user: { id: other, displayName: 'Paul Durand', photoUrl: null },
+                    role: 'Owner',
+                    isPrimary: true,
+                  },
+                ],
+                name: 'Pixel',
+              },
+            ],
+          }),
+        ),
     });
     await sessionStore.set(authResponse());
     await renderRouter(APP_DIR, { initialUrl: `/users/${other}` });
@@ -322,24 +541,29 @@ describe('public profile', () => {
     const lea = { id: 'human-lea', displayName: 'Léa Roy', photoUrl: null };
     mockApi({
       [`GET /api/v1/users/${other}`]: () =>
-        ok({
-          id: other,
-          displayName: 'Paul Durand',
-          bio: '',
-          photoUrl: null,
-          dogs: [
-            { ...testDog, id: 'd1', name: 'Pixel', members: [{ user: paul, role: 'Owner' }] },
-            {
-              ...testDog,
-              id: 'd2',
-              name: 'Noux',
-              members: [
-                { user: paul, role: 'Owner' },
-                { user: lea, role: 'Owner' },
-              ],
-            },
-          ],
-        }),
+        ok(
+          publicUser({
+            id: other,
+            displayName: 'Paul Durand',
+            dogs: [
+              {
+                ...testDog,
+                id: 'd1',
+                name: 'Pixel',
+                members: [{ user: paul, role: 'Owner', isPrimary: true }],
+              },
+              {
+                ...testDog,
+                id: 'd2',
+                name: 'Noux',
+                members: [
+                  { user: paul, role: 'Owner', isPrimary: true },
+                  { user: lea, role: 'Owner', isPrimary: false },
+                ],
+              },
+            ],
+          }),
+        ),
     });
     await sessionStore.set(authResponse());
     await renderRouter(APP_DIR, { initialUrl: `/users/${other}` });

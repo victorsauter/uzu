@@ -41,6 +41,7 @@ import { useCareDisclaimer } from '@/lib/careDisclaimer';
 import { formatDate } from '@/lib/dates';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { useGuardedRouter } from '@/lib/navigation';
+import { reportHref } from '@/lib/report';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -273,6 +274,21 @@ function CareRequestView({
             />
           ) : null}
         </View>
+      ) : null}
+      {!isCreator ? (
+        <Button
+          label={t.report.action}
+          variant="secondary"
+          onPress={() =>
+            router.push(
+              reportHref(
+                'careRequest',
+                request.id,
+                request.createdBy?.displayName ?? t.care.deletedUser,
+              ),
+            )
+          }
+        />
       ) : null}
       {actionError ? (
         <Text color="danger" accessibilityLiveRegion="polite">

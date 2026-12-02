@@ -455,6 +455,44 @@ describe('reporting a message', () => {
   });
 });
 
+describe.each([
+  ['careRequest', 'CareRequest', 'subjectCareRequest', 'Tu signales une demande de garde de Hugo'],
+  [
+    'friendRequest',
+    'FriendRequest',
+    'subjectFriendRequest',
+    'Tu signales une demande d’ami de Hugo',
+  ],
+] as const)('reporting a %s', (kind, contentKind, subjectKey, subject) => {
+  const contentId = '6f1d3c1e-0000-4000-8000-0000000000b2';
+  const facts = 'Ce texte est déplacé et ne devrait pas être là.';
+
+  it('says what is reported and sends it as content, with the content categories', async () => {
+    const { calls } = mockApi({
+      'POST /api/v1/reports': () =>
+        jsonResponse({ id: 'r1', createdAt: '2026-11-18T10:00:00Z' }, 201),
+    });
+    await openAt(`/report?kind=${kind}&id=${contentId}&name=Hugo`);
+
+    expect(await screen.findByText(format(t.report[subjectKey], { name: 'Hugo' }))).toBeTruthy();
+    expect(format(t.report[subjectKey], { name: 'Hugo' })).toBe(subject);
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: enumLabel('ReportType', 'Harassment') }),
+    );
+    await fireEvent.changeText(screen.getByLabelText(t.report.facts), facts);
+    await fireEvent.press(screen.getByRole('button', { name: t.report.submit }));
+
+    expect(await screen.findByText(t.report.sentTitle)).toBeTruthy();
+    expect(calls.find((c) => c.method === 'POST')!.json).toEqual({
+      type: 'Harassment',
+      facts,
+      contentKind,
+      contentId,
+    });
+  });
+});
+
 describe('a profile hidden by a block', () => {
   it('shows « Ce profil n’est pas disponible », the state of an unknown account, and no word about a block', async () => {
     // The API answers a hidden person exactly like an account that does not exist: 404 `user.not_found`.

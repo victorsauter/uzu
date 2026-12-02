@@ -119,6 +119,25 @@ describe('« Mes amis » screen', () => {
     expect(screen.getByText('Zoé Roth')).toBeTruthy();
   });
 
+  it('reports the message of a request I received, not a request without message', async () => {
+    const { routes } = server({
+      received: [request('r1', lea, 'Received', 'Salut !'), request('r2', sam, 'Received')],
+    });
+    mockApi(routes);
+    await openFriends();
+    await screen.findByText('Salut !');
+
+    expect(
+      screen.queryByRole('button', { name: format(t.friends.reportA11y, { name: 'Sam Dupont' }) }),
+    ).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('button', { name: format(t.friends.reportA11y, { name: 'Léa Martin' }) }),
+    );
+
+    await waitFor(() => expect(screen).toHavePathname('/report'));
+    expect(screen).toHaveSearchParams({ kind: 'friendRequest', id: 'r1', name: 'Léa Martin' });
+  });
+
   it('shows only « Tes amis », with a kind sentence, when there is nothing else', async () => {
     mockApi(server({}).routes);
     await openFriends();

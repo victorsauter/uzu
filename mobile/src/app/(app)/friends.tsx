@@ -20,6 +20,7 @@ import { useSession } from '@/auth';
 import { Button, Card, ErrorState, FriendRow, LoadingState, Screen, Text } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
+import { reportHref } from '@/lib/report';
 import { useTheme } from '@/theme';
 
 /** Rows of one list in a card, a line between them. */
@@ -147,6 +148,9 @@ function MyFriends() {
                 user={request.user}
                 message={request.message}
                 onPress={() => openProfile(request.user.id)}
+                onReport={() =>
+                  router.push(reportHref('friendRequest', request.id, request.user.displayName))
+                }
                 actions={
                   <>
                     <Half>

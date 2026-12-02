@@ -841,6 +841,8 @@ export const fr = {
     acceptA11y: 'Accepter la demande de {name}',
     ignore: 'Ignorer',
     ignoreA11y: 'Ignorer la demande de {name}',
+    report: 'Signaler',
+    reportA11y: 'Signaler la demande d’ami de {name}',
     cancel: 'Annuler',
     cancelA11y: 'Annuler la demande envoyée à {name}',
     /** Friend button of a profile. */
@@ -1465,6 +1467,8 @@ export const fr = {
     subjectPhoto: 'Tu signales une photo de {name}',
     subjectComment: 'Tu signales un commentaire de {name}',
     subjectReview: 'Tu signales un avis laissé par {name}',
+    subjectCareRequest: 'Tu signales une demande de garde de {name}',
+    subjectFriendRequest: 'Tu signales une demande d’ami de {name}',
     explanation:
       'Ton signalement est privé : il n’est lu que par l’équipe Uzu, par une personne et jamais par un programme. La personne signalée ne saura jamais que c’est toi. Il ne déclenche aucune sanction automatique ; un contenu peut toutefois être retiré tout de suite, et son auteur est alors prévenu avec le motif.',
     type: 'Type de signalement',

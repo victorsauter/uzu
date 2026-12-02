@@ -29,6 +29,7 @@ import {
 } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
+import { reportHref } from '@/lib/report';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -145,6 +146,9 @@ export default function InboxScreen() {
             message={request.message}
             onPress={() =>
               router.push({ pathname: '/users/[id]', params: { id: request.user.id } })
+            }
+            onReport={() =>
+              router.push(reportHref('friendRequest', request.id, request.user.displayName))
             }
             actions={
               <>

@@ -190,6 +190,22 @@ describe('the « Demandes » section', () => {
     ).toBeTruthy();
   });
 
+  it('reports the message of a request, which opens the report of that request', async () => {
+    await openInbox(inboxRoutes({}, [nadiaRequest]));
+    await screen.findByText(t.inbox.requestsTitle);
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: format(t.friends.reportA11y, { name: 'Nadia K.' }) }),
+    );
+
+    await waitFor(() => expect(screen).toHavePathname('/report'));
+    expect(screen).toHaveSearchParams({
+      kind: 'friendRequest',
+      id: nadiaRequest.id,
+      name: 'Nadia K.',
+    });
+  });
+
   it('is absent when there is no request', async () => {
     await openInbox(inboxRoutes());
     await screen.findByText('Tour du lac');

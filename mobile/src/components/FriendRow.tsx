@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { UserSummary } from '@/api/types';
+import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
@@ -19,13 +20,15 @@ export interface FriendRowProps {
   actions?: ReactNode;
   /** Opens the profile of this person. */
   onPress?: () => void;
+  /** Reports the message of a request I received: shown under the message, only with one. */
+  onReport?: () => void;
 }
 
 /**
  * One person in a list of friends, requests or suggestions: avatar and name (a tap opens the
  * profile), what links us, the message of a request and the buttons that answer it.
  */
-export function FriendRow({ user, subtitle, message, actions, onPress }: FriendRowProps) {
+export function FriendRow({ user, subtitle, message, actions, onPress, onReport }: FriendRowProps) {
   const { spacing } = useTheme();
   return (
     <View>
@@ -45,6 +48,19 @@ export function FriendRow({ user, subtitle, message, actions, onPress }: FriendR
           }}
         >
           {message ? <Text>{message}</Text> : null}
+          {message && onReport ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={format(t.friends.reportA11y, { name: user.displayName })}
+              hitSlop={8}
+              onPress={onReport}
+              style={{ alignSelf: 'flex-start' }}
+            >
+              <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
+                {t.friends.report}
+              </Text>
+            </Pressable>
+          ) : null}
           {actions ? (
             <View style={{ flexDirection: 'row', gap: spacing.md }}>{actions}</View>
           ) : null}

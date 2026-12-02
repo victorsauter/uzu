@@ -366,6 +366,12 @@ describe('a request seen by its creator', () => {
     [`POST ${path}/cancel`]: () => ok({ ...request, status: 'Cancelled' }),
   });
 
+  it('offers no « Signaler » to the creator of the request', async () => {
+    await open(`/care-requests/${request.id}`, routes());
+    await screen.findByText(t.care.candidatesTitle);
+    expect(screen.queryByRole('button', { name: t.report.action })).toBeNull();
+  });
+
   it('lists the ranked candidates with what links us and their carer profile', async () => {
     await open(`/care-requests/${request.id}`, routes());
 
@@ -431,6 +437,23 @@ describe('a request seen by someone else', () => {
     expect(screen.getByText(format(t.care.by, { name: otherUser.displayName }))).toBeTruthy();
     // The candidates are the creator's: never asked by someone else.
     expect(calls.some((call) => call.path.endsWith('/applications'))).toBe(false);
+  });
+
+  it('offers « Signaler » for the request, which opens the report with the name of its creator', async () => {
+    const state = { request: careRequestFixture({ note: 'Il adore la balle.' }) };
+    await open(`/care-requests/${state.request.id}`, routes(state));
+
+    await fireEvent.press(await screen.findByRole('button', { name: t.report.action }));
+
+    await waitFor(() => expect(screen).toHavePathname('/report'));
+    expect(screen).toHaveSearchParams({
+      kind: 'careRequest',
+      id: state.request.id,
+      name: otherUser.displayName,
+    });
+    expect(
+      await screen.findByText(format(t.report.subjectCareRequest, { name: otherUser.displayName })),
+    ).toBeTruthy();
   });
 
   it('shows the disclaimer before proposing my help, then sends my message, then lets me withdraw', async () => {

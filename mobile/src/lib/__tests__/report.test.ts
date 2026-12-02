@@ -15,24 +15,37 @@ import {
 const id = '6f1d3c1e-0000-4000-8000-0000000000aa';
 
 describe('report kinds', () => {
-  it('puts the content kinds first (message, souvenir, photo, comment, review), then person, dog and walk', () => {
+  it('puts the content kinds first (message, souvenir, photo, comment, review, care request, friend request), then person, dog and walk', () => {
     expect(reportKinds).toEqual([
       'message',
       'souvenir',
       'photo',
       'comment',
       'review',
+      'careRequest',
+      'friendRequest',
       'user',
       'dog',
       'walk',
     ]);
-    expect(contentReportKinds).toEqual(['message', 'souvenir', 'photo', 'comment', 'review']);
+    expect(contentReportKinds).toEqual([
+      'message',
+      'souvenir',
+      'photo',
+      'comment',
+      'review',
+      'careRequest',
+      'friendRequest',
+    ]);
   });
 
   it('recognises a kind and a content kind', () => {
     expect(reportKinds.every(isReportKind)).toBe(true);
     expect(isReportKind('review')).toBe(true);
+    expect(isReportKind('careRequest')).toBe(true);
+    expect(isReportKind('friendRequest')).toBe(true);
     expect(isReportKind('friend-request')).toBe(false);
+    expect(isContentReportKind('friendRequest')).toBe(true);
     expect(isReportKind(undefined)).toBe(false);
     expect(isContentReportKind('message')).toBe(true);
     expect(isContentReportKind('souvenir')).toBe(true);
@@ -47,6 +60,8 @@ describe('reportTarget', () => {
     ['photo', 'Photo'],
     ['comment', 'Comment'],
     ['review', 'Review'],
+    ['careRequest', 'CareRequest'],
+    ['friendRequest', 'FriendRequest'],
   ] as const)(
     'sends a %s as content, with no V1 target (the API refuses both together)',
     (kind, contentKind) => {

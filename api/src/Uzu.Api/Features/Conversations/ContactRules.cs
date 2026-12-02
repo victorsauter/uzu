@@ -14,7 +14,7 @@ namespace Uzu.Api.Features.Conversations;
 /// <remarks>
 /// Two people are <b>in contact</b> when both accounts exist, neither blocked the other, and they:
 /// <list type="bullet">
-/// <item><description>are friends (<see cref="FriendQueries.AreFriendsAsync"/>: accepted, both active, not hidden), or</description></item>
+/// <item><description>are friends (an accepted friendship, whatever the accounts' status, like the two rules below), or</description></item>
 /// <item><description>shared a walk that is not cancelled, past or upcoming, each as its organizer or the human of an
 /// <c>Accepted</c> registration (no date limit; unlike a "walk done", the walk need not have started), or</description></item>
 /// <item><description>share a care request: one created it and the other has an application to it, whatever its state.</description></item>
@@ -34,9 +34,19 @@ public static class ContactRules
             return false;
         }
 
-        return await FriendQueries.AreFriendsAsync(db, a, b, cancellationToken)
+        return await FriendshipAsync(db, a, b, cancellationToken)
             || await SharedWalkAsync(db, a, b, cancellationToken)
             || await SharedCareRequestAsync(db, a, b, cancellationToken);
+    }
+
+    /// <summary>
+    /// An accepted friendship between them, decided by its status alone: unlike <see cref="FriendQueries.AreFriendsAsync"/>,
+    /// a suspended account keeps the link, as a shared walk or care request does (blocks are checked by the caller).
+    /// </summary>
+    private static Task<bool> FriendshipAsync(UzuDbContext db, Guid a, Guid b, CancellationToken cancellationToken)
+    {
+        var pairKey = Friendship.PairKeyOf(a, b);
+        return db.Friendships.AnyAsync(f => f.PairKey == pairKey && f.Status == FriendshipStatus.Accepted, cancellationToken);
     }
 
     /// <summary>A walk not cancelled where both were present (organizer or human of an accepted registration).</summary>

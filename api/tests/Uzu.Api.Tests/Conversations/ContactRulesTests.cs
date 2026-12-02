@@ -147,4 +147,24 @@ public sealed class ContactRulesTests(ApiFixture fixture) : ConversationTestBase
         Assert.Equal(HttpStatusCode.NoContent, (await RemoveAsync(me, friend.Id)).StatusCode);
         Assert.False((await ProfileAsync(me, friend.Id)).CanMessage);
     }
+
+    [Fact]
+    public async Task Suspended_friend_stays_in_contact()
+    {
+        // Like a walk or a care request shared with a suspended person, a friendship with them keeps the contact: the
+        // friend can still write in their direct conversation (the suspended person cannot, as anyone suspended).
+        var (anna, ben) = (await PersonAsync("Anna"), await PersonAsync("Ben"));
+        await MakeFriendsAsync(anna, ben);
+        var direct = await StartDirectOkAsync(anna, ben, "Salut Ben");
+        await SuspendAsync(ben.Id);
+
+        Assert.True((await GetConversationOkAsync(anna, direct.Id)).CanSend);
+        Assert.Equal("Tu es là ?", (await PostOkAsync(anna, direct.Id, "Tu es là ?")).Text);
+        Assert.Equal(direct.Id, (await StartDirectOkAsync(anna, ben, "Encore moi")).Id);
+        Assert.True(await WithDbAsync(db => ContactRules.AreInContactAsync(db, anna.Id, ben.Id, Ct)));
+
+        // A block still ends the contact, suspended or not.
+        await BlockAsync(anna, ben.Id);
+        Assert.False(await WithDbAsync(db => ContactRules.AreInContactAsync(db, anna.Id, ben.Id, Ct)));
+    }
 }

@@ -22,6 +22,8 @@ Pictures are **chosen by hand** and listed in a manifest, an embedded resource (
   - The prefix is listed once per generation, and only listed objects are read: a missing picture costs no request. Listings and reads are retried like downloads (a passing failure of the storage, « Too many connections » included), at most four reads at a time, within the time budget of the downloads; when the listing keeps failing, the generation does without the pack.
   - `GET /dev/demo-data/photo-pack` says how many entries of the manifest the configured pack holds (folder or bucket), from names and listings only: a deployed service can be checked without replacing its demo data. It answers counts, and 503 without detail when the bucket cannot be listed.
   - `api/tools/upload-demo-pack.cs` uploads the files the manifest names from a local folder.
+- **A generation belongs to the application, not to the request.** The app gives up on `POST /dev/demo-data` after 20 s, and a generation with the whole pack takes minutes on the hosted demo's size of server. A started generation is only stopped by a failure or the shutdown of the application, and stays all or nothing; a write of a file is never cut short, so that no file is left unnamed. **One at a time** in the process: another `POST` is refused with 409 `demo.generation_running`.
+- **Eight minutes for the photos in the `Demo` environment** (`appsettings.Demo.json`, nothing to set on the host); 180 s elsewhere.
 - **Fallbacks:** a member without a photo gets the DiceBear drawing, anything left gets the picture drawn by the API. 22 of the 72 members keep a drawing on purpose, among them everyone who plays a bad role (reported, blocked, author of removed content or spam): a real face is never attached to such a character.
 - **Guarantees:** the checks and cleaning of uploaded photos apply to pack files, pack objects and downloads; the same bytes are never placed twice; no redirect is followed; two downloads at a time from Wikimedia and four from any other host, `Retry-After` honoured within a budget of 180 s.
 - The Wikipedia and Commons lookups, the mixed-breed category, their cache and their options are removed, as is the reuse of dog portraits in souvenirs.
@@ -32,7 +34,9 @@ Pictures are **chosen by hand** and listed in a manifest, an embedded resource (
 - Choosing and replacing pictures is manual work; a change of the tables that moves a slot, a scene or a dog's breed requires the matching change of the manifest (tests say which).
 - No Pixabay entry has an address: without a photo pack, only the drawn avatars are fetched, and dogs, covers, souvenirs and pages are drawn by the API.
 - A picture that only lives in the photo pack is missing wherever the pack is not. On the hosted demo it has to be uploaded to the bucket once, and again when the manifest changes ([guide](../hosted-demo.md)); it takes part of the storage quota.
-- Reading the pack from the bucket counts against the 180 s of the downloads: on a slow host or storage, the pictures not read by then are drawn. Pictures are cleaned one at a time, so a small processor is the limit: in a container limited to 0.1 CPU (local storage, 284 test pictures of 1280 × 853), 47 were not read within 180 s, and the whole pack took about 220 s. `DemoData:Photos:TotalTimeout` is the setting to raise there.
+- Reading the pack from the bucket counts against the time of the downloads: on a slow host or storage, the pictures not read by then are drawn. Pictures are cleaned one at a time, so a small processor is the limit, and 180 s are not enough for it.
+- Measured with the production image limited to 0.1 CPU and 512 MB, the real pack, a local S3 storage and database: two generations stored all 306 fetched pictures (284 of the pack, 22 drawn avatars) in 272 s and 282 s (238 s and 257 s of fetching), the health check never took more than 3.2 s, and memory peaked at 309 MiB. Not measured on the hosted service.
+- The caller does not learn the result of a generation it left: it reads `GET /dev/demo-data` later, or the log.
 - Author and licence are recorded in the manifest. No credits screen: a licence that requires a credit (CC BY, CC BY-SA) is not satisfied by a published screenshot, so these pictures stay in private demos.
 - An address can disappear at its source; the slot then falls back and the API log says how many entries gave nothing.
 
@@ -45,5 +49,7 @@ Pictures are **chosen by hand** and listed in a manifest, an embedded resource (
 - **Address the pack through `IPhotoStorage`.** Its rule on names is what keeps arbitrary objects from being served or deleted; widening it for the pack would lose that.
 - **A required setting to enable the bucket pack.** One more value to set on the host; an absent pack costs one listing per generation.
 - **Ask the bucket for each candidate name instead of listing.** Up to four requests per entry, for a storage that has already refused connections.
+- **Make the app wait longer.** The installed app would have to be built and installed again.
+- **Answer at once and generate in the background, with a status to poll.** A new contract, which the installed app does not know.
 - **Generated (AI) pictures.** Realistic faces of people who do not exist, with artefacts to hunt down; not what the owner chose.
 - **Real photos for every member.** A character who insults or spams would wear someone's face, and a real network has drawings too.

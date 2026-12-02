@@ -10,7 +10,7 @@ import { endOfDay, toApiDateTime } from '@/lib/dates';
 import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion } from '@/lib/geo';
 
 import { api, unwrap } from './client';
-import type { DogSize, MyWalksPeriod, MyWalksRole } from './enums';
+import type { CareKind, DogSize, MyWalksPeriod, MyWalksRole } from './enums';
 import type { CreateWalkRequest, GeoPoint, UpdateWalkRequest, WalkDetail } from './types';
 
 export const walkKeys = {
@@ -25,12 +25,18 @@ export const walkKeys = {
 export type PeriodFilter = 'today' | 'week' | 'all';
 export type SizeFilter = DogSize | 'all';
 
+/**
+ * The filters of the « Filtres » sheet. `period` only concerns walks; `size`
+ * concerns walks and carers; `careKinds` (empty: no filter) concerns carers and
+ * care requests, so it is never sent to `GET /walks`.
+ */
 export interface WalkFilters {
   period: PeriodFilter;
   size: SizeFilter;
+  careKinds: CareKind[];
 }
 
-export const defaultWalkFilters: WalkFilters = { period: 'week', size: 'all' };
+export const defaultWalkFilters: WalkFilters = { period: 'week', size: 'all', careKinds: [] };
 
 /** Query of `GET /walks`. */
 export interface WalkSearchParams {

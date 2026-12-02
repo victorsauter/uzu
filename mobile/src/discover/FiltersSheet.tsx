@@ -153,15 +153,28 @@ export function FiltersSheet({
                   <Text variant="label" color="textMuted">
                     {group.label}
                   </Text>
-                  <ChoiceGroup
-                    accessibilityLabel={group.label}
-                    options={group.options}
-                    value={group.valueOf(filters)}
-                    onChange={(value) => {
-                      haptics.selection();
-                      onFiltersChange((current) => group.apply(current, value));
-                    }}
-                  />
+                  {group.multiple ? (
+                    <ChoiceGroup
+                      multiple
+                      accessibilityLabel={group.label}
+                      options={group.options}
+                      value={group.valueOf(filters)}
+                      onChange={(values) => {
+                        haptics.selection();
+                        onFiltersChange((current) => group.apply(current, values));
+                      }}
+                    />
+                  ) : (
+                    <ChoiceGroup
+                      accessibilityLabel={group.label}
+                      options={group.options}
+                      value={group.valueOf(filters)}
+                      onChange={(value) => {
+                        haptics.selection();
+                        onFiltersChange((current) => group.apply(current, value));
+                      }}
+                    />
+                  )}
                 </View>
               ))}
               {hidden ? (

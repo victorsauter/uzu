@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-qu
 import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion } from '@/lib/geo';
 
 import { api, unwrap } from './client';
-import type { PlaceKind } from './enums';
+import type { CareKind, DogSize, PlaceKind } from './enums';
 import type { GeoPoint } from './types';
 import { staleSearchRetryInterval } from './walks';
 
@@ -19,6 +19,10 @@ export interface PlaceSearchParams {
   lng: number;
   radiusKm: number;
   kinds?: PlaceKind[];
+  /** Keeps only the carers who accept this dog size (spec V2 §4.17); other places are unaffected. */
+  size?: DogSize;
+  /** Keeps the carers offering one of these and the care requests of one of them; organisations are unaffected. */
+  careKinds?: CareKind[];
   limit: number;
 }
 
@@ -65,7 +69,7 @@ export function placeParamsFor(
 
 /**
  * Places around a point, nearest first. `kinds` goes as one comma-separated
- * value (`kinds=Kennel,Professional`). Keeps the previous results while a new
+ * value (`kinds=Kennel,Professional`), like `careKinds`. Keeps the previous results while a new
  * area loads, like the walk search.
  */
 export function usePlaces(params: PlaceSearchParams | null) {

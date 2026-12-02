@@ -524,7 +524,7 @@ describe.each(['panel', 'list'] as const)('« %s » view, « Filtres » pill and
     }
   });
 
-  it('opens a sheet with « Mon chien » first, then « Balades », the defaults checked', async () => {
+  it('opens a sheet with « Mon chien » first, then « Balades » and « Gardes », the defaults checked', async () => {
     mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
     await open(view);
     await screen.findByText(lake.title);
@@ -534,7 +534,9 @@ describe.each(['panel', 'list'] as const)('« %s » view, « Filtres » pill and
     expect(filtersPill()).toBeExpanded();
     const sheet = within(filtersSheet()!);
     expect(sheet.getByRole('header', { name: t.filters.title })).toBeTruthy();
-    const sections = ['dog', 'walks'].map((id) => screen.getByTestId(`filters-section-${id}`));
+    const sections = ['dog', 'walks', 'care'].map((id) =>
+      screen.getByTestId(`filters-section-${id}`),
+    );
     expect(within(sections[0]!).getByRole('header', { name: t.filters.dogTitle })).toBeTruthy();
     expect(within(sections[1]!).getByRole('header', { name: t.filters.walksTitle })).toBeTruthy();
     // The size is a general filter: it is not under « Balades », and says whom it applies to.
@@ -549,6 +551,16 @@ describe.each(['panel', 'list'] as const)('« %s » view, « Filtres » pill and
         .getAllByRole('radio')
         .map((chip) => chip.props.accessibilityLabel),
     ).toEqual([t.discover.periodToday, t.discover.periodWeek, t.discover.periodAll]);
+    // « Gardes »: the kind of care, several at once, none by default.
+    expect(within(sections[2]!).getByRole('header', { name: t.filters.careTitle })).toBeTruthy();
+    expect(within(sections[2]!).getByText(t.filters.careHint)).toBeTruthy();
+    const careChips = within(sections[2]!).getAllByRole('checkbox');
+    expect(careChips.map((chip) => chip.props.accessibilityLabel)).toEqual([
+      'Promenade',
+      'Garde à la journée',
+      'Garde avec nuits',
+    ]);
+    for (const chip of careChips) expect(chip).not.toBeChecked();
     expect(sizeRadio(t.discover.sizeAll)).toBeSelected();
     expect(sizeRadio(t.discover.periodWeek)).toBeSelected();
     expect(sheet.getByText(t.filters.scopeHint)).toBeTruthy();
@@ -676,22 +688,68 @@ describe.each(['panel', 'list'] as const)('« %s » view, « Filtres » pill and
     expect(screen.queryByTestId('filters-note-walks')).toBeNull();
   });
 
-  it('does not filter places by size on the client: GET /places gets no size', async () => {
+  const placesQueries = (calls: { method: string; path: string }[]) =>
+    calls
+      .filter((c) => c.method === 'GET' && c.path.startsWith('/api/v1/places'))
+      .map((c) => new URL(`http://x${c.path}`).searchParams);
+
+  it('sends the dog size to GET /places, and shows the carers the server answers', async () => {
+    let answer = [carerPlace(), placeResult()];
     const { calls } = mockApi({
       'GET /api/v1/walks': () => ok([lake]),
-      'GET /api/v1/places': () => ok([carerPlace(), placeResult()]),
+      'GET /api/v1/places': () => ok(answer),
     });
     await open(view);
     await screen.findByText(carerPlace().title);
-    await chooseFilter('Grand');
-    await waitFor(() => expect(lastSearch(calls).size).toBe('Large'));
+    // Nothing sent while the size is left at its default.
+    for (const params of placesQueries(calls)) expect(params.has('size')).toBe(false);
 
-    // The carer stays (no size information on a place), and no parameter is invented.
-    expect(screen.getByText(carerPlace().title)).toBeTruthy();
-    const placeCalls = calls.filter((c) => c.path.startsWith('/api/v1/places'));
-    expect(placeCalls.length).toBeGreaterThan(0);
-    for (const call of placeCalls)
-      expect(new URL(`http://x${call.path}`).searchParams.has('size')).toBe(false);
+    // The server keeps the carer out: the app does not put it back, nor filter by itself.
+    answer = [placeResult()];
+    await chooseFilter('Grand');
+    await waitFor(() => expect(placesQueries(calls).at(-1)!.get('size')).toBe('Large'));
+    await waitFor(() => expect(screen.queryByText(carerPlace().title)).toBeNull());
+    expect(screen.getByText(placeResult().title)).toBeTruthy();
+
+    // A carer the server does return stays, whatever the card says.
+    answer = [carerPlace(), placeResult()];
+    await chooseFilter('Petit');
+    await waitFor(() => expect(placesQueries(calls).at(-1)!.get('size')).toBe('Small'));
+    expect(await screen.findByText(carerPlace().title)).toBeTruthy();
+  });
+
+  it('sends the kinds of care to GET /places, counts them on the badge and resets them', async () => {
+    const { calls } = mockApi({
+      'GET /api/v1/walks': () => ok([lake]),
+      'GET /api/v1/places': () => ok([carerPlace()]),
+    });
+    await open(view);
+    await screen.findByText(carerPlace().title);
+    for (const params of placesQueries(calls)) expect(params.has('careKinds')).toBe(false);
+
+    const sheet = await openFilters();
+    await fireEvent.press(sheet.getByRole('checkbox', { name: 'Garde avec nuits' }));
+    await fireEvent.press(sheet.getByRole('checkbox', { name: 'Promenade' }));
+    // Comma-separated, in the API's order whatever the order of the taps.
+    await waitFor(() =>
+      expect(placesQueries(calls).at(-1)!.get('careKinds')).toBe('OneOffWalk,OvernightCare'),
+    );
+    expect(sheet.getByRole('checkbox', { name: 'Promenade' })).toBeChecked();
+    expect(sheet.getByRole('checkbox', { name: 'Garde à la journée' })).not.toBeChecked();
+    // One group is one active filter, however many kinds it holds.
+    expect(filtersPill()).toHaveAccessibleName('Filtres, 1 actif');
+    // The walk search ignores the kinds of care.
+    expect(lastSearch(calls).careKinds).toBeUndefined();
+
+    // Untoggled: back to the kinds left (that search is cached, so only the sheet shows it).
+    await fireEvent.press(sheet.getByRole('checkbox', { name: 'Promenade' }));
+    expect(sheet.getByRole('checkbox', { name: 'Promenade' })).not.toBeChecked();
+    expect(sheet.getByRole('checkbox', { name: 'Garde avec nuits' })).toBeChecked();
+
+    await fireEvent.press(screen.getByTestId('filters-reset'));
+    expect(sheet.getByRole('checkbox', { name: 'Garde avec nuits' })).not.toBeChecked();
+    expect(screen.queryByTestId('filters-badge')).toBeNull();
+    expect(screen.getByTestId('filters-reset')).toBeDisabled();
   });
 
   it('closes with the Android back button, changing nothing', async () => {

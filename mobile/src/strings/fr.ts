@@ -179,6 +179,10 @@ export const fr = {
     walksTitle: 'Balades',
     walksHiddenNote:
       'Les balades sont masquées pour le moment : allume « Balades » pour voir l’effet de ce filtre.',
+    /** Section « Gardes »: the kind of care, for carers and care requests. */
+    careTitle: 'Gardes',
+    careHint: 'S’applique aux gardiens et aux demandes de garde.',
+    careKindLabel: 'Type de garde',
     scopeHint: 'Un filtre ne s’applique qu’à son type. Les autres repères restent affichés.',
     showResults: 'Voir {count} résultat|Voir {count} résultats',
     showResultsPending: 'Voir les résultats',

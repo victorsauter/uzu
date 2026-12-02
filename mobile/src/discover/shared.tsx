@@ -422,19 +422,17 @@ export function useRefreshablePlaces(params: PlaceSearchParams | null) {
 const NO_WALKS: WalkSearchResult[] = [];
 
 /**
- * The tab's filters as `GET /places` parameters: the single place to extend
- * when the API accepts the dog size on places.
- *
- * NEXT STEP (dog size on carers): « Taille de mon chien » (`filters.size`, in
- * the shared filter state) applies to walks and, as soon as `GET /places` has
- * its optional size parameter, to carers whose profile accepts that size. Once
- * the generated client (`api/openapi.json`) has the parameter, return it here
- * (for example `{ size: filters.size === 'all' ? undefined : filters.size }`)
- * and add it to `PlaceSearchParams`. Nothing is sent today, and carers are
- * never filtered on the client: `PlaceResponse` carries no size information.
+ * The tab's filters as `GET /places` parameters, the single place to extend
+ * when a filter reaches the places: « Taille de mon chien » (`size`, for the
+ * carers who accept it) and « Type de garde » (`careKinds`, for carers and care
+ * requests). The server does the filtering; nothing is filtered on the client.
+ * Nothing is sent for a filter left at its default.
  */
-export function placeFiltersFor(_filters: WalkFilters): Partial<PlaceSearchParams> {
-  return {};
+export function placeFiltersFor(filters: WalkFilters): Partial<PlaceSearchParams> {
+  const params: Partial<PlaceSearchParams> = {};
+  if (filters.size !== 'all') params.size = filters.size;
+  if (filters.careKinds.length > 0) params.careKinds = filters.careKinds;
+  return params;
 }
 
 /** One row of the map's lists, or one thing to select on the map. */

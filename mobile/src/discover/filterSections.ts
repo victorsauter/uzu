@@ -1,4 +1,4 @@
-import { enumValues, type DogSize } from '@/api/enums';
+import { enumValues, type CareKind, type DogSize } from '@/api/enums';
 import {
   defaultWalkFilters,
   type PeriodFilter,
@@ -14,22 +14,35 @@ import { enumLabel, t } from '@/strings';
  * added later without touching the sheet: a section is a title, an optional
  * help line, the kind (chip family) it belongs to and its groups of chips.
  *
- * - « Mon chien » is general: the dog size applies to walks and, once the API
- *   accepts it, to carers (`family: null`: it never depends on the kind chips).
+ * - « Mon chien » is general: the dog size applies to walks and to carers
+ *   (`family: null`: it never depends on the kind chips).
  * - « Balades » holds the filters that only concern walks (`GET /walks`).
- *
- * Known next step: a section for care requests needs a field that
- * `GET /places` does not return yet; add it here when the API has it.
+ * - « Gardes » holds the kind of care, which applies to carers and to care
+ *   requests (`GET /places`, `careKinds`): general too, as it spans two chips.
  */
-export interface FilterGroup {
+interface FilterGroupBase {
   id: string;
-  /** Visible name of the group, above its chips (also the accessible name of the radio group). */
+  /** Visible name of the group, above its chips (also the accessible name of the chip group). */
   label: string;
   options: readonly ChoiceOption<string>[];
-  valueOf: (filters: WalkFilters) => string;
-  apply: (filters: WalkFilters, value: string) => WalkFilters;
   isDefault: (filters: WalkFilters) => boolean;
 }
+
+/** One choice among several (radio chips). */
+export interface SingleFilterGroup extends FilterGroupBase {
+  multiple?: false;
+  valueOf: (filters: WalkFilters) => string;
+  apply: (filters: WalkFilters, value: string) => WalkFilters;
+}
+
+/** Several choices at once (checkbox chips); none is the default. */
+export interface MultiFilterGroup extends FilterGroupBase {
+  multiple: true;
+  valueOf: (filters: WalkFilters) => readonly string[];
+  apply: (filters: WalkFilters, values: string[]) => WalkFilters;
+}
+
+export type FilterGroup = SingleFilterGroup | MultiFilterGroup;
 
 export interface FilterSection {
   id: string;
@@ -57,7 +70,7 @@ export const sizeOptions: ChoiceOption<SizeFilter>[] = [
   })),
 ];
 
-const sizeGroup: FilterGroup = {
+const sizeGroup: SingleFilterGroup = {
   id: 'size',
   label: t.filters.sizeLabel,
   options: sizeOptions,
@@ -66,13 +79,32 @@ const sizeGroup: FilterGroup = {
   isDefault: (filters) => filters.size === defaultWalkFilters.size,
 };
 
-const periodGroup: FilterGroup = {
+const periodGroup: SingleFilterGroup = {
   id: 'period',
   label: t.discover.period,
   options: periodOptions,
   valueOf: (filters) => filters.period,
   apply: (filters, value) => ({ ...filters, period: value as PeriodFilter }),
   isDefault: (filters) => filters.period === defaultWalkFilters.period,
+};
+
+export const careKindOptions: ChoiceOption<CareKind>[] = enumValues.CareKind.map((kind) => ({
+  value: kind,
+  label: enumLabel('CareKind', kind),
+}));
+
+const careKindGroup: MultiFilterGroup = {
+  id: 'careKinds',
+  label: t.filters.careKindLabel,
+  multiple: true,
+  options: careKindOptions,
+  valueOf: (filters) => filters.careKinds,
+  apply: (filters, values) => ({
+    ...filters,
+    // Kept in the API's order, so the same choice always makes the same request.
+    careKinds: enumValues.CareKind.filter((kind) => values.includes(kind)),
+  }),
+  isDefault: (filters) => filters.careKinds.length === 0,
 };
 
 export const FILTER_SECTIONS: readonly FilterSection[] = [
@@ -89,6 +121,13 @@ export const FILTER_SECTIONS: readonly FilterSection[] = [
     family: 'walks',
     hiddenNote: t.filters.walksHiddenNote,
     groups: [periodGroup],
+  },
+  {
+    id: 'care',
+    title: t.filters.careTitle,
+    hint: t.filters.careHint,
+    family: null,
+    groups: [careKindGroup],
   },
 ];
 

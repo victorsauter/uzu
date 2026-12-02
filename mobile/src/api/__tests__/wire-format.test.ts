@@ -93,7 +93,7 @@ describe('dates sent to the API', () => {
         query: searchParamsAround(
           { latitude: 47.5, longitude: 7.2 },
           5,
-          { period: 'today', size: 'Medium' },
+          { period: 'today', size: 'Medium', careKinds: [] },
           new Date(2026, 10, 19, 14, 7),
         ),
       },
@@ -140,7 +140,7 @@ describe('enumerations sent to the API', () => {
 
   it.each(enumValues.DogSize)('the size filter of the search is sent as « %s »', async (size) => {
     const { calls } = mockApi({ 'GET /api/v1/walks': () => jsonResponse([]) });
-    const filters: WalkFilters = { period: 'all', size };
+    const filters: WalkFilters = { period: 'all', size, careKinds: [] };
     await api.GET('/api/v1/walks', {
       params: {
         query: searchParamsAround({ latitude: 47.5, longitude: 7.2 }, 5, filters),

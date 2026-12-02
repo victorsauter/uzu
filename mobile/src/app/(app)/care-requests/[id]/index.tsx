@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Alert, RefreshControl, View } from 'react-native';
 
 import {
   useAcceptCareApplication,
@@ -38,6 +38,7 @@ import {
 } from '@/components';
 import { careLimits, careTitle, dogNames, formatCarePeriod, hasLegalCategoryDog } from '@/lib/care';
 import { useCareDisclaimer } from '@/lib/careDisclaimer';
+import { useRefetchOnFocus } from '@/lib/hooks';
 import { formatDate } from '@/lib/dates';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -71,6 +72,7 @@ export default function CareRequestScreen() {
   const { user } = useSession();
   const request = useCareRequest(id);
   const myDogs = useMyDogs();
+  useRefetchOnFocus(request.refetch);
 
   if (request.isPending) {
     return (
@@ -90,23 +92,43 @@ export default function CareRequestScreen() {
   const isCreator = data.createdBy !== null && data.createdBy.id === user?.id;
   const ownedIds = new Set(dogsICanRequestCareFor(myDogs.data ?? []).map((dog) => dog.id));
   const ownerSide = isCreator || data.dogs.some((dog) => ownedIds.has(dog.id));
-  return <CareRequestView request={data} ownerSide={ownerSide} isCreator={isCreator} />;
+  return (
+    <CareRequestView
+      request={data}
+      ownerSide={ownerSide}
+      isCreator={isCreator}
+      refetchRequest={request.refetch}
+    />
+  );
 }
 
 function CareRequestView({
   request,
   ownerSide,
   isCreator,
+  refetchRequest,
 }: {
   request: CareRequest;
   ownerSide: boolean;
   isCreator: boolean;
+  refetchRequest: () => Promise<unknown>;
 }) {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const router = useGuardedRouter();
   const { user } = useSession();
   const reviewedPerson = useReviewedPerson(request, user?.id);
   const [actionError, setActionError] = useState<string | null>(null);
+  // Pulled by the person only: background refetches do not show the spinner.
+  const [refreshing, setRefreshing] = useState(false);
+  // Applications arrive while the creator stays here: read them again with the request.
+  const candidates = useCareCandidates(request.id, ownerSide);
+  const refetchCandidates = candidates.refetch;
+  useRefetchOnFocus(
+    useCallback(
+      () => (ownerSide ? refetchCandidates() : undefined),
+      [ownerSide, refetchCandidates],
+    ),
+  );
   const cancel = useCancelCareRequest(request.id);
   const stopSeries = useStopCareSeries(request.id);
   const onError = (error: unknown) => setActionError(errorMessage(error));
@@ -147,7 +169,25 @@ function CareRequestView({
   }
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <Screen
+      testID="care-request"
+      edges={['left', 'right', 'bottom']}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={async () => {
+            setRefreshing(true);
+            try {
+              await Promise.all([refetchRequest(), ownerSide ? refetchCandidates() : null]);
+            } finally {
+              setRefreshing(false);
+            }
+          }}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
+    >
       <Stack.Screen options={{ title: t.care.newTitle }} />
       <Card style={{ gap: spacing.sm }}>
         <Text variant="title">{careTitle(request)}</Text>
@@ -250,7 +290,7 @@ function CareRequestView({
       ) : null}
 
       {ownerSide ? (
-        <Candidates request={request} onError={onError} />
+        <Candidates request={request} candidates={candidates} onError={onError} />
       ) : (
         <CarerActions request={request} onError={onError} clearError={() => setActionError(null)} />
       )}
@@ -302,14 +342,15 @@ function CareRequestView({
 /** Creator's view: the candidates, ranked by the API, and the answer to each application. */
 function Candidates({
   request,
+  candidates,
   onError,
 }: {
   request: CareRequest;
+  candidates: ReturnType<typeof useCareCandidates>;
   onError: (error: unknown) => void;
 }) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
-  const candidates = useCareCandidates(request.id, true);
   const accept = useAcceptCareApplication(request.id);
   const decline = useDeclineCareApplication(request.id);
   const busy = accept.isPending || decline.isPending;

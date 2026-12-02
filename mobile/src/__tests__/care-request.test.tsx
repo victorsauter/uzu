@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -409,6 +410,54 @@ describe('a request seen by its creator', () => {
     await fireEvent.press(await screen.findByRole('button', { name: t.care.cancelRequest }));
     await pressAlertButton(alert, t.care.cancelRequest);
     await waitFor(() => expect(calls.some((call) => call.path === `${path}/cancel`)).toBe(true));
+  });
+});
+
+describe('a request screen that stays open', () => {
+  const request = careRequestFixture({ createdBy: me, dogs: [dogSummary(testDog)] });
+  const path = `/api/v1/care-requests/${request.id}`;
+  let candidates: ReturnType<typeof candidateFixture>[];
+  const routes = (): Record<string, MockHandler> => ({
+    'GET /api/v1/me/dogs': () => ok([testDog]),
+    [`GET ${path}`]: () => ok(request),
+    [`GET ${path}/applications`]: () => ok(candidates),
+    [`GET /api/v1/dogs/${testDog.id}`]: () => ok(testDog),
+  });
+  const reads = (calls: { method: string; path: string }[], target: string) =>
+    calls.filter((call) => call.method === 'GET' && call.path === target).length;
+
+  beforeEach(() => {
+    candidates = [candidateFixture(camille)];
+  });
+
+  it('shows the applications that arrive after a pull to refresh, and reads the request again', async () => {
+    const { calls } = await open(`/care-requests/${request.id}`, routes());
+    await screen.findByText('Camille');
+    expect(screen.queryByText('Thomas')).toBeNull();
+
+    // Thomas applies, elsewhere.
+    candidates = [candidateFixture(camille), candidateFixture(thomas)];
+    const { refreshControl } = screen.getByTestId('care-request').props as {
+      refreshControl: { props: { onRefresh: () => Promise<void> } };
+    };
+    await act(() => refreshControl.props.onRefresh());
+
+    expect(await screen.findByText('Thomas')).toBeTruthy();
+    expect(reads(calls, path)).toBe(2);
+    expect(reads(calls, `${path}/applications`)).toBe(2);
+  });
+
+  it('reads the request and its applications again when the screen regains focus', async () => {
+    const { calls } = await open(`/care-requests/${request.id}`, routes());
+    await screen.findByText('Camille');
+    await fireEvent.press(screen.getByText(testDog.name));
+    await waitFor(() => expect(screen).toHavePathname(`/dogs/${testDog.id}`));
+
+    candidates = [candidateFixture(camille), candidateFixture(thomas)];
+    await act(async () => router.back());
+
+    expect(await screen.findByText('Thomas')).toBeTruthy();
+    expect(reads(calls, path)).toBe(2);
   });
 });
 

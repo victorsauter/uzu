@@ -227,13 +227,13 @@ export const fr = {
   /** The search field of the map's panel and the full-screen search (spec V2 §4.17, ADR 0054). */
   search: {
     placeholder: 'Rechercher sur Uzu',
-    fieldHint: 'Ouvre la recherche de professionnels, de personnes et de lieux.',
+    fieldHint: 'Cherche un professionnel, une personne, un lieu ou une catégorie.',
     inputLabel: 'Rechercher sur Uzu',
     clear: 'Effacer la recherche',
     cancel: 'Annuler',
-    cancelHint: 'Ferme la recherche et retourne à la carte.',
+    cancelHint: 'Efface le texte et ferme la recherche.',
     categories: 'Catégories',
-    categoryHint: 'Retourne à la carte avec cette catégorie.',
+    categoryHint: 'Ferme la recherche et affiche seulement cette catégorie.',
     categoryKennels: 'Pensions',
     categoryEducators: 'Éducateurs',
     categoryClubs: 'Clubs',
@@ -245,7 +245,7 @@ export const fr = {
     friend: 'Ami',
     mutualFriends: '{count} ami en commun|{count} amis en commun',
     withDogs: 'avec {dogs}',
-    placeHint: 'Retourne à la carte, centrée sur ce lieu.',
+    placeHint: 'Ferme la recherche et centre la carte sur ce lieu.',
     noResultsTitle: 'Aucun résultat pour « {query} »',
     noResultsMessage:
       'Vérifie l’orthographe, ou essaie le nom d’une ville, d’un chien ou d’une pension.',

@@ -9,7 +9,7 @@ import { withTimeout } from './location';
 import { normalizeSearchText } from './searchCategories';
 
 /**
- * Localities for the search screen, from the phone's own geocoder
+ * Localities for the map search, from the phone's own geocoder
  * (`expo-location`, no third-party service: ADR 0047). `geocodeAsync` turns the
  * text into points (it gives no name), `reverseGeocodeAsync` names each point.
  *
@@ -17,7 +17,7 @@ import { normalizeSearchText } from './searchCategories';
  * location permission to have been granted already, and they are rate-limited
  * and "resource consuming", so requests must not pile up. Hence: a long
  * debounce, at most one lookup in flight (a stale one is dropped, not shown),
- * a timeout, and no permission prompt from the search screen: without the
+ * a timeout, and no permission prompt from the search: without the
  * permission on Android the lookup simply gives nothing. Every failure gives
  * nothing, silently.
  */

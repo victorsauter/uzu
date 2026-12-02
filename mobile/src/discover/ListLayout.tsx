@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import type MapView from 'react-native-maps';
 import Animated, {
@@ -27,12 +27,12 @@ import {
 import { DEFAULT_CENTER, regionAround, regionForRadius, type MapRegion } from '@/lib/geo';
 import { haptics } from '@/lib/haptics';
 import type { UserLocation } from '@/lib/location';
-import type { CenterRequest } from '@/lib/mapIntent';
 import { placeKindsFor, showsWalks, type MapSelection } from '@/lib/mapKinds';
 import { format, plural, t } from '@/strings';
 import { useLargeText, useTheme } from '@/theme';
 
 import { FiltersSheet } from './FiltersSheet';
+import { MapSearchBar, SearchSurface } from './MapSearch';
 import {
   DiscoverHeader,
   FLOATING_BUTTON_HEIGHT,
@@ -62,24 +62,26 @@ import {
  * follows the visible area and a tapped marker shows its card. The list stays
  * mounted under the map, so its scroll position survives. The search field
  * and the row of the « Filtres » pill and the chips are at the top of the
- * list's header. `centerRequest` (a locality chosen in the search) opens the
- * map on that locality: the list itself stays around the user.
+ * list's header.
+ *
+ * The search happens in place (no screen of its own): one tap on the field (a
+ * real text input) opens the `SearchSurface` over the list, its field pinned
+ * at the top and focused, the keyboard up. The list stays mounted under it:
+ * « Annuler » gives it back exactly where it was. A category lights its chip
+ * and closes the search; a locality closes it and opens the full-screen map
+ * there (the list itself stays around the user). A professional or a person
+ * opens their page, the search staying as it was for the way back.
  */
 export function ListLayout({
   location,
   filterState,
-  centerRequest,
-  onCenterHandled,
 }: {
   location: UserLocation;
   filterState: DiscoverFilterState;
-  centerRequest?: CenterRequest | null;
-  /** Tells the tab the request was applied, so a later change of view does not replay it. */
-  onCenterHandled?: () => void;
 }) {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { openWalk, createWalk, openPlace, openSearch } = useDiscoverNavigation();
+  const { openWalk, createWalk, openPlace } = useDiscoverNavigation();
   const { filters, setFilters, radiusKm, setRadiusKm, selection, setSelection } = filterState;
   const [mapOpen, setMapOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -87,16 +89,9 @@ export function ListLayout({
   const [mapButtonHeight, setMapButtonHeight] = useState(FLOATING_BUTTON_HEIGHT);
   // Last area seen on the map: reopening the map shows it again.
   const [mapArea, setMapArea] = useState<MapRegion | null>(null);
-
-  // A locality chosen in the search: the map opens there.
-  const handledCenter = useRef<number | null>(null);
-  useEffect(() => {
-    if (!centerRequest || handledCenter.current === centerRequest.id) return;
-    handledCenter.current = centerRequest.id;
-    setMapArea(regionAround(centerRequest.point));
-    setMapOpen(true);
-    onCenterHandled?.();
-  }, [centerRequest, onCenterHandled]);
+  // The search is open over the list.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const listHidden = mapOpen || searchOpen;
 
   const located = location.status !== 'pending';
   const center = location.coords ?? DEFAULT_CENTER;
@@ -146,8 +141,8 @@ export function ListLayout({
     <View style={{ flex: 1 }}>
       <View
         style={{ flex: 1 }}
-        accessibilityElementsHidden={mapOpen}
-        importantForAccessibility={mapOpen ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={listHidden}
+        importantForAccessibility={listHidden ? 'no-hide-descendants' : 'auto'}
       >
         <Animated.FlatList
           testID="walks-list"
@@ -174,7 +169,16 @@ export function ListLayout({
                 onSelectionChange={setSelection}
                 onOpenFilters={() => setFiltersOpen(true)}
                 filtersOpen={filtersOpen}
-                onOpenSearch={openSearch}
+                field={
+                  // At rest: its focus opens the search, whose own field takes over.
+                  <MapSearchBar
+                    value=""
+                    onChangeText={() => undefined}
+                    open={false}
+                    onFocus={() => setSearchOpen(true)}
+                    onCancel={() => undefined}
+                  />
+                }
                 radius={{ value: radiusKm, onChange: setRadiusKm }}
                 notice={locationUnknown(location) ? t.discover.listLocationDenied : null}
                 noticeAction={locationNoticeAction(location)}
@@ -250,6 +254,20 @@ export function ListLayout({
           />
         </View>
       </View>
+      {searchOpen && !mapOpen ? (
+        <SearchSurface
+          onClose={() => setSearchOpen(false)}
+          onChooseCategory={(family) => {
+            setSelection([family]);
+            setSearchOpen(false);
+          }}
+          onChooseLocality={(point) => {
+            setSearchOpen(false);
+            setMapArea(regionAround(point));
+            setMapOpen(true);
+          }}
+        />
+      ) : null}
       <FiltersSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
@@ -270,7 +288,6 @@ export function ListLayout({
           onClose={() => setMapOpen(false)}
           onOpenWalk={openWalk}
           onOpenPlace={openPlace}
-          onOpenSearch={openSearch}
         />
       ) : null}
     </View>
@@ -281,7 +298,10 @@ export function ListLayout({
  * The full-screen map of the « Liste » view, up to the top of the screen, with
  * the same search field and chips as the list, at the bottom of the map above
  * the « Liste » button (nothing sits at the top; no distance: the search
- * follows the visible area). Its last area is reported to the parent.
+ * follows the visible area). Its last area is reported to the parent. One tap
+ * on the field opens the search over the map, sliding up from the bottom (a
+ * `SearchSurface`): a category lights its chip and a locality moves this map
+ * there, both closing the search and leaving the map shown.
  */
 function FullScreenMap({
   location,
@@ -294,7 +314,6 @@ function FullScreenMap({
   onClose,
   onOpenWalk,
   onOpenPlace,
-  onOpenSearch,
 }: {
   location: UserLocation;
   filters: DiscoverFilterState['filters'];
@@ -306,7 +325,6 @@ function FullScreenMap({
   onClose: () => void;
   onOpenWalk: (id: string) => void;
   onOpenPlace: (place: PlaceResponse) => void;
-  onOpenSearch: () => void;
 }) {
   const { colors, radii, spacing, minTouchSize, controlHeight } = useTheme();
   const insets = useSafeAreaInsets();
@@ -316,6 +334,7 @@ function FullScreenMap({
   // Fixed for this opening: the map must not jump when the reported area comes back as a prop.
   const [initialRegion] = useState(startRegion);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const area = useMapAreaSearch({
     located,
     startRegion: initialRegion,
@@ -342,141 +361,173 @@ function FullScreenMap({
 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
-      <WalksMap
-        ref={map}
-        initialRegion={initialRegion}
-        walks={walks}
-        places={places}
-        onRegionChange={(region) => {
-          onRegionChange(region);
-          onAreaChange(region);
-        }}
-        onOpenWalk={onOpenWalk}
-        onSelectWalk={(id) => {
-          if (id) {
-            haptics.selection();
-            setSelectedPlace(null);
-          }
-          setSelected(id ? (walks.find((w) => w.id === id) ?? null) : null);
-        }}
-        selectedId={selected?.id}
-        onSelectPlace={(id) => {
-          if (id) {
-            haptics.selection();
-            setSelected(null);
-          }
-          setSelectedPlace(id ? (places.find((p) => p.id === id) ?? null) : null);
-        }}
-        selectedPlaceId={selectedPlace?.id}
-        searching={searching}
-        topInset={insets.top}
-        showsUserLocation={location.status === 'granted'}
-      />
       <View
+        style={StyleSheet.absoluteFill}
         pointerEvents="box-none"
-        style={{
-          position: 'absolute',
-          left: spacing.lg,
-          right: spacing.lg,
-          bottom: spacing.lg,
-          gap: spacing.md,
-        }}
+        accessibilityElementsHidden={searchOpen}
+        importantForAccessibility={searchOpen ? 'no-hide-descendants' : 'auto'}
       >
-        <LocateButton
-          location={location}
-          map={map}
-          // The button (not its larger touch area) keeps the screen's margin.
-          style={{ alignSelf: 'flex-end', marginRight: -(minTouchSize - controlHeight) / 2 }}
+        <WalksMap
+          ref={map}
+          initialRegion={initialRegion}
+          walks={walks}
+          places={places}
+          onRegionChange={(region) => {
+            onRegionChange(region);
+            onAreaChange(region);
+          }}
+          onOpenWalk={onOpenWalk}
+          onSelectWalk={(id) => {
+            if (id) {
+              haptics.selection();
+              setSelectedPlace(null);
+            }
+            setSelected(id ? (walks.find((w) => w.id === id) ?? null) : null);
+          }}
+          selectedId={selected?.id}
+          onSelectPlace={(id) => {
+            if (id) {
+              haptics.selection();
+              setSelected(null);
+            }
+            setSelectedPlace(id ? (places.find((p) => p.id === id) ?? null) : null);
+          }}
+          selectedPlaceId={selectedPlace?.id}
+          searching={searching}
+          topInset={insets.top}
+          showsUserLocation={location.status === 'granted'}
         />
-        {/* A failed `GET /places` leaves the walks usable: said apart, with a retry. */}
-        {area.placesFailed ? (
-          <View testID="map-places-error">
-            <MapNotice
-              message={t.map.placesError}
-              action={{ label: t.common.retry, onPress: () => area.placesQuery.refetch() }}
-            />
-          </View>
-        ) : null}
-        {notice}
-        {selected ? (
-          <View>
-            <Material
-              testID="selected-walk"
-              style={{ gap: spacing.xs, padding: spacing.sm, borderRadius: radii.lg }}
-            >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: spacing.sm,
-                  minHeight: minTouchSize,
-                  paddingLeft: spacing.sm,
-                }}
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            left: spacing.lg,
+            right: spacing.lg,
+            bottom: spacing.lg,
+            gap: spacing.md,
+          }}
+        >
+          <LocateButton
+            location={location}
+            map={map}
+            // The button (not its larger touch area) keeps the screen's margin.
+            style={{ alignSelf: 'flex-end', marginRight: -(minTouchSize - controlHeight) / 2 }}
+          />
+          {/* A failed `GET /places` leaves the walks usable: said apart, with a retry. */}
+          {area.placesFailed ? (
+            <View testID="map-places-error">
+              <MapNotice
+                message={t.map.placesError}
+                action={{ label: t.common.retry, onPress: () => area.placesQuery.refetch() }}
+              />
+            </View>
+          ) : null}
+          {notice}
+          {selected ? (
+            <View>
+              <Material
+                testID="selected-walk"
+                style={{ gap: spacing.xs, padding: spacing.sm, borderRadius: radii.lg }}
               >
-                <Text variant="caption" color="textMuted" style={{ flexShrink: 1 }}>
-                  {t.discover.openWalkHint}
-                </Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: spacing.sm,
+                    minHeight: minTouchSize,
+                    paddingLeft: spacing.sm,
+                  }}
+                >
+                  <Text variant="caption" color="textMuted" style={{ flexShrink: 1 }}>
+                    {t.discover.openWalkHint}
+                  </Text>
+                  <Button
+                    variant="secondary"
+                    label={t.discover.closeWalk}
+                    accessibilityLabel={t.discover.closeWalkA11y}
+                    onPress={() => setSelected(null)}
+                  />
+                </View>
+                <WalkCard
+                  compact
+                  walk={selected}
+                  origin={location.coords}
+                  onPress={() => onOpenWalk(selected.id)}
+                />
                 <Button
                   variant="secondary"
-                  label={t.discover.closeWalk}
-                  accessibilityLabel={t.discover.closeWalkA11y}
-                  onPress={() => setSelected(null)}
+                  label={t.map.openWalk}
+                  accessibilityHint={selected.title}
+                  onPress={() => onOpenWalk(selected.id)}
                 />
-              </View>
-              <WalkCard
-                compact
-                walk={selected}
-                origin={location.coords}
-                onPress={() => onOpenWalk(selected.id)}
-              />
-              <Button
-                variant="secondary"
-                label={t.map.openWalk}
-                accessibilityHint={selected.title}
-                onPress={() => onOpenWalk(selected.id)}
-              />
-            </Material>
-          </View>
-        ) : null}
-        {selectedPlace ? (
-          <View>
-            <Material
-              testID="selected-place"
-              style={{ gap: spacing.xs, padding: spacing.sm, borderRadius: radii.lg }}
-            >
-              <View style={{ alignItems: 'flex-end' }}>
-                <Button
-                  variant="secondary"
-                  label={t.map.close}
-                  accessibilityLabel={t.map.closeA11y}
-                  onPress={() => setSelectedPlace(null)}
+              </Material>
+            </View>
+          ) : null}
+          {selectedPlace ? (
+            <View>
+              <Material
+                testID="selected-place"
+                style={{ gap: spacing.xs, padding: spacing.sm, borderRadius: radii.lg }}
+              >
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Button
+                    variant="secondary"
+                    label={t.map.close}
+                    accessibilityLabel={t.map.closeA11y}
+                    onPress={() => setSelectedPlace(null)}
+                  />
+                </View>
+                <PlaceCard
+                  place={selectedPlace}
+                  origin={location.coords}
+                  onOpen={() => onOpenPlace(selectedPlace)}
                 />
-              </View>
-              <PlaceCard
-                place={selectedPlace}
-                origin={location.coords}
-                onOpen={() => onOpenPlace(selectedPlace)}
+              </Material>
+            </View>
+          ) : null}
+          <SearchAndFilters
+            filters={filters}
+            selection={selection}
+            onSelectionChange={onSelectionChange}
+            onOpenFilters={() => setFiltersOpen(true)}
+            filtersOpen={filtersOpen}
+            field={
+              // At rest: its focus opens the search, whose own field takes over.
+              <MapSearchBar
+                value=""
+                onChangeText={() => undefined}
+                open={false}
+                onFocus={() => setSearchOpen(true)}
+                onCancel={() => undefined}
               />
-            </Material>
-          </View>
-        ) : null}
-        <SearchAndFilters
-          filters={filters}
-          selection={selection}
-          onSelectionChange={onSelectionChange}
-          onOpenFilters={() => setFiltersOpen(true)}
-          filtersOpen={filtersOpen}
-          onOpenSearch={onOpenSearch}
-          wrap={largeText}
-        />
-        <FloatingButton
-          label={t.discover.showList}
-          accessibilityLabel={t.discover.showListA11y}
-          icon="list"
-          onPress={onClose}
-        />
+            }
+            wrap={largeText}
+          />
+          <FloatingButton
+            label={t.discover.showList}
+            accessibilityLabel={t.discover.showListA11y}
+            icon="list"
+            onPress={onClose}
+          />
+        </View>
       </View>
+      {searchOpen ? (
+        <SearchSurface
+          slide
+          onClose={() => setSearchOpen(false)}
+          onChooseCategory={(family) => {
+            onSelectionChange([family]);
+            setSearchOpen(false);
+          }}
+          onChooseLocality={(point) => {
+            setSearchOpen(false);
+            setSelected(null);
+            setSelectedPlace(null);
+            area.centerOn(regionAround(point));
+          }}
+        />
+      ) : null}
       <FiltersSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}

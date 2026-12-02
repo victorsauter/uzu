@@ -115,18 +115,20 @@ export function useUserLocation(): UserLocation {
   return location;
 }
 
-/** How old a last known position may be for the search screen (10 minutes). */
+/** How old a last known position may be for the map search (10 minutes). */
 const KNOWN_POSITION_MAX_AGE_MS = 10 * 60_000;
 
 /**
  * The device position when the app already has it, `null` otherwise: it reads
  * the permission as it is (never asks) and then the last known position (never
  * starts a fresh reading). For screens that only use a position to order
- * results, such as the search.
+ * results, such as the search. Nothing is read while `enabled` is false (the
+ * map's search is mounted with the map, but only needs the position once open).
  */
-export function useKnownPosition(): GeoPoint | null {
+export function useKnownPosition(enabled = true): GeoPoint | null {
   const [position, setPosition] = useState<GeoPoint | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     void (async () => {
       try {
@@ -145,6 +147,6 @@ export function useKnownPosition(): GeoPoint | null {
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
   return position;
 }

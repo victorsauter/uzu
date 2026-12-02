@@ -1,0 +1,503 @@
+import { useEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
+import {
+  ActivityIndicator,
+  BackHandler,
+  Keyboard,
+  Platform,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  TextInput,
+  View,
+  type KeyboardEvent,
+  type SectionListData,
+  type SectionListProps,
+  type TextInputProps,
+  type ViewInstance,
+} from 'react-native';
+import Animated, { SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { SEARCH_MAX_LENGTH } from '@/api/search';
+import type { GeoPoint } from '@/api/types';
+import { Avatar, EmptyState, ErrorState, Icon, KindMark, ListItem, Text } from '@/components';
+import { FAMILY_CHIPS, type MapFamily } from '@/lib/mapKinds';
+import { memberLine, organizationLine } from '@/lib/searchRows';
+import { format, t } from '@/strings';
+import { scaledSize, useFontScale, useTheme } from '@/theme';
+
+import { useDiscoverNavigation } from './shared';
+import {
+  useMapSearch,
+  type MapSearchState,
+  type SearchRow,
+  type SearchSection,
+} from './useMapSearch';
+
+/**
+ * The pieces of the map search, searched in place (ADR 0054, « Apple Maps »
+ * style): no screen of its own, no navigation. The panel puts them in its
+ * bottom sheet (with gorhom's input and list, so the sheet knows about the
+ * keyboard and its scrolling); the « Liste » view and its full-screen map put
+ * them in a `SearchSurface` over themselves, with React Native's own.
+ */
+
+/** A text input component: React Native's, or the bottom sheet's (`BottomSheetTextInput`). */
+export type SearchInputComponent = ComponentType<TextInputProps>;
+/** A section list component: React Native's, or the bottom sheet's (`BottomSheetSectionList`). */
+export type SearchListComponent = ComponentType<SectionListProps<SearchRow, SearchSection>>;
+
+export interface MapSearchBarProps {
+  value: string;
+  onChangeText: (text: string) => void;
+  /** The search is open: « Annuler » shows at the right of the field. */
+  open: boolean;
+  /** The field took the focus (a tap): the layout opens the search, or raises it again. */
+  onFocus: () => void;
+  /** « Annuler »: the layout clears the text, lowers the keyboard and closes the search. */
+  onCancel: () => void;
+  autoFocus?: boolean;
+  /** The text input to use (React Native's by default). */
+  Input?: SearchInputComponent;
+  /** Test ID of the field's capsule (the input itself is always `search-input`). */
+  testID?: string;
+}
+
+/**
+ * The search field of the « Carte » tab: always a real text input (magnifying
+ * glass, placeholder « Rechercher sur Uzu »), so one tap gives it the focus
+ * and brings up the keyboard; for screen readers a search field with its
+ * label and a hint. At least 44 pt tall, taller with large text. With text, a
+ * cross clears it; while the search is open, « Annuler » sits at its right.
+ */
+export function MapSearchBar({
+  value,
+  onChangeText,
+  open,
+  onFocus,
+  onCancel,
+  autoFocus,
+  Input = TextInput,
+  testID = 'search-field',
+}: MapSearchBarProps) {
+  const { colors, radii, spacing, minTouchSize, typography } = useTheme();
+  const fontScale = useFontScale();
+  const fieldHeight = scaledSize(minTouchSize, fontScale);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+      <View
+        testID={testID}
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          minHeight: fieldHeight,
+          paddingLeft: spacing.md,
+          borderRadius: radii.pill,
+          backgroundColor: colors.surfaceMuted,
+        }}
+      >
+        <Icon name="search" size={18} color="textMuted" />
+        <Input
+          testID="search-input"
+          autoFocus={autoFocus}
+          value={value}
+          onChangeText={onChangeText}
+          onFocus={onFocus}
+          placeholder={t.search.placeholder}
+          placeholderTextColor={colors.textMuted}
+          accessibilityLabel={t.search.inputLabel}
+          accessibilityHint={t.search.fieldHint}
+          accessibilityRole="search"
+          returnKeyType="search"
+          maxLength={SEARCH_MAX_LENGTH}
+          autoCapitalize="none"
+          autoCorrect={false}
+          clearButtonMode="never"
+          onSubmitEditing={() => Keyboard.dismiss()}
+          style={[
+            typography.body,
+            {
+              flex: 1,
+              minHeight: fieldHeight,
+              paddingHorizontal: spacing.sm,
+              paddingVertical: spacing.xs,
+              color: colors.text,
+            },
+          ]}
+        />
+        {value.length > 0 ? (
+          <Pressable
+            testID="search-clear"
+            accessibilityRole="button"
+            accessibilityLabel={t.search.clear}
+            onPress={() => onChangeText('')}
+            style={{
+              width: minTouchSize,
+              height: fieldHeight,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="close" size={16} color="textMuted" />
+          </Pressable>
+        ) : null}
+      </View>
+      {open ? (
+        <Pressable
+          testID="search-cancel"
+          accessibilityRole="button"
+          accessibilityLabel={t.search.cancel}
+          accessibilityHint={t.search.cancelHint}
+          onPress={onCancel}
+          style={{ minHeight: minTouchSize, justifyContent: 'center' }}
+        >
+          <Text color="primary">{t.search.cancel}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export interface MapSearchResultsProps {
+  search: MapSearchState;
+  onChoose: (row: SearchRow) => void;
+  /** The section list to use (React Native's by default). */
+  List?: SearchListComponent;
+  /** Height of the list hidden by the keyboard: the last rows stay reachable above it. */
+  keyboardInset?: number;
+  /**
+   * The rows are out of view and out of reach of screen readers (the panel at its low
+   * position: nothing may peek under the raised « + » of the tab bar).
+   */
+  hidden?: boolean;
+}
+
+/**
+ * What answers the text: a status line of fixed height while a search is
+ * active (the spinner comes and goes in it, so the list never jumps), then the
+ * sections (« Catégories », « Professionnels », « Personnes », « Lieux »), and
+ * under them a failure with « Réessayer », or « Aucun résultat » (never while
+ * rows already answer). Scrolling lowers the keyboard; a tap on a row works
+ * with the keyboard up.
+ */
+export function MapSearchResults({
+  search,
+  onChoose,
+  List = SectionList,
+  keyboardInset = 0,
+  hidden = false,
+}: MapSearchResultsProps) {
+  const { colors, spacing } = useTheme();
+  const { active, refreshing, stale, data, hasResults, typed, query } = search;
+
+  // What sits under the rows: a failure, or nothing found. Never while rows already answer.
+  const footer = (() => {
+    if (!active) return null;
+    if (query.isError && !data) {
+      return <ErrorState error={query.error} onRetry={() => query.refetch()} />;
+    }
+    if (data && !stale && !refreshing && !hasResults) {
+      return (
+        <EmptyState
+          icon="search"
+          title={format(t.search.noResultsTitle, { query: typed })}
+          message={t.search.noResultsMessage}
+        />
+      );
+    }
+    return null;
+  })();
+
+  return (
+    <View
+      testID="search-content"
+      pointerEvents={hidden ? 'none' : 'auto'}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      style={{ flex: 1, opacity: hidden ? 0 : 1 }}
+    >
+      {active ? (
+        <View
+          testID="search-status"
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={refreshing ? t.search.loading : undefined}
+          style={{
+            height: spacing.lg + spacing.xs,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {refreshing ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+        </View>
+      ) : null}
+      <List
+        testID="search-results"
+        sections={search.sections}
+        keyExtractor={(row) => row.key}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        stickySectionHeadersEnabled={false}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: spacing.xl + keyboardInset }}
+        scrollIndicatorInsets={{ bottom: keyboardInset }}
+        renderSectionHeader={({
+          section,
+        }: {
+          section: SectionListData<SearchRow, SearchSection>;
+        }) => (
+          <Text
+            variant="label"
+            color="textMuted"
+            accessibilityRole="header"
+            style={{
+              paddingHorizontal: spacing.lg,
+              paddingTop: spacing.md,
+              paddingBottom: spacing.xs,
+            }}
+          >
+            {section.title}
+          </Text>
+        )}
+        renderItem={({ item }) => <SearchResultRow row={item} onPress={() => onChoose(item)} />}
+        ListFooterComponent={footer ? <View style={{ flex: 1 }}>{footer}</View> : undefined}
+      />
+    </View>
+  );
+}
+
+/** Round mark of a locality row (a map pin on the soft primary colour). */
+function PlaceMark() {
+  const { colors, radii } = useTheme();
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: 32,
+        height: 32,
+        borderRadius: radii.pill,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.primarySoft,
+      }}
+    >
+      <Icon name="pin" size={16} color="primary" />
+    </View>
+  );
+}
+
+/**
+ * One row of the search. A member never shows a distance or a place, only what
+ * links them to me and their dogs (privacy: the API gives them no position).
+ */
+function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void }) {
+  const chevron = <Icon name="chevron" size={14} color="textMuted" />;
+  switch (row.kind) {
+    case 'category': {
+      const { category } = row;
+      return (
+        <ListItem
+          title={category.label}
+          accessibilityLabel={`${category.label}. ${t.search.categoryHint}`}
+          left={<KindMark kind={FAMILY_CHIPS[category.family].style} size={32} />}
+          right={chevron}
+          onPress={onPress}
+        />
+      );
+    }
+    case 'organization': {
+      const { organization } = row;
+      return (
+        <ListItem
+          title={organization.name}
+          subtitle={organizationLine(organization)}
+          left={
+            <Avatar
+              name={organization.name}
+              photoUrl={organization.photoUrl}
+              placeholderIcon="building"
+              decorative
+            />
+          }
+          right={chevron}
+          onPress={onPress}
+        />
+      );
+    }
+    case 'member': {
+      const { member } = row;
+      return (
+        <ListItem
+          title={member.displayName}
+          subtitle={memberLine(member) || undefined}
+          left={<Avatar name={member.displayName} photoUrl={member.photoUrl} decorative />}
+          right={chevron}
+          onPress={onPress}
+        />
+      );
+    }
+    case 'locality': {
+      const { locality } = row;
+      return (
+        <ListItem
+          title={locality.label}
+          accessibilityLabel={`${locality.label}. ${t.search.placeHint}`}
+          left={<PlaceMark />}
+          right={chevron}
+          onPress={onPress}
+        />
+      );
+    }
+  }
+}
+
+/**
+ * How much of a view the keyboard hides: from the keyboard's top edge down to
+ * the view's bottom edge (both in window coordinates), never negative. Under a
+ * tab bar, the part of the keyboard over the bar hides nothing of the view.
+ */
+export function keyboardCover({
+  viewBottom,
+  keyboardTop,
+}: {
+  viewBottom: number;
+  keyboardTop: number;
+}): number {
+  return Math.max(0, Math.round(viewBottom - keyboardTop));
+}
+
+/**
+ * The height of `view` the keyboard hides while it is up (0 when it is down),
+ * so a list can pad its end by as much and keep its last rows reachable. Read
+ * when the keyboard is about to show on iOS, once it has shown on Android
+ * (where the window may have been resized for it, and then hides nothing).
+ */
+export function useKeyboardInset(view: RefObject<ViewInstance | null>): number {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const onShow = (event: KeyboardEvent) => {
+      const keyboardTop = event.endCoordinates.screenY;
+      view.current?.measureInWindow((_x, y, _width, height) => {
+        setInset(keyboardCover({ viewBottom: y + height, keyboardTop }));
+      });
+    };
+    const subscriptions = [
+      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', onShow),
+      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setInset(0)),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
+  }, [view]);
+  return inset;
+}
+
+/** While `enabled`, Android's back button runs `onBack` (closes the search) instead of leaving. */
+export function useBackToClose(enabled: boolean, onBack: () => void) {
+  const latest = useRef(onBack);
+  useEffect(() => {
+    latest.current = onBack;
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      latest.current();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [enabled]);
+}
+
+export interface SearchSurfaceProps {
+  /** « Annuler » (or Android's back button): the search closes, with nothing chosen. */
+  onClose: () => void;
+  /** A category: the layout lights that chip and closes the search. */
+  onChooseCategory: (family: MapFamily) => void;
+  /** A locality: the layout closes the search and shows the map there. */
+  onChooseLocality: (point: GeoPoint) => void;
+  /** Slides up from the bottom (the full-screen map, where the field sits at the bottom). */
+  slide?: boolean;
+}
+
+/**
+ * The search of the « Liste » view and of its full-screen map, in place over
+ * them: an opaque surface with the field at its top (under the status bar),
+ * focused, with « Annuler », and the search under it. Over the list it simply
+ * replaces it (the list stays mounted under it, so its scroll position
+ * survives); over the full-screen map it slides up from the bottom, where the
+ * field was (never a fade; with « Réduire les animations » it just appears).
+ * A professional or a person opens their page over the tab: the surface stays
+ * as it was, text and results, for the way back.
+ */
+export function SearchSurface({
+  onClose,
+  onChooseCategory,
+  onChooseLocality,
+  slide = false,
+}: SearchSurfaceProps) {
+  const { colors, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
+  const { openOrganization, openMember } = useDiscoverNavigation();
+  const search = useMapSearch();
+  const surface = useRef<ViewInstance>(null);
+  const keyboardInset = useKeyboardInset(surface);
+  const animate = slide && !reducedMotion;
+
+  function close() {
+    Keyboard.dismiss();
+    search.clear();
+    onClose();
+  }
+  useBackToClose(true, close);
+
+  function choose(row: SearchRow) {
+    Keyboard.dismiss();
+    switch (row.kind) {
+      case 'category':
+        search.clear();
+        onChooseCategory(row.category.family);
+        break;
+      case 'locality':
+        search.clear();
+        onChooseLocality(row.locality.point);
+        break;
+      case 'organization':
+        openOrganization(row.organization.id);
+        break;
+      case 'member':
+        openMember(row.member.id);
+        break;
+    }
+  }
+
+  return (
+    <Animated.View
+      ref={surface}
+      testID="search-surface"
+      // Screen readers stay in the search while it covers the list or the map.
+      accessibilityViewIsModal
+      entering={animate ? SlideInDown.duration(SURFACE_SLIDE_MS) : undefined}
+      exiting={animate ? SlideOutDown.duration(SURFACE_SLIDE_MS) : undefined}
+      style={[
+        StyleSheet.absoluteFill,
+        { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm },
+      ]}
+    >
+      <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+        <MapSearchBar
+          value={search.text}
+          onChangeText={search.setText}
+          open
+          autoFocus
+          onFocus={() => undefined}
+          onCancel={close}
+          testID="search-surface-field"
+        />
+      </View>
+      <MapSearchResults search={search} onChoose={choose} keyboardInset={keyboardInset} />
+    </Animated.View>
+  );
+}
+
+/** Duration of the search surface's slide over the full-screen map. */
+const SURFACE_SLIDE_MS = 250;

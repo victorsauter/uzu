@@ -262,16 +262,25 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
 // position exposed as `accessibilityValue.now` on the `bottom-sheet` testID;
 // `BottomSheetFlatList` is a plain FlatList. A sheet at index -1 (closed, like
 // the « Filtres » sheet) renders nothing until `snapToIndex(0)`, and `close()`
-// calls `onClose`; `BottomSheetScrollView` is a plain ScrollView.
+// calls `onClose`; `BottomSheetScrollView` is a plain ScrollView,
+// `BottomSheetSectionList` a plain SectionList and `BottomSheetTextInput` a plain
+// TextInput. A drag of the panel is `fireEvent(sheet, 'drag', to)`: it reports
+// `onAnimate(from, to)` then `onChange(to)`, as a drag released towards `to`. The
+// snap points and the keyboard props given to the sheet are readable on its View.
 jest.mock('@gorhom/bottom-sheet', () => {
   const React = jest.requireActual<typeof import('react')>('react');
-  const { FlatList, ScrollView, View } =
+  const { FlatList, ScrollView, SectionList, TextInput, View } =
     jest.requireActual<typeof import('react-native')>('react-native');
   const BottomSheet = React.forwardRef(function BottomSheet(
     props: {
       index?: number;
       onChange?: (index: number) => void;
+      onAnimate?: (from: number, to: number) => void;
       onClose?: () => void;
+      snapPoints?: unknown[];
+      keyboardBehavior?: string;
+      keyboardBlurBehavior?: string;
+      enableBlurKeyboardOnGesture?: boolean;
       children?: React.ReactNode;
     },
     ref: React.Ref<unknown>,
@@ -289,9 +298,24 @@ jest.mock('@gorhom/bottom-sheet', () => {
       close: () => snapToIndex(-1),
     }));
     if (current < 0) return null;
+    const drag = (next: number) => {
+      props.onAnimate?.(current, next);
+      setCurrent(next);
+      props.onChange?.(next);
+    };
     return React.createElement(
       View,
-      { testID: 'bottom-sheet', accessibilityValue: { now: current } },
+      {
+        testID: 'bottom-sheet',
+        accessibilityValue: { now: current },
+        ...({
+          onDrag: drag,
+          snapPoints: props.snapPoints,
+          keyboardBehavior: props.keyboardBehavior,
+          keyboardBlurBehavior: props.keyboardBlurBehavior,
+          enableBlurKeyboardOnGesture: props.enableBlurKeyboardOnGesture,
+        } as object),
+      },
       props.children,
     );
   });
@@ -308,11 +332,25 @@ jest.mock('@gorhom/bottom-sheet', () => {
   ) {
     return React.createElement(ScrollView as never, { ...props, ref } as never);
   });
+  const BottomSheetSectionList = React.forwardRef(function BottomSheetSectionList(
+    props: Record<string, unknown>,
+    ref: React.Ref<unknown>,
+  ) {
+    return React.createElement(SectionList as never, { ...props, ref } as never);
+  });
+  const BottomSheetTextInput = React.forwardRef(function BottomSheetTextInput(
+    props: Record<string, unknown>,
+    ref: React.Ref<unknown>,
+  ) {
+    return React.createElement(TextInput as never, { ...props, ref } as never);
+  });
   return {
     __esModule: true,
     default: BottomSheet,
     BottomSheetFlatList,
     BottomSheetScrollView,
+    BottomSheetSectionList,
+    BottomSheetTextInput,
     BottomSheetBackdrop: () => null,
     BottomSheetView: View,
   };

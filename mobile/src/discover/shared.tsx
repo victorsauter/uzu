@@ -1,5 +1,5 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, ScrollView, View, type TextStyle, type ViewStyle } from 'react-native';
 import type MapView from 'react-native-maps';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -29,7 +29,6 @@ import {
   Material,
   MenuPill,
   PressableScale,
-  SearchField,
   Text,
   type IconName,
 } from '@/components';
@@ -71,8 +70,11 @@ export function useDiscoverNavigation() {
   return {
     openWalk: (id: string) => router.push({ pathname: '/walks/[id]', params: { id } }),
     createWalk: () => router.push('/walks/new'),
-    /** The full-screen search (the search field of the panel and of the list). */
-    openSearch: () => router.push('/search'),
+    /** A professional found by the map search: its organisation's page. */
+    openOrganization: (id: string) =>
+      router.push({ pathname: '/organizations/[id]', params: { id } }),
+    /** A person found by the map search: their public profile. */
+    openMember: (id: string) => router.push({ pathname: '/users/[id]', params: { id } }),
     /** The person's profile (carer), the showcase page or the request. */
     openPlace: (place: PlaceResponse) => {
       const route = placeRoute(place);
@@ -181,8 +183,13 @@ export interface SearchAndFiltersProps {
   onOpenFilters: () => void;
   /** The sheet is open. */
   filtersOpen?: boolean;
-  /** Opens the search screen (the search field). */
-  onOpenSearch: () => void;
+  /** The search field (`MapSearchBar`): the layout owns it, as it owns the search. */
+  field: ReactNode;
+  /**
+   * The row of the « Filtres » pill and the chips is shown (by default). The panel hides
+   * it while its search is open: only the field and « Annuler » stay at its top.
+   */
+  controls?: boolean;
   /** The chips go to the next line (large text) instead of scrolling sideways. */
   wrap?: boolean;
   style?: ViewStyle;
@@ -192,7 +199,9 @@ export interface SearchAndFiltersProps {
  * The search field with, under it, the one row of controls: the « Filtres »
  * pill, then the chips of what the map shows. The top of every layout of the
  * « Carte » tab (the panel's header, the list's header, the list's full-screen
- * map): the same two things in the same order, whatever chip is lit.
+ * map): the same two things in the same order, whatever chip is lit. The field
+ * keeps its place in the tree whether the row shows or not, so hiding the row
+ * never takes the focus (and the keyboard) away from it.
  */
 export function SearchAndFilters({
   filters,
@@ -200,27 +209,30 @@ export function SearchAndFilters({
   onSelectionChange,
   onOpenFilters,
   filtersOpen,
-  onOpenSearch,
+  field,
+  controls = true,
   wrap = false,
   style,
 }: SearchAndFiltersProps) {
   const { spacing } = useTheme();
   return (
     <View testID="search-and-filters" style={[{ gap: spacing.sm }, style]}>
-      <SearchField onPress={onOpenSearch} />
-      <MapFilterChips
-        value={selection}
-        onChange={onSelectionChange}
-        wrap={wrap}
-        contentContainerStyle={wrap ? undefined : { paddingVertical: spacing.xs }}
-        leading={
-          <FiltersPill
-            count={activeFilterCount(filters)}
-            onPress={onOpenFilters}
-            expanded={filtersOpen}
-          />
-        }
-      />
+      {field}
+      {controls ? (
+        <MapFilterChips
+          value={selection}
+          onChange={onSelectionChange}
+          wrap={wrap}
+          contentContainerStyle={wrap ? undefined : { paddingVertical: spacing.xs }}
+          leading={
+            <FiltersPill
+              count={activeFilterCount(filters)}
+              onPress={onOpenFilters}
+              expanded={filtersOpen}
+            />
+          }
+        />
+      ) : null}
     </View>
   );
 }
@@ -244,7 +256,7 @@ export function DiscoverHeader({
   onSelectionChange,
   onOpenFilters,
   filtersOpen,
-  onOpenSearch,
+  field,
   notice,
   noticeAction,
   style,
@@ -265,7 +277,7 @@ export function DiscoverHeader({
         onSelectionChange={onSelectionChange}
         onOpenFilters={onOpenFilters}
         filtersOpen={filtersOpen}
-        onOpenSearch={onOpenSearch}
+        field={field}
         wrap={largeText}
       />
       <FilterBar radius={radius} wrap={largeText} />

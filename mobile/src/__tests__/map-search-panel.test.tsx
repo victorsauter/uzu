@@ -1,4 +1,3 @@
-import * as Location from 'expo-location';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
 import { StyleSheet, type ViewStyle } from 'react-native';
@@ -7,11 +6,10 @@ import { sessionStore } from '@/auth/sessionStore';
 import { CREATE_BUTTON_RAISE, CREATE_GAP } from '@/components';
 import { DISCOVER_LAYOUT_STORAGE_KEY, resetDiscoverLayout } from '@/discover/layoutPreference';
 import { panelSnapPoints } from '@/discover/PanelLayout';
-import { resetMapIntent } from '@/lib/mapIntent';
 import { t } from '@/strings';
 import { authResponse, carerPlace, placeResult, walkResult } from '@/test/fixtures';
 import { setFontScale } from '@/test/fontScale';
-import { mockApi, ok, type MockRequest } from '@/test/mockApi';
+import { mockApi, ok } from '@/test/mockApi';
 
 /**
  * Where the search field and the chips live (ADR 0054, « Apple Maps » style):
@@ -31,15 +29,8 @@ async function open(layout: 'panel' | 'list') {
   await renderRouter(APP_DIR, { initialUrl: '/' });
 }
 
-const animateToRegion = () =>
-  (jest.requireMock('react-native-maps') as { __animateToRegion: jest.Mock }).__animateToRegion;
-const placesCalls = (calls: MockRequest[]) =>
-  calls.filter((c) => c.path.startsWith('/api/v1/places'));
-
 beforeEach(() => {
   resetDiscoverLayout();
-  resetMapIntent();
-  (Location.geocodeAsync as jest.Mock).mockReset().mockResolvedValue([]);
 });
 
 afterEach(async () => {
@@ -95,19 +86,19 @@ describe('« panel » view', () => {
     expect(screen.getAllByTestId('map-filter-chips')).toHaveLength(1);
   });
 
-  it('shows « Rechercher sur Uzu » as one button with a hint, and opens the search screen', async () => {
+  it('shows « Rechercher sur Uzu » as a search field with a hint, searched in place', async () => {
     await open('panel');
     await screen.findByText(lake.title);
 
-    const field = screen.getByTestId('search-field');
-    expect(field).toHaveAccessibleName(t.search.placeholder);
-    expect(field.props.accessibilityHint).toBe(t.search.fieldHint);
-    expect(screen.getByRole('button', { name: t.search.placeholder })).toBe(field);
-    expect(within(field).getByText('Rechercher sur Uzu')).toBeTruthy();
+    const input = within(screen.getByTestId('search-field')).getByTestId('search-input');
+    expect(input).toHaveAccessibleName(t.search.inputLabel);
+    expect(input.props.accessibilityRole).toBe('search');
+    expect(input.props.accessibilityHint).toBe(t.search.fieldHint);
+    expect(input.props.placeholder).toBe('Rechercher sur Uzu');
 
-    await fireEvent.press(field);
-    await waitFor(() => expect(screen).toHavePathname('/search'));
-    expect(screen.getByTestId('search-input')).toBeTruthy();
+    await fireEvent(input, 'focus');
+    expect(screen).toHavePathname('/');
+    expect(screen.getByRole('button', { name: t.search.cancel })).toBeTruthy();
   });
 
   it('shows the same controls whatever chip is lit', async () => {
@@ -248,12 +239,13 @@ describe('« list » view', () => {
     expect(screen.queryByTestId('map-top-controls')).toBeNull();
   });
 
-  it('opens the search screen from the field', async () => {
+  it('searches in place from the field', async () => {
     await open('list');
     await screen.findByText(lake.title);
 
-    await fireEvent.press(screen.getByTestId('search-field'));
-    await waitFor(() => expect(screen).toHavePathname('/search'));
+    await fireEvent(screen.getByTestId('search-input'), 'focus');
+    expect(screen).toHavePathname('/');
+    expect(screen.getByTestId('search-surface')).toBeTruthy();
   });
 
   it('shows the same controls whatever chip is lit', async () => {
@@ -274,67 +266,9 @@ describe('« list » view', () => {
     await screen.findByLabelText(t.discover.mapLabel);
 
     expect(screen.queryByTestId('map-top-controls')).toBeNull();
-    const fields = screen.getAllByTestId('search-field');
-    await fireEvent.press(fields.at(-1)!);
-    await waitFor(() => expect(screen).toHavePathname('/search'));
-  });
-});
-
-describe('what the search asks of the map', () => {
-  const mulhouse = { latitude: 47.75, longitude: 7.34 };
-
-  async function chooseMulhouse() {
-    (Location.geocodeAsync as jest.Mock).mockResolvedValue([mulhouse]);
-    (Location.reverseGeocodeAsync as jest.Mock).mockResolvedValue([{ city: 'Mulhouse' }]);
-    await fireEvent.press(await screen.findByTestId('search-field'));
-    await waitFor(() => expect(screen).toHavePathname('/search'));
-    await fireEvent.changeText(screen.getByTestId('search-input'), 'mulhouse');
-    await fireEvent.press(
-      await screen.findByRole('button', { name: /^Mulhouse/ }, { timeout: 4000 }),
-    );
-    await waitFor(() => expect(screen).toHavePathname('/'));
-  }
-
-  it('moves the panel view to the locality, and searches the places around it', async () => {
-    const { calls } = mockApi({
-      'GET /api/v1/walks': () => ok([lake]),
-      'GET /api/v1/places': () => ok([kennel]),
-      'GET /api/v1/search': () => ok({ organizations: [], members: [] }),
-    });
-    await open('panel');
-    await screen.findByText(lake.title);
-    animateToRegion().mockClear();
-
-    await chooseMulhouse();
-    await waitFor(() =>
-      expect(animateToRegion()).toHaveBeenCalledWith(
-        expect.objectContaining(mulhouse),
-        expect.anything(),
-      ),
-    );
-    await waitFor(() => {
-      const last = new URL(`http://x${placesCalls(calls).at(-1)!.path}`).searchParams;
-      expect(last.get('lat')).toBe('47.75');
-      expect(last.get('lng')).toBe('7.34');
-    });
-  });
-
-  it("opens the list view's map on the locality", async () => {
-    const { calls } = mockApi({
-      'GET /api/v1/walks': () => ok([lake]),
-      'GET /api/v1/places': () => ok([kennel]),
-      'GET /api/v1/search': () => ok({ organizations: [], members: [] }),
-    });
-    await open('list');
-    await screen.findByText(lake.title);
-
-    await chooseMulhouse();
-    expect(await screen.findByLabelText(t.discover.mapLabel)).toBeTruthy();
-    // The map's own search is around the locality, not around the user.
-    await waitFor(() => {
-      const last = new URL(`http://x${placesCalls(calls).at(-1)!.path}`).searchParams;
-      expect(last.get('lat')).toBe('47.75');
-      expect(last.get('lng')).toBe('7.34');
-    });
+    const inputs = screen.getAllByTestId('search-input');
+    await fireEvent(inputs.at(-1)!, 'focus');
+    expect(screen).toHavePathname('/');
+    expect(screen.getByTestId('search-surface')).toBeTruthy();
   });
 });

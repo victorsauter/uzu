@@ -2,7 +2,7 @@ import type { MapFamily } from './mapKinds';
 import { t } from '@/strings';
 
 /**
- * The category shortcuts of the search screen: what the map's chips already
+ * The category shortcuts of the map search: what the map's chips already
  * show, offered by name (« Pensions », « Éducateurs »…). Kennels, educators
  * and clubs are more precise than the chips: the map groups educators with
  * clubs (one `Club` place kind), so both shortcuts light the same chip.

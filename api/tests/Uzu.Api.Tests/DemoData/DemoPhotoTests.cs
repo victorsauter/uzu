@@ -13,7 +13,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
     /// <summary>The breed whose photo the fake Commons describes as non-free: it must be skipped.</summary>
     private const string NonFreeTitle = "Pug";
 
-    private static int ExpectedPeoplePhotos => 30;
+    private static int ExpectedPeoplePhotos => TablePeopleCount / 2;
 
     private static int ExpectedDogPhotos => TableDogCount / 2;
 
@@ -29,7 +29,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         Assert.Equal(ExpectedPeoplePhotos + ExpectedDogPhotos - 1, result.PhotosStored);
         Assert.Equal(1, result.PhotosFailed);
         Assert.Equal(result.PhotosStored, result.Counts.Photos);
-        Assert.Equal(result.PhotosStored, StoredPhotoFiles().Length);
+        Assert.Equal(result.PhotosStored + await V2FileCountAsync(), StoredPhotoFiles().Length);
 
         await WithDbAsync(async db =>
         {
@@ -97,8 +97,8 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         Assert.True(result.PhotosStored > 0);
         Assert.True(result.PhotosFailed > ExpectedPeoplePhotos / 2);
         Assert.Equal(ExpectedPeoplePhotos + ExpectedDogPhotos, result.PhotosStored + result.PhotosFailed);
-        Assert.Equal(result.PhotosStored, StoredPhotoFiles().Length);
-        Assert.Equal(60, result.Counts.Owners + result.Counts.Educators);
+        Assert.Equal(result.PhotosStored + await V2FileCountAsync(), StoredPhotoFiles().Length);
+        Assert.Equal(TablePeopleCount, result.Counts.Owners + result.Counts.Educators);
     }
 
     [Fact]

@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using System.Linq.Expressions;
+using Uzu.Api.Features.Care;
+using Uzu.Api.Features.Conversations;
+using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Users;
@@ -7,6 +10,7 @@ using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Uzu.Api.Features.DemoData;
 
@@ -20,6 +24,8 @@ public sealed partial class DemoDataService(
     UzuDbContext db,
     IPhotoStorage storage,
     DemoPhotoFetcher photoFetcher,
+    HomeAreaGrid homeAreaGrid,
+    IOptions<PhotoProcessingOptions> photoOptions,
     TimeProvider timeProvider,
     ILogger<DemoDataService> logger)
 {
@@ -33,10 +39,13 @@ public sealed partial class DemoDataService(
     public async Task<DemoDataGenerationResponse> GenerateAsync(bool withPhotos, CancellationToken cancellationToken)
     {
         var stopwatch = Stopwatch.StartNew();
-        var set = DemoDataBuilder.Build(timeProvider.GetUtcNow());
+        var set = DemoDataBuilder.Build(timeProvider.GetUtcNow(), homeAreaGrid);
 
         // Photos first, outside the transaction: downloads may take a while.
         var photos = withPhotos ? await photoFetcher.FetchAsync(set.Photos, cancellationToken) : new DemoPhotoResult([], 0);
+
+        // The pictures of the V2 data (souvenir photos, covers, organisation pages), after the dogs' photos they may reuse.
+        var images = await DemoImages.ProduceAsync(set.Images, storage, photoOptions.Value, cancellationToken);
 
         IReadOnlyList<string> previousFiles;
         try
@@ -57,6 +66,19 @@ public sealed partial class DemoDataService(
             db.AddRange(set.Messages);
             db.AddRange(set.Blocks);
             db.AddRange(set.Reports);
+            db.AddRange(set.CarerProfiles);
+            db.AddRange(set.Friendships);
+            db.AddRange(set.PhotoRows);
+            db.AddRange(set.Souvenirs);
+            db.AddRange(set.SouvenirDogs);
+            db.AddRange(set.Reactions);
+            db.AddRange(set.Comments);
+            db.AddRange(set.CareRequests);
+            db.AddRange(set.CareRequestDogs);
+            db.AddRange(set.CareApplications);
+            db.AddRange(set.Cares);
+            db.AddRange(set.CareReviews);
+            db.AddRange(set.ConversationMembers);
             await db.SaveChangesAsync(cancellationToken);
 
             // Inserts are stamped with the current time; a second save back-dates them.
@@ -71,6 +93,7 @@ public sealed partial class DemoDataService(
         catch
         {
             await DeleteFilesAsync(photos.StoredFiles);
+            await DeleteFilesAsync(images);
             throw;
         }
         finally
@@ -110,7 +133,7 @@ public sealed partial class DemoDataService(
                 u.ProviderSubject,
                 u.DisplayName,
                 u.PhotoFileName,
-                Dogs = u.DogLinks.OrderBy(m => m.Dog.CreatedAt).ThenBy(m => m.Dog.Name).Select(m => m.Dog.Name).ToList(),
+                Dogs = u.DogLinks.Where(m => m.Role == DogMemberRole.Owner).OrderBy(m => m.Dog.CreatedAt).ThenBy(m => m.Dog.Name).Select(m => m.Dog.Name).ToList(),
                 Organization = db.Memberships
                     .Where(m => m.UserId == u.Id && m.Status == MembershipStatus.Accepted
                         && (m.Role == MembershipRole.Owner || m.Role == MembershipRole.Educator))
@@ -205,6 +228,19 @@ public sealed partial class DemoDataService(
         await db.Registrations.Where(r => demoIds.Contains(r.UserId)).ExecuteDeleteAsync(cancellationToken);
         await db.Reports.Where(r => r.ReporterId != null && demoIds.Contains(r.ReporterId.Value)).ExecuteDeleteAsync(cancellationToken);
 
+        // V2 (spec §4.16). Photos of their souvenirs: the rows go with the souvenirs (cascade), the files after the commit.
+        files.AddRange((await db.Photos
+                .Where(p => p.SouvenirId != null && demoIds.Contains(p.Souvenir!.AuthorId))
+                .Select(p => new { p.FileName, p.ThumbnailFileName })
+                .ToListAsync(cancellationToken))
+            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }));
+        await RemoveCareAsync(demoIds, now, cancellationToken);
+
+        // What the demo accounts wrote on other people's content stays attached to nothing otherwise (foreign keys set it to null):
+        // their comments and the reviews they wrote.
+        await db.Comments.Where(c => c.AuthorId != null && demoIds.Contains(c.AuthorId.Value)).ExecuteDeleteAsync(cancellationToken);
+        await db.CareReviews.Where(r => r.AuthorId != null && demoIds.Contains(r.AuthorId.Value)).ExecuteDeleteAsync(cancellationToken);
+
         // Organisations: kept (without creator, closed if no owner is left) when someone else is a
         // member or carries a walk there; deleted otherwise, with their memberships.
         var demoOrganizations = db.Organizations.Where(o => o.CreatedById != null && demoIds.Contains(o.CreatedById.Value));
@@ -212,6 +248,17 @@ public sealed partial class DemoDataService(
             .Where(o => o.Memberships.Any(m => !demoIds.Contains(m.UserId)) || db.Walks.Any(w => w.OrganizationId == o.Id))
             .Select(o => o.Id)
             .ToListAsync(cancellationToken);
+
+
+        // Photos of the pages: of the organisations deleted below (the cascade alone leaves their files behind), and those a demo
+        // account added to another organisation's page.
+        var organizationPhotos = db.Photos.Where(p => p.OrganizationId != null
+            && ((p.Organization!.CreatedById != null && demoIds.Contains(p.Organization.CreatedById.Value) && !keptOrganizationIds.Contains(p.OrganizationId.Value))
+                || (p.UploaderId != null && demoIds.Contains(p.UploaderId.Value))));
+        files.AddRange((await organizationPhotos.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken))
+            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }));
+        await organizationPhotos.ExecuteDeleteAsync(cancellationToken);
+
         await db.Memberships.Where(m => demoIds.Contains(m.UserId)).ExecuteDeleteAsync(cancellationToken);
         await db.Organizations.Where(o => keptOrganizationIds.Contains(o.Id))
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedById, (Guid?)null), cancellationToken);
@@ -226,6 +273,39 @@ public sealed partial class DemoDataService(
         await demoDogs.ExecuteDeleteAsync(cancellationToken);
         await db.Users.Where(u => demoIds.Contains(u.Id)).ExecuteDeleteAsync(cancellationToken);
         return files;
+    }
+
+    /// <summary>
+    /// Care requests and conversations of the demo accounts. A request they created is deleted with its applications, cares and
+    /// reviews, unless another account is a party to it (an application, a care): it then stays like the request of a deleted
+    /// account, cancelled if it was still going on (spec §4.16). Upcoming cares they were to give are cancelled. Private and care
+    /// conversations that only demo accounts belong to are deleted with their messages.
+    /// </summary>
+    private async Task RemoveCareAsync(List<Guid> demoIds, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var demoRequests = db.CareRequests.Where(r => r.CreatedById != null && demoIds.Contains(r.CreatedById.Value));
+        var keptRequestIds = await demoRequests
+            .Where(r => r.Applications.Any(a => !demoIds.Contains(a.CarerId))
+                || r.Cares.Any(c => c.CarerId != null && !demoIds.Contains(c.CarerId.Value)))
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        await db.Cares.Where(c => keptRequestIds.Contains(c.CareRequestId) && c.Status == CareStatus.Scheduled && c.StartsAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, CareStatus.Cancelled), cancellationToken);
+        await db.CareApplications.Where(a => keptRequestIds.Contains(a.CareRequestId) && a.Status == CareApplicationStatus.Pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, CareApplicationStatus.Declined), cancellationToken);
+        await db.CareRequests
+            .Where(r => keptRequestIds.Contains(r.Id) && (r.Status == CareRequestStatus.Open || r.Status == CareRequestStatus.Confirmed))
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, CareRequestStatus.Cancelled), cancellationToken);
+        await db.Cares
+            .Where(c => c.CarerId != null && demoIds.Contains(c.CarerId.Value) && c.Status == CareStatus.Scheduled && c.StartsAt > now)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.Status, CareStatus.Cancelled), cancellationToken);
+        await demoRequests.Where(r => !keptRequestIds.Contains(r.Id)).ExecuteDeleteAsync(cancellationToken);
+
+        await db.Conversations
+            .Where(c => c.Kind != ConversationKind.Walk
+                && c.Members.Any(m => demoIds.Contains(m.UserId))
+                && !c.Members.Any(m => !demoIds.Contains(m.UserId)))
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     private Task LockAsync(CancellationToken cancellationToken) =>

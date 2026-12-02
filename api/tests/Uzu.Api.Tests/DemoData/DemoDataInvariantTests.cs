@@ -1,4 +1,6 @@
 using System.Net.Http.Json;
+using System.Text.Json;
+using Uzu.Api.Features.DemoData;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Organizations;
@@ -105,18 +107,19 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
             Assert.Equal(members.Count(m => m.Status != MembershipStatus.Declined), members.Where(m => m.Status != MembershipStatus.Declined).Select(m => m.UserId).Distinct().Count());
             Assert.All(members.Where(m => m.Status != MembershipStatus.Accepted), m => Assert.Equal(MembershipRole.Member, m.Role));
             Assert.InRange(organization.Name.Length, Organization.NameMinLength, Organization.NameMaxLength);
-            if (organization.Status == OrganizationStatus.Approved)
+            if (organization.Status == OrganizationStatus.Approved && walks.Any(w => w.OrganizationId == organization.Id))
             {
                 Assert.InRange(members.Count(m => m.Status == MembershipStatus.Accepted && m.Role == MembershipRole.Member), 5, 20);
                 Assert.InRange(members.Count(m => m.Status == MembershipStatus.Pending), 1, 3);
             }
-            else
+            else if (organization.Status != OrganizationStatus.Approved)
             {
                 Assert.DoesNotContain(walks, w => w.OrganizationId == organization.Id);
             }
         }
 
-        Assert.Equal(4, organizations.Values.Count(o => o.Status == OrganizationStatus.Approved));
+        // Four organisations with walks, a kennel and a grooming salon with a page and no member (V2).
+        Assert.Equal(6, organizations.Values.Count(o => o.Status == OrganizationStatus.Approved));
         Assert.Equal(1, organizations.Values.Count(o => o.Status == OrganizationStatus.Pending));
         Assert.All(organizations.Values.GroupBy(o => o.CreatedById), g => Assert.True(g.Count(o => o.Status == OrganizationStatus.Pending) <= Organization.MaxPendingPerUser));
     }
@@ -129,9 +132,9 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
         var (walks, registrations, messages, blocks, reports, series) = await WithDbAsync(async db => (
             await db.Walks.AsNoTracking().ToListAsync(Ct),
             await db.Registrations.AsNoTracking().ToListAsync(Ct),
-            await db.Messages.AsNoTracking().ToListAsync(Ct),
+            await db.Messages.AsNoTracking().Where(m => m.Conversation.Kind == Features.Conversations.ConversationKind.Walk).ToListAsync(Ct),
             await db.Blocks.AsNoTracking().ToListAsync(Ct),
-            await db.Reports.AsNoTracking().ToListAsync(Ct),
+            await db.Reports.AsNoTracking().Where(r => r.ContentKind == null).ToListAsync(Ct),
             await db.WalkSeries.AsNoTracking().ToListAsync(Ct)));
 
         // Never more than one upcoming walk per series (spec §4.5), all by the series' organizer.
@@ -176,7 +179,7 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
         Assert.Contains(registrations, r => r.Status == RegistrationStatus.Accepted
             && blocks.Any(b => b.BlockedId == r.UserId && walks.Single(w => w.Id == r.WalkId) is var walk && walk.StartsAt > now && walk.OrganizerId != b.BlockerId));
 
-        // Reports: one target at least, never oneself, the four V1 types (V2 content reports join the demo data in task 62).
+        // V1 reports: one target at least, never oneself, the four V1 types (the reports about content are checked in Covers_v2_content).
         ReportType[] v1Types = [ReportType.IncidentNoInjury, ReportType.Altercation, ReportType.BiteOrInjury, ReportType.HumanBehavior];
         Assert.Equal(v1Types.Order(), reports.Select(r => r.Type).Order());
         Assert.Equal(3, reports.Select(r => r.Status).Distinct().Count());
@@ -199,9 +202,11 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
             await db.Memberships.Where(m => m.Status == MembershipStatus.Accepted && m.Role != MembershipRole.Member).Select(m => m.UserId).Distinct().ToListAsync(Ct),
             await db.DogMembers.AsNoTracking().ToListAsync(Ct)));
 
-        // Every dog has at least one owner, and every link is an owner (the only role in V1.x).
-        Assert.All(dogs, d => Assert.Contains(links, m => m.DogId == d.Id));
-        Assert.All(links, m => Assert.Equal(DogMemberRole.Owner, m.Role));
+        // Every dog has exactly one primary owner (spec §4.9), co-owners are owners, carers are regular carers who are not primary.
+        Assert.All(dogs, d => Assert.Single(links, m => m.DogId == d.Id && m.IsPrimary && m.Role == DogMemberRole.Owner));
+        Assert.All(links.Where(m => m.Role == DogMemberRole.Carer), m => Assert.False(m.IsPrimary));
+        Assert.Contains(links, m => m.Role == DogMemberRole.Carer);
+        Assert.Contains(links, m => m.Role == DogMemberRole.Owner && !m.IsPrimary);
 
         Assert.Equal(users.Count, users.Select(u => u.ProviderSubject).Distinct().Count());
         Assert.All(users, u =>
@@ -211,8 +216,9 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
             Assert.InRange(u.Bio.Length, 0, User.BioMaxLength);
             Assert.Null(u.Email);
             Assert.Equal(UserStatus.Active, u.Status);
-            var count = links.Count(m => m.UserId == u.Id);
-            Assert.InRange(count, educators.Contains(u.Id) ? 0 : 1, educators.Contains(u.Id) ? 2 : 3);
+            var withoutDog = educators.Contains(u.Id) || DemoPeople.Members.Any(m => u.ProviderSubject == DemoDataBuilder.SubjectPrefix + m.Key);
+            var count = links.Count(m => m.UserId == u.Id && m.Role == DogMemberRole.Owner);
+            Assert.InRange(count, withoutDog ? 0 : 1, withoutDog ? 3 : 3);
         });
         Assert.True(users.Count(u => u.Bio.Length > 0) > users.Count / 2);
 
@@ -270,5 +276,241 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
         var h = (Math.Sin(dLat / 2) * Math.Sin(dLat / 2))
             + (Math.Cos(Rad(SeppoisLatitude)) * Math.Cos(Rad(latitude)) * Math.Sin(dLng / 2) * Math.Sin(dLng / 2));
         return 2 * 6371 * Math.Asin(Math.Sqrt(h));
+    }
+
+    [Fact]
+    public async Task Covers_v2_content()
+    {
+        await GenerateAsync();
+        var now = DateTimeOffset.UtcNow;
+
+        // The map of a newcomer (no area, default point) shows every kind of pin, within the radius it asks for.
+        var newcomer = (await SignedInAsync("newcomer", "Nouveau")).Client;
+        var places = (await newcomer.GetFromJsonAsync<List<JsonElement>>("/api/v1/places?radiusKm=30&limit=200", Json, Ct))!;
+        Assert.Equal(
+            Enum.GetNames<Features.Places.PlaceKind>().Order(),
+            places.Select(p => p.GetProperty("kind").GetString()!).Distinct().Order());
+        Assert.All(places.Where(p => p.GetProperty("kind").GetString() is "Carer" or "CareRequest"), p =>
+        {
+            Assert.True(p.GetProperty("approximate").GetBoolean());
+            Assert.True(p.GetProperty("radiusMeters").GetInt32() > 0);
+        });
+        Assert.All(places.Where(p => p.GetProperty("kind").GetString() is "Club" or "Kennel" or "Professional"), p =>
+            Assert.False(p.GetProperty("approximate").GetBoolean()));
+
+        // Its feed: souvenirs and every automatic card.
+        var kinds = new HashSet<string>();
+        string? cursor = null;
+        do
+        {
+            var page = await newcomer.GetFromJsonAsync<JsonElement>("/api/v1/feed?limit=50" + (cursor is null ? "" : "&before=" + Uri.EscapeDataString(cursor)), Json, Ct);
+            kinds.UnionWith(page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString()!));
+            cursor = page.GetProperty("next").GetString();
+        }
+        while (cursor is not null);
+        Assert.Equal(Enum.GetNames<Features.Feed.FeedItemKind>().Order(), kinds.Order());
+
+        // Marie Schmitt, the account to sign in with to see everything: conversations of every kind, some unread, friends,
+        // requests received and sent, the two kinds of suggestion.
+        var marie = await SignInAsDemoAsync("demo-marie-schmitt");
+        var inbox = (await marie.GetFromJsonAsync<JsonElement>("/api/v1/me/conversations?limit=100", Json, Ct)).GetProperty("items");
+        Assert.Equal(
+            Enum.GetNames<Features.Conversations.ConversationKind>().Order(),
+            inbox.EnumerateArray().Select(c => c.GetProperty("kind").GetString()!).Distinct().Order());
+        Assert.Contains(inbox.EnumerateArray(), c => c.GetProperty("unreadCount").GetInt32() > 0);
+        var unread = await marie.GetFromJsonAsync<JsonElement>("/api/v1/me/conversations/unread-count", Json, Ct);
+        Assert.True(unread.GetProperty("walks").GetInt32() > 0 && unread.GetProperty("direct").GetInt32() > 0 && unread.GetProperty("care").GetInt32() > 0);
+        Assert.True((await marie.GetFromJsonAsync<JsonElement>("/api/v1/me/friends?limit=50", Json, Ct)).GetProperty("items").GetArrayLength() >= 7);
+        Assert.Equal(3, (await marie.GetFromJsonAsync<JsonElement>("/api/v1/me/friend-requests?direction=Received", Json, Ct)).GetProperty("items").GetArrayLength());
+        Assert.Equal(2, (await marie.GetFromJsonAsync<JsonElement>("/api/v1/me/friend-requests?direction=Sent", Json, Ct)).GetProperty("items").GetArrayLength());
+        var suggestions = await marie.GetFromJsonAsync<List<JsonElement>>("/api/v1/me/friend-suggestions?limit=50", Json, Ct);
+        Assert.Equal(
+            Enum.GetNames<Features.Friends.FriendSuggestionReason>().Order(),
+            suggestions!.Select(s => s.GetProperty("reason").GetString()!).Distinct().Order());
+
+        // The sender of the ignored request still sees it sent; the addressee does not see it.
+        var kevin = await SignInAsDemoAsync("demo-kevin-ritter");
+        Assert.Contains(
+            (await kevin.GetFromJsonAsync<JsonElement>("/api/v1/me/friend-requests?direction=Sent", Json, Ct)).GetProperty("items").EnumerateArray(),
+            r => r.GetProperty("user").GetProperty("displayName").GetString() == "Marie Schmitt");
+
+        var (users, friendships, souvenirs, requests, applications, cares, reviews, reports, dogs, links, organizations, conversations) = await WithDbAsync(async db => (
+            await db.Users.AsNoTracking().ToListAsync(Ct),
+            await db.Friendships.AsNoTracking().ToListAsync(Ct),
+            await db.Souvenirs.AsNoTracking().Include(s => s.Dogs).Include(s => s.Photos).ToListAsync(Ct),
+            await db.CareRequests.AsNoTracking().ToListAsync(Ct),
+            await db.CareApplications.AsNoTracking().ToListAsync(Ct),
+            await db.Cares.AsNoTracking().ToListAsync(Ct),
+            await db.CareReviews.AsNoTracking().ToListAsync(Ct),
+            await db.Reports.AsNoTracking().ToListAsync(Ct),
+            await db.Dogs.AsNoTracking().ToListAsync(Ct),
+            await db.DogMembers.AsNoTracking().ToListAsync(Ct),
+            await db.Organizations.AsNoTracking().Include(o => o.Photos).ToListAsync(Ct),
+            await db.Conversations.AsNoTracking().ToListAsync(Ct)));
+
+        // Friendships: friends, a request received, sent and ignored.
+        Assert.Contains(friendships, f => f.Status == Features.Friends.FriendshipStatus.Accepted);
+        Assert.Contains(friendships, f => f.Status == Features.Friends.FriendshipStatus.Pending && f.IgnoredAt is null);
+        Assert.Contains(friendships, f => f.Status == Features.Friends.FriendshipStatus.Pending && f.IgnoredAt is not null);
+        Assert.Contains(friendships, f => f.Message is not null);
+
+        // Souvenirs: both audiences, linked to a walk and to a care, tagged, out of the feed, removed, erased.
+        Assert.Equal(Enum.GetValues<Features.Souvenirs.SouvenirAudience>().Order(), souvenirs.Select(s => s.Audience).Distinct().Order());
+        Assert.Contains(souvenirs, s => s.WalkId is not null);
+        Assert.Contains(souvenirs, s => s.CareId is not null);
+        Assert.Contains(souvenirs, s => s.Dogs.Count >= 2);
+        Assert.Contains(souvenirs, s => !s.ShowInFeed);
+        Assert.Contains(souvenirs, s => s.RemovedAt is not null && s.Photos.All(p => p.PurgedAt is null));
+        Assert.Contains(souvenirs, s => s.RemovedAt is not null && s.Photos.All(p => p.PurgedAt is not null));
+        Assert.True(await WithDbAsync(db => db.SouvenirReactions.AnyAsync(Ct)) && await WithDbAsync(db => db.Comments.AnyAsync(Ct)));
+
+        // Care: every state of a request, of a care and of an application, a care in progress, a series, reviews in every state.
+        Assert.Equal(Enum.GetValues<Features.Care.CareRequestStatus>().Order(), requests.Select(r => r.Status).Distinct().Order());
+        Assert.Equal(Enum.GetValues<Features.Care.CareStatus>().Order(), cares.Select(c => c.Status).Distinct().Order());
+        Assert.Equal(Enum.GetValues<Features.Care.CareApplicationStatus>().Order(), applications.Select(a => a.Status).Distinct().Order());
+        Assert.Equal(Enum.GetValues<Features.Care.CareApplicationOrigin>().Order(), applications.Select(a => a.Origin).Distinct().Order());
+        Assert.Equal(Enum.GetValues<Features.Users.CareKind>().Order(), requests.Select(r => r.Kind).Distinct().Order());
+        Assert.Contains(cares, c => c.Status == Features.Care.CareStatus.Scheduled && c.StartsAt <= now && c.EndsAt > now);
+        Assert.Contains(cares, c => c.Status == Features.Care.CareStatus.Scheduled && c.StartsAt > now);
+        Assert.Contains(requests, r => r.RepeatWeekly && cares.Count(c => c.CareRequestId == r.Id && c.Status == Features.Care.CareStatus.Completed) >= 2);
+        Assert.Contains(requests, r => r.IsPublished && r.Status == Features.Care.CareRequestStatus.Open && r.StartsAt > now);
+        Assert.Contains(requests, r => !r.IsPublished && r.TargetUserId is not null && r.Status == Features.Care.CareRequestStatus.Open);
+        Assert.Contains(requests, r => r.RemovedAt is not null);
+        Assert.Contains(reviews, r => r.PublishedAt is not null);
+        Assert.Contains(reviews, r => r.PublishedAt is null && reviews.Count(o => o.CareRequestId == r.CareRequestId) == 1);
+        Assert.Contains(reviews, r => r.PublishedAt is not null && reviews.Count(o => o.CareRequestId == r.CareRequestId) == 2);
+
+        // Conversations of every kind, a care conversation per application.
+        Assert.Equal(Enum.GetValues<Features.Conversations.ConversationKind>().Order(), conversations.Select(c => c.Kind).Distinct().Order());
+        Assert.Equal(applications.Count, conversations.Count(c => c.CareApplicationId is not null));
+
+        // Reports about content: every kind, every type, every state.
+        var contentReports = reports.Where(r => r.ContentKind is not null).ToList();
+        Assert.Equal(Enum.GetValues<ReportContentKind>().Order(), contentReports.Select(r => r.ContentKind!.Value).Distinct().Order());
+        Assert.Equal(Enum.GetValues<ReportType>().Order(), reports.Select(r => r.Type).Distinct().Order());
+        Assert.Equal(Enum.GetValues<ReportStatus>().Order(), reports.Select(r => r.Status).Distinct().Order());
+        Assert.All(contentReports, r => Assert.True(r.ContentId is not null && r.ContentSnapshot is { Length: > 0 }));
+
+        // Profiles: covers, interests, areas, several members without a dog, carers (on the map, hidden, unavailable).
+        Assert.True(users.Count(u => u.CoverPhotoFileName is not null) >= 10);
+        Assert.True(users.Count(u => u.InterestTags.Count > 0) >= 30);
+        Assert.True(users.Count(u => u.HomeArea is not null) >= 40);
+        Assert.Contains(users, u => u.HomeArea is null);
+        Assert.Contains(users, u => !u.ShowLastActive);
+        Assert.True(users.Count(u => !links.Any(m => m.UserId == u.Id && m.Role == DogMemberRole.Owner)) >= 10);
+        var profiles = await WithDbAsync(db => db.CarerProfiles.AsNoTracking().ToListAsync(Ct));
+        Assert.True(profiles.Count(p => p.IsAvailable && p.ShowOnMap) >= 8);
+        Assert.Contains(profiles, p => p.IsAvailable && !p.ShowOnMap);
+        Assert.Contains(profiles, p => !p.IsAvailable);
+        Assert.Equal(Enum.GetValues<Features.Users.Housing>().Where(h => h != Features.Users.Housing.Other).Order(), profiles.Select(p => p.Housing!.Value).Where(h => h != Features.Users.Housing.Other).Distinct().Order());
+        Assert.All(Enum.GetValues<DogSize>(), size => Assert.Contains(profiles, p => p.AcceptedSizes.Contains(size)));
+
+        // Dogs: « Il adore », category 1 and 2, co-owners, a regular carer, a recent dog, a birthday today.
+        Assert.True(dogs.Count(d => d.FavoriteToy is not null || d.FavoriteTreat is not null || d.FavoriteTerrain is not null) >= 20);
+        Assert.Contains(dogs, d => d.LegalCategory == DogLegalCategory.Category1);
+        Assert.Contains(dogs, d => d.LegalCategory == DogLegalCategory.Category2);
+        Assert.Contains(dogs, d => d.CreatedAt > now.AddDays(-14));
+        var parisToday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris")).DateTime);
+        Assert.Contains(dogs, d => d.BirthDate is { } b && b.Month == parisToday.Month && b.Day == parisToday.Day);
+
+        // Organisations: one approved page of each kind, with an exact point, an address, contacts and photos.
+        foreach (var kind in Enum.GetValues<OrganizationKind>())
+        {
+            Assert.Contains(organizations, o => o.Kind == kind && o.Status == OrganizationStatus.Approved
+                && o.Location is not null && o.AddressLabel is not null && (o.Phone is not null || o.Website is not null || o.PublicEmail is not null) && o.Photos.Count > 0);
+        }
+    }
+
+    [Fact]
+    public async Task V2_data_follows_the_rules_of_the_api()
+    {
+        await GenerateAsync();
+        var grid = new Features.Users.HomeAreaGrid(2);
+        var (users, friendships, links, cares, requests, conversations, members, photos, souvenirs, careDogs, requestApplications) = await WithDbAsync(async db => (
+            await db.Users.AsNoTracking().ToListAsync(Ct),
+            await db.Friendships.AsNoTracking().ToListAsync(Ct),
+            await db.DogMembers.AsNoTracking().ToListAsync(Ct),
+            await db.Cares.AsNoTracking().ToListAsync(Ct),
+            await db.CareRequests.AsNoTracking().ToListAsync(Ct),
+            await db.Conversations.AsNoTracking().ToListAsync(Ct),
+            await db.ConversationMembers.AsNoTracking().ToListAsync(Ct),
+            await db.Photos.AsNoTracking().ToListAsync(Ct),
+            await db.Souvenirs.AsNoTracking().Include(s => s.Dogs).ToListAsync(Ct),
+            await db.CareRequestDogs.AsNoTracking().ToListAsync(Ct),
+            await db.CareApplications.AsNoTracking().ToListAsync(Ct)));
+        var now = DateTimeOffset.UtcNow;
+
+        // An area is the centre of a grid cell, with a commune; the position of a commune never is one.
+        foreach (var user in users.Where(u => u.HomeArea is not null))
+        {
+            var cell = grid.Snap(user.HomeArea!.Y, user.HomeArea.X);
+            Assert.Equal((cell.Latitude, cell.Longitude), (user.HomeArea.Y, user.HomeArea.X));
+            Assert.InRange(user.HomeAreaLabel!.Length, User.HomeAreaLabelMinLength, User.HomeAreaLabelMaxLength);
+        }
+
+        Assert.All(users, u => Assert.True(u.InterestTags.Count <= User.MaxInterestTags && u.InterestTags.Distinct().Count() == u.InterestTags.Count));
+
+        // Friendships: one row per pair, with its key, the right status fields, nobody befriends themselves or someone they block.
+        Assert.Equal(friendships.Count, friendships.Select(f => f.PairKey).Distinct().Count());
+        Assert.All(friendships, f =>
+        {
+            Assert.Equal(Features.Friends.Friendship.PairKeyOf(f.RequesterId, f.AddresseeId), f.PairKey);
+            Assert.NotEqual(f.RequesterId, f.AddresseeId);
+            Assert.Equal(f.Status == Features.Friends.FriendshipStatus.Accepted, f.AcceptedAt is not null);
+        });
+
+        // Dogs: one primary owner each, carers are not owners of the dogs they look after.
+        foreach (var group in links.GroupBy(m => m.DogId))
+        {
+            Assert.Single(group, m => m.IsPrimary);
+            Assert.Equal(group.Count(), group.Select(m => m.UserId).Distinct().Count());
+        }
+
+        // Cares: a request has one upcoming occurrence at most, with the dates of a care ordered; a request is created by an owner of each dog.
+        foreach (var request in requests)
+        {
+            var mine = cares.Where(c => c.CareRequestId == request.Id).OrderBy(c => c.StartsAt).ToList();
+            Assert.True(mine.Count(c => c.Status == Features.Care.CareStatus.Scheduled && c.StartsAt > now) <= 1);
+            Assert.All(mine, c => Assert.True(c.EndsAt > c.StartsAt));
+            Assert.All(careDogs.Where(d => d.CareRequestId == request.Id), d =>
+                Assert.Contains(links, m => m.DogId == d.DogId && m.UserId == request.CreatedById && m.Role == DogMemberRole.Owner));
+            Assert.True(request.IsPublished || request.TargetUserId is not null);
+            Assert.Equal(request.IsPublished, request.Area is not null);
+            Assert.Equal(request.Status is Features.Care.CareRequestStatus.Confirmed or Features.Care.CareRequestStatus.Completed
+                || (request.Status == Features.Care.CareRequestStatus.Cancelled && mine.Count > 0), mine.Count > 0);
+        }
+
+        // Conversations: a direct conversation has its pair key and its two members, a care conversation the creator and the candidate.
+        foreach (var conversation in conversations.Where(c => c.Kind != Features.Conversations.ConversationKind.Walk))
+        {
+            var mine = members.Where(m => m.ConversationId == conversation.Id).Select(m => m.UserId).ToList();
+            Assert.Equal(2, mine.Count);
+            if (conversation.Kind == Features.Conversations.ConversationKind.Direct)
+            {
+                Assert.Equal(Features.Friends.Friendship.PairKeyOf(mine[0], mine[1]), conversation.DirectKey);
+                Assert.Contains(friendships, f => f.PairKey == conversation.DirectKey && f.Status == Features.Friends.FriendshipStatus.Accepted);
+            }
+            else
+            {
+                var application = requestApplications.Single(a => a.Id == conversation.CareApplicationId);
+                var request = requests.Single(r => r.Id == application.CareRequestId);
+                Assert.Equal(new[] { request.CreatedById!.Value, application.CarerId }.Order(), mine.Order());
+            }
+        }
+
+        // Photos: attached to a souvenir or an organisation page, in order, with their two files unless erased.
+        Assert.All(photos, p =>
+        {
+            Assert.True(p.SouvenirId is not null ^ p.OrganizationId is not null);
+            Assert.NotEmpty(p.FileName);
+            Assert.NotEmpty(p.ThumbnailFileName);
+            Assert.Equal(p.PurgedAt is null, File.Exists(Path.Combine(Factory.PhotoPath, p.FileName)) && File.Exists(Path.Combine(Factory.PhotoPath, p.ThumbnailFileName)));
+        });
+        Assert.All(souvenirs, s =>
+        {
+            Assert.InRange(photos.Count(p => p.SouvenirId == s.Id), Features.Souvenirs.Souvenir.MinPhotos, Features.Souvenirs.Souvenir.MaxPhotos);
+            Assert.True(s.Dogs.Count <= Features.Souvenirs.Souvenir.MaxDogs);
+            Assert.Equal(photos.Count(p => p.SouvenirId == s.Id), photos.Where(p => p.SouvenirId == s.Id).Select(p => p.Position).Distinct().Count());
+        });
     }
 }

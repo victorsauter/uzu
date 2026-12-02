@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Uzu.Api.Features.DemoData;
 using Uzu.Api.Tests.Infrastructure;
 using Uzu.Api.Tests.Organizations;
+using Microsoft.EntityFrameworkCore;
 
 namespace Uzu.Api.Tests.DemoData;
 
@@ -17,6 +18,16 @@ public abstract class DemoDataTestBase(ApiFixture fixture) : OrganizationTestBas
 
     /// <summary>Number of demo dogs, from the tables (owners and educators).</summary>
     protected static int TableDogCount => DemoPeople.Owners.Concat(DemoPeople.Educators).Sum(p => p.Dogs.Count);
+
+    /// <summary>Number of demo accounts, from the tables: owners, educators and members without a dog.</summary>
+    protected static int TablePeopleCount => DemoPeople.Owners.Count + DemoPeople.Educators.Count + DemoPeople.Members.Count;
+
+    /// <summary>
+    /// Files of the V2 pictures stored with the set (souvenir and page photos with their thumbnail, covers); the files of the
+    /// erased photos of removed content are gone, and the dogs' and people's photos are counted by the generation itself.
+    /// </summary>
+    protected Task<int> V2FileCountAsync() => WithDbAsync(async db =>
+        (2 * await db.Photos.CountAsync(p => p.PurgedAt == null, Ct)) + await db.Users.CountAsync(u => u.CoverPhotoFileName != null, Ct));
 
     protected async Task<DemoDataGenerationResponse> GenerateAsync(bool photos = false)
     {

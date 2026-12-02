@@ -1,4 +1,5 @@
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Users;
 using static Uzu.Api.Features.Dogs.LeashHabit;
 using static Uzu.Api.Features.Dogs.Reactivity;
 using static Uzu.Api.Features.Dogs.Sociability;
@@ -16,6 +17,35 @@ internal sealed record DemoPerson(string FirstName, string LastName, string Bio,
 /// <summary>A fictional dog. Its size comes from its breed (<see cref="DemoBreeds"/>), its birth date from <see cref="AgeMonths"/>.</summary>
 internal sealed record DemoDog(
     string Name, string Breed, int AgeMonths, Sociability Sociability, Reactivity Reactivity, LeashHabit LeashHabit, string Description = "");
+
+/// <summary>A commune of the Sundgau, at its town hall: the position a demo person would have shared, before the grid turns it into a cell centre.</summary>
+internal sealed record DemoCommune(string Label, double Latitude, double Longitude);
+
+/// <summary>The « Je peux garder des chiens » block of a demo person (V2 spec §3.2); the area comes from <see cref="DemoPeople.Areas"/>.</summary>
+internal sealed record DemoCarer(
+    bool IsAvailable,
+    bool ShowOnMap,
+    CareKind[] Kinds,
+    CarePlace[] Places,
+    DogSize[] Sizes,
+    Housing? Housing,
+    bool Garden,
+    string OtherAnimals,
+    DayOfWeek[] Days,
+    string Note);
+
+/// <summary>
+/// What the V2 dog profile adds to a demo dog (spec §4.9): the « Il adore » fields, the legal category, a recent
+/// creation (feed card « Nouveau chien », so that the dog is kept out of the past walks) and a birthday that
+/// falls <see cref="BirthdayInDays"/> days from today (0: today, card « Anniversaire »).
+/// </summary>
+internal sealed record DemoDogExtras(
+    string? Toy = null,
+    string? Treat = null,
+    string? Terrain = null,
+    DogLegalCategory Category = DogLegalCategory.None,
+    int? CreatedDaysAgo = null,
+    int? BirthdayInDays = null);
 
 /// <summary>
 /// The 50 owners and 10 dog educators of the demo data set, living in and around Seppois-le-Haut
@@ -185,6 +215,196 @@ internal static class DemoPeople
             D("Tango", "Braque allemand", 44, Easygoing, None, OffLeash)),
         P("Delphine", "Ott", "Éducatrice canine et monitrice de canicross chez Cani'Sentiers."),
     ];
+
+    /// <summary>
+    /// Members without a dog (spec §4.5): people who come to look after dogs, to walk, to discover, or who run a business
+    /// around dogs (the owners of the pension and of the grooming salon, see <see cref="DemoProfessionals"/>).
+    /// </summary>
+    public static readonly IReadOnlyList<DemoPerson> Members =
+    [
+        P("Camille", "Aubry", "Je n'ai pas de chien, mais je suis fan de balades. Je garde volontiers les chiens de mes amis, surtout le week-end."),
+        P("Théo", "Lang", "Étudiant en biologie à Mulhouse, j'ai grandi avec des chiens et ils me manquent. Disponible les week-ends."),
+        P("Mélanie", "Roth", "Maison avec jardin clos à Bisel, deux chats très tolérants. J'accueille volontiers un chien pour quelques nuits."),
+        P("Pierre", "Obrecht", "Retraité de l'agriculture à Largitzen. Beaucoup de temps, un grand jardin, et les chiens m'adorent."),
+        P("Émilie", "Thiébaut", "Assistante maternelle à Dannemarie. Je garde surtout en journée, quand mon planning le permet."),
+        P("Hélène", "Grosjean", "Je suis indisponible pour l'instant, mais je reste là pour les balades du dimanche."),
+        P("Anna", "Schneider", "Nouvelle dans le coin, je découvre les chemins du Sundgau en attendant d'adopter."),
+        P("Lucas", "Brunner", ""),
+        P("Eugénie", "Walch", "Je dirige la Pension du Sundgau à Ueberstrass : des box spacieux, des promenades quotidiennes, des chiens heureux."),
+        P("Stéphanie", "Lorentz", "Toiletteuse à Altkirch depuis dix ans, salon sur rendez-vous, chiens de toutes tailles."),
+        P("Sabine", "Kuntz", "Cavalière et amie des chiens à Réchésy, je cherche à rendre service autour de moi."),
+        P("Dylan", "Pfister", "Apprenti paysagiste à Seppois, je peux garder un chien en journée."),
+    ];
+
+    /// <summary>Communes where the demo people live, by key (<see cref="Areas"/>).</summary>
+    public static readonly IReadOnlyDictionary<string, DemoCommune> Communes = new Dictionary<string, DemoCommune>
+    {
+        ["seppois-haut"] = new("Seppois-le-Haut", 47.5339, 7.1844),
+        ["seppois-bas"] = new("Seppois-le-Bas", 47.5358, 7.1748),
+        ["pfetterhouse"] = new("Pfetterhouse", 47.5095, 7.1680),
+        ["ueberstrass"] = new("Ueberstrass", 47.5468, 7.1562),
+        ["rechesy"] = new("Réchésy", 47.5122, 7.1148),
+        ["largitzen"] = new("Largitzen", 47.5638, 7.1902),
+        ["bisel"] = new("Bisel", 47.5372, 7.2196),
+        ["dannemarie"] = new("Dannemarie", 47.6288, 7.1281),
+        ["altkirch"] = new("Altkirch", 47.6178, 7.2398),
+        ["hirsingue"] = new("Hirsingue", 47.5927, 7.2532),
+        ["ferrette"] = new("Ferrette", 47.4949, 7.3098),
+    };
+
+    /// <summary>
+    /// Where each person lives (person key → commune key). Whoever is missing has no area: the profile without area
+    /// stays valid (spec §4.2) and never shows on the map.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> Areas = new Dictionary<string, string>
+    {
+        ["marie-schmitt"] = "altkirch", ["thomas-haas"] = "pfetterhouse", ["leonie-muller"] = "seppois-haut", ["joseph-ehret"] = "largitzen",
+        ["julie-bernard"] = "seppois-bas", ["mathis-weber"] = "seppois-haut", ["odile-bilger"] = "altkirch", ["celine-fischer"] = "hirsingue",
+        ["christophe-wolff"] = "bisel", ["veronique-kessler"] = "seppois-haut", ["frederic-moreau"] = "bisel", ["isabelle-specklin"] = "pfetterhouse",
+        ["jean-marc-litzler"] = "altkirch", ["nathalie-durand"] = "seppois-haut", ["aurelie-hartmann"] = "dannemarie", ["florian-sutter"] = "rechesy",
+        ["elise-zimmermann"] = "dannemarie", ["maxime-leroy"] = "hirsingue", ["chloe-baumann"] = "altkirch", ["romain-gasser"] = "seppois-bas",
+        ["laura-petit"] = "seppois-bas", ["kevin-ritter"] = "hirsingue", ["emma-hug"] = "ferrette", ["louis-fournier"] = "seppois-haut",
+        ["jade-meyer"] = "ueberstrass", ["arthur-brand"] = "ferrette", ["paul-jermann"] = "ueberstrass", ["gerard-koenig"] = "seppois-haut",
+        ["bernard-vonarb"] = "ueberstrass", ["yannick-chevalier"] = "seppois-haut", ["stephane-schaffhauser"] = "rechesy", ["monique-biehler"] = "seppois-haut",
+        ["agathe-girard"] = "altkirch", ["elsa-kauffmann"] = "pfetterhouse", ["anais-bonnet"] = "largitzen", ["damien-heyer"] = "largitzen",
+        ["lukas-walter"] = "rechesy", ["margaux-roux"] = "altkirch", ["claire-wiederkehr"] = "rechesy", ["brigitte-faure"] = "seppois-haut",
+        ["sandrine-gutzwiller"] = "seppois-haut", ["marc-hell"] = "seppois-bas", ["caroline-fuchs"] = "dannemarie", ["hugo-lefebvre"] = "altkirch",
+        ["pauline-dubois"] = "seppois-haut", ["manon-wagner"] = "pfetterhouse", ["antoine-riss"] = "pfetterhouse", ["lucie-reinhard"] = "hirsingue",
+        ["jerome-kempf"] = "dannemarie", ["delphine-ott"] = "pfetterhouse",
+        ["camille-aubry"] = "seppois-haut", ["theo-lang"] = "altkirch", ["melanie-roth"] = "bisel", ["pierre-obrecht"] = "largitzen",
+        ["emilie-thiebaut"] = "dannemarie", ["helene-grosjean"] = "hirsingue", ["anna-schneider"] = "seppois-bas", ["eugenie-walch"] = "ueberstrass",
+        ["stephanie-lorentz"] = "altkirch", ["sabine-kuntz"] = "rechesy", ["dylan-pfister"] = "seppois-haut",
+    };
+
+    /// <summary>Interests (person key → tags, in the order chosen); at most 8, no duplicate (spec §4.5).</summary>
+    public static readonly IReadOnlyDictionary<string, InterestTag[]> Interests = new Dictionary<string, InterestTag[]>
+    {
+        ["marie-schmitt"] = [InterestTag.CityWalks, InterestTag.Nature, InterestTag.Photography],
+        ["thomas-haas"] = [InterestTag.Training, InterestTag.Nature],
+        ["leonie-muller"] = [InterestTag.Hiking, InterestTag.SeniorDogs, InterestTag.Nature, InterestTag.Swimming],
+        ["joseph-ehret"] = [InterestTag.Nature, InterestTag.Hiking],
+        ["julie-bernard"] = [InterestTag.Puppies, InterestTag.Training, InterestTag.CityWalks],
+        ["odile-bilger"] = [InterestTag.Adoption, InterestTag.SeniorDogs],
+        ["celine-fischer"] = [InterestTag.CityWalks, InterestTag.Swimming],
+        ["christophe-wolff"] = [InterestTag.Hiking, InterestTag.Nature, InterestTag.Photography],
+        ["isabelle-specklin"] = [InterestTag.Canicross, InterestTag.DogSports, InterestTag.Hiking],
+        ["nathalie-durand"] = [InterestTag.CityWalks],
+        ["aurelie-hartmann"] = [InterestTag.Training, InterestTag.Adoption, InterestTag.Puppies],
+        ["florian-sutter"] = [InterestTag.Canicross, InterestTag.DogSports],
+        ["elise-zimmermann"] = [InterestTag.Training],
+        ["emma-hug"] = [InterestTag.Hiking, InterestTag.Agility],
+        ["louis-fournier"] = [InterestTag.SeniorDogs, InterestTag.Nature],
+        ["arthur-brand"] = [InterestTag.Photography, InterestTag.Nature, InterestTag.Hiking],
+        ["paul-jermann"] = [InterestTag.Swimming, InterestTag.Nature],
+        ["gerard-koenig"] = [InterestTag.Hiking, InterestTag.Nature, InterestTag.SeniorDogs],
+        ["monique-biehler"] = [InterestTag.CityWalks, InterestTag.SeniorDogs],
+        ["agathe-girard"] = [InterestTag.Training, InterestTag.Puppies, InterestTag.Agility],
+        ["elsa-kauffmann"] = [InterestTag.Puppies],
+        ["margaux-roux"] = [InterestTag.Training, InterestTag.Puppies],
+        ["sandrine-gutzwiller"] = [InterestTag.Training, InterestTag.Agility, InterestTag.Puppies, InterestTag.DogSports],
+        ["marc-hell"] = [InterestTag.Training],
+        ["caroline-fuchs"] = [InterestTag.Training, InterestTag.Adoption],
+        ["hugo-lefebvre"] = [InterestTag.Puppies, InterestTag.Training, InterestTag.CityWalks],
+        ["manon-wagner"] = [InterestTag.Canicross, InterestTag.Hiking, InterestTag.DogSports, InterestTag.Nature],
+        ["antoine-riss"] = [InterestTag.Hiking, InterestTag.Nature],
+        ["delphine-ott"] = [InterestTag.Canicross, InterestTag.DogSports],
+        ["camille-aubry"] = [InterestTag.Hiking, InterestTag.Photography, InterestTag.Adoption],
+        ["theo-lang"] = [InterestTag.Swimming, InterestTag.Nature, InterestTag.DogSports],
+        ["melanie-roth"] = [InterestTag.SeniorDogs, InterestTag.Nature],
+        ["pierre-obrecht"] = [InterestTag.Nature, InterestTag.Hiking, InterestTag.SeniorDogs],
+        ["anna-schneider"] = [InterestTag.Adoption, InterestTag.CityWalks],
+        ["sabine-kuntz"] = [InterestTag.Nature, InterestTag.Hiking],
+    };
+
+    /// <summary>People with a cover photo (generated landscape, spec §4.5).</summary>
+    public static readonly IReadOnlySet<string> Covers = new HashSet<string>
+    {
+        "marie-schmitt", "leonie-muller", "joseph-ehret", "julie-bernard", "christophe-wolff", "isabelle-specklin", "arthur-brand",
+        "gerard-koenig", "manon-wagner", "sandrine-gutzwiller", "camille-aubry", "pierre-obrecht", "melanie-roth", "caroline-fuchs",
+    };
+
+    /// <summary>People who hide their last activity (<c>showLastActive</c> false).</summary>
+    public static readonly IReadOnlySet<string> HiddenActivity = new HashSet<string> { "kevin-ritter", "brigitte-faure", "lukas-walter" };
+
+    private static readonly CareKind[] AllKinds = [CareKind.OneOffWalk, CareKind.DayCare, CareKind.OvernightCare];
+    private static readonly DogSize[] EverySize = [DogSize.Small, DogSize.Medium, DogSize.Large];
+    private static readonly DayOfWeek[] Weekend = [DayOfWeek.Saturday, DayOfWeek.Sunday];
+    private static readonly DayOfWeek[] Weekdays = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+
+    /// <summary>Carer profiles (person key → profile), varied on purpose: housing, sizes, days, kinds, shown on the map or not, or unavailable.</summary>
+    public static readonly IReadOnlyDictionary<string, DemoCarer> Carers = new Dictionary<string, DemoCarer>
+    {
+        ["camille-aubry"] = new(true, true, AllKinds, [CarePlace.CarerHome, CarePlace.OwnerHome], EverySize, Housing.House, true, "", [DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday],
+            "Je peux venir chez toi ou accueillir ton chien dans mon jardin clos. Les chiens un peu timides ne me font pas peur."),
+        ["theo-lang"] = new(true, true, [CareKind.OneOffWalk, CareKind.DayCare], [CarePlace.OwnerHome], [DogSize.Small, DogSize.Medium], Housing.Apartment, false, "", Weekend,
+            "Étudiant : je suis libre le week-end et pendant les vacances."),
+        ["melanie-roth"] = new(true, true, [CareKind.DayCare, CareKind.OvernightCare], [CarePlace.CarerHome], [DogSize.Small, DogSize.Medium], Housing.House, true, "Deux chats", [],
+            "Maison avec jardin clos, et deux chats habitués aux chiens calmes."),
+        ["pierre-obrecht"] = new(true, true, AllKinds, [CarePlace.CarerHome, CarePlace.OwnerHome], EverySize, Housing.House, true, "Quelques poules", Weekdays,
+            "Toujours là ! Grand jardin, longues balades dans les champs chaque jour."),
+        ["emilie-thiebaut"] = new(true, false, [CareKind.DayCare], [CarePlace.CarerHome], [DogSize.Small], Housing.Apartment, false, "Un lapin", [DayOfWeek.Wednesday, DayOfWeek.Thursday],
+            "Petits chiens uniquement, en journée."),
+        ["helene-grosjean"] = new(false, false, [CareKind.OneOffWalk], [], [DogSize.Medium], Housing.Apartment, false, "", [],
+            "Pas disponible pour le moment."),
+        ["sabine-kuntz"] = new(true, true, [CareKind.OvernightCare, CareKind.DayCare], [CarePlace.CarerHome], [DogSize.Medium, DogSize.Large], Housing.House, true, "Un cheval", [],
+            "Grand terrain, chiens sportifs bienvenus."),
+        ["dylan-pfister"] = new(true, false, [CareKind.OneOffWalk, CareKind.DayCare], [CarePlace.OwnerHome], [DogSize.Medium, DogSize.Large], Housing.Other, false, "", [DayOfWeek.Monday, DayOfWeek.Tuesday],
+            "Je termine tôt les lundis et mardis."),
+        ["leonie-muller"] = new(true, true, [CareKind.DayCare, CareKind.OneOffWalk], [CarePlace.CarerHome, CarePlace.OwnerHome], [DogSize.Small, DogSize.Medium], Housing.House, true, "", Weekdays,
+            "Retraitée et disponible la semaine, avec mes deux chiens pour faire la compagnie."),
+        ["odile-bilger"] = new(true, true, [CareKind.DayCare, CareKind.OvernightCare], [CarePlace.CarerHome], [DogSize.Small, DogSize.Medium], Housing.House, true, "Deux chiens âgés", [],
+            "Je prends surtout les chiens âgés ou fragiles, que j'accompagne à leur rythme."),
+        ["louis-fournier"] = new(true, true, [CareKind.OneOffWalk, CareKind.DayCare], [CarePlace.OwnerHome], EverySize, Housing.Apartment, false, "", [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Thursday],
+            "Marcheur du matin : je promène ton chien avec les miens autour des étangs."),
+        ["agathe-girard"] = new(true, false, [CareKind.OneOffWalk], [CarePlace.OwnerHome], EverySize, Housing.Apartment, false, "", [DayOfWeek.Wednesday],
+            "En formation d'éducatrice canine : je sais gérer les chiens difficiles."),
+        ["anais-bonnet"] = new(true, true, [CareKind.DayCare], [CarePlace.CarerHome], [DogSize.Small, DogSize.Medium, DogSize.Large], Housing.House, true, "Un chat", [DayOfWeek.Saturday],
+            "Les samedis, avec ma fille de huit ans qui adore les chiens."),
+        ["gerard-koenig"] = new(true, true, [CareKind.OvernightCare], [CarePlace.CarerHome, CarePlace.OwnerHome], [DogSize.Medium, DogSize.Large], Housing.House, true, "", [],
+            "Je garde depuis des années les chiens de mes voisins."),
+    };
+
+    /// <summary>
+    /// What the V2 dog profile adds, per dog ((owner key, dog name) → extras): « Il adore », legal categories 1 and 2 (the
+    /// rottweiler and the pit-bull type), recent dogs for the « Nouveau chien » cards and birthdays for the « Anniversaire » cards.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<(string Owner, string Name), DemoDogExtras> DogExtras = new Dictionary<(string, string), DemoDogExtras>
+    {
+        [("marie-schmitt", "Filou")] = new("Sa balle jaune", "Les rondelles de saucisson", "Les sous-bois"),
+        [("marie-schmitt", "Praline")] = new("Un vieux doudou", "Les petits biscuits au fromage", "Le canapé"),
+        [("thomas-haas", "Oslo")] = new("Le frisbee", "Le jambon", "Les prés", BirthdayInDays: 3),
+        [("leonie-muller", "Gribouille")] = new("Une pomme de pin", "Les os à mâcher", "Les chemins plats"),
+        [("leonie-muller", "Nala")] = new("N'importe quel bâton", null, "L'eau des étangs"),
+        [("joseph-ehret", "Bello")] = new("Le ballon de foot", "Le fromage", "Les champs"),
+        [("joseph-ehret", "Hector")] = new(null, "Les carottes", "La neige"),
+        [("julie-bernard", "Câline")] = new("Sa girafe en peluche", "Les petits morceaux de poulet", "Le bord de la Largue"),
+        [("mathis-weber", "Rocky")] = new("La corde", null, "Les chemins calmes"),
+        [("odile-bilger", "Pépère")] = new(null, "Les gâteaux pour chiens", "Le coin du feu"),
+        [("celine-fischer", "Biscotte")] = new("Le ballon rouge", "Les croquettes au saumon", "Les prés", BirthdayInDays: 0),
+        [("christophe-wolff", "Taïga")] = new("Le dummy", "Le foie séché", "Les forêts"),
+        [("veronique-kessler", "Lucky")] = new(null, "Tout, vraiment tout", "Les sentiers boueux", BirthdayInDays: 6),
+        [("frederic-moreau", "Plume")] = new("Les feuilles mortes", null, "Les champs"),
+        [("isabelle-specklin", "Sky")] = new("Le harnais de canicross", "Les friandises à la viande", "Les sentiers de montagne"),
+        [("isabelle-specklin", "Flocon")] = new(null, "La glace pilée", "La neige"),
+        [("florian-sutter", "Flash")] = new("Le leurre", null, "Les pistes forestières"),
+        [("elise-zimmermann", "Mochi")] = new("Les peluches silencieuses", "Les croquettes de canard", "Le jardin"),
+        [("maxime-leroy", "Thor")] = new("Le gros nounours", "Les os de bœuf", "La pelouse"),
+        [("romain-gasser", "Oscar")] = new("La balle de tennis", "Les restes du dimanche", "La rivière"),
+        [("kevin-ritter", "Tyson")] = new(null, "Les friandises dures", "Les chemins déserts"),
+        [("emma-hug", "Gaïa")] = new("Le frisbee", "Les petits morceaux de fromage", "Les ruisseaux"),
+        [("louis-fournier", "Médor")] = new("Un os en plastique", "Le pain sec", "Le bord des étangs"),
+        [("arthur-brand", "Whisky")] = new("La corde à nœuds", "Les gâteaux au beurre de cacahuète", "Les rivières"),
+        [("paul-jermann", "Balou")] = new("Le ballon flottant", "Les croquettes", "L'eau, partout où il y en a"),
+        [("lukas-walter", "Kaiser")] = new("Le kong", null, "Les chemins déserts", DogLegalCategory.Category2),
+        [("brigitte-faure", "Roxy")] = new(null, "Les petits cubes de fromage", "La forêt le matin", DogLegalCategory.Category1),
+        [("gerard-koenig", "Tobby")] = new("Le canard en caoutchouc", "Les biscuits au miel", "Les forêts de feuillus"),
+        [("gerard-koenig", "Saucisse")] = new(null, "La pâtée au poulet", "Le coussin du salon"),
+        [("agathe-girard", "Hopper")] = new("Les chaussettes", "Les petites croquettes de chiot", "Le jardin", CreatedDaysAgo: 5),
+        [("elsa-kauffmann", "Pompon")] = new("Le mouton en peluche", "Les friandises de dressage", "Le canapé", CreatedDaysAgo: 9),
+        [("quentin-strub", "Maverick")] = new("Un ballon de rugby", "Le fromage", "La rivière", CreatedDaysAgo: 12),
+        [("sandrine-gutzwiller", "Java")] = new("La balle à clochette", "Les bouchées de foie", "Le terrain du club"),
+        [("manon-wagner", "Yoda")] = new("La corde de traction", null, "La neige et les sentiers"),
+    };
 
     private static DemoPerson P(string firstName, string lastName, string bio, params DemoDog[] dogs) => new(firstName, lastName, bio, dogs);
 

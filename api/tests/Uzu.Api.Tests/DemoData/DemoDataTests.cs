@@ -45,19 +45,22 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         var result = await GenerateAsync();
 
         var counts = result.Counts;
-        Assert.Equal((50, 10), (counts.Owners, counts.Educators));
+        // Owners counts every account that does not run an organisation: the 50 owners and the 10 members without a dog; the educators
+        // are the 10 of the clubs and the owners of the kennel and of the grooming salon.
+        Assert.Equal((60, 12), (counts.Owners, counts.Educators));
+        Assert.Equal(TablePeopleCount, counts.Owners + counts.Educators);
         Assert.Equal(TableDogCount, counts.Dogs);
         Assert.InRange(DemoPeople.Owners.Sum(p => p.Dogs.Count), 80, 90);
-        Assert.Equal(5, counts.Organizations);
+        Assert.Equal(7, counts.Organizations);
         Assert.Equal((45, 25, 20), (counts.Walks, counts.UpcomingWalks, counts.PastWalks));
         Assert.InRange(counts.Registrations, 150, 400);
         Assert.InRange(counts.Messages, 20 * 3, 20 * 15);
-        Assert.Equal((3, 4), (counts.Blocks, counts.Reports));
+        Assert.Equal((3, 4 + DemoCommunity.ContentReports.Count), (counts.Blocks, counts.Reports));
         Assert.Equal(0, counts.Photos);
         Assert.Equal((false, 0, 0), (result.PhotosRequested, result.PhotosStored, result.PhotosFailed));
         Assert.Empty(Factory.DemoPhotos.Requests);
 
-        var threads = await WithDbAsync(db => db.Messages.Select(m => m.ConversationId).Distinct().CountAsync(Ct));
+        var threads = await WithDbAsync(db => db.Messages.Where(m => m.Conversation.Kind == Features.Conversations.ConversationKind.Walk).Select(m => m.ConversationId).Distinct().CountAsync(Ct));
         Assert.Equal(20, threads);
         Assert.Equal(5, await WithDbAsync(db => db.WalkSeries.CountAsync(Ct)));
         Assert.Equal(1, await WithDbAsync(db => db.Walks.CountAsync(w => w.Status == WalkStatus.Cancelled, Ct)));
@@ -75,7 +78,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         Assert.Equal(0, result.PhotosStored);
         Assert.True(result.PhotosFailed > 0);
         Assert.NotEmpty(Factory.DemoPhotos.Requests);
-        Assert.Equal(60, result.Counts.Owners + result.Counts.Educators);
+        Assert.Equal(TablePeopleCount, result.Counts.Owners + result.Counts.Educators);
     }
 
     [Fact]
@@ -91,7 +94,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         Assert.Equal(first.Counts, second.Counts);
         Assert.Equal(Describe(firstStatus.Accounts), Describe(secondStatus.Accounts));
         Assert.Equal(firstWalks, await WalkShapesAsync());
-        Assert.Equal(60, await WithDbAsync(db => db.Users.CountAsync(Ct)));
+        Assert.Equal(TablePeopleCount, await WithDbAsync(db => db.Users.CountAsync(Ct)));
     }
 
     [Fact]
@@ -103,7 +106,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         var status = await StatusAsync();
 
         Assert.True(status.Exists);
-        Assert.Equal(60, status.Accounts.Count);
+        Assert.Equal(TablePeopleCount, status.Accounts.Count);
         Assert.All(status.Accounts, a => Assert.StartsWith("demo-", a.Subject, StringComparison.Ordinal));
 
         var marie = status.Accounts.Single(a => a.Subject == "demo-marie-schmitt");
@@ -119,7 +122,9 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         Assert.Equal((DemoAccountKind.Educator, "Ô Chiens Sages"), (lucie.Kind, lucie.OrganizationName));
         var hugo = status.Accounts.Single(a => a.Subject == "demo-hugo-lefebvre");
         Assert.Empty(hugo.DogNames);
-        Assert.Equal(10, status.Accounts.Count(a => a.Kind == DemoAccountKind.Educator));
+        Assert.Equal(12, status.Accounts.Count(a => a.Kind == DemoAccountKind.Educator));
+        Assert.Empty(status.Accounts.Single(a => a.Subject == "demo-camille-aubry").DogNames);
+        Assert.Equal(["Filou", "Praline"], status.Accounts.Single(a => a.Subject == "demo-marie-schmitt").DogNames);
     }
 
     [Fact]
@@ -200,6 +205,10 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
             Assert.Equal(0, await db.Reports.CountAsync(Ct));
         });
 
+        // V2: no row and no file stays behind (spec §4.16, task 62).
+        await AssertNoV2RowAsync();
+        Assert.Empty(StoredPhotoFiles());
+
         // Removing again does nothing.
         await RemoveAsync();
     }
@@ -208,11 +217,13 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
     public async Task Removal_erases_the_cover_and_photo_drafts_of_a_demo_account()
     {
         await GenerateAsync();
+        var generated = StoredPhotoFiles().Length;
+        Assert.True(generated > 0); // The V2 pictures: souvenir photos, covers, organisation pages.
         var demo = await SignInAsDemoAsync("demo-marie-schmitt");
         using var cover = Photos.PhotoDraftTests.PhotoContent(TestImages.Jpeg());
         Assert.Equal(HttpStatusCode.OK, (await demo.PutAsync("/api/v1/me/cover", cover, Ct)).StatusCode);
         await Photos.PhotoDraftTests.UploadDraftAsync(demo);
-        Assert.Equal(3, StoredPhotoFiles().Length);
+        Assert.Equal(generated + 3 - 1, StoredPhotoFiles().Length); // Marie already had a cover: the upload replaced it.
 
         await RemoveAsync();
 
@@ -274,6 +285,66 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         Assert.Equal(["UZU"], kept.Participants.Select(p => p.Dog.Name));
         Assert.Equal(organization.Id, (await GetOrganizationAsync(owner, organization.Id)).Id);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/api/v1/me", Ct)).StatusCode);
+    }
+
+    /// <summary>Every table of V2 is empty: the set leaves nothing behind (rows and, with the files checked by the callers, pictures).</summary>
+    private Task AssertNoV2RowAsync() => WithDbAsync(async db =>
+    {
+        Assert.Equal(0, await db.Photos.CountAsync(Ct));
+        Assert.Equal(0, await db.CarerProfiles.CountAsync(Ct));
+        Assert.Equal(0, await db.Friendships.CountAsync(Ct));
+        Assert.Equal(0, await db.Souvenirs.CountAsync(Ct));
+        Assert.Equal(0, await db.SouvenirDogs.CountAsync(Ct));
+        Assert.Equal(0, await db.SouvenirReactions.CountAsync(Ct));
+        Assert.Equal(0, await db.Comments.CountAsync(Ct));
+        Assert.Equal(0, await db.CareRequests.CountAsync(Ct));
+        Assert.Equal(0, await db.CareRequestDogs.CountAsync(Ct));
+        Assert.Equal(0, await db.CareApplications.CountAsync(Ct));
+        Assert.Equal(0, await db.Cares.CountAsync(Ct));
+        Assert.Equal(0, await db.CareReviews.CountAsync(Ct));
+        Assert.Equal(0, await db.Conversations.CountAsync(Ct));
+        Assert.Equal(0, await db.ConversationMembers.CountAsync(Ct));
+        Assert.Equal(0, await db.DogMembers.CountAsync(Ct));
+    });
+
+    [Fact]
+    public async Task V2_content_of_the_owner_survives_the_generation_and_the_removal_of_the_set()
+    {
+        var (owner, session) = await SignedInAsync("dev-user-1", "Camille Test");
+        var uzu = await CreateDogAsync(owner);
+        var draft = await Photos.PhotoDraftTests.UploadDraftAsync(owner);
+        var souvenirResponse = await owner.PostAsJsonAsync(
+            "/api/v1/souvenirs", new { text = "Ma balade", photoIds = new[] { draft.Id }, dogIds = new[] { uzu.Id }, showInFeed = true, audience = "Members" }, Ct);
+        Assert.Equal(HttpStatusCode.Created, souvenirResponse.StatusCode);
+        var souvenirId = (await ReadJsonAsync(souvenirResponse)).GetProperty("id").GetGuid();
+        await GenerateAsync();
+
+        // The owner reacts to the demo set: a comment under a demo souvenir, an application to a demo care request.
+        var demoSouvenirId = await WithDbAsync(db => db.Souvenirs.Where(s => s.Audience == Features.Souvenirs.SouvenirAudience.Members && s.RemovedAt == null && s.Author.ProviderSubject == "demo-julie-bernard").Select(s => s.Id).FirstAsync(Ct));
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync($"/api/v1/souvenirs/{demoSouvenirId}/comments", new { text = "Magnifique !" }, Ct)).StatusCode);
+        var requestId = await WithDbAsync(db => db.CareRequests.Where(r => r.CreatedBy!.ProviderSubject == "demo-julie-bernard" && r.IsPublished && r.Status == Features.Care.CareRequestStatus.Open).Select(r => r.Id).SingleAsync(Ct));
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync($"/api/v1/care-requests/{requestId}/applications", new { message = "Bonjour, je suis disponible." }, Ct)).StatusCode);
+        var photoFiles = StoredPhotoFiles().Where(f => Path.GetFileName(f) == Path.GetFileName(draft.Url)).ToList();
+        Assert.Single(photoFiles);
+
+        await GenerateAsync();
+        await RemoveAsync();
+
+        await WithDbAsync(async db =>
+        {
+            // Their souvenir, its photo and its files; the comment went with the demo souvenir.
+            Assert.Equal(souvenirId, await db.Souvenirs.Select(s => s.Id).SingleAsync(Ct));
+            Assert.Equal(1, await db.Photos.CountAsync(Ct));
+            Assert.Equal(0, await db.Comments.CountAsync(Ct));
+
+            // The request they applied to stays, like the request of a deleted account: cancelled, without creator, application declined.
+            var request = await db.CareRequests.SingleAsync(Ct);
+            Assert.Equal((Features.Care.CareRequestStatus.Cancelled, null), (request.Status, request.CreatedById));
+            Assert.Equal(Features.Care.CareApplicationStatus.Declined, (await db.CareApplications.SingleAsync(Ct)).Status);
+            Assert.Equal(0, await db.CareRequestDogs.CountAsync(Ct));
+        });
+        Assert.Equal(2, StoredPhotoFiles().Length); // The original and the thumbnail of their photo, nothing of the demo set.
+        Assert.Equal(session.User.Id, await WithDbAsync(db => db.Users.Select(u => u.Id).SingleAsync(Ct)));
     }
 
     /// <summary>Everything that belongs to one account, as comparable text.</summary>

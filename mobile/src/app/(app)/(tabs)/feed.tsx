@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
 import { feedItemKey, feedItems, useFeed } from '@/api/feed';
-import type { FeedFilter, FeedItem } from '@/api/types';
+import type { FeedFilter, FeedItem, GeoPoint } from '@/api/types';
 import {
   Button,
   EmptyState,
@@ -19,11 +19,18 @@ import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
 /**
+ * The longest the first read waits for the device position: the API serves the feed without one
+ * (it falls back to my area), so a slow position must not keep « Chargement… » on screen.
+ */
+export const FEED_POSITION_WAIT_MS = 1500;
+
+/**
  * « Fil » tab: the news around me, newest first (`GET /feed`): souvenirs, walks that were just
  * created, dogs that just arrived, birthdays. « + Souvenir » opens the composer; « Autour de moi »
  * and « Mes amis » narrow the feed (one at a time, touching the lit one again shows everything).
  * The device position goes along when there is one; without it the API uses my area, and the feed
- * answers all the same. Pull to refresh, the next page loads at the end of the list.
+ * answers all the same. The first read waits for the position for a second and a half at most; a
+ * position that comes later does not reload the list, the next refresh uses it. Pull to refresh, the next page loads at the end of the list.
  */
 export default function FeedScreen() {
   const router = useGuardedRouter();
@@ -31,9 +38,19 @@ export default function FeedScreen() {
   const location = useUserLocation();
   const [filter, setFilter] = useState<FeedFilter>('All');
   const [refreshing, setRefreshing] = useState(false);
-  // The first read waits until the position is known or known to be missing (never for long: a
-  // refusal and a timeout both end the wait).
-  const feed = useFeed(filter, location.coords, location.status !== 'pending');
+  // The first read waits until the position is known or known to be missing, and for
+  // `FEED_POSITION_WAIT_MS` at most. What it found is kept: a position arriving later is sent with
+  // the next requests, but does not change the key, so the list stays as it is.
+  const [waited, setWaited] = useState(false);
+  const [started, setStarted] = useState<{ coords: GeoPoint | null } | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), FEED_POSITION_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const ready = location.status !== 'pending' || waited;
+  // Settled during rendering (React's way of adjusting state to what just changed): no extra frame.
+  if (ready && started === null) setStarted({ coords: location.coords });
+  const feed = useFeed(filter, location.coords, started !== null, started?.coords != null);
   const items = useMemo(() => feedItems(feed.data), [feed.data]);
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = feed;
 

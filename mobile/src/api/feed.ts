@@ -23,11 +23,18 @@ export const feedKeys = {
  * `GET /feed`: the news feed, newest first; `next` is opaque and goes back unchanged as `before`.
  * `lat` and `lng` go together from the device position when there is one; without them the API
  * falls back to my area, then to its default point, and the feed still answers. `enabled` holds
- * the first read back until the position is known (or known to be missing).
+ * the first read back until the position is known (or known to be missing). `keyedWithPosition`
+ * is what the key says about the position (it follows `position` by default): a position that
+ * arrives after the first read goes into the next requests without making the list load again.
  */
-export function useFeed(filter: FeedFilter, position: GeoPoint | null, enabled = true) {
+export function useFeed(
+  filter: FeedFilter,
+  position: GeoPoint | null,
+  enabled = true,
+  keyedWithPosition = position !== null,
+) {
   return useInfiniteQuery({
-    queryKey: feedKeys.list(filter, position !== null),
+    queryKey: feedKeys.list(filter, keyedWithPosition),
     enabled,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>

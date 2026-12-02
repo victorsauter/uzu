@@ -14,6 +14,7 @@ import {
   testDog,
   walkResult,
 } from '@/test/fixtures';
+import { FEED_POSITION_WAIT_MS } from '@/app/(app)/(tabs)/feed';
 import { mockApi, ok, problemResponse, type MockHandler, type MockRequest } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
@@ -241,6 +242,68 @@ describe('the position', () => {
 
     expect(await screen.findByText(t.feed.newWalk)).toBeTruthy();
     expect(queryOf(feedCalls(calls)[0]!).has('lat')).toBe(false);
+  });
+});
+
+describe('a position that is slow to come', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  /** The device never answers until `give` is called. */
+  function slowPosition() {
+    let give!: (position: Location.LocationObject) => void;
+    jest.mocked(Location.getLastKnownPositionAsync).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          give = resolve;
+        }),
+    );
+    return (latitude: number, longitude: number) =>
+      give({ coords: { latitude, longitude } } as Location.LocationObject);
+  }
+
+  it('loads the feed without a position after 1.5 seconds, and does not reload it when the position arrives', async () => {
+    const give = slowPosition();
+    jest.useFakeTimers();
+    const { calls } = await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
+
+    // Still within the wait: « Chargement… », and nothing asked of the API yet.
+    await act(async () => jest.advanceTimersByTime(FEED_POSITION_WAIT_MS - 100));
+    expect(feedCalls(calls)).toHaveLength(0);
+    expect(screen.queryByText(t.feed.newWalk)).toBeNull();
+
+    await act(async () => jest.advanceTimersByTime(200));
+    expect(await screen.findByText(t.feed.newWalk)).toBeTruthy();
+    expect(feedCalls(calls)).toHaveLength(1);
+    expect(queryOf(feedCalls(calls)[0]!).has('lat')).toBe(false);
+    expect(queryOf(feedCalls(calls)[0]!).has('lng')).toBe(false);
+
+    // The position arrives: the list stays as it is, no new read.
+    await act(async () => give(47.5, 7.2));
+    await act(async () => jest.advanceTimersByTime(2000));
+    expect(feedCalls(calls)).toHaveLength(1);
+    expect(screen.getByText(t.feed.newWalk)).toBeTruthy();
+
+    // The next refresh uses it.
+    const { onRefresh } = screen.getByTestId('feed-list').props.refreshControl.props;
+    await act(async () => onRefresh());
+    expect(feedCalls(calls)).toHaveLength(2);
+    expect(queryOf(feedCalls(calls)[1]!).get('lat')).toBe('47.5');
+    expect(queryOf(feedCalls(calls)[1]!).get('lng')).toBe('7.2');
+  });
+
+  it('does not wait for the end of the delay when the position is known sooner', async () => {
+    const give = slowPosition();
+    jest.useFakeTimers();
+    const { calls } = await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
+
+    await act(async () => jest.advanceTimersByTime(500));
+    await act(async () => give(47.5, 7.2));
+
+    expect(await screen.findByText(t.feed.newWalk)).toBeTruthy();
+    expect(feedCalls(calls)).toHaveLength(1);
+    expect(queryOf(feedCalls(calls)[0]!).get('lat')).toBe('47.5');
   });
 });
 

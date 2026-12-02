@@ -307,6 +307,48 @@ export const fr = {
       'Quand quelqu’un te demande un coup de main, ou que tu proposes ton aide, tu le retrouves ici.',
     seeFeed: 'Voir le fil',
     partialError: 'Une partie de ton agenda n’a pas pu être chargée.',
+    /** Row opening the « Calendrier » screen, and its status line once the feed is on. */
+    addToCalendar: 'Ajouter à mon calendrier',
+    addToCalendarHint: 'Ouvre l’écran pour afficher ton agenda Uzu dans ton calendrier.',
+    calendarSynced: 'Synchronisé avec ton calendrier',
+  },
+  /** Calendar subscription: the personal feed of the Agenda (ADR 0059, spec V2 §4.18). */
+  calendarSync: {
+    title: 'Calendrier',
+    intro:
+      'Retrouve dans le calendrier de ton téléphone les balades que tu organises ou que tu as rejointes, et tes gardes.',
+    points: [
+      'Ton calendrier se met à jour tout seul, en général dans l’heure : c’est lui qui décide du rythme.',
+      'Une balade annulée disparaît toute seule du calendrier.',
+      'Chaque événement a un rappel une heure avant et un lien pour revenir dans Uzu.',
+    ],
+    /** Main action on iOS: hands the `webcal://` address to the system. */
+    subscribeApple: 'S’abonner dans Calendrier',
+    subscribeAppleHint: 'Active la synchronisation, puis ouvre Calendrier pour confirmer.',
+    /** Main action on Android, second action on iOS. */
+    addGoogle: 'Ajouter à Google Agenda',
+    addGoogleHint: 'Active la synchronisation, puis ouvre Google Agenda dans ton navigateur.',
+    share: 'Partager le lien',
+    shareHint: 'Active la synchronisation, puis ouvre le menu de partage avec ton lien personnel.',
+    privacyTitle: 'Ce lien est personnel',
+    privacyNote:
+      'Quiconque a ce lien peut lire ton agenda. Ne le partage qu’avec des personnes de confiance, et réinitialise-le à tout moment si tu as un doute.',
+    enabledSince: 'Synchronisation activée le {date}.',
+    reset: 'Réinitialiser le lien',
+    resetHint: 'Remplace ton lien par un nouveau et arrête l’ancien.',
+    resetConfirmTitle: 'Réinitialiser le lien ?',
+    resetConfirmMessage:
+      'Les calendriers déjà abonnés ne se mettront plus à jour : tu devras t’abonner de nouveau avec le nouveau lien.',
+    resetConfirm: 'Réinitialiser',
+    stop: 'Arrêter la synchronisation',
+    stopHint: 'Arrête le lien : ton agenda n’est plus envoyé aux calendriers abonnés.',
+    stopConfirmTitle: 'Arrêter la synchronisation ?',
+    stopConfirmMessage:
+      'Tes événements disparaîtront du calendrier à sa prochaine mise à jour. Tu pourras aussi supprimer l’abonnement dans l’application Calendrier.',
+    stopConfirm: 'Arrêter',
+    openFailed:
+      'Impossible d’ouvrir ton calendrier. Utilise « Partager le lien » pour l’envoyer vers l’application de ton choix.',
+    shareFailed: 'Impossible d’ouvrir le partage. Réessaie dans un instant.',
   },
   /** Care requests, applications and cares (spec V2 §4.11, ADR 0053). */
   care: {
@@ -1967,6 +2009,8 @@ export const fr = {
     'walk.capacity_below_registered':
       'Le nombre maximum de chiens ne peut pas être inférieur au nombre de chiens déjà acceptés.',
     'account.suspended': 'Ton compte est suspendu : tu ne peux plus rien modifier.',
+    'calendar_feed.not_enabled':
+      'La synchronisation avec ton calendrier n’est pas activée. Active-la d’abord.',
     'validation.failed': 'Certains champs sont invalides. Vérifie le formulaire.',
     notFound: 'Cet élément n’existe pas ou plus.',
     forbidden: 'Tu n’as pas accès à cette action.',

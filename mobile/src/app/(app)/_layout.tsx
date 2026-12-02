@@ -66,6 +66,7 @@ export default function AppLayout() {
         name="edit-profile"
         options={{ title: t.profile.editTitle, presentation: 'modal' }}
       />
+      <Stack.Screen name="calendar-sync" options={{ title: t.calendarSync.title }} />
       <Stack.Screen name="carer-profile" options={{ title: t.carer.title }} />
       <Stack.Screen name="notifications" options={{ title: t.notifications.title }} />
       <Stack.Screen name="souvenirs/new" options={{ title: t.souvenir.newTitle }} />

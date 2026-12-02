@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
+import { useCalendarFeed } from '@/api/calendarFeed';
 import { useMyCareRequests, useMyCares } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
 import type { MyCareRole, MyWalksPeriod, MyWalksRole } from '@/api/enums';
@@ -53,7 +54,7 @@ const whenOptions: { value: MyWalksPeriod; label: string }[] = [
  */
 export default function AgendaScreen() {
   const router = useGuardedRouter();
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, minTouchSize } = useTheme();
   const [segment, setSegment] = useState<Segment>('all');
   const [walkRole, setWalkRole] = useState<MyWalksRole>('Organizer');
   const [careRole, setCareRole] = useState<MyCareRole>('Owner');
@@ -77,6 +78,7 @@ export default function AgendaScreen() {
     when,
     all || (caresOnly && careRole === 'Carer'),
   );
+  const calendarFeed = useCalendarFeed();
   const myDogs = useMyDogs();
   const canAskCare = dogsICanRequestCareFor(myDogs.data ?? []).length > 0;
 
@@ -257,6 +259,31 @@ export default function AgendaScreen() {
             </Text>
           </Pressable>
         ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.agenda.addToCalendar}
+          accessibilityHint={t.agenda.addToCalendarHint}
+          onPress={() => router.push('/calendar-sync')}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            minHeight: minTouchSize,
+          }}
+        >
+          <Icon name="calendar" size={20} color="primary" />
+          <View style={{ flex: 1 }}>
+            <Text variant="label" color="primary">
+              {t.agenda.addToCalendar}
+            </Text>
+            {calendarFeed.data?.enabled ? (
+              <Text variant="caption" color="textMuted">
+                {t.agenda.calendarSynced}
+              </Text>
+            ) : null}
+          </View>
+          <Icon name="chevron" size={16} color="textMuted" />
+        </Pressable>
         <ChoiceGroup
           accessibilityLabel={t.agenda.segment}
           options={segmentOptions}

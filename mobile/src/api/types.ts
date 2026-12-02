@@ -13,6 +13,9 @@ export type SessionUser = Schemas['MeResponse'];
 /** Response of `POST /api/v1/auth/{apple,google,dev,refresh}`. */
 export type AuthResponse = Schemas['SessionResponse'];
 
+/** The personal calendar feed: its state and, while enabled, its secret address (never log it). */
+export type CalendarFeed = Schemas['CalendarFeedResponse'];
+
 export type Dog = Schemas['DogResponse'];
 /** One human linked to a dog: their summary, their role and whether they are the primary owner. */
 export type DogMember = Schemas['DogMemberResponse'];

@@ -7510,6 +7510,109 @@
         ]
       }
     },
+    "/api/v1/places": {
+      "get": {
+        "tags": [
+          "Places"
+        ],
+        "summary": "The pins of the map other than walks (available carers, kennels, other professionals, clubs and educators, open care requests), nearest first. The point is lat and lng when given (both or neither; never stored), otherwise the default point. A carer and a care request are the centre of a grid cell with approximate = true and radiusMeters (draw a circle, never an address pin); an organisation is an exact point. kinds: comma-separated or repeated values, all by default. Walks stay on GET /walks.",
+        "operationId": "getPlaces",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "radiusKm",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "exclusiveMinimum": 0,
+              "type": "number",
+              "format": "double",
+              "default": 15
+            }
+          },
+          {
+            "name": "kinds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlaceResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/care-requests": {
       "post": {
         "tags": [
@@ -13307,6 +13410,96 @@
           }
         }
       },
+      "PlaceKind": {
+        "enum": [
+          "Carer",
+          "Kennel",
+          "Professional",
+          "Club",
+          "CareRequest"
+        ],
+        "type": "string"
+      },
+      "PlaceResponse": {
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "subtitle",
+          "latitude",
+          "longitude",
+          "approximate",
+          "radiusMeters",
+          "photoUrl",
+          "userId",
+          "organizationId",
+          "careRequestId"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PlaceKind"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "approximate": {
+            "type": "boolean"
+          },
+          "radiusMeters": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "photoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "careRequestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "ProblemDetails": {
         "required": [
           "code"
@@ -14910,6 +15103,9 @@
     },
     {
       "name": "Feed"
+    },
+    {
+      "name": "Places"
     },
     {
       "name": "Care"

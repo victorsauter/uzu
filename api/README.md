@@ -157,7 +157,7 @@ A human may set an area: a commune (label) and a point. **The server never keeps
 | Key | Default | Purpose |
 | --- | --- | --- |
 | `HomeArea:CellSizeKm` | 2 (1 to 10, clamped) | Side of a cell. Changing it only affects later writes: stored centres stay those of the old grid, and their `radiusMeters` is computed with the current size |
-| `Map:DefaultLatitude`, `Map:DefaultLongitude` | 47.5339, 7.1844 (Seppois-le-Haut) | Reader's point without a position or an area; read by the feed (task 46), later by the map (task 59) |
+| `Map:DefaultLatitude`, `Map:DefaultLongitude` | 47.5339, 7.1844 (Seppois-le-Haut) | Reader's point without a position or an area; read by the feed (task 46) when the reader has no area, and by the map (`GET /places`, task 59) whenever the request has no position |
 
 ```bash
 curl -s -X PUT http://localhost:5080/api/v1/me/home-area -H "Authorization: Bearer $TOKEN" \
@@ -183,7 +183,7 @@ A human's profile (spec V2 §4.5) gains an « À propos » of up to 1,000 charac
   - `GET /api/v1/me/carer-profile` → `CarerProfileResponse { isAvailable, showOnMap, careKinds, places, acceptedSizes, housing, hasEnclosedGarden, otherAnimals, usualDays, note, updatedAt }`; without a profile, an empty one (`isAvailable: false`, empty lists and texts, `updatedAt: null`), no error.
   - `PUT /api/v1/me/carer-profile` replaces it entirely (omitted lists and texts become empty, `housing` null) and returns it. `careKinds` (`CareKind`), `places` (`CarePlace`), `acceptedSizes` (`DogSize`) and `usualDays` (.NET `DayOfWeek` names, `Monday` … `Sunday`) refuse duplicates and are stored in a stable order (enum order; days from Monday). `otherAnimals` ≤ 200 and `note` ≤ 500 characters, trimmed. `isAvailable: true` without a care kind or an accepted size: 400 `validation.failed`. `showOnMap: true` without an area: 409 `carer.home_area_required` (the user row is locked first, so a concurrent `DELETE /me/home-area` cannot leave a carer on the map without an area).
   - `DELETE /api/v1/me/carer-profile` → 204, idempotent.
-  - `showOnMap` is off by default; the map itself arrives with `GET /places` (task 59), which must also require an available profile, an area, an active account and no block.
+  - `showOnMap` is off by default; the map is `GET /places` (task 59, below), which requires an available profile, `showOnMap`, an area, an active account and no block.
 - **Suspension and deletion** (spec V2 §4.16): a suspended account keeps everything (writes refused with 403 `account.suspended`); its public profile stays visible, without `carerProfile`, which comes back on reinstatement. Account deletion deletes the carer profile; interests, last activity and `showLastActive` go with the `users` row.
 - Migration `AddRichProfiles`: `users.interest_tags` (`text[]`), `users.last_active_on` (`date`), `users.show_last_active` (true for existing members), `users.bio` widened to 1,000, table `carer_profiles`. Its `Down` cuts longer bios to 500 characters before narrowing the column.
 
@@ -494,7 +494,7 @@ Tests: `dotnet test --filter "FullyQualifiedName~Conversation|FullyQualifiedName
 
 ### Typed organizations and showcase pages (V2, task 58, [ADR 0054](../docs/adr/0054-unified-map-and-typed-organizations.md))
 
-An organisation is a club, an educator, a kennel or another professional with a simple showcase page: an exact point, an address, contacts and up to 10 photos. No booking and no calendar. Validation stays manual (V1): only an `Approved` organisation is visible to others, and its point is public. Only professionals have an exact point, and they enter it themselves; nothing here gives a private individual a pin (individuals stay on the approximate area, ADR 0047). `GET /places` (task 59) will read these fields.
+An organisation is a club, an educator, a kennel or another professional with a simple showcase page: an exact point, an address, contacts and up to 10 photos. No booking and no calendar. Validation stays manual (V1): only an `Approved` organisation is visible to others, and its point is public. Only professionals have an exact point, and they enter it themselves; nothing here gives a private individual a pin (individuals stay on the approximate area, ADR 0047). `GET /places` (task 59, below) reads these fields.
 
 - **Fields** (migration `AddOrganizationShowcase`), sent by `POST /organizations` and `PATCH /organizations/{id}` and returned by `GET /organizations/{id}` (`OrganizationDetailResponse`; the list responses are unchanged):
 
@@ -524,6 +524,34 @@ curl -s -X POST http://localhost:5080/api/v1/organizations/<id>/photos -H "Autho
 ```
 
 Tests: `dotnet test --filter "FullyQualifiedName~Organization"` (`OrganizationShowcaseTests`, plus the V1 `OrganizationTests`).
+
+### Map: `GET /places` (V2, task 59, [ADR 0054](../docs/adr/0054-unified-map-and-typed-organizations.md))
+
+Specification §4.14. `Features/Places/`: the pins of the unified map other than walks (the map keeps reading walks through `GET /walks`, unchanged). **A private individual is never a pin at an address** ([ADR 0047](../docs/adr/0047-approximate-area-for-individuals.md)): a carer and a care request come from a stored grid cell centre and leave with `approximate: true` and the `radiusMeters` of that cell, to be drawn as a circle; only an approved organisation, whose point its manager entered, has an exact point.
+
+- **Endpoint**: `GET /places?lat&lng&radiusKm&kinds&limit` → `PlaceResponse[]`, nearest first (ties: kind in the order below, then id), at most `limit`.
+  - `lat`, `lng`: both or neither (one alone: 400 `validation.failed`); ranges -90 to 90 and -180 to 180. Without them, the default point `Map:DefaultLatitude`, `Map:DefaultLongitude` (the feed prefers the centre of the reader's own area; the map follows the specification and does not). The point is used for this request only: never stored, never logged, never echoed in an error.
+  - `radiusKm`: 15 by default, more than 0 and 100 at most (400 `validation.failed` beyond). `limit`: 50 by default, 1 to 200 (400 `validation.failed` beyond); the app should ask for `limit=200`. Each source is cut to `limit` by distance before the merge, so the result is exactly the `limit` nearest pins.
+  - `kinds`: `Carer`, `Kennel`, `Professional`, `Club`, `CareRequest`, comma-separated and/or repeated (`kinds=Carer,Kennel` or `kinds=Carer&kinds=Kennel`), case-insensitive; every kind when absent or empty; an unknown value (a number or `Walk` included): 400 `validation.failed` on `kinds`. The OpenAPI type is a plain `string[]`: the app builds the list itself.
+- **`PlaceResponse { kind, id, title, subtitle, latitude, longitude, approximate, radiusMeters, photoUrl, userId, organizationId, careRequestId }`**; only the identifier of the kind is set (`userId` for a carer, `organizationId`, `careRequestId`), `id` is always that identifier.
+
+| `kind` | What it shows | `title`, `subtitle` | Point | `photoUrl` |
+| --- | --- | --- | --- | --- |
+| `Carer` | A member whose carer profile is available with `showOnMap`, who has an area, whose account is `Active` and who is not hidden for the reader (block in either direction). Never the reader themselves | name, commune (`homeAreaLabel`) | Cell centre, `approximate: true`, `radiusMeters` (half the cell diagonal, about 1,414 m for 2 km) | null |
+| `CareRequest` | A published request, `Open`, not started, not removed, readable through `CareRules.VisibleTo`, whose creator is `Active` and not hidden. The creator sees their own | the kind of care in French (« Promenade », « Garde à la journée », « Garde avec nuits »), « creator name · commune » | The cell copied when the request was published (it does not follow a later change of area), `approximate: true`, `radiusMeters` | null |
+| `Club` | An `Approved` organisation with a point, of kind `Club` or `Educator` | name, city (else the displayed address, else null) | Exact point as entered, `approximate: false`, `radiusMeters` null | thumbnail of the first photo of the page (not a removed one), else null |
+| `Kennel` | Same, kind `Kennel` | same | same | same |
+| `Professional` | Same, kind `OtherProfessional` | same | same | same |
+
+- **Not on the map**: a carer who turned `showOnMap` off, cleared their area (which also turns it off), became unavailable or deleted the profile; a suspended account (its carer pin and its requests, back after reinstatement for the carer; the requests the suspension cancelled stay cancelled); anyone hidden by a block either way; a pending, rejected or closed organisation or one without a point; a request that is not published (even one targeted at the reader), no longer `Open`, started, cancelled or removed. `BlockQueries` does not look at the suspension: `PlaceQueries` adds `Status == Active` itself, and uses `BlockQueries.HiddenUserIds` (the extension method does not translate inside a nested subquery).
+- **Queries**: one distance-ordered query per source (`carer_profiles` joined to `users`, `care_requests`, `organizations`), `ST_DWithin` / `ST_Distance` on geography (metres), merged in memory by distance. `radiusMeters` is `HomeAreaGrid.Snap(centre).RadiusMeters` with the current `HomeArea:CellSizeKm`. Titles and subtitles are composed by the API (French, `NotificationTexts.CareRequestPlaceTitle`, like care conversation titles).
+- **Cost** (the map is read on every pan). `EXPLAIN ANALYZE` on a synthetic set (100,000 and 400,000 accounts, 70 % with an area, 20 % of them available carers on the map, 5 % as many organisations, care requests for 30 % of the areas; about 270 carers, 135 requests and 80 organisations in a 15 km circle): care requests and organisations use their existing GiST indexes (2 to 3 ms and under 1 ms). Carers had no index on the area: the plan read every carer profile and looked its user up (a whole `GET /places` took 56 ms at 100,000 accounts and **445 ms at 400,000**, linear in the number of carers). Migration `AddUsersHomeAreaIndex` adds the GiST index `ix_users_home_area` on `users.home_area` (the feed's "within the radius" tests use it too): 75 ms at 400,000 accounts, 64 ms at 100,000. `Down` drops it.
+
+```sh
+curl -s "http://localhost:5080/api/v1/places?lat=47.5339&lng=7.1844&radiusKm=15&kinds=Carer,Kennel&limit=200" -H "Authorization: Bearer $TOKEN"
+```
+
+Tests: `dotnet test --filter "FullyQualifiedName~Places"` (`PlacesTests`, `PlacesPrivacyTests`).
 
 ### Walks and registrations (lot 2)
 

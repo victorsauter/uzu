@@ -107,6 +107,9 @@ internal static class NotificationTexts
     /// <summary>Title of a care conversation, e.g. « Promenade avec Julie » (V2 spec §4.13).</summary>
     public static string CareConversationTitle(CareKind kind, string otherName) => $"{Capitalize(CareKindLabel(kind))} avec {otherName}";
 
+    /// <summary>Title of a care request on the map, e.g. « Promenade » (V2 spec §4.14).</summary>
+    public static string CareRequestPlaceTitle(CareKind kind) => Capitalize(CareKindLabel(kind));
+
     /// <summary>French labels of the report categories (spec §2).</summary>
     private static readonly Dictionary<ReportType, string> ReportTypeLabels = new()
     {

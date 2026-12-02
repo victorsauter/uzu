@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Uzu.Api.Features.DemoData;
+using Uzu.Api.Features.Users;
 using Uzu.Api.Tests.Infrastructure;
 using Uzu.Api.Tests.Organizations;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,12 @@ public abstract class DemoDataTestBase(ApiFixture fixture) : OrganizationTestBas
     /// <summary>Seppois-le-Haut, centre of the demo community.</summary>
     protected const double SeppoisLatitude = 47.5339;
     protected const double SeppoisLongitude = 7.1844;
+
+    /// <summary>The slots of the set, by their identifier.</summary>
+    internal static IReadOnlyDictionary<string, DemoSlot> Slots { get; } =
+        DemoDataBuilder.Build(DateTimeOffset.UtcNow, new HomeAreaGrid(2)).Slots.ToDictionary(s => s.Id);
+
+    internal static IReadOnlyList<DemoSlot> DogSlots => [.. Slots.Values.Where(s => s.Kind == DemoSlotKind.Dog).OrderBy(s => s.Id, StringComparer.Ordinal)];
 
     /// <summary>Number of demo dogs, from the tables (owners and educators).</summary>
     protected static int TableDogCount => DemoPeople.Owners.Concat(DemoPeople.Educators).Sum(p => p.Dogs.Count);
@@ -55,4 +62,28 @@ public abstract class DemoDataTestBase(ApiFixture fixture) : OrganizationTestBas
     /// <summary>Files currently stored by the photo storage of the test host.</summary>
     protected string[] StoredPhotoFiles() =>
         Directory.Exists(Factory.PhotoPath) ? Directory.GetFiles(Factory.PhotoPath) : [];
+
+    /// <summary>The stored file of a slot, found in the database.</summary>
+    protected Task<string> FileOfAsync(string slotId) => WithDbAsync(async db =>
+    {
+        var slot = Slots[slotId];
+        var key = slotId[(slotId.IndexOf(':') + 1)..];
+        switch (slot.Kind)
+        {
+            case DemoSlotKind.Dog:
+                var (owner, name) = (key[..key.IndexOf('/')], key[(key.IndexOf('/') + 1)..]);
+                return await db.Dogs.Where(d => d.Name == name && d.Members.Any(m => m.IsPrimary && m.User.ProviderSubject == "demo-" + owner))
+                    .Select(d => d.PhotoFileName!).SingleAsync(Ct);
+            case DemoSlotKind.Member:
+                return await db.Users.Where(u => u.ProviderSubject == "demo-" + key).Select(u => u.PhotoFileName!).SingleAsync(Ct);
+            case DemoSlotKind.Cover:
+                return await db.Users.Where(u => u.ProviderSubject == "demo-" + key).Select(u => u.CoverPhotoFileName!).SingleAsync(Ct);
+            default:
+                var position = int.Parse(key[(key.IndexOf(':') + 1)..], System.Globalization.CultureInfo.InvariantCulture);
+                var photos = slot.Kind == DemoSlotKind.Souvenir
+                    ? db.Photos.Where(p => p.Souvenir!.Text == slot.Text)
+                    : db.Photos.Where(p => p.Organization!.Name == slot.Subject);
+                return await photos.Where(p => p.Position == position).Select(p => p.FileName).SingleAsync(Ct);
+        }
+    });
 }

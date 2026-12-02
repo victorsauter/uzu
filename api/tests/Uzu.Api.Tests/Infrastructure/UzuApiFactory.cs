@@ -18,12 +18,14 @@ namespace Uzu.Api.Tests.Infrastructure;
 /// In-memory API host for tests: "Testing" environment, fake identity token validator,
 /// photos in a temporary directory, push notifications recorded (never sent) and scheduled
 /// jobs disabled (tests call them directly with a controlled clock), reports recorded (and still notified),
-/// demo data enabled with its photo sources and manifest faked. <paramref name="overrides"/> replaces configuration values.
+/// demo data enabled with its photo sources and manifest faked. <paramref name="overrides"/> replaces configuration values,
+/// <paramref name="configureServices"/> services.
 /// </summary>
 public sealed class UzuApiFactory(
     string connectionString,
     IReadOnlyDictionary<string, string?>? overrides = null,
-    string environment = "Testing") : WebApplicationFactory<Program>
+    string environment = "Testing",
+    Action<IServiceCollection>? configureServices = null) : WebApplicationFactory<Program>
 {
     public const string SigningKey = "test-signing-key-0123456789-abcdefghij";
     public const string AdminEmail = "admin@dogo.test";
@@ -79,6 +81,7 @@ public sealed class UzuApiFactory(
             // The tests have their own pictures: the committed manifest never changes what they see.
             services.RemoveAll<DemoPhotoManifest>();
             services.AddScoped(_ => new DemoPhotoManifest([.. DemoPhotos.Manifest]));
+            configureServices?.Invoke(services);
             RecordStartupFailures(services);
         });
     }

@@ -25,11 +25,6 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
     private readonly string _pack = Directory.CreateTempSubdirectory("uzu-demo-pack-").FullName;
 
-    private static IReadOnlyDictionary<string, DemoSlot> Slots { get; } =
-        DemoDataBuilder.Build(DateTimeOffset.UtcNow, new HomeAreaGrid(2)).Slots.ToDictionary(s => s.Id);
-
-    private static IReadOnlyList<DemoSlot> DogSlots => [.. Slots.Values.Where(s => s.Kind == DemoSlotKind.Dog).OrderBy(s => s.Id, StringComparer.Ordinal)];
-
     private static int PeopleCount => TablePeopleCount;
 
     private static int PhotoMembers => TablePeopleCount - DemoPeople.DrawnAvatars.Count;
@@ -533,16 +528,17 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
     }
 
     [Fact]
-    public void The_defaults_leave_time_for_the_whole_set_and_no_pack()
+    public void The_defaults_leave_time_for_the_whole_set_no_pack_folder_and_the_usual_prefix()
     {
         var options = new DemoPhotoOptions();
 
         Assert.Equal((TimeSpan.FromSeconds(180), 4, ""), (options.TotalTimeout, options.MaxParallelDownloads, options.PackDirectory));
+        Assert.Equal("demo-pack/", options.PackPrefix);
         Assert.Equal(2, DemoPhotoFetcher.ParallelWikimediaDownloads);
     }
 
     /// <summary>An entry of the test manifest for a slot of the set, with an address of its own.</summary>
-    private static DemoPhotoEntry Entry(string slotId, string source = "wikimedia", string host = Wikimedia)
+    internal static DemoPhotoEntry Entry(string slotId, string source = "wikimedia", string host = Wikimedia)
     {
         var slot = Slots[slotId];
         var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(slotId)))[..16];
@@ -552,19 +548,19 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
     }
 
     /// <summary>Every address serves its own picture, DiceBear one per seed.</summary>
-    private static Func<HttpRequestMessage, HttpResponseMessage> Sources() => request =>
+    internal static Func<HttpRequestMessage, HttpResponseMessage> Sources() => request =>
         FakeDemoPhotoServer.Image(PictureOf(request.RequestUri!.Host == DiceBear ? Seed(request) : request.RequestUri.ToString()));
 
     private static string Seed(HttpRequestMessage request) => QueryHelpers.ParseQuery(request.RequestUri!.Query)["seed"].ToString();
 
-    private static SKColor ColorFor(string key)
+    internal static SKColor ColorFor(string key)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(key));
         return new SKColor(hash[0], hash[1], hash[2]);
     }
 
     /// <summary>A PNG of one colour, which tells the key apart and survives the cleaning exactly (lossless).</summary>
-    private static byte[] PictureOf(string key)
+    internal static byte[] PictureOf(string key)
     {
         using var bitmap = new SKBitmap(64, 64);
         bitmap.Erase(ColorFor(key));
@@ -580,30 +576,6 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
     private void WritePack(DemoPhotoEntry entry, string extension, byte[] content) =>
         File.WriteAllBytes(Path.Combine(_pack, $"{entry.Source}-{entry.SourceId}{extension}"), content);
-
-    /// <summary>The stored file of a slot, found in the database.</summary>
-    private Task<string> FileOfAsync(string slotId) => WithDbAsync(async db =>
-    {
-        var slot = Slots[slotId];
-        var key = slotId[(slotId.IndexOf(':') + 1)..];
-        switch (slot.Kind)
-        {
-            case DemoSlotKind.Dog:
-                var (owner, name) = (key[..key.IndexOf('/')], key[(key.IndexOf('/') + 1)..]);
-                return await db.Dogs.Where(d => d.Name == name && d.Members.Any(m => m.IsPrimary && m.User.ProviderSubject == "demo-" + owner))
-                    .Select(d => d.PhotoFileName!).SingleAsync(Ct);
-            case DemoSlotKind.Member:
-                return await db.Users.Where(u => u.ProviderSubject == "demo-" + key).Select(u => u.PhotoFileName!).SingleAsync(Ct);
-            case DemoSlotKind.Cover:
-                return await db.Users.Where(u => u.ProviderSubject == "demo-" + key).Select(u => u.CoverPhotoFileName!).SingleAsync(Ct);
-            default:
-                var position = int.Parse(key[(key.IndexOf(':') + 1)..], System.Globalization.CultureInfo.InvariantCulture);
-                var photos = slot.Kind == DemoSlotKind.Souvenir
-                    ? db.Photos.Where(p => p.Souvenir!.Text == slot.Text)
-                    : db.Photos.Where(p => p.Organization!.Name == slot.Subject);
-                return await photos.Where(p => p.Position == position).Select(p => p.FileName).SingleAsync(Ct);
-        }
-    });
 
     /// <summary>Every person and every dog has a stored picture, and no two rows share a file.</summary>
     private async Task AssertEveryoneHasAPictureAsync(UzuApiFactory? factory = null)

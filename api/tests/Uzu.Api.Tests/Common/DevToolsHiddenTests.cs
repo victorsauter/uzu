@@ -59,6 +59,7 @@ public sealed class DevToolsHiddenTests(ApiFixture fixture) : ApiTestBase(fixtur
         Assert.Equal(unknown, (await client.PostAsync("/api/v1/auth/dev", Raw("x", "text/plain"), Ct)).StatusCode);
         Assert.Equal(unknown, (await client.GetAsync("/api/v1/dev/demo-data", Ct)).StatusCode);
         Assert.Equal(unknown, (await client.DeleteAsync("/api/v1/dev/demo-data", Ct)).StatusCode);
+        Assert.Equal(unknown, (await client.GetAsync("/api/v1/dev/demo-data/photo-pack", Ct)).StatusCode);
     }
 
     [Theory]
@@ -80,6 +81,7 @@ public sealed class DevToolsHiddenTests(ApiFixture fixture) : ApiTestBase(fixtur
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/v1/dev/demo-data", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync("/api/v1/dev/demo-data", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/v1/dev/demo-data/photo-pack", Ct)).StatusCode);
     }
 
     [Fact]

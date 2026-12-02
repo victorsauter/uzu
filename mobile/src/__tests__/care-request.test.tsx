@@ -220,6 +220,24 @@ describe('the care request form', () => {
     await waitFor(() => expect(screen).toHavePathname('/home-area'));
   });
 
+  it('says to wait when sending the request is rate limited (429), and keeps the form', async () => {
+    disclaimerAccepted();
+    await open(
+      `/care-requests/new?dogId=${testDog.id}`,
+      formRoutes({
+        'POST /api/v1/care-requests': () => problemResponse(429, 'rate_limit.exceeded'),
+      }),
+    );
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Garde à la journée/ }));
+    expect(await screen.findByText('3 balades ensemble')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: /^Camille/ }));
+    await fireEvent.press(screen.getByRole('button', { name: t.care.send }));
+
+    expect(await screen.findByText(t.errors['rate_limit.exceeded'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.care.send })).toBeTruthy();
+    expect(screen).toHavePathname('/care-requests/new');
+  });
+
   it('offers « Ma zone » when the API refuses to publish (care.home_area_required)', async () => {
     disclaimerAccepted();
     await open(

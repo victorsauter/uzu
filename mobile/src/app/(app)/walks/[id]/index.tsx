@@ -31,6 +31,7 @@ import {
   WalkPin,
   WalkRegistrationPanel,
 } from '@/components';
+import { hasLegalCategoryDog } from '@/lib/care';
 import { formatDuration, formatWalkStart, walkTiming } from '@/lib/dates';
 import { regionAround } from '@/lib/geo';
 import { openMapsAt } from '@/lib/linking';
@@ -190,6 +191,9 @@ function WalkDetailContent({ walk }: { walk: WalkDetail }) {
       {!cancelled && timing === 'started' ? <Banner message={t.walk.startedBanner} /> : null}
       {walk.hasBlockedParticipant ? (
         <Banner tone="warning" message={t.walk.blockedWarning} />
+      ) : null}
+      {hasLegalCategoryDog(walk.participants.map((participant) => participant.dog)) ? (
+        <Banner tone="warning" message={t.walk.legalBanner} />
       ) : null}
 
       <View style={{ gap: spacing.sm }}>

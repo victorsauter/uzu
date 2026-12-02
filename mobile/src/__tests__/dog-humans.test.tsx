@@ -362,7 +362,7 @@ describe('leaving a dog, or deleting it', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Ne plus t’occuper de Biscotte ?',
-      'Biscotte restera avec Camille et Victor. Tu ne pourras plus le modifier ni l’inscrire.',
+      'Biscotte restera avec Camille et Victor. Tu ne pourras plus le modifier ni l’inscrire, et tes demandes de garde ouvertes pour lui seront annulées.',
       expect.any(Array),
     );
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false);

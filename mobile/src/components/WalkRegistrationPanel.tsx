@@ -7,7 +7,7 @@ import { ApiError, errorMessage } from '@/api/errors';
 import type { Dog, UserSummary, WalkDetail } from '@/api/types';
 import { useCancelRegistration, useRegisterDogs } from '@/api/walks';
 import { useSession } from '@/auth';
-import { careDogsForWalk } from '@/lib/care';
+import { careDogsForWalk, hasLegalCategoryDog } from '@/lib/care';
 import { dogRights, isOwnerRole } from '@/lib/dogMembers';
 import { offerNotifications } from '@/notifications';
 import { enumLabel, format, plural, t } from '@/strings';
@@ -15,6 +15,7 @@ import { useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
+import { Banner } from './Banner';
 import { Button } from './Button';
 import { Card } from './Card';
 import { ErrorState } from './ErrorState';
@@ -37,7 +38,7 @@ export interface WalkRegistrationPanelProps {
 const isActive = (status: string) => status === 'Pending' || status === 'Accepted';
 
 /** What the panel needs of a dog: one of mine, or one I look after during a care. */
-type RegistrableDog = Pick<Dog, 'id' | 'name' | 'photoUrl' | 'size'>;
+type RegistrableDog = Pick<Dog, 'id' | 'name' | 'photoUrl' | 'size' | 'legalCategory'>;
 
 /**
  * The registration of one of my dogs made by another of its owners
@@ -301,6 +302,9 @@ export function WalkRegistrationPanel({
                   onToggle={() => toggle(dog.id)}
                 />
               ))}
+              {hasLegalCategoryDog(registrable.filter((dog) => selected.includes(dog.id))) ? (
+                <Banner tone="warning" message={t.walk.legalRegisterReminder} />
+              ) : null}
               <Button
                 label={
                   selected.length === 0

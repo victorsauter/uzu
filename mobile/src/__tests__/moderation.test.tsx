@@ -68,9 +68,13 @@ describe('blocking', () => {
 
     const [title, message] = alert.mock.calls.at(-1)!;
     expect(title).toBe(format(t.block.confirmTitle, { name: otherUser.displayName }));
+    // The V2 effect (ADR 0048): hidden both ways, friendship ended, cares cancelled, silent.
+    expect(message).toContain('ne vous verrez plus');
+    expect(message).toContain('l’amitié prend fin');
+    expect(message).toContain('garde prévue ou en cours avec cette personne est annulée');
     expect(message).toContain('ne pourra plus inscrire de chien à tes balades');
-    expect(message).toContain('Tu seras prévenu');
-    expect(message).toContain('Elle n’est pas prévenue');
+    expect(message).toContain('tu seras prévenu quand elle participe');
+    expect(message).toContain('Elle n’est pas prévenue du blocage');
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
 
     await confirmAlert(alert);
@@ -402,6 +406,8 @@ describe('reporting a message', () => {
     [409, 'report.duplicate'],
     [409, 'report.self'],
     [404, 'conversation.not_found'],
+    // A sensitive write (task 65): too many reports in a row says to wait.
+    [429, 'rate_limit.exceeded'],
   ] as const)('explains %s %s', async (status, code) => {
     mockApi({ 'POST /api/v1/reports': () => problemResponse(status, code) });
     await openAt(reportUrl);

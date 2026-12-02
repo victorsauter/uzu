@@ -355,6 +355,18 @@ describe('the review form', () => {
     },
   );
 
+  it('keeps the form and says to wait when the writes are rate limited (429)', async () => {
+    await openForm(() => problemResponse(429, 'rate_limit.exceeded'));
+
+    await fireEvent.press(screen.getByRole('radio', { name: '3 sur 5' }));
+    await fireEvent.changeText(screen.getByLabelText(t.review.textLabel), text);
+    await fireEvent.press(screen.getByRole('button', { name: t.review.submit }));
+
+    expect(await screen.findByText(t.errors['rate_limit.exceeded'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.review.submit })).toBeTruthy();
+    expect(screen.queryByText(t.review.unavailableTitle)).toBeNull();
+  });
+
   it('keeps the form after a refusal of the fields', async () => {
     await openForm(() => problemResponse(400, 'validation.failed', { errors: { Text: ['bad'] } }));
 

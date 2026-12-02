@@ -328,6 +328,8 @@ describe('suggestions and requests sent', () => {
     ['friend.pending_limit', 409],
     ['friend.already_requested', 409],
     ['friend.already_friends', 409],
+    // A sensitive write (task 65): too many requests in a row says to wait, nothing else.
+    ['rate_limit.exceeded', 429],
   ] as const)('explains %s in French when adding a suggestion', async (code, status) => {
     const { routes } = server({ suggestions: [suggestion(sam, 'WalkedTogether', 2, 0)] });
     mockApi({ ...routes, 'POST /api/v1/friend-requests': () => problemResponse(status, code) });

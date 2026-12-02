@@ -207,6 +207,8 @@ function SouvenirPhotos({ photos, ...actions }: SouvenirPhotosProps) {
           testID="photo-thumbnail"
           resizeMode="cover"
           accessibilityIgnoresInvertColors
+          // Decorative: the parent carries the accessible name.
+          accessible={false}
           style={{ width: '100%', height: '100%' }}
         />
       </PressableScale>

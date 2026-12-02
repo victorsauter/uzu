@@ -260,6 +260,8 @@ function TileGrid({ tiles }: { tiles: readonly Tile[] }) {
                 testID="organization-photo-tile"
                 resizeMode="cover"
                 accessibilityIgnoresInvertColors
+                // Decorative: the parent carries the accessible name.
+                accessible={false}
                 style={{ width: '100%', height: '100%' }}
               />
               {tile.status === 'uploading' ? (

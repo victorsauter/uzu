@@ -21,6 +21,8 @@ export interface AvatarProps {
    * On a background already tinted `primarySoft`, pass `surface` so the circle shows.
    */
   background?: keyof ColorTokens;
+  /** The picture sits in a parent that already carries the accessible name: it is skipped by screen readers. */
+  decorative?: boolean;
 }
 
 export function initials(name: string): string {
@@ -38,6 +40,7 @@ export function Avatar({
   size = 48,
   placeholderIcon = 'person',
   background = 'primarySoft',
+  decorative = false,
 }: AvatarProps) {
   const { colors } = useTheme();
   const photo = photoUri(photoUrl);
@@ -57,16 +60,18 @@ export function Avatar({
       <Image
         source={{ uri }}
         style={shape}
-        accessibilityRole="image"
-        accessibilityLabel={label}
+        accessible={decorative ? false : undefined}
+        accessibilityRole={decorative ? undefined : 'image'}
+        accessibilityLabel={decorative ? undefined : label}
         onError={() => setFailedUri(uri)}
       />
     );
   }
   return (
     <View
-      accessibilityRole="image"
-      accessibilityLabel={label}
+      accessible={decorative ? false : undefined}
+      accessibilityRole={decorative ? undefined : 'image'}
+      accessibilityLabel={decorative ? undefined : label}
       style={[
         shape,
         { backgroundColor: colors[background], alignItems: 'center', justifyContent: 'center' },

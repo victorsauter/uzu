@@ -113,6 +113,7 @@ export function ParticipantRow({
             size={DOG_SIZE}
             placeholderIcon="paw"
             background={avatarBackground}
+            decorative
           />
           <Pressable
             testID={`participant-owner-photo-${participant.registrationId}`}

@@ -177,6 +177,9 @@ export default function NewSouvenirScreen() {
       <View style={{ gap: spacing.sm }}>
         <Text variant="heading">{t.souvenir.photosTitle}</Text>
         <Text color="textMuted">{format(t.souvenir.photosHint, { max: SOUVENIR_MAX_PHOTOS })}</Text>
+        <Text variant="caption" color="textMuted">
+          {t.souvenir.photosPeopleNotice}
+        </Text>
         {drafts.length > 0 ? (
           <DraftGrid drafts={drafts} onRemove={removeDraft} onRetry={uploadDraft} />
         ) : null}
@@ -342,6 +345,8 @@ function DraftGrid({ drafts, onRemove, onRetry }: DraftGridProps) {
                 source={{ uri: draft.picked.uri }}
                 resizeMode="cover"
                 accessibilityIgnoresInvertColors
+                // Decorative: the parent carries the accessible name.
+                accessible={false}
                 style={{ width: '100%', height: '100%' }}
               />
               {draft.status === 'uploading' ? (

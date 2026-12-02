@@ -652,6 +652,18 @@ describe('comments', () => {
     expect(screen.getByLabelText(t.souvenir.commentLabel).props.value).toBe('Bravo');
   });
 
+  it('keeps what was typed and says to wait when the comment is rate limited (429)', async () => {
+    await openSouvenir(shown, {
+      [`POST ${commentsPath}`]: () => problemResponse(429, 'rate_limit.exceeded'),
+    });
+
+    await fireEvent.changeText(await screen.findByLabelText(t.souvenir.commentLabel), 'Bravo');
+    await fireEvent.press(screen.getByRole('button', { name: t.souvenir.commentSend }));
+
+    expect(await screen.findByText(t.errors['rate_limit.exceeded'])).toBeTruthy();
+    expect(screen.getByLabelText(t.souvenir.commentLabel).props.value).toBe('Bravo');
+  });
+
   it('lets the author of the souvenir delete any comment, and a commenter only theirs', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const mine = mineSouvenir({ commentCount: 2 });

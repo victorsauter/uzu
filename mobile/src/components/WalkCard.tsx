@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import type { GeoPoint, MyRegistration, WalkSummary } from '@/api/types';
 import { formatDuration, formatWalkStart } from '@/lib/dates';
 import { distanceMeters, formatDistance } from '@/lib/geo';
-import { enumLabel, format, t } from '@/strings';
+import { enumLabel, format, plural, t } from '@/strings';
 import { useLineLimit, useTheme } from '@/theme';
 
 import { Badge } from './Badge';
@@ -88,9 +88,7 @@ export function WalkCard({
     registration === 'registered' ? t.walk.registered : null,
     `${when}, ${duration}`,
     where,
-    full
-      ? t.walk.full
-      : format(t.walk.placesA11y, { taken: walk.acceptedDogsCount, max: walk.maxDogs }),
+    full ? t.walk.full : plural(t.walk.placesA11y, walk.acceptedDogsCount, { max: walk.maxDogs }),
     sizesLabel(walk.allowedSizes),
     enumLabel('LeashRule', walk.leashRule),
     walk.access === 'Approval' ? t.walk.approval : null,

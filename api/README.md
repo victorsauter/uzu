@@ -825,7 +825,7 @@ To try the app with a realistic community, the API can create a fictional data s
 | --- | --- |
 | `POST /api/v1/dev/demo-data` `{ "photos": true }` | Deletes the existing demo data then recreates the full set, in one transaction; answers `{ counts, photosRequested, photosStored, photosFailed }`. `photos` is `true` by default (optional body). |
 | `GET /api/v1/dev/demo-data` | `{ exists, counts, accounts }`: each account has `subject`, `displayName`, `photoUrl`, `kind` (`Educator` for whoever runs an organisation, otherwise `Owner`, members without a dog included), `dogNames` (the dogs of which the person is an owner) and `organizationName` (the organization an educator runs or leads, otherwise `null`). |
-| `DELETE /api/v1/dev/demo-data` | Deletes the demo accounts and everything that belongs to them, **every row and every photo file** (avatars, covers, dog photos, souvenir photos and their thumbnails, photos of organisation pages, drafts) → 204. |
+| `DELETE /api/v1/dev/demo-data` | Deletes the demo accounts and everything that belongs to them, **every row and every photo file** (avatars, covers, dog photos, souvenir photos and their thumbnails, photos of organisation pages, drafts) → 204. A dog a real account is also linked to stays: a demo primary owner hands the role to the oldest remaining co-owner (as after an account deletion); a dog left with regular carers only is deleted with its photo. |
 
 ```bash
 curl -s -X POST http://localhost:5080/api/v1/dev/demo-data -H 'Content-Type: application/json' -d '{"photos":true}'

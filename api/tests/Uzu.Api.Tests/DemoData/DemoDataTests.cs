@@ -306,6 +306,54 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/api/v1/me", Ct)).StatusCode);
     }
 
+    [Fact]
+    public async Task A_kept_dog_is_handed_over_to_a_real_owner_and_a_dog_left_with_only_carers_is_deleted()
+    {
+        await GenerateAsync();
+
+        // Two demo dogs whose only human is their demo primary owner.
+        var dogs = await WithDbAsync(db => db.Dogs.AsNoTracking()
+            .Where(d => d.Members.Count == 1 && d.Members.Any(m => m.IsPrimary))
+            .OrderBy(d => d.Name)
+            .Select(d => new { d.Id, Subject = d.Members.Select(m => m.User.ProviderSubject).Single() })
+            .Take(2)
+            .ToListAsync(Ct));
+        var (shared, looked) = (dogs[0], dogs[1]);
+        var (coOwner, coOwnerSession) = await SignedInAsync("real-co-owner", "Real Co-owner");
+        var (carer, _) = await SignedInAsync("real-carer", "Real Carer");
+
+        async Task JoinAsync(string demoSubject, Guid dogId, HttpClient invitee, string role)
+        {
+            var demo = await SignInAsDemoAsync(demoSubject);
+            var invitation = await demo.PostAsJsonAsync($"/api/v1/dogs/{dogId}/invitations", new { role }, Ct);
+            Assert.Equal(HttpStatusCode.Created, invitation.StatusCode);
+            var token = (await invitation.Content.ReadFromJsonAsync<JsonElement>(Json, Ct)).GetProperty("token").GetString();
+            Assert.Equal(HttpStatusCode.OK, (await invitee.PostAsync($"/api/v1/dog-invitations/{token}/accept", null, Ct)).StatusCode);
+        }
+
+        await JoinAsync(shared.Subject, shared.Id, coOwner, "Owner");
+        await JoinAsync(looked.Subject, looked.Id, carer, "Carer");
+        var photo = await (await SignInAsDemoAsync(looked.Subject)).PutAsync(
+            $"/api/v1/dogs/{looked.Id}/photo", Uzu.Api.Tests.Photos.PhotoDraftTests.PhotoContent(TestImages.Jpeg()), Ct);
+        Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
+        var photoFile = await WithDbAsync(db => db.Dogs.Where(d => d.Id == looked.Id).Select(d => d.PhotoFileName!).SingleAsync(Ct));
+        Assert.True(File.Exists(Path.Combine(Factory.PhotoPath, photoFile)));
+
+        await RemoveAsync();
+
+        await WithDbAsync(async db =>
+        {
+            // The dog a real person co-owned stays with them, now its primary owner.
+            var link = await db.DogMembers.SingleAsync(m => m.DogId == shared.Id, Ct);
+            Assert.Equal((coOwnerSession.User.Id, true), (link.UserId, link.IsPrimary));
+
+            // The dog left with only a carer has no owner any more: deleted, its carer link and photo with it.
+            Assert.False(await db.Dogs.AnyAsync(d => d.Id == looked.Id, Ct));
+            Assert.False(await db.DogMembers.AnyAsync(m => m.DogId == looked.Id, Ct));
+        });
+        Assert.False(File.Exists(Path.Combine(Factory.PhotoPath, photoFile)));
+    }
+
     /// <summary>Every table of V2 is empty: the set leaves nothing behind (rows and, with the files checked by the callers, pictures).</summary>
     private Task AssertNoV2RowAsync() => WithDbAsync(async db =>
     {

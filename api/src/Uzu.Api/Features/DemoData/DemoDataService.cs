@@ -197,7 +197,7 @@ public sealed partial class DemoDataService(
             return [];
         }
 
-        // Dogs whose humans are all demo accounts; a dog someone else also owns stays with them.
+        // Dogs whose humans are all demo accounts; a dog someone else also owns stays with them (see below).
         var demoDogs = db.Dogs.Where(d => d.Members.Any(m => demoIds.Contains(m.UserId)) && !d.Members.Any(m => !demoIds.Contains(m.UserId)));
         var files = await db.Users.Where(u => demoIds.Contains(u.Id) && u.PhotoFileName != null).Select(u => u.PhotoFileName!)
             .Concat(db.Users.Where(u => demoIds.Contains(u.Id) && u.CoverPhotoFileName != null).Select(u => u.CoverPhotoFileName!))
@@ -267,6 +267,35 @@ public sealed partial class DemoDataService(
                 && !o.Memberships.Any(m => m.Role == MembershipRole.Owner && m.Status == MembershipStatus.Accepted))
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrganizationStatus.Closed), cancellationToken);
         await demoOrganizations.Where(o => !keptOrganizationIds.Contains(o.Id)).ExecuteDeleteAsync(cancellationToken);
+
+        // A dog someone else is also linked to stays, as after an account deletion (V2 spec §4.9): a demo primary owner hands the
+        // role to the oldest co-owner left; a dog left with carers only has no owner any more and is deleted, its photo with it.
+        var keptDogs = await db.Dogs.AsNoTracking()
+            .Where(d => d.Members.Any(m => demoIds.Contains(m.UserId)) && d.Members.Any(m => !demoIds.Contains(m.UserId)))
+            .Include(d => d.Members)
+            .ToListAsync(cancellationToken);
+        var keptDogIds = keptDogs.Select(d => d.Id).ToList();
+        await db.DogMembers.Where(m => keptDogIds.Contains(m.DogId) && demoIds.Contains(m.UserId)).ExecuteDeleteAsync(cancellationToken);
+        var ownerless = new List<Guid>();
+        foreach (var dog in keptDogs)
+        {
+            var hadDemoPrimary = dog.Members.Any(m => m.IsPrimary && demoIds.Contains(m.UserId));
+            dog.Members.RemoveAll(m => demoIds.Contains(m.UserId));
+            if (!dog.Members.Any(m => m.Role == DogMemberRole.Owner))
+            {
+                ownerless.Add(dog.Id);
+                if (dog.PhotoFileName is not null)
+                {
+                    files.Add(dog.PhotoFileName);
+                }
+            }
+            else if (hadDemoPrimary && DogEndpoints.OldestCoOwner(dog, Guid.Empty) is { } successor)
+            {
+                await DogEndpoints.SetPrimaryAsync(db, dog.Id, successor.UserId, cancellationToken);
+            }
+        }
+
+        await DogEndpoints.DeleteLockedDogsAsync(db, ownerless, null, now, cancellationToken);
 
         // Their dogs (with their links and invitations), then the accounts; their remaining links,
         // series, blocks (both ways), devices, preferences and sessions follow by cascade.

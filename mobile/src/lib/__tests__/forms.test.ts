@@ -5,14 +5,18 @@ import {
   dogFormFrom,
   dogFields,
   emptyDogForm,
+  emptyOrganizationValues,
   limits,
+  organizationServerErrors,
   profileFields,
   serverFieldErrors,
   toCreateDogRequest,
   emptyWalkForm,
+  toCreateOrganizationRequest,
   toCreateWalkRequest,
   toNewDogExtras,
   toUpdateDogRequest,
+  toUpdateOrganizationRequest,
   toUpdateWalkRequest,
   validateCarerProfile,
   validateDog,
@@ -22,7 +26,9 @@ import {
   validateReport,
   type CarerProfileFormValues,
   type DogFormValues,
+  type OrganizationFormValues,
   type ProfileFormValues,
+  type ValidOrganizationValues,
 } from '../forms';
 import { testDog } from '@/test/fixtures';
 
@@ -266,18 +272,152 @@ describe('serverFieldErrors', () => {
 });
 
 describe('validateOrganization', () => {
-  it('mirrors the API limits (name 3 to 80, description 2 000, city 80)', () => {
-    expect(validateOrganization({ name: 'Club', description: '', city: '' })).toEqual({});
-    expect(validateOrganization({ name: ' ', description: '', city: '' }).name).toBe(
-      t.common.required,
-    );
-    expect(validateOrganization({ name: 'ab', description: '', city: '' }).name).toMatch(/3 et 80/);
-    expect(validateOrganization({ name: 'a'.repeat(81), description: '', city: '' }).name).toMatch(
-      /3 et 80/,
-    );
+  const valid: OrganizationFormValues = {
+    ...emptyOrganizationValues,
+    name: 'Club',
+    kind: 'Club',
+  };
+
+  it('mirrors the API limits (name 3 to 80, description 2 000, city 80, address 160)', () => {
+    expect(validateOrganization(valid)).toEqual({});
+    expect(validateOrganization({ ...valid, name: ' ' }).name).toBe(t.common.required);
+    expect(validateOrganization({ ...valid, name: 'ab' }).name).toMatch(/3 et 80/);
+    expect(validateOrganization({ ...valid, name: 'a'.repeat(81) }).name).toMatch(/3 et 80/);
     expect(
-      validateOrganization({ name: 'Club', description: 'a'.repeat(2001), city: 'b'.repeat(81) }),
-    ).toEqual({ description: 'Maximum 2000 caractères.', city: 'Maximum 80 caractères.' });
+      validateOrganization({
+        ...valid,
+        description: 'a'.repeat(2001),
+        city: 'b'.repeat(81),
+        addressLabel: 'c'.repeat(161),
+      }),
+    ).toEqual({
+      description: 'Maximum 2000 caractères.',
+      city: 'Maximum 80 caractères.',
+      addressLabel: 'Maximum 160 caractères.',
+    });
+  });
+
+  it('requires a kind, with no default', () => {
+    expect(validateOrganization({ ...valid, kind: null })).toEqual({ kind: t.common.required });
+  });
+
+  it('accepts the phone numbers the API accepts, and refuses the others', () => {
+    for (const phone of ['+33 (0)3 89 12 34 56', '03.89.12.34.56', '03-89-12-34-56', '123456']) {
+      expect(validateOrganization({ ...valid, phone }).phone).toBeUndefined();
+    }
+    for (const phone of [
+      '12345',
+      '1'.repeat(16),
+      '03 89 abc 456',
+      '03+89 12 34 56',
+      'appelle-moi',
+    ]) {
+      expect(validateOrganization({ ...valid, phone }).phone).toBe(t.organization.phoneInvalid);
+    }
+  });
+
+  it('accepts an https website only', () => {
+    expect(
+      validateOrganization({ ...valid, website: 'https://club.example/page?x=1' }).website,
+    ).toBeUndefined();
+    for (const website of [
+      'http://club.example',
+      'club.example',
+      'ftp://club.example',
+      'https://',
+    ]) {
+      expect(validateOrganization({ ...valid, website }).website).toBe(
+        t.organization.websiteInvalid,
+      );
+    }
+  });
+
+  it('accepts a plain e-mail address only', () => {
+    expect(
+      validateOrganization({ ...valid, publicEmail: 'contact@club.example' }).publicEmail,
+    ).toBeUndefined();
+    for (const publicEmail of ['contact', 'contact@club', 'a b@club.example', '@club.example']) {
+      expect(validateOrganization({ ...valid, publicEmail }).publicEmail).toBe(
+        t.organization.publicEmailInvalid,
+      );
+    }
+  });
+
+  it('leaves the contacts and the point optional', () => {
+    expect(validateOrganization({ ...valid, point: null, phone: ' ', website: '' })).toEqual({});
+  });
+});
+
+describe('organisation requests', () => {
+  const filled: ValidOrganizationValues = {
+    name: ' Pension du lac ',
+    description: ' Chiens de tous âges ',
+    city: ' Annecy ',
+    kind: 'Kennel',
+    point: { latitude: 45.9, longitude: 6.12 },
+    addressLabel: ' 12 rue des Prés ',
+    phone: ' 04 50 00 00 00 ',
+    website: ' https://pension.example ',
+    publicEmail: ' contact@pension.example ',
+  };
+
+  it('creates with what is filled in, trimmed, and the point as a pair', () => {
+    expect(toCreateOrganizationRequest(filled)).toEqual({
+      name: 'Pension du lac',
+      kind: 'Kennel',
+      description: 'Chiens de tous âges',
+      city: 'Annecy',
+      latitude: 45.9,
+      longitude: 6.12,
+      addressLabel: '12 rue des Prés',
+      phone: '04 50 00 00 00',
+      website: 'https://pension.example',
+      publicEmail: 'contact@pension.example',
+    });
+    expect(
+      toCreateOrganizationRequest({
+        ...emptyOrganizationValues,
+        name: 'Club',
+        kind: 'Club',
+      }),
+    ).toEqual({ name: 'Club', kind: 'Club' });
+  });
+
+  it('updates every text (an empty one clears it) and never sends half a point', () => {
+    const cleared = toUpdateOrganizationRequest({
+      ...filled,
+      point: null,
+      phone: '',
+      website: '',
+      publicEmail: '',
+      addressLabel: '',
+    });
+    expect(cleared).toEqual({
+      name: 'Pension du lac',
+      description: 'Chiens de tous âges',
+      city: 'Annecy',
+      kind: 'Kennel',
+      addressLabel: '',
+      phone: '',
+      website: '',
+      publicEmail: '',
+    });
+    expect(toUpdateOrganizationRequest(filled)).toMatchObject({ latitude: 45.9, longitude: 6.12 });
+  });
+
+  it('shows a refused point on the point field, whatever the casing', () => {
+    const error = new ApiError({
+      kind: 'http',
+      status: 400,
+      problem: {
+        code: 'validation.failed',
+        errors: { Latitude: ['required'], website: ['https'] },
+      },
+    });
+    expect(organizationServerErrors(error)).toEqual({
+      point: t.common.fieldInvalid,
+      website: t.common.fieldInvalid,
+    });
   });
 });
 

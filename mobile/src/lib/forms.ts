@@ -1,10 +1,13 @@
 import { ApiError } from '@/api/errors';
 import type {
   CreateDogRequest,
+  CreateOrganizationRequest,
   CreateWalkRequest,
   Dog,
   GeoPoint,
+  OrganizationDetail,
   UpdateDogRequest,
+  UpdateOrganizationRequest,
   UpdateWalkRequest,
   WalkDetail,
 } from '@/api/types';
@@ -18,6 +21,7 @@ import type {
   InterestTag,
   LeashHabit,
   LeashRule,
+  OrganizationKind,
   Reactivity,
   ReportType,
   Sociability,
@@ -56,6 +60,10 @@ export const limits = {
   organizationName: 80,
   organizationDescription: 2000,
   organizationCity: 80,
+  organizationAddressLabel: 160,
+  organizationPhone: 30,
+  organizationWebsite: 200,
+  organizationEmail: 320,
   homeAreaLabelMin: 2,
   homeAreaLabel: 80,
   reportFactsMin: 10,
@@ -298,9 +306,82 @@ export interface OrganizationFormValues {
   name: string;
   description: string;
   city: string;
+  /** Required, with no default: nobody ends up a « Club » by accident. */
+  kind: OrganizationKind | null;
+  /** The exact point, public. `null` until the owner places it; the API cannot clear it once saved. */
+  point: GeoPoint | null;
+  addressLabel: string;
+  phone: string;
+  website: string;
+  publicEmail: string;
 }
 
-export const organizationFields = ['name', 'description', 'city'] as const;
+/** A new page: nothing chosen yet, not even the kind. */
+export const emptyOrganizationValues: OrganizationFormValues = {
+  name: '',
+  description: '',
+  city: '',
+  kind: null,
+  point: null,
+  addressLabel: '',
+  phone: '',
+  website: '',
+  publicEmail: '',
+};
+
+/** The form values of a page as the API gives it (an empty field is an empty string). */
+export function organizationFormValues(page: OrganizationDetail): OrganizationFormValues {
+  return {
+    name: page.name,
+    description: page.description,
+    city: page.city ?? '',
+    kind: page.kind,
+    point:
+      page.latitude !== null && page.longitude !== null
+        ? { latitude: page.latitude, longitude: page.longitude }
+        : null,
+    addressLabel: page.addressLabel ?? '',
+    phone: page.phone ?? '',
+    website: page.website ?? '',
+    publicEmail: page.publicEmail ?? '',
+  };
+}
+
+/** The values of a form that passed `validateOrganization`: the kind is chosen. */
+export type ValidOrganizationValues = OrganizationFormValues & { kind: OrganizationKind };
+
+export const organizationFields = [
+  'name',
+  'description',
+  'city',
+  'kind',
+  'point',
+  'addressLabel',
+  'phone',
+  'website',
+  'publicEmail',
+] as const;
+
+/** Digits, spaces, `.`, `-`, `()` and an optional leading `+`; 6 to 15 digits (the API's rule). */
+export function isPhoneNumber(value: string): boolean {
+  let digits = 0;
+  for (let i = 0; i < value.length; i++) {
+    const c = value.charAt(i);
+    if (c >= '0' && c <= '9') digits++;
+    else if (!(c === '+' && i === 0) && !' .-()'.includes(c)) return false;
+  }
+  return digits >= 6 && digits <= 15;
+}
+
+/** An absolute `https://` address with a host and no space (the API refuses `http` and the rest). */
+export function isHttpsUrl(value: string): boolean {
+  return /^https:\/\/[^\s/?#@]+\S*$/i.test(value);
+}
+
+/** A plain `name@domain.tld` address. */
+export function isEmailAddress(value: string): boolean {
+  return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(value);
+}
 
 export function validateOrganization(values: OrganizationFormValues) {
   const errors: FieldErrors<keyof OrganizationFormValues> = {};
@@ -312,13 +393,86 @@ export function validateOrganization(values: OrganizationFormValues) {
       max: limits.organizationName,
     });
   }
+  if (values.kind === null) errors.kind = t.common.required;
   if (values.description.trim().length > limits.organizationDescription) {
     errors.description = tooLong(limits.organizationDescription);
   }
   if (values.city.trim().length > limits.organizationCity) {
     errors.city = tooLong(limits.organizationCity);
   }
+  if (values.addressLabel.trim().length > limits.organizationAddressLabel) {
+    errors.addressLabel = tooLong(limits.organizationAddressLabel);
+  }
+  const phone = values.phone.trim();
+  if (phone && (phone.length > limits.organizationPhone || !isPhoneNumber(phone))) {
+    errors.phone = t.organization.phoneInvalid;
+  }
+  const website = values.website.trim();
+  if (website) {
+    if (website.length > limits.organizationWebsite) {
+      errors.website = tooLong(limits.organizationWebsite);
+    } else if (!isHttpsUrl(website)) {
+      errors.website = t.organization.websiteInvalid;
+    }
+  }
+  const email = values.publicEmail.trim();
+  if (email && (email.length > limits.organizationEmail || !isEmailAddress(email))) {
+    errors.publicEmail = t.organization.publicEmailInvalid;
+  }
   return errors;
+}
+
+/**
+ * Field errors of a refused organisation request. The point is two fields on the wire
+ * (`latitude`, `longitude`), one on the screen.
+ */
+export function organizationServerErrors(error: unknown) {
+  const errors = serverFieldErrors(error, organizationFields);
+  if (
+    error instanceof ApiError &&
+    Object.keys(error.fieldErrors).some((name) => /^(latitude|longitude)$/i.test(name))
+  ) {
+    errors.point = t.common.fieldInvalid;
+  }
+  return errors;
+}
+
+/** The body of `POST /organizations`: only what is filled in, with the required kind. */
+export function toCreateOrganizationRequest(
+  values: ValidOrganizationValues,
+): CreateOrganizationRequest {
+  const filled = (value: string) => value.trim() || undefined;
+  return {
+    name: values.name.trim(),
+    kind: values.kind,
+    ...(filled(values.description) ? { description: filled(values.description) } : {}),
+    ...(filled(values.city) ? { city: filled(values.city) } : {}),
+    ...(values.point ? { latitude: values.point.latitude, longitude: values.point.longitude } : {}),
+    ...(filled(values.addressLabel) ? { addressLabel: filled(values.addressLabel) } : {}),
+    ...(filled(values.phone) ? { phone: filled(values.phone) } : {}),
+    ...(filled(values.website) ? { website: filled(values.website) } : {}),
+    ...(filled(values.publicEmail) ? { publicEmail: filled(values.publicEmail) } : {}),
+  };
+}
+
+/**
+ * The body of `PATCH /organizations/{id}`: every text is sent, and an empty one clears the field
+ * (API semantics). The point goes as a pair, and only when there is one: it cannot be cleared.
+ */
+export function toUpdateOrganizationRequest(
+  values: ValidOrganizationValues,
+): UpdateOrganizationRequest {
+  return {
+    name: values.name.trim(),
+    description: values.description.trim(),
+    city: values.city.trim(),
+    kind: values.kind,
+    ...(values.point ? { latitude: values.point.latitude, longitude: values.point.longitude } : {}),
+    addressLabel: values.addressLabel.trim(),
+    phone: values.phone.trim(),
+    website: values.website.trim(),
+    publicEmail: values.publicEmail.trim(),
+  };
 }
 
 // ---- Report

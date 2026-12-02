@@ -256,6 +256,15 @@ export function organizationDetail(
     educators: [{ user: otherUser, role: 'Owner' }],
     myMembership: null,
     upcomingWalks: [],
+    // An existing organisation is a club with no showcase content (V2 §4.14).
+    kind: 'Club',
+    latitude: null,
+    longitude: null,
+    addressLabel: null,
+    phone: null,
+    website: null,
+    publicEmail: null,
+    photos: [],
     ...overrides,
   };
 }

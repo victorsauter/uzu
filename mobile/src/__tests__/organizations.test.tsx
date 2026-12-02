@@ -151,6 +151,9 @@ describe('create', () => {
     await openAt('/organizations/new');
 
     await fireEvent.changeText(screen.getByLabelText(t.organization.name), ' Club canin du lac ');
+    await fireEvent.press(
+      screen.getByRole('radio', { name: enumLabel('OrganizationKind', 'Club') }),
+    );
     await fireEvent.changeText(screen.getByLabelText(t.organization.city), 'Annecy');
     await fireEvent.press(screen.getByRole('button', { name: t.organization.createSubmit }));
 
@@ -158,6 +161,7 @@ describe('create', () => {
     expect(screen).toHavePathname(`/organizations/${orgId}`);
     expect(calls.find((c) => c.method === 'POST')!.json).toEqual({
       name: 'Club canin du lac',
+      kind: 'Club',
       city: 'Annecy',
     });
   });
@@ -168,6 +172,9 @@ describe('create', () => {
     });
     await openAt('/organizations/new');
     await fireEvent.changeText(screen.getByLabelText(t.organization.name), 'Club canin');
+    await fireEvent.press(
+      screen.getByRole('radio', { name: enumLabel('OrganizationKind', 'Club') }),
+    );
     await fireEvent.press(screen.getByRole('button', { name: t.organization.createSubmit }));
     expect(await screen.findByText(t.errors['organization.too_many_pending'])).toBeTruthy();
   });
@@ -366,6 +373,11 @@ describe('detail', () => {
       name: 'Club canin',
       city: '',
       description: 'Éducation positive, cours collectifs.',
+      kind: 'Club',
+      addressLabel: '',
+      phone: '',
+      website: '',
+      publicEmail: '',
     });
     // Back on the organisation.
     await waitFor(() => expect(screen).toHavePathname(`/organizations/${orgId}`));

@@ -144,6 +144,9 @@ public static class ErrorCodes
     public const string CareNotCancellable = "care.not_cancellable";
     public const string CareNotInSeries = "care.not_in_series";
 
+    // Calendar feed (V2 spec §4.18, ADR 0059).
+    public const string CalendarFeedNotEnabled = "calendar_feed.not_enabled";
+
     // Reviews after a care (V2 spec §1.1, §4.12); review.not_found is listed with the reportable kinds.
     public const string ReviewForbidden = "review.forbidden";
     public const string ReviewNotOpen = "review.not_open";

@@ -37,6 +37,36 @@
         }
       }
     },
+    "/api/v1/calendar/{token}.ics": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "The iCalendar feed of a member (text/calendar), at the secret address returned by GET /calendar-feed: their walks and cares. No access token. 304 on a matching If-None-Match; 404, always the same, for an unknown, rotated or disabled address, a malformed one, and a deleted or suspended account.",
+        "operationId": "getCalendarFeedFile",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/v1/auth/apple": {
       "post": {
         "tags": [
@@ -9235,6 +9265,149 @@
         ]
       }
     },
+    "/api/v1/calendar-feed": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "The signed-in member's calendar feed: whether it is on and, when it is, its secret address (https and webcal), shown again without rotating it.",
+        "operationId": "getCalendarFeed",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "Turn the calendar feed on. Idempotent: a feed that is already on is returned unchanged.",
+        "operationId": "enableCalendarFeed",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "Turn the calendar feed off: its address stops working at once. Idempotent.",
+        "operationId": "disableCalendarFeed",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/calendar-feed/reset": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "Replace the secret address of the calendar feed: the old one stops working at once. 409 calendar_feed.not_enabled when the feed is off.",
+        "operationId": "resetCalendarFeed",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarFeedResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/reports": {
       "post": {
         "tags": [
@@ -10401,6 +10574,39 @@
           "OneOffCarer"
         ],
         "type": "string"
+      },
+      "CalendarFeedResponse": {
+        "required": [
+          "enabled",
+          "url",
+          "webcalUrl",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "webcalUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
       },
       "CancelCareRequest": {
         "type": "object",
@@ -15313,6 +15519,9 @@
   "tags": [
     {
       "name": "Health"
+    },
+    {
+      "name": "Calendar"
     },
     {
       "name": "Auth"

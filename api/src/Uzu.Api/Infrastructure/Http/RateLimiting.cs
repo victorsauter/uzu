@@ -34,6 +34,13 @@ public sealed class RateLimitingOptions
     /// (<see cref="RateLimiting.SensitiveEndpoints"/>), per user, on top of <see cref="Writes"/>.
     /// </summary>
     public RateLimit SensitiveWrites { get; set; } = new() { PermitLimit = 30, Window = TimeSpan.FromMinutes(10) };
+
+    /// <summary>
+    /// The anonymous calendar feed (<c>GET /calendar/{token}.ics</c>, ADR 0059), per client address (IPv6: per /64). Calendar
+    /// apps poll every few minutes to every few hours, from several devices of a household behind one address, so the
+    /// limit is generous; it only has to make trying addresses at random pointless (the secret is 128 bits anyway).
+    /// </summary>
+    public RateLimit CalendarFeed { get; set; } = new() { PermitLimit = 300, Window = TimeSpan.FromMinutes(10) };
 }
 
 public static class RateLimiting
@@ -72,6 +79,9 @@ public static class RateLimiting
         "startDirectConversation",
         "postConversationMessage",
         "addOrganizationPhoto",
+        "enableCalendarFeed",
+        "resetCalendarFeed",
+        "disableCalendarFeed",
     };
 
     private const string AuthPathPrefix = "/api/v1/auth";
@@ -98,7 +108,9 @@ public static class RateLimiting
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
                     IsWrite(context.Request) && !IsAuth(context.Request) ? Fixed("write:" + Caller(context), limits.Writes) : NoLimit),
                 PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                    IsSensitive(context) ? Fixed("sensitive:" + Caller(context), limits.SensitiveWrites) : NoLimit));
+                    IsSensitive(context) ? Fixed("sensitive:" + Caller(context), limits.SensitiveWrites) : NoLimit),
+                PartitionedRateLimiter.Create<HttpContext, string>(context =>
+                    IsCalendarFeed(context) ? Fixed("calendar:" + ClientAddress(context), limits.CalendarFeed) : NoLimit));
         });
         return services;
     }
@@ -125,6 +137,11 @@ public static class RateLimiting
     private static bool IsSensitive(HttpContext context) =>
         context.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName is { } name
         && SensitiveEndpoints.Contains(name);
+
+    /// <summary>The anonymous calendar feed, recognised by its endpoint name like the sensitive requests.</summary>
+    private static bool IsCalendarFeed(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName
+            == Features.Calendar.CalendarFeedEndpoints.FeedEndpointName;
 
     /// <summary>The signed-in user (authentication runs first), or the client address.</summary>
     private static string Caller(HttpContext context) =>
@@ -162,7 +179,7 @@ public static class RateLimiting
     {
         var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var value) && value > TimeSpan.Zero
             ? value
-            : new[] { limits.Auth.Window, limits.Writes.Window, limits.SensitiveWrites.Window }.Max();
+            : new[] { limits.Auth.Window, limits.Writes.Window, limits.SensitiveWrites.Window, limits.CalendarFeed.Window }.Max();
         var seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
         var http = context.HttpContext;
         http.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
@@ -178,7 +195,7 @@ public static class RateLimiting
     {
         public ValidateOptionsResult Validate(string? name, RateLimitingOptions options)
         {
-            var failures = new[] { ("Auth", options.Auth), ("Writes", options.Writes), ("SensitiveWrites", options.SensitiveWrites) }
+            var failures = new[] { ("Auth", options.Auth), ("Writes", options.Writes), ("SensitiveWrites", options.SensitiveWrites), ("CalendarFeed", options.CalendarFeed) }
                 .Where(l => l.Item2.PermitLimit < 1 || l.Item2.Window <= TimeSpan.Zero)
                 .Select(l => $"RateLimiting:{l.Item1} needs a PermitLimit of at least 1 and a positive Window.")
                 .ToList();

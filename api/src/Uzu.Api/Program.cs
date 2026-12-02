@@ -4,6 +4,7 @@ using Uzu.Api.Features.Admin;
 using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.DemoData;
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Calendar;
 using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Dogs;
@@ -31,6 +32,12 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// The hosting layer logs "Request starting ... GET /api/v1/calendar/{token}.ics" and wraps every request in a logging scope
+// with RequestPath: both carry the secret of a calendar feed, in the path, and cannot be redacted. Turning the category off
+// (None, not Warning: the scope is only created when the category is enabled) keeps the path out of every log line a
+// provider can enrich with scopes, whatever the configuration says (ADR 0059). Errors are logged by the exception handler.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.None);
+
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     // Web defaults (camelCase) + enums as strings (names only, never integers) + numbers as JSON numbers only.
@@ -54,6 +61,7 @@ builder.Services.AddUzuPhotoProcessing();
 builder.Services.AddUzuHomeArea();
 builder.Services.AddUzuFriends();
 builder.Services.AddUzuFeed();
+builder.Services.AddUzuCalendarFeed();
 
 builder.Services.AddUzuPush();
 
@@ -127,6 +135,9 @@ if (mapDemoData)
     api.MapDemoDataEndpoints();
 }
 
+// The calendar feed is read by calendar apps, which have no access token: the secret is in its address (ADR 0059).
+api.MapCalendarFeedFile();
+
 // Everything else requires a valid access token (fallback authorization policy).
 var authenticated = api.MapGroup("").ProducesProblem(StatusCodes.Status401Unauthorized);
 authenticated.MapUserEndpoints();
@@ -154,6 +165,7 @@ authenticated.MapCareRequestEndpoints();
 authenticated.MapCareApplicationEndpoints();
 authenticated.MapCareEndpoints();
 authenticated.MapCareReviewEndpoints();
+authenticated.MapCalendarFeedEndpoints();
 authenticated.MapReportEndpoints();
 authenticated.MapAdminEndpoints();
 

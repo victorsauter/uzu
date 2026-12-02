@@ -54,7 +54,7 @@ describe('the guard against repeated taps', () => {
   it('lets the same destination through once the person went anywhere else', () => {
     expect(claimNavigation('/walks/new', 1_000)).toBe(true);
     notePathname('/walks/new');
-    notePathname('/mine');
+    notePathname('/agenda');
     expect(claimNavigation('/walks/new', 1_050)).toBe(true);
   });
 

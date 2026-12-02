@@ -44,9 +44,10 @@ const whenOptions: { value: MyWalksPeriod; label: string }[] = [
 ];
 
 /**
- * « Agenda » (the tab file stays `mine`, ADR 0055): my walks, my cares and my open requests in one
+ * « Agenda », a screen pushed above the tabs (ADR 0058: the calendar button at the top right of
+ * every tab opens it; it is no longer a tab): my walks, my cares and my open requests in one
  * dated list (« Tout »), or the walks (organised or joined) and the cares (my requests or the cares
- * I give) on their own; upcoming or past. The cares come from `GET /me/cares` (a long weekly series
+ * I give) on their own; upcoming or past. The stack's header carries the title and the back button. The cares come from `GET /me/cares` (a long weekly series
  * leaves the upcoming requests after its first week, its next care does not); the requests only show
  * while they wait for a carer.
  */
@@ -235,27 +236,27 @@ export default function AgendaScreen() {
   }
 
   return (
-    <Screen scroll={false} padded={false} edges={['top', 'left', 'right']}>
+    <Screen scroll={false} padded={false} edges={['left', 'right']}>
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Text variant="title" style={{ flex: 1 }}>
-            {t.agenda.title}
-          </Text>
-          {canAskCare ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.agenda.askCare}
-              onPress={askCare}
-              hitSlop={8}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
-            >
-              <Icon name="plus" size={18} color="primary" />
-              <Text variant="label" color="primary">
-                {t.agenda.askCare}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
+        {canAskCare ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.agenda.askCare}
+            onPress={askCare}
+            hitSlop={8}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              alignSelf: 'flex-end',
+              gap: spacing.xs,
+            }}
+          >
+            <Icon name="plus" size={18} color="primary" />
+            <Text variant="label" color="primary">
+              {t.agenda.askCare}
+            </Text>
+          </Pressable>
+        ) : null}
         <ChoiceGroup
           accessibilityLabel={t.agenda.segment}
           options={segmentOptions}

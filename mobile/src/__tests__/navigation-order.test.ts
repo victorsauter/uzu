@@ -81,13 +81,17 @@ describe('screen declaration order', () => {
     expect(declaredScreens(layout)).toEqual(expoRouterOrder(routeNames(dir)));
   });
 
-  it('orders the five tabs Carte, Fil, Agenda, Discussions, Profil (ADR 0055)', () => {
+  it('orders the four tabs Carte, Fil, Discussions, Profil (ADR 0055, 0058)', () => {
     const tabs = join(APP_DIR, '(app)', '(tabs)');
-    // `feed` and `mine` have the same length: the tie keeps the alphabetical order of the files;
-    // `inbox` (5 letters) comes after them and before `profile` (7).
-    const order = ['index', 'feed', 'mine', 'inbox', 'profile'];
+    // `feed` (4 letters), then `inbox` (5), then `profile` (7); the centre « + » is not a route.
+    const order = ['index', 'feed', 'inbox', 'profile'];
     expect(expoRouterOrder(routeNames(tabs))).toEqual(order);
     expect(declaredScreens(join(tabs, '_layout.tsx'))).toEqual(order);
+  });
+
+  it('declares the Agenda among the stacked screens, right after the tabs (ADR 0058)', () => {
+    const declared = declaredScreens(join(APP_DIR, '(app)', '_layout.tsx'));
+    expect(declared.slice(0, 2)).toEqual(['(tabs)', 'agenda']);
   });
 
   it('declares the conversation screen among the dynamic routes', () => {

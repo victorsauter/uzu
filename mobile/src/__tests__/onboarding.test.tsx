@@ -212,32 +212,31 @@ describe('the welcome of a member without a dog', () => {
 
 // ---- Final navigation
 
-describe('the five tabs', () => {
+describe('the four tabs', () => {
   const tabs = [
     ['/', t.tabs.discover],
     ['/feed', t.tabs.feed],
-    ['/mine', t.tabs.agenda],
     ['/inbox', t.tabs.inbox],
     ['/profile', t.tabs.profile],
   ] as const;
 
-  it('are Carte, Fil, Agenda, Discussions, Profil, in that order, with the unread badge on Discussions', async () => {
+  it('are Carte, Fil, Discussions, Profil, in that order, with the unread badge on Discussions', async () => {
     await openAs('/', {
       ...noDogRoutes(),
       'GET /api/v1/me/conversations/unread-count': () =>
         ok({ total: 4, walks: 2, direct: 2, care: 0 }),
     });
     await screen.findByLabelText(t.discover.mapLabel);
-    // Discussions reads its unread count in place of « tab, 4 of 5 ».
+    // Discussions reads its unread count in place of « tab, 3 of 4 ».
     const unread = plural(t.tabs.inboxUnreadA11y, 4);
     await screen.findByLabelText(unread);
 
     const labels = screen
       .getAllByRole('button')
       .map((element) => String(element.props.accessibilityLabel ?? ''))
-      .filter((label) => / of 5$/.test(label) || label === unread);
+      .filter((label) => / of 4$/.test(label) || label === unread);
     expect(labels.map((label) => label.split(',')[0])).toEqual(tabs.map(([, title]) => title));
-    expect(labels[3]).toBe(unread);
+    expect(labels[2]).toBe(unread);
   });
 
   it.each(tabs)('back from a stacked screen opened on %s returns to it', async (url) => {
@@ -443,7 +442,7 @@ describe('a member without a dog, screen by screen', () => {
   });
 
   it('Agenda: « Demander une garde » is not offered, and « Mes demandes » says why', async () => {
-    await openAs('/mine');
+    await openAs('/agenda');
 
     expect(await screen.findByText(t.agenda.emptyAllTitle)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.agenda.askCare })).toBeNull();
@@ -453,7 +452,7 @@ describe('a member without a dog, screen by screen', () => {
   });
 
   it('Agenda: the Gardes segment of a carer is a normal list', async () => {
-    await openAs('/mine');
+    await openAs('/agenda');
     await fireEvent.press(await screen.findByRole('radio', { name: t.agenda.cares }));
     await fireEvent.press(screen.getByRole('radio', { name: enumLabel('MyCareRole', 'Carer') }));
     expect(await screen.findByText(t.agenda.emptyCarerTitle)).toBeTruthy();

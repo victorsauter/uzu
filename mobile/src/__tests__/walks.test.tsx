@@ -460,7 +460,7 @@ describe('« Agenda » tab, « Balades » segment', () => {
       },
     });
     await signIn();
-    await renderRouter(APP_DIR, { initialUrl: '/mine' });
+    await renderRouter(APP_DIR, { initialUrl: '/agenda' });
     await fireEvent.press(await screen.findByRole('radio', { name: t.agenda.walks }));
 
     expect(await screen.findByText(t.myWalks.emptyOrganizedTitle)).toBeTruthy();
@@ -484,7 +484,7 @@ describe('« Agenda » tab, « Balades » segment', () => {
   it('shows cancelled walks and invites to create one when none is organised', async () => {
     mockApi({ 'GET /api/v1/me/walks': () => ok([walkResult({ status: 'Cancelled' })]) });
     await signIn();
-    await renderRouter(APP_DIR, { initialUrl: '/mine' });
+    await renderRouter(APP_DIR, { initialUrl: '/agenda' });
     expect(await screen.findByText(t.walk.cancelled)).toBeTruthy();
   });
 });

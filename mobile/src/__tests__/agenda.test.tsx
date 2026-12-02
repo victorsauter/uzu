@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { sessionStore } from '@/auth/sessionStore';
@@ -69,7 +70,7 @@ function agendaRoutes(
 async function openAgenda(routes: Record<string, MockHandler>) {
   const mocked = mockApi(routes);
   await sessionStore.set(authResponse());
-  await renderRouter(APP_DIR, { initialUrl: '/mine' });
+  await renderRouter(APP_DIR, { initialUrl: '/agenda' });
   return mocked;
 }
 
@@ -81,16 +82,19 @@ function cardLabels(names: RegExp): string[] {
     .filter((label) => names.test(label));
 }
 
-describe('the Agenda tab', () => {
-  it('is the third tab, called « Agenda »', async () => {
+describe('the Agenda screen', () => {
+  it('is a stack screen above the tabs, with its own title and a way back', async () => {
     mockApi({ ...agendaRoutes(), 'GET /api/v1/walks': () => ok([]) });
     await sessionStore.set(authResponse());
     await renderRouter(APP_DIR, { initialUrl: '/' });
+    await screen.findByLabelText(t.discover.mapLabel);
 
-    await fireEvent.press(await screen.findByText(t.tabs.agenda));
+    await act(() => router.push('/agenda'));
 
-    expect(screen).toHavePathname('/mine');
+    expect(screen).toHavePathname('/agenda');
     expect(await screen.findByText(t.agenda.emptyAllTitle)).toBeTruthy();
+    await act(() => router.back());
+    await waitFor(() => expect(screen).toHavePathname('/'));
   });
 
   it('mixes walks, cares and open requests by date in « Tout », with a header per day', async () => {

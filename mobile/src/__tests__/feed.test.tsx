@@ -94,7 +94,7 @@ const queryOf = (call: MockRequest) => new URL(call.request.url).searchParams;
 const chip = (name: string) => screen.getByRole('button', { name });
 
 describe('the Fil tab', () => {
-  it('is a tab of the app, after the map and before the agenda', async () => {
+  it('is a tab of the app, right after the map', async () => {
     mockApi({ 'GET /api/v1/walks': () => ok([]), 'GET /api/v1/feed': () => ok(page([])) });
     await sessionStore.set(authResponse());
     await renderRouter(APP_DIR, { initialUrl: '/' });

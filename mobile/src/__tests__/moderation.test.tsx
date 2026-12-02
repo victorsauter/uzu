@@ -545,7 +545,7 @@ describe('a walk whose organiser deleted their account', () => {
       'GET /api/v1/me/walks': () =>
         ok([walkResult({ organizer: null, title: 'Sans organisateur' })]),
     });
-    await openAt('/mine');
+    await openAt('/agenda');
     expect(await screen.findByText('Sans organisateur')).toBeTruthy();
   });
 });

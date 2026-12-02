@@ -40,6 +40,11 @@ export interface DogRights {
   canDelete: boolean;
   /** Hand the primary role over to a co-owner. */
   canHandOver: boolean;
+  /**
+   * Ask for a care (« Demander une garde »): the primary owner and the co-owners only, never a
+   * carer (spec V2 §4.11, 403 `care.forbidden`).
+   */
+  canRequestCare: boolean;
 }
 
 const NO_RIGHTS: DogRights = {
@@ -51,6 +56,7 @@ const NO_RIGHTS: DogRights = {
   canRemoveOwner: false,
   canDelete: false,
   canHandOver: false,
+  canRequestCare: false,
 };
 
 /** The rights matrix for `myRole` (`DogResponse.myRole`); nothing at all when not linked. */
@@ -66,6 +72,7 @@ export function dogRights(role: DogMyRole | null | undefined): DogRights {
         canRemoveOwner: true,
         canDelete: true,
         canHandOver: true,
+        canRequestCare: true,
       };
     case 'CoOwner':
       return {
@@ -74,12 +81,18 @@ export function dogRights(role: DogMyRole | null | undefined): DogRights {
         canRegister: true,
         canTag: true,
         canManageCarers: true,
+        canRequestCare: true,
       };
     case 'Carer':
       return { ...NO_RIGHTS, canRegister: true, canTag: true };
     default:
       return NO_RIGHTS;
   }
+}
+
+/** The dogs I may ask a care for: those I own, as primary owner or co-owner (`dogRights`). */
+export function dogsICanRequestCareFor<D extends Pick<Dog, 'myRole'>>(dogs: readonly D[]): D[] {
+  return dogs.filter((dog) => dogRights(dog.myRole).canRequestCare);
 }
 
 /**

@@ -4,7 +4,15 @@ import { Alert } from 'react-native';
 import { sessionStore } from '@/auth/sessionStore';
 import { config } from '@/lib/config';
 import { t } from '@/strings';
-import { authResponse, publicUser, souvenir, testDog, walkDetail } from '@/test/fixtures';
+import {
+  authResponse,
+  careFixture,
+  careRequestFixture,
+  publicUser,
+  souvenir,
+  testDog,
+  walkDetail,
+} from '@/test/fixtures';
 import { mockApi, ok } from '@/test/mockApi';
 
 import { getPermissionState, offerNotifications, registerDevice, unregisterDevice } from '..';
@@ -233,6 +241,61 @@ describe('notification links', () => {
         { type: 'dog_primary_changed', url: 'uzu://dogs/' },
         { type: 'dog_primary_changed', url: 'uzu://dogs/abc/../../admin' },
         { type: 'dog_primary_changed', dogId: 'other', url: `uzu://dogs/${dogId}` },
+      ];
+      for (const data of bad) expect(targetForNotification(data)).toBeNull();
+    });
+  });
+
+  describe('care (spec V2 §4.15)', () => {
+    const requestId = 'ca5e0000-0000-4000-8000-000000000001';
+    const careId = 'ca5e0000-0000-4000-8000-0000000000c1';
+
+    it.each(['care_invited', 'care_application', 'care_declined', 'care_request_cancelled'])(
+      '%s opens the request',
+      (type) => {
+        expect(
+          targetForNotification({
+            type,
+            careRequestId: requestId,
+            url: `uzu://care-requests/${requestId}`,
+          }),
+        ).toEqual({
+          careRequestId: requestId,
+          type,
+          href: { pathname: '/care-requests/[id]', params: { id: requestId } },
+        });
+      },
+    );
+
+    it.each(['care_accepted', 'care_starting', 'care_cancelled', 'care_completed'])(
+      '%s opens the care',
+      (type) => {
+        expect(targetForNotification({ type, careId, url: `uzu://cares/${careId}` })).toEqual({
+          careId,
+          type,
+          href: { pathname: '/cares/[id]', params: { id: careId } },
+        });
+      },
+    );
+
+    it('applies the same strict validation to care links', () => {
+      const bad = [
+        // Each link only goes with its own types.
+        { url: `uzu://care-requests/${requestId}` },
+        { url: `uzu://cares/${careId}` },
+        { type: 'care_accepted', url: `uzu://care-requests/${requestId}` },
+        { type: 'care_invited', url: `uzu://cares/${careId}` },
+        { type: 'walk_updated', url: `uzu://cares/${careId}` },
+        // And the care types never open another kind of link.
+        { type: 'care_invited', url: `uzu://walks/${walkId}` },
+        { type: 'care_completed', url: 'uzu://organizations/abc' },
+        { type: 'care_starting', url: 'uzu://friends' },
+        // Not one of our links.
+        { type: 'care_invited', url: `https://evil.example/care-requests/${requestId}` },
+        { type: 'care_invited', url: 'uzu://care-requests/' },
+        { type: 'care_accepted', url: 'uzu://cares/abc/../../admin' },
+        { type: 'care_invited', careRequestId: 'other', url: `uzu://care-requests/${requestId}` },
+        { type: 'care_accepted', careId: 'other', url: `uzu://cares/${careId}` },
       ];
       for (const data of bad) expect(targetForNotification(data)).toBeNull();
     });
@@ -597,6 +660,33 @@ describe('receiving and tapping notifications', () => {
       }),
     );
     await waitFor(() => expect(screen).toHavePathname(`/organizations/${organizationId}${suffix}`));
+  });
+
+  it('opens the care request, then the care, when care notifications are tapped', async () => {
+    const request = careRequestFixture();
+    const care = careFixture();
+    mockApi({
+      ...routes,
+      [`GET /api/v1/care-requests/${request.id}`]: () => ok(request),
+      [`GET /api/v1/cares/${care.id}`]: () => ok(care),
+    });
+    await start();
+    await act(async () =>
+      notifications.__tap({
+        type: 'care_invited',
+        careRequestId: request.id,
+        url: `uzu://care-requests/${request.id}`,
+      }),
+    );
+    await waitFor(() => expect(screen).toHavePathname(`/care-requests/${request.id}`));
+    await act(async () =>
+      notifications.__tap({
+        type: 'care_accepted',
+        careId: care.id,
+        url: `uzu://cares/${care.id}`,
+      }),
+    );
+    await waitFor(() => expect(screen).toHavePathname(`/cares/${care.id}`));
   });
 
   it('opens « Mes amis » when a friend request notification is tapped', async () => {

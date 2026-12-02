@@ -52,6 +52,11 @@ export const enumValues = {
   Housing: ['House', 'Apartment', 'Other'],
   CareKind: ['OneOffWalk', 'DayCare', 'OvernightCare'],
   CarePlace: ['CarerHome', 'OwnerHome'],
+  CareRequestStatus: ['Open', 'Confirmed', 'Cancelled', 'Expired', 'Completed'],
+  CareApplicationOrigin: ['Invited', 'Applied'],
+  CareApplicationStatus: ['Pending', 'Accepted', 'Declined', 'Withdrawn'],
+  CareStatus: ['Scheduled', 'Completed', 'Cancelled'],
+  MyCareRole: ['Owner', 'Carer'],
   FriendshipState: ['None', 'RequestSent', 'RequestReceived', 'Friend'],
   FriendRequestDirection: ['Received', 'Sent'],
   SouvenirAudience: ['Members', 'Friends'],
@@ -89,6 +94,11 @@ export type InterestTag = components['schemas']['InterestTag'];
 export type Housing = components['schemas']['Housing'];
 export type CareKind = components['schemas']['CareKind'];
 export type CarePlace = components['schemas']['CarePlace'];
+export type CareRequestStatus = components['schemas']['CareRequestStatus'];
+export type CareApplicationOrigin = components['schemas']['CareApplicationOrigin'];
+export type CareApplicationStatus = components['schemas']['CareApplicationStatus'];
+export type CareStatus = components['schemas']['CareStatus'];
+export type MyCareRole = components['schemas']['MyCareRole'];
 export type DayOfWeek = components['schemas']['DayOfWeek'];
 export type FriendshipState = components['schemas']['FriendshipState'];
 export type FriendRequestDirection = components['schemas']['FriendRequestDirection'];

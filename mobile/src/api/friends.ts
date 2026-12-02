@@ -22,6 +22,7 @@ export const friendKeys = {
   list: (userId?: string) => ['friends', 'list', userId ?? 'me'] as const,
   requests: (direction: FriendRequestDirection) => ['friends', 'requests', direction] as const,
   suggestions: ['friends', 'suggestions'] as const,
+  walkBuddies: ['friends', 'walk-buddies'] as const,
 };
 
 /** Page of an API list with an opaque cursor: `next` goes back unchanged as `before`. */
@@ -80,6 +81,18 @@ export function useFriendSuggestions() {
           params: { query: { limit: SUGGESTION_LIMIT } },
         }),
       ),
+  });
+}
+
+/**
+ * The humans I did walks with (`GET /me/walk-buddies`), most shared walks first, hidden people left
+ * out: with my friends, the people a care request can be addressed to.
+ */
+export function useMyWalkBuddies(enabled = true) {
+  return useQuery({
+    queryKey: friendKeys.walkBuddies,
+    queryFn: () => unwrap(api.GET('/api/v1/me/walk-buddies')),
+    enabled,
   });
 }
 

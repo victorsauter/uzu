@@ -1,5 +1,9 @@
 import type {
   AuthResponse,
+  Care,
+  CareApplication,
+  CareCandidate,
+  CareRequest,
   Comment,
   DogSummary,
   Dog,
@@ -327,6 +331,94 @@ export function comment(overrides: Partial<Comment> = {}): Comment {
     text: 'Superbe photo !',
     createdAt: new Date(Date.now() - 3_600_000).toISOString(),
     isMine: false,
+    ...overrides,
+  };
+}
+
+// ---- Care (spec V2 §4.11)
+
+export const careRequestId = 'ca5e0000-0000-4000-8000-000000000001';
+export const careId = 'ca5e0000-0000-4000-8000-0000000000c1';
+
+/** An instant `days` from now at `hour`:00, local time. */
+export const careInDays = inDays;
+
+/** An open, published day care for `otherDog`, created by `otherUser`, in two days 9:00 to 17:00. */
+export function careRequestFixture(overrides: Partial<CareRequest> = {}): CareRequest {
+  return {
+    id: careRequestId,
+    createdBy: otherUser,
+    kind: 'DayCare',
+    place: 'CarerHome',
+    startsAt: inDays(2, 9),
+    endsAt: inDays(2, 17),
+    repeatWeekly: false,
+    dogs: [dogSummary(otherDog)],
+    areaLabel: 'Altkirch',
+    status: 'Open',
+    note: '',
+    repeatUntil: null,
+    seriesStopped: false,
+    isPublished: true,
+    target: null,
+    myApplication: null,
+    currentCareId: null,
+    myReview: null,
+    reviewDeadline: null,
+    createdAt: '2026-11-20T10:00:00Z',
+    ...overrides,
+  };
+}
+
+/** An application to the request, `Applied` and pending, by `user`. */
+export function careApplicationFixture(
+  user: CareApplication['carer'] = otherUser,
+  overrides: Partial<CareApplication> = {},
+): CareApplication {
+  return {
+    id: `app-${user.id}`,
+    carer: user,
+    origin: 'Applied',
+    message: '',
+    status: 'Pending',
+    createdAt: '2026-11-21T10:00:00Z',
+    conversationId: null,
+    ...overrides,
+  };
+}
+
+/** A ranked candidate (`CandidateResponse`) for `user`: a stranger (no friendship, no walk together). */
+export function candidateFixture(
+  user: CareApplication['carer'] = otherUser,
+  overrides: Partial<CareCandidate> = {},
+): CareCandidate {
+  return {
+    application: careApplicationFixture(user),
+    carer: user,
+    isFriend: false,
+    mutualFriendCount: 0,
+    walksTogether: 0,
+    suggestWalkFirst: true,
+    reviews: null,
+    ...overrides,
+  };
+}
+
+/** A scheduled day care of `testDog` (mine) by `otherUser`, in two days 9:00 to 17:00. */
+export function careFixture(overrides: Partial<Care> = {}): Care {
+  return {
+    id: careId,
+    careRequestId,
+    kind: 'DayCare',
+    place: 'CarerHome',
+    carer: otherUser,
+    createdBy: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+    dogs: [dogSummary(testDog)],
+    startsAt: inDays(2, 9),
+    endsAt: inDays(2, 17),
+    status: 'Scheduled',
+    cancelledBy: null,
+    cancelReason: null,
     ...overrides,
   };
 }

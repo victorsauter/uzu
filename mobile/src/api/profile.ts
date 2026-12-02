@@ -101,10 +101,11 @@ export function useSessionUserSync() {
 }
 
 /** Public profile and dogs of any user (`GET /users/{id}`). */
-export function usePublicUser(id: string) {
+export function usePublicUser(id: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.user(id),
     queryFn: () => unwrap(api.GET('/api/v1/users/{id}', { params: { path: { id } } })),
+    enabled,
   });
 }
 

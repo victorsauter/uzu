@@ -1,8 +1,11 @@
 import { View } from 'react-native';
 
 import { useDog } from '@/api/dogs';
-import type { DogSummary, FeedItem, WalkSearchResult } from '@/api/types';
+import { usePublicUser } from '@/api/profile';
+import type { CareRequestSummary, DogSummary, FeedItem, WalkSearchResult } from '@/api/types';
+import { useSession } from '@/auth';
 import { birthdayCardAge } from '@/lib/age';
+import { dogNames, formatCarePeriod, hasLegalCategoryDog } from '@/lib/care';
 import { formatDuration, formatWalkStart } from '@/lib/dates';
 import { formatDistance } from '@/lib/geo';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -16,6 +19,7 @@ import { Card } from './Card';
 import { Icon } from './Icon';
 import { LegalCategoryBadge } from './LegalCategoryBadge';
 import { PressableScale } from './PressableScale';
+import { firstName } from './SocialProof';
 import { SouvenirCard } from './SouvenirCard';
 import { Text } from './Text';
 
@@ -26,7 +30,7 @@ export interface FeedCardProps {
 
 /**
  * One card of the feed, by `kind`: a souvenir (the same card as on a profile), a new walk, a dog that
- * just arrived, a dog's birthday. A kind this version does not know, or one whose field is missing,
+ * just arrived, a dog's birthday, a care request nearby. A kind this version does not know, or one whose field is missing,
  * shows nothing (the list leaves such cards out before they get here).
  */
 export function FeedCard({ item, now }: FeedCardProps) {
@@ -47,6 +51,10 @@ export function FeedCard({ item, now }: FeedCardProps) {
       return item.dog ? <NewDogCard dog={item.dog} areaLabel={item.areaLabel} /> : null;
     case 'DogBirthday':
       return item.dog ? <DogBirthdayCard dog={item.dog} occurredAt={item.occurredAt} /> : null;
+    case 'CareRequest':
+      return item.careRequest ? (
+        <CareRequestCard request={item.careRequest} areaLabel={item.areaLabel} now={now} />
+      ) : null;
     default:
       return null;
   }
@@ -173,5 +181,88 @@ function DogBirthdayCard({ dog, occurredAt }: { dog: DogSummary; occurredAt: str
       </View>
       <Icon name="gift" size={28} color="primary" />
     </PressableScale>
+  );
+}
+
+/**
+ * « {Prénom} cherche une garde » (or « une promenade »): the dogs with their badges and the
+ * leash/muzzle reminder when one is of category 1 or 2, the dates, the commune only, « Vous avez fait
+ * {n} balades ensemble » when the creator's profile says so, and « Proposer mon aide », which opens
+ * the request. My own request opens the same way.
+ */
+function CareRequestCard({
+  request,
+  areaLabel,
+  now = new Date(),
+}: {
+  request: CareRequestSummary;
+  areaLabel: string | null;
+  now?: Date;
+}) {
+  const { spacing } = useTheme();
+  const router = useGuardedRouter();
+  const { user } = useSession();
+  const lines = useLineLimit(2);
+  const creator = request.createdBy;
+  const mine = creator !== null && creator.id === user?.id;
+  // The card carries no social proof: it comes from the creator's profile, read once.
+  const profile = usePublicUser(creator?.id ?? '', creator !== null && !mine);
+  const walksTogether = profile.data?.socialProof?.walksTogether ?? 0;
+  const name = creator ? firstName(creator.displayName) : t.care.deletedUser;
+  const title = format(
+    request.kind === 'OneOffWalk' ? t.care.feedTitleWalk : t.care.feedTitleCare,
+    { name },
+  );
+  const area = request.areaLabel ?? areaLabel;
+  const open = () => router.push({ pathname: '/care-requests/[id]', params: { id: request.id } });
+
+  return (
+    <Card>
+      <Kicker label={t.care.feedKicker} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        {request.dogs[0] ? (
+          <Avatar name={request.dogs[0].name} photoUrl={request.dogs[0].photoUrl} size={56} />
+        ) : null}
+        <View style={{ flex: 1, gap: spacing.xs }}>
+          <Text variant="subheading" numberOfLines={lines}>
+            {title}
+          </Text>
+          <Text color="textMuted" numberOfLines={lines}>
+            {`${t.enums.CareKind[request.kind]} · ${dogNames(request.dogs)}`}
+          </Text>
+        </View>
+      </View>
+      <Text>{formatCarePeriod(request.startsAt, request.endsAt, now)}</Text>
+      {area ? (
+        <Text variant="caption" color="textMuted">
+          {format(t.care.areaLabel, { area })}
+        </Text>
+      ) : null}
+      {request.dogs.some((dog) => dog.legalCategory !== 'None') ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          {request.dogs.map((dog) =>
+            dog.legalCategory !== 'None' ? (
+              <LegalCategoryBadge key={dog.id} category={dog.legalCategory} />
+            ) : null,
+          )}
+        </View>
+      ) : null}
+      {hasLegalCategoryDog(request.dogs) ? (
+        <Text variant="caption" color="warning">
+          {t.dog.legalReminder}
+        </Text>
+      ) : null}
+      {walksTogether > 0 ? (
+        <Text variant="caption" color="primary">
+          {plural(t.care.feedWalksTogether, walksTogether)}
+        </Text>
+      ) : null}
+      <Button
+        label={mine ? t.care.seeRequest : t.care.help}
+        accessibilityLabel={`${mine ? t.care.seeRequest : t.care.help}, ${title}`}
+        variant="secondary"
+        onPress={open}
+      />
+    </Card>
   );
 }

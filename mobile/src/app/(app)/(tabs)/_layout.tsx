@@ -34,7 +34,7 @@ export default function AppTabsLayout() {
       <Tabs.Screen name="feed" options={{ title: t.tabs.feed, tabBarIcon: tabIcon('feed') }} />
       <Tabs.Screen
         name="mine"
-        options={{ title: t.tabs.myWalks, tabBarIcon: tabIcon('calendar') }}
+        options={{ title: t.tabs.agenda, tabBarIcon: tabIcon('calendar') }}
       />
       <Tabs.Screen
         name="profile"

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Alert, Pressable, View, type ScrollViewInstance } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
+import { useOngoingCareForDog } from '@/api/care';
 import {
   useDeleteDog,
   useDog,
@@ -35,6 +36,7 @@ import {
   Screen,
   SouvenirsSection,
   Text,
+  firstName,
   type ActionMenuAction,
 } from '@/components';
 import { formatAge } from '@/lib/age';
@@ -42,6 +44,7 @@ import { formatDate } from '@/lib/dates';
 import {
   dogRights,
   humanNames,
+  isOwnerRole,
   invitedRoleLabel,
   listNames,
   memberRoleLabel,
@@ -97,6 +100,11 @@ export default function DogDetailScreen() {
   const handOver = useHandOverDogPrimaryOwner(id);
   const manageCarers = dog.data ? dogRights(dog.data.myRole).canManageCarers : false;
   const invitations = useDogInvitations(id, manageCarers);
+  // A care in progress for this dog: among my cares as owner, or the ones I give.
+  const ongoingCare = useOngoingCareForDog(
+    id,
+    dog.data ? (isOwnerRole(dog.data.myRole) ? 'Owner' : 'Carer') : null,
+  );
   // Refusal of delete, leave, remove, hand over or cancel-invitation: the state may have changed meanwhile (409).
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -137,6 +145,11 @@ export default function DogDetailScreen() {
   );
 
   const owners = data.members.filter((member) => member.role === 'Owner');
+  // The one-off carer of the care in progress, when not already one of the dog's humans: « Garde en cours ».
+  const oneOffCarer =
+    ongoingCare?.carer && !data.members.some((member) => member.user.id === ongoingCare.carer!.id)
+      ? ongoingCare.carer
+      : null;
   // Leaving: a carer or a co-owner always may; the primary owner only when a co-owner can take the role over.
   const canLeave = linked && (data.myRole !== 'PrimaryOwner' || owners.length > 1);
   const otherOwners = humanNames(
@@ -314,6 +327,29 @@ export default function DogDetailScreen() {
         <Banner tone="warning" message={t.dog.legalReminder} />
       ) : null}
 
+      {ongoingCare ? (
+        <Banner
+          tone="info"
+          message={
+            ongoingCare.carer?.id === user?.id
+              ? format(t.care.inCareWithMe, {
+                  dog: data.name,
+                  date: formatDate(ongoingCare.endsAt),
+                })
+              : format(t.care.inCareAt, {
+                  name: ongoingCare.carer
+                    ? firstName(ongoingCare.carer.displayName)
+                    : t.care.deletedUser,
+                  date: formatDate(ongoingCare.endsAt),
+                })
+          }
+          action={{
+            label: t.care.seeCare,
+            onPress: () => router.push({ pathname: '/cares/[id]', params: { id: ongoingCare.id } }),
+          }}
+        />
+      ) : null}
+
       <Text variant="heading">{t.dog.characterTitle}</Text>
       <Card
         style={{
@@ -423,6 +459,35 @@ export default function DogDetailScreen() {
               </View>
             );
           })}
+          {oneOffCarer ? (
+            <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+              <ListItem
+                title={oneOffCarer.id === user?.id ? t.dog.you : oneOffCarer.displayName}
+                accessibilityLabel={format(t.dog.memberA11y, {
+                  name: oneOffCarer.id === user?.id ? t.dog.you : oneOffCarer.displayName,
+                  role: t.dog.roleOneOffCarer,
+                })}
+                left={
+                  <Avatar
+                    name={oneOffCarer.displayName}
+                    photoUrl={oneOffCarer.photoUrl}
+                    size={40}
+                  />
+                }
+                below={<Badge label={t.dog.roleOneOffCarer} tone="info" />}
+                right={
+                  oneOffCarer.id === user?.id ? undefined : (
+                    <Icon name="chevron" size={16} color="textMuted" />
+                  )
+                }
+                onPress={
+                  oneOffCarer.id === user?.id
+                    ? undefined
+                    : () => router.push({ pathname: '/users/[id]', params: { id: oneOffCarer.id } })
+                }
+              />
+            </View>
+          ) : null}
           {manageCarers
             ? (invitations.data ?? []).map((invitation) => {
                 const text = format(t.dog.pendingInvitation, {
@@ -512,6 +577,15 @@ export default function DogDetailScreen() {
       ) : null}
       {linked ? (
         <View style={{ gap: spacing.md }}>
+          {rights.canRequestCare ? (
+            <Button
+              label={t.care.askCare}
+              variant="secondary"
+              onPress={() =>
+                router.push({ pathname: '/care-requests/new', params: { dogId: data.id } })
+              }
+            />
+          ) : null}
           {rights.canEdit ? (
             <Button
               label={t.common.edit}

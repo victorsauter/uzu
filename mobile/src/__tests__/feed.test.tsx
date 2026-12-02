@@ -27,7 +27,13 @@ afterEach(async () => {
 
 // ---- Fixtures: one card per kind
 
-const none = { souvenir: null, walk: null, dog: null, areaLabel: null } as const;
+const none = {
+  souvenir: null,
+  walk: null,
+  dog: null,
+  areaLabel: null,
+  careRequest: null,
+} as const;
 
 function souvenirItem(overrides: Parameters<typeof souvenir>[0] = {}): FeedItem {
   const shown = souvenir(overrides);
@@ -67,9 +73,9 @@ function birthDateOfDogTurning(years: number): string {
 
 const page = (items: FeedItem[], next: string | null = null): FeedPage => ({ items, next });
 
-/** An item of a kind this version does not know (« CareRequest » arrives with a later task). */
+/** An item of a kind this version does not know (a later version of the API may add one). */
 const futureItem = (): FeedItem =>
-  ({ ...none, kind: 'CareRequest', occurredAt: hoursAgo(1) }) as unknown as FeedItem;
+  ({ ...none, kind: 'ShowcasePage', occurredAt: hoursAgo(1) }) as unknown as FeedItem;
 
 // ---- Helpers
 

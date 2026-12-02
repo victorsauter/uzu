@@ -128,10 +128,11 @@ export function useWalk(id: string) {
   });
 }
 
-export function useMyWalks(role: MyWalksRole, when: MyWalksPeriod) {
+export function useMyWalks(role: MyWalksRole, when: MyWalksPeriod, enabled = true) {
   return useQuery({
     queryKey: walkKeys.mine(role, when),
     queryFn: () => unwrap(api.GET('/api/v1/me/walks', { params: { query: { role, when } } })),
+    enabled,
   });
 }
 

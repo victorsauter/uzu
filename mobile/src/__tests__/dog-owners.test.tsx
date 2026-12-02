@@ -197,6 +197,7 @@ describe('the rights matrix on the dog page, level by level', () => {
       canRemoveOwner: true,
       canDelete: true,
       canHandOver: true,
+      canRequestCare: true,
     });
     expect(decided('CoOwner')).toEqual({
       canEdit: true,
@@ -207,6 +208,7 @@ describe('the rights matrix on the dog page, level by level', () => {
       canRemoveOwner: false,
       canDelete: false,
       canHandOver: false,
+      canRequestCare: true,
     });
     expect(decided('Carer')).toEqual({
       canEdit: false,
@@ -217,6 +219,7 @@ describe('the rights matrix on the dog page, level by level', () => {
       canRemoveOwner: false,
       canDelete: false,
       canHandOver: false,
+      canRequestCare: false,
     });
     expect(Object.values(decided(null)).some(Boolean)).toBe(false);
   });

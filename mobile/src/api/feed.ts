@@ -54,7 +54,7 @@ export function useFeed(filter: FeedFilter, position: GeoPoint | null, enabled =
 
 /**
  * True when the card can be shown: its `kind` is one this app knows (a later version of the API may
- * send a kind this one has never heard of, such as `CareRequest`) and the field of that kind is set.
+ * send a kind this one has never heard of) and the field of that kind is set.
  */
 export function isShowableFeedItem(item: FeedItem): boolean {
   switch (item.kind) {
@@ -65,6 +65,8 @@ export function isShowableFeedItem(item: FeedItem): boolean {
     case 'NewDog':
     case 'DogBirthday':
       return item.dog != null;
+    case 'CareRequest':
+      return item.careRequest != null;
     default:
       return false;
   }
@@ -72,7 +74,7 @@ export function isShowableFeedItem(item: FeedItem): boolean {
 
 /** Stable identity of a card: its kind and what it is about. */
 export function feedItemKey(item: FeedItem): string {
-  const id = item.souvenir?.id ?? item.walk?.id ?? item.dog?.id ?? '';
+  const id = item.souvenir?.id ?? item.walk?.id ?? item.dog?.id ?? item.careRequest?.id ?? '';
   return `${item.kind}:${id}:${item.kind === 'DogBirthday' ? item.occurredAt : ''}`;
 }
 

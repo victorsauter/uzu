@@ -12,6 +12,7 @@ import {
   useRemoveFriend,
   useSendFriendRequest,
 } from '@/api/friends';
+import { useMyDogs } from '@/api/dogs';
 import { usePublicUser } from '@/api/profile';
 import { useSession } from '@/auth';
 import {
@@ -30,6 +31,7 @@ import {
   TagList,
   Text,
 } from '@/components';
+import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -53,6 +55,7 @@ export default function PublicProfileScreen() {
   const acceptRequest = useAcceptFriendRequest();
   const ignoreRequest = useIgnoreFriendRequest();
   const removeFriend = useRemoveFriend();
+  const myDogs = useMyDogs();
   const [actionError, setActionError] = useState<string | null>(null);
   const [friendError, setFriendError] = useState<string | null>(null);
 
@@ -141,10 +144,20 @@ export default function PublicProfileScreen() {
       )}
     </View>
   );
+  // « Demander une garde » to someone who offers to look after dogs, for my dogs as owner or co-owner.
+  const canAskCare = !itsMe && !blocked && dogsICanRequestCareFor(myDogs.data ?? []).length > 0;
   const carerSection = carerProfile ? (
     <View style={{ gap: spacing.md }}>
       <Text variant="heading">{t.carer.blockTitle}</Text>
       <CarerCard profile={carerProfile} />
+      {canAskCare ? (
+        <Button
+          label={t.care.askCare}
+          onPress={() =>
+            router.push({ pathname: '/care-requests/new', params: { targetUserId: id } })
+          }
+        />
+      ) : null}
     </View>
   ) : null;
 

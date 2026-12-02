@@ -65,8 +65,11 @@ export default function AppLayout() {
       <Stack.Screen name="notifications" options={{ title: t.notifications.title }} />
       <Stack.Screen name="souvenirs/new" options={{ title: t.souvenir.newTitle }} />
       <Stack.Screen name="delete-account" options={{ title: t.deleteAccount.title }} />
+      <Stack.Screen name="care-requests/new" options={{ title: t.care.newTitle }} />
       <Stack.Screen name="organizations/new" options={{ title: t.organization.createTitle }} />
       <Stack.Screen name="organizations/index" options={{ title: t.organization.findTitle }} />
+      <Stack.Screen name="care-requests/[id]/index" options={{ title: t.care.newTitle }} />
+      <Stack.Screen name="cares/[id]/index" options={{ title: t.agenda.cares }} />
       <Stack.Screen name="dogs/[id]/edit" options={{ title: t.dog.editTitle }} />
       <Stack.Screen name="dogs/[id]/index" options={{ title: t.dog.detailTitle }} />
       <Stack.Screen

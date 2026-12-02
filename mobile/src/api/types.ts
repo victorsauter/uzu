@@ -82,6 +82,14 @@ export type Comment = Schemas['CommentResponse'];
 export type FeedItem = Schemas['FeedItemResponse'];
 export type FeedPage = Schemas['FeedPageResponse'];
 export type FeedFilter = Schemas['FeedFilter'];
+/** Care (spec V2 §4.11): a request, its applications and ranked candidates, and the confirmed cares. */
+export type CareRequestSummary = Schemas['CareRequestSummaryResponse'];
+export type CareRequest = Schemas['CareRequestResponse'];
+export type CreateCareRequest = Schemas['CreateCareRequestRequest'];
+export type CareApplication = Schemas['CareApplicationResponse'];
+export type CareCandidate = Schemas['CandidateResponse'];
+export type Care = Schemas['CareResponse'];
+export type WalkBuddy = Schemas['WalkBuddyResponse'];
 
 /** Fields every walk shape shares (search result, my walks, detail): what `WalkCard` shows. */
 export type WalkSummary = Pick<

@@ -3,6 +3,7 @@ import type { DogMember } from '@/api/types';
 import {
   alsoWithPhrase,
   dogRights,
+  dogsICanRequestCareFor,
   humanNames,
   invitedRoleLabel,
   isDogMember,
@@ -116,6 +117,21 @@ describe('roles and rights', () => {
     expect(
       ownedDogsCount([{ myRole: 'PrimaryOwner' }, { myRole: 'CoOwner' }, { myRole: 'Carer' }]),
     ).toBe(2);
+  });
+
+  it('lets only the primary owner and the co-owners ask for a care (care.forbidden otherwise)', () => {
+    expect(dogRights('PrimaryOwner').canRequestCare).toBe(true);
+    expect(dogRights('CoOwner').canRequestCare).toBe(true);
+    expect(dogRights('Carer').canRequestCare).toBe(false);
+    expect(dogRights(null).canRequestCare).toBe(false);
+    expect(
+      dogsICanRequestCareFor([
+        { id: 'a', myRole: 'PrimaryOwner' as const },
+        { id: 'b', myRole: 'Carer' as const },
+        { id: 'c', myRole: 'CoOwner' as const },
+        { id: 'd', myRole: null },
+      ]).map((dog) => dog.id),
+    ).toEqual(['a', 'c']);
   });
 
   it('gives a person with no link no right at all', () => {

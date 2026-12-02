@@ -1,7 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, unwrap } from './client';
+import { careChanged } from './care';
+import { friendsChanged } from './friends';
+import { placesChanged } from './places';
+import { souvenirsChanged } from './souvenirs';
 import { walksChanged } from './walks';
+
+/** The API returns a plain array: 50 by default, 100 at most. */
+export const BLOCKS_LIMIT = 100;
 
 export const blockKeys = {
   mine: ['me', 'blocks'] as const,
@@ -11,19 +18,26 @@ export const blockKeys = {
 export function useBlockedUsers() {
   return useQuery({
     queryKey: blockKeys.mine,
-    queryFn: () => unwrap(api.GET('/api/v1/me/blocks')),
+    queryFn: () =>
+      unwrap(api.GET('/api/v1/me/blocks', { params: { query: { limit: BLOCKS_LIMIT } } })),
   });
 }
 
 /**
- * A block changes which walks carry the « Participant bloqué » warning, so the
- * walk lists and details are refreshed along with the list of blocks.
+ * On the server a block also ends the friendship, closes the pending applications and cancels the
+ * cares between the two people, and hides each from the other everywhere: the walks (the
+ * « Participant bloqué » warning), the profiles, friends and discussions, the souvenirs and the
+ * feed, the cares and the map are all refreshed along with the list of blocks.
  */
 function useBlocksChanged() {
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({ queryKey: blockKeys.mine });
     walksChanged(queryClient);
+    friendsChanged(queryClient);
+    souvenirsChanged(queryClient);
+    careChanged(queryClient);
+    placesChanged(queryClient);
   };
 }
 

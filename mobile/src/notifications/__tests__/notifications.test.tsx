@@ -697,6 +697,17 @@ describe('receiving and tapping notifications', () => {
     await screen.findByText(t.dog.myDogsEmptyTitle);
   }
 
+  it('reads the dogs again when a notification is received in the foreground', async () => {
+    const { calls } = mockApi(routes);
+    await start();
+    const dogReads = () => calls.filter((c) => c.path === '/api/v1/me/dogs').length;
+    const before = dogReads();
+
+    await act(async () => notifications.__receive({ type: 'dog_deleted' }));
+
+    await waitFor(() => expect(dogReads()).toBeGreaterThan(before));
+  });
+
   it('opens the walk detail when the app is running', async () => {
     mockApi(routes);
     await start();

@@ -9,6 +9,7 @@ import {
 import { api, unwrap } from './client';
 import type { MyCareRole, MyWalksPeriod } from './enums';
 import { souvenirKeys } from './souvenirs';
+import { placesChanged } from './places';
 import type { Care, CreateCareRequest } from './types';
 
 /** Items asked for in the Agenda lists (the API maximum is 100). */
@@ -26,13 +27,15 @@ export const careKeys = {
 };
 
 /**
- * Makes every view of care current: requests, candidates, cares, the Agenda lists, and the feed (a
- * request that is no longer open leaves it). Not awaited: the write has succeeded, and a mutation
+ * Makes every view of care current: requests, candidates, cares, the Agenda lists, the feed (a
+ * request that is no longer open leaves it) and the map (open requests and available carers are
+ * places on it). Not awaited: the write has succeeded, and a mutation
  * that waited for the refetches would keep its button spinning.
  */
 export function careChanged(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: careKeys.all });
   void queryClient.invalidateQueries({ queryKey: [...souvenirKeys.all, 'feed'] });
+  placesChanged(queryClient);
 }
 
 // ---- Reads

@@ -8,6 +8,7 @@ import { api, unwrap } from './client';
 import { ApiError } from './errors';
 import type { InterestTag } from './enums';
 import { photoForm, type PickedPhoto } from './photoUpload';
+import { placesChanged } from './places';
 import type { CarerProfile, SaveCarerProfileRequest, SessionUser } from './types';
 import { walksChanged } from './walks';
 
@@ -154,6 +155,7 @@ function useCarerProfileUpdated() {
   return (profile: CarerProfile) => {
     queryClient.setQueryData(queryKeys.myCarerProfile, profile);
     void queryClient.invalidateQueries({ queryKey: ['users'] });
+    placesChanged(queryClient);
   };
 }
 
@@ -175,6 +177,7 @@ export function useDeleteCarerProfile() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.myCarerProfile });
       void queryClient.invalidateQueries({ queryKey: ['users'] });
+      placesChanged(queryClient);
     },
   });
 }

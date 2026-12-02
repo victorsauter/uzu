@@ -196,6 +196,39 @@ describe('blocking', () => {
     await waitFor(() => expect(screen.queryByText(t.walk.blockedWarning)).toBeNull());
   });
 
+  it('refreshes the profile after blocking then unblocking a friend: the friendship has ended', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    let friendshipState: 'Friend' | 'None' = 'Friend';
+    let blocked = false;
+    const { calls } = mockApi({
+      [`GET ${userPath}`]: () =>
+        ok({ ...profile, friendshipState, canMessage: friendshipState === 'Friend' }),
+      'GET /api/v1/me/blocks': () => ok(blocked ? [blockedEntry] : []),
+      'POST /api/v1/blocks': () => {
+        blocked = true;
+        friendshipState = 'None';
+        return ok(blockedEntry);
+      },
+      [`DELETE /api/v1/blocks/${otherUser.id}`]: () => {
+        blocked = false;
+        return new Response(null, { status: 204 });
+      },
+    });
+    await openAt(`/users/${otherUser.id}`);
+    await screen.findByText(enumLabel('FriendshipState', 'Friend'));
+    const profileReads = () =>
+      calls.filter((c) => c.method === 'GET' && c.path === userPath).length;
+    const readsBefore = profileReads();
+
+    await fireEvent.press(await screen.findByRole('button', { name: /Bloquer/ }));
+    await confirmAlert(alert);
+    await fireEvent.press(await screen.findByRole('button', { name: new RegExp(t.block.unblock) }));
+
+    expect(await screen.findByText(t.friends.addButton)).toBeTruthy();
+    expect(screen.queryByText(enumLabel('FriendshipState', 'Friend'))).toBeNull();
+    expect(profileReads()).toBeGreaterThan(readsBefore);
+  });
+
   it('explains the warning on the walk detail with one sentence', async () => {
     const walk = walkDetail({ hasBlockedParticipant: true });
     mockApi({

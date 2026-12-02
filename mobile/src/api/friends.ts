@@ -10,6 +10,7 @@ import {
 import { api, unwrap } from './client';
 import { conversationsChanged } from './conversations';
 import type { FriendRequestDirection } from './enums';
+import { souvenirKeys } from './souvenirs';
 import type { Friend, FriendRequest, FriendSuggestion, PublicUser } from './types';
 
 /** Items per page of the lists: the API default is 50, the screen shows them in a few sections. */
@@ -104,12 +105,13 @@ export function flattenPages<T>(data: Pages<T> | undefined): T[] {
 
 /**
  * Every loaded friend list, request list and suggestion list, then every public profile (count,
- * state, `canMessage`) and the Discussions tab (accepting a request opens a conversation, removing a
- * friend may close one).
+ * state, `canMessage`), the feed (its « Mes amis » filter follows my friends) and the Discussions
+ * tab (accepting a request opens a conversation, removing a friend may close one).
  */
 export function friendsChanged(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: friendKeys.all });
   void queryClient.invalidateQueries({ queryKey: ['users'] });
+  void queryClient.invalidateQueries({ queryKey: [...souvenirKeys.all, 'feed'] });
   conversationsChanged(queryClient);
 }
 

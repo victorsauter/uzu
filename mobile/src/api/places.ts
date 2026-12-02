@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-query';
 
 import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion } from '@/lib/geo';
 
@@ -26,6 +26,14 @@ export const placeKeys = {
   all: ['places'] as const,
   search: (params: PlaceSearchParams) => ['places', 'search', params] as const,
 };
+
+/**
+ * Every map and list of places is stale: a care request published or closed, a carer who shows
+ * themselves on the map or stops, a block that hides someone. Not awaited, like `walksChanged`.
+ */
+export function placesChanged(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: placeKeys.all });
+}
 
 /**
  * Parameters around a point (the centre of the map, or of the list's circle):

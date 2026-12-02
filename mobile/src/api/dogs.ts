@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { careChanged } from './care';
 import { api, unwrap } from './client';
 import { photoForm, type PickedPhoto } from './photoUpload';
 import { invalidateDogs, queryKeys } from './profile';
@@ -58,7 +59,10 @@ export function useCompleteNewDog() {
   });
 }
 
-/** Deleting a dog cancels its upcoming registrations (spec §4.1): `invalidateDogs` refreshes the walks too. */
+/**
+ * Deleting a dog cancels its upcoming registrations (spec §4.1): `invalidateDogs` refreshes the walks
+ * too, and `careChanged` the care requests the server cancels or changes.
+ */
 export function useDeleteDog() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -69,6 +73,7 @@ export function useDeleteDog() {
     onSuccess: (id) => {
       queryClient.removeQueries({ queryKey: queryKeys.dog(id) });
       invalidateDogs(queryClient);
+      careChanged(queryClient);
     },
   });
 }
@@ -169,7 +174,10 @@ export function useLeaveDog(dogId: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.DELETE('/api/v1/dogs/{id}/members/me', { params: { path: { id: dogId } } })),
-    onSuccess: () => invalidateDogs(queryClient),
+    onSuccess: () => {
+      invalidateDogs(queryClient);
+      careChanged(queryClient);
+    },
   });
 }
 
@@ -186,7 +194,10 @@ export function useRemoveDogMember(dogId: string) {
           params: { path: { id: dogId, userId } },
         }),
       ),
-    onSuccess: () => invalidateDogs(queryClient),
+    onSuccess: () => {
+      invalidateDogs(queryClient);
+      careChanged(queryClient);
+    },
   });
 }
 

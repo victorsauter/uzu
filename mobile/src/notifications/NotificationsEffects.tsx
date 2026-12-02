@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
@@ -7,6 +7,8 @@ import { friendsChanged } from '@/api/friends';
 import { organizationsChanged } from '@/api/organizations';
 import { careChanged } from '@/api/care';
 import { conversationsChanged } from '@/api/conversations';
+import { invalidateDogs } from '@/api/profile';
+import { reviewKeys } from '@/api/reviews';
 import { souvenirsChanged } from '@/api/souvenirs';
 import { walksChanged } from '@/api/walks';
 import { useSession } from '@/auth';
@@ -14,6 +16,22 @@ import { useSession } from '@/auth';
 import { devLog, loadNotifications } from './native';
 import { registerDevice } from './registration';
 import { targetForNotification } from './routing';
+
+/**
+ * Whatever a notification says, what it may be about is stale: the walks, cares, organisations,
+ * friend lists, souvenirs, conversations (with the tab badge), dogs (`dog_deleted`,
+ * `dog_primary_changed`) and reviews (`review_published`). Refetch them.
+ */
+export function refreshAfterNotification(queryClient: QueryClient): void {
+  void walksChanged(queryClient);
+  careChanged(queryClient);
+  void organizationsChanged(queryClient);
+  friendsChanged(queryClient);
+  souvenirsChanged(queryClient);
+  conversationsChanged(queryClient);
+  invalidateDogs(queryClient);
+  void queryClient.invalidateQueries({ queryKey: reviewKeys.all });
+}
 
 /**
  * App-wide notification behaviour, mounted once under the providers; renders
@@ -82,15 +100,7 @@ export function NotificationsEffects() {
       };
 
       const received = notifications.addNotificationReceivedListener((notification) => {
-        // Whatever the notification says, the affected walks, organisations, friend lists, souvenirs, cares and conversations (with the tab badge) are stale: refetch them.
-        if (signedInRef.current) {
-          void walksChanged(queryClient);
-          careChanged(queryClient);
-          void organizationsChanged(queryClient);
-          friendsChanged(queryClient);
-          souvenirsChanged(queryClient);
-          conversationsChanged(queryClient);
-        }
+        if (signedInRef.current) refreshAfterNotification(queryClient);
         devLog('received', notification.request.content.data);
       });
       const tapped = notifications.addNotificationResponseReceivedListener((response) => {

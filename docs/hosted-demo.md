@@ -20,7 +20,7 @@ Supabase Postgres + PostGIS    Supabase Storage (S3 API): photos
 cron-job.org ── GET /api/v1/health every 10 minutes
 ```
 
-What you need: a **GitHub** account with the `uzu` repository and the `feat/hosted-demo` branch pushed, an email address for the three accounts to create (Supabase, Render, cron-job.org), `curl` and `openssl` in the Mac terminal, and `jq` (optional, to read the responses). Plan for one hour the first time, including several minutes of waiting while the image is built.
+What you need: a **GitHub** account with the `uzu` repository and the `feat/demo-hebergee` branch pushed, an email address for the three accounts to create (Supabase, Render, cron-job.org), `curl` and `openssl` in the Mac terminal, and `jq` (optional, to read the responses). Plan for one hour the first time, including several minutes of waiting while the image is built.
 
 Keep these in a password manager, **never in the repository or in a conversation**: the database password, the S3 keys, the token signing key.
 
@@ -83,7 +83,7 @@ By default, Supabase exposes a REST API on the tables of the `public` schema, wh
 | --- | --- |
 | Name | `uzu-demo` (gives the address `https://uzu-demo.onrender.com`, or a similar one if the name is taken) |
 | Language / Runtime | **Docker** |
-| Branch | `feat/hosted-demo` (or the branch to show) |
+| Branch | `feat/demo-hebergee` (or the branch to show) |
 | Region | **Frankfurt (EU Central)** |
 | Root Directory | `api` |
 | Dockerfile Path | `./Dockerfile` |
@@ -102,7 +102,7 @@ In the **Environment Variables** section (mark the secrets as such if Render off
 | Variable | Value | Note |
 | --- | --- | --- |
 | `ASPNETCORE_ENVIRONMENT` | `Demo` | Exactly this word. The image sets `Production`: this variable takes precedence. |
-| `PORT` | `8080` | The image listens on 8080; Render routes to `PORT` (10000 by default), so it must be aligned ([Render: ports](https://render.com/docs/web-services)). |
+| `PORT` | `8080` | The image listens on 8080 (`ASPNETCORE_HTTP_PORTS`, set in the Dockerfile; the API itself does not read `PORT`); Render routes to `PORT` (10000 by default), so it must be aligned ([Render: ports](https://render.com/docs/web-services)). |
 | `ConnectionStrings__Dogo` | the string from section 1.4 | Secret. |
 | `Auth__Jwt__SigningKey` | a random key | `openssl rand -base64 48` in the terminal. Secret, at least 32 bytes. The repository's development key is rejected. |
 | `Auth__AllowDevLogin` | `true` | Enables the test login, which the demo app uses ("Se connecter comme…", i.e. "Sign in as…"). |

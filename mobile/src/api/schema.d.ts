@@ -986,7 +986,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages, friends), their friendship and the signed-in user's friend request are deleted, their friend request becomes ignored, and the blocked user is not told. Idempotent. */
+        /** Block a user: they can no longer register to the signed-in user's walks, the two are hidden from each other (profile, dogs' humans, walk messages, friends), their friendship and the signed-in user's friend request are deleted, their friend request becomes ignored, the care between them ends (pending applications closed silently, upcoming cares cancelled with care_cancelled, a request targeted at the other loses its target), and the blocked user is not told of the block. Idempotent. */
         post: operations["blockUser"];
         delete?: never;
         options?: never;
@@ -1344,7 +1344,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The people who put a paw on a souvenir you can read, newest first, without hidden or suspended people (who are not in pawCount either). */
+        /** The people who put a paw on a souvenir you can read, newest first, without hidden or suspended people (who are not in pawCount either); limit 1 to 100, 50 by default. */
         get: operations["listSouvenirPaws"];
         put?: never;
         post?: never;
@@ -8274,7 +8274,9 @@ export interface operations {
     };
     listSouvenirPaws: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -8290,6 +8292,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserSummaryResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */

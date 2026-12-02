@@ -68,9 +68,9 @@ export const fr = {
     present:
       '{owners} propriétaires, {educators} éducateurs, {dogs} chiens, {walks} balades dont {upcoming} à venir, {messages} messages et {photos} photos.',
     photos: 'Télécharger des photos',
-    photosHint: 'Avatars dessinés et photos de races pour la moitié des profils.',
+    photosHint: 'Une photo différente par image. Certains membres gardent un avatar dessiné.',
     generate: 'Générer les données de démonstration',
-    generating: 'Génération en cours… Avec les photos, cela peut prendre une minute.',
+    generating: 'Génération en cours… Avec les photos, cela peut prendre quelques minutes.',
     replaceHint:
       'Générer à nouveau remplace les données de démonstration. Ton compte de test n’est pas touché.',
     generated: 'C’est prêt : {accounts} comptes, {walks} balades et {photos} photos.',

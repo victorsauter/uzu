@@ -23,10 +23,24 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
     /// <summary>Downloads tried for people: one avatar each.</summary>
     private static int PeopleDownloads => TablePeopleCount;
 
-    /// <summary>Downloads tried for dogs: the dogs of a breed that has an article (a breed shared by several dogs is downloaded once).</summary>
-    private static int DogDownloads => DogTitles.Count(t => t is not null);
+    /// <summary>Downloads tried for dogs: every dog (a breed shared by several dogs is downloaded once; a mixed breed gets a photo of a mixed-breed dog).</summary>
+    private static int DogDownloads => DogTitles.Count;
 
+    /// <summary>The dogs of a breed that has an article, and the dogs of a mixed breed.</summary>
+    private static int TitledDogs => DogTitles.Count(t => t is not null);
+
+    private static int MixedDogs => DogTitles.Count(t => t is null);
+
+    /// <summary>The dogs whose lead photo is not free: they get a fallback image, or a drawn picture when there is none.</summary>
     private static int NonFreeDogs => DogTitles.Count(t => t == NonFreeTitle);
+
+    /// <summary>Distinct images the mixed-breed dogs use: one each while the source has enough.</summary>
+    private static int MixedImagesUsed => Math.Min(MixedDogs, MixedFilesFree);
+
+    /// <summary>Free photos the fake Commons category holds (it also holds a map, a PDF, a tiny file, a non-free file and a cat).</summary>
+    private const int MixedFilesFree = 30;
+
+    private static readonly System.Text.RegularExpressions.Regex NotPhotoName = new("Mixed_(map|doc|tiny|nonfree)|Cat_and_dog", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>The batches of breeds looked up, as the generator forms them: the most shared breeds first, <see cref="DemoPhotoOptions.LookupBatchSize"/> per batch (10 in this host).</summary>
     private static string[][] Batches { get; } = DogTitles.OfType<string>().GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key).Chunk(10).ToArray();
@@ -51,21 +65,19 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         var result = await GenerateAsync(photos: true);
 
-        // Every download succeeds but the breed whose photo is not free (and the mixed breeds have none): drawn pictures take their place.
+        // Every download succeeds: the breed whose lead photo is not free got another image of its article, the mixed breeds a photo of Commons.
         Assert.True(result.PhotosRequested);
-        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
-        Assert.Equal(NonFreeDogs, result.PhotosFailed);
+        Assert.Equal(PeopleDownloads + DogDownloads, result.PhotosStored);
+        Assert.Equal(0, result.PhotosFailed);
         Assert.Equal(TablePeopleCount + TableDogCount, result.Counts.Photos);
         Assert.Equal(TablePeopleCount + TableDogCount + await V2FileCountAsync(), StoredPhotoFiles().Length);
         await AssertEveryoneHasAPictureAsync();
 
-        // Served like any uploaded photo: the downloaded avatar of Marie is a PNG, the drawn picture of Pruneau (a Pug) a JPEG.
+        // Served like any uploaded photo: the downloaded avatar of Marie is a PNG.
         var marie = (await StatusAsync()).Accounts.Single(a => a.Subject == "demo-marie-schmitt");
         var photo = await CreateClient().GetAsync(marie.PhotoUrl, Ct);
         Assert.Equal(HttpStatusCode.OK, photo.StatusCode);
         Assert.Equal("image/png", photo.Content.Headers.ContentType?.MediaType);
-        var pruneau = await WithDbAsync(db => db.Dogs.Where(d => d.Name == "Pruneau").Select(d => d.PhotoFileName!).SingleAsync(Ct));
-        Assert.EndsWith(".jpg", pruneau, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -78,12 +90,12 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         var result = await GenerateAsync(photos: true);
 
-        // The avatars are downloaded, every lookup failed after its three attempts, and the dogs are drawn.
-        Assert.Equal(PeopleDownloads, result.PhotosStored);
-        Assert.Equal(DogDownloads, result.PhotosFailed);
+        // The avatars and the mixed breeds (Commons) are downloaded, every breed lookup failed after its three attempts, and those dogs are drawn.
+        Assert.Equal(PeopleDownloads + MixedDogs, result.PhotosStored);
+        Assert.Equal(TitledDogs, result.PhotosFailed);
         Assert.Equal(TablePeopleCount + TableDogCount, result.Counts.Photos);
         Assert.Equal(Batches.Length * 3, RequestsTo(Factory.DemoPhotos.Requests, "en.wikipedia.org"));
-        Assert.Equal(0, RequestsTo(Factory.DemoPhotos.Requests, "upload.wikimedia.org"));
+        Assert.Equal(MixedImagesUsed, RequestsTo(Factory.DemoPhotos.Requests, "upload.wikimedia.org"));
         Assert.Equal(TablePeopleCount + TableDogCount + await V2FileCountAsync(), StoredPhotoFiles().Length);
         await AssertEveryoneHasAPictureAsync();
     }
@@ -108,8 +120,8 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         var result = await GenerateAsync(photos: true);
 
-        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
-        Assert.Equal(NonFreeDogs, result.PhotosFailed);
+        Assert.Equal(PeopleDownloads + DogDownloads, result.PhotosStored);
+        Assert.Equal(0, result.PhotosFailed);
         Assert.All(attempts.Values, n => Assert.Equal(2, n));
         await AssertEveryoneHasAPictureAsync();
     }
@@ -124,10 +136,10 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         var result = await GenerateAsync(photos: true);
 
-        var freeBreeds = DogTitles.OfType<string>().Where(t => t != NonFreeTitle).Distinct().Count();
+        var images = DogTitles.OfType<string>().Distinct().Count() + MixedImagesUsed;
         Assert.Equal(PeopleDownloads, result.PhotosStored);
         Assert.Equal(DogDownloads, result.PhotosFailed);
-        Assert.Equal(freeBreeds * new DemoPhotoOptions().DownloadAttempts, RequestsTo(Factory.DemoPhotos.Requests, "upload.wikimedia.org"));
+        Assert.Equal(images * new DemoPhotoOptions().DownloadAttempts, RequestsTo(Factory.DemoPhotos.Requests, "upload.wikimedia.org"));
         await AssertEveryoneHasAPictureAsync();
     }
 
@@ -179,10 +191,10 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         var result = await GenerateAsync(photos: true);
 
+        // Only the dogs of the lost batch are drawn (a lost lookup gets no fallback either).
         var lostDogs = DogTitles.Count(t => t is not null && lost.Contains(t));
-        var nonFreeInLostBatch = lost.Contains(NonFreeTitle) ? NonFreeDogs : 0;
-        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs - lostDogs + nonFreeInLostBatch, result.PhotosStored);
-        Assert.Equal(NonFreeDogs + lostDogs - nonFreeInLostBatch, result.PhotosFailed);
+        Assert.Equal(PeopleDownloads + DogDownloads - lostDogs, result.PhotosStored);
+        Assert.Equal(lostDogs, result.PhotosFailed);
         await AssertEveryoneHasAPictureAsync();
     }
 
@@ -195,13 +207,13 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         // One download per breed photo, whatever the number of dogs of that breed.
         var downloads = Factory.DemoPhotos.Requests.Where(r => r.RequestUri!.Host == "upload.wikimedia.org").Select(r => r.RequestUri!.ToString()).ToList();
-        var freeBreeds = DogTitles.OfType<string>().Where(t => t != NonFreeTitle).Distinct().Count();
-        Assert.True(freeBreeds < DogDownloads - NonFreeDogs, "The demo set has breeds shared by several dogs.");
-        Assert.Equal(freeBreeds, downloads.Count);
+        var breeds = DogTitles.OfType<string>().Distinct().Count();
+        Assert.True(breeds < TitledDogs, "The demo set has breeds shared by several dogs.");
+        Assert.Equal(breeds + MixedImagesUsed, downloads.Count);
         Assert.Equal(downloads.Count, downloads.Distinct().Count());
 
         // Each dog stores its own file (removal deletes files row by row), with the same content as the other dogs of the breed.
-        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
+        Assert.Equal(PeopleDownloads + DogDownloads, result.PhotosStored);
         var dogs = await WithDbAsync(db => db.Dogs.Where(d => d.Breed == "Labrador").Select(d => d.PhotoFileName!).ToListAsync(Ct));
         Assert.True(dogs.Count > 1);
         Assert.Equal(dogs.Count, dogs.Distinct().Count());
@@ -222,9 +234,14 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         await GenerateAsync(photos: true);
 
-        var lookups = Factory.DemoPhotos.Requests.Where(r => r.RequestUri!.Host == "en.wikipedia.org").ToList();
+        var lookups = Factory.DemoPhotos.Requests.Where(r => r.RequestUri!.Host == "en.wikipedia.org" && !QueryHelpers.ParseQuery(r.RequestUri.Query).ContainsKey("generator")).ToList();
         Assert.NotEmpty(lookups);
         Assert.All(lookups, r => Assert.Equal("500", QueryHelpers.ParseQuery(r.RequestUri!.Query)["pithumbsize"].ToString()));
+
+        // The images of the fallback and of the mixed breeds are asked as 500 px thumbnails too.
+        var listings = Factory.DemoPhotos.Requests.Where(r => QueryHelpers.ParseQuery(r.RequestUri!.Query).ContainsKey("generator")).ToList();
+        Assert.NotEmpty(listings);
+        Assert.All(listings, r => Assert.Equal("500", QueryHelpers.ParseQuery(r.RequestUri!.Query)["iiurlwidth"].ToString()));
         var downloads = Factory.DemoPhotos.Requests.Where(r => r.RequestUri!.Host == "upload.wikimedia.org").ToList();
         Assert.NotEmpty(downloads);
         Assert.All(downloads, r => Assert.Contains("/thumb/", r.RequestUri!.AbsolutePath, StringComparison.Ordinal));
@@ -253,7 +270,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         var result = await GenerateAsync(photos: true);
 
         Assert.Equal(1, maxInFlight);
-        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
+        Assert.Equal(PeopleDownloads + DogDownloads, result.PhotosStored);
     }
 
     [Fact]
@@ -283,8 +300,8 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         var result = await GenerateAsync(photos: true);
 
-        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
-        Assert.Equal(NonFreeDogs, result.PhotosFailed);
+        Assert.Equal(PeopleDownloads + DogDownloads, result.PhotosStored);
+        Assert.Equal(0, result.PhotosFailed);
         Assert.All(attempts.Values, n => Assert.Equal(2, n));
     }
 
@@ -301,8 +318,8 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         Assert.InRange(DateTimeOffset.UtcNow - started, TimeSpan.Zero, TimeSpan.FromSeconds(30));
         Assert.Equal(Batches.Length, RequestsTo(Factory.DemoPhotos.Requests, "en.wikipedia.org"));
-        Assert.Equal(PeopleDownloads, result.PhotosStored);
-        Assert.Equal(DogDownloads, result.PhotosFailed);
+        Assert.Equal(PeopleDownloads + MixedDogs, result.PhotosStored);
+        Assert.Equal(TitledDogs, result.PhotosFailed);
         await AssertEveryoneHasAPictureAsync();
     }
 
@@ -329,15 +346,15 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync(Url, new { photos = true }, Ct)).StatusCode);
         var lookups = RequestsTo(factory.DemoPhotos.Requests, "en.wikipedia.org") + RequestsTo(factory.DemoPhotos.Requests, "commons.wikimedia.org");
-        Assert.Equal(Batches.Length * 2, lookups);
+        Assert.Equal((Batches.Length * 2) + 2, lookups); // + the mixed breeds and the fallback image of the Pug
 
         var response = await client.PostAsJsonAsync(Url, new { photos = true }, Ct);
         var result = (await response.Content.ReadFromJsonAsync<DemoDataGenerationResponse>(Json, Ct))!;
 
-        // No new lookup request, and every photo is still downloaded (a non-free breed is remembered as such).
+        // No new lookup request (the fallback image and the mixed breeds are remembered too), and every photo is still downloaded.
         Assert.Equal(lookups, RequestsTo(factory.DemoPhotos.Requests, "en.wikipedia.org") + RequestsTo(factory.DemoPhotos.Requests, "commons.wikimedia.org"));
-        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
-        Assert.Equal(NonFreeDogs, result.PhotosFailed);
+        Assert.Equal(PeopleDownloads + DogDownloads, result.PhotosStored);
+        Assert.Equal(0, result.PhotosFailed);
     }
 
     [Fact]
@@ -362,8 +379,8 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         var avatars = requests.Where(r => r.RequestUri!.Host == "api.dicebear.com").ToList();
         Assert.Equal(PeopleDownloads, avatars.Count);
         Assert.All(avatars, r => Assert.StartsWith("demo-", QueryHelpers.ParseQuery(r.RequestUri!.Query)["seed"].ToString(), StringComparison.Ordinal));
-        Assert.Equal(Batches.Length, RequestsTo(requests, "en.wikipedia.org"));
-        Assert.Equal(Batches.Length, RequestsTo(requests, "commons.wikimedia.org"));
+        Assert.Equal(Batches.Length + 1, RequestsTo(requests, "en.wikipedia.org")); // + the fallback image of the Pug
+        Assert.Equal(Batches.Length + 1, RequestsTo(requests, "commons.wikimedia.org")); // + the mixed breeds
     }
 
     [Fact]
@@ -430,8 +447,8 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         var result = await GenerateAsync(photos: true);
 
-        Assert.Equal(PeopleDownloads, result.PhotosStored);
-        Assert.Equal(DogDownloads, result.PhotosFailed);
+        Assert.Equal(PeopleDownloads + MixedDogs, result.PhotosStored);
+        Assert.Equal(TitledDogs, result.PhotosFailed);
         await AssertEveryoneHasAPictureAsync();
     }
 
@@ -453,7 +470,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
 
         var result = await GenerateAsync(photos: true);
 
-        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
+        Assert.Equal(PeopleDownloads + DogDownloads, result.PhotosStored);
         Assert.All(throttled.Values, n => Assert.Equal(2, n));
     }
 
@@ -497,7 +514,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         Assert.Equal(HttpStatusCode.OK, (await owner.PutAsync("/api/v1/me/photo", content, Ct)).StatusCode);
         var othersFile = await WithDbAsync(db => db.Users.Select(u => u.PhotoFileName!).SingleAsync(Ct));
 
-        // Downloaded avatars and breed photos (a copy per dog), the drawn pictures of a failed batch and of a non-free photo.
+        // Downloaded avatars and breed photos (a copy per dog), the drawn pictures of a failed batch.
         var sources = PhotoSources();
         var lost = Batches[0];
         Factory.DemoPhotos.Respond = request => request.RequestUri!.Host == "commons.wikimedia.org"
@@ -506,7 +523,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
             : sources(request);
         var result = await GenerateAsync(photos: true);
         Assert.True(result.PhotosStored > 0);
-        Assert.True(result.PhotosFailed > NonFreeDogs);
+        Assert.True(result.PhotosFailed > 0);
 
         // Before: the files of the set are exactly the ones its rows name (nothing shared, nothing orphaned) plus the other account's.
         var named = await WithDbAsync(async db => (await db.Users.Where(u => u.PhotoFileName != null).Select(u => u.PhotoFileName!).ToListAsync(Ct))
@@ -524,6 +541,162 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         Assert.Equal(HttpStatusCode.OK, (await CreateClient().GetAsync(Uzu.Api.Features.Photos.PhotoUrls.Of(othersFile), Ct)).StatusCode);
     }
 
+    [Fact]
+    public async Task Mixed_breed_dogs_get_photos_of_mixed_breed_dogs_and_files_that_are_not_photos_are_left_out()
+    {
+        Factory.DemoPhotos.Respond = PhotoSources();
+
+        var result = await GenerateAsync(photos: true);
+
+        Assert.Equal(PeopleDownloads + DogDownloads, result.PhotosStored);
+        Assert.Equal(0, result.PhotosFailed);
+        var downloads = Factory.DemoPhotos.Requests.Where(r => r.RequestUri!.Host == "upload.wikimedia.org").Select(r => r.RequestUri!.AbsolutePath).ToList();
+        Assert.DoesNotContain(downloads, d => NotPhotoName.IsMatch(d));
+        Assert.Equal(MixedImagesUsed, downloads.Count(d => d.Contains("Mixed_dog_", StringComparison.Ordinal)));
+
+        // One request lists the category, with the licence and the thumbnail of each file; the photos go through the same checks as the others.
+        var listing = Factory.DemoPhotos.Requests.Single(r => r.RequestUri!.Host == "commons.wikimedia.org" && QueryHelpers.ParseQuery(r.RequestUri.Query).ContainsKey("generator"));
+        var parameters = QueryHelpers.ParseQuery(listing.RequestUri!.Query);
+        Assert.Equal("categorymembers", parameters["generator"].ToString());
+        Assert.Equal("500", parameters["iiurlwidth"].ToString());
+        Assert.InRange(RequestsTo(Factory.DemoPhotos.Requests, "en.wikipedia.org") + RequestsTo(Factory.DemoPhotos.Requests, "commons.wikimedia.org"), (Batches.Length * 2) + 1, (Batches.Length * 2) + 2);
+        await AssertEveryoneHasAPictureAsync();
+    }
+
+    [Fact]
+    public async Task The_same_mixed_breed_photos_are_downloaded_at_each_generation()
+    {
+        Factory.DemoPhotos.Respond = PhotoSources();
+        await GenerateAsync(photos: true);
+        var first = MixedDownloads();
+        Factory.DemoPhotos.Reset();
+        Factory.DemoPhotos.Respond = PhotoSources();
+
+        await GenerateAsync(photos: true);
+
+        Assert.Equal(MixedImagesUsed, first.Count);
+        Assert.Equal(first, MixedDownloads());
+
+        List<string> MixedDownloads() => Factory.DemoPhotos.Requests.Select(r => r.RequestUri!.AbsolutePath).Where(d => d.Contains("Mixed_dog_", StringComparison.Ordinal)).Order().ToList();
+    }
+
+    [Fact]
+    public void Mixed_breed_images_are_given_out_deterministically_and_shared_as_little_as_possible()
+    {
+        var images = Enumerable.Range(1, 30).Select(i => new Uri($"https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Mixed_{i}.jpg/500px-Mixed_{i}.jpg")).ToList();
+
+        var enough = DemoPhotoFetcher.DistributeMixedBreeds(19, images);
+        var shuffled = DemoPhotoFetcher.DistributeMixedBreeds(19, [.. images.AsEnumerable().Reverse()]);
+        Assert.Equal(enough, shuffled);
+        Assert.Equal(19, enough.Distinct().Count());
+
+        // Not enough images: every image is used and none is used more than once more than another.
+        var few = DemoPhotoFetcher.DistributeMixedBreeds(19, images.Take(5).ToList());
+        var uses = few.GroupBy(u => u).Select(g => g.Count()).ToList();
+        Assert.Equal(5, uses.Count);
+        Assert.InRange(uses.Max() - uses.Min(), 0, 1);
+
+        Assert.Empty(DemoPhotoFetcher.DistributeMixedBreeds(19, []));
+    }
+
+    [Fact]
+    public async Task A_breed_whose_lead_photo_is_not_free_gets_another_free_image_of_its_article()
+    {
+        Factory.DemoPhotos.Respond = PhotoSources();
+
+        var result = await GenerateAsync(photos: true);
+
+        Assert.True(NonFreeDogs > 0);
+        Assert.Equal(0, result.PhotosFailed);
+        var downloads = Factory.DemoPhotos.Requests.Where(r => r.RequestUri!.Host == "upload.wikimedia.org").Select(r => r.RequestUri!.AbsolutePath).ToList();
+        Assert.Contains(downloads, d => d.Contains("Pug_free.jpg", StringComparison.Ordinal));
+        Assert.DoesNotContain(downloads, d => d.Contains("Pug.jpg", StringComparison.Ordinal) || d.Contains("_nonfree", StringComparison.Ordinal)
+            || d.Contains("_tiny", StringComparison.Ordinal) || d.Contains(".svg", StringComparison.Ordinal));
+
+        // One request for that breed (its article's images with their licence), only for the breed that needed it.
+        var fallbacks = Factory.DemoPhotos.Requests.Where(r => QueryHelpers.ParseQuery(r.RequestUri!.Query).ContainsKey("generator") && r.RequestUri.Host == "en.wikipedia.org").ToList();
+        Assert.Equal("Pug", QueryHelpers.ParseQuery(Assert.Single(fallbacks).RequestUri!.Query)["titles"].ToString());
+    }
+
+    [Fact]
+    public async Task A_breed_with_no_free_image_at_all_is_drawn()
+    {
+        Factory.DemoPhotos.Respond = PhotoSources(fallbackImages: false);
+
+        var result = await GenerateAsync(photos: true);
+
+        Assert.Equal(PeopleDownloads + DogDownloads - NonFreeDogs, result.PhotosStored);
+        Assert.Equal(NonFreeDogs, result.PhotosFailed);
+        await AssertEveryoneHasAPictureAsync();
+    }
+
+    [Fact]
+    public async Task A_generation_stays_within_the_lookup_budget_even_when_several_breeds_need_a_fallback()
+    {
+        // The settings of the real set: batches of 30 breeds (4 requests) and the default budget (6), where this host uses batches of 10 and a larger budget.
+        var signedIn = await SignInDevAsync("bob", "Bob");
+        await using var factory = new UzuApiFactory(Fixture.ConnectionString, new Dictionary<string, string?>
+        {
+            ["DemoData:Photos:LookupBatchSize"] = "30",
+            ["DemoData:Photos:MaxLookupRequests"] = new DemoPhotoOptions().MaxLookupRequests.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        });
+        factory.DemoPhotos.Respond = PhotoSources(nonFree: [NonFreeTitle, "Beagle", "Basenji"]);
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", signedIn.AccessToken);
+
+        var response = await client.PostAsJsonAsync(Url, new { photos = true }, Ct);
+        var result = (await response.Content.ReadFromJsonAsync<DemoDataGenerationResponse>(Json, Ct))!;
+
+        // The 4 lookups of the breeds, the mixed breeds, and one fallback (the most shared breed): 6, never more.
+        var lookups = RequestsTo(factory.DemoPhotos.Requests, "en.wikipedia.org") + RequestsTo(factory.DemoPhotos.Requests, "commons.wikimedia.org");
+        Assert.Equal(6, lookups);
+        var needing = new[] { NonFreeTitle, "Beagle", "Basenji" }
+            .Select(t => (Title: t, Dogs: DogTitles.Count(d => d == t)))
+            .OrderByDescending(x => x.Dogs).ThenBy(x => x.Title, StringComparer.Ordinal).ToList();
+        Assert.Equal(needing.Skip(1).Sum(x => x.Dogs), result.PhotosFailed);
+    }
+
+    [Fact]
+    public async Task A_failed_mixed_breed_lookup_gives_those_dogs_a_drawn_picture()
+    {
+        var sources = PhotoSources();
+        Factory.DemoPhotos.Respond = request => request.RequestUri!.Host == "commons.wikimedia.org" && QueryHelpers.ParseQuery(request.RequestUri.Query).ContainsKey("generator")
+            ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
+            : sources(request);
+
+        var result = await GenerateAsync(photos: true);
+
+        Assert.Equal(PeopleDownloads + TitledDogs, result.PhotosStored);
+        Assert.Equal(MixedDogs, result.PhotosFailed);
+        Assert.Equal(TablePeopleCount + TableDogCount, result.Counts.Photos);
+        await AssertEveryoneHasAPictureAsync();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_souvenir_never_carries_the_same_picture_twice(bool photos)
+    {
+        // Every download is the same image, as for dogs of one breed: a souvenir about one dog must not show it twice.
+        Factory.DemoPhotos.Respond = PhotoSources();
+        await GenerateAsync(photos);
+
+        var rows = await WithDbAsync(db => db.Photos.Where(p => p.SouvenirId != null && p.PurgedAt == null)
+            .Select(p => new { Souvenir = p.SouvenirId!.Value, p.FileName }).ToListAsync(Ct));
+        var bySouvenir = rows.GroupBy(r => r.Souvenir).Where(g => g.Count() > 1).ToList();
+        Assert.NotEmpty(bySouvenir);
+        foreach (var souvenir in bySouvenir)
+        {
+            var hashes = new List<string>();
+            foreach (var row in souvenir)
+            {
+                hashes.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(Path.Combine(Factory.PhotoPath, row.FileName), Ct))));
+            }
+
+            Assert.Equal(hashes.Count, hashes.Distinct().Count());
+        }
+    }
+
     [Theory]
     [InlineData("CC BY-SA 4.0", true)]
     [InlineData("CC BY 2.0", true)]
@@ -538,17 +711,32 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         Assert.Equal(free, DemoPhotoFetcher.IsFreeLicence(licence));
 
     /// <summary>
-    /// Fake DiceBear (PNG avatars), Wikipedia (a Commons thumbnail per article), Commons (a free
-    /// licence, except for <see cref="NonFreeTitle"/>) and Commons thumbnails (JPEG photos).
+    /// Fake DiceBear (PNG avatars), Wikipedia (a Commons thumbnail per article; the other images of an article), Commons (a free
+    /// licence, except for <see cref="NonFreeTitle"/>; the files of the mixed-breed category) and Commons thumbnails (JPEG photos).
+    /// <paramref name="fallbackImages"/>: whether the article of a breed with a non-free lead photo has another free image.
+    /// <paramref name="mixedFiles"/>: whether the mixed-breed category can be listed.
     /// </summary>
-    private static Func<HttpRequestMessage, HttpResponseMessage> PhotoSources() => request =>
+    private static Func<HttpRequestMessage, HttpResponseMessage> PhotoSources(bool fallbackImages = true, string[]? nonFree = null) => request =>
     {
         var uri = request.RequestUri!;
         var query = QueryHelpers.ParseQuery(uri.Query);
+        string[] notFree = nonFree ?? [NonFreeTitle];
         switch (uri.Host)
         {
             case "api.dicebear.com":
                 return FakeDemoPhotoServer.Image(TestImages.Png());
+            case "en.wikipedia.org" when query.ContainsKey("generator"):
+                var article = query["titles"].ToString();
+                var candidates = fallbackImages
+                    ? new[]
+                    {
+                        ImageInfo($"{article.Replace(' ', '_')}_other.svg", "image/svg+xml", 800, 800, "CC BY-SA 4.0"),
+                        ImageInfo($"{article.Replace(' ', '_')}_tiny.jpg", "image/jpeg", 100, 80, "CC BY-SA 4.0"),
+                        ImageInfo($"{article.Replace(' ', '_')}_nonfree.jpg", "image/jpeg", 1000, 800, "Fair use"),
+                        ImageInfo($"{article.Replace(' ', '_')}_free.jpg", "image/jpeg", 1000, 800, "CC BY-SA 4.0"),
+                    }
+                    : [];
+                return FakeDemoPhotoServer.Json(JsonSerializer.Serialize(new { batchcomplete = true, query = new { pages = candidates } }));
             case "en.wikipedia.org":
                 var pages = query["titles"].ToString().Split('|').Select(title => new
                 {
@@ -557,13 +745,24 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
                     thumbnail = new { source = $"https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/{FileName(title)}/500px-{FileName(title)}" },
                 });
                 return FakeDemoPhotoServer.Json(JsonSerializer.Serialize(new { batchcomplete = true, query = new { pages } }));
+            case "commons.wikimedia.org" when query.ContainsKey("generator"):
+                var members = Enumerable.Range(1, MixedFilesFree).Select(i => ImageInfo($"Mixed_dog_{i:00}.jpg", "image/jpeg", 1200, 900, "CC BY-SA 4.0"))
+                    .Concat([
+                        ImageInfo("Mixed_map.svg", "image/svg+xml", 1200, 900, "CC BY-SA 4.0"),
+                        ImageInfo("Mixed_doc.pdf", "application/pdf", 1200, 900, "CC BY-SA 4.0"),
+                        ImageInfo("Mixed_tiny.jpg", "image/jpeg", 150, 100, "CC BY-SA 4.0"),
+                        ImageInfo("Mixed_nonfree.jpg", "image/jpeg", 1200, 900, "CC BY-NC 2.0"),
+                        ImageInfo("Cat_and_dog.jpg", "image/jpeg", 1200, 900, "CC BY-SA 4.0"),
+                    ])
+                    .Reverse();
+                return FakeDemoPhotoServer.Json(JsonSerializer.Serialize(new { batchcomplete = true, query = new { pages = members } }));
             case "commons.wikimedia.org":
                 var files = query["titles"].ToString().Split('|').Select(title => new
                 {
                     title = title.Replace('_', ' '),
                     imageinfo = new[]
                     {
-                        new { extmetadata = new { LicenseShortName = new { value = title.Contains(FileName(NonFreeTitle), StringComparison.Ordinal) ? "Fair use" : "CC BY-SA 4.0" } } },
+                        new { extmetadata = new { LicenseShortName = new { value = notFree.Any(n => title.Contains(FileName(n), StringComparison.Ordinal)) ? "Fair use" : "CC BY-SA 4.0" } } },
                     },
                 });
                 return FakeDemoPhotoServer.Json(JsonSerializer.Serialize(new { batchcomplete = true, query = new { pages = files } }));
@@ -572,6 +771,24 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
             default:
                 return new HttpResponseMessage(HttpStatusCode.NotFound);
         }
+    };
+
+    /// <summary>One file of an <c>imageinfo</c> answer, with its thumbnail on Commons.</summary>
+    private static object ImageInfo(string file, string mime, int width, int height, string licence) => new
+    {
+        title = "File:" + file.Replace('_', ' '),
+        imagerepository = "shared",
+        imageinfo = new[]
+        {
+            new
+            {
+                thumburl = $"https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/{file}/500px-{file}",
+                mime,
+                width,
+                height,
+                extmetadata = new { LicenseShortName = new { value = licence } },
+            },
+        },
     };
 
     private static string FileName(string title) => title.Replace(' ', '_').Replace("(", "", StringComparison.Ordinal).Replace(")", "", StringComparison.Ordinal) + ".jpg";

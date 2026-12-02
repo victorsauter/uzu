@@ -62,6 +62,8 @@ public sealed class UzuApiFactory(
             // The tests of a class share the host: lookups are not reused between generations unless a test asks; batches of 10 give several batches.
             ["DemoData:Photos:LookupCacheLifetime"] = "00:00:00",
             ["DemoData:Photos:LookupBatchSize"] = "10",
+            // 6 batches of breeds (12 requests) need more than the default budget of 6 requests, which fits the batches of 30 of the real set.
+            ["DemoData:Photos:MaxLookupRequests"] = "16",
         };
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {

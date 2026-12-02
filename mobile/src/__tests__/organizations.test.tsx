@@ -11,6 +11,7 @@ import {
   organizationDetail,
   organizationSummary,
   otherUser,
+  publicUser,
   testUser,
   walkDetail,
   walkResult,
@@ -203,7 +204,7 @@ describe('detail', () => {
   it('opens an educator profile', async () => {
     mockApi({
       ...route(),
-      [`GET /api/v1/users/${otherUser.id}`]: () => ok({ ...otherUser, bio: '', dogs: [] }),
+      [`GET /api/v1/users/${otherUser.id}`]: () => ok(publicUser()),
       'GET /api/v1/me/blocks': () => ok([]),
     });
     await openAt(`/organizations/${orgId}`);

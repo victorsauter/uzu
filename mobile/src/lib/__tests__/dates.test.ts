@@ -3,6 +3,8 @@ import {
   endOfDay,
   formatDay,
   formatDuration,
+  formatMonthYear,
+  formatRelative,
   formatTime,
   formatWalkStart,
   walkEnd,
@@ -139,5 +141,49 @@ describe('around the change to winter time (25 October 2026)', () => {
     expect(formatTime(walkEnd(walk))).toBe('02:30');
     expect(walkTiming(walk, new Date('2026-10-25T01:29:00Z'))).toBe('started');
     expect(walkTiming(walk, new Date('2026-10-25T01:30:00Z'))).toBe('past');
+  });
+});
+
+describe('formatMonthYear', () => {
+  it('names the month of an API calendar date, whatever the time zone', () => {
+    expect(formatMonthYear('2026-11-17')).toBe('novembre 2026');
+    // The first and the last day of a month stay in their month (no UTC shift).
+    expect(formatMonthYear('2026-01-01')).toBe('janvier 2026');
+    expect(formatMonthYear('2026-12-31')).toBe('décembre 2026');
+  });
+
+  it('gives a malformed value back instead of failing', () => {
+    expect(formatMonthYear('soon')).toBe('soon');
+  });
+});
+
+describe('formatRelative', () => {
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+  const minute = 60_000;
+  const hour = 60 * minute;
+
+  it('says « À l’instant », then minutes, then hours', () => {
+    expect(formatRelative(ago(20_000), now)).toBe('À l’instant');
+    expect(formatRelative(ago(5 * minute), now)).toBe('Il y a 5 min');
+    expect(formatRelative(ago(59 * minute), now)).toBe('Il y a 59 min');
+    expect(formatRelative(ago(3 * hour), now)).toBe('Il y a 3 h');
+    expect(formatRelative(ago(9 * hour), now)).toBe('Il y a 9 h');
+  });
+
+  it('counts an instant in the future as now', () => {
+    expect(formatRelative(new Date(now.getTime() + 5 * minute), now)).toBe('À l’instant');
+  });
+
+  it('says « Hier » for the day before, then days within the week, then the date', () => {
+    expect(formatRelative(new Date(2026, 10, 17, 8, 0), now)).toBe('Hier');
+    expect(formatRelative(new Date(2026, 10, 16, 20, 0), now)).toBe('Il y a 2 jours');
+    expect(formatRelative(new Date(2026, 10, 12, 20, 0), now)).toBe('Il y a 6 jours');
+    expect(formatRelative(new Date(2026, 10, 11, 20, 0), now)).toBe('11 novembre');
+    expect(formatRelative(new Date(2025, 11, 24, 10, 0), now)).toBe('24 décembre 2025');
+  });
+
+  it('counts calendar days across the change to winter time', () => {
+    const lateOctober = new Date(2026, 9, 27, 9, 0);
+    expect(formatRelative(new Date(2026, 9, 24, 12, 0), lateOctober)).toBe('Il y a 3 jours');
   });
 });

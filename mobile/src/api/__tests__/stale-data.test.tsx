@@ -56,7 +56,14 @@ describe('mutations mark the views that show their data as stale', () => {
     const { wrapper, stale } = setup();
     const { result } = await renderHook(() => useUpdateProfile(), { wrapper });
 
-    await act(() => result.current.mutateAsync({ displayName: 'Léa M.', bio: '' }));
+    await act(() =>
+      result.current.mutateAsync({
+        displayName: 'Léa M.',
+        bio: '',
+        interestTags: [],
+        showLastActive: true,
+      }),
+    );
 
     expect(stale('search') && stale('detail') && stale('thread') && stale('mine')).toBe(true);
     expect(stale('organization') && stale('members')).toBe(true);

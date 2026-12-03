@@ -101,4 +101,68 @@ public abstract class PlacesTestBase(ApiFixture fixture) : CareTestBase(fixture)
 
     protected Task MakeUnavailableAsync(Guid userId) =>
         WithDbAsync(db => db.CarerProfiles.Where(p => p.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(p => p.IsAvailable, false), Ct));
+
+    /// <summary>The people and places of <see cref="WorldAsync"/>, by name.</summary>
+    protected sealed record PlacesWorld(Person Viewer, IReadOnlyDictionary<string, Guid> Ids)
+    {
+        public Guid this[string name] => Ids[name];
+    }
+
+    /// <summary>
+    /// Around Seppois-le-Haut: four carers and two care requests in the viewer's default cell (all at the same distance),
+    /// carers and a request in a nearer cell, people hidden by a block either way, an unavailable and a suspended carer,
+    /// organisations of every kind (with photos, a removed first photo, unapproved, distant).
+    /// </summary>
+    protected async Task<PlacesWorld> WorldAsync()
+    {
+        var ids = new Dictionary<string, Guid>();
+        var viewer = await PersonAsync("Viewer");
+        foreach (var name in new[] { "Anna", "Bruno", "Chloe", "David" })
+        {
+            ids[name] = (await CarerAsync(name)).Id;
+        }
+
+        var dayCarer = await CarerAsync("Emma", NearLatitude, NearLongitude, "Seppois-le-Bas");
+        var body = CarerBody();
+        body["careKinds"] = new[] { "DayCare", "OvernightCare" };
+        body["acceptedSizes"] = new[] { "Large" };
+        await PutCarerProfileAsync(dayCarer, body);
+        ids["Emma"] = dayCarer.Id;
+        ids["Felix"] = (await CarerAsync("Felix", NearLatitude, NearLongitude, "Seppois-le-Bas")).Id;
+        var blocked = await CarerAsync("Blocked");
+        var blocker = await CarerAsync("Blocker");
+        var unavailable = await CarerAsync("Unavailable");
+        await MakeUnavailableAsync(unavailable.Id);
+        var suspended = await CarerAsync("Suspended");
+
+        var alice = await OwnerAsync("Alice");
+        ids["AliceRequest"] = (await PublishedRequestAsync(alice)).Id;
+        var bob = await OwnerAsync("Bob");
+        ids["BobRequest"] = (await CreateRequestOkAsync(bob.Client, RequestBody([bob.Dog.Id], ("kind", "DayCare"), ("place", "CarerHome")))).Id;
+        var near = await OwnerAsync("Near", withArea: false);
+        await SetAreaAsync(near.Person, NearLatitude, NearLongitude, "Seppois-le-Bas");
+        ids["NearRequest"] = (await PublishedRequestAsync(near)).Id;
+        var blockedOwner = await OwnerAsync("BlockedOwner");
+        await PublishedRequestAsync(blockedOwner);
+
+        var manager = await PersonAsync("Manager");
+        ids["Kennel"] = await OrganizationAsync(manager, "Pension", "Kennel", KennelLatitude, KennelLongitude);
+        var first = await AddPhotoAsync(manager, ids["Kennel"]);
+        await AddPhotoAsync(manager, ids["Kennel"]);
+        ids["KennelFirstPhoto"] = first.Id;
+        ids["Professional"] = await OrganizationAsync(manager, "Pro", "OtherProfessional", 47.5900, 7.1800, city: null);
+        var removedFirst = await OrganizationAsync(manager, "Educ", "Educator", 47.5800, 7.1800);
+        await RemovePhotoAsync((await AddPhotoAsync(manager, removedFirst)).Id);
+        ids["EducatorSecondPhoto"] = (await AddPhotoAsync(manager, removedFirst)).Id;
+        ids["Educator"] = removedFirst;
+        ids["Club"] = await OrganizationAsync(manager, "Club", "Club", ClubLatitude, ClubLongitude);
+        await OrganizationAsync(manager, "Pending", "Kennel", KennelLatitude, KennelLongitude, approve: false);
+        await OrganizationAsync(manager, "Nowhere", "Kennel", null, null);
+
+        await BlockAsync(viewer, blocked.Id);
+        await BlockAsync(blocker, viewer.Id);
+        await BlockAsync(viewer, blockedOwner.Id);
+        await SuspendAsync(suspended.Id);
+        return new PlacesWorld(viewer, ids);
+    }
 }

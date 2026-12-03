@@ -11,9 +11,10 @@ import { endOfDay, toApiDateTime } from '@/lib/dates';
 import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion } from '@/lib/geo';
 
 import { api, unwrap } from './client';
-import type { CareKind, DogSize, MyWalksPeriod, MyWalksRole } from './enums';
+import type { CareKind, DogSize, MyWalksPeriod, MyWalksRole, RegistrationStatus } from './enums';
+import { writeOptimistically } from './optimistic';
 import { walkPlaceholder } from './placeholders';
-import type { CreateWalkRequest, GeoPoint, UpdateWalkRequest, WalkDetail } from './types';
+import type { CreateWalkRequest, GeoPoint, MyWalk, UpdateWalkRequest, WalkDetail } from './types';
 
 export const walkKeys = {
   all: ['walks'] as const,
@@ -352,6 +353,67 @@ export function useStopSeries(id: string) {
 
 // ---- Registrations
 
+const isActiveRegistration = (status: RegistrationStatus | undefined) =>
+  status === 'Pending' || status === 'Accepted';
+
+/**
+ * The walk as it is once the registration `registrationId` is cancelled: `Cancelled` in my
+ * registrations (the API keeps them, whatever their status), gone from my dogs' registrations, the
+ * participants and the pending requests, and one place freed if it was accepted. The walk
+ * unchanged (same object) when it holds no such active registration.
+ */
+export function walkWithoutRegistration(walk: WalkDetail, registrationId: string): WalkDetail {
+  if (!Array.isArray(walk.myRegistrations)) return walk;
+  const status =
+    walk.myRegistrations.find((r) => r.id === registrationId)?.status ??
+    walk.myDogsRegistrations.find((r) => r.id === registrationId)?.status ??
+    (walk.participants.some((p) => p.registrationId === registrationId) ? 'Accepted' : undefined);
+  if (!isActiveRegistration(status)) return walk;
+  return {
+    ...walk,
+    acceptedDogsCount:
+      status === 'Accepted' ? Math.max(0, walk.acceptedDogsCount - 1) : walk.acceptedDogsCount,
+    myRegistrations: walk.myRegistrations.map((r) =>
+      r.id === registrationId ? { ...r, status: 'Cancelled' } : r,
+    ),
+    myDogsRegistrations: walk.myDogsRegistrations.filter((r) => r.id !== registrationId),
+    participants: walk.participants.filter((p) => p.registrationId !== registrationId),
+    pendingRegistrations: walk.pendingRegistrations.filter(
+      (p) => p.registrationId !== registrationId,
+    ),
+  };
+}
+
+/** The same in a « Mes balades » list: the row of the walk, when it holds that registration of mine. */
+function myWalksWithoutRegistration(
+  data: unknown,
+  walkId: string,
+  registrationId: string,
+): unknown {
+  if (!Array.isArray(data)) return data;
+  let changed = false;
+  const next = (data as MyWalk[]).map((walk) => {
+    const status = walk.myRegistrations?.find((r) => r.id === registrationId)?.status;
+    if (walk.id !== walkId || !isActiveRegistration(status)) return walk;
+    changed = true;
+    return {
+      ...walk,
+      acceptedDogsCount:
+        status === 'Accepted' ? Math.max(0, walk.acceptedDogsCount - 1) : walk.acceptedDogsCount,
+      myRegistrations: walk.myRegistrations.map((r) =>
+        r.id === registrationId ? { ...r, status: 'Cancelled' as const } : r,
+      ),
+    };
+  });
+  return changed ? next : data;
+}
+
+/**
+ * Registers dogs. Not optimistic: the server often refuses a registration in ordinary use (a walk
+ * that filled up, a size not allowed, members only, a dog already registered by another owner) and
+ * decides alone between `Accepted` and `Pending` (`Approval` access, capacity rechecked), so a
+ * state shown before its answer would often be wrong.
+ */
 export function useRegisterDogs(walkId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -367,7 +429,11 @@ export function useRegisterDogs(walkId: string) {
   });
 }
 
-/** The owner cancels a registration (frees the place). */
+/**
+ * The owner cancels a registration (frees the place). Optimistic: the walk and my « Mes balades »
+ * rows show it cancelled at once (`walkWithoutRegistration`); a refusal puts them back, and in
+ * every case the walk and its lists are read again once the server answered.
+ */
 export function useCancelRegistration(walkId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -378,7 +444,22 @@ export function useCancelRegistration(walkId: string) {
         }),
       ),
     meta: { invalidates: walkRecoveryKeys(walkId) },
-    onSuccess: () => walkChanged(queryClient, { walkId }),
+    onMutate: (registrationId) =>
+      writeOptimistically(queryClient, [
+        {
+          filters: { queryKey: walkKeys.detail(walkId), exact: true },
+          update: (walk) => walkWithoutRegistration(walk as WalkDetail, registrationId),
+        },
+        {
+          filters: { queryKey: ['me', 'walks'] },
+          update: (list) => myWalksWithoutRegistration(list, walkId, registrationId),
+        },
+      ]),
+    onError: (_error, _registrationId, write) => write?.rollback(),
+    onSettled: (_result, _error, _registrationId, write) => {
+      walkChanged(queryClient, { walkId });
+      write?.release();
+    },
   });
 }
 

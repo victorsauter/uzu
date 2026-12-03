@@ -4,7 +4,7 @@ import {
   type PersistedClient,
   type Persister,
 } from '@tanstack/react-query-persist-client';
-import type { Query } from '@tanstack/react-query';
+import { hashKey, type Query, type QueryKey } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import KeyValueStore from 'expo-sqlite/kv-store';
 
@@ -72,14 +72,41 @@ const EXCLUDED_KEY_PREFIXES: readonly (readonly string[])[] = [
   ['me', 'calendar-feed'],
 ];
 
+/** Hashes of the queries an optimistic write holds off the saved cache, with how many writes hold each. */
+const heldOffDisk = new Map<string, number>();
+
+/**
+ * Keeps these queries out of the saved cache until the returned function is called: what an
+ * optimistic write shows before the server answers (`writeOptimistically`) must never be restored
+ * after a restart as if it were confirmed. Meanwhile each save leaves them out; an app killed
+ * before the answer restores nothing for them, so they are read again. Several writes may hold
+ * the same query; it goes back once all of them let it go.
+ */
+export function keepOffDisk(queryKeys: readonly QueryKey[]): () => void {
+  const hashes = queryKeys.map((queryKey) => hashKey(queryKey));
+  for (const hash of hashes) heldOffDisk.set(hash, (heldOffDisk.get(hash) ?? 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    for (const hash of hashes) {
+      const holders = (heldOffDisk.get(hash) ?? 1) - 1;
+      if (holders > 0) heldOffDisk.set(hash, holders);
+      else heldOffDisk.delete(hash);
+    }
+  };
+}
+
 /**
  * True when a query goes into the saved cache: it succeeded, it did not opt out
- * with `meta: { persist: false }` and its key is not in the lists above. The one
+ * with `meta: { persist: false }`, its key is not in the lists above and no
+ * optimistic write is waiting for the server about it (`keepOffDisk`). The one
  * place of this rule; to keep a new query out, give it `meta: { persist: false }`.
  */
 export function shouldPersistQuery(query: Pick<Query, 'queryKey' | 'state' | 'meta'>): boolean {
   if (query.state.status !== 'success') return false;
   if (query.meta?.persist === false) return false;
+  if (heldOffDisk.has(hashKey(query.queryKey))) return false;
   const [root] = query.queryKey;
   if (typeof root === 'string' && EXCLUDED_KEY_ROOTS.includes(root)) return false;
   return !EXCLUDED_KEY_PREFIXES.some((prefix) =>

@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 
 import { api, unwrap } from './client';
+import { writeOptimistically } from './optimistic';
 import type {
   Comment,
   CreateSouvenirRequest,
@@ -237,10 +238,51 @@ export function useUntagDog(id: string) {
 
 // ---- Paws
 
+/** A souvenir with my paw on it (`paw`) or not, its count following; the same object when already so. */
+function withPaw<T extends Pick<Souvenir, 'pawedByMe' | 'pawCount'>>(souvenir: T, paw: boolean): T {
+  if (souvenir.pawedByMe === paw) return souvenir;
+  return {
+    ...souvenir,
+    pawedByMe: paw,
+    pawCount: Math.max(0, souvenir.pawCount + (paw ? 1 : -1)),
+  };
+}
+
+const hasPawCount = (value: unknown): value is Souvenir =>
+  typeof value === 'object' && value !== null && 'pawCount' in value && 'pawedByMe' in value;
+
+/**
+ * The data of a souvenir query with my paw set on the souvenir `id` wherever it shows: its detail,
+ * an item of a list, the souvenir of a feed card. The same data when it does not show it.
+ */
+export function dataWithPaw(data: unknown, id: string, paw: boolean): unknown {
+  if (hasPawCount(data)) return data.id === id ? withPaw(data, paw) : data;
+  const pages = (data as InfiniteData<{ items: unknown[] }, unknown> | null | undefined)?.pages;
+  if (!Array.isArray(pages)) return data;
+  let changed = false;
+  const next = pages.map((page) => {
+    if (!Array.isArray(page?.items)) return page;
+    const items = page.items.map((item) => {
+      let updated = item;
+      if (hasPawCount(item) && item.id === id) updated = withPaw(item, paw);
+      const carried = (item as { souvenir?: unknown } | null)?.souvenir;
+      if (hasPawCount(carried) && carried.id === id) {
+        const souvenir = withPaw(carried, paw);
+        if (souvenir !== carried) updated = { ...(item as object), souvenir };
+      }
+      if (updated !== item) changed = true;
+      return updated;
+    });
+    return changed ? { ...page, items } : page;
+  });
+  return changed ? { ...(data as object), pages: next } : data;
+}
+
 /**
  * Puts (`PUT`) or takes back (`DELETE`) my paw on a souvenir: both answer 204 with no body and are
- * idempotent. The caller shows the new state at once and rolls it back on an error; once the
- * write is done, every view reads the real counts again.
+ * idempotent. Optimistic: every view of the souvenir (its detail, the lists, the feed) shows the
+ * new state and count at once; a refusal puts them back (and `PawButton` says why); once the write
+ * is settled, the views of that souvenir read the real counts again.
  */
 export function useSetPaw(souvenirId: string) {
   const queryClient = useQueryClient();
@@ -252,7 +294,22 @@ export function useSetPaw(souvenirId: string) {
           : api.DELETE('/api/v1/souvenirs/{id}/paw', { params: { path: { id: souvenirId } } }),
       ),
     meta: { invalidates: [souvenirKeys.all] },
-    onSuccess: () => souvenirCountsChanged(queryClient, souvenirId),
+    onMutate: (paw) =>
+      writeOptimistically(queryClient, [
+        {
+          filters: {
+            queryKey: souvenirKeys.all,
+            predicate: ({ queryKey }) =>
+              queryKey[1] !== 'gallery' && queryKey[1] !== 'paws' && queryKey[1] !== 'comments',
+          },
+          update: (data) => dataWithPaw(data, souvenirId, paw),
+        },
+      ]),
+    onError: (_error, _paw, write) => write?.rollback(),
+    onSettled: (_result, _error, _paw, write) => {
+      souvenirCountsChanged(queryClient, souvenirId);
+      write?.release();
+    },
   });
 }
 

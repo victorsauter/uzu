@@ -13,6 +13,7 @@ import {
   CACHE_STORAGE_KEY,
   createQueryCachePersistence,
   PERSIST_MAX_AGE_MS,
+  keepOffDisk,
   shouldPersistQuery,
   type KeyValueStorage,
   type QueryCachePersistence,
@@ -180,6 +181,27 @@ describe('saved query cache', () => {
       expect(shouldPersistQuery(query(['x'], 'error'))).toBe(false);
       expect(shouldPersistQuery(query(['x'], 'success', { persist: false }))).toBe(false);
       expect(shouldPersistQuery(query(['x'], 'success', { persist: true }))).toBe(true);
+    });
+
+    it('a query held by an optimistic write, until every write holding it lets it go', async () => {
+      const { persistence, data } = setup();
+      const client = newClient();
+      client.setQueryData(['walks', 'w-1'], { value: 1 });
+      client.setQueryData(['other'], { value: 1 });
+      const first = keepOffDisk([['walks', 'w-1']]);
+      const second = keepOffDisk([['walks', 'w-1']]);
+      await save(client, persistence);
+      expect(savedKeys(data)).toEqual([['other']]);
+
+      first();
+      first();
+      expect(
+        shouldPersistQuery({ queryKey: ['walks', 'w-1'], state: { status: 'success' } } as never),
+      ).toBe(false);
+      second();
+      expect(
+        shouldPersistQuery({ queryKey: ['walks', 'w-1'], state: { status: 'success' } } as never),
+      ).toBe(true);
     });
   });
 

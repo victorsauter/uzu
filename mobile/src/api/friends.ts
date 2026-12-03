@@ -11,6 +11,7 @@ import {
 
 import { api, unwrap } from './client';
 import { conversationKeys } from './conversations';
+import { writeOptimistically, type OptimisticPart } from './optimistic';
 import type { FriendRequestDirection } from './enums';
 import { cachedMeId, usersChanged } from './profile';
 import { souvenirKeys } from './souvenirs';
@@ -197,6 +198,38 @@ function removeFromPages<T>(
 type ProfileFriendship = Pick<PublicUser, 'friendshipState' | 'friendshipId'>;
 
 /**
+ * An answer to a received request, shown before the server's (`onMutate`): the request leaves the
+ * list of requests received, and the profile of its sender shows the new state.
+ */
+function answeredRequestParts(friendshipId: string, next: ProfileFriendship): OptimisticPart[] {
+  return [
+    {
+      filters: { queryKey: friendKeys.requests('Received'), exact: true },
+      update: (data) => {
+        const pages = data as Pages<FriendRequest> | undefined;
+        if (!pages?.pages.some((page) => page.items.some((item) => item.id === friendshipId))) {
+          return data;
+        }
+        return {
+          ...pages,
+          pages: pages.pages.map((page) => ({
+            ...page,
+            items: page.items.filter((item) => item.id !== friendshipId),
+          })),
+        };
+      },
+    },
+    {
+      filters: { queryKey: ['users'] },
+      update: (data) => {
+        const user = data as (ProfileFriendship & { id?: string }) | undefined;
+        return user?.friendshipId === friendshipId ? { ...user, ...next } : data;
+      },
+    },
+  ];
+}
+
+/**
  * Shows the new state on a loaded profile at once, before the refetch. The answer of a send is the
  * same whatever happened on the other side (ignored, blocked): the app takes it as it comes.
  */
@@ -264,7 +297,11 @@ export function useSendFriendRequest() {
   });
 }
 
-/** `POST /friend-requests/{id}/accept`: both become friends. */
+/**
+ * `POST /friend-requests/{id}/accept`: both become friends. Optimistic: the request leaves the list
+ * and the profile shows « Ami » at once; a refusal (the request was withdrawn meanwhile) puts them
+ * back, and in every case the lists and profiles are read again once the server answered.
+ */
 export function useAcceptFriendRequest() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -273,14 +310,18 @@ export function useAcceptFriendRequest() {
         api.POST('/api/v1/friend-requests/{id}/accept', { params: { path: { id: friendshipId } } }),
       ),
     meta: { invalidates: FRIENDSHIP_RECOVERY_KEYS },
-    onSuccess: (_result, friendshipId) => {
+    onMutate: async (friendshipId) => {
+      // Read before the request leaves the list.
       const userId = userOfFriendship(queryClient, friendshipId);
-      setProfileState(queryClient, { friendshipId }, { friendshipState: 'Friend', friendshipId });
-      removeFromPages<FriendRequest>(
+      const write = await writeOptimistically(
         queryClient,
-        friendKeys.requests('Received'),
-        (request) => request.id === friendshipId,
+        answeredRequestParts(friendshipId, { friendshipState: 'Friend', friendshipId }),
       );
+      return { userId, write };
+    },
+    onError: (_error, _friendshipId, context) => context?.write.rollback(),
+    onSettled: (_result, _error, friendshipId, context) => {
+      const userId = context?.userId ?? userOfFriendship(queryClient, friendshipId);
       friendshipChanged(queryClient, {
         userId,
         lists: [
@@ -291,11 +332,15 @@ export function useAcceptFriendRequest() {
         ],
         friendship: true,
       });
+      context?.write.release();
     },
   });
 }
 
-/** `POST /friend-requests/{id}/ignore` (204): silent, the sender is not told. */
+/**
+ * `POST /friend-requests/{id}/ignore` (204): silent, the sender is not told. Optimistic like
+ * `useAcceptFriendRequest`: for the person who ignored it, the request counts as none at once.
+ */
 export function useIgnoreFriendRequest() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -304,24 +349,22 @@ export function useIgnoreFriendRequest() {
         api.POST('/api/v1/friend-requests/{id}/ignore', { params: { path: { id: friendshipId } } }),
       ),
     meta: { invalidates: FRIENDSHIP_RECOVERY_KEYS },
-    onSuccess: (_result, friendshipId) => {
+    onMutate: async (friendshipId) => {
       const userId = userOfFriendship(queryClient, friendshipId);
-      // For the person who ignored it, the request counts as none.
-      setProfileState(
+      const write = await writeOptimistically(
         queryClient,
-        { friendshipId },
-        { friendshipState: 'None', friendshipId: null },
+        answeredRequestParts(friendshipId, { friendshipState: 'None', friendshipId: null }),
       );
-      removeFromPages<FriendRequest>(
-        queryClient,
-        friendKeys.requests('Received'),
-        (request) => request.id === friendshipId,
-      );
+      return { userId, write };
+    },
+    onError: (_error, _friendshipId, context) => context?.write.rollback(),
+    onSettled: (_result, _error, friendshipId, context) => {
       friendshipChanged(queryClient, {
-        userId,
+        userId: context?.userId ?? userOfFriendship(queryClient, friendshipId),
         lists: [friendKeys.requests('Received')],
         friendship: false,
       });
+      context?.write.release();
     },
   });
 }

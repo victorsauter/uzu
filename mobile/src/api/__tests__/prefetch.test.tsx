@@ -221,6 +221,24 @@ describe('prefetch at launch', () => {
     expect(calls.some((call) => call.path.startsWith('/api/v1/feed'))).toBe(false);
   });
 
+  it('does not use the position of a previous sign-in: the next one reads it again, with the age limit', async () => {
+    const { calls } = mockApi(routes);
+    await signIn();
+    await launch();
+    await waitFor(() => expect(count(calls, FEED_READ)).toBe(1));
+
+    await act(() => handles.session.signOut());
+    await waitFor(() => expect(handles.session.status).toBe('signedOut'));
+    // The last known position is now older than the limit: the device has none to give.
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce(null);
+    await signIn();
+    await waitFor(() => expect(count(calls, '/api/v1/me/dogs')).toBe(2));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+
+    expect(count(calls, FEED_READ)).toBe(1);
+    expect(calls.filter((call) => call.path.startsWith('/api/v1/feed'))).toHaveLength(1);
+  });
+
   it('leaves the searches of the map to the map tab', async () => {
     const { calls } = mockApi(routes);
     await signIn();

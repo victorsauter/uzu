@@ -16,6 +16,7 @@ import {
 } from '@/components';
 import { useUserLocation } from '@/lib/location';
 import { useGuardedRouter } from '@/lib/navigation';
+import { markLaunch } from '@/lib/perf';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -30,7 +31,7 @@ export const FEED_POSITION_WAIT_MS = 1500;
  * created, dogs that just arrived, birthdays. « + Souvenir » opens the composer; « Autour de moi »
  * and « Mes amis » narrow the feed (one at a time, touching the lit one again shows everything).
  * The device position goes along when there is one; without it the API uses my area, and the feed
- * answers all the same. The first read waits for the position for a second and a half at most; a
+ * answers all the same. The first read waits for the position for a second and a half at most (the last known one counts at once); a
  * position that comes later does not reload the list, the next refresh uses it. Pull to refresh, the next page loads at the end of the list.
  */
 export default function FeedScreen() {
@@ -54,6 +55,11 @@ export default function FeedScreen() {
   const feed = useFeed(filter, location.coords, started !== null, started?.coords != null);
   const items = useMemo(() => feedItems(feed.data), [feed.data]);
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = feed;
+  // The first page on screen ends the launch timing (`[perf]` logs, see `src/lib/perf.ts`).
+  const firstPageReady = feed.data !== undefined;
+  useEffect(() => {
+    if (firstPageReady) markLaunch('first-content');
+  }, [firstPageReady]);
 
   // A page made only of cards this version cannot show leaves the list empty or short: read on.
   const hiddenPage = items.length === 0 && Boolean(feed.data);

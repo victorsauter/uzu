@@ -342,7 +342,7 @@ function FullScreenMap({
     selection,
     map,
   });
-  const { search, walks, places, searching, onRegionChange } = area;
+  const { search, walks, places, searching, onRegionChange, onUserMove } = area;
   const [selected, setSelected] = useState<WalkSearchResult | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<PlaceResponse | null>(null);
   const count = walks.length + places.length;
@@ -376,6 +376,7 @@ function FullScreenMap({
             onRegionChange(region);
             onAreaChange(region);
           }}
+          onUserMove={onUserMove}
           onOpenWalk={onOpenWalk}
           onSelectWalk={(id) => {
             if (id) {

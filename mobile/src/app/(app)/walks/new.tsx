@@ -19,7 +19,7 @@ import { t } from '@/strings';
 export default function NewWalkScreen() {
   const router = useFocusedRouter();
   const createWalk = useCreateWalk();
-  const location = useUserLocation();
+  const location = useUserLocation({ precise: true });
   const mine = useMyOrganizations();
   const organizations = organizingOrganizations(mine.data).map(({ organization }) => ({
     id: organization.id,

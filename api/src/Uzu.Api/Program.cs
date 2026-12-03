@@ -53,6 +53,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddUzuStartupChecks();
 builder.Services.AddUzuHttpHardening();
 builder.Services.AddUzuRateLimiting();
+builder.Services.AddUzuRequestTiming();
 
 builder.Services.AddUzuPersistence();
 builder.Services.AddUzuAuth();
@@ -105,6 +106,8 @@ var app = builder.Build();
 
 app.UseUzuHttpHardening();
 app.UseExceptionHandler();
+// Server time per request (Diagnostics:RequestTiming): covers authentication, the account check and the endpoint.
+app.UseUzuRequestTiming();
 app.UseStatusCodePages();
 app.UseUzuRequestBodyLimit();
 app.UseAuthentication();

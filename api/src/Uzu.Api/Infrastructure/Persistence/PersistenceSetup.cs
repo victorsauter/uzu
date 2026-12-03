@@ -1,3 +1,4 @@
+using Uzu.Api.Infrastructure.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace Uzu.Api.Infrastructure.Persistence;
@@ -14,7 +15,9 @@ public static class PersistenceSetup
             var connectionString = serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString(ConnectionStringName);
             options
                 .UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite())
-                .UseSnakeCaseNamingConvention();
+                .UseSnakeCaseNamingConvention()
+                // Counts the commands of the current request when the request timing is on (RequestTiming.cs).
+                .AddInterceptors(serviceProvider.GetRequiredService<RequestTimingInterceptor>());
         });
         return services;
     }

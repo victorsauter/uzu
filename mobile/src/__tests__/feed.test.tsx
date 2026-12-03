@@ -259,8 +259,13 @@ describe('a position that is slow to come', () => {
           give = resolve;
         }),
     );
-    return (latitude: number, longitude: number) =>
+    return (latitude: number, longitude: number) => {
+      // The fresh reading that follows the last known position confirms it.
+      jest
+        .mocked(Location.getCurrentPositionAsync)
+        .mockResolvedValueOnce({ coords: { latitude, longitude } } as Location.LocationObject);
       give({ coords: { latitude, longitude } } as Location.LocationObject);
+    };
   }
 
   it('loads the feed without a position after 1.5 seconds, and does not reload it when the position arrives', async () => {
@@ -304,6 +309,56 @@ describe('a position that is slow to come', () => {
     expect(await screen.findByText(t.feed.newWalk)).toBeTruthy();
     expect(feedCalls(calls)).toHaveLength(1);
     expect(queryOf(feedCalls(calls)[0]!).get('lat')).toBe('47.5');
+  });
+});
+
+describe('a position refined after the first one', () => {
+  const at = (latitude: number, longitude: number) =>
+    ({ coords: { latitude, longitude } }) as Location.LocationObject;
+
+  /** The last known position is `first`; the fresh reading answers only when `refine` is called. */
+  function refinedPosition(first: Location.LocationObject) {
+    let refine!: (position: Location.LocationObject) => void;
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce(first);
+    jest.mocked(Location.getCurrentPositionAsync).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          refine = resolve;
+        }),
+    );
+    return (position: Location.LocationObject) => refine(position);
+  }
+
+  it('loads at once with the last known position and ignores a fresh one within 500 m', async () => {
+    const refine = refinedPosition(at(47.5, 7.2));
+    const { calls } = await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
+
+    // The fresh reading has not answered: the feed is already loaded with the last known position.
+    expect(await screen.findByText(t.feed.newWalk)).toBeTruthy();
+    expect(feedCalls(calls)).toHaveLength(1);
+    expect(queryOf(feedCalls(calls)[0]!).get('lat')).toBe('47.5');
+
+    // About 110 m away: not published, so the next refresh still uses the first position.
+    await act(async () => refine(at(47.501, 7.2)));
+    expect(feedCalls(calls)).toHaveLength(1);
+    const { onRefresh } = screen.getByTestId('feed-list').props.refreshControl.props;
+    await act(async () => onRefresh());
+    expect(feedCalls(calls)).toHaveLength(2);
+    expect(queryOf(feedCalls(calls)[1]!).get('lat')).toBe('47.5');
+  });
+
+  it('does not reload for a moved fresh position: the next refresh uses it', async () => {
+    const refine = refinedPosition(at(47.5, 7.2));
+    const { calls } = await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
+    expect(await screen.findByText(t.feed.newWalk)).toBeTruthy();
+    expect(queryOf(feedCalls(calls)[0]!).get('lat')).toBe('47.5');
+
+    await act(async () => refine(at(47.9, 7.5)));
+    expect(feedCalls(calls)).toHaveLength(1);
+    const { onRefresh } = screen.getByTestId('feed-list').props.refreshControl.props;
+    await act(async () => onRefresh());
+    expect(feedCalls(calls)).toHaveLength(2);
+    expect(queryOf(feedCalls(calls)[1]!).get('lat')).toBe('47.9');
   });
 });
 

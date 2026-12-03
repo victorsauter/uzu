@@ -90,6 +90,7 @@ jest.mock('react-native-maps', () => {
         accessibilityLabel: props.accessibilityLabel as string | undefined,
         ...({
           onRegionChangeComplete: props.onRegionChangeComplete,
+          onPanDrag: props.onPanDrag,
           onPress: props.onPress,
           mapPadding: props.mapPadding,
           userInterfaceStyle: props.userInterfaceStyle,

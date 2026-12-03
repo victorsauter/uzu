@@ -995,6 +995,15 @@ Beyond that: 429 `application/problem+json` with `code` = `rate_limit.exceeded` 
 
 **Identity tokens.** Only RS256 is accepted for Apple and Google tokens (`ValidAlgorithms`), the only algorithm their OpenID configurations publish.
 
+## Server time per request
+
+The app feels slow: this tells how much of a request is spent on the server and in the database. `Diagnostics:RequestTiming:Enabled` (`Diagnostics__RequestTiming__Enabled`) switches it on; it is `true` in Development and in the hosted Demo (their `appsettings.*.json`), `false` everywhere else (Production, and the `Testing` environment unless a test turns it on). When it is off, no middleware is installed: no header, no log line, and the database interceptor finds no request to record into.
+
+- **Header.** Every response carries `Server-Timing: app;dur=12.3, db;dur=4.5;desc="3 queries"`. `app` is the time, in ms, from the start of the middleware (right after the exception handler: authentication, the account check and the endpoint are inside) until the response headers are sent; `db` is the time EF Core measured for the database commands of the request, and `desc` their number. Read it with `curl -si ... | grep -i server-timing`, in the browser developer tools (Network, Timing) or in the app's network inspector. The time of a query is that of the command execution (up to the first row), not of materialising the rows, which is counted in `app`. `app` minus `db` is roughly the time spent outside the database.
+- **Log line.** One `Information` line per request, when it ends: `GET /api/v1/walks/{id:guid} responded 200 in 18.4 ms, 3 database commands in 6.2 ms` (method, **route pattern**, status, total ms, number of database commands, database ms). `(unmatched)` stands for the pattern of a request that matched no endpoint (404, 405). A request that ends in an unhandled exception is logged with status 500. The raw path and the query string are **never** logged, because the address of a calendar feed carries a secret ([ADR 0059](../docs/adr/0059-calendar-subscription-feed.md)); that is also why the hosting request logs stay off (`Microsoft.AspNetCore.Hosting.Diagnostics`, `Program.cs`). Look for a high command count first (an N+1 shows as dozens of commands), then for a large gap between `app` and `db`.
+- **Database commands.** `RequestTimingInterceptor` (an EF Core `DbCommandInterceptor`, registered on `UzuDbContext` in `PersistenceSetup`) adds every command (reader, scalar, non-query, sync, async, failed) to the counters of the current request, found through `IHttpContextAccessor`. A command run outside a request (scheduled jobs, startup migrations) finds no request and is ignored.
+- Code: `Infrastructure/Http/RequestTiming.cs`; tests: `dotnet test --filter "FullyQualifiedName~RequestTimingTests"`. The header is added by middleware, so `openapi.json` does not change.
+
 ## S3 photo storage
 
 `Storage:Provider` chooses the implementation of `IPhotoStorage`: `Local` (default, a folder on the server, [ADR 0010](../docs/adr/0010-photo-storage.md)) or `S3` (objects in a bucket of an S3-compatible service: Supabase Storage, MinIO, AWS S3; [ADR 0043](../docs/adr/0043-hosted-demo.md)). This is what makes a host with an ephemeral disk possible, such as the hosted demo.
@@ -1101,6 +1110,7 @@ Free online demo (Render and Supabase, `Demo` environment): [guide](../docs/host
 | `RateLimiting:SensitiveWrites:PermitLimit`, `Window` | `RateLimiting__SensitiveWrites__PermitLimit`, … | `30`, `00:10:00` | Sensitive writes per user and per window |
 | `RateLimiting:CalendarFeed:PermitLimit`, `Window` | `RateLimiting__CalendarFeed__PermitLimit`, … | `300`, `00:10:00` | Calendar feed requests per client address and per window |
 | `Calendar:PublicBaseUrl` | `Calendar__PublicBaseUrl` | empty | Optional public origin of the API for the feed address (absolute http or https, no query); empty derives it from the request |
+| `Diagnostics:RequestTiming:Enabled` | `Diagnostics__RequestTiming__Enabled` | `false` (Development and Demo: `true`) | `Server-Timing` header and one log line per request (see « Server time per request ») |
 | `Proxy:Enabled` | `Proxy__Enabled` | `false` | Reads `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies |
 | `Proxy:KnownProxies`, `Proxy:KnownNetworks` | `Proxy__KnownProxies__0`, `Proxy__KnownNetworks__0`, … | empty (loopback only) | IP addresses and CIDR networks of trusted proxies; startup refused if a value is invalid |
 | `Proxy:ForwardLimit` | `Proxy__ForwardLimit` | `1` | Number of proxies between the client and the API |

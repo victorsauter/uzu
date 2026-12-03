@@ -179,7 +179,7 @@ export function PanelLayout({
     [location.coords],
   );
   const area = useMapAreaSearch({ located, startRegion, filters, selection, map });
-  const { search, walks, places, searching, onRegionChange, centerOn } = area;
+  const { search, walks, places, searching, onRegionChange, onUserMove, centerOn } = area;
 
   const origin = location.coords ?? DEFAULT_CENTER;
   const items = useMemo(() => mapItems(walks, places, origin), [walks, places, origin]);
@@ -321,6 +321,7 @@ export function PanelLayout({
         walks={walks}
         places={places}
         onRegionChange={onRegionChange}
+        onUserMove={onUserMove}
         onOpenWalk={openWalk}
         onSelectWalk={selectWalk}
         selectedId={selectedWalkId}

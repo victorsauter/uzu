@@ -146,7 +146,7 @@ function HomeAreaForm({
   onSkip?: () => void;
 }) {
   const { spacing } = useTheme();
-  const location = useUserLocation();
+  const location = useUserLocation({ precise: true });
   const save = useSetHomeArea();
   const scrollToFirstError = useScrollToFirstError();
   // The point I chose on the map. Kept in memory only, until the form is left.

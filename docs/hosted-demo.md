@@ -17,10 +17,10 @@ Render, free service ── API .NET, ASPNETCORE_ENVIRONMENT=Demo
         ▼                         ▼
 Supabase Postgres + PostGIS    Supabase Storage (S3 API): photos
         ▲
-cron-job.org ── GET /api/v1/health every 10 minutes
+Supabase scheduled job (pg_cron + pg_net) ── GET /api/v1/health every 10 minutes
 ```
 
-What you need: a **GitHub** account with the `uzu` repository and the `feat/demo-hebergee` branch pushed, an email address for the three accounts to create (Supabase, Render, cron-job.org), `curl` and `openssl` in the Mac terminal, and `jq` (optional, to read the responses). Plan for one hour the first time, including several minutes of waiting while the image is built.
+What you need: a **GitHub** account with the `uzu` repository and the `feat/demo-hebergee` branch pushed, an email address for the two accounts to create (Supabase, Render), `curl` and `openssl` in the Mac terminal, and `jq` (optional, to read the responses). Plan for one hour the first time, including several minutes of waiting while the image is built.
 
 Keep these in a password manager, **never in the repository or in a conversation**: the database password, the S3 keys, the token signing key.
 
@@ -30,7 +30,7 @@ In order:
 
 ### 1.1 Create the project
 
-1. Create an account on [supabase.com](https://supabase.com), then a project **in a European Union region** (Frankfurt, `eu-central-1`, is the closest to Render, which will also be set to Frankfurt).
+1. Create an account on [supabase.com](https://supabase.com), then a project **in a European Union region** (Frankfurt, `eu-central-1`, is the closest to Render, which will also be set to Frankfurt). The `uzu-demo` project was in fact created in Ireland (`eu-west-1`): each query then crosses regions, about 22 ms measured per query on 2026-12-03 (see `plan-performance.md`).
 2. Choose a database password **without special characters** (letters and digits, 24 characters: `openssl rand -hex 12`): it ends up in a connection string where `;` and `=` cause problems. Write it down.
 3. Note the **project reference** (a string of letters, visible in the dashboard address and in the settings): it is called `<ref>` below.
 
@@ -165,15 +165,40 @@ By default, Render redeploys on every push to the chosen branch. Later migration
 | `type "geography" does not exist` | see the note in section 1.2. |
 | Render detects no open port (exact message **not verified**) | `PORT` different from 8080. |
 
-## 3. cron-job.org: keeping the API awake
+## 3. Keeping the API awake: a scheduled job in Supabase
 
 With no visit for **15 minutes**, a free Render service goes to sleep; waking it takes **about one minute** ([Render: free plan](https://render.com/docs/free)). A call every 10 minutes avoids this, and since `GET /api/v1/health` queries the database, it also keeps some activity there (see "Limits").
 
-1. Create a free account on [cron-job.org](https://cron-job.org) (I did not read its documentation: the labels below are **not verified**).
-2. **Create cronjob**: title `Uzu démo`, address `https://<service>.onrender.com/api/v1/health`, run **every 10 minutes**, GET method, 200 expected.
-3. Enable the email warning on repeated failure: useful to know that a database is paused or that a deployment is broken.
+The call is made by the database itself, with the `pg_cron` and `pg_net` extensions: no other account is needed. In the SQL editor of the project (replace the address):
 
-The first call after a long sleep may exceed the cron-job.org timeout: it is enough to wake the service, and the next one will pass. Render's documentation does not mention keep-awake calls; it only says that any incoming traffic resets the counter. Quota: a service that is always on uses about 744 hours per month out of the **750** of the free plan, which are **shared by all free services** of the account: have only one.
+```sql
+create extension if not exists pg_cron;
+create extension if not exists pg_net with schema extensions;
+
+select cron.schedule(
+  'uzu-keep-awake',
+  '*/10 * * * *',
+  $$ select net.http_get(
+       url := 'https://<service>.onrender.com/api/v1/health',
+       timeout_milliseconds := 30000
+     ) as request_id; $$
+);
+```
+
+`net.http_get` gives up after 2 seconds by default: the longer timeout keeps a call to a slow service from being recorded as a failure. A call that times out still reaches Render and wakes the service.
+
+Check that it runs (responses are kept for about six hours):
+
+```sql
+select jobname, schedule, active from cron.job;
+select status_code, timed_out, error_msg, created from net._http_response order by created desc limit 5;
+```
+
+Stop it with `select cron.unschedule('uzu-keep-awake');`. `cron.job_run_details` is never emptied by itself: at six lines per hour it stays small for a demo, delete old lines from time to time.
+
+The job was created on the `uzu-demo` project on 2026-12-03. Before that date nothing kept the API awake: the cron-job.org job described by the first version of this guide was never created.
+
+Render's documentation does not mention keep-awake calls; it only says that any incoming traffic resets the counter. Quota: a service that is always on uses about 744 hours per month out of the **750** of the free plan, which are **shared by all free services** of the account: have only one. If the Supabase project is paused, the job stops with it.
 
 ## 4. Checks with curl
 
@@ -242,12 +267,12 @@ Then, on the iPhone side: [mobile README](../mobile/README.md#demo-build-on-an-i
 
 ## 6. Stopping everything
 
-Delete the service in Render, the job in cron-job.org, pause or delete the Supabase project, and delete the S3 key (Storage > settings). None of this touches the repository.
+Delete the service in Render, pause or delete the Supabase project, and delete the S3 key (Storage > settings). None of this touches the repository.
 
 ## 7. What could not be verified
 
-- The whole real path: Supabase, Render and cron-job.org accounts, image build at Render, first migration on Supabase, photos in Supabase Storage. Only S3 storage was tried, **against a local MinIO** (automated tests); Supabase Storage may have particularities that MinIO does not.
-- The exact names of the buttons and fields in Supabase, Render and cron-job.org.
+- The whole real path: Supabase and Render accounts, image build at Render, first migration on Supabase, photos in Supabase Storage. Only S3 storage was tried, **against a local MinIO** (automated tests); Supabase Storage may have particularities that MinIO does not.
+- The exact names of the buttons and fields in Supabase and Render.
 - `Trust Server Certificate=true` for the Supabase database (section 1.4) and the resolution of `geography` with PostGIS in the `extensions` schema (section 1.2).
 - The photo pack on Supabase Storage (listing, reading and upload script were only tried against a local MinIO), and how long a generation with the whole pack takes on Render's free instance.
 - The network and the `X-Forwarded-For` header of the Render proxy (section 2.2), hence no `Proxy__*` configuration.
@@ -260,4 +285,4 @@ Delete the service in Render, the job in cron-job.org, pause or delete the Supab
 - Render: [free plan](https://render.com/docs/free), [web services and ports](https://render.com/docs/web-services), [Docker](https://render.com/docs/docker), [monorepos and root directory](https://render.com/docs/monorepo-support), [health checks](https://render.com/docs/health-checks).
 - Supabase: [connecting to Postgres](https://supabase.com/docs/guides/database/connecting-to-postgres), [PostGIS](https://supabase.com/docs/guides/database/extensions/postgis), [S3: authentication and address](https://supabase.com/docs/guides/storage/s3/authentication), [pausing free projects](https://supabase.com/docs/guides/platform/free-project-pausing), [billing and limits](https://supabase.com/docs/guides/platform/billing-on-supabase), [SSL](https://supabase.com/docs/guides/platform/ssl-enforcement).
 - Npgsql: [security and SSL](https://www.npgsql.org/doc/security.html), [connection parameters](https://www.npgsql.org/doc/connection-string-parameters.html).
-- [cron-job.org](https://cron-job.org) (documentation not read).
+- Supabase: [pg_net](https://supabase.com/docs/guides/database/extensions/pg_net), [Cron quickstart](https://supabase.com/docs/guides/cron/quickstart).

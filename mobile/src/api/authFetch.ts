@@ -1,4 +1,5 @@
 import type { SessionStore } from '@/auth/sessionStore';
+import { isPerfLoggingEnabled, logRequestTiming } from '@/lib/perf';
 
 import { ApiError, apiErrorFromResponse } from './errors';
 import type { AuthResponse } from './types';
@@ -200,8 +201,7 @@ export function createAuthFetch(options: AuthFetchOptions) {
     }
   }
 
-  return async function authFetch(input: RequestInfo | URL, init?: RequestInit) {
-    const request = new Request(input, init);
+  async function authenticated(request: Request): Promise<Response> {
     if (AUTH_PATH.test(request.url)) return send(request);
 
     const token = await currentAccessToken();
@@ -227,6 +227,35 @@ export function createAuthFetch(options: AuthFetchOptions) {
       await store.clear('expired');
     }
     return replayed;
+  }
+
+  return async function authFetch(input: RequestInfo | URL, init?: RequestInit) {
+    const request = new Request(input, init);
+    if (!isPerfLoggingEnabled()) return authenticated(request);
+
+    // `[perf]` log: the whole call as the caller waits for it (token refresh and
+    // replay included), one line per call. Only in development and demo builds.
+    const started = performance.now();
+    let response: Response;
+    try {
+      response = await authenticated(request);
+    } catch (error) {
+      logRequestTiming({
+        method: request.method,
+        url: request.url,
+        status: 'ERR',
+        durationMs: performance.now() - started,
+      });
+      throw error;
+    }
+    logRequestTiming({
+      method: request.method,
+      url: request.url,
+      status: response.status,
+      durationMs: performance.now() - started,
+      serverTiming: response.headers.get('Server-Timing'),
+    });
+    return response;
   };
 }
 

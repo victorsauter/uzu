@@ -63,8 +63,10 @@ This key gives **full rights on all buckets** of the project and ignores the acc
 3. Write the string for the API (Npgsql format, not the Supabase `postgresql://` URL):
 
 ```
-Host=aws-0-eu-central-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<mot de passe>;SSL Mode=Require;Trust Server Certificate=true
+Host=aws-0-eu-central-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<mot de passe>;SSL Mode=Require;Trust Server Certificate=true;Minimum Pool Size=2;Maximum Pool Size=7;Keepalive=30;Connection Idle Lifetime=300
 ```
+
+The pool settings at the end keep two connections open (the API opens them at startup), allow seven at most (in session mode each connection holds one client of the pooler, whose default size is 15, and a deployment runs two instances for a moment), and ping an idle connection every 30 seconds ([Npgsql: connection parameters](https://www.npgsql.org/doc/connection-string-parameters.html)). **Not verified**: whether the Supabase pooler closes idle clients on its side.
 
 The user is `postgres.<ref>` (with the dot and the reference), not `postgres`. `SSL Mode=Require` encrypts the connection; `Trust Server Certificate=true` prevents the API from rejecting the Supabase certificate, which is not signed by an authority known to the system ([Npgsql: security](https://www.npgsql.org/doc/security.html), [Supabase: SSL](https://supabase.com/docs/guides/platform/ssl-enforcement)). **Not verified**: I did not try the connection; if the API complains about the certificate without this option, it was missing; this is the simplest string, but it does not check the identity of the server. The strict variant would be to provide the Supabase certificate through `Root Certificate=…`: it requires embedding it in the image, which is out of scope for a demo.
 

@@ -2,6 +2,7 @@
 import '@/lib/perf';
 
 import { SplashScreen, Stack, type ErrorBoundaryProps } from 'expo-router';
+import { useIsRestoring } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
@@ -49,19 +50,21 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 /**
  * Auth gate: signed-in users only reach `(app)`, everyone else only `(auth)`.
- * The splash screen stays up while the stored session is read. The session
+ * The splash screen stays up while the stored session is read, then while the saved cache is restored. The session
  * user follows the server (`useSessionUserSync`).
  */
 function RootNavigator() {
   const { status } = useSession();
+  // The saved cache of the signed-in user is read right after the session: a short read of the storage.
+  const restoring = useIsRestoring();
   const theme = useTheme();
   const signedIn = status === 'signedIn';
   useSessionUserSync();
   useNavigationGuardReset();
 
   useEffect(() => {
-    if (status !== 'loading') SplashScreen.hide();
-  }, [status]);
+    if (status !== 'loading' && !restoring) SplashScreen.hide();
+  }, [status, restoring]);
 
   return (
     <>

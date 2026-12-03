@@ -35,6 +35,26 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+// In-memory replacement for the key-value storage of expo-sqlite (the saved query cache), shared by
+// every test and emptied before each one. `__store` is the content, to read or write it directly.
+jest.mock('expo-sqlite/kv-store', () => {
+  const store = new Map<string, string>();
+  const mock = {
+    __store: store,
+    getItemAsync: jest.fn(async (key: string) => store.get(key) ?? null),
+    setItemAsync: jest.fn(async (key: string, value: string) => {
+      store.set(key, value);
+    }),
+    removeItemAsync: jest.fn(async (key: string) => store.delete(key)),
+    getItemSync: jest.fn((key: string) => store.get(key) ?? null),
+    setItemSync: jest.fn((key: string, value: string) => {
+      store.set(key, value);
+    }),
+    removeItemSync: jest.fn((key: string) => store.delete(key)),
+  };
+  return { __esModule: true, default: mock, ...mock };
+});
+
 // A destination opened in one test must not count as « just opened » in the next.
 beforeEach(() => {
   resetNavigationGuard();
@@ -45,6 +65,7 @@ beforeEach(() => {
 
 beforeEach(() => {
   (jest.requireMock('expo-secure-store') as { __store: Map<string, string> }).__store.clear();
+  (jest.requireMock('expo-sqlite/kv-store') as { __store: Map<string, string> }).__store.clear();
 });
 
 // jest-expo's automatic mock of expo-network returns no subscription.

@@ -4,6 +4,8 @@ import { AppState, Platform } from 'react-native';
 
 import { ApiError } from './errors';
 
+import { PERSIST_MAX_AGE_MS } from './persistence';
+
 const MAX_RETRIES = 2;
 
 /**
@@ -49,6 +51,10 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
+        // The saved cache (`persistence.ts`) keeps queries for 7 days and the library requires
+        // `gcTime` to be at least that long: with the 5-minute default, a restored query would be
+        // dropped from memory as soon as no screen shows it.
+        gcTime: PERSIST_MAX_AGE_MS,
         retry: shouldRetry,
       },
       mutations: {

@@ -1,9 +1,10 @@
-import { QueryClientProvider } from '@tanstack/react-query';
 import { SplashScreen } from 'expo-router';
 import { useCallback, useEffect, useState, type PropsWithChildren } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { clearPersistedCache } from '@/api/persistence';
+import { QueryCacheProvider } from '@/api/QueryCacheProvider';
 import { connectQueryEventsToReactNative, createQueryClient } from '@/api/queryClient';
 import { SessionProvider } from '@/auth';
 import { Screen, Text } from '@/components';
@@ -31,9 +32,11 @@ export function AppProviders({
 
   useEffect(() => connectQueryEventsToReactNative(), []);
 
-  // Cached data belongs to the previous user; so do an invitation link and a walk or care link kept for after a sign-in.
+  // Cached data belongs to the previous user, in memory and on the device (saved cache); so do an invitation link and a walk or care link kept for after a sign-in.
+  // Called for every end of session (sign-out, expired or refused session, deleted account). The saved cache is erased right after the memory one: a write still waiting is dropped, not written.
   const clearCache = useCallback(() => {
     queryClient.clear();
+    void clearPersistedCache();
     clearPendingInvitation();
     clearPendingLink();
   }, [queryClient]);
@@ -45,11 +48,9 @@ export function AppProviders({
           {configError ? (
             <ConfigErrorScreen error={configError} />
           ) : (
-            <QueryClientProvider client={queryClient}>
-              <SessionProvider onBeforeSignOut={unregisterDevice} onSignedOut={clearCache}>
-                {children}
-              </SessionProvider>
-            </QueryClientProvider>
+            <SessionProvider onBeforeSignOut={unregisterDevice} onSignedOut={clearCache}>
+              <QueryCacheProvider client={queryClient}>{children}</QueryCacheProvider>
+            </SessionProvider>
           )}
         </ThemeProvider>
       </SafeAreaProvider>

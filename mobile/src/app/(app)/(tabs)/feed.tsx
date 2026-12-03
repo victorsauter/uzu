@@ -16,6 +16,7 @@ import {
 } from '@/components';
 import { useUserLocation } from '@/lib/location';
 import { useGuardedRouter } from '@/lib/navigation';
+import { markLaunch } from '@/lib/perf';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -54,6 +55,11 @@ export default function FeedScreen() {
   const feed = useFeed(filter, location.coords, started !== null, started?.coords != null);
   const items = useMemo(() => feedItems(feed.data), [feed.data]);
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = feed;
+  // The first page on screen ends the launch timing (`[perf]` logs, see `src/lib/perf.ts`).
+  const firstPageReady = feed.data !== undefined;
+  useEffect(() => {
+    if (firstPageReady) markLaunch('first-content');
+  }, [firstPageReady]);
 
   // A page made only of cards this version cannot show leaves the list empty or short: read on.
   const hiddenPage = items.length === 0 && Boolean(feed.data);

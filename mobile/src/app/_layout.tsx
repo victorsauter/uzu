@@ -1,3 +1,6 @@
+// First import: its timestamp is the start of the launch timing (`[perf]` logs, see `src/lib/perf.ts`).
+import '@/lib/perf';
+
 import { SplashScreen, Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';

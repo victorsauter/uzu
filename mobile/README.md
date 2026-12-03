@@ -445,6 +445,15 @@ What the app does not do today, so nobody looks for it:
 - **Moderation**: the team's note cannot be edited, no bulk action, no appeal flow, no web version.
 - **Not a V2 feature**: payment, booking, identity verification (V3).
 
+## Performance logs
+
+Two kinds of line, in the Metro console, to measure the app on a phone (`src/lib/perf.ts`). Both start with `[perf]`.
+
+- **One line per API call**, when the call ends (its status, or `ERR` on a network failure or a timeout): `[perf] GET /api/v1/walks 200 412ms app=41.2ms db=22.8ms queries=2`. The duration is the whole call as the screen waits for it (a token refresh and a replay included). The path is logged without its query string. `app`, `db` and `queries` come from the `Server-Timing` header of the response, when the API sends it.
+- **One line for the launch**, once per app run, when the first content is on screen (the first search results of the « Carte » tab or the first page of the « Fil » tab, whichever comes first): `[perf] launch first-content 1234ms`. The time is counted from the import of `src/lib/perf.ts`, the first import of `src/app/_layout.tsx`.
+
+They are active in a development build (`__DEV__`) and in a demo build (`EXPO_PUBLIC_DEMO_MODE=true`). A release build logs nothing. There is no variable to set.
+
 ## Structure
 
 ```text

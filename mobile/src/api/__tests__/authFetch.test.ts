@@ -407,3 +407,80 @@ describe('authFetch time limits', () => {
     }
   });
 });
+
+describe('authFetch performance logs', () => {
+  const globals = globalThis as { __DEV__?: boolean };
+  const originalDev = globals.__DEV__;
+
+  afterEach(() => {
+    globals.__DEV__ = originalDev;
+    jest.restoreAllMocks();
+  });
+
+  it('logs one line per call, with the path only and the server timing', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    const store = await signedInStore(10 * 60_000);
+    const server = fakeFetch(
+      () =>
+        new Response('{}', {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
+            'Server-Timing': 'app;dur=41.2, db;dur=22.8;desc="2 queries"',
+          },
+        }),
+    );
+    const authFetch = createAuthFetch({ store, apiUrl: API, fetch: server.fetch, now: () => NOW });
+
+    await authFetch(`${API}/api/v1/walks?q=secret`);
+
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]![0]).toMatch(
+      /^\[perf\] GET \/api\/v1\/walks 200 \d+ms app=41\.2ms db=22\.8ms queries=2$/,
+    );
+  });
+
+  it('logs one line for a call that refreshes the token first, and never the refresh itself', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    const store = await signedInStore(30_000);
+    const refreshed = authResponse({ now: NOW });
+    const server = fakeFetch((request) =>
+      isRefresh(request) ? jsonResponse(refreshed) : jsonResponse({ ok: true }),
+    );
+    const authFetch = createAuthFetch({ store, apiUrl: API, fetch: server.fetch, now: () => NOW });
+
+    const response = await authFetch(`${API}/api/v1/me`);
+
+    expect(response.status).toBe(200);
+    expect(server.requests).toHaveLength(2);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]![0]).toMatch(/^\[perf\] GET \/api\/v1\/me 200 \d+ms$/);
+  });
+
+  it('logs ERR for a failed call and still rejects with the error', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    const store = await signedInStore(10 * 60_000);
+    const server = fakeFetch(() => {
+      throw new TypeError('Network request failed');
+    });
+    const authFetch = createAuthFetch({ store, apiUrl: API, fetch: server.fetch, now: () => NOW });
+
+    await expect(authFetch(`${API}/api/v1/me`)).rejects.toThrow('Network request failed');
+
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]![0]).toMatch(/^\[perf\] GET \/api\/v1\/me ERR \d+ms$/);
+  });
+
+  it('logs nothing in a release build that is not a demo build', async () => {
+    globals.__DEV__ = false;
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    const store = await signedInStore(10 * 60_000);
+    const server = fakeFetch(() => jsonResponse({ ok: true }));
+    const authFetch = createAuthFetch({ store, apiUrl: API, fetch: server.fetch, now: () => NOW });
+
+    const response = await authFetch(`${API}/api/v1/me`);
+
+    expect(response.status).toBe(200);
+    expect(log).not.toHaveBeenCalled();
+  });
+});

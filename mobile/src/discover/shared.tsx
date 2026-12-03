@@ -36,6 +36,7 @@ import { formatTime } from '@/lib/dates';
 import { distanceMeters, regionAround, type MapRegion } from '@/lib/geo';
 import { useDebouncedValue, useDelayedFlag, useRefetchOnFocusIfStale } from '@/lib/hooks';
 import { openAppSettings } from '@/lib/linking';
+import { markLaunch } from '@/lib/perf';
 import { useGuardedRouter } from '@/lib/navigation';
 import type { UserLocation } from '@/lib/location';
 import {
@@ -572,6 +573,13 @@ export function useMapContent({
     }
   }
   const placesFailed = placesOn && placesQuery.isError && placesQuery.data === undefined;
+  // The first answer of a search ends the launch timing (`[perf]` logs, see `src/lib/perf.ts`).
+  const answered =
+    (walksOn && walkResult.search.data !== undefined) ||
+    (placesOn && placesQuery.data !== undefined);
+  useEffect(() => {
+    if (answered) markLaunch('first-content');
+  }, [answered]);
   return {
     /** The walk search (its state only means something while `walksOn`). */
     search: walkResult.search,

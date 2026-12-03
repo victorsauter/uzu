@@ -1,4 +1,10 @@
-import { QueryClient } from '@tanstack/react-query';
+import {
+  dehydrate,
+  MutationObserver,
+  onlineManager,
+  QueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react-native';
 import {
   persistQueryClientRestore,
@@ -7,6 +13,7 @@ import {
 
 import { adminKeys } from '../admin';
 import { calendarFeedKeys } from '../calendarFeed';
+import { messageKeys, MESSAGES_PAGE_SIZE } from '../messages';
 import { organizationKeys } from '../organizations';
 import {
   cacheBuster,
@@ -14,12 +21,19 @@ import {
   createQueryCachePersistence,
   PERSIST_MAX_AGE_MS,
   keepOffDisk,
+  MAX_SAVED_PAGES,
+  MAX_SAVED_QUERIES,
+  prepareForSaving,
+  shouldPersistMutation,
   shouldPersistQuery,
   type KeyValueStorage,
   type QueryCachePersistence,
 } from '../persistence';
+import { placeKeys } from '../places';
 import { queryKeys } from '../profile';
 import { searchKeys } from '../search';
+import { walkKeys } from '../walks';
+import type { Message } from '../types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const USER = 'user-1';
@@ -71,7 +85,10 @@ const options = (client: QueryClient, persistence: QueryCachePersistence, userId
   persister: persistence.persister,
   buster: cacheBuster(userId, '1.0.0'),
   maxAge: PERSIST_MAX_AGE_MS,
-  dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+  dehydrateOptions: {
+    shouldDehydrateQuery: shouldPersistQuery,
+    shouldDehydrateMutation: shouldPersistMutation,
+  },
 });
 
 const save = (client: QueryClient, persistence: QueryCachePersistence, userId = USER) =>
@@ -409,5 +426,212 @@ describe('saved query cache', () => {
     const payload = data.get(CACHE_STORAGE_KEY) ?? '';
     expect(Object.keys(JSON.parse(payload))).toEqual(['timestamp', 'buster', 'clientState']);
     expect(payload).not.toMatch(/accessToken|refreshToken/);
+  });
+});
+
+/** The saved payload, parsed. */
+function savedState(data: Map<string, string>) {
+  return (
+    JSON.parse(data.get(CACHE_STORAGE_KEY)!) as {
+      clientState: {
+        mutations: unknown[];
+        queries: { queryKey: unknown[]; state: { data: unknown; dataUpdatedAt: number } }[];
+      };
+    }
+  ).clientState;
+}
+
+const savedQuery = (data: Map<string, string>, key: unknown[]) =>
+  savedState(data).queries.find((query) => JSON.stringify(query.queryKey) === JSON.stringify(key));
+
+const walkSearch = (lat: number) => walkKeys.search({ lat, lng: 7.18, radiusKm: 10, limit: 100 });
+const placeSearch = (lat: number) => placeKeys.search({ lat, lng: 7.18, radiusKm: 10, limit: 200 });
+
+describe('what is written, bounded', () => {
+  describe('map searches (keyed by the rounded coordinates of the map)', () => {
+    it('saves only the latest search of each family, so the map still has content at launch', async () => {
+      const { persistence, data } = setup();
+      const client = newClient();
+      // Five pans: each adds an entry; the third one is the most recent.
+      [47.1, 47.2, 47.5, 47.3, 47.4].forEach((lat, index) => {
+        const updatedAt = Date.now() - (index === 2 ? 0 : 1000 * (index + 1));
+        client.setQueryData(walkSearch(lat), [{ id: `walk-${lat}` }], { updatedAt });
+        client.setQueryData(placeSearch(lat), [{ id: `place-${lat}` }], { updatedAt });
+      });
+      client.setQueryData(['me', 'dogs'], []);
+
+      await save(client, persistence);
+
+      const keys = savedKeys(data).map((key) => JSON.stringify(key));
+      expect(keys).toHaveLength(3);
+      expect(keys).toContain(JSON.stringify(walkSearch(47.5)));
+      expect(keys).toContain(JSON.stringify(placeSearch(47.5)));
+      expect(keys).toContain(JSON.stringify(['me', 'dogs']));
+      // The memory cache is untouched.
+      expect(client.getQueryCache().findAll({ queryKey: ['walks', 'search'] })).toHaveLength(5);
+
+      // Restored at launch: the latest map search is there, and is not dropped at once.
+      const after = newClient();
+      await restore(after, persistence);
+      expect(after.getQueryData(walkSearch(47.5))).toEqual([{ id: 'walk-47.5' }]);
+      expect(after.getQueryData(placeSearch(47.5))).toEqual([{ id: 'place-47.5' }]);
+      expect(after.getQueryCache().find({ queryKey: walkSearch(47.5) })?.gcTime).toBe(
+        PERSIST_MAX_AGE_MS,
+      );
+    });
+  });
+
+  describe('infinite queries', () => {
+    const page = (n: number) => ({ items: [{ id: `item-${n}` }], next: `cursor-${n}` });
+    const pages: InfiniteData<ReturnType<typeof page>, string | undefined> = {
+      pages: [page(1), page(2), page(3)],
+      pageParams: [undefined, 'cursor-1', 'cursor-2'],
+    };
+
+    it('saves the first page only, with its page parameter, and leaves the memory cache whole', async () => {
+      const { persistence, data } = setup();
+      const client = newClient();
+      client.setQueryData(['souvenirs', 'feed', 'All', true], pages);
+      const inMemory = client.getQueryData(['souvenirs', 'feed', 'All', true]);
+
+      await save(client, persistence);
+
+      const saved = savedQuery(data, ['souvenirs', 'feed', 'All', true])!.state
+        .data as typeof pages;
+      expect(MAX_SAVED_PAGES).toBe(1);
+      expect(saved.pages).toEqual([page(1)]);
+      // `undefined` becomes `null` in JSON, as before this change.
+      expect(saved.pageParams).toEqual([null]);
+      expect(client.getQueryData(['souvenirs', 'feed', 'All', true])).toBe(inMemory);
+      expect(pages.pages).toHaveLength(3);
+      expect(pages.pageParams).toHaveLength(3);
+
+      // After a restart the next page is the one after the first.
+      const after = newClient();
+      await restore(after, persistence);
+      const restored = after.getQueryData<typeof pages>(['souvenirs', 'feed', 'All', true])!;
+      expect(restored.pages).toHaveLength(1);
+      expect(restored.pages[0]!.next).toBe('cursor-1');
+    });
+
+    it('leaves a single page as it is', () => {
+      const client = newClient();
+      client.setQueryData(['souvenirs', 'feed', 'All', true], {
+        pages: [page(1)],
+        pageParams: [undefined],
+      });
+      const state = dehydrate(client);
+      expect(prepareForSaving(state).queries[0]).toBe(state.queries[0]);
+    });
+  });
+
+  describe('message threads (ADR 0034: cumulative, oldest first)', () => {
+    const messages = (count: number): Message[] =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `message-${index + 1}`,
+        text: `text ${index + 1}`,
+        createdAt: new Date(Date.UTC(2026, 11, 1, 10, index)).toISOString(),
+      })) as unknown as Message[];
+
+    it.each([
+      ['walk', messageKeys.thread('walk-1')],
+      ['conversation', messageKeys.conversation('conversation-1')],
+    ])(
+      'saves the latest messages of a %s thread and says that older ones exist',
+      async (_name, key) => {
+        const { persistence, data } = setup();
+        const client = newClient();
+        client.setQueryData(key, { items: messages(120), hasMore: false });
+
+        await save(client, persistence);
+
+        const saved = savedQuery(data, [...key])!.state.data as {
+          items: Message[];
+          hasMore: boolean;
+        };
+        expect(saved.items).toHaveLength(MESSAGES_PAGE_SIZE);
+        // The most recent messages are kept: the end of the thread.
+        expect(saved.items[0]!.id).toBe('message-71');
+        expect(saved.items.at(-1)!.id).toBe('message-120');
+        expect(saved.hasMore).toBe(true);
+        expect(client.getQueryData<{ items: Message[] }>(key)!.items).toHaveLength(120);
+
+        // Restored: "load older" starts from the oldest message kept.
+        const after = newClient();
+        await restore(after, persistence);
+        const restored = after.getQueryData<{ items: Message[]; hasMore: boolean }>(key)!;
+        expect(restored.items[0]!.id).toBe('message-71');
+        expect(restored.hasMore).toBe(true);
+      },
+    );
+
+    it('keeps a short thread whole, with its own hasMore', async () => {
+      const { persistence, data } = setup();
+      const client = newClient();
+      const thread = { items: messages(10), hasMore: false };
+      client.setQueryData(messageKeys.thread('walk-1'), thread);
+
+      await save(client, persistence);
+
+      expect(savedQuery(data, [...messageKeys.thread('walk-1')])!.state.data).toEqual(thread);
+    });
+  });
+
+  describe('number of queries', () => {
+    it('keeps the most recently updated ones, at most MAX_SAVED_QUERIES', async () => {
+      const { persistence, data } = setup();
+      const client = newClient();
+      const now = Date.now();
+      for (let index = 0; index < MAX_SAVED_QUERIES + 50; index++) {
+        // `index` 0 is the oldest.
+        client.setQueryData(
+          ['walks', `walk-${index}`],
+          { id: index },
+          { updatedAt: now - 10_000 + index },
+        );
+      }
+
+      await save(client, persistence);
+
+      const keys = savedKeys(data).map((key) => (key as string[])[1]);
+      expect(keys).toHaveLength(MAX_SAVED_QUERIES);
+      expect(keys).toContain(`walk-${MAX_SAVED_QUERIES + 49}`);
+      expect(keys).toContain('walk-50');
+      expect(keys).not.toContain('walk-49');
+      expect(client.getQueryCache().getAll()).toHaveLength(MAX_SAVED_QUERIES + 50);
+    });
+  });
+
+  describe('mutations', () => {
+    it('are never saved, even paused offline', async () => {
+      const { persistence, data } = setup();
+      const client = newClient();
+      client.setQueryData(['me', 'dogs'], []);
+      onlineManager.setOnline(false);
+      try {
+        new MutationObserver(client, {
+          mutationKey: ['me', 'notification-preferences', 'save'],
+          scope: { id: 'notification-preferences' },
+          mutationFn: () => Promise.resolve('never'),
+        }).mutate();
+        await waitFor(() =>
+          expect(client.getMutationCache().getAll()[0]?.state.isPaused).toBe(true),
+        );
+        // Without the rule, the library saves the paused mutation.
+        expect(dehydrate(client).mutations).toHaveLength(1);
+
+        await save(client, persistence);
+
+        expect(savedState(data).mutations).toEqual([]);
+        expect(shouldPersistMutation()).toBe(false);
+
+        // Restored: nothing is waiting in the scope, a later write is not blocked.
+        const after = newClient();
+        await restore(after, persistence);
+        expect(after.getMutationCache().getAll()).toHaveLength(0);
+      } finally {
+        onlineManager.setOnline(true);
+      }
+    });
   });
 });

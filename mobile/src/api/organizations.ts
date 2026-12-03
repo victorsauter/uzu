@@ -9,6 +9,7 @@ import {
 
 import { api, unwrap } from './client';
 import type { MembershipRole } from './enums';
+import { SEARCH_GC_TIME_MS } from './persistence';
 import { organizationPlaceholder } from './placeholders';
 import type {
   CreateOrganizationRequest,
@@ -33,6 +34,7 @@ export function useOrganizationSearch(query: string) {
   return useQuery({
     queryKey: organizationKeys.search(query),
     queryFn: () => unwrap(api.GET('/api/v1/organizations', { params: { query: { query } } })),
+    gcTime: SEARCH_GC_TIME_MS,
     placeholderData: keepPreviousData,
   });
 }

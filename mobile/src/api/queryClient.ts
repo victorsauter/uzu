@@ -93,7 +93,9 @@ export function createQueryClient(): QueryClient {
         staleTime: (query) => staleTimeForKey(query.queryKey),
         // The saved cache (`persistence.ts`) keeps queries for 7 days and the library requires
         // `gcTime` to be at least that long: with the 5-minute default, a restored query would be
-        // dropped from memory as soon as no screen shows it.
+        // dropped from memory as soon as no screen shows it. The families whose key varies with a
+        // continuous input (map searches, text typed) are the exception: their hooks set
+        // `SEARCH_GC_TIME_MS`, or memory would grow with every pan.
         gcTime: PERSIST_MAX_AGE_MS,
         retry: shouldRetry,
       },

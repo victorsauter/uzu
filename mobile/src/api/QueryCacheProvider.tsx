@@ -12,6 +12,7 @@ import {
   cacheBuster,
   PERSIST_MAX_AGE_MS,
   queryCachePersistence,
+  shouldPersistMutation,
   shouldPersistQuery,
   type QueryCachePersistence,
 } from './persistence';
@@ -62,7 +63,10 @@ export function QueryCacheProvider({
       persister: persistence.persister,
       buster: cacheBuster(userId),
       maxAge: PERSIST_MAX_AGE_MS,
-      dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+      dehydrateOptions: {
+        shouldDehydrateQuery: shouldPersistQuery,
+        shouldDehydrateMutation: shouldPersistMutation,
+      },
     };
     persistQueryClientRestore(options)
       // A cache that cannot be read is already erased by the library: the app starts as if there was none.

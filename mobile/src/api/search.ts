@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { roundCoordinate } from '@/lib/geo';
 
 import { api, unwrap } from './client';
+import { SEARCH_GC_TIME_MS } from './persistence';
 import type { GeoPoint, SearchResponse } from './types';
 
 /** `GET /search` accepts 2 to 50 characters once trimmed (spec V2 §4.17). */
@@ -44,6 +45,7 @@ export function useSearch(query: string, position?: GeoPoint | null) {
     enabled: q !== null,
     // Typing the same text again within a minute is answered from the cache.
     staleTime: 60_000,
+    gcTime: SEARCH_GC_TIME_MS,
     placeholderData: keepPreviousData,
   });
 }

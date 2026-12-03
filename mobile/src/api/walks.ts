@@ -13,6 +13,7 @@ import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion 
 import { api, unwrap } from './client';
 import type { CareKind, DogSize, MyWalksPeriod, MyWalksRole, RegistrationStatus } from './enums';
 import { writeOptimistically } from './optimistic';
+import { SEARCH_GC_TIME_MS } from './persistence';
 import { walkPlaceholder } from './placeholders';
 import type { CreateWalkRequest, GeoPoint, MyWalk, UpdateWalkRequest, WalkDetail } from './types';
 
@@ -151,6 +152,7 @@ export function useWalkSearch(params: WalkSearchParams | null, options?: SearchR
     queryKey: params ? walkKeys.search(params) : ['walks', 'search', 'idle'],
     queryFn: () => unwrap(api.GET('/api/v1/walks', { params: { query: params! } })),
     enabled: params !== null,
+    gcTime: SEARCH_GC_TIME_MS,
     placeholderData: keepPreviousData,
     refetchInterval: (query) => searchRefetchInterval(query.state, autoRefreshMs),
   });

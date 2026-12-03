@@ -5,7 +5,7 @@ namespace Uzu.Api.Tests.Places;
 
 /// <summary>
 /// V2 spec §4.14 on one busy map: pins of every family at the same distance (carers and care requests share cell
-/// centres), the order of ties, the cut to the limit, and organisation photos (<see cref="PlacesTestBase.WorldAsync"/>).
+/// centres), the order of ties, the cut to the limit, organisation photos, and the database round trips of a read (<see cref="PlacesTestBase.WorldAsync"/>).
 /// </summary>
 public sealed class PlacesWorldTests(ApiFixture fixture) : PlacesTestBase(fixture)
 {
@@ -40,5 +40,20 @@ public sealed class PlacesWorldTests(ApiFixture fixture) : PlacesTestBase(fixtur
         Assert.Null(all.Single(p => p.Id == world["Club"]).PhotoUrl);
         Assert.All(all.Where(p => p.Kind is PlaceKind.Carer or PlaceKind.CareRequest), p => Assert.Null(p.PhotoUrl));
         Assert.Null(all.Single(p => p.Id == world["Professional"]).Subtitle);
+    }
+
+    [Fact]
+    public async Task A_map_read_costs_one_database_round_trip()
+    {
+        var world = await WorldAsync();
+        await using var roundTrips = new DatabaseRoundTrips(Fixture);
+        var client = world.Viewer.Client;
+
+        // Before: one query per family, then one for the organisation photos (4 commands). Now every family and the
+        // thumbnails come in one UNION ALL.
+        foreach (var query in new[] { "radiusKm=100", "radiusKm=100&size=Large&careKinds=DayCare", "kinds=Carer", "kinds=Kennel,Club", "limit=3" })
+        {
+            Assert.Equal(1, await roundTrips.EndpointCommandsAsync(client, $"/api/v1/places?{query}"));
+        }
     }
 }

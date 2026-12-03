@@ -236,7 +236,7 @@ describe('prefetch at launch', () => {
     expect(second.calls).toHaveLength(0);
   });
 
-  it('reads again what the saved cache holds from before the stale time', async () => {
+  it('reads again what the saved cache holds from before the stale time of its family', async () => {
     const first = mockApi(routes);
     await signIn();
     const view = await launch();
@@ -246,13 +246,21 @@ describe('prefetch at launch', () => {
     const payload = JSON.parse(saved()!) as {
       clientState: { queries: { state: { dataUpdatedAt: number } }[] };
     };
-    for (const query of payload.clientState.queries) query.state.dataUpdatedAt -= 60_000;
+    // 90 seconds old: past the 30 s of live data and the minute of shared lists, within the
+    // 5 minutes of my own reference data (`staleTimes.ts`).
+    for (const query of payload.clientState.queries) query.state.dataUpdatedAt -= 90_000;
     kv().__store.set(CACHE_STORAGE_KEY, JSON.stringify(payload));
 
     const second = mockApi(routes);
     await launch();
-    await waitFor(() => expect(count(second.calls, '/api/v1/me/dogs')).toBe(1));
-    expect(count(second.calls, '/api/v1/me/conversations/unread-count')).toBe(1);
+    await waitFor(() =>
+      expect(count(second.calls, '/api/v1/me/conversations/unread-count')).toBe(1),
+    );
+    await waitFor(() =>
+      expect(count(second.calls, '/api/v1/me/walks?role=Participant&when=Upcoming')).toBe(1),
+    );
+    expect(count(second.calls, '/api/v1/me/dogs')).toBe(0);
+    expect(count(second.calls, '/api/v1/me/organizations')).toBe(0);
   });
 
   it('gives a screen that mounts afterwards what was read, with no request of its own', async () => {

@@ -175,6 +175,8 @@ jest.mock('expo-notifications', () => {
     responses: new Set<Listener>(),
     pushTokens: new Set<Listener>(),
     last: null as unknown,
+    /** Local notifications scheduled and not cancelled, by identifier, as the system keeps them. */
+    scheduled: new Map<string, unknown>(),
   };
   const subscribe = (set: Set<Listener>) => (listener: Listener) => {
     set.add(listener);
@@ -189,6 +191,7 @@ jest.mock('expo-notifications', () => {
       state.responses.clear();
       state.pushTokens.clear();
       state.last = null;
+      state.scheduled.clear();
     },
     /** Delivers a notification tap (`data` is the payload) to the listeners. */
     __tap(data: unknown) {
@@ -208,6 +211,14 @@ jest.mock('expo-notifications', () => {
       );
     },
     AndroidImportance: { DEFAULT: 3 },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+    scheduleNotificationAsync: jest.fn(async (request: { identifier: string }) => {
+      state.scheduled.set(request.identifier, request);
+      return request.identifier;
+    }),
+    cancelScheduledNotificationAsync: jest.fn(async (identifier: string) => {
+      state.scheduled.delete(identifier);
+    }),
     setNotificationHandler: jest.fn(),
     setNotificationChannelAsync: jest.fn(async () => null),
     getPermissionsAsync: jest.fn(async () => ({ ...state.permission })),

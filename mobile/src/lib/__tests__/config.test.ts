@@ -118,4 +118,15 @@ describe('readConfig', () => {
     expect(config.googleWebClientId).toBe('web.apps.googleusercontent.com');
     expect(config.googleIosClientId).toBeUndefined();
   });
+
+  it('reads the pretend signing expiry in a development build only', () => {
+    const env = {
+      EXPO_PUBLIC_API_URL: 'https://api.dogo.test',
+      EXPO_PUBLIC_DEMO_MODE: 'true',
+      EXPO_PUBLIC_SIGNING_EXPIRES_AT: ' 2026-12-07T11:15:00+01:00 ',
+    };
+    expect(readConfig(env, true).signingExpiryOverride).toBe('2026-12-07T11:15:00+01:00');
+    // A Release build, demo mode included, only knows its real profile.
+    expect(readConfig(env, false)).not.toHaveProperty('signingExpiryOverride');
+  });
 });

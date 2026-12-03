@@ -3,6 +3,7 @@ import {
   endOfDay,
   formatDay,
   formatDuration,
+  formatExactMoment,
   formatMonthYear,
   formatRelative,
   formatTime,
@@ -185,5 +186,21 @@ describe('formatRelative', () => {
   it('counts calendar days across the change to winter time', () => {
     const lateOctober = new Date(2026, 9, 27, 9, 0);
     expect(formatRelative(new Date(2026, 9, 24, 12, 0), lateOctober)).toBe('Il y a 3 jours');
+  });
+});
+
+describe('formatExactMoment', () => {
+  it('writes the weekday, the date and the time, never « Demain »', () => {
+    expect(formatExactMoment(new Date(2026, 10, 19, 11, 15), now)).toBe(
+      'jeudi 19 novembre à 11 h 15',
+    );
+    expect(formatExactMoment(new Date(2026, 11, 7, 9, 5), now)).toBe('lundi 7 décembre à 9 h 05');
+  });
+
+  it('drops the minutes on the hour and adds the year when it differs', () => {
+    expect(formatExactMoment(new Date(2026, 11, 7, 18, 0), now)).toBe('lundi 7 décembre à 18 h');
+    expect(formatExactMoment(new Date(2027, 0, 4, 0, 30), now)).toBe(
+      'lundi 4 janvier 2027 à 0 h 30',
+    );
   });
 });

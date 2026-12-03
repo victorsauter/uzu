@@ -13,6 +13,7 @@ Uzu is a mobile application for finding and organizing walks between dogs, knowi
 | [Plan: Walks tab views](plan-walks-panel.md) | Two views to choose from, sliding panel by default and list; first lot delivered on iPhone, Android, screen reader and trials remain to be done |
 | [Deployment guide](deployment.md) | Putting the API online: image, migrations, backups, hosts; the production host has not been chosen |
 | [Hosted demo](hosted-demo.md) | Putting the demonstration API online for free (Render, Supabase, cron-job.org) to show it from an iPhone with the Mac switched off; step-by-step guide |
+| [Before production](before-production.md) | Everything that exists only for development or for the hosted demo and must be removed, disabled or reconsidered before publication |
 | [V1 review](review-v1.md) | Findings of the general review of the code and the documentation, and the follow-up |
 | [Open questions](open-questions.md) | Points still to settle, with their context and the sources to read |
 | [Architecture decisions](adr/README.md) | One file per technical decision, with its context and its alternatives |

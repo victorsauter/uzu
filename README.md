@@ -155,5 +155,6 @@ Other API-specific cases (Testcontainers, MinIO, slow first start): [API README]
 | [Architecture decisions](docs/adr/README.md) | One file per technical decision |
 | [Deployment guide](docs/deployment.md) | Putting the API online: image, migrations, backups, hosts |
 | [Hosted demo](docs/hosted-demo.md) | Putting the demo API online for free and showing it from an iPhone |
+| [Before production](docs/before-production.md) | What is development or demo only and must go before publication |
 | [V1 review](docs/review-v1.md) | Findings of the general review and follow-up |
 | [API](api/README.md) and [mobile](mobile/README.md) | Commands, configuration and conventions of each part |

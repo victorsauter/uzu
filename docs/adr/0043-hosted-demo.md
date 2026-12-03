@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 20/11/2026
 - **Refines:** [ADR 0010](0010-photo-storage.md) (a second implementation of `IPhotoStorage`), [ADR 0027](0027-demo-data.md) and [ADR 0031](0031-api-hardening.md) (a third environment allowed for the development tools), [ADR 0038](0038-production-image-and-migrations.md) (migrations at startup in this environment only).
-- **Refined by:** [ADR 0046](0046-multiple-photos-and-object-storage.md) (S3 photo storage, hosted in the EU, also used in production).
+- **Refined by:** [ADR 0046](0046-multiple-photos-and-object-storage.md) (S3 photo storage, hosted in the EU, also used in production); [ADR 0062](0062-warning-before-a-free-signing-build-expires.md) (the app warns before its signature expires).
 
 ## Context
 

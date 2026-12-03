@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 18/11/2026
 - **Note:** decided by the mobile agent M4, by delegation; to be confirmed.
-- **Refined by:** [ADR 0041](0041-app-name-uzu.md): the link scheme is `uzu://`.
+- **Refined by:** [ADR 0041](0041-app-name-uzu.md): the link scheme is `uzu://`; [ADR 0062](0062-warning-before-a-free-signing-build-expires.md): the module is also loaded for one local notification.
 
 ## Context
 

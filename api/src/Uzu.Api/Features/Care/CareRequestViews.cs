@@ -92,15 +92,19 @@ internal static class CareRequestViews
     public static async Task<CareRequestResponse?> ResponseAsync(UzuDbContext db, Guid id, Guid viewerId, DateTimeOffset now, CancellationToken cancellationToken) =>
         (await ResponsesAsync(db, db.CareRequests.VisibleTo(db, viewerId).Where(r => r.Id == id), viewerId, now, cancellationToken)).SingleOrDefault();
 
-    public static CareRequestSummaryResponse Summary(CareRequest request) => new(
+    public static CareRequestSummaryResponse Summary(CareRequest request) =>
+        Summary(request, request.CreatedBy, request.Dogs.Select(d => d.Dog));
+
+    /// <summary>A summary from its parts, for readers that load them in their own query (the feed).</summary>
+    public static CareRequestSummaryResponse Summary(CareRequest request, User? creator, IEnumerable<Dog> dogs) => new(
         request.Id,
-        request.CreatedBy is { } creator ? UserSummaryResponse.From(creator) : null,
+        creator is null ? null : UserSummaryResponse.From(creator),
         request.Kind,
         request.Place,
         request.StartsAt,
         request.EndsAt,
         request.RepeatWeekly,
-        Dogs(request),
+        Dogs(dogs),
         request.IsPublished ? request.AreaLabel : null,
         request.Status);
 
@@ -132,8 +136,10 @@ internal static class CareRequestViews
         reviewDeadline,
         request.CreatedAt);
 
-    private static List<DogSummaryResponse> Dogs(CareRequest request) =>
-        request.Dogs.Select(d => d.Dog).OrderBy(d => d.Name).ThenBy(d => d.Id).Select(DogSummaryResponse.From).ToList();
+    private static List<DogSummaryResponse> Dogs(CareRequest request) => Dogs(request.Dogs.Select(d => d.Dog));
+
+    private static List<DogSummaryResponse> Dogs(IEnumerable<Dog> dogs) =>
+        dogs.OrderBy(d => d.Name).ThenBy(d => d.Id).Select(DogSummaryResponse.From).ToList();
 
     /// <summary>The applications whose candidate is not hidden for <paramref name="viewerId"/> (block in either direction).</summary>
     internal static IQueryable<CareApplication> NotHiddenFor(this IQueryable<CareApplication> applications, UzuDbContext db, Guid viewerId) =>

@@ -570,17 +570,39 @@ public static class SouvenirEndpoints
     }
 
     private static SouvenirResponse ToResponse(
-        Souvenir souvenir, IReadOnlySet<Guid> hidden, int pawCount, bool pawedByMe, int commentCount) => new(
-        souvenir.Id,
-        UserSummaryResponse.From(souvenir.Author),
-        souvenir.Text,
-        souvenir.Photos.OrderBy(p => p.Position).Select(PhotoResponse.From).ToList(),
-        souvenir.Dogs
-            .Where(d => !d.Dog.IsHidden(hidden))
-            .OrderBy(d => d.CreatedAt).ThenBy(d => d.Dog.Name, StringComparer.Ordinal).ThenBy(d => d.DogId)
-            .Select(d => DogSummaryResponse.From(d.Dog))
-            .ToList(),
+        Souvenir souvenir, IReadOnlySet<Guid> hidden, int pawCount, bool pawedByMe, int commentCount) => ToResponse(
+        souvenir,
+        souvenir.Author,
         souvenir.Walk is { } walk ? new SouvenirWalkResponse(walk.Id, walk.Title, walk.StartsAt) : null,
+        souvenir.Photos,
+        souvenir.Dogs.Where(d => !d.Dog.IsHidden(hidden)).Select(d => (d.CreatedAt, d.Dog)),
+        pawCount,
+        pawedByMe,
+        commentCount);
+
+    /// <summary>
+    /// Builds a response from its parts, for readers that load them in their own query (the feed): the photos not
+    /// removed, and the tags whose dog is not hidden for the reader (<see cref="DogQueries.IsHidden"/>), with
+    /// the instant of the tag. The order of photos and dogs is applied here, the same for every reader of souvenirs.
+    /// </summary>
+    internal static SouvenirResponse ToResponse(
+        Souvenir souvenir,
+        User author,
+        SouvenirWalkResponse? walk,
+        IEnumerable<Photo> photos,
+        IEnumerable<(DateTimeOffset TaggedAt, Dog Dog)> visibleTags,
+        int pawCount,
+        bool pawedByMe,
+        int commentCount) => new(
+        souvenir.Id,
+        UserSummaryResponse.From(author),
+        souvenir.Text,
+        photos.OrderBy(p => p.Position).Select(PhotoResponse.From).ToList(),
+        visibleTags
+            .OrderBy(t => t.TaggedAt).ThenBy(t => t.Dog.Name, StringComparer.Ordinal).ThenBy(t => t.Dog.Id)
+            .Select(t => DogSummaryResponse.From(t.Dog))
+            .ToList(),
+        walk,
         souvenir.CareId,
         souvenir.CreatedAt,
         souvenir.EditedAt,

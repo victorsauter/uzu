@@ -3,6 +3,7 @@ using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Notifications;
+using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
@@ -17,13 +18,17 @@ public sealed record FeedQuery(Guid ViewerId, Point Point, FeedFilter Filter, Fe
 
 /// <summary>
 /// The feed, computed on read with no copy per reader (V2 spec §4.8, ADR 0051): a union of one keyset query per kind
-/// of item, merged in memory into one stream ordered by (<c>occurredAt</c>, <c>kind</c>, <c>id</c>), newest first.
+/// of item, merged into one stream ordered by (<c>occurredAt</c>, <c>kind</c>, <c>id</c>), newest first.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Each source returns at most <c>limit + 1</c> keys after the cursor, in the stream order: the first <c>limit + 1</c>
-/// keys of the merge are therefore exact, and the extra one tells whether a next page exists. Only the items of the
-/// page are then loaded in full (souvenirs through <see cref="SouvenirEndpoints.LoadAsync"/>, with no N+1).
+/// keys of the merge are therefore exact, and the extra one tells whether a next page exists. A page is two database
+/// commands whatever its content (the API and the database may be far apart, so round trips are what costs): the
+/// sources are merged with <c>UNION ALL</c>, ordered and cut by the database, and each key of the page is joined to the
+/// content of its item (one single-row subquery per kind, so the kinds never multiply each other's rows); then the lists
+/// inside the items come in one more <c>UNION ALL</c>. The viewer's hidden people, friends and buddies are subqueries of
+/// these commands, evaluated by the database on every request: nothing about visibility is kept between requests.
 /// </para>
 /// <para>Who sees what, every rule applied by the database:</para>
 /// <list type="bullet">
@@ -48,24 +53,43 @@ public sealed record FeedQuery(Guid ViewerId, Point Point, FeedFilter Filter, Fe
 /// </remarks>
 public static class FeedQueries
 {
-    /// <summary>One page of the feed of <see cref="FeedQuery.ViewerId"/>.</summary>
+    /// <summary>
+    /// One page of the feed of <see cref="FeedQuery.ViewerId"/>, in two database commands whatever its content: the keys
+    /// of every source merged and cut to the page by the database, each joined to the content of its item; then the
+    /// lists inside the items of the page (photos and dogs of souvenirs, dogs of care requests), when there are any.
+    /// </summary>
     public static async Task<FeedPageResponse> PageAsync(UzuDbContext db, FeedQuery query, FeedOptions options, CancellationToken cancellationToken)
     {
         var radiusMeters = options.RadiusKm * 1000;
         var take = query.Limit + 1;
-        var keys = new List<FeedKey>(await SouvenirKeysAsync(db, query, radiusMeters, take, cancellationToken));
+        var keys = SouvenirKeys(db, query, radiusMeters, take);
         if (query.Filter != FeedFilter.Friends)
         {
-            keys.AddRange(await NewWalkKeysAsync(db, query, radiusMeters, options.NewWalkDays, take, cancellationToken));
-            keys.AddRange(await NewDogKeysAsync(db, query, radiusMeters, options.NewDogDays, take, cancellationToken));
-            keys.AddRange(await BirthdayKeysAsync(db, query, radiusMeters, take, cancellationToken));
-            keys.AddRange(await CareRequestKeysAsync(db, query, radiusMeters, take, cancellationToken));
+            keys = keys
+                .Concat(NewWalkKeys(db, query, radiusMeters, options.NewWalkDays, take))
+                .Concat(NewDogKeys(db, query, radiusMeters, options.NewDogDays, take))
+                .Concat(CareRequestKeys(db, query, radiusMeters, take));
+            if (BirthdayKeys(db, query, radiusMeters, take) is { } birthdays)
+            {
+                keys = keys.Concat(birthdays);
+            }
         }
 
-        keys.Sort();
-        var page = keys.Take(query.Limit).ToList();
-        var next = keys.Count > query.Limit ? FeedCursor.Encode(page[^1]) : null;
-        return new FeedPageResponse(await LoadItemsAsync(db, query, radiusMeters, page, cancellationToken), next);
+        // The stream order (FeedKey), applied by the database: newest first, then the highest kind, then the highest id.
+        // The rows of the page are sorted again here by the same key, which agrees with PostgreSQL's order.
+        var page = keys
+            .OrderByDescending(k => k.At).ThenByDescending(k => k.Kind).ThenByDescending(k => k.Id)
+            .Take(take);
+        var rows = (await LoadItems(db, query, radiusMeters, page).ToListAsync(cancellationToken))
+            .Select(r => (Key: new FeedKey(r.At, (FeedItemKind)r.Kind, r.Id), Row: r))
+            .OrderBy(r => r.Key)
+            .ToList();
+
+        var onPage = rows.Take(query.Limit).ToList();
+        var next = rows.Count > query.Limit ? FeedCursor.Encode(onPage[^1].Key) : null;
+        var parts = await LoadPartsAsync(db, query.ViewerId, onPage.Select(r => r.Row).ToList(), cancellationToken);
+        var items = onPage.Select(r => ToItem(r.Key, r.Row, parts)).OfType<FeedItemResponse>().ToList();
+        return new FeedPageResponse(items, next);
     }
 
     /// <summary>
@@ -98,8 +122,7 @@ public static class FeedQueries
             .Select(p => p.UserId);
     }
 
-    private static async Task<List<FeedKey>> SouvenirKeysAsync(
-        UzuDbContext db, FeedQuery query, double radiusMeters, int take, CancellationToken cancellationToken)
+    private static IQueryable<FeedKeyRow> SouvenirKeys(UzuDbContext db, FeedQuery query, double radiusMeters, int take)
     {
         var viewerId = query.ViewerId;
         var point = query.Point;
@@ -133,20 +156,17 @@ public static class FeedQueries
             };
         }
 
-        var rows = await souvenirs
+        return souvenirs
             .OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id)
             .Take(take)
-            .Select(s => new { s.CreatedAt, s.Id })
-            .ToListAsync(cancellationToken);
-        return rows.Select(r => new FeedKey(r.CreatedAt, FeedItemKind.Souvenir, r.Id)).ToList();
+            .Select(s => new FeedKeyRow { At = s.CreatedAt, Kind = SouvenirKind, Id = s.Id });
     }
 
     /// <summary>
     /// Scheduled walks, created at most <paramref name="days"/> days ago, not started, within the radius, whose
     /// organizer is active and not hidden for the reader. <c>GET /walks</c> and the map keep the V1 rule instead.
     /// </summary>
-    private static async Task<List<FeedKey>> NewWalkKeysAsync(
-        UzuDbContext db, FeedQuery query, double radiusMeters, int days, int take, CancellationToken cancellationToken)
+    private static IQueryable<FeedKeyRow> NewWalkKeys(UzuDbContext db, FeedQuery query, double radiusMeters, int days, int take)
     {
         var now = query.Now;
         var point = query.Point;
@@ -169,12 +189,10 @@ public static class FeedQueries
             };
         }
 
-        var rows = await walks
+        return walks
             .OrderByDescending(w => w.CreatedAt).ThenByDescending(w => w.Id)
             .Take(take)
-            .Select(w => new { w.CreatedAt, w.Id })
-            .ToListAsync(cancellationToken);
-        return rows.Select(r => new FeedKey(r.CreatedAt, FeedItemKind.NewWalk, r.Id)).ToList();
+            .Select(w => new FeedKeyRow { At = w.CreatedAt, Kind = NewWalkKind, Id = w.Id });
     }
 
     /// <summary>
@@ -191,8 +209,7 @@ public static class FeedQueries
             && !hidden.Contains(m.UserId));
     }
 
-    private static async Task<List<FeedKey>> NewDogKeysAsync(
-        UzuDbContext db, FeedQuery query, double radiusMeters, int days, int take, CancellationToken cancellationToken)
+    private static IQueryable<FeedKeyRow> NewDogKeys(UzuDbContext db, FeedQuery query, double radiusMeters, int days, int take)
     {
         var since = query.Now.AddDays(-days);
         var nearby = NearbyVisibleMembers(db, query, radiusMeters);
@@ -207,21 +224,19 @@ public static class FeedQueries
             };
         }
 
-        var rows = await dogs
+        return dogs
             .OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id)
             .Take(take)
-            .Select(d => new { d.CreatedAt, d.Id })
-            .ToListAsync(cancellationToken);
-        return rows.Select(r => new FeedKey(r.CreatedAt, FeedItemKind.NewDog, r.Id)).ToList();
+            .Select(d => new FeedKeyRow { At = d.CreatedAt, Kind = NewDogKind, Id = d.Id });
     }
 
     /// <summary>
     /// Dogs whose birthday is today, Paris time, reachable through an active human not hidden for the reader whose
     /// area is within the radius, or who is a walk buddy or a friend of the reader (with <c>Nearby</c>: within the
-    /// radius only). Born before today: a dog born today has no birthday yet.
+    /// radius only). Born before today: a dog born today has no birthday yet. Null when the cursor is already past
+    /// today's birthday cards.
     /// </summary>
-    private static async Task<List<FeedKey>> BirthdayKeysAsync(
-        UzuDbContext db, FeedQuery query, double radiusMeters, int take, CancellationToken cancellationToken)
+    private static IQueryable<FeedKeyRow>? BirthdayKeys(UzuDbContext db, FeedQuery query, double radiusMeters, int take)
     {
         var today = ParisTime.DateOf(query.Now);
         var at = MidnightInParis(today);
@@ -237,7 +252,7 @@ public static class FeedQueries
             var comparison = at.CompareTo(before.At);
             if (comparison > 0 || (comparison == 0 && Compare(FeedItemKind.DogBirthday, before.Kind) > 0))
             {
-                return [];
+                return null;
             }
 
             if (comparison == 0 && before.Kind == FeedItemKind.DogBirthday)
@@ -267,12 +282,10 @@ public static class FeedQueries
                     || buddies.Contains(m.UserId)));
         }
 
-        var ids = await dogs.Where(d => reachable.Any(m => m.DogId == d.Id))
+        return dogs.Where(d => reachable.Any(m => m.DogId == d.Id))
             .OrderByDescending(d => d.Id)
             .Take(take)
-            .Select(d => d.Id)
-            .ToListAsync(cancellationToken);
-        return ids.Select(id => new FeedKey(at, FeedItemKind.DogBirthday, id)).ToList();
+            .Select(d => new FeedKeyRow { At = at, Kind = DogBirthdayKind, Id = d.Id });
     }
 
     /// <summary>
@@ -280,8 +293,7 @@ public static class FeedQueries
     /// creator is active and not hidden for the reader, read through <see cref="CareRules.VisibleTo"/>. The card shows
     /// the request summary, whose only place is the creator's commune.
     /// </summary>
-    private static async Task<List<FeedKey>> CareRequestKeysAsync(
-        UzuDbContext db, FeedQuery query, double radiusMeters, int take, CancellationToken cancellationToken)
+    private static IQueryable<FeedKeyRow> CareRequestKeys(UzuDbContext db, FeedQuery query, double radiusMeters, int take)
     {
         var now = query.Now;
         var point = query.Point;
@@ -305,37 +317,51 @@ public static class FeedQueries
             };
         }
 
-        var rows = await requests
+        return requests
             .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
             .Take(take)
-            .Select(r => new { r.CreatedAt, r.Id })
-            .ToListAsync(cancellationToken);
-        return rows.Select(r => new FeedKey(r.CreatedAt, FeedItemKind.CareRequest, r.Id)).ToList();
+            .Select(r => new FeedKeyRow { At = r.CreatedAt, Kind = CareRequestKind, Id = r.Id });
     }
 
     /// <summary>
-    /// Loads the items of a page, in its order. An item that disappeared between the two steps (deleted meanwhile) is
-    /// left out; the cursor still continues after the last key.
+    /// Joins each key of <paramref name="page"/> to the content of its item, in the same command: one single-row subquery
+    /// per kind, matched on the kind and the id, so only the subquery of the item's kind returns a row and the kinds never
+    /// multiply each other's rows. Souvenirs are read through <see cref="SouvenirQueries.VisibleTo"/> and care requests
+    /// through <see cref="CareRules.VisibleTo"/> again, as their detail would be. The lists inside an item come from
+    /// <see cref="LoadPartsAsync"/> (EF Core cannot nest a list under a row of a <c>UNION</c>).
     /// </summary>
-    private static async Task<List<FeedItemResponse>> LoadItemsAsync(
-        UzuDbContext db, FeedQuery query, double radiusMeters, List<FeedKey> page, CancellationToken cancellationToken)
+    private static IQueryable<FeedItemRow> LoadItems(UzuDbContext db, FeedQuery query, double radiusMeters, IQueryable<FeedKeyRow> page)
     {
         var viewerId = query.ViewerId;
         var point = query.Point;
 
-        var souvenirIds = IdsOf(page, FeedItemKind.Souvenir);
-        var souvenirs = souvenirIds.Count == 0
-            ? new Dictionary<Guid, SouvenirResponse>()
-            : (await SouvenirEndpoints.LoadAsync(
-                db, viewerId, SouvenirQueries.VisibleTo(db, viewerId).Where(s => souvenirIds.Contains(s.Id)), cancellationToken))
-                .ToDictionary(s => s.Id);
+        // Subqueries kept in variables: EF Core cannot translate the method calls inside the lambda.
+        var souvenirs = SouvenirQueries.VisibleTo(db, viewerId);
+        var paws = SouvenirQueries.VisiblePaws(db, viewerId);
+        var comments = SouvenirQueries.VisibleComments(db, viewerId);
+        var nearby = NearbyVisibleMembers(db, query, radiusMeters);
+        var careRequests = db.CareRequests.VisibleTo(db, viewerId);
 
-        var walkIds = IdsOf(page, FeedItemKind.NewWalk);
-        var walks = walkIds.Count == 0
-            ? new Dictionary<Guid, WalkSearchResult>()
-            : (await db.Walks.AsNoTracking()
-                .Where(w => walkIds.Contains(w.Id))
-                .Select(w => new
+        return page.Select(k => new FeedItemRow
+        {
+            At = k.At,
+            Kind = k.Kind,
+            Id = k.Id,
+            Souvenir = souvenirs
+                .Where(s => k.Kind == SouvenirKind && s.Id == k.Id)
+                .Select(s => new FeedSouvenirRow
+                {
+                    Souvenir = s,
+                    Author = s.Author,
+                    Walk = s.Walk == null ? null : new SouvenirWalkResponse(s.Walk.Id, s.Walk.Title, s.Walk.StartsAt),
+                    PawCount = paws.Count(r => r.SouvenirId == s.Id),
+                    PawedByMe = db.SouvenirReactions.Any(r => r.UserId == viewerId && r.SouvenirId == s.Id),
+                    CommentCount = comments.Count(c => c.SouvenirId == s.Id),
+                })
+                .FirstOrDefault(),
+            Walk = db.Walks
+                .Where(w => k.Kind == NewWalkKind && w.Id == k.Id)
+                .Select(w => new FeedWalkRow
                 {
                     // Same projection as WalkQueries.ToRows, plus the distance (EF cannot compose on a projected record).
                     Row = new WalkRow(
@@ -349,60 +375,262 @@ public static class FeedQueries
                                 || w.Registrations.Any(r => r.Status == RegistrationStatus.Accepted && r.UserId == b.BlockedId)))),
                     Distance = w.Location.Distance(point),
                 })
-                .ToListAsync(cancellationToken))
-                .ToDictionary(r => r.Row.Walk.Id, r => WalkSearchResult.From(r.Row, r.Distance, LaterLotFields.For(r.Row)));
+                .FirstOrDefault(),
+            Dog = db.Dogs.FirstOrDefault(d => (k.Kind == NewDogKind || k.Kind == DogBirthdayKind) && d.Id == k.Id),
 
-        var newDogIds = IdsOf(page, FeedItemKind.NewDog);
-        var dogIds = newDogIds.Concat(IdsOf(page, FeedItemKind.DogBirthday)).Distinct().ToList();
-        var dogs = dogIds.Count == 0
-            ? new Dictionary<Guid, Dog>()
-            : await db.Dogs.AsNoTracking().Where(d => dogIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, cancellationToken);
+            // The commune of the nearest human through whom the dog is within the radius (then the oldest link): a label only.
+            NewDogArea = nearby
+                .Where(m => k.Kind == NewDogKind && m.DogId == k.Id)
+                .OrderBy(m => m.User.HomeArea!.Distance(point)).ThenBy(m => m.CreatedAt)
+                .Select(m => new FeedAreaRow { Label = m.User.HomeAreaLabel })
+                .FirstOrDefault(),
+            CareRequest = careRequests
+                .Where(r => k.Kind == CareRequestKind && r.Id == k.Id)
+                .Select(r => new FeedCareRequestRow { Request = r, Creator = r.CreatedBy })
+                .FirstOrDefault(),
+        });
+    }
 
-        // The commune of the nearest human through whom the dog is within the radius (then the oldest link): a label only.
-        var labels = newDogIds.Count == 0
-            ? new Dictionary<Guid, string?>()
-            : (await NearbyVisibleMembers(db, query, radiusMeters)
-                .Where(m => newDogIds.Contains(m.DogId))
-                .Select(m => new { m.DogId, Label = m.User.HomeAreaLabel, Distance = m.User.HomeArea!.Distance(point), m.CreatedAt })
-                .ToListAsync(cancellationToken))
-                .GroupBy(m => m.DogId)
-                .ToDictionary(g => g.Key, string? (g) => g.OrderBy(m => m.Distance).ThenBy(m => m.CreatedAt).First().Label);
-
-        var careRequestIds = IdsOf(page, FeedItemKind.CareRequest);
-        var careRequests = careRequestIds.Count == 0
-            ? new Dictionary<Guid, CareRequestSummaryResponse>()
-            : (await CareRequestViews.SummariesAsync(db.CareRequests.VisibleTo(db, viewerId).Where(r => careRequestIds.Contains(r.Id)), cancellationToken))
-                .ToDictionary(r => r.Id);
-
-        var items = new List<FeedItemResponse>(page.Count);
-        foreach (var key in page)
+    /// <summary>
+    /// The lists inside the items of a page, in one command: the photos of its souvenirs not removed, the tags of its
+    /// souvenirs whose dog is not hidden for the reader (a dog all of whose humans are hidden, <see cref="DogQueries.IsHidden"/>),
+    /// and the dogs of its care requests. No command when the page has neither souvenir nor care request.
+    /// </summary>
+    private static async Task<ILookup<(int Kind, Guid OwnerId), FeedPartRow>> LoadPartsAsync(
+        UzuDbContext db, Guid viewerId, List<FeedItemRow> page, CancellationToken cancellationToken)
+    {
+        var souvenirIds = page.Where(r => r.Souvenir is not null).Select(r => r.Id).ToList();
+        var careRequestIds = page.Where(r => r.CareRequest is not null).Select(r => r.Id).ToList();
+        if (souvenirIds.Count == 0 && careRequestIds.Count == 0)
         {
-            var item = key.Kind switch
-            {
-                FeedItemKind.Souvenir when souvenirs.TryGetValue(key.Id, out var souvenir) =>
-                    new FeedItemResponse(key.Kind, key.At, souvenir, null, null, null, null),
-                FeedItemKind.NewWalk when walks.TryGetValue(key.Id, out var walk) =>
-                    new FeedItemResponse(key.Kind, key.At, null, walk, null, null, null),
-                FeedItemKind.NewDog when dogs.TryGetValue(key.Id, out var dog) && labels.TryGetValue(key.Id, out var label) =>
-                    new FeedItemResponse(key.Kind, key.At, null, null, DogSummaryResponse.From(dog), label, null),
-                FeedItemKind.DogBirthday when dogs.TryGetValue(key.Id, out var dog) =>
-                    new FeedItemResponse(key.Kind, key.At, null, null, DogSummaryResponse.From(dog), null, null),
-                FeedItemKind.CareRequest when careRequests.TryGetValue(key.Id, out var careRequest) =>
-                    new FeedItemResponse(key.Kind, key.At, null, null, null, null, careRequest),
-                _ => null,
-            };
-            if (item is not null)
-            {
-                items.Add(item);
-            }
+            return Array.Empty<FeedPartRow>().ToLookup(p => (p.Kind, p.OwnerId));
         }
 
-        return items;
+        var hidden = BlockQueries.HiddenUserIds(db, viewerId);
+        var photos = db.Photos
+            .Where(p => p.SouvenirId != null && souvenirIds.Contains(p.SouvenirId.Value) && p.RemovedAt == null)
+            .Select(p => new FeedPartRow
+            {
+                Kind = PhotoPart,
+                OwnerId = p.SouvenirId!.Value,
+                Id = p.Id,
+                TaggedAt = null,
+                Position = p.Position,
+                FileName = p.FileName,
+                ThumbnailFileName = p.ThumbnailFileName,
+                Width = p.Width,
+                Height = p.Height,
+                Name = null,
+                PhotoFileName = null,
+                Size = null,
+                LegalCategory = null,
+            });
+        var tags = db.SouvenirDogs
+            .Where(d => souvenirIds.Contains(d.SouvenirId)
+                && !(d.Dog.Members.Any() && d.Dog.Members.All(m => hidden.Contains(m.UserId))))
+            .Select(d => new FeedPartRow
+            {
+                Kind = TagPart,
+                OwnerId = d.SouvenirId,
+                Id = d.DogId,
+                TaggedAt = d.CreatedAt,
+                Position = 0,
+                FileName = null,
+                ThumbnailFileName = null,
+                Width = 0,
+                Height = 0,
+                Name = d.Dog.Name,
+                PhotoFileName = d.Dog.PhotoFileName,
+                Size = d.Dog.Size,
+                LegalCategory = d.Dog.LegalCategory,
+            });
+        var careDogs = db.CareRequestDogs
+            .Where(d => careRequestIds.Contains(d.CareRequestId))
+            .Select(d => new FeedPartRow
+            {
+                Kind = CareDogPart,
+                OwnerId = d.CareRequestId,
+                Id = d.DogId,
+                TaggedAt = null,
+                Position = 0,
+                FileName = null,
+                ThumbnailFileName = null,
+                Width = 0,
+                Height = 0,
+                Name = d.Dog.Name,
+                PhotoFileName = d.Dog.PhotoFileName,
+                Size = d.Dog.Size,
+                LegalCategory = d.Dog.LegalCategory,
+            });
+        // Dogs first: the columns of a UNION take the type of its first query, and the enumerations are stored as text.
+        return (await tags.Concat(careDogs).Concat(photos).ToListAsync(cancellationToken)).ToLookup(p => (p.Kind, p.OwnerId));
     }
+
+    /// <summary>The item of one key, or null when its content is gone (or, for a new dog, no human puts it within the radius).</summary>
+    private static FeedItemResponse? ToItem(FeedKey key, FeedItemRow row, ILookup<(int Kind, Guid OwnerId), FeedPartRow> parts) => key.Kind switch
+    {
+        FeedItemKind.Souvenir when row.Souvenir is { } s => new FeedItemResponse(
+            key.Kind,
+            key.At,
+            SouvenirEndpoints.ToResponse(
+                s.Souvenir,
+                s.Author,
+                s.Walk,
+                parts[(PhotoPart, row.Id)].Select(p => p.ToPhoto()),
+                parts[(TagPart, row.Id)].Select(p => (p.TaggedAt!.Value, p.ToDog())),
+                s.PawCount,
+                s.PawedByMe,
+                s.CommentCount),
+            null,
+            null,
+            null,
+            null),
+        FeedItemKind.NewWalk when row.Walk is { } w =>
+            new FeedItemResponse(key.Kind, key.At, null, WalkSearchResult.From(w.Row, w.Distance, LaterLotFields.For(w.Row)), null, null, null),
+        FeedItemKind.NewDog when row.Dog is { } dog && row.NewDogArea is { } area =>
+            new FeedItemResponse(key.Kind, key.At, null, null, DogSummaryResponse.From(dog), area.Label, null),
+        FeedItemKind.DogBirthday when row.Dog is { } dog =>
+            new FeedItemResponse(key.Kind, key.At, null, null, DogSummaryResponse.From(dog), null, null),
+        FeedItemKind.CareRequest when row.CareRequest is { } r => new FeedItemResponse(
+            key.Kind,
+            key.At,
+            null,
+            null,
+            null,
+            null,
+            CareRequestViews.Summary(r.Request, r.Creator, parts[(CareDogPart, row.Id)].Select(p => p.ToDog()))),
+        _ => null,
+    };
+
+    private const int PhotoPart = 0;
+    private const int TagPart = 1;
+    private const int CareDogPart = 2;
+
+    private const int SouvenirKind = (int)FeedItemKind.Souvenir;
+    private const int NewWalkKind = (int)FeedItemKind.NewWalk;
+    private const int NewDogKind = (int)FeedItemKind.NewDog;
+    private const int DogBirthdayKind = (int)FeedItemKind.DogBirthday;
+    private const int CareRequestKind = (int)FeedItemKind.CareRequest;
 
     /// <summary>The order of two kinds by their value (negative: <paramref name="a"/> is lower).</summary>
     private static int Compare(FeedItemKind a, FeedItemKind b) => ((int)a).CompareTo((int)b);
+}
 
-    private static List<Guid> IdsOf(List<FeedKey> page, FeedItemKind kind) =>
-        page.Where(k => k.Kind == kind).Select(k => k.Id).ToList();
+/// <summary>One key of the stream, as a source returns it (the kind as its value, which orders the kinds).</summary>
+internal sealed class FeedKeyRow
+{
+    public DateTimeOffset At { get; init; }
+
+    public int Kind { get; init; }
+
+    public Guid Id { get; init; }
+}
+
+/// <summary>A key of the page with the content of its item; only the content of its kind is set.</summary>
+internal sealed class FeedItemRow
+{
+    public DateTimeOffset At { get; init; }
+
+    public int Kind { get; init; }
+
+    public Guid Id { get; init; }
+
+    public FeedSouvenirRow? Souvenir { get; init; }
+
+    public FeedWalkRow? Walk { get; init; }
+
+    public Dog? Dog { get; init; }
+
+    public FeedAreaRow? NewDogArea { get; init; }
+
+    public FeedCareRequestRow? CareRequest { get; init; }
+}
+
+internal sealed class FeedSouvenirRow
+{
+    public required Souvenir Souvenir { get; init; }
+
+    public required User Author { get; init; }
+
+    public SouvenirWalkResponse? Walk { get; init; }
+
+    public int PawCount { get; init; }
+
+    public bool PawedByMe { get; init; }
+
+    public int CommentCount { get; init; }
+}
+
+internal sealed class FeedWalkRow
+{
+    public required WalkRow Row { get; init; }
+
+    public double Distance { get; init; }
+}
+
+/// <summary>The human through whom a new dog is within the radius: their commune only.</summary>
+internal sealed class FeedAreaRow
+{
+    public string? Label { get; init; }
+}
+
+internal sealed class FeedCareRequestRow
+{
+    public required CareRequest Request { get; init; }
+
+    public User? Creator { get; init; }
+}
+
+/// <summary>
+/// One element of a list inside an item of the page: a photo of a souvenir, a tagged dog of a souvenir or a dog of a care
+/// request. One flat shape for the three, so that they come in one <c>UNION ALL</c>; the columns of the other shapes are null.
+/// </summary>
+internal sealed class FeedPartRow
+{
+    public int Kind { get; init; }
+
+    public Guid OwnerId { get; init; }
+
+    public Guid Id { get; init; }
+
+    public DateTimeOffset? TaggedAt { get; init; }
+
+    public int Position { get; init; }
+
+    public string? FileName { get; init; }
+
+    public string? ThumbnailFileName { get; init; }
+
+    public int Width { get; init; }
+
+    public int Height { get; init; }
+
+    public string? Name { get; init; }
+
+    public string? PhotoFileName { get; init; }
+
+    public DogSize? Size { get; init; }
+
+    public DogLegalCategory? LegalCategory { get; init; }
+
+    /// <summary>The photo, with the fields its response reads (<see cref="PhotoResponse.From"/>) and its position.</summary>
+    public Photo ToPhoto() => new()
+    {
+        Id = Id,
+        FileName = FileName!,
+        ThumbnailFileName = ThumbnailFileName!,
+        Width = Width,
+        Height = Height,
+        Position = Position,
+    };
+
+    /// <summary>The dog, with the fields its summary reads (<see cref="DogSummaryResponse.From"/>).</summary>
+    public Dog ToDog() => new()
+    {
+        Id = Id,
+        Name = Name!,
+        PhotoFileName = PhotoFileName,
+        Size = Size!.Value,
+        LegalCategory = LegalCategory!.Value,
+    };
 }

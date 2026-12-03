@@ -6,7 +6,8 @@ namespace Uzu.Api.Tests.Feed;
 
 /// <summary>
 /// V2 spec §4.8 on one rich feed (<see cref="FeedTestBase.WorldAsync"/>): every kind, every filter, blocks in both
-/// directions, friends, buddies, both audiences, ties across kinds and the full content of the items.
+/// directions, friends, buddies, both audiences, ties across kinds, the full content of the items, and the number of
+/// database round trips of a page.
 /// </summary>
 public sealed class FeedWorldTests(ApiFixture fixture) : FeedTestBase(fixture)
 {
@@ -123,6 +124,40 @@ public sealed class FeedWorldTests(ApiFixture fixture) : FeedTestBase(fixture)
                     atMidnight.Select(k => k.Kind).Distinct());
             }
         }
+    }
+
+    [Fact]
+    public async Task A_page_costs_two_database_round_trips_plus_the_reader_area()
+    {
+        var world = await WorldAsync();
+        await using var roundTrips = new DatabaseRoundTrips(Fixture);
+        var client = world.Reader.Client;
+
+        // Before (19 commands measured on the demo with the account check): one query of keys per kind, then the items
+        // kind by kind, souvenirs in eight queries. Now: the page with its items, then the lists inside them (photos and
+        // dogs of souvenirs, dogs of care requests). For every filter, and for a next page.
+        Assert.Equal(2, await roundTrips.EndpointCommandsAsync(client, $"/api/v1/feed?{AtParis}&limit=50"));
+        Assert.Equal(2, await roundTrips.EndpointCommandsAsync(client, $"/api/v1/feed?{AtParis}&filter=Nearby"));
+        Assert.Equal(2, await roundTrips.EndpointCommandsAsync(client, $"/api/v1/feed?{AtParis}&filter=Friends"));
+        var first = await FeedOkAsync(world.Reader, $"{AtParis}&limit=5");
+        Assert.Equal(2, await roundTrips.EndpointCommandsAsync(client, $"/api/v1/feed?{AtParis}&limit=5&before={Uri.EscapeDataString(first.Next!)}"));
+
+        // Without position, the reader's area is read first.
+        Assert.Equal(3, await roundTrips.EndpointCommandsAsync(client, "/api/v1/feed?limit=50"));
+    }
+
+    [Fact]
+    public async Task A_page_without_souvenir_or_care_request_costs_one_database_round_trip()
+    {
+        var reader = await PersonInParisAsync("Reader");
+        var neighbour = await PersonInParisAsync("Neighbour");
+        await CreateWalkAsync(neighbour.Client);
+        await SetBirthDateAsync(await DogOfAsync(neighbour, "Brioche"), ParisToday.AddYears(-2));
+        await using var roundTrips = new DatabaseRoundTrips(Fixture);
+
+        Assert.Equal(3, (await FeedOkAsync(reader, AtParis)).Items.Count);
+        Assert.Equal(1, await roundTrips.EndpointCommandsAsync(reader.Client, $"/api/v1/feed?{AtParis}"));
+        Assert.Equal(1, await roundTrips.EndpointCommandsAsync(reader.Client, $"/api/v1/feed?{AtParis}&filter=Friends"));
     }
 
     private static FeedKey Key(FeedItemResponse item) => new(item.OccurredAt, item.Kind, IdOf(item));

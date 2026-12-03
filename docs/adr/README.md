@@ -64,6 +64,7 @@ Each file records one technical decision: its context, what is decided, what fol
 | [0060](0060-map-refreshes-by-itself.md) | The map refreshes by itself: map move, filter change, return to the tab after 30 s and a silent refresh every 60 s while the tab is shown; no refresh button and no count row in the panel, pull-to-refresh stays in the List view; refines ADR 0028 | Accepted |
 | [0061](0061-demo-pictures-from-a-curated-manifest.md) | Demo pictures from a curated manifest: one entry per slot of the set, a photo pack (local folder, then S3 bucket) before the address, 22 drawn avatars and 50 expected photos, no picture used twice; partly supersedes ADR 0027 | Accepted |
 | [0062](0062-warning-before-a-free-signing-build-expires.md) | Warning before a free-signing build expires: date read from the provisioning profile, local notification the day before and banner for the last 48 hours; refines ADRs 0022 and 0043 | Proposed |
+| [0063](0063-persisted-query-cache-on-the-device.md) | Query cache saved on the device: restored at launch, kept in `expo-sqlite/kv-store`, 7 days, erased at sign-out and on account change, discarded after an incompatible update; refines ADRs 0013 and 0014 | Accepted |
 
 Numbers 0016 and 0024 were never assigned: there is no missing ADR.
 

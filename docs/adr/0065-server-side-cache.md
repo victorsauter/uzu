@@ -20,7 +20,8 @@ The owner asked for a cache "at the architecture level", possibly distributed. T
 ## Consequences
 
 - An authenticated request no longer pays a database command for the account check, except once a minute per active user.
-- A suspension or a deletion applies on the next request on the instance that made it. A request already reading the account while the change commits, another instance, or a change made by hand in the database can see the old state for up to 60 seconds.
+- A suspension or a deletion applies on the next request on the instance that made it. A load that read the account just before the change committed and stores its result just after the removal, another instance, or a change made by hand in the database can leave the old state for up to 60 seconds. A load that writes the day of last activity waits for the change's row lock and keeps the status returned by that write, so it never stores the state from before a change it waited for.
+- The loader owns its scope and database context: the cache shares one load between concurrent requests for the same user and runs it under its own token, so it may outlive the request that started it.
 - The day of last activity is written when the entry is loaded, at most once a day per user.
 - A rolling deployment runs two instances for a moment: the same 60-second bound applies.
 - Tests that write a user row directly must clear the cache (`ForgetAccountsAsync`).

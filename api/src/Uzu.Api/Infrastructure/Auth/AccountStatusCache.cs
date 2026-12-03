@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Caching;
+using Uzu.Api.Infrastructure.Http;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -21,9 +22,11 @@ public sealed record AccountState(bool Exists, UserStatus Status)
 /// command costs a round trip). One entry per user id.
 /// <para>
 /// Every place that suspends, reinstates or deletes an account removes the entry (<see cref="InvalidateAsync"/>), after its
-/// transaction commits, so that the very next request on this instance sees the change; the lifetime only bounds a change
-/// made by another instance, by hand in the database, or a read that was in flight while the change committed (ADR 0065:
-/// anything that decides who may do what lives at most 60 s).
+/// transaction commits, so that the next request on this instance reads the change. The lifetime bounds a change made by
+/// another instance or by hand in the database, and a load whose read of the status ran just before the change committed
+/// and whose result is stored just after the removal (ADR 0065: anything that decides who may do what lives at most 60 s).
+/// A load that writes the day of last activity takes the status from that write, which waits for the change's row lock: it
+/// never stores the status from before a change it waited for.
 /// </para>
 /// <para>
 /// The day of last activity (<c>User.LastActiveOn</c>, V2 spec §4.5) is written while the entry is loaded: the load reads it
@@ -31,25 +34,34 @@ public sealed record AccountState(bool Exists, UserStatus Status)
 /// today's date, so the row is written once a day per user and no request pays a command for it (after a restart, one
 /// extra write at most, which the statement makes a no-op when the day is already there).
 /// </para>
+/// <para>
+/// The loader owns its resources: the cache runs it under a token of its own and shares one run between the concurrent
+/// requests for the same user, so it may outlive the request that started it. It opens its own scope and database context
+/// and uses nothing of the request but the request timing counter (a plain counter, see
+/// <see cref="RequestTimingInterceptor.CountInto"/>).
+/// </para>
 /// </summary>
-public sealed class AccountStatusCache(HybridCache cache, IHttpContextAccessor accessor, TimeProvider timeProvider)
+public sealed class AccountStatusCache(HybridCache cache, IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
 {
     public static readonly TimeSpan Lifetime = ServerCache.MaxLifetime;
 
     private static readonly HybridCacheEntryOptions EntryOptions = ServerCache.Options(Lifetime);
 
-    /// <summary>The state of the account; <see cref="AccountState.Missing"/> when it does not exist.</summary>
-    public async ValueTask<AccountState> GetAsync(HttpContext httpContext, UzuDbContext db, Guid userId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The state of the account; <see cref="AccountState.Missing"/> when it does not exist. <paramref name="timing"/>, when
+    /// the request timing is on, counts the commands of a load this call starts.
+    /// </summary>
+    public async ValueTask<AccountState> GetAsync(Guid userId, RequestTimingMetrics? timing, CancellationToken cancellationToken)
     {
         var state = await cache.GetOrCreateAsync(
             ServerCache.AccountStatus(userId),
-            (accessor, httpContext, db, userId, today: UserActivity.Today(timeProvider)),
+            (scopeFactory, timing, userId, today: UserActivity.Today(timeProvider)),
             static async (arguments, cancel) =>
             {
-                // The cache runs the loader outside the request's execution context, where the request timing
-                // (RequestTiming.cs) would not find the request and would not count the commands: hand it over.
-                arguments.accessor.HttpContext ??= arguments.httpContext;
-                return await LoadAsync(arguments.db, arguments.userId, arguments.today, cancel);
+                using var counting = RequestTimingInterceptor.CountInto(arguments.timing);
+                await using var scope = arguments.scopeFactory.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<UzuDbContext>();
+                return await LoadAsync(db, arguments.userId, arguments.today, cancel);
             },
             EntryOptions,
             cancellationToken: cancellationToken);
@@ -85,9 +97,17 @@ public sealed class AccountStatusCache(HybridCache cache, IHttpContextAccessor a
         // once. Only the date is kept, never the time (spec §4.5).
         if (account.LastActiveOn != today)
         {
-            await db.Users
-                .Where(u => u.Id == userId && (u.LastActiveOn == null || u.LastActiveOn < today))
-                .ExecuteUpdateAsync(set => set.SetProperty(u => u.LastActiveOn, today), cancellationToken);
+            // The write waits for any transaction holding the row (a suspension, a reinstatement) and returns the status as
+            // it is after that transaction: the value kept is never the one read before a change the load waited for.
+            var stamped = await db.Database.SqlQuery<string>($"""
+                UPDATE users SET last_active_on = {today}
+                WHERE id = {userId} AND (last_active_on IS NULL OR last_active_on < {today})
+                RETURNING status AS "Value"
+                """).ToListAsync(cancellationToken);
+            if (stamped is [var status])
+            {
+                return new AccountState(true, Enum.Parse<UserStatus>(status));
+            }
         }
 
         return new AccountState(true, account.Status);

@@ -5,6 +5,8 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.Users;
+using Uzu.Api.Infrastructure.Auth;
+using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -194,6 +196,91 @@ public sealed partial class AccountStatusCacheTests(ApiFixture fixture) : ApiTes
         Assert.Equal(0, await AccountCommandsAsync(bob));
         Assert.Equal(HttpStatusCode.OK, (await WriteAsync(bob)).StatusCode);
         await AssertProblemAsync(await WriteAsync(alice), HttpStatusCode.Forbidden, "account.suspended");
+    }
+
+    [Fact]
+    public async Task A_load_shared_by_two_callers_survives_the_abort_of_the_one_that_started_it()
+    {
+        // The cache runs one load per user for all concurrent callers, under a token of its own. The load must own its
+        // scope and context: the caller that started it may be aborted (its request scope disposed, its pooled context
+        // returned to the pool) while the others still wait for the result.
+        var (host, _, aliceId) = await UserAsync("alice");
+        await using var disposable = host;
+        await SetLastActiveOnAsync(aliceId, UserActivity.Today(TimeProvider.System).AddDays(-1));
+        await ForgetAccountsOnAsync(host);
+        var accounts = host.Services.GetRequiredService<AccountStatusCache>();
+
+        // A transaction holds the row: the load's write of the day of last activity waits for it.
+        await using var lockScope = host.Services.CreateAsyncScope();
+        var lockDb = lockScope.ServiceProvider.GetRequiredService<UzuDbContext>();
+        await using var transaction = await lockDb.Database.BeginTransactionAsync(Ct);
+        await lockDb.Database.ExecuteSqlAsync($"SELECT 1 FROM users WHERE id = {aliceId} FOR UPDATE", Ct);
+
+        // The first caller runs in a request scope of its own, which it disposes when aborted, as a request does.
+        using var aborted = new CancellationTokenSource();
+        var requestScope = host.Services.CreateAsyncScope();
+        _ = requestScope.ServiceProvider.GetRequiredService<UzuDbContext>();
+        var first = accounts.GetAsync(aliceId, null, aborted.Token).AsTask();
+        await WaitForLockWaitAsync();
+        var second = accounts.GetAsync(aliceId, null, Ct).AsTask();
+
+        await aborted.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+        await requestScope.DisposeAsync();
+        await transaction.CommitAsync(Ct);
+
+        Assert.Equal(new AccountState(true, UserStatus.Active), await second);
+        Assert.Equal(UserActivity.Today(TimeProvider.System), await LastActiveOnAsync(aliceId));
+    }
+
+    [Fact]
+    public async Task A_load_that_waited_for_a_suspension_keeps_the_suspended_status()
+    {
+        var (host, alice, aliceId) = await UserAsync("alice");
+        await using var disposable = host;
+        await SetLastActiveOnAsync(aliceId, UserActivity.Today(TimeProvider.System).AddDays(-1));
+        await ForgetAccountsOnAsync(host);
+
+        // A suspension in progress: its transaction holds the row, and the load reads "active" before it commits, then
+        // waits for it to write the day of last activity.
+        await using var lockScope = host.Services.CreateAsyncScope();
+        var lockDb = lockScope.ServiceProvider.GetRequiredService<UzuDbContext>();
+        await using var transaction = await lockDb.Database.BeginTransactionAsync(Ct);
+        await lockDb.Users.Where(u => u.Id == aliceId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.Status, UserStatus.Suspended), Ct);
+
+        var pending = alice.GetAsync(NoEndpoint, Ct);
+        await WaitForLockWaitAsync();
+        await transaction.CommitAsync(Ct);
+        Assert.Equal(HttpStatusCode.NotFound, (await pending).StatusCode);
+
+        // The removal the suspension makes after its commit can come before or after the load stores its entry: it is left
+        // out, so that what is checked is the entry the load stored. It must be the status after the suspension.
+        await AssertProblemAsync(await WriteAsync(alice), HttpStatusCode.Forbidden, "account.suspended");
+    }
+
+    private Task SetLastActiveOnAsync(Guid userId, DateOnly day) =>
+        WithDbAsync(db => db.Users.Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastActiveOn, day), Ct));
+
+    // Waits until a command of the account load waits for a row lock.
+    private async Task WaitForLockWaitAsync()
+    {
+        for (var attempt = 0; attempt < 200; attempt++)
+        {
+            var waiting = await WithDbAsync(db => db.Database.SqlQuery<int>($"""
+                SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                WHERE wait_event_type = 'Lock' AND query LIKE '%last_active_on%'
+                """).SingleAsync(Ct));
+            if (waiting > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(25, Ct);
+        }
+
+        Assert.Fail("The account load never waited for the row lock.");
     }
 
     private static async Task ForgetAccountsOnAsync(UzuApiFactory host) =>

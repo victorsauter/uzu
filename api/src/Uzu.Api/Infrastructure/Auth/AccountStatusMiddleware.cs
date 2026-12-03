@@ -1,6 +1,6 @@
 using Uzu.Api.Common;
 using Uzu.Api.Features.Users;
-using Uzu.Api.Infrastructure.Persistence;
+using Uzu.Api.Infrastructure.Http;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Uzu.Api.Infrastructure.Auth;
@@ -23,13 +23,14 @@ namespace Uzu.Api.Infrastructure.Auth;
 /// </summary>
 public sealed class AccountStatusMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, UzuDbContext db, AccountStatusCache accounts)
+    public async Task InvokeAsync(HttpContext context, AccountStatusCache accounts)
     {
         var endpoint = context.GetEndpoint();
         if (endpoint?.Metadata.GetMetadata<IAllowAnonymous>() is null
             && context.User.TryGetUserId() is { } userId)
         {
-            var account = await accounts.GetAsync(context, db, userId, context.RequestAborted);
+            var account = await accounts.GetAsync(
+                userId, context.Features.Get<RequestTimingMetrics>(), context.RequestAborted);
             if (!account.Exists)
             {
                 await Problems.Unauthorized(ErrorCodes.InvalidToken, "The account no longer exists.").ExecuteAsync(context);

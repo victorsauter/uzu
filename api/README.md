@@ -569,7 +569,7 @@ Specification §4.17. `Features/Search/`: the search bar of the map.
 - **Members** (`SearchMemberResponse { id, displayName, photoUrl, isFriend, mutualFriendsCount, dogs: [{ id, name }] }`): display name, or the name of a dog they own (primary or co-owner, not a regular carer), contains the text. Friends first, then more mutual friends, then name, then id. Never the viewer, anyone hidden by a block in either direction, nor a suspended or deleted account. **No position, area, distance or e-mail**, ever (a test reads the raw JSON property names).
 - **Matching**: case- and accent-insensitive (`unaccent(column) ILIKE unaccent(pattern)`), the text escaped so that `%`, `_` and `\` are literal, passed as a parameter. Needs the PostgreSQL `unaccent` extension, created by the migration `AddUnaccentExtension` (`CREATE EXTENSION IF NOT EXISTS unaccent`, called unqualified): in production its schema must be on the role's `search_path`.
 - **Rate limiting**: `/search` has no dedicated policy today, only the global ones (reads are not limited). Accepted limitation, to revisit before publication.
-- **Queries**: one for organisations plus one for their first photos; one for the page of members (rules, ranking and limit in SQL, the mutual friends counted as in the friend suggestions) plus one for their dogs. No N+1.
+- **Queries**: two database commands per call (`SearchRoundTripTests` counts them): the organisations with the thumbnail of their first photo, then the page of members (rules, ranking and limit in SQL, the mutual friends counted as in the friend suggestions) with the dogs they own. No N+1.
 
 ```sh
 curl -s "http://localhost:5080/api/v1/search?q=education&lat=47.5339&lng=7.1844&limit=10" -H "Authorization: Bearer $TOKEN"

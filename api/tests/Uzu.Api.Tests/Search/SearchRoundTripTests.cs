@@ -8,7 +8,7 @@ namespace Uzu.Api.Tests.Search;
 
 /// <summary>
 /// <c>GET /search</c> (V2 spec §4.17, ADR 0057) with photos and dogs on both sections: what the follow-up lists show
-/// (first photo not removed, dogs matching first then oldest then by id).
+/// (first photo not removed, dogs matching first then oldest then by id), and the database round trips of a call.
 /// </summary>
 public sealed class SearchRoundTripTests(ApiFixture fixture) : PlacesTestBase(fixture)
 {
@@ -67,5 +67,18 @@ public sealed class SearchRoundTripTests(ApiFixture fixture) : PlacesTestBase(fi
         var near = await OkAsync<SearchResponse>(await viewer.Client.GetAsync($"/api/v1/search?q=se&lat={SeppoisLatitude}&lng={SeppoisLongitude}&limit=2", Ct));
         Assert.Equal([ids["Pension"], ids["Educ"]], near.Organizations.Select(o => o.Id));
         Assert.Equal(2, near.Members.Count);
+    }
+
+    [Fact]
+    public async Task A_search_costs_two_database_round_trips()
+    {
+        var (viewer, _) = await SearchWorldAsync();
+        await using var roundTrips = new DatabaseRoundTrips(Fixture);
+
+        // Before: organisations, their photos, members, their dogs (4 commands). Now: organisations with their
+        // thumbnail, members with their dogs.
+        Assert.Equal(2, await roundTrips.EndpointCommandsAsync(viewer.Client, "/api/v1/search?q=se"));
+        Assert.Equal(2, await roundTrips.EndpointCommandsAsync(viewer.Client, $"/api/v1/search?q=se&lat={SeppoisLatitude}&lng={SeppoisLongitude}"));
+        Assert.Equal(2, await roundTrips.EndpointCommandsAsync(viewer.Client, "/api/v1/search?q=zzzz"));
     }
 }

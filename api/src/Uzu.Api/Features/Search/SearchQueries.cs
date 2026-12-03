@@ -11,7 +11,8 @@ using NetTopologySuite.Geometries;
 namespace Uzu.Api.Features.Search;
 
 /// <summary>
-/// The text search (V2 spec §4.17, ADR 0057): a bounded number of queries per call, whatever the page.
+/// The text search (V2 spec §4.17, ADR 0057): two database commands per call, whatever the page: the organisations
+/// with the thumbnail of their first photo, then the members with their dogs.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,7 +42,7 @@ public static class SearchQueries
         return new SearchResponse(organizations, members);
     }
 
-    private sealed record Row(Guid Id, string Name, OrganizationKind Kind, string? City, Point? Location, double? Distance);
+    private sealed record Row(Guid Id, string Name, OrganizationKind Kind, string? City, Point? Location, double? Distance, string? Thumbnail);
 
     private static async Task<List<SearchOrganizationResponse>> OrganizationsAsync(
         UzuDbContext db, string pattern, Point? point, int limit, CancellationToken cancellationToken)
@@ -50,32 +51,28 @@ public static class SearchQueries
             .Where(o => EF.Functions.ILike(EF.Functions.Unaccent(o.Name), EF.Functions.Unaccent(pattern), LikePattern.Escape)
                 || (o.City != null && EF.Functions.ILike(EF.Functions.Unaccent(o.City), EF.Functions.Unaccent(pattern), LikePattern.Escape)));
 
-        // The exact public point of an organisation is shown; the reader's own point is only used for the distance.
+        // The exact public point of an organisation is shown; the reader's own point is only used for the distance. The
+        // thumbnail is the first photo of the page (at most ten); a removed photo has left the page.
+        var photos = db.Photos.Where(p => p.RemovedAt == null);
         var rows = point is null
             ? await matching
                 .OrderBy(o => o.Name).ThenBy(o => o.Id)
                 .Take(limit)
-                .Select(o => new Row(o.Id, o.Name, o.Kind, o.City, o.Location, null))
+                .Select(o => new Row(
+                    o.Id, o.Name, o.Kind, o.City, o.Location, null,
+                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.ThumbnailFileName).FirstOrDefault()))
                 .ToListAsync(cancellationToken)
             : await matching
                 .OrderBy(o => o.Location == null ? 1 : 0).ThenBy(o => o.Location!.Distance(point)).ThenBy(o => o.Id)
                 .Take(limit)
-                .Select(o => new Row(o.Id, o.Name, o.Kind, o.City, o.Location, o.Location == null ? null : o.Location.Distance(point)))
+                .Select(o => new Row(
+                    o.Id, o.Name, o.Kind, o.City, o.Location, o.Location == null ? null : o.Location.Distance(point),
+                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.ThumbnailFileName).FirstOrDefault()))
                 .ToListAsync(cancellationToken);
 
-        var ids = rows.Select(r => r.Id).ToList();
-        var photos = ids.Count == 0
-            ? []
-            : (await db.Photos.AsNoTracking()
-                    .Where(p => p.OrganizationId != null && ids.Contains(p.OrganizationId.Value) && p.RemovedAt == null)
-                    .OrderBy(p => p.Position).ThenBy(p => p.Id)
-                    .Select(p => new { OrganizationId = p.OrganizationId!.Value, p.ThumbnailFileName })
-                    .ToListAsync(cancellationToken))
-                .GroupBy(p => p.OrganizationId)
-                .ToDictionary(g => g.Key, g => PhotoUrls.Of(g.First().ThumbnailFileName));
         return rows
             .Select(r => new SearchOrganizationResponse(
-                r.Id, r.Name, r.Kind, r.City, photos.GetValueOrDefault(r.Id), r.Location?.Y, r.Location?.X, r.Distance))
+                r.Id, r.Name, r.Kind, r.City, r.Thumbnail is null ? null : PhotoUrls.Of(r.Thumbnail), r.Location?.Y, r.Location?.X, r.Distance))
             .ToList();
     }
 
@@ -91,7 +88,8 @@ public static class SearchQueries
             .GroupBy(e => e.UserId)
             .Select(g => new { UserId = g.Key, Count = g.Count() });
 
-        // One query for the page: the rules, the ranking and the limit are all applied by the database.
+        // One query for the page: the rules, the ranking and the limit are all applied by the database, and the dogs each
+        // human owns (at most 20, so at most 20 x limit rows) come in the same command.
         var page = await db.Users.AsNoTracking()
             .Where(u => u.Id != viewerId
                 && u.Status == UserStatus.Active
@@ -101,43 +99,44 @@ public static class SearchQueries
                         && EF.Functions.ILike(EF.Functions.Unaccent(l.Dog.Name), EF.Functions.Unaccent(pattern), LikePattern.Escape))))
             .Select(u => new
             {
-                u.Id,
-                u.DisplayName,
-                u.PhotoFileName,
+                User = u,
                 IsFriend = myFriends.Contains(u.Id),
                 Mutual = mutualCounts.Where(m => m.UserId == u.Id).Select(m => m.Count).FirstOrDefault(),
             })
-            .OrderByDescending(u => u.IsFriend).ThenByDescending(u => u.Mutual).ThenBy(u => u.DisplayName).ThenBy(u => u.Id)
+            .OrderByDescending(u => u.IsFriend).ThenByDescending(u => u.Mutual).ThenBy(u => u.User.DisplayName).ThenBy(u => u.User.Id)
             .Take(limit)
+            .Select(u => new
+            {
+                u.User.Id,
+                u.User.DisplayName,
+                u.User.PhotoFileName,
+                u.IsFriend,
+                u.Mutual,
+                Dogs = u.User.DogLinks
+                    .Where(m => m.Role == DogMemberRole.Owner)
+                    .Select(m => new
+                    {
+                        m.DogId,
+                        m.Dog.Name,
+                        m.Dog.CreatedAt,
+                        Matches = EF.Functions.ILike(EF.Functions.Unaccent(m.Dog.Name), EF.Functions.Unaccent(pattern), LikePattern.Escape),
+                    })
+                    .ToList(),
+            })
             .ToListAsync(cancellationToken);
-        if (page.Count == 0)
-        {
-            return [];
-        }
 
-        // One query for the dogs of the whole page (at most 20 per human, so at most 20 x limit rows).
-        var ids = page.Select(u => u.Id).ToList();
-        var dogs = (await db.DogMembers.AsNoTracking()
-                .Where(m => ids.Contains(m.UserId) && m.Role == DogMemberRole.Owner)
-                .Select(m => new
-                {
-                    m.UserId,
-                    m.DogId,
-                    m.Dog.Name,
-                    m.Dog.CreatedAt,
-                    Matches = EF.Functions.ILike(EF.Functions.Unaccent(m.Dog.Name), EF.Functions.Unaccent(pattern), LikePattern.Escape),
-                })
-                .ToListAsync(cancellationToken))
-            .GroupBy(d => d.UserId)
-            .ToDictionary(
-                g => g.Key,
-                g => g.OrderByDescending(d => d.Matches).ThenBy(d => d.CreatedAt).ThenBy(d => d.DogId)
-                    .Take(MaxDogsShown)
-                    .Select(d => new SearchDogResponse(d.DogId, d.Name))
-                    .ToList());
+        // The database returns the page in its order; the dogs are ordered here (ties by id as .NET orders Guids).
         return page
             .Select(u => new SearchMemberResponse(
-                u.Id, u.DisplayName, PhotoUrls.For(u.PhotoFileName), u.IsFriend, u.Mutual, dogs.GetValueOrDefault(u.Id) ?? []))
+                u.Id,
+                u.DisplayName,
+                PhotoUrls.For(u.PhotoFileName),
+                u.IsFriend,
+                u.Mutual,
+                u.Dogs.OrderByDescending(d => d.Matches).ThenBy(d => d.CreatedAt).ThenBy(d => d.DogId)
+                    .Take(MaxDogsShown)
+                    .Select(d => new SearchDogResponse(d.DogId, d.Name))
+                    .ToList()))
             .ToList();
     }
 }

@@ -27,9 +27,9 @@ internal static class DemoConversations
             L(0, -19 * Hour, "Oui, le tour complet, environ 4 km. Ça peut être boueux côté forêt : prévoyez des bottes !"),
             L(1, -3 * Hour, "Bottes prêtes, merci {organizer} !")),
         ["up-lunch"] = Now(
-            L(0, -3 * Hour, "Je confirme pour tout à l'heure, même si le ciel est gris."),
-            L(1, -50, "Je risque d'avoir cinq minutes de retard, ma réunion déborde. Partez sans moi, je vous rattrape sur le chemin."),
-            L(0, -45, "Pas de souci, on marche doucement au début.")),
+            L(0, -3 * Hour, "Je confirme pour la pause, même si le ciel est gris."),
+            L(1, -50, "Si ma réunion déborde, j'aurai cinq minutes de retard. Partez sans moi, je vous rattraperai sur le chemin."),
+            L(0, -45, "Pas de souci, on marchera doucement au début.")),
         ["up-puppies"] = Now(
             L(0, -Day, "Bonjour à tous ! C'est la première vraie sortie de Câline avec d'autres chiens, alors on ira tout doucement."),
             L(1, -22 * Hour, "Avec plaisir ! {dog} est très calme, ça devrait bien se passer."),
@@ -113,7 +113,7 @@ internal static class DemoConversations
             L(7, 5 * Hour, "{dog} a adoré la démonstration d'agility, on va peut-être s'y mettre."),
             L(0, Day, "Merci à tous d'être venus ! Les photos seront affichées au club la semaine prochaine.")),
         ["past-ponds"] = Start(
-            L(0, -Day, "Bonsoir, je rappelle le rendez-vous de demain à l'étang de pêche."),
+            L(0, -Day, "Bonjour, je rappelle le rendez-vous de demain à l'étang de pêche."),
             L(1, -20 * Hour, "Bien noté, à demain !"),
             L(2, 2 * Hour, "Merci Léonie pour cette balade et pour les explications sur les oiseaux de l'étang !"),
             L(0, 3 * Hour, "Avec plaisir, on refera ça au printemps, quand les grenouilles seront de retour.")),

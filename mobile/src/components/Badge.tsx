@@ -43,7 +43,7 @@ export function Badge({ label, tone = 'neutral', icon, accessibilityLabel }: Bad
       }}
     >
       {icon ? <Icon name={icon} size={14} color={text} /> : null}
-      <Text variant="caption" color={text} style={{ fontWeight: '600' }}>
+      <Text variant="caption" color={text} style={{ flexShrink: 1, fontWeight: '600' }}>
         {label}
       </Text>
     </View>

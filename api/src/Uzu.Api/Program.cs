@@ -4,13 +4,21 @@ using Uzu.Api.Features.Admin;
 using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.DemoData;
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Calendar;
+using Uzu.Api.Features.Care;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Feed;
+using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Health;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
+using Uzu.Api.Features.Places;
 using Uzu.Api.Features.Reports;
+using Uzu.Api.Features.Search;
+using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Auth;
@@ -23,6 +31,12 @@ using Uzu.Api.Infrastructure.Storage;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// The hosting layer logs "Request starting ... GET /api/v1/calendar/{token}.ics" and wraps every request in a logging scope
+// with RequestPath: both carry the secret of a calendar feed, in the path, and cannot be redacted. Turning the category off
+// (None, not Warning: the scope is only created when the category is enabled) keeps the path out of every log line a
+// provider can enrich with scopes, whatever the configuration says (ADR 0059). Errors are logged by the exception handler.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.None);
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -44,6 +58,10 @@ builder.Services.AddUzuPersistence();
 builder.Services.AddUzuAuth();
 builder.Services.AddUzuPhotoStorage();
 builder.Services.AddUzuPhotoProcessing();
+builder.Services.AddUzuHomeArea();
+builder.Services.AddUzuFriends();
+builder.Services.AddUzuFeed();
+builder.Services.AddUzuCalendarFeed();
 
 builder.Services.AddUzuPush();
 
@@ -58,6 +76,16 @@ builder.Services.AddUzuDemoData();
 // Reports tell the administration through an interface: a log line and a push to the administrators (ADR 0036).
 builder.Services.AddScoped<IReportNotifier, AdminReportNotifier>();
 
+// Reportable content (spec §4.3): one registration per kind; tasks 44 to 67 add theirs here.
+builder.Services.AddSingleton<IReportableContent, MessageReportableContent>();
+builder.Services.AddSingleton<IReportableContent, PhotoReportableContent>();
+builder.Services.AddSingleton<IReportableContent, FriendRequestReportableContent>();
+builder.Services.AddSingleton<IReportableContent, SouvenirReportableContent>();
+builder.Services.AddSingleton<IReportableContent, CommentReportableContent>();
+builder.Services.AddSingleton<IReportableContent, CareRequestReportableContent>();
+builder.Services.AddSingleton<IReportableContent, CareReviewReportableContent>();
+builder.Services.AddSingleton<ReportableContentRegistry>();
+
 // Notifications: in-process queue read by a background dispatcher (ADR 0019).
 builder.Services.AddSingleton<NotificationQueue>();
 builder.Services.AddScoped<NotificationService>();
@@ -67,6 +95,9 @@ builder.Services.AddHostedService<NotificationDispatcher>();
 builder.Services.AddScoped<WalkReminderJob>();
 builder.Services.AddScoped<WalkSeriesJob>();
 builder.Services.AddScoped<RefreshTokenPurgeJob>();
+builder.Services.AddScoped<DraftPhotoPurgeJob>();
+builder.Services.AddScoped<RemovedContentPurgeJob>();
+builder.Services.AddScoped<CareJob>();
 builder.Services.AddOptions<BackgroundJobsOptions>().BindConfiguration(BackgroundJobsOptions.SectionName);
 builder.Services.AddHostedService<BackgroundJobsService>();
 
@@ -104,19 +135,37 @@ if (mapDemoData)
     api.MapDemoDataEndpoints();
 }
 
+// The calendar feed is read by calendar apps, which have no access token: the secret is in its address (ADR 0059).
+api.MapCalendarFeedFile();
+
 // Everything else requires a valid access token (fallback authorization policy).
 var authenticated = api.MapGroup("").ProducesProblem(StatusCodes.Status401Unauthorized);
 authenticated.MapUserEndpoints();
+authenticated.MapHomeAreaEndpoints();
+authenticated.MapCarerProfileEndpoints();
 authenticated.MapDogEndpoints();
 authenticated.MapDogInvitationEndpoints();
 authenticated.MapPhotoEndpoints();
 authenticated.MapWalkEndpoints();
 authenticated.MapRegistrationEndpoints();
 authenticated.MapMessageEndpoints();
+authenticated.MapConversationEndpoints();
 authenticated.MapNotificationEndpoints();
 authenticated.MapOrganizationEndpoints();
 authenticated.MapMembershipEndpoints();
 authenticated.MapBlockEndpoints();
+authenticated.MapFriendEndpoints();
+authenticated.MapSouvenirEndpoints();
+authenticated.MapReactionEndpoints();
+authenticated.MapCommentEndpoints();
+authenticated.MapFeedEndpoints();
+authenticated.MapPlaceEndpoints();
+authenticated.MapSearchEndpoints();
+authenticated.MapCareRequestEndpoints();
+authenticated.MapCareApplicationEndpoints();
+authenticated.MapCareEndpoints();
+authenticated.MapCareReviewEndpoints();
+authenticated.MapCalendarFeedEndpoints();
 authenticated.MapReportEndpoints();
 authenticated.MapAdminEndpoints();
 

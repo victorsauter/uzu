@@ -145,8 +145,8 @@ public sealed class ReportTests(ApiFixture fixture) : WalkTestBase(fixture)
             Assert.Equal("Un signalement « Morsure ou blessure » attend d'être examiné.", push.Body);
             Assert.Equal("report_created", push.Data["type"]);
             Assert.Equal(reportId.ToString(), push.Data["reportId"]);
-            // No deep link: the app has no screen for it and ignores a tap.
-            Assert.False(push.Data.ContainsKey("url"));
+            // V2 (ADR 0049): a link to the moderation screen of the report.
+            Assert.Equal($"uzu://admin/reports/{reportId}", push.Data["url"]);
             Assert.DoesNotContain("mordu", push.Body, StringComparison.Ordinal);
             Assert.DoesNotContain("Bob", push.Title + push.Body, StringComparison.Ordinal);
             Assert.DoesNotContain("Me", push.Title + push.Body, StringComparison.Ordinal);

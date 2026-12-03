@@ -1,30 +1,18 @@
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Conversations;
+using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Organizations;
+using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Reports;
+using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 
 namespace Uzu.Api.Features.DemoData;
-
-/// <summary>A photo to fetch for a demo person (<see cref="AvatarSeed"/>) or dog (<see cref="WikipediaTitle"/> of its breed).</summary>
-internal sealed record DemoPhoto(object Target, string? AvatarSeed, string? WikipediaTitle)
-{
-    public void Assign(string fileName)
-    {
-        switch (Target)
-        {
-            case User user:
-                user.PhotoFileName = fileName;
-                break;
-            case Dog dog:
-                dog.PhotoFileName = fileName;
-                break;
-        }
-    }
-}
 
 /// <summary>Entities of the demo data set, not saved yet, and the creation date each one should carry.</summary>
 internal sealed class DemoDataSet
@@ -37,10 +25,31 @@ internal sealed class DemoDataSet
     public List<WalkSeries> Series { get; } = [];
     public List<Walk> Walks { get; } = [];
     public List<Registration> Registrations { get; } = [];
+    public List<Conversation> Conversations { get; } = [];
     public List<Message> Messages { get; } = [];
     public List<Block> Blocks { get; } = [];
     public List<Report> Reports { get; } = [];
-    public List<DemoPhoto> Photos { get; } = [];
+    public List<CarerProfile> CarerProfiles { get; } = [];
+    public List<Friendship> Friendships { get; } = [];
+    public List<Souvenir> Souvenirs { get; } = [];
+    public List<SouvenirDog> SouvenirDogs { get; } = [];
+    public List<SouvenirReaction> Reactions { get; } = [];
+    public List<Comment> Comments { get; } = [];
+    public List<CareRequest> CareRequests { get; } = [];
+    public List<CareRequestDog> CareRequestDogs { get; } = [];
+    public List<CareApplication> CareApplications { get; } = [];
+    public List<Care.Care> Cares { get; } = [];
+    public List<CareReview> CareReviews { get; } = [];
+    public List<ConversationMember> ConversationMembers { get; } = [];
+
+    /// <summary>Photo rows of souvenirs and organisation pages.</summary>
+    public List<Photo> PhotoRows { get; } = [];
+
+    /// <summary>The pictures to produce: avatars, dogs, covers, and the files of <see cref="PhotoRows"/>.</summary>
+    public List<DemoPicture> Pictures { get; } = [];
+
+    /// <summary>Every place of the set a curated picture may fill (ADR 0061).</summary>
+    public IReadOnlyList<DemoSlot> Slots => [.. Pictures.Select(p => p.Slot).OfType<DemoSlot>()];
 
     /// <summary>
     /// Back-dated creation dates. <see cref="UzuDbContext"/> stamps <c>CreatedAt</c> with the current
@@ -51,13 +60,14 @@ internal sealed class DemoDataSet
 
 /// <summary>
 /// Turns the demo tables (<see cref="DemoPeople"/>, <see cref="DemoCommunity"/>, <see cref="DemoWalks"/>,
-/// <see cref="DemoConversations"/>) into entities. Deterministic: the same names and structure on every
+/// <see cref="DemoConversations"/>, and the V2 tables of <c>DemoFriends</c>, <c>DemoSouvenirs</c>, <c>DemoCare</c> and
+/// <c>DemoProfessionals</c>) into entities. Deterministic: the same names and structure on every
 /// run (fixed random seeds), dates relative to <c>now</c>. Every business rule of the specification
 /// holds on the result: allowed sizes, capacity, one active registration per dog, professional walks
 /// for members only, blocked people kept out of the blocker's walks, threads written by the organizer
 /// and accepted participants only.
 /// </summary>
-internal sealed class DemoDataBuilder
+internal sealed partial class DemoDataBuilder
 {
     /// <summary>Dev sign-in subjects of demo accounts start with this prefix; removal relies on it.</summary>
     public const string SubjectPrefix = "demo-";
@@ -68,6 +78,7 @@ internal sealed class DemoDataBuilder
 
     private readonly DateTimeOffset _now;
     private readonly DateOnly _today;
+    private readonly HomeAreaGrid _grid;
     private readonly DemoDataSet _set = new();
     private readonly Dictionary<string, User> _users = [];
     private readonly Dictionary<Guid, DemoPerson> _people = [];
@@ -79,14 +90,21 @@ internal sealed class DemoDataBuilder
     private readonly Dictionary<Guid, List<(DateTimeOffset Start, DateTimeOffset End)>> _busyDogs = [];
     private readonly Dictionary<string, Walk> _walksByKey = [];
 
-    private DemoDataBuilder(DateTimeOffset now)
+    /// <summary>Dogs created a few days ago (card « Nouveau chien »): kept out of the walks, which are older than they are.</summary>
+    private readonly HashSet<Guid> _recentDogs = [];
+
+    /// <summary>The accepted dogs (and their humans) of each walk, by walk id, for the souvenirs that mention them.</summary>
+    private readonly Dictionary<Guid, List<(Guid UserId, Dog Dog)>> _acceptedByWalk = [];
+
+    private DemoDataBuilder(DateTimeOffset now, HomeAreaGrid grid)
     {
+        _grid = grid;
         // Whole seconds: readable dates, and nothing finer than PostgreSQL's microseconds.
         _now = new DateTimeOffset(now.UtcTicks - (now.UtcTicks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
         _today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_now, Zone).DateTime);
     }
 
-    public static DemoDataSet Build(DateTimeOffset now) => new DemoDataBuilder(now).Build();
+    public static DemoDataSet Build(DateTimeOffset now, HomeAreaGrid grid) => new DemoDataBuilder(now, grid).Build();
 
     public static bool IsDemoSubject(string subject) => subject.StartsWith(SubjectPrefix, StringComparison.Ordinal);
 
@@ -94,6 +112,7 @@ internal sealed class DemoDataBuilder
     {
         AddPeople();
         AddOrganizations();
+        AddProfessionalPages();
 
         // Blocks first: the registrations keep blocked people out of the blocker's walks.
         AddBlocks();
@@ -106,13 +125,18 @@ internal sealed class DemoDataBuilder
         }
 
         AddReports();
-        ChoosePhotos();
+        AddFriendships();
+        AddCare();
+        AddSouvenirs();
+        AddDirectConversations();
+        AddV2Reports();
+        AddProfilePictures();
         return _set;
     }
 
     private void AddPeople()
     {
-        var people = DemoPeople.Owners.Concat(DemoPeople.Educators).ToList();
+        var people = DemoPeople.Owners.Concat(DemoPeople.Educators).Concat(DemoPeople.Members).ToList();
         for (var i = 0; i < people.Count; i++)
         {
             var person = people[i];
@@ -122,7 +146,19 @@ internal sealed class DemoDataBuilder
                 ProviderSubject = SubjectPrefix + person.Key,
                 DisplayName = person.DisplayName,
                 Bio = person.Bio,
+                InterestTags = [.. DemoPeople.Interests.GetValueOrDefault(person.Key) ?? []],
+                LastActiveOn = _today.AddDays(-((i * 3) % 21)),
+                ShowLastActive = !DemoPeople.HiddenActivity.Contains(person.Key),
             };
+            if (DemoPeople.Areas.TryGetValue(person.Key, out var communeKey))
+            {
+                // The position a person would have shared, turned into the centre of its grid cell (spec §4.2): never stored as is.
+                var commune = DemoPeople.Communes[communeKey];
+                var cell = _grid.Snap(commune.Latitude, commune.Longitude);
+                user.HomeArea = Walk.CreatePoint(cell.Latitude, cell.Longitude);
+                user.HomeAreaLabel = commune.Label;
+            }
+
             var joined = _now.AddDays(-(420 - (i * 5)));
             Created(user, joined);
             _set.Users.Add(user);
@@ -133,48 +169,133 @@ internal sealed class DemoDataBuilder
             for (var d = 0; d < person.Dogs.Count; d++)
             {
                 var spec = person.Dogs[d];
+                var extras = DemoPeople.DogExtras.GetValueOrDefault((person.Key, spec.Name));
                 var breed = DemoBreeds.ByName.TryGetValue(spec.Breed, out var known)
                     ? known
                     : throw new InvalidOperationException($"Unknown demo breed '{spec.Breed}'.");
+                var birthDate = _today.AddMonths(-spec.AgeMonths).AddDays(-(((i * 7) + (d * 11)) % 28));
+                if (extras?.BirthdayInDays is { } inDays)
+                {
+                    // The birthday falls on that day, whole years after the birth (a 29 February birth celebrates on 28 February).
+                    birthDate = _today.AddDays(inDays).AddYears(-Math.Max(1, spec.AgeMonths / 12));
+                }
+
                 var dog = new Dog
                 {
                     Name = spec.Name,
                     Size = breed.Size,
                     Breed = spec.Breed,
-                    BirthDate = _today.AddMonths(-spec.AgeMonths).AddDays(-(((i * 7) + (d * 11)) % 28)),
+                    BirthDate = birthDate,
                     Sociability = spec.Sociability,
                     Reactivity = spec.Reactivity,
                     LeashHabit = spec.LeashHabit,
                     Description = spec.Description,
+                    FavoriteToy = extras?.Toy,
+                    FavoriteTreat = extras?.Treat,
+                    FavoriteTerrain = extras?.Terrain,
+                    LegalCategory = extras?.Category ?? DogLegalCategory.None,
                 };
-                Created(dog, joined.AddDays(1 + d).AddMinutes(17));
+                var dogCreatedAt = joined.AddDays(1 + d).AddMinutes(17);
+                if (extras?.CreatedDaysAgo is { } daysAgo)
+                {
+                    dogCreatedAt = _now.AddDays(-daysAgo);
+                    _recentDogs.Add(dog.Id);
+                }
+
+                Created(dog, dogCreatedAt);
                 dogs.Add(dog);
                 _set.Dogs.Add(dog);
-                AddDogMember(dog, user, _set.CreatedAt[dog]);
+                AddDogMember(dog, user, _set.CreatedAt[dog], isPrimary: true);
             }
 
             _dogsByOwner.Add(user.Id, dogs);
+            AddCarerProfile(person, user, joined);
         }
 
         // Dogs shared by two people: the co-owner can register them too (after their own dogs).
         foreach (var shared in DemoCommunity.SharedDogs)
         {
-            var dog = _dogsByOwner[_users[shared.Owner].Id].Single(d => d.Name == shared.Name);
-            var coOwner = _users[shared.CoOwner];
+            var dog = _dogsByOwner[UserOf(shared.Owner).Id].Single(d => d.Name == shared.Name);
+            var coOwner = UserOf(shared.CoOwner);
             var linkedAt = _now.AddDays(-shared.DaysAgo);
             if (linkedAt <= _set.CreatedAt[dog] || linkedAt <= _set.CreatedAt[coOwner])
             {
                 throw new InvalidOperationException($"Shared demo dog '{shared.Name}' is linked before it or its co-owner exists.");
             }
 
-            AddDogMember(dog, coOwner, linkedAt);
+            AddDogMember(dog, coOwner, linkedAt, isPrimary: false);
             _dogsByOwner[coOwner.Id].Add(dog);
+        }
+
+        // Regular carers (spec §4.9): a link without the rights of an owner, and without the dog counting among theirs.
+        foreach (var link in DemoCommunity.CarerLinks)
+        {
+            var dog = DogOf(link.Owner, link.Name);
+            var carer = UserOf(link.Carer);
+            var linkedAt = _now.AddDays(-link.DaysAgo);
+            if (linkedAt <= _set.CreatedAt[dog] || linkedAt <= _set.CreatedAt[carer])
+            {
+                throw new InvalidOperationException($"Regular carer of '{link.Name}' is linked before the dog or the carer exists.");
+            }
+
+            var member = new DogMember { DogId = dog.Id, UserId = carer.Id, Role = DogMemberRole.Carer, IsPrimary = false };
+            Created(member, linkedAt);
+            _set.DogMembers.Add(member);
         }
     }
 
-    private void AddDogMember(Dog dog, User user, DateTimeOffset createdAt)
+    /// <summary>
+    /// The carer profile of a person who has one (spec §4.5): lists distinct and in the order the API keeps them (kinds and sizes in
+    /// enum order, days from Monday). Shown on the map only with an area (409 <c>carer.home_area_required</c> otherwise).
+    /// </summary>
+    private void AddCarerProfile(DemoPerson person, User user, DateTimeOffset joined)
     {
-        var member = new DogMember { DogId = dog.Id, UserId = user.Id, Role = DogMemberRole.Owner };
+        if (!DemoPeople.Carers.TryGetValue(person.Key, out var carer))
+        {
+            return;
+        }
+
+        if (carer.ShowOnMap && user.HomeArea is null)
+        {
+            throw new InvalidOperationException($"Demo carer '{person.Key}' is shown on the map without an area.");
+        }
+
+        _set.CarerProfiles.Add(new CarerProfile
+        {
+            UserId = user.Id,
+            IsAvailable = carer.IsAvailable,
+            ShowOnMap = carer.ShowOnMap,
+            CareKinds = [.. carer.Kinds.Distinct().Order()],
+            Places = [.. carer.Places.Distinct().Order()],
+            AcceptedSizes = [.. carer.Sizes.Distinct().Order()],
+            Housing = carer.Housing,
+            HasEnclosedGarden = carer.Garden,
+            OtherAnimals = carer.OtherAnimals,
+            UsualDays = [.. carer.Days.Distinct().OrderBy(d => ((int)d + 6) % 7)],
+            Note = carer.Note,
+            UpdatedAt = Min(joined.AddDays(20), _now.AddDays(-2)),
+        });
+    }
+
+    /// <summary>The account of a person key; an unknown key is a mistake of the tables, reported by name.</summary>
+    private User UserOf(string key) =>
+        _users.TryGetValue(key, out var user) ? user : throw new InvalidOperationException($"Unknown demo person '{key}'.");
+
+    /// <summary>A dog by its owner's key and its name, among the dogs of that human (shared ones included).</summary>
+    private Dog DogOf(string ownerKey, string name) =>
+        _dogsByOwner[UserOf(ownerKey).Id].SingleOrDefault(d => d.Name == name)
+        ?? throw new InvalidOperationException($"Unknown demo dog '{name}' of '{ownerKey}'.");
+
+    /// <summary>Whether this dog may be registered to the walks: not one that was created after them (see <see cref="_recentDogs"/>).</summary>
+    private bool IsRegistrable(Dog dog) => !_recentDogs.Contains(dog.Id);
+
+    /// <summary>The people of <see cref="DemoPeople.Members"/>: they do not take part in the walks drawn for the V1 set.</summary>
+    private bool IsMemberWithoutDog(User user) => DemoPeople.Members.Any(m => user.ProviderSubject == SubjectPrefix + m.Key);
+
+    /// <summary>An <c>Owner</c> link; the dog's creator is its primary owner, the others co-owners (V2 spec §4.9).</summary>
+    private void AddDogMember(Dog dog, User user, DateTimeOffset createdAt, bool isPrimary)
+    {
+        var member = new DogMember { DogId = dog.Id, UserId = user.Id, Role = DogMemberRole.Owner, IsPrimary = isPrimary };
         Created(member, createdAt);
         _set.DogMembers.Add(member);
     }
@@ -189,6 +310,7 @@ internal sealed class DemoDataBuilder
             var organization = new Organization
             {
                 Name = spec.Name,
+                Kind = spec.Kind,
                 Description = spec.Description,
                 City = spec.City,
                 Status = spec.Status,
@@ -275,7 +397,7 @@ internal sealed class DemoDataBuilder
         DateTimeOffset? previousStart = null;
         for (var week = template.PastWeeks; week >= 0; week--)
         {
-            var start = StartOf(template.Day - (7 * week), template.Time);
+            var start = StartOf(DayOf(template) - (7 * week), template.Time);
             var createdAt = previousStart ?? DefaultCreatedAt(start, index);
             var walk = CreateWalk(template, start, createdAt, series, cancelled: week == 0 && template.Cancelled);
             if (series is not null && previousStart is null)
@@ -336,7 +458,7 @@ internal sealed class DemoDataBuilder
 
         if (template.OrganizerDogs)
         {
-            foreach (var dog in _dogsByOwner[organizerId].Where(d => walk.AllowedSizes.Contains(d.Size) && !IsDogBusy(d.Id, walk)).Take(2))
+            foreach (var dog in _dogsByOwner[organizerId].Where(d => IsRegistrable(d) && walk.AllowedSizes.Contains(d.Size) && !IsDogBusy(d.Id, walk)).Take(2))
             {
                 if (accepted.Count < template.Accepted)
                 {
@@ -394,6 +516,7 @@ internal sealed class DemoDataBuilder
         }
 
         var messages = conversationKey is null ? [] : BuildThread(DemoConversations.ByKey[conversationKey], walk, accepted);
+        _acceptedByWalk[walk.Id] = accepted;
 
         // Registrations happen between the walk creation and its start (or now), before the first message.
         var registrations = accepted.Select(a => (a.UserId, a.Dog, Status: RegistrationStatus.Accepted))
@@ -421,6 +544,16 @@ internal sealed class DemoDataBuilder
             }
         }
 
+        // The walk's conversation (with the walk's id) holds its thread, dated by its first and last messages.
+        if (messages.Count > 0)
+        {
+            var conversation = Conversation.ForWalk(walk.Id);
+            conversation.LastMessageAt = messages[^1].At;
+            Created(conversation, messages[0].At);
+            _set.Conversations.Add(conversation);
+            AddWalkReadMarkers(template, walk, conversation, accepted, messages.Select(m => m.At).ToList(), random);
+        }
+
         foreach (var (message, at) in messages)
         {
             Created(message, at);
@@ -438,7 +571,7 @@ internal sealed class DemoDataBuilder
         var organizerId = walk.OrganizerId!.Value;
         var pool = walk.OrganizationId is { } organizationId
             ? _set.Users.Where(u => _acceptedMembers[organizationId].Contains(u.Id))
-            : _set.Users;
+            : _set.Users.Where(u => !IsMemberWithoutDog(u));
         var forced = (template.With ?? []).Select(key => _users[key]).ToList();
         var blocked = _blockedBy.GetValueOrDefault(organizerId) ?? [];
         return forced.Concat(Shuffle(pool.Except(forced).ToList(), random))
@@ -452,7 +585,45 @@ internal sealed class DemoDataBuilder
     /// brought by another of their owners to an overlapping walk.
     /// </summary>
     private List<Dog> EligibleDogs(Guid userId, Walk walk, HashSet<Guid> registered) =>
-        _dogsByOwner[userId].Where(d => walk.AllowedSizes.Contains(d.Size) && !registered.Contains(d.Id) && !IsDogBusy(d.Id, walk)).ToList();
+        _dogsByOwner[userId].Where(d => IsRegistrable(d) && walk.AllowedSizes.Contains(d.Size) && !registered.Contains(d.Id) && !IsDogBusy(d.Id, walk)).ToList();
+
+    /// <summary>
+    /// Who has read the thread of a walk (the organizer and the humans of accepted dogs): the people of a past walk have read
+    /// everything, those of an upcoming one are for the most part up to date, some are a message or two behind, and a newcomer
+    /// has not opened it yet. The organizer of « Balade du dimanche à l'étang » has two messages to read.
+    /// </summary>
+    private void AddWalkReadMarkers(
+        DemoWalk template, Walk walk, Conversation conversation, List<(Guid UserId, Dog Dog)> accepted, List<DateTimeOffset> times, Random random)
+    {
+        var members = accepted.Select(a => a.UserId).Prepend(walk.OrganizerId!.Value).Distinct().ToList();
+        var past = walk.StartsAt <= _now;
+        foreach (var userId in members)
+        {
+            DateTimeOffset? lastRead = times[^1].AddMinutes(1);
+            if (!past)
+            {
+                var draw = random.Next(10);
+                if (template.Key == "up-pond-full" && userId == walk.OrganizerId && times.Count >= 3)
+                {
+                    lastRead = times[^3].AddSeconds(1);
+                }
+                else if (draw is 6 or 7 && times.Count >= 3)
+                {
+                    lastRead = times[^3].AddSeconds(1);
+                }
+                else if (draw == 8)
+                {
+                    lastRead = times[0].AddSeconds(1);
+                }
+                else if (draw == 9)
+                {
+                    lastRead = null;
+                }
+            }
+
+            _set.ConversationMembers.Add(new ConversationMember { ConversationId = conversation.Id, UserId = userId, LastReadAt = lastRead });
+        }
+    }
 
     /// <summary>
     /// Messages of a thread, written by the organizer and accepted participants, strictly before
@@ -488,7 +659,7 @@ internal sealed class DemoDataBuilder
             times[i] = Min(times[i], latest);
         }
 
-        return lines.Select((l, i) => (new Message { WalkId = walk.Id, AuthorId = l.AuthorId, Text = l.Text }, times[i])).ToList();
+        return lines.Select((l, i) => (new Message { ConversationId = walk.Id, AuthorId = l.AuthorId, Text = l.Text }, times[i])).ToList();
     }
 
     private void AddReports()
@@ -512,47 +683,59 @@ internal sealed class DemoDataBuilder
     }
 
     /// <summary>
-    /// Half of the people get an illustrated avatar, half of the dogs a photo of their breed: the
-    /// first dog of each breed that has one, so that no two dogs share the same picture.
+    /// The pictures of the profiles, once every dog has its humans. Everyone has a picture: a person of
+    /// <see cref="DemoPeople.DrawnAvatars"/> a drawn avatar, the others a slot for a real photo (the drawing stands in for it),
+    /// every dog a slot for its portrait; 40 people have a cover too.
     /// </summary>
-    private void ChoosePhotos()
+    private void AddProfilePictures()
     {
-        for (var i = 0; i < _set.Users.Count; i += 2)
+        foreach (var user in _set.Users)
         {
-            _set.Photos.Add(new DemoPhoto(_set.Users[i], _set.Users[i].ProviderSubject, null));
+            var key = _people[user.Id].Key;
+            var drawn = DemoPeople.DrawnAvatars.TryGetValue(key, out var seed);
+            _set.Pictures.Add(new DemoPicture(DemoImageKind.Avatar, user.ProviderSubject, user)
+            {
+                AvatarSeed = seed ?? user.ProviderSubject,
+                Slot = drawn ? null : DemoSlot.OfMember(key, user),
+            });
+            if (DemoPeople.Covers.Contains(key))
+            {
+                var breeds = _dogsByOwner[user.Id].Select(d => d.Breed!);
+                _set.Pictures.Add(new DemoPicture(DemoImageKind.Cover, user.ProviderSubject, user) { Slot = DemoSlot.OfCover(key, user, breeds) });
+            }
         }
 
-        var breeds = new HashSet<string>();
-        foreach (var dog in _set.Dogs)
+        for (var i = 0; i < _set.Dogs.Count; i++)
         {
-            if (breeds.Count == _set.Dogs.Count / 2)
-            {
-                break;
-            }
-
-            var title = DemoBreeds.ByName[dog.Breed!].WikipediaTitle;
-            if (title is not null && breeds.Add(dog.Breed!))
-            {
-                _set.Photos.Add(new DemoPhoto(dog, null, title));
-            }
+            var dog = _set.Dogs[i];
+            var owner = _people[_set.DogMembers.Single(m => m.DogId == dog.Id && m.IsPrimary).UserId];
+            _set.Pictures.Add(new DemoPicture(DemoImageKind.DogPhoto, $"dog-{i}-{dog.Name}", dog) { Slot = DemoSlot.OfDog(owner.Key, dog) });
         }
     }
 
     /// <summary>
-    /// The instant of a local time <paramref name="day"/> days from today. An upcoming walk always
-    /// starts at least an hour from now: one planned earlier today is moved to the next quarter hour.
+    /// The day of a template's walk, counted from today: <see cref="DemoWalk.Day"/>, or the first day from there that falls
+    /// on <see cref="DemoWalk.On"/>, so that a walk named after a weekday always takes place on it.
+    /// </summary>
+    private int DayOf(DemoWalk template)
+    {
+        var day = template.Day;
+        while (template.On is { } weekday && _today.AddDays(day).DayOfWeek != weekday)
+        {
+            day++;
+        }
+
+        return day;
+    }
+
+    /// <summary>
+    /// The instant of a local time <paramref name="day"/> days from today. An upcoming walk always starts at least an hour
+    /// from now: one planned earlier today takes place the next day at the same time, so that a lunch walk stays at lunch.
     /// </summary>
     private DateTimeOffset StartOf(int day, TimeOnly time)
     {
-        var start = WeeklyRecurrence.ToInstant(_today.AddDays(day).ToDateTime(time), Zone);
-        if (day >= 0 && start < _now.AddHours(1))
-        {
-            var soon = _now.AddHours(1);
-            var quarter = TimeSpan.FromMinutes(15).Ticks;
-            start = new DateTimeOffset(((soon.UtcTicks + quarter - 1) / quarter) * quarter, TimeSpan.Zero);
-        }
-
-        return start;
+        var start = LocalInstant(day, time);
+        return day >= 0 && start < _now.AddHours(1) ? LocalInstant(day + 1, time) : start;
     }
 
     /// <summary>A few days before the start, and never after now (upcoming walks were created at least five days ago).</summary>

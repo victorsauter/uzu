@@ -318,6 +318,27 @@ describe('authFetch time limits', () => {
     await expect(authFetch(`${API}/api/v1/me`)).rejects.toMatchObject({ timedOut: true });
   });
 
+  it.each([
+    ['POST', '/api/v1/photos'],
+    ['PUT', '/api/v1/me/cover'],
+  ])('gives the multipart upload %s %s the longer limit too', async (method, path) => {
+    const store = await signedInStore(10 * 60_000);
+    const server = fakeFetch(() => after(60, () => jsonResponse({ ok: true })));
+    const authFetch = createAuthFetch({
+      store,
+      apiUrl: API,
+      fetch: server.fetch,
+      now: () => NOW,
+      timeoutMs: 20,
+      uploadTimeoutMs: 1000,
+    });
+
+    const form = new FormData();
+    form.append('file', new Blob(['jpeg']), 'photo.jpg');
+    const upload = await authFetch(`${API}${path}`, { method, body: form });
+    expect(upload.status).toBe(200);
+  });
+
   it('keeps a cancellation by the caller (TanStack Query) apart from a timeout', async () => {
     const store = await signedInStore(10 * 60_000);
     const server = fakeFetch(hang);

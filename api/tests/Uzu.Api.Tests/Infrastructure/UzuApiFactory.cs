@@ -18,12 +18,14 @@ namespace Uzu.Api.Tests.Infrastructure;
 /// In-memory API host for tests: "Testing" environment, fake identity token validator,
 /// photos in a temporary directory, push notifications recorded (never sent) and scheduled
 /// jobs disabled (tests call them directly with a controlled clock), reports recorded (and still notified),
-/// demo data enabled with its photo sources faked. <paramref name="overrides"/> replaces configuration values.
+/// demo data enabled with its photo sources and manifest faked. <paramref name="overrides"/> replaces configuration values,
+/// <paramref name="configureServices"/> services.
 /// </summary>
 public sealed class UzuApiFactory(
     string connectionString,
     IReadOnlyDictionary<string, string?>? overrides = null,
-    string environment = "Testing") : WebApplicationFactory<Program>
+    string environment = "Testing",
+    Action<IServiceCollection>? configureServices = null) : WebApplicationFactory<Program>
 {
     public const string SigningKey = "test-signing-key-0123456789-abcdefghij";
     public const string AdminEmail = "admin@dogo.test";
@@ -58,6 +60,7 @@ public sealed class UzuApiFactory(
             // Off for the suite (hundreds of requests a minute); RateLimitingTests turn it on.
             ["RateLimiting:Enabled"] = "false",
             ["DemoData:Photos:AvatarInterval"] = "00:00:00",
+            ["DemoData:Photos:RetryDelay"] = "00:00:00",
         };
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
         {
@@ -75,6 +78,10 @@ public sealed class UzuApiFactory(
             services.AddScoped<AdminReportNotifier>();
             services.AddScoped(provider => ReportNotifier.Around(provider.GetRequiredService<AdminReportNotifier>()));
             services.AddHttpClient(DemoPhotoFetcher.HttpClientName).ConfigurePrimaryHttpMessageHandler(DemoPhotos.CreateHandler);
+            // The tests have their own pictures: the committed manifest never changes what they see.
+            services.RemoveAll<DemoPhotoManifest>();
+            services.AddScoped(_ => new DemoPhotoManifest([.. DemoPhotos.Manifest]));
+            configureServices?.Invoke(services);
             RecordStartupFailures(services);
         });
     }

@@ -19,7 +19,7 @@ public sealed class DevLoginTests(ApiFixture fixture) : ApiTestBase(fixture)
         var body = await ReadJsonAsync(response);
         Assert.Equal(["accessToken", "accessTokenExpiresAt", "refreshToken", "user"], body.EnumerateObject().Select(p => p.Name));
         Assert.Equal(
-            ["id", "displayName", "bio", "photoUrl", "email", "status", "isAdmin", "createdAt"],
+            ["id", "displayName", "bio", "photoUrl", "coverUrl", "interestTags", "showLastActive", "homeArea", "email", "status", "isAdmin", "createdAt"],
             body.GetProperty("user").EnumerateObject().Select(p => p.Name));
         Assert.Equal("Alice", body.GetProperty("user").GetProperty("displayName").GetString());
         Assert.Equal("Active", body.GetProperty("user").GetProperty("status").GetString());

@@ -22,6 +22,9 @@ public sealed class AdminTests(ApiFixture fixture) : OrganizationTestBase(fixtur
         { "POST", $"/api/v1/admin/organizations/{Guid.NewGuid()}/reject" },
         { "GET", "/api/v1/admin/reports" },
         { "PATCH", $"/api/v1/admin/reports/{Guid.NewGuid()}" },
+        { "GET", $"/api/v1/admin/reports/{Guid.NewGuid()}" },
+        { "POST", $"/api/v1/admin/reports/{Guid.NewGuid()}/remove-content" },
+        { "POST", $"/api/v1/admin/reports/{Guid.NewGuid()}/restore-content" },
         { "POST", $"/api/v1/admin/users/{Guid.NewGuid()}/suspend" },
         { "POST", $"/api/v1/admin/users/{Guid.NewGuid()}/unsuspend" },
     };
@@ -38,7 +41,9 @@ public sealed class AdminTests(ApiFixture fixture) : OrganizationTestBase(fixtur
             var request = new HttpRequestMessage(new HttpMethod(method), url);
             if (method != "GET")
             {
-                request.Content = JsonContent.Create(new { status = "Closed" });
+                request.Content = url.EndsWith("/remove-content", StringComparison.Ordinal)
+                    ? JsonContent.Create(new { reason = "Propos injurieux" })
+                    : JsonContent.Create(new { status = "Closed" });
             }
 
             await AssertProblemAsync(await user.SendAsync(request, Ct), HttpStatusCode.Forbidden, "admin.forbidden");
@@ -149,7 +154,7 @@ public sealed class AdminTests(ApiFixture fixture) : OrganizationTestBase(fixtur
         Assert.Equal((session.User.Id, "Me"), (report.Reporter!.Id, report.Reporter.DisplayName));
         Assert.Equal(bobId, report.TargetUser!.Id);
         Assert.Equal((dog.Id, dog.Name), (report.TargetDog!.Id, report.TargetDog.Name));
-        Assert.Equal(new DogMemberResponse(new UserSummaryResponse(bobId, "bob", "/photos/bob123.jpg"), DogMemberRole.Owner), Assert.Single(report.TargetDog.Members));
+        Assert.Equal(new DogMemberResponse(new UserSummaryResponse(bobId, "bob", "/photos/bob123.jpg"), DogMemberRole.Owner, true), Assert.Single(report.TargetDog.Members));
         Assert.Equal(new ReportWalkResponse(walk.Id, "Tour du lac", walk.StartsAt), report.Walk);
         Assert.Equal([closedId], closed.Select(r => r.Id));
         Assert.Null(closed[0].TargetDog);

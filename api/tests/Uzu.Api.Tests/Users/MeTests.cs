@@ -58,7 +58,7 @@ public sealed class MeTests(ApiFixture fixture) : ApiTestBase(fixture)
     {
         var (client, _) = await SignedInAsync();
 
-        var tooLong = await client.PatchAsJsonAsync("/api/v1/me", new { displayName = new string('a', 51), bio = new string('b', 501) }, Ct);
+        var tooLong = await client.PatchAsJsonAsync("/api/v1/me", new { displayName = new string('a', 51), bio = new string('b', 1001) }, Ct);
         var blank = await client.PatchAsJsonAsync("/api/v1/me", new { displayName = "   " }, Ct);
 
         await AssertValidationProblemAsync(tooLong, "displayName", "bio");

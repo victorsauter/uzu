@@ -17,7 +17,7 @@ public static class RegistrationEndpoints
 
         group.MapPost("", CreateRegistrations)
             .WithName("createRegistrations")
-            .WithSummary("Register one or more dogs the signed-in user is an owner of to a walk; all or none are registered. The signed-in user is the human who comes with them.")
+            .WithSummary("Register one or more dogs the signed-in user may register (owner, regular carer, or one-off carer for a walk starting during a care) to a walk; all or none are registered. The signed-in user is the human who comes with them; broughtAs says in which capacity, and the owners are told when a carer registers their dog.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -25,7 +25,7 @@ public static class RegistrationEndpoints
 
         group.MapDelete("/{registrationId:guid}", CancelRegistration)
             .WithName("cancelRegistration")
-            .WithSummary("Cancel a registration before the walk starts: its author or any owner of the dog. When another owner cancels, the author is notified. Idempotent.")
+            .WithSummary("Cancel a registration before the walk starts: its author or any owner (primary or co-owner) of the dog; a carer cancels only their own. When an owner cancels someone else's registration, its author is notified. Idempotent.")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -60,15 +60,32 @@ public static class RegistrationEndpoints
 
         // The walk row lock serialises registrations to the same walk: capacity and duplicate
         // checks below see every registration committed before them.
-        // The dogs are share-locked first, then the walk (lock order: dogs, then walk; ADR 0037).
+        // Lock order (ADR 0037, V2 spec §4.11): the dogs are share-locked first, then the cares that give a one-off right
+        // (FOR SHARE, inside RegistrableAmongAsync), then the walk. The rights are decided for the walk's start read without
+        // lock, and checked again once the walk is locked.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var ownDogs = await RegistrationRules.LockDogsAsync(db, [.. request.DogIds], userId, cancellationToken);
+        var linkedDogs = await RegistrationRules.LockDogsAsync(db, [.. request.DogIds], userId, cancellationToken);
+        var startsAt = await db.Walks.Where(w => w.Id == id).Select(w => (DateTimeOffset?)w.StartsAt).SingleOrDefaultAsync(cancellationToken);
+        if (startsAt is null)
+        {
+            return WalkEndpoints.WalkNotFound();
+        }
+
+        // Who may register each dog, and in which capacity (V2 spec §4.10): the single decision point.
+        var rights = await DogAccess.RegistrableAmongAsync(db, request.DogIds, userId, startsAt.Value, cancellationToken);
         var walk = await db.LockWalkAsync(id, cancellationToken);
         if (walk is null)
         {
             return WalkEndpoints.WalkNotFound();
         }
 
+        if (walk.StartsAt != startsAt)
+        {
+            // Moved meanwhile (rare): the rights are decided again for the new start, now that the walk is locked. Only
+            // this path share-locks cares after the walk.
+            rights = await DogAccess.RegistrableAmongAsync(db, request.DogIds, userId, walk.StartsAt, cancellationToken);
+        }
+        var ownDogs = linkedDogs.Where(d => rights.ContainsKey(d.Id)).ToList();
         var attempt = new RegistrationAttempt(walk, userId, request.DogIds, ownDogs, timeProvider.GetUtcNow());
         var problem = await RegistrationRules.CheckAsync(db, attempt, cancellationToken);
         if (problem is not null)
@@ -78,7 +95,7 @@ public static class RegistrationEndpoints
 
         var status = attempt.InitialStatus;
         var registrations = request.DogIds
-            .Select(dogId => new Registration { WalkId = walk.Id, DogId = dogId, UserId = userId, Status = status })
+            .Select(dogId => new Registration { WalkId = walk.Id, DogId = dogId, UserId = userId, Status = status, BroughtAs = rights[dogId] })
             .ToList();
         db.Registrations.AddRange(registrations);
         try
@@ -96,6 +113,26 @@ public static class RegistrationEndpoints
         // Spec §4.4: the organizer is told (one notification for all the dogs; never for their own dogs).
         var type = status == RegistrationStatus.Pending ? NotificationType.RegistrationRequested : NotificationType.RegistrationCreated;
         notifications.Enqueue(new NotificationRequest(type, NotificationSubject.ForWalk(walk), userId, walk.OrganizerRecipients()));
+
+        // V2 spec §4.10: a dog registered by a carer is announced to its owners, one notification per dog (its name is in the text).
+        var byCarer = registrations.Where(r => r.BroughtAs != BroughtAs.Owner).Select(r => r.DogId!.Value).ToList();
+        if (byCarer.Count > 0)
+        {
+            var owners = await db.DogMembers.AsNoTracking()
+                .Where(m => byCarer.Contains(m.DogId) && m.Role == DogMemberRole.Owner)
+                .Select(m => new { m.DogId, m.UserId })
+                .ToListAsync(cancellationToken);
+            foreach (var dog in ownDogs.Where(d => byCarer.Contains(d.Id)))
+            {
+                notifications.Enqueue(new NotificationRequest(
+                    NotificationType.DogRegisteredByCarer,
+                    NotificationSubject.ForWalk(walk),
+                    userId,
+                    owners.Where(o => o.DogId == dog.Id).Select(o => o.UserId).ToList(),
+                    dog.Name));
+            }
+        }
+
         return TypedResults.Created((string?)null, registrations.Select(RegistrationResponse.From).ToList());
     }
 
@@ -115,7 +152,7 @@ public static class RegistrationEndpoints
             return RegistrationNotFound();
         }
 
-        // Spec §4.3: its author, or any owner of the dog (ADR 0042).
+        // Spec §4.3: its author, or any owner (primary or co-owner) of the dog (ADR 0042, V2 §4.10); a carer only their own.
         var userId = principal.GetUserId();
         var byAuthor = registration.UserId == userId;
         if (!byAuthor && (registration.DogId is not { } dogId || !await db.IsOwnerAsync(dogId, userId, cancellationToken)))

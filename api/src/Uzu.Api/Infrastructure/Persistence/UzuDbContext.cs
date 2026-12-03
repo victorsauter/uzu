@@ -1,10 +1,15 @@
 using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Care;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Messages;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Organizations;
+using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Reports;
+using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +38,10 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
 
     public DbSet<WalkSeries> WalkSeries => Set<WalkSeries>();
 
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<ConversationMember> ConversationMembers => Set<ConversationMember>();
+
     public DbSet<Message> Messages => Set<Message>();
 
     public DbSet<Device> Devices => Set<Device>();
@@ -47,10 +56,37 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
 
     public DbSet<Report> Reports => Set<Report>();
 
+    public DbSet<Photo> Photos => Set<Photo>();
+
+    public DbSet<CarerProfile> CarerProfiles => Set<CarerProfile>();
+
+    public DbSet<Friendship> Friendships => Set<Friendship>();
+
+    public DbSet<Souvenir> Souvenirs => Set<Souvenir>();
+
+    public DbSet<SouvenirDog> SouvenirDogs => Set<SouvenirDog>();
+
+    public DbSet<SouvenirReaction> SouvenirReactions => Set<SouvenirReaction>();
+
+    public DbSet<Comment> Comments => Set<Comment>();
+
+    public DbSet<CareRequest> CareRequests => Set<CareRequest>();
+
+    public DbSet<CareRequestDog> CareRequestDogs => Set<CareRequestDog>();
+
+    public DbSet<CareApplication> CareApplications => Set<CareApplication>();
+
+    public DbSet<Care> Cares => Set<Care>();
+
+    public DbSet<CareReview> CareReviews => Set<CareReview>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // PostGIS is needed from Lot 2 (walk locations); enabled from the first migration.
         modelBuilder.HasPostgresExtension("postgis");
+
+        // Accent-insensitive search (ADR 0057): unaccent(text), always called unqualified.
+        modelBuilder.HasPostgresExtension("unaccent");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(UzuDbContext).Assembly);
     }
 

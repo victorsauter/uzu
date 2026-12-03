@@ -87,8 +87,8 @@ internal static class WalkQueries
             return null;
         }
 
-        // Pending registrations are visible to the organizer, to their author and to the owners of
-        // the dog (spec §4.3, ADR 0042).
+        // Pending registrations are visible to the organizer, to their author and to the dog's
+        // humans, whatever their role (spec §4.3, ADR 0042, V2 §4.10).
         var isOrganizer = row.Walk.OrganizerId == viewerId;
         var registrations = await db.Registrations.AsNoTracking()
             .Where(r => r.WalkId == id
@@ -96,7 +96,7 @@ internal static class WalkQueries
                     || r.UserId == viewerId
                     || (isOrganizer && r.Status == RegistrationStatus.Pending)
                     || (r.Status == RegistrationStatus.Pending
-                        && r.Dog!.Members.Any(m => m.UserId == viewerId && m.Role == DogMemberRole.Owner))))
+                        && r.Dog!.Members.Any(m => m.UserId == viewerId))))
             .Include(r => r.Dog).ThenInclude(d => d!.Members).ThenInclude(m => m.User)
             .Include(r => r.User)
             .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id)
@@ -106,21 +106,21 @@ internal static class WalkQueries
         // Registrations of a deleted dog (only possible on past walks) have no dog to show.
         var participants = registrations
             .Where(r => r.Status == RegistrationStatus.Accepted && r.Dog is not null)
-            .Select(ParticipantResponse.From)
+            .Select(r => ParticipantResponse.From(r, viewerId))
             .ToList();
 
         // Pending requests are visible only to the organizer and to their author (spec §4.3);
         // the author sees theirs in myRegistrations.
         var pending = isOrganizer
-            ? registrations.Where(r => r.Status == RegistrationStatus.Pending && r.Dog is not null).Select(ParticipantResponse.From).ToList()
+            ? registrations.Where(r => r.Status == RegistrationStatus.Pending && r.Dog is not null).Select(r => ParticipantResponse.From(r, viewerId)).ToList()
             : [];
 
         var mine = registrations.Where(r => r.UserId == viewerId).Select(MyRegistrationResponse.From).ToList();
 
-        // Active registrations of the viewer's dogs, whoever made them: « Déjà inscrit par … ».
+        // Active registrations of the dogs the viewer is linked to (any role, V2 §4.10), whoever made them: « Déjà inscrit par … ».
         var myDogs = registrations
             .Where(r => r.IsActive && r.Dog is not null
-                && r.Dog.Members.Any(m => m.UserId == viewerId && m.Role == DogMemberRole.Owner))
+                && r.Dog.Members.Any(m => m.UserId == viewerId))
             .Select(DogRegistrationResponse.From)
             .ToList();
 

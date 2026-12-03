@@ -1,9 +1,9 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { FlatList } from 'react-native';
+import { Alert, FlatList } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
-import { withDayHeaders } from '@/lib/thread';
-import { t } from '@/strings';
+import { newestOthersMessageId, threadPollInterval, withDayHeaders } from '@/lib/thread';
+import { format, t } from '@/strings';
 import { authResponse, otherUser, testDog, testUser, walkDetail } from '@/test/fixtures';
 import { jsonResponse, mockApi, ok, problemResponse } from '@/test/mockApi';
 
@@ -38,6 +38,8 @@ function message(id: string, text: string, createdAt: string, overrides = {}) {
     createdAt,
     author: { id: otherUser.id, displayName: otherUser.displayName, photoUrl: null },
     isMine: false,
+    removed: false,
+    hidden: false,
     ...overrides,
   };
 }
@@ -178,6 +180,133 @@ describe('staying on the newest message', () => {
   });
 });
 
+describe('removed and hidden messages', () => {
+  const hiddenFields = { text: '', author: null };
+
+  function threadWith(items: ReturnType<typeof message>[]) {
+    mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () => ok({ hasMore: false, items }),
+    });
+  }
+
+  it('shows « Message retiré » for a removed message, with no author and no profile link', async () => {
+    threadWith([
+      message('m1', 'Salut', at(0, 8)),
+      message('m2', '', at(0, 9), { ...hiddenFields, removed: true }),
+    ]);
+    await openThread();
+
+    expect(await screen.findByText(t.thread.removed)).toBeTruthy();
+    expect(t.thread.removed).toBe('Message retiré');
+    expect(screen.queryByText(t.thread.hidden)).toBeNull();
+    // Only the first message has an author: one name, one profile link, none for the placeholder.
+    expect(screen.getAllByText(otherUser.displayName)).toHaveLength(1);
+    expect(screen.queryByText(t.thread.deletedAccount)).toBeNull();
+  });
+
+  it('shows « Message masqué » for a message of a person hidden by a block', async () => {
+    threadWith([
+      message('m1', 'Salut', at(0, 8)),
+      message('m2', '', at(0, 9), { ...hiddenFields, hidden: true }),
+    ]);
+    await openThread();
+
+    expect(await screen.findByText(t.thread.hidden)).toBeTruthy();
+    expect(t.thread.hidden).toBe('Message masqué');
+    expect(screen.queryByText(t.thread.removed)).toBeNull();
+    expect(screen.getAllByText(otherUser.displayName)).toHaveLength(1);
+  });
+
+  it('shows the removed label when a message is both removed and hidden', async () => {
+    threadWith([message('m1', '', at(0, 8), { ...hiddenFields, removed: true, hidden: true })]);
+    await openThread();
+
+    expect(await screen.findByText(t.thread.removed)).toBeTruthy();
+    expect(screen.queryByText(t.thread.hidden)).toBeNull();
+  });
+
+  it('does not offer to report a placeholder or my own message', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    threadWith([
+      message('m1', '', at(0, 8), { ...hiddenFields, removed: true }),
+      message('m2', '', at(0, 9), { ...hiddenFields, hidden: true }),
+      message('m3', 'Mon message', at(0, 10), {
+        isMine: true,
+        author: { ...otherUser, id: testUser.id },
+      }),
+    ]);
+    await openThread();
+
+    await fireEvent(await screen.findByLabelText(t.thread.removed), 'longPress');
+    await fireEvent(screen.getByLabelText(t.thread.hidden), 'longPress');
+    await fireEvent(screen.getByText('Mon message'), 'longPress');
+    expect(alert).not.toHaveBeenCalled();
+  });
+});
+
+describe('reporting a message', () => {
+  it("opens a « Signaler » menu on a long press of someone else's message", async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () =>
+        ok({ hasMore: false, items: [message('m1', 'Un message déplacé', at(0, 8))] }),
+    });
+    await openThread();
+
+    await fireEvent(await screen.findByText('Un message déplacé'), 'longPress');
+
+    expect(alert).toHaveBeenCalledTimes(1);
+    const [title, , buttons] = alert.mock.calls[0]!;
+    expect(title).toBe(format(t.thread.messageActionsTitle, { name: otherUser.displayName }));
+    expect((buttons as { text: string }[]).map((b) => b.text)).toEqual([
+      t.report.action,
+      t.common.cancel,
+    ]);
+  });
+
+  it('goes to the report of that message when « Signaler » is chosen', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () =>
+        ok({ hasMore: false, items: [message('m1', 'Un message déplacé', at(0, 8))] }),
+    });
+    await openThread();
+    await fireEvent(await screen.findByText('Un message déplacé'), 'longPress');
+
+    const buttons = alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[];
+    await act(async () => buttons.find((b) => b.text === t.report.action)!.onPress!());
+
+    await waitFor(() => expect(screen).toHavePathname('/report'));
+    expect(screen).toHaveSearchParams({
+      kind: 'message',
+      id: 'm1',
+      name: otherUser.displayName,
+    });
+  });
+
+  it('also offers the report as an accessibility action', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () =>
+        ok({ hasMore: false, items: [message('m1', 'Un message déplacé', at(0, 8))] }),
+    });
+    await openThread();
+
+    // The action sits on the bubble: walk up from its text to the element that declares it.
+    let bubble = (await screen.findByText('Un message déplacé')).parent;
+    while (bubble && !bubble.props.accessibilityActions) bubble = bubble.parent;
+    expect(bubble!.props.accessibilityActions).toEqual([
+      { name: 'report', label: t.report.action },
+    ]);
+    await fireEvent(bubble!, 'accessibilityAction', { nativeEvent: { actionName: 'report' } });
+    expect(alert).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('paging', () => {
   it('loads older messages with before=<id of the first message>', async () => {
     const { calls } = mockApi({
@@ -239,7 +368,9 @@ describe('sending', () => {
     );
     await waitFor(() => expect(screen.queryByText(t.thread.sending)).toBeNull());
     expect(screen.getAllByText('Bonjour tout le monde')).toHaveLength(1);
-    expect(calls.find((c) => c.method === 'POST')!.json).toEqual({ text: 'Bonjour tout le monde' });
+    expect(calls.find((c) => c.method === 'POST' && c.path === messagesPath)!.json).toEqual({
+      text: 'Bonjour tout le monde',
+    });
   });
 
   it('does not send an empty message and limits the length', async () => {
@@ -252,7 +383,7 @@ describe('sending', () => {
 
     await fireEvent.changeText(screen.getByLabelText(t.thread.composerLabel), '   ');
     await fireEvent.press(screen.getByRole('button', { name: t.thread.send }));
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    expect(calls.some((c) => c.method === 'POST' && c.path === messagesPath)).toBe(false);
 
     expect(screen.getByLabelText(t.thread.composerLabel).props.maxLength).toBe(1000);
     await fireEvent.changeText(screen.getByLabelText(t.thread.composerLabel), 'x'.repeat(900));
@@ -353,6 +484,57 @@ describe('walk detail entry', () => {
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walkId}` });
     expect(await screen.findByText(t.thread.hiddenReason)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.thread.open })).toBeNull();
+  });
+});
+
+describe('the walk conversation', () => {
+  it('is called « Discussion de la balade », not « Fil » (ADR 0055)', () => {
+    expect(t.thread.title).toBe('Discussion de la balade');
+  });
+
+  it('marks the walk conversation (same id as the walk) as read when it is opened', async () => {
+    const { calls } = mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () =>
+        ok({ hasMore: false, items: [message('m1', 'Coucou', at(0, 8))] }),
+      [`POST /api/v1/conversations/${walkId}/read`]: () => new Response(null, { status: 204 }),
+    });
+    await openThread();
+    await screen.findByText('Coucou');
+    await waitFor(() =>
+      expect(
+        calls.filter(
+          (c) => c.method === 'POST' && c.path === `/api/v1/conversations/${walkId}/read`,
+        ),
+      ).toHaveLength(1),
+    );
+  });
+
+  it('keeps reading the walk endpoints for its messages', async () => {
+    const { calls } = mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () => ok({ hasMore: false, items: [] }),
+    });
+    await openThread();
+    await screen.findByText(t.thread.emptyTitle);
+    expect(calls.some((c) => c.path.startsWith(messagesPath))).toBe(true);
+    expect(calls.some((c) => c.method === 'GET' && c.path.includes('/conversations/'))).toBe(false);
+  });
+
+  it('refreshes every 15 seconds only while active', () => {
+    expect(threadPollInterval(true)).toBe(15_000);
+    expect(threadPollInterval(false)).toBe(false);
+  });
+
+  it('knows the newest message written by someone else', () => {
+    expect(
+      newestOthersMessageId([
+        message('a', 'x', at(0, 8)),
+        message('b', 'y', at(0, 9)),
+        message('c', 'z', at(0, 10), { isMine: true }),
+      ]),
+    ).toBe('b');
+    expect(newestOthersMessageId([message('c', 'z', at(0, 10), { isMine: true })])).toBeNull();
   });
 });
 

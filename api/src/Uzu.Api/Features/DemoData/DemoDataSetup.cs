@@ -14,10 +14,16 @@ public static class DemoDataSetup
             services.AddSingleton<IValidateOptions<DemoDataOptions>, DemoDataOptionsValidator>();
         }
 
+        // No redirect, so that a picture only ever comes from the address that was checked; no cookie kept between requests.
         services.AddHttpClient(DemoPhotoFetcher.HttpClientName, (serviceProvider, client) =>
-            client.Timeout = serviceProvider.GetRequiredService<IOptions<DemoDataOptions>>().Value.Photos.Timeout);
+                client.Timeout = serviceProvider.GetRequiredService<IOptions<DemoDataOptions>>().Value.Photos.Timeout)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+        services.AddSingleton(_ => DemoPhotoManifest.LoadEmbedded());
+        services.AddSingleton<IDemoPackBucket, S3DemoPackBucket>();
+        services.AddSingleton<DemoPhotoPack>();
         services.AddScoped<DemoPhotoFetcher>();
         services.AddScoped<DemoDataService>();
+        services.AddSingleton<DemoDataGenerationGate>();
         return services;
     }
 }

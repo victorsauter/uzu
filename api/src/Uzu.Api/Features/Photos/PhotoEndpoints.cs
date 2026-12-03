@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Auth;
@@ -7,6 +8,7 @@ using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Infrastructure.Storage;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace Uzu.Api.Features.Photos;
@@ -16,10 +18,10 @@ public static class PhotoEndpoints
     // Room for the 5 MB photo plus multipart overhead; Kestrel cuts larger bodies off with 413.
     private const long MaxRequestBytes = PhotoFormat.MaxSizeBytes + (1024 * 1024);
 
-    /// <summary>Upload endpoints, under the versioned API group.</summary>
+    /// <summary>Upload and deletion endpoints, under the versioned API group.</summary>
     public static IEndpointRouteBuilder MapPhotoEndpoints(this IEndpointRouteBuilder routes)
     {
-        var group = routes.MapGroup("")
+        var uploads = routes.MapGroup("")
             .WithTags("Photos")
             .DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes))
@@ -28,13 +30,44 @@ public static class PhotoEndpoints
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
             .ProducesProblem(StatusCodes.Status415UnsupportedMediaType);
 
-        group.MapPut("/me/photo", UploadMyPhoto)
+        uploads.MapPut("/me/photo", UploadMyPhoto)
             .WithName("uploadMyPhoto")
             .WithSummary("Upload or replace the signed-in user's photo (JPEG, PNG or WebP, 5 MB max, metadata removed).");
 
-        group.MapPut("/dogs/{id:guid}/photo", UploadDogPhoto)
+        uploads.MapPut("/me/cover", UploadMyCover)
+            .WithName("uploadMyCover")
+            .WithSummary("Upload or replace the signed-in user's cover photo (JPEG, PNG or WebP, 5 MB max, metadata removed).");
+
+        uploads.MapPut("/dogs/{id:guid}/photo", UploadDogPhoto)
             .WithName("uploadDogPhoto")
-            .WithSummary("Upload or replace a dog's photo (JPEG, PNG or WebP, 5 MB max, metadata removed).")
+            .WithSummary("Upload or replace a dog's photo (JPEG, PNG or WebP, 5 MB max, metadata removed); owners only.")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        uploads.MapPost("/photos", UploadDraftPhoto)
+            .WithName("uploadDraftPhoto")
+            .WithSummary("Upload a photo as a draft, with its thumbnail, to attach to a content later; unattached drafts are deleted after 24 hours.")
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        var deletions = routes.MapGroup("")
+            .WithTags("Photos")
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
+        deletions.MapDelete("/me/photo", DeleteMyPhoto)
+            .WithName("deleteMyPhoto")
+            .WithSummary("Delete the signed-in user's photo; does nothing when there is none.");
+
+        deletions.MapDelete("/me/cover", DeleteMyCover)
+            .WithName("deleteMyCover")
+            .WithSummary("Delete the signed-in user's cover photo; does nothing when there is none.");
+
+        deletions.MapDelete("/dogs/{id:guid}/photo", DeleteDogPhoto)
+            .WithName("deleteDogPhoto")
+            .WithSummary("Delete a dog's photo; owners only; does nothing when there is none.")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        deletions.MapDelete("/photos/{id:guid}", DeleteDraftPhoto)
+            .WithName("deleteDraftPhoto")
+            .WithSummary("Delete one of the signed-in user's drafts, files included.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return routes;
@@ -52,33 +85,35 @@ public static class PhotoEndpoints
         return routes;
     }
 
-    private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> UploadMyPhoto(
+    private static Task<Results<Ok<MeResponse>, ProblemHttpResult>> UploadMyPhoto(
         IFormFile? file,
         ClaimsPrincipal principal,
         UzuDbContext db,
         IPhotoStorage storage,
         IOptions<AdminOptions> admin,
         IOptions<PhotoProcessingOptions> processing,
-        CancellationToken cancellationToken)
-    {
-        var user = await db.Users.FindAsync([principal.GetUserId()], cancellationToken);
-        if (user is null)
-        {
-            return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
-        }
+        HomeAreaGrid homeAreaGrid,
+        CancellationToken cancellationToken) =>
+        ReplaceUserFileAsync(file, UserFile.Avatar, principal, db, storage, admin.Value, processing.Value, homeAreaGrid, cancellationToken);
 
-        var (fileName, problem) = await SaveAsync(file, storage, processing, cancellationToken);
-        if (fileName is null)
-        {
-            return problem!;
-        }
+    private static Task<Results<Ok<MeResponse>, ProblemHttpResult>> UploadMyCover(
+        IFormFile? file,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        IPhotoStorage storage,
+        IOptions<AdminOptions> admin,
+        IOptions<PhotoProcessingOptions> processing,
+        HomeAreaGrid homeAreaGrid,
+        CancellationToken cancellationToken) =>
+        ReplaceUserFileAsync(file, UserFile.Cover, principal, db, storage, admin.Value, processing.Value, homeAreaGrid, cancellationToken);
 
-        var previous = user.PhotoFileName;
-        user.PhotoFileName = fileName;
-        await db.SaveChangesAsync(cancellationToken);
-        await DeletePreviousAsync(storage, previous, cancellationToken);
-        return TypedResults.Ok(MeResponse.From(user, admin.Value));
-    }
+    private static Task<Results<NoContent, ProblemHttpResult>> DeleteMyPhoto(
+        ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken) =>
+        ClearUserFileAsync(UserFile.Avatar, principal, db, storage, cancellationToken);
+
+    private static Task<Results<NoContent, ProblemHttpResult>> DeleteMyCover(
+        ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken) =>
+        ClearUserFileAsync(UserFile.Cover, principal, db, storage, cancellationToken);
 
     private static async Task<Results<Ok<DogResponse>, ProblemHttpResult>> UploadDogPhoto(
         Guid id,
@@ -89,23 +124,186 @@ public static class PhotoEndpoints
         IOptions<PhotoProcessingOptions> processing,
         CancellationToken cancellationToken)
     {
-        var (dog, ownershipProblem) = await DogEndpoints.FindOwnedDogAsync(db, id, principal, cancellationToken);
+        var userId = principal.GetUserId();
+        var (dog, _, ownershipProblem) = await DogEndpoints.FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken);
         if (dog is null)
         {
             return ownershipProblem!;
         }
 
-        var (fileName, problem) = await SaveAsync(file, storage, processing, cancellationToken);
-        if (fileName is null)
+        var (photo, problem) = await ProcessAsync(file, withThumbnail: false, processing.Value, cancellationToken);
+        if (photo is null)
         {
             return problem!;
         }
 
-        var previous = dog.PhotoFileName;
-        dog.PhotoFileName = fileName;
-        await db.SaveChangesAsync(cancellationToken);
-        await DeletePreviousAsync(storage, previous, cancellationToken);
-        return TypedResults.Ok(DogResponse.From(dog));
+        // Swapped under the dog lock, as the avatar is under the account lock: of two uploads at the same time each erases
+        // the file it replaced, and an upload racing the dog's deletion either commits first (its file goes with the dog) or
+        // finds no dog, or no right, and erases its own file.
+        var fileName = await StoreAsync(storage, photo.Content, photo.Format, cancellationToken);
+        string? previous;
+        try
+        {
+            // The dog read above is forgotten, so that the row is read again under the lock rather than taken from the context.
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            (dog, _, ownershipProblem) = await DogEndpoints.FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken, forUpdate: true);
+            if (dog is null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                await DeleteFilesAsync(storage, [fileName], cancellationToken);
+                return ownershipProblem!;
+            }
+
+            previous = dog.PhotoFileName;
+            dog.PhotoFileName = fileName;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await DeleteFilesAsync(storage, [fileName], CancellationToken.None);
+            throw;
+        }
+
+        await DeleteFilesAsync(storage, [previous], cancellationToken);
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
+        return TypedResults.Ok(DogResponse.From(dog, hidden, userId));
+    }
+
+    /// <summary>
+    /// Clears the dog's photo, then erases the file once the change is committed. Same right as changing it:
+    /// <see cref="DogAccess.CanEdit"/> (primary owner or co-owner; V2 spec §4.9).
+    /// </summary>
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteDogPhoto(
+        Guid id, ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken)
+    {
+        string? previous;
+        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            var (dog, _, problem) = await DogEndpoints.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanEdit, cancellationToken, forUpdate: true);
+            if (dog is null)
+            {
+                return problem!;
+            }
+
+            previous = dog.PhotoFileName;
+            dog.PhotoFileName = null;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await DeleteFilesAsync(storage, [previous], cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Creates a draft (spec §4.1): the image is cleaned and its thumbnail produced in the same pass, both files are
+    /// stored, then the row is written if the uploader holds fewer than <see cref="PhotoProcessingOptions.MaxDraftsPerUser"/>
+    /// drafts. The count is checked before the (costly) processing, and again under the account lock so that
+    /// simultaneous uploads cannot go past the limit; files stored for a refused draft are erased.
+    /// </summary>
+    private static async Task<Results<Created<PhotoResponse>, ProblemHttpResult>> UploadDraftPhoto(
+        IFormFile? file,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        IPhotoStorage storage,
+        IOptions<PhotoProcessingOptions> processing,
+        CancellationToken cancellationToken)
+    {
+        var userId = principal.GetUserId();
+        var settings = processing.Value;
+        if (await CountDraftsAsync(db, userId, cancellationToken) >= settings.MaxDraftsPerUser)
+        {
+            return DraftLimit(settings);
+        }
+
+        var (processed, problem) = await ProcessAsync(file, withThumbnail: true, settings, cancellationToken);
+        if (processed is null)
+        {
+            return problem!;
+        }
+
+        var fileName = await StoreAsync(storage, processed.Content, processed.Format, cancellationToken);
+        string thumbnailFileName;
+        try
+        {
+            thumbnailFileName = await StoreAsync(storage, processed.Thumbnail!, processed.Format, cancellationToken);
+        }
+        catch
+        {
+            await DeleteFilesAsync(storage, [fileName], CancellationToken.None);
+            throw;
+        }
+
+        var photo = new Photo
+        {
+            UploaderId = userId,
+            FileName = fileName,
+            ThumbnailFileName = thumbnailFileName,
+            Width = processed.Width,
+            Height = processed.Height,
+        };
+        ProblemHttpResult? refusal = null;
+        try
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            if (!await LockUserAsync(db, userId, cancellationToken))
+            {
+                refusal = Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
+            }
+            else if (await CountDraftsAsync(db, userId, cancellationToken) >= settings.MaxDraftsPerUser)
+            {
+                refusal = DraftLimit(settings);
+            }
+            else
+            {
+                db.Photos.Add(photo);
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+        }
+        catch
+        {
+            await DeleteFilesAsync(storage, [fileName, thumbnailFileName], CancellationToken.None);
+            throw;
+        }
+
+        if (refusal is not null)
+        {
+            await DeleteFilesAsync(storage, [fileName, thumbnailFileName], cancellationToken);
+            return refusal;
+        }
+
+        return TypedResults.Created((string?)null, PhotoResponse.From(photo));
+    }
+
+    /// <summary>
+    /// Deletes one of the caller's drafts, then its two files after the commit. Someone else's draft, an attached
+    /// photo or an unknown id: 404 <c>photo.not_found</c>, so that nothing tells them apart. The row is locked first:
+    /// a purge or an attachment (task 44) running at the same time either finishes before or finds it gone.
+    /// </summary>
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteDraftPhoto(
+        Guid id, ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken)
+    {
+        var userId = principal.GetUserId();
+        Photo? photo;
+        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = {id} FOR UPDATE").ToListAsync(cancellationToken);
+            photo = await db.Photos.Drafts().SingleOrDefaultAsync(p => p.Id == id && p.UploaderId == userId, cancellationToken);
+            if (photo is null)
+            {
+                return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+            }
+
+            db.Photos.Remove(photo);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await DeleteFilesAsync(storage, [photo.FileName, photo.ThumbnailFileName], cancellationToken);
+        return TypedResults.NoContent();
     }
 
     private static async Task<Results<FileStreamHttpResult, ProblemHttpResult>> GetPhoto(
@@ -126,12 +324,132 @@ public static class PhotoEndpoints
         return TypedResults.Stream(stream, PhotoFormat.ContentTypeForFileName(fileName));
     }
 
+    /// <summary>The two images kept as a file name on the account row (ADR 0046: no <see cref="Photo"/> row, no thumbnail).</summary>
+    private enum UserFile
+    {
+        Avatar,
+        Cover,
+    }
+
+    private static string? Get(User user, UserFile which) => which == UserFile.Avatar ? user.PhotoFileName : user.CoverPhotoFileName;
+
+    private static void Set(User user, UserFile which, string? fileName)
+    {
+        if (which == UserFile.Avatar)
+        {
+            user.PhotoFileName = fileName;
+        }
+        else
+        {
+            user.CoverPhotoFileName = fileName;
+        }
+    }
+
     /// <summary>
-    /// Checks the size, then cleans the image (real format, decoding, dimensions, no metadata: ADR 0032)
-    /// and stores the result. Returns the stored name or a problem.
+    /// Cleans and stores the new image, then swaps the file name under the account lock (so that a deletion or
+    /// another upload at the same time cannot lose a file), and erases the previous file after the commit.
     /// </summary>
-    private static async Task<(string? FileName, ProblemHttpResult? Problem)> SaveAsync(
-        IFormFile? file, IPhotoStorage storage, IOptions<PhotoProcessingOptions> processing, CancellationToken cancellationToken)
+    private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> ReplaceUserFileAsync(
+        IFormFile? file,
+        UserFile which,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        IPhotoStorage storage,
+        AdminOptions admin,
+        PhotoProcessingOptions processing,
+        HomeAreaGrid homeAreaGrid,
+        CancellationToken cancellationToken)
+    {
+        var userId = principal.GetUserId();
+        if (!await db.Users.AnyAsync(u => u.Id == userId, cancellationToken))
+        {
+            return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
+        }
+
+        var (photo, problem) = await ProcessAsync(file, withThumbnail: false, processing, cancellationToken);
+        if (photo is null)
+        {
+            return problem!;
+        }
+
+        var fileName = await StoreAsync(storage, photo.Content, photo.Format, cancellationToken);
+        User? user;
+        string? previous = null;
+        try
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            user = await LockAndLoadUserAsync(db, userId, cancellationToken);
+            if (user is not null)
+            {
+                previous = Get(user, which);
+                Set(user, which, fileName);
+                await db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+        }
+        catch
+        {
+            await DeleteFilesAsync(storage, [fileName], CancellationToken.None);
+            throw;
+        }
+
+        if (user is null)
+        {
+            await DeleteFilesAsync(storage, [fileName], cancellationToken);
+            return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
+        }
+
+        await DeleteFilesAsync(storage, [previous], cancellationToken);
+        return TypedResults.Ok(MeResponse.From(user, admin, homeAreaGrid));
+    }
+
+    /// <summary>Clears the avatar or the cover, then erases the file after the commit; nothing to clear is a success too.</summary>
+    private static async Task<Results<NoContent, ProblemHttpResult>> ClearUserFileAsync(
+        UserFile which, ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken)
+    {
+        string? previous;
+        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            var user = await LockAndLoadUserAsync(db, principal.GetUserId(), cancellationToken);
+            if (user is null)
+            {
+                return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
+            }
+
+            previous = Get(user, which);
+            if (previous is not null)
+            {
+                Set(user, which, null);
+                await db.SaveChangesAsync(cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await DeleteFilesAsync(storage, [previous], cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>Loads the account and locks its row until the transaction ends (the lock account deletion takes too).</summary>
+    private static async Task<User?> LockAndLoadUserAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        (await db.Users.FromSql($"SELECT * FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken)).SingleOrDefault();
+
+    /// <summary>Locks the account row until the transaction ends; false when the account no longer exists.</summary>
+    private static async Task<bool> LockUserAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        (await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken)).Count == 1;
+
+    private static Task<int> CountDraftsAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
+        db.Photos.Drafts().CountAsync(p => p.UploaderId == userId, cancellationToken);
+
+    private static ProblemHttpResult DraftLimit(PhotoProcessingOptions settings) =>
+        Problems.Conflict(ErrorCodes.PhotoDraftLimit, $"A human cannot hold more than {settings.MaxDraftsPerUser} photo drafts.");
+
+    /// <summary>
+    /// Checks the size, then cleans the image (real format, decoding, dimensions, no metadata: ADR 0032) and, for a
+    /// draft, produces its thumbnail in the same pass (ADR 0046). Returns the cleaned photo or a problem.
+    /// </summary>
+    private static async Task<(ProcessedPhoto? Photo, ProblemHttpResult? Problem)> ProcessAsync(
+        IFormFile? file, bool withThumbnail, PhotoProcessingOptions processing, CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
         {
@@ -153,8 +471,8 @@ public static class PhotoEndpoints
             }
         }
 
-        var processor = new PhotoProcessor(processing.Value);
-        var (photo, rejection) = await processor.ProcessAsync(content, cancellationToken);
+        var processor = new PhotoProcessor(processing);
+        var (photo, rejection) = await processor.ProcessAsync(content, withThumbnail, cancellationToken);
         if (photo is null)
         {
             return (null, rejection == PhotoRejection.TooManyPixels
@@ -165,15 +483,21 @@ public static class PhotoEndpoints
                     "The photo must be a valid JPEG, PNG or WebP image."));
         }
 
-        await using var cleaned = new MemoryStream(photo.Content, writable: false);
-        return (await storage.SaveAsync(cleaned, photo.Format.Extension, cancellationToken), null);
+        return (photo, null);
     }
 
-    private static async Task DeletePreviousAsync(IPhotoStorage storage, string? previous, CancellationToken cancellationToken)
+    private static async Task<string> StoreAsync(IPhotoStorage storage, byte[] content, PhotoFormat format, CancellationToken cancellationToken)
     {
-        if (previous is not null)
+        await using var stream = new MemoryStream(content, writable: false);
+        return await storage.SaveAsync(stream, format.Extension, cancellationToken);
+    }
+
+    /// <summary>Erases stored files; called only once the change that drops their reference is committed.</summary>
+    internal static async Task DeleteFilesAsync(IPhotoStorage storage, IEnumerable<string?> fileNames, CancellationToken cancellationToken)
+    {
+        foreach (var fileName in fileNames.OfType<string>())
         {
-            await storage.DeleteAsync(previous, cancellationToken);
+            await storage.DeleteAsync(fileName, cancellationToken);
         }
     }
 }

@@ -32,6 +32,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Curated pictures of the demo data (ADR 0061), read from the assembly: not a published content file. -->
+    <Content Remove="Features/DemoData/Assets/demo-photos.json" />
+    <EmbeddedResource Include="Features/DemoData/Assets/demo-photos.json" LogicalName="demo-photos.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Uzu.Api.Tests" />
   </ItemGroup>
 

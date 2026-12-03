@@ -1,4 +1,4 @@
-# Contexte de construction de l'image : le strict nécessaire (global.json, props, .config, src).
+# Image build context: only what is strictly needed (global.json, props, .config, src).
 **/bin/
 **/obj/
 **/TestResults/
@@ -12,3 +12,4 @@ openapi.json
 Dockerfile
 .dockerignore
 docker-compose.yml
+tools/

@@ -1,34 +1,34 @@
-# Uzu — Consignes pour les agents
+# Uzu — Instructions for agents
 
-Uzu est une application mobile pour trouver et organiser des balades entre chiens. Le dépôt, le code et les namespaces s'appellent `Uzu` (ADR 0045) ; seules quelques valeurs d'infrastructure déjà déployées gardent `dogo` (base, conteneurs Docker, variables de configuration, jetons : voir l'ADR 0045). Identifiants de l'application : `com.victorsauter.uzu`, schéma de lien `uzu://`. Ce dépôt contient l'API (`api/`), l'application mobile (`mobile/`) et la documentation (`docs/`).
+Uzu is a mobile app for finding and organising walks between dogs. The repository, the code and the namespaces are called `Uzu` (ADR 0045); only a few infrastructure values that are already deployed keep `dogo` (database, Docker containers, configuration variables, tokens: see ADR 0045). App identifiers: `com.victorsauter.uzu`, link scheme `uzu://`. This repository contains the API (`api/`), the mobile app (`mobile/`) and the documentation (`docs/`).
 
-## À lire avant de coder
+## Read before coding
 
-1. `docs/specification-v1.md` : modèle de données, règles, points d'entrée. C'est le contrat ; ne t'en écarte pas sans le signaler.
-2. `docs/plan.md` : la tâche que tu réalises et sa place dans l'ensemble.
-3. `docs/adr/` : les décisions techniques déjà prises.
-4. Le `README.md` du dossier où tu travailles (`api/` ou `mobile/`), s'il existe : commandes et conventions locales.
+1. `docs/specification-v1.md` and `docs/specification-v2.md`: data model, rules, endpoints. V2 complements V1. They are the contract; do not depart from them without flagging it.
+2. `docs/plan.md` (V1, done) and `docs/plan-v2.md`: the task you are doing and where it fits.
+3. `docs/adr/`: the technical decisions already made.
+4. The `README.md` of the folder you work in (`api/` or `mobile/`), if there is one: local commands and conventions.
 
-## Règles
+## Rules
 
-- **Langues.** Code, identifiants, noms de fichiers et messages de journal en anglais. Textes affichés à l'utilisateur en français. Documentation en français.
-- **Périmètre.** Ne réalise que les tâches demandées. Ce qui n'est pas dans la spécification ne se code pas ; note-le dans ton compte rendu.
-- **Dossiers.** Un agent API ne modifie pas `mobile/`, et inversement. Ne modifie pas `docs/perimetre-v1.md` ni `docs/plan.md`.
-- **Secrets.** Aucun secret, clé ou jeton dans le dépôt. Les valeurs de configuration sensibles passent par des variables d'environnement, avec un fichier d'exemple.
-- **Dépendances.** Versions stables et récentes. Vérifie dans la documentation officielle plutôt que de mémoire, surtout pour Expo et .NET 10.
-- **Tests.** Chaque règle métier de la spécification a au moins un test. Un changement sans test pour ce qu'il ajoute n'est pas terminé.
-- **Décisions.** Une décision technique structurante s'écrit dans un nouvel ADR (`docs/adr/`, modèle `0000-modele.md`), avec la ligne correspondante dans l'index.
-- **Commits.** Messages en français, au format `type: résumé` (`feat`, `fix`, `docs`, `test`, `chore`). Ne pousse pas et n'ouvre pas de demande de fusion : l'orchestrateur s'en charge.
+- **Language.** Everything that is committed is in English: code, identifiers, file names, comments, log messages, documentation, commit messages, pull request titles and descriptions. Only text shown to app users is in French.
+- **Scope.** Do only the tasks you were asked to do. What is not in the specification is not coded; note it in your report.
+- **Folders.** An API agent does not modify `mobile/`, and the reverse. Do not modify `docs/scope-v1.md`, `docs/plan.md`, `docs/scope-v2.md` or `docs/plan-v2.md`.
+- **Secrets.** No secret, key or token in the repository. Sensitive configuration values go through environment variables, with an example file.
+- **Dependencies.** Stable, recent versions. Check the official documentation instead of relying on memory, especially for Expo and .NET 10.
+- **Tests.** Every business rule of the specification has at least one test. A change without a test for what it adds is not finished.
+- **Decisions.** A structural technical decision is written in a new ADR (`docs/adr/`, template `0000-template.md`), with the matching line in the index.
+- **Commits.** Messages in English, in the Conventional Commits format `type: summary` (`feat`, `fix`, `docs`, `test`, `chore`). Do not push and do not open a pull request: the orchestrator does it.
 
-## Terminé veut dire
+## Done means
 
-- `api/` : `dotnet build` sans avertissement nouveau, `dotnet test` vert, `api/openapi.json` régénéré et versionné.
-- `mobile/` : vérification des types, lint et tests verts ; le client d'API régénéré si `api/openapi.json` a changé.
-- Le `README.md` du dossier décrit comment lancer et tester ce que tu as ajouté.
-- Ton compte rendu liste ce qui est fait, ce qui ne l'est pas, ce que tu n'as pas pu vérifier, et tout écart avec la spécification.
+- `api/`: `dotnet build` with no new warning, `dotnet test` green, `api/openapi.json` regenerated and committed.
+- `mobile/`: type check, lint and tests green; the API client regenerated if `api/openapi.json` changed.
+- The folder's `README.md` describes how to run and test what you added.
+- Your report lists what is done, what is not, what you could not verify, and every difference from the specification.
 
-## Ne pas faire
+## Do not
 
-- Toucher au dépôt `DogoMeet`, ni s'en inspirer pour la structure du code.
-- Créer des comptes, déployer, lancer des builds payants ou envoyer de vraies notifications.
-- Arrêter ou modifier les conteneurs Docker qui ne portent pas le nom du projet `dogo`.
+- Touch the `DogoMeet` repository, or use it as a model for the code structure.
+- Create accounts, deploy, run paid builds or send real notifications.
+- Stop or modify Docker containers that do not carry the project name `dogo`.

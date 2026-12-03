@@ -8,7 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Uzu.Api.Features.Reports;
 
-/// <summary>A report: at least one of <c>targetUserId</c>, <c>targetDogId</c> and <c>walkId</c>.</summary>
+/// <summary>
+/// A report: at least one of <c>targetUserId</c>, <c>targetDogId</c> and <c>walkId</c> (V1), or a piece of content,
+/// <c>contentKind</c> with <c>contentId</c> (V2 spec §4.3). The two forms cannot be combined.
+/// </summary>
 public sealed record CreateReportRequest
 {
     public required ReportType Type { get; init; }
@@ -24,6 +27,12 @@ public sealed record CreateReportRequest
     public Guid? TargetDogId { get; init; }
 
     public Guid? WalkId { get; init; }
+
+    /// <summary>The kind of the reported content; requires <c>contentId</c>, excludes the other targets.</summary>
+    public ReportContentKind? ContentKind { get; init; }
+
+    /// <summary>The reported content, which you must be able to read; not your own.</summary>
+    public Guid? ContentId { get; init; }
 }
 
 /// <summary>Acknowledges a report. Its content is never readable again outside administration.</summary>
@@ -37,10 +46,11 @@ public static partial class ReportEndpoints
 
         group.MapPost("/reports", CreateReport)
             .WithName("createReport")
-            .WithSummary("Report a person, a dog or a walk to the administrators. Only administrators can read reports.")
+            .WithSummary("Report a person, a dog, a walk, or a piece of content you can read, to the administrators. Only administrators can read reports.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         return routes;
     }
@@ -49,47 +59,53 @@ public static partial class ReportEndpoints
         CreateReportRequest request,
         ClaimsPrincipal principal,
         UzuDbContext db,
+        ReportableContentRegistry registry,
         IReportNotifier notifier,
         ILoggerFactory loggerFactory,
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        if (request.TargetUserId is null && request.TargetDogId is null && request.WalkId is null)
+        var hasV1Target = request.TargetUserId is not null || request.TargetDogId is not null || request.WalkId is not null;
+        var hasContent = request.ContentKind is not null || request.ContentId is not null;
+        if (hasContent && hasV1Target)
         {
-            return Problems.Validation("target", "Give at least one of targetUserId, targetDogId and walkId.");
+            return Problems.Validation("content", "Give either contentKind and contentId, or targetUserId, targetDogId and walkId, not both.");
         }
 
-        if (request.TargetUserId == userId)
+        Report report;
+        if (hasContent)
         {
-            return Problems.BadRequest(ErrorCodes.ReportSelf, "You cannot report yourself.");
-        }
+            if (request.ContentKind is not { } kind || request.ContentId is not { } contentId)
+            {
+                return Problems.Validation("content", "Give both contentKind and contentId.");
+            }
 
-        if (request.TargetUserId is { } targetUserId && !await db.Users.AnyAsync(u => u.Id == targetUserId, cancellationToken))
-        {
-            return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
-        }
+            // Serialized per reporter: two identical reports sent at once cannot both pass the duplicate rule.
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken);
+            var (created, problem) = await NewContentReportAsync(db, registry, userId, kind, contentId, request, cancellationToken);
+            if (created is null)
+            {
+                return problem!;
+            }
 
-        if (request.TargetDogId is { } targetDogId && !await db.Dogs.AnyAsync(d => d.Id == targetDogId, cancellationToken))
-        {
-            return Problems.NotFound(ErrorCodes.DogNotFound, "The dog does not exist.");
+            report = created;
+            db.Reports.Add(report);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
-
-        if (request.WalkId is { } walkId && !await db.Walks.AnyAsync(w => w.Id == walkId, cancellationToken))
+        else
         {
-            return WalkEndpoints.WalkNotFound();
+            var (created, problem) = await NewTargetReportAsync(db, userId, request, cancellationToken);
+            if (created is null)
+            {
+                return problem!;
+            }
+
+            report = created;
+            db.Reports.Add(report);
+            await db.SaveChangesAsync(cancellationToken);
         }
-
-        var report = new Report
-        {
-            ReporterId = userId,
-            TargetUserId = request.TargetUserId,
-            TargetDogId = request.TargetDogId,
-            WalkId = request.WalkId,
-            Type = request.Type,
-            Facts = request.Facts.Trim(),
-        };
-        db.Reports.Add(report);
-        await db.SaveChangesAsync(cancellationToken);
 
         // The report is saved: telling the administration must not fail the request.
         try
@@ -102,6 +118,97 @@ public static partial class ReportEndpoints
         }
 
         return TypedResults.Created((string?)null, new ReportReceiptResponse(report.Id, report.CreatedAt));
+    }
+
+    /// <summary>A V1 report about a person, a dog or a walk (V1 spec §4.7).</summary>
+    private static async Task<(Report? Report, ProblemHttpResult? Problem)> NewTargetReportAsync(
+        UzuDbContext db, Guid userId, CreateReportRequest request, CancellationToken cancellationToken)
+    {
+        if (request.TargetUserId is null && request.TargetDogId is null && request.WalkId is null)
+        {
+            return (null, Problems.Validation("target", "Give at least one of targetUserId, targetDogId and walkId, or contentKind and contentId."));
+        }
+
+        if (request.TargetUserId == userId)
+        {
+            return (null, Problems.BadRequest(ErrorCodes.ReportSelf, "You cannot report yourself."));
+        }
+
+        if (request.TargetUserId is { } targetUserId && !await db.Users.AnyAsync(u => u.Id == targetUserId, cancellationToken))
+        {
+            return (null, Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist."));
+        }
+
+        if (request.TargetDogId is { } targetDogId && !await db.Dogs.AnyAsync(d => d.Id == targetDogId, cancellationToken))
+        {
+            return (null, Problems.NotFound(ErrorCodes.DogNotFound, "The dog does not exist."));
+        }
+
+        if (request.WalkId is { } walkId && !await db.Walks.AnyAsync(w => w.Id == walkId, cancellationToken))
+        {
+            return (null, WalkEndpoints.WalkNotFound());
+        }
+
+        return (new Report
+        {
+            ReporterId = userId,
+            TargetUserId = request.TargetUserId,
+            TargetDogId = request.TargetDogId,
+            WalkId = request.WalkId,
+            Type = request.Type,
+            Facts = request.Facts.Trim(),
+        }, null);
+    }
+
+    /// <summary>
+    /// A report about content (V2 spec §4.3): readable by the reporter (404 with the kind's code otherwise, an
+    /// unregistered kind included), not their own (409 <c>report.self</c>), and not already reported by them
+    /// in an open report (409 <c>report.duplicate</c>). The author becomes the target; the copy is taken now.
+    /// </summary>
+    private static async Task<(Report? Report, ProblemHttpResult? Problem)> NewContentReportAsync(
+        UzuDbContext db,
+        ReportableContentRegistry registry,
+        Guid userId,
+        ReportContentKind kind,
+        Guid contentId,
+        CreateReportRequest request,
+        CancellationToken cancellationToken)
+    {
+        var notFound = Problems.NotFound(ReportableContentRegistry.NotFoundCode(kind), "The content does not exist.");
+        if (registry.Find(kind) is not { } content || !await content.CanReadAsync(db, contentId, userId, cancellationToken))
+        {
+            return (null, notFound);
+        }
+
+        var item = (await content.FindAsync(db, [contentId], cancellationToken)).GetValueOrDefault(contentId);
+        if (item is null)
+        {
+            return (null, notFound);
+        }
+
+        if (item.AuthorId == userId)
+        {
+            return (null, Problems.Conflict(ErrorCodes.ReportSelf, "You cannot report your own content."));
+        }
+
+        var alreadyOpen = await db.Reports.AnyAsync(
+            r => r.ReporterId == userId && r.ContentKind == kind && r.ContentId == contentId && r.Status != ReportStatus.Closed,
+            cancellationToken);
+        if (alreadyOpen)
+        {
+            return (null, Problems.Conflict(ErrorCodes.ReportDuplicate, "You already reported this content; it is being reviewed."));
+        }
+
+        return (new Report
+        {
+            ReporterId = userId,
+            TargetUserId = item.AuthorId,
+            ContentKind = kind,
+            ContentId = contentId,
+            ContentSnapshot = ReportableContentRegistry.Truncate(item.Snapshot),
+            Type = request.Type,
+            Facts = request.Facts.Trim(),
+        }, null);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Telling the administration about report {ReportId} failed")]

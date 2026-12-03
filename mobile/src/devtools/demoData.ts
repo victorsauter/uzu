@@ -5,9 +5,14 @@ import type { components } from '@/api/schema';
 
 type Schemas = components['schemas'];
 
-export type DemoDataStatus = Schemas['DemoDataStatusResponse'];
+export type DemoDataStatus = Omit<Schemas['DemoDataStatusResponse'], 'accounts'> & {
+  accounts: DemoAccount[];
+};
 export type DemoDataGeneration = Schemas['DemoDataGenerationResponse'];
-export type DemoAccount = Schemas['DemoAccountResponse'];
+/** An API older than the showcase tags does not send `showcaseTag` at all. */
+export type DemoAccount = Omit<Schemas['DemoAccountResponse'], 'showcaseTag'> & {
+  showcaseTag?: string | null;
+};
 
 export const demoDataKeys = {
   status: ['dev', 'demo-data'] as const,

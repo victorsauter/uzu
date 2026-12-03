@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Tests.Infrastructure;
@@ -24,8 +25,14 @@ public sealed class PublicProfileTests(ApiFixture fixture) : ApiTestBase(fixture
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJsonAsync(response);
-        Assert.Equal(["id", "displayName", "bio", "photoUrl", "dogs"], body.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(
+            ["id", "displayName", "bio", "photoUrl", "coverUrl", "homeAreaLabel", "interestTags", "memberSince", "activeRecently", "stats", "carerProfile", "dogs", "reviews", "friendCount", "friendshipState", "friendshipId", "socialProof", "canMessage"],
+            body.EnumerateObject().Select(p => p.Name));
         Assert.Equal("Owner", body.GetProperty("displayName").GetString());
+
+        // Without a published review the summary is still there (spec §3.3): a count of 0 and no average.
+        Assert.Equal(0, body.GetProperty("reviews").GetProperty("count").GetInt32());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("reviews").GetProperty("average").ValueKind);
         Assert.Equal("Hi", body.GetProperty("bio").GetString());
         Assert.Equal([rex.Id, nala.Id], body.GetProperty("dogs").EnumerateArray().Select(d => d.GetProperty("id").GetGuid()));
         Assert.DoesNotContain("owner@gmail.com", body.GetRawText(), StringComparison.Ordinal);

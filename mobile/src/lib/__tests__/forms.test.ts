@@ -5,19 +5,30 @@ import {
   dogFormFrom,
   dogFields,
   emptyDogForm,
+  emptyOrganizationValues,
   limits,
+  organizationServerErrors,
   profileFields,
   serverFieldErrors,
   toCreateDogRequest,
   emptyWalkForm,
+  toCreateOrganizationRequest,
   toCreateWalkRequest,
+  toNewDogExtras,
   toUpdateDogRequest,
+  toUpdateOrganizationRequest,
   toUpdateWalkRequest,
+  validateCarerProfile,
   validateDog,
+  validateHomeArea,
   validateOrganization,
   validateProfile,
   validateReport,
+  type CarerProfileFormValues,
   type DogFormValues,
+  type OrganizationFormValues,
+  type ProfileFormValues,
+  type ValidOrganizationValues,
 } from '../forms';
 import { testDog } from '@/test/fixtures';
 
@@ -33,14 +44,80 @@ const now = new Date(2026, 10, 18);
 
 describe('validateProfile', () => {
   it('requires a display name and limits lengths like the API', () => {
-    expect(validateProfile({ displayName: '  ', bio: '' }).displayName).toBe(t.common.required);
+    const base: ProfileFormValues = {
+      displayName: 'Léa',
+      bio: '',
+      interestTags: [],
+      showLastActive: true,
+    };
+    expect(validateProfile({ ...base, displayName: '  ' }).displayName).toBe(t.common.required);
     expect(
-      validateProfile({ displayName: 'a'.repeat(limits.displayName + 1), bio: '' }),
+      validateProfile({ ...base, displayName: 'a'.repeat(limits.displayName + 1) }),
     ).toHaveProperty('displayName');
-    expect(validateProfile({ displayName: 'Léa', bio: 'b'.repeat(limits.bio + 1) })).toHaveProperty(
-      'bio',
+    expect(validateProfile({ ...base, bio: 'b'.repeat(limits.bio + 1) })).toHaveProperty('bio');
+    expect(validateProfile({ ...base, bio: 'b'.repeat(limits.bio) })).toEqual({});
+    // The API accepts a biography of 1,000 characters (V2 spec §4.5).
+    expect(limits.bio).toBe(1000);
+  });
+
+  it('allows 8 interests at most', () => {
+    const base = { displayName: 'Léa', bio: '', showLastActive: true } as const;
+    const tags = [
+      'Hiking',
+      'Canicross',
+      'Training',
+      'Agility',
+      'Swimming',
+      'Nature',
+      'CityWalks',
+      'Puppies',
+      'SeniorDogs',
+    ] as const;
+    expect(validateProfile({ ...base, interestTags: [...tags.slice(0, 8)] })).toEqual({});
+    expect(validateProfile({ ...base, interestTags: [...tags] })).toHaveProperty('interestTags');
+  });
+});
+
+describe('validateCarerProfile', () => {
+  const empty: CarerProfileFormValues = {
+    isAvailable: false,
+    showOnMap: false,
+    careKinds: [],
+    places: [],
+    acceptedSizes: [],
+    housing: null,
+    hasEnclosedGarden: false,
+    otherAnimals: '',
+    usualDays: [],
+    note: '',
+  };
+
+  it('asks for nothing while the person is not available', () => {
+    expect(validateCarerProfile(empty)).toEqual({});
+  });
+
+  it('asks for a care kind and a size once available', () => {
+    expect(validateCarerProfile({ ...empty, isAvailable: true })).toEqual({
+      careKinds: t.carer.kindsRequired,
+      acceptedSizes: t.carer.sizesRequired,
+    });
+    expect(
+      validateCarerProfile({
+        ...empty,
+        isAvailable: true,
+        careKinds: ['DayCare'],
+        acceptedSizes: ['Small'],
+      }),
+    ).toEqual({});
+  });
+
+  it('limits the texts like the API (200 and 500 characters)', () => {
+    expect(validateCarerProfile({ ...empty, otherAnimals: 'a'.repeat(200) })).toEqual({});
+    expect(validateCarerProfile({ ...empty, otherAnimals: 'a'.repeat(201) })).toHaveProperty(
+      'otherAnimals',
     );
-    expect(validateProfile({ displayName: 'Léa', bio: 'b'.repeat(limits.bio) })).toEqual({});
+    expect(validateCarerProfile({ ...empty, note: 'n'.repeat(500) })).toEqual({});
+    expect(validateCarerProfile({ ...empty, note: 'n'.repeat(501) })).toHaveProperty('note');
   });
 });
 
@@ -73,6 +150,70 @@ describe('validateDog', () => {
       t.dog.birthDateFuture,
     );
     expect(validateDog({ ...valid, birthDate: new Date(2026, 10, 18, 9) }, now)).toEqual({});
+  });
+});
+
+describe('dog « Il adore » and legal category', () => {
+  it('refuses a favourite longer than 60 characters, on its own field', () => {
+    const errors = validateDog(
+      { ...valid, favoriteToy: 'x'.repeat(limits.dogFavorite + 1), favoriteTreat: 'y'.repeat(60) },
+      now,
+    );
+    expect(Object.keys(errors)).toEqual(['favoriteToy']);
+  });
+
+  it('create never sends them (POST /dogs does not take them)', () => {
+    const body = toCreateDogRequest({
+      ...valid,
+      favoriteToy: 'Balle',
+      legalCategory: 'Category1',
+    });
+    expect(body).not.toHaveProperty('favoriteToy');
+    expect(body).not.toHaveProperty('legalCategory');
+  });
+
+  it('update sends the filled favourites trimmed and the category', () => {
+    expect(
+      toUpdateDogRequest({
+        ...valid,
+        favoriteToy: ' Balle ',
+        favoriteTreat: 'Fromage',
+        legalCategory: 'Category2',
+      }),
+    ).toMatchObject({
+      favoriteToy: 'Balle',
+      favoriteTreat: 'Fromage',
+      favoriteTerrain: null,
+      legalCategory: 'Category2',
+    });
+  });
+
+  it('update clears an emptied favourite with null and sends « None », never null, for no category', () => {
+    const body = toUpdateDogRequest({ ...valid, favoriteToy: '   ' });
+    expect(body.favoriteToy).toBeNull();
+    expect(body.legalCategory).toBe('None');
+  });
+
+  it('a new dog’s extras are a PATCH body with only what was filled in, or nothing', () => {
+    expect(toNewDogExtras(valid)).toBeNull();
+    expect(toNewDogExtras({ ...valid, favoriteTerrain: ' Forêt ' })).toEqual({
+      favoriteTerrain: 'Forêt',
+    });
+    expect(toNewDogExtras({ ...valid, favoriteToy: 'Balle', legalCategory: 'Category1' })).toEqual({
+      favoriteToy: 'Balle',
+      legalCategory: 'Category1',
+    });
+  });
+
+  it('the edit form starts from the dog', () => {
+    expect(
+      dogFormFrom({ ...testDog, favoriteToy: 'Balle', legalCategory: 'Category2' }),
+    ).toMatchObject({
+      favoriteToy: 'Balle',
+      favoriteTreat: '',
+      favoriteTerrain: '',
+      legalCategory: 'Category2',
+    });
   });
 });
 
@@ -131,18 +272,152 @@ describe('serverFieldErrors', () => {
 });
 
 describe('validateOrganization', () => {
-  it('mirrors the API limits (name 3 to 80, description 2 000, city 80)', () => {
-    expect(validateOrganization({ name: 'Club', description: '', city: '' })).toEqual({});
-    expect(validateOrganization({ name: ' ', description: '', city: '' }).name).toBe(
-      t.common.required,
-    );
-    expect(validateOrganization({ name: 'ab', description: '', city: '' }).name).toMatch(/3 et 80/);
-    expect(validateOrganization({ name: 'a'.repeat(81), description: '', city: '' }).name).toMatch(
-      /3 et 80/,
-    );
+  const valid: OrganizationFormValues = {
+    ...emptyOrganizationValues,
+    name: 'Club',
+    kind: 'Club',
+  };
+
+  it('mirrors the API limits (name 3 to 80, description 2 000, city 80, address 160)', () => {
+    expect(validateOrganization(valid)).toEqual({});
+    expect(validateOrganization({ ...valid, name: ' ' }).name).toBe(t.common.required);
+    expect(validateOrganization({ ...valid, name: 'ab' }).name).toMatch(/3 et 80/);
+    expect(validateOrganization({ ...valid, name: 'a'.repeat(81) }).name).toMatch(/3 et 80/);
     expect(
-      validateOrganization({ name: 'Club', description: 'a'.repeat(2001), city: 'b'.repeat(81) }),
-    ).toEqual({ description: 'Maximum 2000 caractères.', city: 'Maximum 80 caractères.' });
+      validateOrganization({
+        ...valid,
+        description: 'a'.repeat(2001),
+        city: 'b'.repeat(81),
+        addressLabel: 'c'.repeat(161),
+      }),
+    ).toEqual({
+      description: 'Maximum 2000 caractères.',
+      city: 'Maximum 80 caractères.',
+      addressLabel: 'Maximum 160 caractères.',
+    });
+  });
+
+  it('requires a kind, with no default', () => {
+    expect(validateOrganization({ ...valid, kind: null })).toEqual({ kind: t.common.required });
+  });
+
+  it('accepts the phone numbers the API accepts, and refuses the others', () => {
+    for (const phone of ['+33 (0)3 89 12 34 56', '03.89.12.34.56', '03-89-12-34-56', '123456']) {
+      expect(validateOrganization({ ...valid, phone }).phone).toBeUndefined();
+    }
+    for (const phone of [
+      '12345',
+      '1'.repeat(16),
+      '03 89 abc 456',
+      '03+89 12 34 56',
+      'appelle-moi',
+    ]) {
+      expect(validateOrganization({ ...valid, phone }).phone).toBe(t.organization.phoneInvalid);
+    }
+  });
+
+  it('accepts an https website only', () => {
+    expect(
+      validateOrganization({ ...valid, website: 'https://club.example/page?x=1' }).website,
+    ).toBeUndefined();
+    for (const website of [
+      'http://club.example',
+      'club.example',
+      'ftp://club.example',
+      'https://',
+    ]) {
+      expect(validateOrganization({ ...valid, website }).website).toBe(
+        t.organization.websiteInvalid,
+      );
+    }
+  });
+
+  it('accepts a plain e-mail address only', () => {
+    expect(
+      validateOrganization({ ...valid, publicEmail: 'contact@club.example' }).publicEmail,
+    ).toBeUndefined();
+    for (const publicEmail of ['contact', 'contact@club', 'a b@club.example', '@club.example']) {
+      expect(validateOrganization({ ...valid, publicEmail }).publicEmail).toBe(
+        t.organization.publicEmailInvalid,
+      );
+    }
+  });
+
+  it('leaves the contacts and the point optional', () => {
+    expect(validateOrganization({ ...valid, point: null, phone: ' ', website: '' })).toEqual({});
+  });
+});
+
+describe('organisation requests', () => {
+  const filled: ValidOrganizationValues = {
+    name: ' Pension du lac ',
+    description: ' Chiens de tous âges ',
+    city: ' Annecy ',
+    kind: 'Kennel',
+    point: { latitude: 45.9, longitude: 6.12 },
+    addressLabel: ' 12 rue des Prés ',
+    phone: ' 04 50 00 00 00 ',
+    website: ' https://pension.example ',
+    publicEmail: ' contact@pension.example ',
+  };
+
+  it('creates with what is filled in, trimmed, and the point as a pair', () => {
+    expect(toCreateOrganizationRequest(filled)).toEqual({
+      name: 'Pension du lac',
+      kind: 'Kennel',
+      description: 'Chiens de tous âges',
+      city: 'Annecy',
+      latitude: 45.9,
+      longitude: 6.12,
+      addressLabel: '12 rue des Prés',
+      phone: '04 50 00 00 00',
+      website: 'https://pension.example',
+      publicEmail: 'contact@pension.example',
+    });
+    expect(
+      toCreateOrganizationRequest({
+        ...emptyOrganizationValues,
+        name: 'Club',
+        kind: 'Club',
+      }),
+    ).toEqual({ name: 'Club', kind: 'Club' });
+  });
+
+  it('updates every text (an empty one clears it) and never sends half a point', () => {
+    const cleared = toUpdateOrganizationRequest({
+      ...filled,
+      point: null,
+      phone: '',
+      website: '',
+      publicEmail: '',
+      addressLabel: '',
+    });
+    expect(cleared).toEqual({
+      name: 'Pension du lac',
+      description: 'Chiens de tous âges',
+      city: 'Annecy',
+      kind: 'Kennel',
+      addressLabel: '',
+      phone: '',
+      website: '',
+      publicEmail: '',
+    });
+    expect(toUpdateOrganizationRequest(filled)).toMatchObject({ latitude: 45.9, longitude: 6.12 });
+  });
+
+  it('shows a refused point on the point field, whatever the casing', () => {
+    const error = new ApiError({
+      kind: 'http',
+      status: 400,
+      problem: {
+        code: 'validation.failed',
+        errors: { Latitude: ['required'], website: ['https'] },
+      },
+    });
+    expect(organizationServerErrors(error)).toEqual({
+      point: t.common.fieldInvalid,
+      website: t.common.fieldInvalid,
+    });
   });
 });
 
@@ -158,6 +433,22 @@ describe('validateReport', () => {
     expect(Object.keys(validateReport({ type: 'Altercation', facts: 'a'.repeat(4001) }))).toEqual([
       'facts',
     ]);
+  });
+});
+
+describe('validateHomeArea', () => {
+  it('needs a point and a label of 2 to 80 characters once trimmed', () => {
+    expect(validateHomeArea({ placed: true, label: ' Altkirch ' })).toEqual({});
+    expect(validateHomeArea({ placed: true, label: 'ab' })).toEqual({});
+    expect(validateHomeArea({ placed: true, label: 'a'.repeat(80) })).toEqual({});
+    expect(Object.keys(validateHomeArea({ placed: true, label: ' a ' }))).toEqual(['label']);
+    expect(Object.keys(validateHomeArea({ placed: true, label: 'a'.repeat(81) }))).toEqual([
+      'label',
+    ]);
+    expect(validateHomeArea({ placed: false, label: 'Altkirch' })).toEqual({
+      point: t.homeArea.pointRequired,
+    });
+    expect(Object.keys(validateHomeArea({ placed: false, label: '' }))).toEqual(['point', 'label']);
   });
 });
 

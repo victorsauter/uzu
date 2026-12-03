@@ -19,6 +19,21 @@ public sealed class PhotoProcessingOptions
 
     /// <summary>Quality of re-encoded WebP images, 1 to 100.</summary>
     public int WebpQuality { get; set; } = 85;
+
+    /// <summary>Longest side of the thumbnail of a <see cref="Photo"/>, in pixels (ADR 0046). A smaller image is not enlarged.</summary>
+    public int ThumbnailSide { get; set; } = 640;
+
+    /// <summary>Age past which a draft (a photo with no attachment) is deleted, row and files, by <see cref="DraftPhotoPurgeJob"/>.</summary>
+    public TimeSpan DraftLifetime { get; set; } = TimeSpan.FromHours(24);
+
+    /// <summary>Pending drafts a human may hold; one more is refused with 409 <c>photo.draft_limit</c>.</summary>
+    public int MaxDraftsPerUser { get; set; } = 20;
+
+    /// <summary>
+    /// Longest time the files of a photo removed by an administrator are kept (spec §4.3). Read by the purge of
+    /// removed files (task 62); nothing uses it before.
+    /// </summary>
+    public TimeSpan RemovedRetention { get; set; } = TimeSpan.FromDays(90);
 }
 
 public static class PhotoProcessingOptionsExtensions
@@ -38,6 +53,10 @@ public static class PhotoProcessingOptionsExtensions
                 options.MaxSide = Math.Clamp(options.MaxSide, 16, 16384);
                 options.JpegQuality = Math.Clamp(options.JpegQuality, 1, 100);
                 options.WebpQuality = Math.Clamp(options.WebpQuality, 1, 100);
+                options.ThumbnailSide = Math.Clamp(options.ThumbnailSide, 16, options.MaxSide);
+                options.DraftLifetime = options.DraftLifetime < TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1) : options.DraftLifetime;
+                options.MaxDraftsPerUser = Math.Max(1, options.MaxDraftsPerUser);
+                options.RemovedRetention = options.RemovedRetention < TimeSpan.Zero ? TimeSpan.Zero : options.RemovedRetention;
             })
             .ValidateOnStart();
         return services;

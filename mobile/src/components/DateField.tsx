@@ -17,6 +17,8 @@ export interface DateFieldProps {
   onChange: (value: Date | null) => void;
   /** Latest selectable date (no future birth dates). */
   maximumDate?: Date;
+  /** Earliest selectable date (the end of a repetition comes after its start). */
+  minimumDate?: Date;
   /** Label of the button that opens the picker while no date is set. */
   pickLabel: string;
   clearLabel: string;
@@ -37,6 +39,7 @@ export function DateField({
   value,
   onChange,
   maximumDate,
+  minimumDate,
   pickLabel,
   clearLabel,
   error,
@@ -55,9 +58,10 @@ export function DateField({
   function openPicker() {
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
-        value: value ?? maximumDate ?? FALLBACK_DATE,
+        value: value ?? minimumDate ?? maximumDate ?? FALLBACK_DATE,
         mode: 'date',
         maximumDate,
+        minimumDate,
         onChange: handleChange,
       });
     } else {
@@ -76,11 +80,12 @@ export function DateField({
       />
       {open && Platform.OS === 'ios' ? (
         <DateTimePicker
-          value={value ?? maximumDate ?? FALLBACK_DATE}
+          value={value ?? minimumDate ?? maximumDate ?? FALLBACK_DATE}
           mode="date"
           display="inline"
           locale="fr-FR"
           maximumDate={maximumDate}
+          minimumDate={minimumDate}
           onChange={handleChange}
         />
       ) : null}

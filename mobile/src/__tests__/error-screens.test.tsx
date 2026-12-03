@@ -66,4 +66,13 @@ describe('unknown route', () => {
     expect(await screen.findByLabelText(t.discover.mapLabel)).toBeTruthy();
     expect(screen).toHavePathname('/');
   });
+
+  it('shows the refusal, not the not-found screen, on the moderation link of a member', async () => {
+    await sessionStore.set(authResponse());
+    await renderRouter('./src/app', {
+      initialUrl: '/admin/reports/6f1d3c1e-0000-4000-8000-000000000009',
+    });
+    expect(await screen.findByText(t.admin.forbiddenTitle)).toBeTruthy();
+    expect(screen.queryByText(t.states.notFoundTitle)).toBeNull();
+  });
 });

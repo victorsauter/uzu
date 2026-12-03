@@ -270,6 +270,55 @@ describe('« Se connecter comme… »', () => {
   });
 });
 
+describe('showcase accounts', () => {
+  const tag = 'Démo complète : discussions, amis, garde';
+  const [leonie, marie, sandrine] = accounts;
+  // The API order: the showcase accounts first, whatever their name.
+  const tagged: DemoAccount[] = [
+    { ...marie!, showcaseTag: tag },
+    { ...sandrine!, showcaseTag: 'Pro : cani-rando et photos' },
+    { ...leonie!, showcaseTag: null },
+  ];
+  const rowNames = () =>
+    screen
+      .getAllByRole('button', { name: /^Se connecter comme / })
+      .map((row) => row.props.accessibilityLabel as string);
+
+  it('shows their tag, reads it out and keeps the order of the API, also when searching', async () => {
+    mockApi({ [`GET ${URL}`]: () => ok({ ...present, accounts: tagged }) });
+    await renderRouter(APP_DIR, { initialUrl: '/sign-in' });
+
+    expect(await screen.findByText(tag)).toBeTruthy();
+    expect(screen.getByText('Pro : cani-rando et photos')).toBeTruthy();
+    expect(rowNames()).toEqual([
+      format(t.demoData.signInAsTaggedA11y, { name: 'Marie Schmitt', tag }),
+      format(t.demoData.signInAsTaggedA11y, {
+        name: 'Sandrine Gutzwiller',
+        tag: 'Pro : cani-rando et photos',
+      }),
+      format(t.demoData.signInAsA11y, { name: 'Léonie Muller' }),
+    ]);
+
+    await fireEvent.changeText(screen.getByLabelText(t.demoData.search), 'filou');
+    expect(rowNames()).toEqual([
+      format(t.demoData.signInAsTaggedA11y, { name: 'Marie Schmitt', tag }),
+    ]);
+  });
+
+  it('lists the accounts without a tag when an older API sends none', async () => {
+    // `accounts` has no `showcaseTag` at all.
+    expect(accounts.every((account) => !('showcaseTag' in account))).toBe(true);
+    mockApi({ [`GET ${URL}`]: () => ok(present) });
+    await renderRouter(APP_DIR, { initialUrl: '/sign-in' });
+
+    expect(await screen.findByText(t.demoData.signInAs)).toBeTruthy();
+    expect(rowNames()).toEqual(
+      accounts.map(({ displayName }) => format(t.demoData.signInAsA11y, { name: displayName })),
+    );
+    expect(screen.queryByText(tag)).toBeNull();
+  });
+});
+
 describe('without the test sign-in', () => {
   it('renders nothing of the demo data and never calls its routes', async () => {
     mutableConfig.devLogin = false;

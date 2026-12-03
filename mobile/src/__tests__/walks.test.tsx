@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as Location from 'expo-location';
 import { Alert } from 'react-native';
 
@@ -74,11 +74,11 @@ describe('« Balades » tab (default view: map and panel)', () => {
       radiusKm: '100',
     });
 
-    await fireEvent.press(screen.getByTestId('filter-size'));
-    await fireEvent.press(screen.getByRole('menuitem', { name: 'Grand' }));
-    await waitFor(() => expect(screen.queryByTestId('menu')).toBeNull());
-    await fireEvent.press(screen.getByTestId('filter-period'));
-    await fireEvent.press(screen.getByRole('menuitem', { name: t.discover.periodAll }));
+    // The filters are in the « Filtres » sheet; each choice goes straight to `GET /walks`.
+    await fireEvent.press(screen.getByTestId('filters-pill'));
+    const sheet = await screen.findByTestId('filters-sheet');
+    await fireEvent.press(within(sheet).getByRole('radio', { name: 'Grand' }));
+    await fireEvent.press(within(sheet).getByRole('radio', { name: t.discover.periodAll }));
     await waitFor(() => {
       const last = query(searchCalls(calls).at(-1)!.path);
       expect(last.size).toBe('Large');
@@ -443,7 +443,7 @@ describe('organizer tools', () => {
   });
 });
 
-describe('« Mes balades » tab', () => {
+describe('« Agenda » tab, « Balades » segment', () => {
   it('switches between organised / joined and upcoming / past', async () => {
     const { calls } = mockApi({
       'GET /api/v1/me/walks': (req) => {
@@ -460,7 +460,8 @@ describe('« Mes balades » tab', () => {
       },
     });
     await signIn();
-    await renderRouter(APP_DIR, { initialUrl: '/mine' });
+    await renderRouter(APP_DIR, { initialUrl: '/agenda' });
+    await fireEvent.press(await screen.findByRole('radio', { name: t.agenda.walks }));
 
     expect(await screen.findByText(t.myWalks.emptyOrganizedTitle)).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: t.myWalks.joined }));
@@ -472,6 +473,7 @@ describe('« Mes balades » tab', () => {
     const asked = calls
       .filter((c) => c.path.startsWith('/api/v1/me/walks'))
       .map((c) => query(c.path));
+    // « Tout » reads both lists first; the « Balades » segment then reads only the role it shows.
     expect(asked).toEqual([
       { role: 'Organizer', when: 'Upcoming' },
       { role: 'Participant', when: 'Upcoming' },
@@ -482,7 +484,7 @@ describe('« Mes balades » tab', () => {
   it('shows cancelled walks and invites to create one when none is organised', async () => {
     mockApi({ 'GET /api/v1/me/walks': () => ok([walkResult({ status: 'Cancelled' })]) });
     await signIn();
-    await renderRouter(APP_DIR, { initialUrl: '/mine' });
+    await renderRouter(APP_DIR, { initialUrl: '/agenda' });
     expect(await screen.findByText(t.walk.cancelled)).toBeTruthy();
   });
 });

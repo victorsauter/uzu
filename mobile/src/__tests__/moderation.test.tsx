@@ -9,6 +9,7 @@ import {
   authResponse,
   otherDog,
   otherUser,
+  publicUser,
   testUser,
   walkDetail,
   walkResult,
@@ -17,7 +18,7 @@ import { jsonResponse, mockApi, ok, problemResponse } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const userPath = `/api/v1/users/${otherUser.id}`;
-const profile = { ...otherUser, bio: 'Marcheur', dogs: [otherDog] };
+const profile = publicUser({ bio: 'Marcheur', dogs: [otherDog] });
 const blockedEntry = { user: otherUser, createdAt: '2026-11-10T10:00:00Z' };
 
 afterEach(async () => {
@@ -67,9 +68,13 @@ describe('blocking', () => {
 
     const [title, message] = alert.mock.calls.at(-1)!;
     expect(title).toBe(format(t.block.confirmTitle, { name: otherUser.displayName }));
+    // The V2 effect (ADR 0048): hidden both ways, friendship ended, cares cancelled, silent.
+    expect(message).toContain('ne vous verrez plus');
+    expect(message).toContain('l’amitié prend fin');
+    expect(message).toContain('garde prévue ou en cours avec cette personne est annulée');
     expect(message).toContain('ne pourra plus inscrire de chien à tes balades');
-    expect(message).toContain('Tu seras prévenu');
-    expect(message).toContain('Elle n’est pas prévenue');
+    expect(message).toContain('tu seras prévenu quand elle participe');
+    expect(message).toContain('Elle n’est pas prévenue du blocage');
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
 
     await confirmAlert(alert);
@@ -145,7 +150,7 @@ describe('blocking', () => {
   it('opens the profile from the name, which has a full-size touch area', async () => {
     mockApi({
       'GET /api/v1/me/blocks': () => ok([blockedEntry]),
-      [`GET /api/v1/users/${otherUser.id}`]: () => ok({ ...otherUser, bio: '', dogs: [] }),
+      [`GET /api/v1/users/${otherUser.id}`]: () => ok(publicUser()),
     });
     await openAt('/blocked');
     const name = await screen.findByRole('button', { name: otherUser.displayName });
@@ -189,6 +194,39 @@ describe('blocking', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
     await act(async () => router.back());
     await waitFor(() => expect(screen.queryByText(t.walk.blockedWarning)).toBeNull());
+  });
+
+  it('refreshes the profile after blocking then unblocking a friend: the friendship has ended', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    let friendshipState: 'Friend' | 'None' = 'Friend';
+    let blocked = false;
+    const { calls } = mockApi({
+      [`GET ${userPath}`]: () =>
+        ok({ ...profile, friendshipState, canMessage: friendshipState === 'Friend' }),
+      'GET /api/v1/me/blocks': () => ok(blocked ? [blockedEntry] : []),
+      'POST /api/v1/blocks': () => {
+        blocked = true;
+        friendshipState = 'None';
+        return ok(blockedEntry);
+      },
+      [`DELETE /api/v1/blocks/${otherUser.id}`]: () => {
+        blocked = false;
+        return new Response(null, { status: 204 });
+      },
+    });
+    await openAt(`/users/${otherUser.id}`);
+    await screen.findByText(enumLabel('FriendshipState', 'Friend'));
+    const profileReads = () =>
+      calls.filter((c) => c.method === 'GET' && c.path === userPath).length;
+    const readsBefore = profileReads();
+
+    await fireEvent.press(await screen.findByRole('button', { name: /Bloquer/ }));
+    await confirmAlert(alert);
+    await fireEvent.press(await screen.findByRole('button', { name: new RegExp(t.block.unblock) }));
+
+    expect(await screen.findByText(t.friends.addButton)).toBeTruthy();
+    expect(screen.queryByText(enumLabel('FriendshipState', 'Friend'))).toBeNull();
+    expect(profileReads()).toBeGreaterThan(readsBefore);
   });
 
   it('explains the warning on the walk detail with one sentence', async () => {
@@ -339,6 +377,152 @@ describe('reporting', () => {
   });
 });
 
+describe('reporting a message', () => {
+  const messageId = '6f1d3c1e-0000-4000-8000-0000000000b1';
+  const facts = 'Ce message contient des insultes envers un autre participant.';
+  const contentTypes = ['InappropriateContent', 'Spam', 'Harassment', 'PrivacyViolation'] as const;
+
+  const reportUrl = `/report?kind=message&id=${messageId}&name=Hugo`;
+  const created = () => jsonResponse({ id: 'r1', createdAt: '2026-11-18T10:00:00Z' }, 201);
+
+  it('offers the four content categories, not the incident ones', async () => {
+    mockApi({ 'POST /api/v1/reports': created });
+    await openAt(reportUrl);
+
+    expect(await screen.findByText(format(t.report.subjectMessage, { name: 'Hugo' }))).toBeTruthy();
+    expect(screen.getByText(t.report.explanation)).toBeTruthy();
+    for (const type of contentTypes) {
+      expect(
+        await screen.findByRole('radio', { name: enumLabel('ReportType', type) }),
+      ).toBeTruthy();
+    }
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(
+      screen.queryByRole('radio', { name: enumLabel('ReportType', 'Altercation') }),
+    ).toBeNull();
+    expect(screen.getByLabelText(t.report.facts).props.accessibilityHint).toBe(
+      t.report.factsHintContent,
+    );
+  });
+
+  it.each(contentTypes)('sends the message as content, with the %s category', async (type) => {
+    const { calls } = mockApi({ 'POST /api/v1/reports': created });
+    await openAt(reportUrl);
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: enumLabel('ReportType', type) }),
+    );
+    await fireEvent.changeText(screen.getByLabelText(t.report.facts), facts);
+    await fireEvent.press(screen.getByRole('button', { name: t.report.submit }));
+
+    expect(await screen.findByText(t.report.sentTitle)).toBeTruthy();
+    // The content form only: no person, dog or walk target next to it.
+    expect(calls.find((c) => c.method === 'POST')!.json).toEqual({
+      type,
+      facts,
+      contentKind: 'Message',
+      contentId: messageId,
+    });
+  });
+
+  it('validates the category and the facts like every report', async () => {
+    const { calls } = mockApi({ 'POST /api/v1/reports': created });
+    await openAt(reportUrl);
+    await screen.findByText(t.report.explanation);
+    await fireEvent.press(screen.getByRole('button', { name: t.report.submit }));
+
+    expect(screen.getByText(t.report.typeRequired)).toBeTruthy();
+    expect(screen.getByText(format(t.report.factsLength, { min: 10, max: 4000 }))).toBeTruthy();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it.each([
+    [409, 'report.duplicate'],
+    [409, 'report.self'],
+    [404, 'conversation.not_found'],
+    // A sensitive write (task 65): too many reports in a row says to wait.
+    [429, 'rate_limit.exceeded'],
+  ] as const)('explains %s %s', async (status, code) => {
+    mockApi({ 'POST /api/v1/reports': () => problemResponse(status, code) });
+    await openAt(reportUrl);
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: enumLabel('ReportType', 'Spam') }),
+    );
+    await fireEvent.changeText(screen.getByLabelText(t.report.facts), facts);
+    await fireEvent.press(screen.getByRole('button', { name: t.report.submit }));
+
+    expect(await screen.findByText(t.errors[code])).toBeTruthy();
+    expect(screen.queryByText(t.report.sentTitle)).toBeNull();
+  });
+});
+
+describe.each([
+  ['careRequest', 'CareRequest', 'subjectCareRequest', 'Tu signales une demande de garde de Hugo'],
+  [
+    'friendRequest',
+    'FriendRequest',
+    'subjectFriendRequest',
+    'Tu signales une demande d’ami de Hugo',
+  ],
+] as const)('reporting a %s', (kind, contentKind, subjectKey, subject) => {
+  const contentId = '6f1d3c1e-0000-4000-8000-0000000000b2';
+  const facts = 'Ce texte est déplacé et ne devrait pas être là.';
+
+  it('says what is reported and sends it as content, with the content categories', async () => {
+    const { calls } = mockApi({
+      'POST /api/v1/reports': () =>
+        jsonResponse({ id: 'r1', createdAt: '2026-11-18T10:00:00Z' }, 201),
+    });
+    await openAt(`/report?kind=${kind}&id=${contentId}&name=Hugo`);
+
+    expect(await screen.findByText(format(t.report[subjectKey], { name: 'Hugo' }))).toBeTruthy();
+    expect(format(t.report[subjectKey], { name: 'Hugo' })).toBe(subject);
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: enumLabel('ReportType', 'Harassment') }),
+    );
+    await fireEvent.changeText(screen.getByLabelText(t.report.facts), facts);
+    await fireEvent.press(screen.getByRole('button', { name: t.report.submit }));
+
+    expect(await screen.findByText(t.report.sentTitle)).toBeTruthy();
+    expect(calls.find((c) => c.method === 'POST')!.json).toEqual({
+      type: 'Harassment',
+      facts,
+      contentKind,
+      contentId,
+    });
+  });
+});
+
+describe('a profile hidden by a block', () => {
+  it('shows « Ce profil n’est pas disponible », the state of an unknown account, and no word about a block', async () => {
+    // The API answers a hidden person exactly like an account that does not exist: 404 `user.not_found`.
+    mockApi({
+      [`GET ${userPath}`]: () => problemResponse(404, 'user.not_found'),
+      'GET /api/v1/me/blocks': () => ok([]),
+    });
+    await openAt(`/users/${otherUser.id}`);
+
+    expect(await screen.findByText('Ce profil n’est pas disponible')).toBeTruthy();
+    expect(screen.getByText(t.errors['user.not_found'])).toBeTruthy();
+    expect(screen.queryByText(t.states.errorTitle)).toBeNull();
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/bloqu/i);
+    expect(t.errors['user.not_found']).not.toMatch(/bloqu/i);
+  });
+
+  it('offers no report, no block and no dog of that person', async () => {
+    mockApi({
+      [`GET ${userPath}`]: () => problemResponse(404, 'user.not_found'),
+      'GET /api/v1/me/blocks': () => ok([blockedEntry]),
+    });
+    await openAt(`/users/${otherUser.id}`);
+    await screen.findByText(t.profile.notFoundTitle);
+
+    expect(screen.queryByRole('button', { name: t.report.action })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Bloquer|Débloquer/ })).toBeNull();
+    expect(screen.queryByText(t.block.blockedNote)).toBeNull();
+  });
+});
+
 describe('a walk whose organiser deleted their account', () => {
   it('shows « Compte supprimé » on the detail, with no link', async () => {
     const walk = walkDetail({ organizer: null });
@@ -361,7 +545,7 @@ describe('a walk whose organiser deleted their account', () => {
       'GET /api/v1/me/walks': () =>
         ok([walkResult({ organizer: null, title: 'Sans organisateur' })]),
     });
-    await openAt('/mine');
+    await openAt('/agenda');
     expect(await screen.findByText('Sans organisateur')).toBeTruthy();
   });
 });

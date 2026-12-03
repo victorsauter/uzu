@@ -1,63 +1,64 @@
-import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, ScrollView, View, type TextStyle, type ViewStyle } from 'react-native';
 import type MapView from 'react-native-maps';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useGuardedRouter } from '@/lib/navigation';
-import { enumValues, type DogSize } from '@/api/enums';
-import type { WalkSearchResult } from '@/api/types';
+import { placeParamsFor, usePlaces, type PlaceSearchParams } from '@/api/places';
+import type { GeoPoint, PlaceResponse, WalkSearchResult } from '@/api/types';
 import {
   DEFAULT_SEARCH_RADIUS_KM,
   defaultWalkFilters,
+  isSearchCapped,
+  MAP_AUTO_REFRESH_MS,
   SEARCH_RADII_KM,
   searchParamsFor,
   useWalkSearch,
-  type PeriodFilter,
+  type SearchRefreshOptions,
   type SearchRadiusKm,
-  type SizeFilter,
   type WalkFilters,
   type WalkSearchParams,
 } from '@/api/walks';
 import {
   Button,
+  AgendaButton,
+  FiltersPill,
   Icon,
+  MapFilterChips,
   Material,
   MenuPill,
   PressableScale,
   Text,
-  type ChoiceOption,
   type IconName,
 } from '@/components';
 import { formatTime } from '@/lib/dates';
-import { regionAround, type MapRegion } from '@/lib/geo';
+import { distanceMeters, regionAround, type MapRegion } from '@/lib/geo';
 import { useDebouncedValue, useDelayedFlag, useRefetchOnFocusIfStale } from '@/lib/hooks';
 import { openAppSettings } from '@/lib/linking';
+import { useGuardedRouter } from '@/lib/navigation';
 import type { UserLocation } from '@/lib/location';
-import { enumLabel, format, t } from '@/strings';
+import {
+  DEFAULT_MAP_SELECTION,
+  placeKindsFor,
+  placeRoute,
+  placesShown,
+  showsWalks,
+  type MapSelection,
+} from '@/lib/mapKinds';
+import { format, plural, t } from '@/strings';
 import { useLargeText, useTheme } from '@/theme';
 
+import { activeFilterCount } from './filterSections';
+
 /**
- * Pieces shared by the two views of the « Balades » tab: filters, header, the
- * search that follows a map, refresh, navigation and the floating buttons.
+ * Pieces shared by the two views of the « Carte » tab: filters, header, the
+ * search that follows a map (walks and the other places), refresh, navigation
+ * and the floating buttons.
  */
 
 export const SEARCH_DEBOUNCE_MS = 400;
 export const LOADING_DELAY_MS = 300;
-
-const periodOptions: ChoiceOption<PeriodFilter>[] = [
-  { value: 'today', label: t.discover.periodToday },
-  { value: 'week', label: t.discover.periodWeek },
-  { value: 'all', label: t.discover.periodAll },
-];
-
-const sizeOptions: ChoiceOption<SizeFilter>[] = [
-  { value: 'all', label: t.discover.sizeAll },
-  ...enumValues.DogSize.map((size) => ({
-    value: size as DogSize,
-    label: enumLabel('DogSize', size),
-  })),
-];
 
 const radiusOptions = SEARCH_RADII_KM.map((km) => ({
   value: String(km) as `${SearchRadiusKm}`,
@@ -69,6 +70,16 @@ export function useDiscoverNavigation() {
   return {
     openWalk: (id: string) => router.push({ pathname: '/walks/[id]', params: { id } }),
     createWalk: () => router.push('/walks/new'),
+    /** A professional found by the map search: its organisation's page. */
+    openOrganization: (id: string) =>
+      router.push({ pathname: '/organizations/[id]', params: { id } }),
+    /** A person found by the map search: their public profile. */
+    openMember: (id: string) => router.push({ pathname: '/users/[id]', params: { id } }),
+    /** The person's profile (carer), the showcase page or the request. */
+    openPlace: (place: PlaceResponse) => {
+      const route = placeRoute(place);
+      if (route) router.push(route);
+    },
   };
 }
 
@@ -84,17 +95,19 @@ export interface DiscoverFilterState {
   setFilters: FiltersUpdate;
   radiusKm: SearchRadiusKm;
   setRadiusKm: (km: SearchRadiusKm) => void;
+  /** What the map shows: « Tout » by default, or the families of the lit chips. */
+  selection: MapSelection;
+  setSelection: (selection: MapSelection) => void;
 }
 
 export function useDiscoverFilterState(): DiscoverFilterState {
   const [filters, setFilters] = useState<WalkFilters>(defaultWalkFilters);
   const [radiusKm, setRadiusKm] = useState<SearchRadiusKm>(DEFAULT_SEARCH_RADIUS_KM);
-  return { filters, setFilters, radiusKm, setRadiusKm };
+  const [selection, setSelection] = useState<MapSelection>(DEFAULT_MAP_SELECTION);
+  return { filters, setFilters, radiusKm, setRadiusKm, selection, setSelection };
 }
 
 export interface FilterBarProps {
-  filters: WalkFilters;
-  onFiltersChange: FiltersUpdate;
   /** The radius pill, only for the « Liste » view (a map follows its visible area). */
   radius?: { value: SearchRadiusKm; onChange: (km: SearchRadiusKm) => void };
   /** Overrides of the row (by default it bleeds to the screen's edges from a margin). */
@@ -109,52 +122,25 @@ export interface FilterBarProps {
 }
 
 /**
- * One row of pills, each opening its menu under itself: period, dog size and,
- * in the list, distance. A pill shows its current value and is filled when it
- * differs from the default. With large text the row scrolls sideways, unless it
- * wraps (`wrap`).
+ * The distance pill of the « Liste » view, opening its menu under itself; it
+ * shows its value and is filled when it differs from the default. Nothing when
+ * there is no radius (a map follows its visible area). The other filters (dog
+ * size, period) are in the « Filtres » sheet, reached from the pill of the
+ * chips' row. With large text the row scrolls sideways, unless it wraps (`wrap`).
  */
-export function FilterBar({
-  filters,
-  onFiltersChange,
-  radius,
-  style,
-  contentContainerStyle,
-  wrap = false,
-}: FilterBarProps) {
+export function FilterBar({ radius, style, contentContainerStyle, wrap = false }: FilterBarProps) {
   const { spacing } = useTheme();
+  if (!radius) return null;
   const pills = (
-    <>
-      <MenuPill
-        testID="filter-period"
-        label={t.discover.period}
-        text={periodOptions.find((option) => option.value === filters.period)!.label}
-        options={periodOptions}
-        value={filters.period}
-        active={filters.period !== defaultWalkFilters.period}
-        onChange={(period) => onFiltersChange((current) => ({ ...current, period }))}
-      />
-      <MenuPill
-        testID="filter-size"
-        label={t.discover.size}
-        text={filters.size === 'all' ? t.discover.size : enumLabel('DogSize', filters.size)}
-        options={sizeOptions}
-        value={filters.size}
-        active={filters.size !== defaultWalkFilters.size}
-        onChange={(size) => onFiltersChange((current) => ({ ...current, size }))}
-      />
-      {radius ? (
-        <MenuPill
-          testID="filter-radius"
-          label={t.discover.radius}
-          text={format(t.discover.radiusOption, { km: radius.value })}
-          options={radiusOptions}
-          value={String(radius.value) as `${SearchRadiusKm}`}
-          active={radius.value !== DEFAULT_SEARCH_RADIUS_KM}
-          onChange={(km) => radius.onChange(Number(km) as SearchRadiusKm)}
-        />
-      ) : null}
-    </>
+    <MenuPill
+      testID="filter-radius"
+      label={t.discover.radius}
+      text={format(t.discover.radiusOption, { km: radius.value })}
+      options={radiusOptions}
+      value={String(radius.value) as `${SearchRadiusKm}`}
+      active={radius.value !== DEFAULT_SEARCH_RADIUS_KM}
+      onChange={(km) => radius.onChange(Number(km) as SearchRadiusKm)}
+    />
   );
   if (wrap) {
     return (
@@ -189,40 +175,112 @@ export function FilterBar({
   );
 }
 
-export interface DiscoverHeaderProps extends FilterBarProps {
+export interface SearchAndFiltersProps {
+  filters: WalkFilters;
+  selection: MapSelection;
+  onSelectionChange: (selection: MapSelection) => void;
+  /** Opens the « Filtres » sheet (the pill at the start of the chips' row). */
+  onOpenFilters: () => void;
+  /** The sheet is open. */
+  filtersOpen?: boolean;
+  /** The search field (`MapSearchBar`): the layout owns it, as it owns the search. */
+  field: ReactNode;
+  /**
+   * The row of the « Filtres » pill and the chips is shown (by default). The panel hides
+   * it while its search is open: only the field and « Annuler » stay at its top.
+   */
+  controls?: boolean;
+  /** The chips go to the next line (large text) instead of scrolling sideways. */
+  wrap?: boolean;
+  style?: ViewStyle;
+}
+
+/**
+ * The search field with, under it, the one row of controls: the « Filtres »
+ * pill, then the chips of what the map shows. The top of every layout of the
+ * « Carte » tab (the panel's header, the list's header, the list's full-screen
+ * map): the same two things in the same order, whatever chip is lit. The field
+ * keeps its place in the tree whether the row shows or not, so hiding the row
+ * never takes the focus (and the keyboard) away from it.
+ */
+export function SearchAndFilters({
+  filters,
+  selection,
+  onSelectionChange,
+  onOpenFilters,
+  filtersOpen,
+  field,
+  controls = true,
+  wrap = false,
+  style,
+}: SearchAndFiltersProps) {
+  const { spacing } = useTheme();
+  return (
+    <View testID="search-and-filters" style={[{ gap: spacing.sm }, style]}>
+      {field}
+      {controls ? (
+        <MapFilterChips
+          value={selection}
+          onChange={onSelectionChange}
+          wrap={wrap}
+          contentContainerStyle={wrap ? undefined : { paddingVertical: spacing.xs }}
+          leading={
+            <FiltersPill
+              count={activeFilterCount(filters)}
+              onPress={onOpenFilters}
+              expanded={filtersOpen}
+            />
+          }
+        />
+      ) : null}
+    </View>
+  );
+}
+
+export interface DiscoverHeaderProps extends FilterBarProps, SearchAndFiltersProps {
   /** Sentence under the filters (position unknown). */
   notice?: string | null;
   /** Button after the sentence: « Ouvrir les réglages » when the location was refused. */
   noticeAction?: { label: string; onPress: () => void };
-  style?: ViewStyle;
 }
 
-/** Header of the « Liste » view, over the list: title with « Créer », then the row of pills. */
+/**
+ * Header of the « Liste » view, over the list: title with the Agenda button,
+ * the search field, the one row of controls (the « Filtres » pill, then the
+ * chips of what the map shows) and, under it, the distance pill.
+ */
 export function DiscoverHeader({
   filters,
-  onFiltersChange,
   radius,
+  selection,
+  onSelectionChange,
+  onOpenFilters,
+  filtersOpen,
+  field,
   notice,
   noticeAction,
   style,
 }: DiscoverHeaderProps) {
   const { spacing } = useTheme();
   const largeText = useLargeText();
-  const { createWalk } = useDiscoverNavigation();
   return (
     <View style={[{ gap: spacing.xs }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="title" accessibilityRole="header">
           {t.discover.title}
         </Text>
-        <CreateButton onPress={createWalk} />
+        <AgendaButton variant="floating" />
       </View>
-      <FilterBar
+      <SearchAndFilters
         filters={filters}
-        onFiltersChange={onFiltersChange}
-        radius={radius}
+        selection={selection}
+        onSelectionChange={onSelectionChange}
+        onOpenFilters={onOpenFilters}
+        filtersOpen={filtersOpen}
+        field={field}
         wrap={largeText}
       />
+      <FilterBar radius={radius} wrap={largeText} />
       {notice ? (
         <Text variant="caption" color="textMuted">
           {notice}
@@ -236,55 +294,19 @@ export function DiscoverHeader({
 }
 
 /**
- * « Créer », the main action of the tab: a round button with a plus, on the
- * floating material tinted with the primary colour (like the main action of
- * an iOS toolbar), the same size as the pills.
- */
-export function CreateButton({ onPress }: { onPress: () => void }) {
-  const { minTouchSize, controlHeight } = useTheme();
-  return (
-    <PressableScale
-      testID="create-walk"
-      accessibilityRole="button"
-      accessibilityLabel={t.discover.createA11y}
-      onPress={onPress}
-      style={{ minWidth: minTouchSize, minHeight: minTouchSize, justifyContent: 'center' }}
-    >
-      <Material
-        tinted
-        style={{
-          alignSelf: 'center',
-          width: controlHeight,
-          height: controlHeight,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: controlHeight / 2,
-        }}
-      >
-        <Icon name="plus" size={20} color="onPrimary" />
-      </Material>
-    </PressableScale>
-  );
-}
-
-/**
- * Controls floating over a full-screen map, from the top of the screen and
- * without any band: the pills on the left, « Créer » on the right (when
- * given), a notice under them. The title stays, hidden, for screen readers
- * (the tab bar already shows it). Reports its height so the map and the panel
- * keep clear of it.
+ * What floats over the top of the panel view's map: only the small round
+ * Agenda button at the right and, under it, a notice when the position is
+ * unknown. No chips and no search: they live in the panel (ADR 0054). The title
+ * stays, hidden, for screen readers (the tab bar already shows it). Reports its
+ * height so the panel, at its high position, keeps clear of it.
  */
 export function MapTopControls({
-  filters,
-  onFiltersChange,
   notice,
   noticeAction,
-  onCreate,
   onHeightChange,
-}: FilterBarProps & {
+}: {
   notice?: string | null;
   noticeAction?: { label: string; onPress: () => void };
-  onCreate?: () => void;
   onHeightChange: (height: number) => void;
 }) {
   const { spacing, minTouchSize, controlHeight } = useTheme();
@@ -300,39 +322,31 @@ export function MapTopControls({
         left: 0,
         right: 0,
         paddingTop: insets.top,
-        // Keeps the panel, at its high position, a little away from the pills.
+        // Keeps the panel, at its high position, a little away from the controls.
         paddingBottom: spacing.sm,
         gap: spacing.xs,
       }}
     >
-      {onCreate ? (
-        <Text accessibilityRole="header" style={visuallyHidden}>
-          {t.discover.title}
-        </Text>
-      ) : null}
+      <Text accessibilityRole="header" style={visuallyHidden}>
+        {t.discover.title}
+      </Text>
       <View
         pointerEvents="box-none"
-        // « Créer » keeps the screen's margin (its touch area is larger than the button).
+        // The Agenda button keeps the screen's margin (its touch area is larger than the button).
         style={{
           flexDirection: 'row',
-          alignItems: 'center',
+          justifyContent: 'flex-end',
           paddingRight: spacing.lg - (minTouchSize - controlHeight) / 2,
         }}
       >
-        <FilterBar
-          filters={filters}
-          onFiltersChange={onFiltersChange}
-          style={{ marginHorizontal: 0, flexShrink: 1 }}
-          contentContainerStyle={{ paddingRight: spacing.sm }}
-        />
-        {onCreate ? (
-          <View style={{ marginLeft: 'auto' }}>
-            <CreateButton onPress={onCreate} />
-          </View>
-        ) : null}
+        <AgendaButton variant="floating" />
       </View>
       {notice ? (
-        <View pointerEvents="box-none" style={{ paddingHorizontal: spacing.lg }}>
+        <View
+          pointerEvents="box-none"
+          // Leaves the right edge to the « Ma position » button under the Agenda button.
+          style={{ paddingLeft: spacing.lg, paddingRight: spacing.lg + minTouchSize }}
+        >
           <MapNotice message={notice} action={noticeAction} align="start" />
         </View>
       ) : null}
@@ -395,17 +409,16 @@ export function StaleNotice({
   );
 }
 
-/** Walks by start date, soonest first. */
-export function byStartDate(walks: readonly WalkSearchResult[]): WalkSearchResult[] {
-  return [...walks].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-}
-
 /**
- * A walk search with a manual refresh (pull-to-refresh, refresh button) and an
+ * A walk search with a manual refresh (pull-to-refresh of the list) and an
  * automatic one when the tab regains focus, if the data is older than 30 s.
+ * `options.autoRefreshMs` adds the periodic refresh of the map.
  */
-export function useRefreshableSearch(params: WalkSearchParams | null) {
-  const search = useWalkSearch(params);
+export function useRefreshableSearch(
+  params: WalkSearchParams | null,
+  options?: SearchRefreshOptions,
+) {
+  const search = useWalkSearch(params, options);
   useRefetchOnFocusIfStale({
     refetch: search.refetch,
     dataUpdatedAt: search.dataUpdatedAt,
@@ -430,20 +443,183 @@ export function useRefreshableSearch(params: WalkSearchParams | null) {
 }
 
 /**
- * Search that follows the visible map area (debounced). Before the position is
- * known nothing is searched; then the map is moved to `startRegion` once.
- * `enabled: false` keeps the state (last area) but searches nothing.
+ * Places around the map (`GET /places`) with the same refreshes as the walk
+ * search: when the tab regains focus if older than 30 s, and every
+ * `options.autoRefreshMs` if given.
+ */
+export function useRefreshablePlaces(
+  params: PlaceSearchParams | null,
+  options?: SearchRefreshOptions,
+) {
+  const query = usePlaces(params, options);
+  useRefetchOnFocusIfStale({
+    refetch: query.refetch,
+    dataUpdatedAt: query.dataUpdatedAt,
+    enabled: params !== null,
+    busy: query.isFetching,
+  });
+  return query;
+}
+
+const NO_WALKS: WalkSearchResult[] = [];
+
+/** A query is waiting for the first answer of its parameters (previous results may be shown meanwhile). */
+function isLoadingNew(query: {
+  isPending: boolean;
+  isFetching: boolean;
+  isPlaceholderData: boolean;
+}) {
+  return query.isPending || (query.isFetching && query.isPlaceholderData);
+}
+
+/**
+ * The tab's filters as `GET /places` parameters, the single place to extend
+ * when a filter reaches the places: « Taille de mon chien » (`size`, for the
+ * carers who accept it) and « Type de garde » (`careKinds`, for carers and care
+ * requests). The server does the filtering; nothing is filtered on the client.
+ * Nothing is sent for a filter left at its default.
+ */
+export function placeFiltersFor(filters: WalkFilters): Partial<PlaceSearchParams> {
+  const params: Partial<PlaceSearchParams> = {};
+  if (filters.size !== 'all') params.size = filters.size;
+  if (filters.careKinds.length > 0) params.careKinds = filters.careKinds;
+  return params;
+}
+
+/** One row of the map's lists, or one thing to select on the map. */
+export type MapItem =
+  | { type: 'walk'; key: string; walk: WalkSearchResult; distance: number }
+  | { type: 'place'; key: string; place: PlaceResponse; distance: number };
+
+export const walkKey = (id: string) => `walk-${id}`;
+export const placeKey = (id: string) => `place-${id}`;
+
+/**
+ * Walks and places in one list, nearest first from `origin` (spec V2 §4.14);
+ * at the same distance, the soonest walk first, then the places.
+ */
+export function mapItems(
+  walks: readonly WalkSearchResult[],
+  places: readonly PlaceResponse[],
+  origin: GeoPoint,
+): MapItem[] {
+  const items: MapItem[] = [
+    ...walks.map((walk) => ({
+      type: 'walk' as const,
+      key: walkKey(walk.id),
+      walk,
+      distance: distanceMeters(origin, walk.location),
+    })),
+    ...places.map((place) => ({
+      type: 'place' as const,
+      key: placeKey(place.id),
+      place,
+      distance: distanceMeters(origin, { latitude: place.latitude, longitude: place.longitude }),
+    })),
+  ];
+  return items.sort((a, b) => {
+    if (a.distance !== b.distance) return a.distance - b.distance;
+    if (a.type === 'walk' && b.type === 'walk') {
+      return Date.parse(a.walk.startsAt) - Date.parse(b.walk.startsAt);
+    }
+    return a.type === 'walk' ? -1 : b.type === 'walk' ? 1 : 0;
+  });
+}
+
+/**
+ * What the map shows, from the two searches: walks (`GET /walks`, when the
+ * walks are not filtered out) and the other places (`GET /places`, with the
+ * `kinds` of the lit chips). Either can fail without hiding the other: a failed
+ * `GET /places` leaves the walks usable, with a notice. Both searches refresh
+ * by themselves every `MAP_AUTO_REFRESH_MS`, silently, while the screen is
+ * focused (the tabs stay mounted behind another tab or a pushed screen, where
+ * polling would be wasted; React Query already pauses while the app is in the
+ * background).
+ */
+export function useMapContent({
+  walkParams,
+  placeParams,
+  selection,
+}: {
+  walkParams: WalkSearchParams | null;
+  placeParams: PlaceSearchParams | null;
+  selection: MapSelection;
+}) {
+  const focused = useIsFocused();
+  const refreshOptions: SearchRefreshOptions = {
+    autoRefreshMs: focused ? MAP_AUTO_REFRESH_MS : false,
+  };
+  const walkResult = useRefreshableSearch(walkParams, refreshOptions);
+  const placesQuery = useRefreshablePlaces(placeParams, refreshOptions);
+  const walksOn = walkParams !== null;
+  const placesOn = placeParams !== null;
+  // A stable empty list, so the lists built from it are not rebuilt on every render.
+  const walks = (walksOn ? walkResult.search.data : undefined) ?? NO_WALKS;
+  const places = useMemo(
+    () => (placesOn ? placesShown(placesQuery.data ?? [], selection) : []),
+    [placesOn, placesQuery.data, selection],
+  );
+  const [refreshing, setRefreshing] = useState(false);
+  async function refresh() {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        walksOn ? walkResult.search.refetch() : null,
+        placesOn ? placesQuery.refetch() : null,
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+  const placesFailed = placesOn && placesQuery.isError && placesQuery.data === undefined;
+  return {
+    /** The walk search (its state only means something while `walksOn`). */
+    search: walkResult.search,
+    placesQuery,
+    walksOn,
+    placesOn,
+    walks,
+    places,
+    /** Nothing to show yet: a search that is on has not answered the first time. */
+    pending:
+      (walksOn && walkResult.search.isPending) ||
+      (placesOn && placesQuery.isPending && walks.length === 0),
+    /**
+     * A search is loading new parameters (the first time, or another area or filters, with
+     * the previous results still shown): not a refresh of the same search, which is silent.
+     */
+    loadingNew:
+      (walksOn && isLoadingNew(walkResult.search)) || (placesOn && isLoadingNew(placesQuery)),
+    /** `GET /places` failed with nothing to show from it. */
+    placesFailed,
+    /**
+     * Only walks can be on screen (places filtered out or failed): the screens keep
+     * the walk wording (« 3 balades dans cette zone », « Aucune balade… »).
+     */
+    walkWording: walksOn && places.length === 0 && (!placesOn || placesFailed),
+    refreshing,
+    refresh,
+  };
+}
+
+/**
+ * Search that follows the visible map area (debounced): walks and places of
+ * the selection. Before the position is known nothing is searched; then the
+ * map is moved to `startRegion` once. `enabled: false` keeps the state (last
+ * area) but searches nothing.
  */
 export function useMapAreaSearch({
   located,
   startRegion,
   filters,
+  selection,
   map,
   enabled = true,
 }: {
   located: boolean;
   startRegion: MapRegion;
   filters: WalkFilters;
+  selection: MapSelection;
   map: RefObject<MapView | null>;
   enabled?: boolean;
 }) {
@@ -453,24 +629,82 @@ export function useMapAreaSearch({
   }, [located, startRegion, map]);
   const region = located && enabled ? (pannedRegion ?? startRegion) : null;
   const searchRegion = useDebouncedValue(region, SEARCH_DEBOUNCE_MS);
-  const params = useMemo(
-    () => (searchRegion ? searchParamsFor(searchRegion, filters) : null),
-    [searchRegion, filters],
+  const walkParams = useMemo(
+    () => (searchRegion && showsWalks(selection) ? searchParamsFor(searchRegion, filters) : null),
+    [searchRegion, filters, selection],
   );
-  const result = useRefreshableSearch(params);
+  const placeParams = useMemo(() => {
+    const kinds = placeKindsFor(selection);
+    return searchRegion && kinds !== null
+      ? { ...placeParamsFor(searchRegion, kinds), ...placeFiltersFor(filters) }
+      : null;
+  }, [searchRegion, selection, filters]);
+  const content = useMapContent({ walkParams, placeParams, selection });
   const searching = useDelayedFlag(
-    region !== null && (result.search.isFetching || region !== searchRegion) && !result.refreshing,
+    region !== null && (content.loadingNew || region !== searchRegion) && !content.refreshing,
     LOADING_DELAY_MS,
   );
   return {
-    ...result,
+    ...content,
     searching,
     /** Where the map should open: the last area seen, else the start region. */
     mapRegion: pannedRegion ?? startRegion,
     onRegionChange: (next: MapRegion) => {
       if (located) setPannedRegion(next);
     },
+    /** Moves the map to `next` (a locality chosen in the search): the area searched follows. */
+    centerOn: (next: MapRegion) => {
+      setPannedRegion(next);
+      map.current?.animateToRegion(next, 400);
+    },
   };
+}
+
+/** A line under the map's controls or the list's header when `GET /places` failed. */
+export function PlacesErrorNotice({ onRetry, style }: { onRetry: () => void; style?: ViewStyle }) {
+  const { spacing } = useTheme();
+  return (
+    <View
+      testID="places-error"
+      accessibilityLiveRegion="polite"
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }, style]}
+    >
+      <Text variant="caption" color="warning" style={{ flex: 1 }}>
+        {t.map.placesError}
+      </Text>
+      <Button variant="secondary" label={t.common.retry} onPress={onRetry} />
+    </View>
+  );
+}
+
+/**
+ * The discreet count in the panel's header (the caption under the chips): a
+ * short « 12 résultats », « 3 balades », « 100+ balades »; « Recherche… » while
+ * nothing has answered yet; nothing (`null`) when the search failed and there
+ * is nothing to show, where the list itself shows the error.
+ */
+export function mapCountCaption({
+  loading,
+  failed,
+  count,
+  walkWording,
+}: {
+  /** Not located yet, or a search has not answered the first time. */
+  loading: boolean;
+  /** The search failed and nothing is shown (the list shows the error). */
+  failed: boolean;
+  count: number;
+  /** Only walks can be shown: the caption says « balades » rather than « résultats ». */
+  walkWording: boolean;
+}): string | null {
+  if (loading) return t.map.loading;
+  if (failed) return null;
+  if (walkWording) {
+    if (count === 0) return t.discover.noWalkCount;
+    if (isSearchCapped(count)) return format(t.discover.resultCountCapped, { count });
+    return plural(t.discover.resultCount, count);
+  }
+  return count === 0 ? t.map.noResultCount : plural(t.map.resultCount, count);
 }
 
 export interface FloatingButtonProps {

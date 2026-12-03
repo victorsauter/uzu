@@ -173,7 +173,7 @@ public sealed class DeviceAndPreferenceTests(ApiFixture fixture) : ApiTestBase(f
 
         var preferences = await client.GetFromJsonAsync<NotificationPreferencesResponse>("/api/v1/me/notification-preferences", Json, Ct);
 
-        Assert.Equal(new NotificationPreferencesResponse(true, true, true, true), preferences);
+        Assert.Equal(new NotificationPreferencesResponse(true, true, true, true, true, true), preferences);
         Assert.Equal(0, await WithDbAsync(db => db.NotificationPreferences.CountAsync(Ct)));
     }
 
@@ -186,16 +186,16 @@ public sealed class DeviceAndPreferenceTests(ApiFixture fixture) : ApiTestBase(f
         var response = await client.PutAsJsonAsync("/api/v1/me/notification-preferences",
             new { registrations = false, walkChanges = true, messages = false, reminders = true }, Ct);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(new NotificationPreferencesResponse(false, true, false, true), await response.Content.ReadFromJsonAsync<NotificationPreferencesResponse>(Json, Ct));
+        Assert.Equal(new NotificationPreferencesResponse(false, true, false, true, true, true), await response.Content.ReadFromJsonAsync<NotificationPreferencesResponse>(Json, Ct));
 
         await client.PutAsJsonAsync("/api/v1/me/notification-preferences",
             new { registrations = true, walkChanges = false, messages = false, reminders = false }, Ct);
 
         Assert.Equal(
-            new NotificationPreferencesResponse(true, false, false, false),
+            new NotificationPreferencesResponse(true, false, false, false, true, true),
             await client.GetFromJsonAsync<NotificationPreferencesResponse>("/api/v1/me/notification-preferences", Json, Ct));
         Assert.Equal(
-            new NotificationPreferencesResponse(true, true, true, true),
+            new NotificationPreferencesResponse(true, true, true, true, true, true),
             await other.GetFromJsonAsync<NotificationPreferencesResponse>("/api/v1/me/notification-preferences", Json, Ct));
         Assert.Equal(1, await WithDbAsync(db => db.NotificationPreferences.CountAsync(Ct)));
     }
@@ -208,5 +208,41 @@ public sealed class DeviceAndPreferenceTests(ApiFixture fixture) : ApiTestBase(f
         var response = await client.PutAsJsonAsync("/api/v1/me/notification-preferences", new { registrations = false }, Ct);
 
         await AssertValidationProblemAsync(response, "walkChanges", "messages", "reminders");
+    }
+
+    [Fact]
+    public async Task Social_preference_is_on_by_default_and_kept_when_omitted()
+    {
+        var (client, _) = await SignedInAsync();
+        const string Url = "/api/v1/me/notification-preferences";
+
+        var off = await client.PutAsJsonAsync(Url, new { registrations = true, walkChanges = true, messages = true, reminders = true, social = false }, Ct);
+        Assert.Equal(new NotificationPreferencesResponse(true, true, true, true, false, true), await off.Content.ReadFromJsonAsync<NotificationPreferencesResponse>(Json, Ct));
+
+        // A client written before the social preference sends the four V1 values: social keeps its value.
+        var omitted = await client.PutAsJsonAsync(Url, new { registrations = false, walkChanges = true, messages = true, reminders = true }, Ct);
+        Assert.Equal(new NotificationPreferencesResponse(false, true, true, true, false, true), await omitted.Content.ReadFromJsonAsync<NotificationPreferencesResponse>(Json, Ct));
+        Assert.Equal(
+            new NotificationPreferencesResponse(false, true, true, true, false, true),
+            await client.GetFromJsonAsync<NotificationPreferencesResponse>(Url, Json, Ct));
+
+        // Without a row, omitted means on.
+        var (other, _) = await SignedInAsync("bob", "Bob");
+        var first = await other.PutAsJsonAsync(Url, new { registrations = true, walkChanges = true, messages = false, reminders = true }, Ct);
+        Assert.Equal(new NotificationPreferencesResponse(true, true, false, true, true, true), await first.Content.ReadFromJsonAsync<NotificationPreferencesResponse>(Json, Ct));
+    }
+
+    [Fact]
+    public async Task Care_preference_is_on_by_default_and_kept_when_omitted()
+    {
+        var (client, _) = await SignedInAsync();
+        const string Url = "/api/v1/me/notification-preferences";
+
+        var off = await client.PutAsJsonAsync(Url, new { registrations = true, walkChanges = true, messages = true, reminders = true, care = false }, Ct);
+        Assert.Equal(new NotificationPreferencesResponse(true, true, true, true, true, false), await off.Content.ReadFromJsonAsync<NotificationPreferencesResponse>(Json, Ct));
+
+        // Omitted, care keeps its value; social likewise.
+        var omitted = await client.PutAsJsonAsync(Url, new { registrations = true, walkChanges = true, messages = true, reminders = true, social = false }, Ct);
+        Assert.Equal(new NotificationPreferencesResponse(true, true, true, true, false, false), await omitted.Content.ReadFromJsonAsync<NotificationPreferencesResponse>(Json, Ct));
     }
 }

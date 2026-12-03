@@ -219,7 +219,14 @@ function DemoAccountRow({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={format(t.demoData.signInAsA11y, { name: account.displayName })}
+      accessibilityLabel={
+        account.showcaseTag
+          ? format(t.demoData.signInAsTaggedA11y, {
+              name: account.displayName,
+              tag: account.showcaseTag,
+            })
+          : format(t.demoData.signInAsA11y, { name: account.displayName })
+      }
       accessibilityState={{ disabled }}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -247,6 +254,7 @@ function DemoAccountRow({
         <Text variant="caption" color="textMuted" numberOfLines={1}>
           {account.dogNames.length > 0 ? account.dogNames.join(', ') : t.demoData.noDog}
         </Text>
+        {account.showcaseTag ? <Badge label={account.showcaseTag} tone="info" /> : null}
       </View>
     </Pressable>
   );

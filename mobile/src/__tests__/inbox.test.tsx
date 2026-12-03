@@ -1,0 +1,365 @@
+import { router } from 'expo-router';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import type { ConversationSummary, FriendRequest, UnreadCount } from '@/api/types';
+import { sessionStore } from '@/auth/sessionStore';
+import { lastMessagePreview } from '@/components/ConversationRow';
+import { BADGE_MAX, pageWithRead, tabBadge, unreadFor, withoutUnread } from '@/lib/unread';
+import { enumLabel, format, plural, t } from '@/strings';
+import { authResponse, otherUser, walkDetail } from '@/test/fixtures';
+import { mockApi, ok, type MockHandler, type MockRequest } from '@/test/mockApi';
+
+const APP_DIR = './src/app';
+const noContent = () => new Response(null, { status: 204 });
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+const walkId = 'a1a1a1a1-0000-4000-8000-000000000001';
+const directId = 'c0c0c0c0-0000-4000-8000-0000000000d1';
+const careConversationId = 'c0c0c0c0-0000-4000-8000-0000000000c1';
+const nadia = {
+  id: '6f1d3c1e-0000-4000-8000-0000000000a1',
+  displayName: 'Nadia K.',
+  photoUrl: null,
+};
+
+const walkConversation: ConversationSummary = {
+  id: walkId,
+  kind: 'Walk',
+  title: 'Tour du lac',
+  avatars: [otherUser],
+  lastMessage: { text: 'on se gare où ?', authorName: 'Hugo', createdAt: minutesAgo(5) },
+  unreadCount: 2,
+  walkId,
+  careRequestId: null,
+};
+const directConversation: ConversationSummary = {
+  id: directId,
+  kind: 'Direct',
+  title: otherUser.displayName,
+  avatars: [otherUser],
+  lastMessage: { text: 'À samedi !', authorName: otherUser.displayName, createdAt: minutesAgo(30) },
+  unreadCount: 1,
+  walkId: null,
+  careRequestId: null,
+};
+const careConversation: ConversationSummary = {
+  id: careConversationId,
+  kind: 'Care',
+  title: 'Promenade avec Hugo Bernard',
+  avatars: [otherUser],
+  // Removed or hidden: the API sends neither its text nor its author.
+  lastMessage: { text: '', authorName: null, createdAt: minutesAgo(60) },
+  unreadCount: 0,
+  walkId: null,
+  careRequestId: 'ca5e0000-0000-4000-8000-000000000001',
+};
+
+const byFilter: Record<string, ConversationSummary[]> = {
+  All: [walkConversation, directConversation, careConversation],
+  Walks: [walkConversation],
+  Direct: [directConversation],
+  Care: [careConversation],
+};
+
+const nadiaRequest: FriendRequest = {
+  id: 'f1f1f1f1-0000-4000-8000-000000000001',
+  direction: 'Received',
+  user: nadia,
+  message: 'On s’est croisées au parc, on se fait une balade ?',
+  createdAt: minutesAgo(10),
+};
+
+const counts = (total: number): UnreadCount => ({ total, walks: total, direct: 0, care: 0 });
+
+/** The query parameter `filter` of a call to the inbox (`All` when absent). */
+const filterOf = (call: MockRequest) => /filter=(\w+)/.exec(call.path)?.[1] ?? 'All';
+
+function inboxRoutes(
+  overrides: Record<string, MockHandler> = {},
+  requests: FriendRequest[] = [],
+): Record<string, MockHandler> {
+  return {
+    'GET /api/v1/me/conversations': (call) => ok({ items: byFilter[filterOf(call)], next: null }),
+    'GET /api/v1/me/conversations/unread-count': () => ok(counts(3)),
+    'GET /api/v1/me/friend-requests': () => ok({ items: requests, next: null }),
+    ...overrides,
+  };
+}
+
+async function openInbox(routes: Record<string, MockHandler>) {
+  const mocked = mockApi(routes);
+  await sessionStore.set(authResponse());
+  await renderRouter(APP_DIR, { initialUrl: '/inbox' });
+  return mocked;
+}
+
+const filterChip = (filter: 'All' | 'Walks' | 'Direct' | 'Care') =>
+  screen.getByRole('radio', { name: enumLabel('ConversationFilter', filter) });
+
+afterEach(async () => {
+  await act(() => sessionStore.clear());
+  jest.restoreAllMocks();
+});
+
+describe('the inbox', () => {
+  it('lists every kind of conversation, newest activity first', async () => {
+    await openInbox(inboxRoutes());
+    expect(await screen.findByText('Tour du lac')).toBeTruthy();
+    expect(screen.getByRole('header', { name: t.inbox.title })).toBeTruthy();
+    // A walk discussion: « Hugo : on se gare où ? ».
+    expect(screen.getByText('Hugo : on se gare où ?')).toBeTruthy();
+    expect(screen.getByText(otherUser.displayName)).toBeTruthy();
+    // A care conversation has its tag; its removed last message shows as unavailable.
+    expect(screen.getByText('Promenade avec Hugo Bernard')).toBeTruthy();
+    expect(screen.getByText(enumLabel('ConversationKind', 'Care'))).toBeTruthy();
+    expect(screen.getByText(t.inbox.lastMessageUnavailable)).toBeTruthy();
+    // Unread counts on the right.
+    expect(screen.getByLabelText(plural(t.inbox.unread, 2))).toBeTruthy();
+    expect(screen.getByLabelText(plural(t.inbox.unread, 1))).toBeTruthy();
+  });
+
+  it.each([
+    ['Walks', 'Tour du lac', [otherUser.displayName, 'Promenade avec Hugo Bernard']],
+    ['Direct', otherUser.displayName, ['Tour du lac', 'Promenade avec Hugo Bernard']],
+    ['Care', 'Promenade avec Hugo Bernard', ['Tour du lac', otherUser.displayName]],
+  ] as const)('narrows the list with the %s chip', async (filter, shown, hidden) => {
+    const { calls } = await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    expect(filterChip('All').props.accessibilityState.selected).toBe(true);
+
+    await fireEvent.press(filterChip(filter));
+
+    await waitFor(() => expect(screen.queryByText(hidden[0])).toBeNull());
+    expect(await screen.findByText(shown)).toBeTruthy();
+    expect(screen.queryByText(hidden[0])).toBeNull();
+    expect(screen.queryByText(hidden[1])).toBeNull();
+    expect(filterChip(filter).props.accessibilityState.selected).toBe(true);
+    expect(filterChip('All').props.accessibilityState.selected).toBe(false);
+    expect(
+      calls.some((c) => c.path.startsWith('/api/v1/me/conversations?') && filterOf(c) === filter),
+    ).toBe(true);
+  });
+
+  it('labels the four chips « Toutes », « Balades », « Privées », « Gardes »', async () => {
+    await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    for (const label of ['Toutes', 'Balades', 'Privées', 'Gardes']) {
+      expect(screen.getByRole('radio', { name: label })).toBeTruthy();
+    }
+  });
+
+  it('says what the empty list of a filter is for', async () => {
+    await openInbox(
+      inboxRoutes({ 'GET /api/v1/me/conversations': () => ok({ items: [], next: null }) }),
+    );
+    expect(await screen.findByText(t.inbox.emptyAllTitle)).toBeTruthy();
+    await fireEvent.press(filterChip('Care'));
+    expect(await screen.findByText(t.inbox.emptyCareTitle)).toBeTruthy();
+  });
+
+  it('opens a walk discussion on the walk screen and any other conversation on its own', async () => {
+    await openInbox({
+      ...inboxRoutes(),
+      [`GET /api/v1/walks/${walkId}`]: () => ok(walkDetail({ isOrganizer: true })),
+      [`GET /api/v1/walks/${walkId}/messages`]: () => ok({ items: [], hasMore: false }),
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: /^Tour du lac/ }));
+    await waitFor(() => expect(screen).toHavePathname(`/walks/${walkId}/messages`));
+  });
+
+  it('opens a private conversation on the conversation screen', async () => {
+    await openInbox(inboxRoutes());
+    await fireEvent.press(
+      await screen.findByRole('button', { name: new RegExp(`^${otherUser.displayName}`) }),
+    );
+    await waitFor(() => expect(screen).toHavePathname(`/conversations/${directId}`));
+  });
+});
+
+describe('the « Demandes » section', () => {
+  it('lists the friend requests I received, with their message', async () => {
+    await openInbox(inboxRoutes({}, [nadiaRequest]));
+    expect(await screen.findByText(t.inbox.requestsTitle)).toBeTruthy();
+    expect(screen.getByText(format(t.inbox.requestCaption, { name: 'Nadia K.' }))).toBeTruthy();
+    expect(screen.getByText(nadiaRequest.message!)).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: format(t.friends.acceptA11y, { name: 'Nadia K.' }) }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: format(t.friends.ignoreA11y, { name: 'Nadia K.' }) }),
+    ).toBeTruthy();
+  });
+
+  it('reports the message of a request, which opens the report of that request', async () => {
+    await openInbox(inboxRoutes({}, [nadiaRequest]));
+    await screen.findByText(t.inbox.requestsTitle);
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: format(t.friends.reportA11y, { name: 'Nadia K.' }) }),
+    );
+
+    await waitFor(() => expect(screen).toHavePathname('/report'));
+    expect(screen).toHaveSearchParams({
+      kind: 'friendRequest',
+      id: nadiaRequest.id,
+      name: 'Nadia K.',
+    });
+  });
+
+  it('is absent when there is no request', async () => {
+    await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    expect(screen.queryByText(t.inbox.requestsTitle)).toBeNull();
+  });
+
+  it('opens the conversation the request starts once accepted', async () => {
+    const nadiaConversation: ConversationSummary = {
+      ...directConversation,
+      id: 'c0c0c0c0-0000-4000-8000-0000000000a1',
+      title: 'Nadia K.',
+      avatars: [nadia],
+      lastMessage: {
+        text: nadiaRequest.message!,
+        authorName: 'Nadia K.',
+        createdAt: new Date().toISOString(),
+      },
+    };
+    let accepted = false;
+    const { calls } = await openInbox({
+      ...inboxRoutes(),
+      'GET /api/v1/me/friend-requests': () =>
+        ok({ items: accepted ? [] : [nadiaRequest], next: null }),
+      [`POST /api/v1/friend-requests/${nadiaRequest.id}/accept`]: () => {
+        accepted = true;
+        return ok({ friendshipId: nadiaRequest.id, state: 'Friend' });
+      },
+      'GET /api/v1/me/conversations': (call) =>
+        ok({
+          items:
+            accepted && filterOf(call) === 'Direct'
+              ? [nadiaConversation, directConversation]
+              : byFilter[filterOf(call)],
+          next: null,
+        }),
+    });
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: format(t.friends.acceptA11y, { name: 'Nadia K.' }),
+      }),
+    );
+
+    await waitFor(() => expect(screen).toHavePathname(`/conversations/${nadiaConversation.id}`));
+    expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/accept'))).toBe(true);
+  });
+
+  it('ignores a request silently: it leaves the list, nothing opens', async () => {
+    let ignored = false;
+    const { calls } = await openInbox({
+      ...inboxRoutes(),
+      'GET /api/v1/me/friend-requests': () =>
+        ok({ items: ignored ? [] : [nadiaRequest], next: null }),
+      [`POST /api/v1/friend-requests/${nadiaRequest.id}/ignore`]: () => {
+        ignored = true;
+        return noContent();
+      },
+    });
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: format(t.friends.ignoreA11y, { name: 'Nadia K.' }),
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText(nadiaRequest.message!)).toBeNull());
+    expect(screen).toHavePathname('/inbox');
+    expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/ignore'))).toBe(true);
+  });
+});
+
+describe('unread badge and read marker', () => {
+  const unreadLabel = (count: number) => plural(t.tabs.inboxUnreadA11y, count);
+
+  it('shows the unread total on the Discussions tab', async () => {
+    await openInbox(inboxRoutes());
+    expect(await screen.findByLabelText(unreadLabel(3))).toBeTruthy();
+  });
+
+  it('marks a conversation as read when it is opened, and updates the badge', async () => {
+    let read = false;
+    const { calls } = await openInbox({
+      ...inboxRoutes(),
+      'GET /api/v1/me/conversations/unread-count': () =>
+        ok(
+          read ? { total: 2, walks: 2, direct: 0, care: 0 } : { ...counts(3), walks: 2, direct: 1 },
+        ),
+      [`GET /api/v1/conversations/${directId}`]: () =>
+        ok({ ...directConversation, members: [otherUser], canSend: true }),
+      [`GET /api/v1/conversations/${directId}/messages`]: () => ok({ items: [], hasMore: false }),
+      [`POST /api/v1/conversations/${directId}/read`]: () => {
+        read = true;
+        return noContent();
+      },
+    });
+    expect(await screen.findByLabelText(unreadLabel(3))).toBeTruthy();
+
+    await fireEvent.press(
+      await screen.findByRole('button', { name: new RegExp(`^${otherUser.displayName}`) }),
+    );
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'POST' && c.path.endsWith(`${directId}/read`))).toBe(
+        true,
+      ),
+    );
+    await screen.findByText(t.conversation.emptyTitle);
+    // Back on the tab bar: the badge counts one message less.
+    await act(() => router.back());
+    expect(await screen.findByLabelText(unreadLabel(2))).toBeTruthy();
+  });
+
+  it('hides the badge when nothing is unread', async () => {
+    await openInbox(
+      inboxRoutes({
+        'GET /api/v1/me/conversations/unread-count': () => ok(counts(0)),
+      }),
+    );
+    await screen.findByText('Tour du lac');
+    expect(screen.queryByLabelText(unreadLabel(0))).toBeNull();
+  });
+});
+
+describe('unread helpers', () => {
+  it('caps the tab badge at 99+ and hides it at zero', () => {
+    expect(tabBadge(undefined)).toBeUndefined();
+    expect(tabBadge(counts(0))).toBeUndefined();
+    expect(tabBadge(counts(7))).toBe(7);
+    expect(tabBadge(counts(BADGE_MAX + 1))).toBe('99+');
+  });
+
+  it('reads the count of each filter', () => {
+    const value = { total: 6, walks: 3, direct: 2, care: 1 };
+    expect(unreadFor(value, 'All')).toBe(6);
+    expect(unreadFor(value, 'Walks')).toBe(3);
+    expect(unreadFor(value, 'Direct')).toBe(2);
+    expect(unreadFor(value, 'Care')).toBe(1);
+  });
+
+  it('drops the read messages from the total and from their kind, never below zero', () => {
+    const value = { total: 6, walks: 3, direct: 2, care: 1 };
+    expect(withoutUnread(value, 'Direct', 2)).toEqual({ total: 4, walks: 3, direct: 0, care: 1 });
+    expect(withoutUnread(value, 'Care', 5)).toEqual({ total: 1, walks: 3, direct: 2, care: 0 });
+  });
+
+  it('clears the unread count of one row of a page', () => {
+    const page = pageWithRead(
+      { items: [walkConversation, directConversation], next: null },
+      walkId,
+    );
+    expect(page.items.map((item) => item.unreadCount)).toEqual([0, 1]);
+  });
+
+  it('previews the last message', () => {
+    expect(lastMessagePreview(walkConversation)).toBe('Hugo : on se gare où ?');
+    expect(lastMessagePreview(careConversation)).toBe(t.inbox.lastMessageUnavailable);
+    expect(lastMessagePreview({ ...directConversation, lastMessage: null })).toBe(
+      t.inbox.noMessage,
+    );
+  });
+});

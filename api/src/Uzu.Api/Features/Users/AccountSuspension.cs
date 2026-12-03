@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
@@ -11,6 +12,24 @@ namespace Uzu.Api.Features.Users;
 /// stopped, its upcoming walks cancelled with their registrants told, its push devices removed,
 /// and its upcoming registrations to other people's walks cancelled. The account may still
 /// delete itself. Lifting the suspension restores none of it.
+/// The V2 profile data are kept untouched (spec V2 §4.16): the carer profile stays, but the public profile and the map
+/// leave it out while the account is suspended (<see cref="PublicUserResponse"/>; task 59 for the map), so it comes back
+/// on reinstatement; interests, area and last activity stay as they are. Friendships and friend requests are kept: the
+/// account disappears from others' friends, counts, suggestions and social proof while it is suspended
+/// (<see cref="Friends.FriendQueries"/> reads only active accounts) and comes back on reinstatement; no notification
+/// reaches it since its devices are removed. Its souvenirs and their photos stay untouched and are hidden while it is
+/// suspended (<see cref="Souvenirs.SouvenirQueries.VisibleTo"/> reads only active authors): absent from lists,
+/// galleries and the feed, 404 on direct access; they come back on reinstatement. Its paws are kept and its comments too,
+/// both hidden and left out of the counts while it is suspended (<see cref="Souvenirs.SouvenirQueries.VisiblePaws"/>,
+/// <see cref="Souvenirs.SouvenirQueries.VisibleComments"/>); they come back on reinstatement. Its links to dogs are kept,
+/// the primary role included (V2 spec §4.9, ADR 0050): nothing is handed over, the actions reserved to the primary owner
+/// are frozen with the account's other writes, and the co-owners keep their own rights. The reviews it wrote are hidden
+/// while it is suspended (<see cref="CareReviews.VisibleTo"/> reads only active authors, so the list, the summaries and
+/// the reports leave them out) and come back on reinstatement; the reviews about it stay. Its open and confirmed care
+/// requests are cancelled, its upcoming cares as carer cancelled and its pending applications withdrawn (V2 spec §4.16);
+/// they are not restored on reinstatement. Its conversation memberships and messages are kept and its messages stay
+/// displayed; writing is refused like every write of a suspended account (<c>account.suspended</c>), and a message being
+/// posted at the same time share-locks the account row taken here, so it lands before or is refused after.
 /// </summary>
 public sealed partial class AccountSuspension(
     UzuDbContext db,
@@ -36,6 +55,10 @@ public sealed partial class AccountSuspension(
             return null;
         }
 
+        // Then the care requests the suspension touches, before anything else (lock order: account, care requests, dogs,
+        // walks; V2 spec §4.11): an acceptance at the same time either ran first or finds them changed.
+        await CareRules.LockRequestsOfAccountAsync(db, userId, [], cancellationToken);
+
         // Frozen: writes are refused at once (the status is read on every request); revoking the
         // refresh tokens ends the sessions when the current access token expires.
         user.Status = UserStatus.Suspended;
@@ -43,6 +66,19 @@ public sealed partial class AccountSuspension(
         await db.RefreshTokens
             .Where(t => t.UserId == userId && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
+
+        // Care (V2 spec §4.16): their open and confirmed requests are cancelled (pending candidates and carer told), their
+        // upcoming cares as carer cancelled (owners told), their pending applications withdrawn without notification.
+        // Nothing of it comes back on reinstatement. Done before any walk lock: a registration by a one-off carer
+        // share-locks its care after the dogs and before the walk, so cares come before walks here.
+        var ownRequestIds = await db.CareRequests
+            .Where(r => r.CreatedById == userId && (r.Status == CareRequestStatus.Open || r.Status == CareRequestStatus.Confirmed))
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        var careNotifications = await CareRules.CancelLockedRequestsAsync(db, ownRequestIds, userId, now, cancellationToken);
+        careNotifications.AddRange(await CareRules.CancelUpcomingCaresOfCarerAsync(db, userId, userId, now, cancellationToken));
+        await db.CareApplications.Where(a => a.CarerId == userId && a.Status == CareApplicationStatus.Pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, CareApplicationStatus.Withdrawn), cancellationToken);
 
         // Their weekly series stop: no new walk is created in their name. The series job locks
         // the series row and reads Active again under the lock, so it cannot race this update.
@@ -60,7 +96,7 @@ public sealed partial class AccountSuspension(
         await transaction.CommitAsync(cancellationToken);
         LogSuspended(userId, stoppedSeries, cancelledWalks.Count, cancelledRegistrations);
 
-        foreach (var notification in cancelledWalks)
+        foreach (var notification in cancelledWalks.Concat(careNotifications))
         {
             notifications.Enqueue(notification);
         }

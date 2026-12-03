@@ -9,7 +9,13 @@ import { useTheme, type ColorTokens } from '@/theme';
  */
 const icons = {
   map: { ios: 'map', android: 'map', web: 'map' },
+  feed: { ios: 'newspaper', android: 'newspaper', web: 'newspaper' },
   calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
+  conversations: {
+    ios: 'bubble.left.and.bubble.right',
+    android: 'forum',
+    web: 'forum',
+  },
   person: { ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' },
   paw: { ios: 'pawprint', android: 'pets', web: 'pets' },
   pawFilled: { ios: 'pawprint.fill', android: 'pets', web: 'pets' },
@@ -28,9 +34,19 @@ const icons = {
   close: { ios: 'xmark', android: 'close', web: 'close' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   refresh: { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' },
+  search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
   sliders: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
   more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
   locate: { ios: 'location', android: 'my_location', web: 'my_location' },
+  gift: { ios: 'gift', android: 'cake', web: 'cake' },
+  comment: { ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' },
+  group: { ios: 'person.2', android: 'group', web: 'group' },
+  photo: { ios: 'photo', android: 'photo_camera', web: 'photo_camera' },
+  // Map kinds (ADR 0054): carer, kennel and other professional, club and educator, care request.
+  house: { ios: 'house.fill', android: 'home', web: 'home' },
+  building: { ios: 'building.2.fill', android: 'apartment', web: 'apartment' },
+  school: { ios: 'graduationcap.fill', android: 'school', web: 'school' },
+  handRaised: { ios: 'hand.raised.fill', android: 'front_hand', web: 'front_hand' },
 } as const;
 
 export type IconName = keyof typeof icons;

@@ -8,7 +8,8 @@ namespace Uzu.Api.Features.Walks;
 
 /// <summary>
 /// A registration request after the dogs and the walk have been locked: who registers which dogs.
-/// <paramref name="OwnDogs"/> are the requested dogs that exist and belong to the user.
+/// <paramref name="OwnDogs"/> are the requested dogs that exist and that the user may register
+/// (<c>DogAccess.RegistrableAmongAsync</c>: an owner or a carer of the dog, V2 spec §4.10).
 /// </summary>
 internal sealed record RegistrationAttempt(Walk Walk, Guid UserId, IReadOnlyList<Guid> DogIds, IReadOnlyList<Dogs.Dog> OwnDogs, DateTimeOffset Now)
 {
@@ -23,6 +24,8 @@ internal sealed record RegistrationAttempt(Walk Walk, Guid UserId, IReadOnlyList
 /// </summary>
 internal static class RegistrationRules
 {
+    private const string ScheduledCare = nameof(Care.CareStatus.Scheduled);
+
     public static async Task<ProblemHttpResult?> CheckAsync(
         UzuDbContext db, RegistrationAttempt attempt, CancellationToken cancellationToken)
     {
@@ -40,11 +43,12 @@ internal static class RegistrationRules
             return NotOpen();
         }
 
-        // Someone else's dog is reported like a missing one (spec: 404).
+        // A dog the user may not register is reported like a missing one (spec: 404; V2 §4.10: "the user may
+        // register the dog").
         var dogs = attempt.OwnDogs;
         if (dogs.Count != attempt.DogIds.Count)
         {
-            return Problems.NotFound(ErrorCodes.DogNotFound, "A dog does not exist or does not belong to you.");
+            return Problems.NotFound(ErrorCodes.DogNotFound, "A dog does not exist or you may not register it.");
         }
 
         if (dogs.Any(d => !walk.AllowedSizes.Contains(d.Size)))
@@ -89,18 +93,23 @@ internal static class RegistrationRules
     /// <summary>
     /// Loads dogs and share-locks their rows (<c>FOR SHARE</c>) until the transaction ends: their
     /// size cannot change, nor can they be deleted or lose an owner, until the registration is
-    /// written (ADR 0037, 0042). With <paramref name="ownerId"/>, only the dogs that user is an owner
-    /// of (any of their owners registers them). Always called <b>before</b>
+    /// written (ADR 0037, 0042). With <paramref name="linkedUserId"/>, only the dogs that user is linked
+    /// to, whatever the role, or looks after in a <c>Scheduled</c> care (one-off carer, V2 spec §4.10);
+    /// <c>DogAccess.RegistrableAmongAsync</c> then says which of them they may register (and in which
+    /// capacity), links being stable while the rows are share-locked. Always called <b>before</b>
     /// <see cref="WalkQueries.LockWalkAsync"/>: deleting a dog locks the dog and then touches the
     /// walk rows (foreign key checks), so the opposite order could deadlock.
     /// </summary>
-    public static Task<List<Dogs.Dog>> LockDogsAsync(UzuDbContext db, Guid[] dogIds, Guid? ownerId, CancellationToken cancellationToken) =>
-        ownerId is { } owner
+    public static Task<List<Dogs.Dog>> LockDogsAsync(UzuDbContext db, Guid[] dogIds, Guid? linkedUserId, CancellationToken cancellationToken) =>
+        linkedUserId is { } linked
             ? db.Dogs.FromSql(
                     $"""
                     SELECT d.* FROM dogs d
                     WHERE d.id = ANY({dogIds})
-                      AND EXISTS (SELECT 1 FROM dog_members m WHERE m.dog_id = d.id AND m.user_id = {owner} AND m.role = 'Owner')
+                      AND (EXISTS (SELECT 1 FROM dog_members m WHERE m.dog_id = d.id AND m.user_id = {linked})
+                        OR EXISTS (SELECT 1 FROM care_request_dogs crd
+                                   JOIN cares c ON c.care_request_id = crd.care_request_id
+                                   WHERE crd.dog_id = d.id AND c.carer_id = {linked} AND c.status = {ScheduledCare}))
                     FOR SHARE OF d
                     """)
                 .AsNoTracking().ToListAsync(cancellationToken)

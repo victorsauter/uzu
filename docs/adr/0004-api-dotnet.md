@@ -1,27 +1,27 @@
-# ADR 0004 — API en .NET 10, code organisé par fonctionnalité
+# ADR 0004 — API in .NET 10, code organized by feature
 
-- **Statut :** Accepté
-- **Date :** 18/11/2026
+- **Status:** Accepted
+- **Date:** 18/11/2026
 
-## Contexte
+## Context
 
-Le premier développement, dans `DogoMeet`, est une API .NET en minimal API avec EF Core. Elle repose sur une couche générique : les mêmes points d'entrée, le même service et le même accès aux données servent à toutes les entités.
+The first development, in `DogoMeet`, is a .NET API using minimal API with EF Core. It relies on a generic layer: the same endpoints, the same service and the same data access serve all entities.
 
-Le périmètre V1 ajoute des règles qui ne sont pas de simples lectures et écritures : s'inscrire à une balade selon la capacité et le gabarit, approuver une demande, bloquer une personne, réserver une balade aux membres d'une organisation.
+The V1 scope adds rules that are not simple reads and writes: registering for a walk according to capacity and size, approving a request, blocking a person, reserving a walk for the members of an organization.
 
-## Décision
+## Decision
 
-L'API reste en .NET, en version 10, en minimal API.
+The API stays in .NET, version 10, using minimal API.
 
-Le code est organisé par fonctionnalité : un dossier par domaine (comptes, chiens, balades, inscriptions, organisations, signalements), chacun avec ses points d'entrée, ses règles et ses tests.
+The code is organized by feature: one folder per domain (accounts, dogs, walks, registrations, organizations, reports), each with its endpoints, its rules and its tests.
 
-## Conséquences
+## Consequences
 
-- La pile reste celle de `DogoMeet` ; seule l'organisation du code change.
-- Une règle métier se lit et se teste à un seul endroit.
-- Plus de code à écrire par entité que dans une couche générique.
+- The stack stays the one from `DogoMeet`; only the organization of the code changes.
+- A business rule is read and tested in a single place.
+- More code to write per entity than in a generic layer.
 
-## Alternatives écartées
+## Rejected alternatives
 
-- **Reprendre le CRUD générique de `DogoMeet`.** Déjà écrit, et très peu de code par entité. Les règles d'inscription, d'approbation et de blocage devraient toutefois vivre en dehors de la couche générique, ce qui ferait cohabiter deux styles. Option écartée le 18/11/2026.
-- **Changer de langage côté serveur.** Aucun gain, et la perte de l'expérience acquise en .NET.
+- **Reuse the generic CRUD from `DogoMeet`.** Already written, and very little code per entity. However, the registration, approval and blocking rules would have to live outside the generic layer, which would make two styles coexist. Option rejected on 18/11/2026.
+- **Change the server-side language.** No gain, and the experience gained in .NET would be lost.

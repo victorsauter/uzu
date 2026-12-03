@@ -8,12 +8,12 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useWindowInsets } from '@/lib/windowInsets';
 import { useTheme } from '@/theme';
 
 import type { ChoiceOption } from './Chip';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { Material } from './Material';
 import { Text } from './Text';
 
@@ -22,8 +22,14 @@ const MENU_WIDTH = 224;
 /** Scale the menu grows from, at its pill. */
 const MENU_START_SCALE = 0.4;
 
-/** An entry of the menu: a choice, or an action (`destructive` draws it in red). */
-export type MenuOption<T extends string> = ChoiceOption<T> & { destructive?: boolean };
+/**
+ * An entry of the menu: a choice, or an action (`destructive` draws it in red,
+ * `icon` puts a glyph before its label).
+ */
+export type MenuOption<T extends string> = ChoiceOption<T> & {
+  destructive?: boolean;
+  icon?: IconName;
+};
 
 export interface Anchor {
   x: number;
@@ -86,7 +92,7 @@ export function AnchoredMenu<T extends string>({
 }) {
   const { colors, radii, spacing, motion, shadows, minTouchSize } = useTheme();
   const window = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   const reducedMotion = useReducedMotion();
   const progress = useSharedValue(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -196,6 +202,13 @@ export function AnchoredMenu<T extends string>({
                   <View style={{ width: 18, alignItems: 'center' }}>
                     {checked ? <Icon name="check" size={15} color="text" /> : null}
                   </View>
+                ) : null}
+                {option.icon ? (
+                  <Icon
+                    name={option.icon}
+                    size={18}
+                    color={option.destructive ? 'danger' : 'text'}
+                  />
                 ) : null}
                 <Text
                   variant="body"

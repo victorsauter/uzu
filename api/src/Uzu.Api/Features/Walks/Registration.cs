@@ -14,6 +14,17 @@ public enum RegistrationStatus
     Cancelled,
 }
 
+/// <summary>
+/// In which capacity the human of a registration brings the dog (V2 spec §2, §4.10): as one of its owners, as its
+/// regular carer, or as its one-off carer during a care (task 51). Shown « En garde » for both carers.
+/// </summary>
+public enum BroughtAs
+{
+    Owner,
+    RegularCarer,
+    OneOffCarer,
+}
+
 /// <summary>Registration of one dog to one walk (spec §4.3).</summary>
 public sealed class Registration : IHasCreatedAt
 {
@@ -34,12 +45,15 @@ public sealed class Registration : IHasCreatedAt
 
     public Dog? Dog { get; init; }
 
-    /// <summary>Owner of the dog when registering.</summary>
+    /// <summary>The human who registered the dog and comes with it: an owner or a carer of the dog (V2 spec §4.10).</summary>
     public Guid UserId { get; init; }
 
     public User User { get; init; } = null!;
 
     public RegistrationStatus Status { get; set; }
+
+    /// <summary>The right <see cref="UserId"/> used to register the dog (<c>DogAccess.RegistrableAmongAsync</c>); <c>Owner</c> for V1 rows.</summary>
+    public BroughtAs BroughtAs { get; init; }
 
     public DateTimeOffset CreatedAt { get; set; }
 

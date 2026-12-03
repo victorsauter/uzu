@@ -15,12 +15,15 @@ public sealed class OrganizationTests(ApiFixture fixture) : OrganizationTestBase
     {
         var (client, session) = await SignedInAsync("owner", "Owner");
 
-        var response = await CreateOrganizationAsync(client, new { name = "  Club canin du lac  ", description = " Éducation. ", city = " Annecy " });
+        var response = await CreateOrganizationAsync(client, new { kind = "Club", name = "  Club canin du lac  ", description = " Éducation. ", city = " Annecy " });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var body = await ReadJsonAsync(response);
         Assert.Equal(
-            ["id", "name", "description", "city", "status", "createdAt", "memberCount", "educators", "myMembership", "upcomingWalks"],
+            [
+                "id", "name", "description", "city", "status", "createdAt", "memberCount", "educators", "myMembership", "upcomingWalks",
+                "kind", "latitude", "longitude", "addressLabel", "phone", "website", "publicEmail", "photos",
+            ],
             body.EnumerateObject().Select(p => p.Name));
         var organization = body.Deserialize<OrganizationDetailResponse>(Json)!;
         Assert.Equal($"/api/v1/organizations/{organization.Id}", response.Headers.Location?.OriginalString);
@@ -42,7 +45,7 @@ public sealed class OrganizationTests(ApiFixture fixture) : OrganizationTestBase
     {
         var (client, _) = await SignedInAsync();
 
-        var response = await CreateOrganizationAsync(client, new { name = "Club", city = "   " });
+        var response = await CreateOrganizationAsync(client, new { kind = "Club", name = "Club", city = "   " });
 
         var organization = (await response.Content.ReadFromJsonAsync<OrganizationDetailResponse>(Json, Ct))!;
         Assert.Equal(("", (string?)null), (organization.Description, organization.City));
@@ -53,9 +56,9 @@ public sealed class OrganizationTests(ApiFixture fixture) : OrganizationTestBase
     {
         var (client, _) = await SignedInAsync();
 
-        var missing = await CreateOrganizationAsync(client, new { city = "Annecy" });
-        var invalid = await CreateOrganizationAsync(client, new { name = "  ab  ", description = new string('d', 2001), city = new string('c', 81) });
-        var tooLong = await CreateOrganizationAsync(client, new { name = new string('n', 81) });
+        var missing = await CreateOrganizationAsync(client, new { kind = "Club", city = "Annecy" });
+        var invalid = await CreateOrganizationAsync(client, new { kind = "Club", name = "  ab  ", description = new string('d', 2001), city = new string('c', 81) });
+        var tooLong = await CreateOrganizationAsync(client, new { kind = "Club", name = new string('n', 81) });
 
         await AssertValidationProblemAsync(missing, "name");
         await AssertValidationProblemAsync(invalid, "name", "description", "city");
@@ -71,7 +74,7 @@ public sealed class OrganizationTests(ApiFixture fixture) : OrganizationTestBase
         await CreateOrganizationOkAsync(client, "Deuxième");
         await CreateOrganizationOkAsync(client, "Troisième");
 
-        await AssertProblemAsync(await CreateOrganizationAsync(client, new { name = "Quatrième" }), HttpStatusCode.Conflict, "organization.too_many_pending");
+        await AssertProblemAsync(await CreateOrganizationAsync(client, new { kind = "Club", name = "Quatrième" }), HttpStatusCode.Conflict, "organization.too_many_pending");
 
         // Another user is not concerned, and an approved one frees a slot.
         var (other, _) = await SignedInAsync("bob", "Bob");
@@ -86,7 +89,7 @@ public sealed class OrganizationTests(ApiFixture fixture) : OrganizationTestBase
     {
         var (client, _) = await SignedInAsync();
 
-        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => CreateOrganizationAsync(client, new { name = $"Club {i}" })));
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(i => CreateOrganizationAsync(client, new { kind = "Club", name = $"Club {i}" })));
 
         Assert.Equal(3, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
         Assert.Equal(3, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));

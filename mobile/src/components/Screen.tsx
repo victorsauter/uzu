@@ -29,6 +29,12 @@ export interface ScreenProps {
   testID?: string;
   /** Reference to the scroll view, for a screen that scrolls itself to a section. */
   scrollRef?: RefObject<ScrollViewInstance | null>;
+  /**
+   * Shrink the content above the keyboard (default true). The « Carte » tab turns it off: its
+   * map must not move when the search field takes the focus, and the panel and the search
+   * surfaces deal with the keyboard themselves.
+   */
+  avoidKeyboard?: boolean;
 }
 
 /**
@@ -78,6 +84,7 @@ export function Screen({
   refreshControl,
   testID,
   scrollRef: externalScrollRef,
+  avoidKeyboard = true,
 }: PropsWithChildren<ScreenProps>) {
   const { colors, spacing } = useTheme();
   const ownScrollRef = useRef<ScrollViewInstance>(null);
@@ -105,6 +112,7 @@ export function Screen({
         style={{ flex: 1 }}
         behavior="padding"
         keyboardVerticalOffset={windowTop}
+        enabled={avoidKeyboard}
       >
         {scroll ? (
           <FormScrollProvider scrollRef={scrollRef}>

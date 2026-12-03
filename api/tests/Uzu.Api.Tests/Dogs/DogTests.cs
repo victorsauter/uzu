@@ -21,7 +21,9 @@ public sealed class DogTests(ApiFixture fixture) : ApiTestBase(fixture)
         Assert.Equal("Rex", body.GetProperty("name").GetString());
         Assert.False(body.TryGetProperty("ownerId", out _));
         var member = Assert.Single(body.GetProperty("members").EnumerateArray());
-        Assert.Equal(["user", "role"], member.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["user", "role", "isPrimary"], member.EnumerateObject().Select(p => p.Name));
+        Assert.True(member.GetProperty("isPrimary").GetBoolean());
+        Assert.Equal("PrimaryOwner", body.GetProperty("myRole").GetString());
         Assert.Equal(session.User.Id, member.GetProperty("user").GetProperty("id").GetGuid());
         Assert.Equal("Alice", member.GetProperty("user").GetProperty("displayName").GetString());
         Assert.Equal(System.Text.Json.JsonValueKind.Null, member.GetProperty("user").GetProperty("photoUrl").ValueKind);

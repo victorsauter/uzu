@@ -19,7 +19,7 @@ export interface UserLocation {
 const POSITION_TIMEOUT_MS = 8000;
 
 /** `promise`, or `null` after `ms`; the timer never outlives the answer. */
-async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+export async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -113,4 +113,40 @@ export function useUserLocation(): UserLocation {
     };
   }, []);
   return location;
+}
+
+/** How old a last known position may be for the map search (10 minutes). */
+const KNOWN_POSITION_MAX_AGE_MS = 10 * 60_000;
+
+/**
+ * The device position when the app already has it, `null` otherwise: it reads
+ * the permission as it is (never asks) and then the last known position (never
+ * starts a fresh reading). For screens that only use a position to order
+ * results, such as the search. Nothing is read while `enabled` is false (the
+ * map's search is mounted with the map, but only needs the position once open).
+ */
+export function useKnownPosition(enabled = true): GeoPoint | null {
+  const [position, setPosition] = useState<GeoPoint | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void (async () => {
+      try {
+        const permission = await Location.getForegroundPermissionsAsync();
+        if (!permission.granted) return;
+        const last = await Location.getLastKnownPositionAsync({
+          maxAge: KNOWN_POSITION_MAX_AGE_MS,
+        });
+        if (active && last) {
+          setPosition({ latitude: last.coords.latitude, longitude: last.coords.longitude });
+        }
+      } catch {
+        // No position: the search then only leaves the distance out.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [enabled]);
+  return position;
 }

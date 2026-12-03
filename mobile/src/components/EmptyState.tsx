@@ -12,14 +12,22 @@ export interface StateAction {
 }
 
 export interface EmptyStateProps {
-  /** Left out when the screen already says it right above (the panel's handle: « Aucune balade… »). */
+  /** Left out when the screen already says it right above. */
   title?: string;
   message?: string;
   icon?: IconName;
   action?: StateAction;
+  /** A second way forward, under the first (the feed invites to publish or to look for a walk). */
+  secondaryAction?: StateAction;
 }
 
-export function EmptyState({ title, message, icon = 'paw', action }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  message,
+  icon = 'paw',
+  action,
+  secondaryAction,
+}: EmptyStateProps) {
   const { spacing } = useTheme();
   return (
     <View
@@ -43,6 +51,13 @@ export function EmptyState({ title, message, icon = 'paw', action }: EmptyStateP
         </Text>
       ) : null}
       {action ? <Button label={action.label} onPress={action.onPress} variant="secondary" /> : null}
+      {secondaryAction ? (
+        <Button
+          label={secondaryAction.label}
+          onPress={secondaryAction.onPress}
+          variant="secondary"
+        />
+      ) : null}
     </View>
   );
 }

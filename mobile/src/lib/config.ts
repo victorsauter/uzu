@@ -34,6 +34,13 @@ export interface AppConfig {
    * address must still be `https`.
    */
   demo: boolean;
+  /**
+   * Development builds only (`__DEV__`): pretends that the provisioning profile of
+   * a free-signing build expires then (`EXPO_PUBLIC_SIGNING_EXPIRES_AT`, an ISO 8601
+   * date and time), to try the expiry reminders without an iPhone (`src/signing/`).
+   * Never set in a Release build, which reads its real profile.
+   */
+  signingExpiryOverride?: string;
   /** Set when a distribution build is misconfigured (see `ConfigError`). */
   error?: ConfigError;
   /** Google OAuth web client ID (audience of the ID token); the Google button needs it. */
@@ -103,6 +110,7 @@ export function readConfig(
     EXPO_PUBLIC_API_URL?: string;
     EXPO_PUBLIC_DEV_LOGIN?: string;
     EXPO_PUBLIC_DEMO_MODE?: string;
+    EXPO_PUBLIC_SIGNING_EXPIRES_AT?: string;
     EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?: string;
     EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?: string;
     EXPO_PUBLIC_DEFAULT_LATITUDE?: string;
@@ -113,11 +121,13 @@ export function readConfig(
 ): AppConfig {
   const { apiUrl, error } = readApiUrl(env.EXPO_PUBLIC_API_URL, dev);
   const demo = isTrue(env.EXPO_PUBLIC_DEMO_MODE);
+  const signingExpiryOverride = dev ? env.EXPO_PUBLIC_SIGNING_EXPIRES_AT?.trim() : undefined;
   return {
     apiUrl,
     ...(error ? { error } : {}),
     demo,
     devLogin: demo || (dev && isTrue(env.EXPO_PUBLIC_DEV_LOGIN)),
+    ...(signingExpiryOverride ? { signingExpiryOverride } : {}),
     googleWebClientId: env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || undefined,
     googleIosClientId: env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() || undefined,
     easProjectId: readEasProjectId(),
@@ -132,6 +142,7 @@ export const config: AppConfig = readConfig({
   EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
   EXPO_PUBLIC_DEV_LOGIN: process.env.EXPO_PUBLIC_DEV_LOGIN,
   EXPO_PUBLIC_DEMO_MODE: process.env.EXPO_PUBLIC_DEMO_MODE,
+  EXPO_PUBLIC_SIGNING_EXPIRES_AT: process.env.EXPO_PUBLIC_SIGNING_EXPIRES_AT,
   EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   EXPO_PUBLIC_DEFAULT_LATITUDE: process.env.EXPO_PUBLIC_DEFAULT_LATITUDE,

@@ -19,6 +19,7 @@ public sealed partial class SessionService(
     AccessTokenIssuer accessTokens,
     IOptions<JwtOptions> jwtOptions,
     IOptions<AdminOptions> adminOptions,
+    HomeAreaGrid homeAreaGrid,
     TimeProvider timeProvider,
     ILogger<SessionService> logger)
 {
@@ -196,7 +197,7 @@ public sealed partial class SessionService(
         await db.SaveChangesAsync(cancellationToken);
 
         var (accessToken, expiresAt) = accessTokens.Issue(user.Id);
-        return new SessionResponse(accessToken, expiresAt, refreshToken, MeResponse.From(user, adminOptions.Value));
+        return new SessionResponse(accessToken, expiresAt, refreshToken, MeResponse.From(user, adminOptions.Value, homeAreaGrid));
     }
 
     private static ProblemHttpResult InvalidRefreshToken() =>

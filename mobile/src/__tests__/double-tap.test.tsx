@@ -9,7 +9,6 @@ import {
   PENDING_NAVIGATION_TIMEOUT_MS,
   resetNavigationGuard,
 } from '@/lib/navigation';
-import { t } from '@/strings';
 import { authResponse, otherUser, walkDetail, walkResult } from '@/test/fixtures';
 import { mockApi, ok } from '@/test/mockApi';
 
@@ -54,7 +53,7 @@ describe('the guard against repeated taps', () => {
   it('lets the same destination through once the person went anywhere else', () => {
     expect(claimNavigation('/walks/new', 1_000)).toBe(true);
     notePathname('/walks/new');
-    notePathname('/mine');
+    notePathname('/agenda');
     expect(claimNavigation('/walks/new', 1_050)).toBe(true);
   });
 
@@ -107,50 +106,6 @@ describe('rapid repeated taps', () => {
     expect(await screen.findByText(walk.description)).toBeTruthy();
 
     // One « back » is enough to return: the screen was not stacked twice.
-    await act(async () => router.back());
-    await waitFor(() => expect(screen).toHavePathname('/'));
-  });
-
-  it('open the walk form once from « + », taps a second apart on a slow device', async () => {
-    await openHome();
-    const plus = screen.getByRole('button', { name: t.discover.createA11y });
-    const start = Date.now();
-    const clock = jest.spyOn(Date, 'now');
-
-    // Three taps a second apart, all before the new screen has appeared.
-    await act(async () => {
-      clock.mockReturnValue(start);
-      void fireEvent.press(plus);
-      clock.mockReturnValue(start + 1_000);
-      void fireEvent.press(plus);
-      clock.mockReturnValue(start + 2_000);
-      void fireEvent.press(plus);
-    });
-    await waitFor(() => expect(screen).toHavePathname('/walks/new'));
-    // A tap that lands on the old screen after the form is shown is ignored too.
-    clock.mockReturnValue(start + 3_000);
-    await act(async () => void fireEvent.press(plus));
-    clock.mockRestore();
-
-    await act(async () => router.back());
-    await waitFor(() => expect(screen).toHavePathname('/'));
-
-    // Back on the list: « + » opens the form again at once.
-    await fireEvent.press(screen.getByRole('button', { name: t.discover.createA11y }));
-    await waitFor(() => expect(screen).toHavePathname('/walks/new'));
-  });
-
-  it('open the walk form once from « + »', async () => {
-    await openHome();
-    const plus = screen.getByRole('button', { name: t.discover.createA11y });
-
-    await act(async () => {
-      void fireEvent.press(plus);
-      void fireEvent.press(plus);
-    });
-    await waitFor(() => expect(screen).toHavePathname('/walks/new'));
-    expect(await screen.findByLabelText(t.walk.title)).toBeTruthy();
-
     await act(async () => router.back());
     await waitFor(() => expect(screen).toHavePathname('/'));
   });

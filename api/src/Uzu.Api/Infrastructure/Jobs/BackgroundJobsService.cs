@@ -1,5 +1,7 @@
 using Uzu.Api.Common;
 using Uzu.Api.Features.Auth;
+using Uzu.Api.Features.Care;
+using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Walks;
 using Microsoft.Extensions.Options;
 
@@ -15,7 +17,11 @@ public sealed class BackgroundJobsOptions
     /// <summary>Time between two runs.</summary>
     public TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(1);
 
-    /// <summary>Time between two purges of stale refresh tokens (<see cref="RefreshTokenPurgeJob"/>), at the first run then at most this often.</summary>
+    /// <summary>
+    /// Time between two purges of stale refresh tokens (<see cref="RefreshTokenPurgeJob"/>), of expired photo
+    /// drafts (<see cref="DraftPhotoPurgeJob"/>) and of the files of removed content (<see cref="RemovedContentPurgeJob"/>),
+    /// at the first run then at most this often.
+    /// </summary>
     public TimeSpan PurgeInterval { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>Longest run of one job; past it the job is cancelled and the loop goes on, so one stuck job cannot freeze the others.</summary>
@@ -24,8 +30,9 @@ public sealed class BackgroundJobsOptions
 
 /// <summary>
 /// Thin periodic loop (ADR 0019): every <see cref="BackgroundJobsOptions.Interval"/>, runs the
-/// reminder and weekly series jobs, and every <see cref="BackgroundJobsOptions.PurgeInterval"/>
-/// the refresh token purge, each in its own scope. The logic lives in the jobs; an exception
+/// walk reminder and weekly series jobs and the care job (<see cref="CareJob"/>: end, next occurrence, reminder,
+/// expiry of requests), and every <see cref="BackgroundJobsOptions.PurgeInterval"/>
+/// the purges of refresh tokens, photo drafts and the files of removed content, each in its own scope. The logic lives in the jobs; an exception
 /// is logged and the loop goes on. Safe with several instances: each job coordinates through
 /// the database.
 /// </summary>
@@ -52,10 +59,13 @@ public sealed partial class BackgroundJobsService(
             {
                 await RunAsync<WalkSeriesJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                 await RunAsync<WalkReminderJob>((job, ct) => job.RunAsync(ct), stoppingToken);
+                await RunAsync<CareJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                 if (timeProvider.GetUtcNow() - lastPurge >= settings.PurgeInterval)
                 {
                     lastPurge = timeProvider.GetUtcNow();
                     await RunAsync<RefreshTokenPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
+                    await RunAsync<DraftPhotoPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
+                    await RunAsync<RemovedContentPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

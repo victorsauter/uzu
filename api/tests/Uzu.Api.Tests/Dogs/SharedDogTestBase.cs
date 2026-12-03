@@ -12,10 +12,10 @@ public abstract class SharedDogTestBase(ApiFixture fixture) : WalkTestBase(fixtu
     protected static Task<HttpResponseMessage> InviteAsync(HttpClient client, Guid dogId, string role = "Owner") =>
         client.PostAsJsonAsync($"/api/v1/dogs/{dogId}/invitations", new { role }, Ct);
 
-    /// <summary>Creates an invitation and asserts success.</summary>
-    protected static async Task<CreatedDogInvitationResponse> InviteOkAsync(HttpClient client, Guid dogId)
+    /// <summary>Creates an invitation (co-owner by default, or <c>Carer</c>) and asserts success.</summary>
+    protected static async Task<CreatedDogInvitationResponse> InviteOkAsync(HttpClient client, Guid dogId, string role = "Owner")
     {
-        var response = await InviteAsync(client, dogId);
+        var response = await InviteAsync(client, dogId, role);
         Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
         return (await response.Content.ReadFromJsonAsync<CreatedDogInvitationResponse>(Json, Ct))!;
     }
@@ -26,10 +26,13 @@ public abstract class SharedDogTestBase(ApiFixture fixture) : WalkTestBase(fixtu
     protected static Task<HttpResponseMessage> LeaveAsync(HttpClient client, Guid dogId) =>
         client.DeleteAsync($"/api/v1/dogs/{dogId}/members/me", Ct);
 
-    /// <summary>The owner of <paramref name="dogId"/> invites <paramref name="invitee"/>, who accepts.</summary>
-    protected static async Task<DogResponse> ShareAsync(HttpClient owner, Guid dogId, HttpClient invitee)
+    /// <summary>
+    /// An owner of <paramref name="dogId"/> invites <paramref name="invitee"/> with <paramref name="role"/> (co-owner by
+    /// default, which only the primary owner may offer), and the invitee accepts.
+    /// </summary>
+    protected static async Task<DogResponse> ShareAsync(HttpClient owner, Guid dogId, HttpClient invitee, string role = "Owner")
     {
-        var invitation = await InviteOkAsync(owner, dogId);
+        var invitation = await InviteOkAsync(owner, dogId, role);
         var response = await AcceptInvitationAsync(invitee, invitation.Token);
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         return (await response.Content.ReadFromJsonAsync<DogResponse>(Json, Ct))!;
@@ -41,7 +44,34 @@ public abstract class SharedDogTestBase(ApiFixture fixture) : WalkTestBase(fixtu
     protected static async Task<List<DogResponse>> MyDogsAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<List<DogResponse>>("/api/v1/me/dogs", Json, Ct))!;
 
-    /// <summary>Two people who share one medium dog, created by the first.</summary>
+    /// <summary>The primary owner of <paramref name="dogId"/> makes <paramref name="carer"/> its regular carer.</summary>
+    protected static Task<DogResponse> AddCarerAsync(HttpClient owner, Guid dogId, HttpClient carer) => ShareAsync(owner, dogId, carer, "Carer");
+
+    protected static Task<HttpResponseMessage> RemoveMemberAsync(HttpClient client, Guid dogId, Guid userId) =>
+        client.DeleteAsync($"/api/v1/dogs/{dogId}/members/{userId}", Ct);
+
+    protected static Task<HttpResponseMessage> HandOverAsync(HttpClient client, Guid dogId, Guid userId) =>
+        client.PostAsJsonAsync($"/api/v1/dogs/{dogId}/primary-owner", new { userId }, Ct);
+
+    protected static Task<HttpResponseMessage> DeleteDogAsync(HttpClient client, Guid dogId) =>
+        client.DeleteAsync($"/api/v1/dogs/{dogId}", Ct);
+
+    /// <summary>One human of a dog, signed in.</summary>
+    protected sealed record Human(HttpClient Client, Guid Id);
+
+    /// <summary>The three levels of V2 spec §4.9 around one medium dog: its primary owner (creator), a co-owner and a regular carer.</summary>
+    protected sealed record DogFamily(Human Primary, Human CoOwner, Human Carer, DogResponse Dog);
+
+    /// <summary>A dog with its primary owner, a co-owner and a regular carer; <paramref name="prefix"/> keeps subjects unique across rounds.</summary>
+    protected async Task<DogFamily> FamilyAsync(string prefix = "")
+    {
+        var (primary, primaryId, coOwner, coOwnerId, dog) = await CoupleAsync($"{prefix}victor", $"{prefix}camille");
+        var (carer, carerSession) = await SignedInAsync($"{prefix}thomas", $"{prefix}thomas");
+        var shared = await AddCarerAsync(primary, dog.Id, carer);
+        return new DogFamily(new Human(primary, primaryId), new Human(coOwner, coOwnerId), new Human(carer, carerSession.User.Id), shared);
+    }
+
+    /// <summary>The primary owner (first) and a co-owner (second) of one medium dog, created by the first.</summary>
     protected async Task<(HttpClient Owner, Guid OwnerId, HttpClient CoOwner, Guid CoOwnerId, DogResponse Dog)> CoupleAsync(
         string owner = "victor", string coOwner = "camille")
     {

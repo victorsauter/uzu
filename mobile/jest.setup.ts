@@ -72,7 +72,7 @@ jest.mock('expo-file-system', () => {
 
 // Maps are native: in tests a map is a View that forwards its events (fire
 // `regionChangeComplete` or `press` on it) and its `mapPadding`, and each marker a View labelled by its title
-// (or its accessibility label), forwarding `press` and `calloutPress`.
+// (or its accessibility label), forwarding `press` and `calloutPress` and drawing its children.
 jest.mock('react-native-maps', () => {
   // Shared by every map: tests read `jest.requireMock('react-native-maps').__animateToRegion`.
   const animateToRegion = jest.fn();
@@ -98,23 +98,51 @@ jest.mock('react-native-maps', () => {
       props.children,
     );
   });
+  // A marker draws its children (the app's pins), so tests can tell a pin from
+  // the glyph of an approximate zone; its own test ID is `map-marker` unless given.
   const Marker = (props: {
     title?: string;
     accessibilityLabel?: string;
+    testID?: string;
+    coordinate?: unknown;
+    anchor?: unknown;
     onPress?: () => void;
     onCalloutPress?: () => void;
     onDragEnd?: unknown;
+    children?: React.ReactNode;
+  }) =>
+    React.createElement(
+      View,
+      {
+        testID: props.testID ?? 'map-marker',
+        accessibilityLabel: props.accessibilityLabel ?? props.title,
+        ...({
+          coordinate: props.coordinate,
+          anchor: props.anchor,
+          onPress: props.onPress,
+          onCalloutPress: props.onCalloutPress,
+          onDragEnd: props.onDragEnd,
+        } as object),
+      },
+      props.children,
+    );
+  // The circle of an approximate area: its centre, radius and colours are read back as props.
+  const Circle = (props: {
+    center?: unknown;
+    radius?: number;
+    strokeColor?: string;
+    fillColor?: string;
   }) =>
     React.createElement(View, {
-      testID: 'map-marker',
-      accessibilityLabel: props.accessibilityLabel ?? props.title,
+      testID: 'map-circle',
       ...({
-        onPress: props.onPress,
-        onCalloutPress: props.onCalloutPress,
-        onDragEnd: props.onDragEnd,
+        center: props.center,
+        radius: props.radius,
+        strokeColor: props.strokeColor,
+        fillColor: props.fillColor,
       } as object),
     });
-  return { __esModule: true, default: MapView, Marker, __animateToRegion: animateToRegion };
+  return { __esModule: true, default: MapView, Marker, Circle, __animateToRegion: animateToRegion };
 });
 
 // Location: granted, in Altkirch (near the default centre, Seppois-le-Haut), unless a test overrides these mocks.
@@ -128,6 +156,9 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(async () => ({
     coords: { latitude: 47.6234, longitude: 7.2376 },
   })),
+  // The phone's own geocoder: nothing found by default, and a commune for a reverse lookup; tests override them.
+  geocodeAsync: jest.fn(async () => []),
+  reverseGeocodeAsync: jest.fn(async () => [{ city: 'Altkirch' }]),
 }));
 
 type Listener = (...args: never[]) => void;
@@ -144,6 +175,8 @@ jest.mock('expo-notifications', () => {
     responses: new Set<Listener>(),
     pushTokens: new Set<Listener>(),
     last: null as unknown,
+    /** Local notifications scheduled and not cancelled, by identifier, as the system keeps them. */
+    scheduled: new Map<string, unknown>(),
   };
   const subscribe = (set: Set<Listener>) => (listener: Listener) => {
     set.add(listener);
@@ -158,6 +191,7 @@ jest.mock('expo-notifications', () => {
       state.responses.clear();
       state.pushTokens.clear();
       state.last = null;
+      state.scheduled.clear();
     },
     /** Delivers a notification tap (`data` is the payload) to the listeners. */
     __tap(data: unknown) {
@@ -177,6 +211,14 @@ jest.mock('expo-notifications', () => {
       );
     },
     AndroidImportance: { DEFAULT: 3 },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+    scheduleNotificationAsync: jest.fn(async (request: { identifier: string }) => {
+      state.scheduled.set(request.identifier, request);
+      return request.identifier;
+    }),
+    cancelScheduledNotificationAsync: jest.fn(async (identifier: string) => {
+      state.scheduled.delete(identifier);
+    }),
     setNotificationHandler: jest.fn(),
     setNotificationChannelAsync: jest.fn(async () => null),
     getPermissionsAsync: jest.fn(async () => ({ ...state.permission })),
@@ -229,18 +271,36 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
 // The sliding panel (@gorhom/bottom-sheet) runs on Reanimated. In tests it is a
 // View whose `snapToIndex(i)` reports `onChange(i)` at once, its current
 // position exposed as `accessibilityValue.now` on the `bottom-sheet` testID;
-// `BottomSheetFlatList` is a plain FlatList.
+// `BottomSheetFlatList` is a plain FlatList. A sheet at index -1 (closed, like
+// the « Filtres » sheet) renders nothing until `snapToIndex(0)`, and `close()`
+// calls `onClose`; `BottomSheetScrollView` is a plain ScrollView,
+// `BottomSheetSectionList` a plain SectionList and `BottomSheetTextInput` a plain
+// TextInput. A drag of the panel is `fireEvent(sheet, 'drag', to)`: it reports
+// `onAnimate(from, to)` then `onChange(to)`, as a drag released towards `to`. The
+// snap points and the keyboard props given to the sheet are readable on its View.
 jest.mock('@gorhom/bottom-sheet', () => {
   const React = jest.requireActual<typeof import('react')>('react');
-  const { FlatList, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { FlatList, ScrollView, SectionList, TextInput, View } =
+    jest.requireActual<typeof import('react-native')>('react-native');
   const BottomSheet = React.forwardRef(function BottomSheet(
-    props: { index?: number; onChange?: (index: number) => void; children?: React.ReactNode },
+    props: {
+      index?: number;
+      onChange?: (index: number) => void;
+      onAnimate?: (from: number, to: number) => void;
+      onClose?: () => void;
+      snapPoints?: unknown[];
+      keyboardBehavior?: string;
+      keyboardBlurBehavior?: string;
+      enableBlurKeyboardOnGesture?: boolean;
+      children?: React.ReactNode;
+    },
     ref: React.Ref<unknown>,
   ) {
     const [current, setCurrent] = React.useState(props.index ?? 0);
     const snapToIndex = (next: number) => {
       setCurrent(next);
       props.onChange?.(next);
+      if (next < 0) props.onClose?.();
     };
     React.useImperativeHandle(ref, () => ({
       snapToIndex,
@@ -248,9 +308,25 @@ jest.mock('@gorhom/bottom-sheet', () => {
       collapse: () => snapToIndex(0),
       close: () => snapToIndex(-1),
     }));
+    if (current < 0) return null;
+    const drag = (next: number) => {
+      props.onAnimate?.(current, next);
+      setCurrent(next);
+      props.onChange?.(next);
+    };
     return React.createElement(
       View,
-      { testID: 'bottom-sheet', accessibilityValue: { now: current } },
+      {
+        testID: 'bottom-sheet',
+        accessibilityValue: { now: current },
+        ...({
+          onDrag: drag,
+          snapPoints: props.snapPoints,
+          keyboardBehavior: props.keyboardBehavior,
+          keyboardBlurBehavior: props.keyboardBlurBehavior,
+          enableBlurKeyboardOnGesture: props.enableBlurKeyboardOnGesture,
+        } as object),
+      },
       props.children,
     );
   });
@@ -261,7 +337,34 @@ jest.mock('@gorhom/bottom-sheet', () => {
     React.useImperativeHandle(ref, () => ({ scrollToIndex: jest.fn(), scrollToOffset: jest.fn() }));
     return React.createElement(FlatList as never, props);
   });
-  return { __esModule: true, default: BottomSheet, BottomSheetFlatList, BottomSheetView: View };
+  const BottomSheetScrollView = React.forwardRef(function BottomSheetScrollView(
+    props: Record<string, unknown>,
+    ref: React.Ref<unknown>,
+  ) {
+    return React.createElement(ScrollView as never, { ...props, ref } as never);
+  });
+  const BottomSheetSectionList = React.forwardRef(function BottomSheetSectionList(
+    props: Record<string, unknown>,
+    ref: React.Ref<unknown>,
+  ) {
+    return React.createElement(SectionList as never, { ...props, ref } as never);
+  });
+  const BottomSheetTextInput = React.forwardRef(function BottomSheetTextInput(
+    props: Record<string, unknown>,
+    ref: React.Ref<unknown>,
+  ) {
+    return React.createElement(TextInput as never, { ...props, ref } as never);
+  });
+  return {
+    __esModule: true,
+    default: BottomSheet,
+    BottomSheetFlatList,
+    BottomSheetScrollView,
+    BottomSheetSectionList,
+    BottomSheetTextInput,
+    BottomSheetBackdrop: () => null,
+    BottomSheetView: View,
+  };
 });
 
 // The system menu of iOS (@expo/ui) is native: tests use the app's own menu

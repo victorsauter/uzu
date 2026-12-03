@@ -1,67 +1,84 @@
-# Décisions d'architecture (ADR)
+# Architecture decisions (ADR)
 
-Chaque fichier consigne une décision technique : son contexte, ce qui est décidé, ce que cela entraîne et ce qui a été écarté.
+Each file records one technical decision: its context, what is decided, what follows from it and what was rejected.
 
-| N° | Décision | Statut |
+| No. | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-consigner-les-decisions.md) | Consigner les décisions d'architecture dans des ADR | Accepté |
-| [0002](0002-depot-dogo.md) | Développer l'application dans le dépôt `dogo` | Accepté |
-| [0003](0003-mobile-react-native-expo.md) | Application mobile native avec React Native et Expo | Accepté |
-| [0004](0004-api-dotnet.md) | API en .NET 10, code organisé par fonctionnalité | Accepté |
-| [0005](0005-postgresql-postgis.md) | PostgreSQL et PostGIS pour les données | Accepté |
-| [0006](0006-connexion-apple-google.md) | Connexion par Apple ou Google uniquement | Accepté |
-| [0007](0007-client-api-openapi.md) | Client mobile généré depuis la description OpenAPI | Accepté |
-| [0008](0008-notifications-sans-temps-reel.md) | Notifications push, sans temps réel | Accepté |
-| [0009](0009-jetons-de-session.md) | Jetons de session : jeton d'accès JWT court et jeton de rafraîchissement rotatif | Accepté |
-| [0010](0010-stockage-des-photos.md) | Photos stockées sur le disque du serveur, derrière une interface | Accepté |
-| [0011](0011-conventions-api.md) | Conventions de code de l'API : fonctionnalités, erreurs, OpenAPI et tests | Accepté |
-| [0012](0012-navigation-expo-router.md) | Navigation par fichiers avec Expo Router | Accepté |
-| [0013](0013-client-api-et-donnees.md) | Client d'API typé et cache des données avec TanStack Query | Accepté |
-| [0014](0014-session-mobile.md) | Session mobile : stockage sécurisé et renouvellement unique du jeton | Accepté |
-| [0015](0015-concurrence-des-inscriptions.md) | Capacité des balades : verrou sur la ligne de la balade et index unique partiel | Accepté |
-| [0017](0017-ecrans-empiles-sur-les-onglets.md) | Écrans empilés au-dessus des onglets | Accepté |
-| [0018](0018-connexion-native-chargee-a-la-demande.md) | Connexion Apple et Google : modules natifs chargés à la demande | Accepté |
-| [0019](0019-notifications-et-taches-planifiees.md) | Notifications et tâches planifiées : file en mémoire, boucle périodique, rappels au plus une fois | Accepté |
-| [0020](0020-administration-par-e-mails-configures.md) | Administration : comptes désignés par leur e-mail dans la configuration, points d'entrée `/admin` sans écran | Accepté |
-| [0021](0021-carte-et-position-mobile.md) | Carte et position dans l'application mobile | Accepté |
-| [0022](0022-notifications-push-mobile.md) | Notifications push mobile : module chargé seulement avec un projet EAS, indisponibilité silencieuse | Accepté |
-| [0023](0023-suppression-de-compte.md) | Suppression de compte : suppression réelle en une transaction, balades conservées sans organisateur | Accepté |
-| [0025](0025-pages-legales-hors-garde.md) | Pages légales hors de la garde d'authentification | Accepté |
-| [0026](0026-ordre-de-declaration-des-ecrans.md) | Écrans déclarés dans l'ordre de tri d'Expo Router | Accepté |
-| [0027](0027-donnees-de-demonstration.md) | Données de démonstration : fonctionnalité de développement, générée par l'API, photos téléchargées à la génération | Accepté |
-| [0028](0028-balades-carte-et-panneau-coulissant.md) | Onglet Balades : deux vues au choix, panneau coulissant par défaut | Accepté |
-| [0029](0029-menus-ancres-et-finition-native.md) | Filtres en pastilles-menus ancrées, menu natif d'iOS par `@expo/ui`, matériaux et retour haptique | Accepté |
-| [0030](0030-charte-graphique-uzu.md) | Charte graphique « Uzu » : blanc cassé, fauve et noir, couleurs du pelage d'un Jack Russell | Accepté |
-| [0031](0031-durcissement-de-l-api.md) | Durcissement de l'API : environnements en liste blanche, limitation de débit, en-têtes transférés | Proposé |
-| [0032](0032-nettoyage-des-photos.md) | Nettoyage des photos : décodage et réencodage côté serveur (SkiaSharp), HEIC refusé, cache privé ; précise l'ADR 0010 | Proposé |
-| [0033](0033-fin-de-session-et-delais-reseau.md) | Mobile : fin de session expliquée, persistance sûre de la session, délais réseau et configuration de distribution (précise 0014 et 0022) | Proposé |
-| [0034](0034-robustesse-des-ecrans.md) | Robustesse des écrans : cache cumulatif du fil, écritures sans attente, navigation conditionnée au focus | Proposé |
-| [0035](0035-rotation-des-jetons-delai-de-grace.md) | Rotation des jetons de rafraîchissement : familles, délai de grâce, révocation par famille et purge ; précise l'ADR 0009 | Proposé |
-| [0036](0036-suspension-et-signalements.md) | Suspension d'un compte (geler, annuler, laisser partir) et notification push des signalements ; précise les ADR 0020 et 0023 | Proposé |
-| [0037](0037-organisations-gelees-et-blocage-indiscernable.md) | Organisation non validée : balades gelées sans annulation ; blocage indiscernable d'une balade complète (`walk.full`) ; écritures concurrentes par conditions sur le statut et verrous de lignes (chiens puis balade) ; précise l'ADR 0015 | Proposé |
-| [0038](0038-image-et-migrations-en-production.md) | Image de l'API et migrations en production : image .NET Ubuntu non root, bundle EF Core lancé à chaque déploiement | Proposé |
-| [0039](0039-profils-de-build-eas.md) | Profils de build EAS : variables d'environnement EAS, numéros de build distants, TestFlight par le profil `preview`, garde-fou de distribution | Proposé |
-| [0040](0040-navigation-gardee-et-rafraichissement-apres-refus.md) | Navigation gardée contre les appuis répétés, rafraîchissement après un refus 404 ou 409, mise en page qui suit la taille du texte | Proposé |
-| [0041](0041-nom-de-l-application-uzu.md) | Nom de l'application : Uzu (`com.victorsauter.uzu`, schéma `uzu://`, slug `uzu`) ; le dépôt et le code gardent `dogo` | Accepté |
-| [0042](0042-chien-relie-a-plusieurs-humains.md) | Un chien relié à plusieurs humains : liens `DogMember` (rôle `Owner`), invitation par lien `uzu://`, droits égaux, plafond de 20 chiens par humain ; précise les ADR 0023 et 0037 | Proposé |
-| [0043](0043-demo-hebergee.md) | Démo hébergée gratuitement : environnement `Demo`, photos en stockage S3, Render et Supabase ; précise les ADR 0010, 0027, 0031 et 0038 | Proposé |
-| [0044](0044-logo-et-icone-uzu.md) | Logo, icône et écran de démarrage : la tête de la Jack Russell du porteur du produit en aplats, sur fond sable ; source SVG et export vérifié par script ; précise l'ADR 0030 | Accepté |
-| [0045](0045-renommage-du-code-en-uzu.md) | Renommage du code en Uzu : namespaces, projets .NET, fichiers et dossier local ; la base, les conteneurs, les variables de configuration et les jetons gardent `dogo` ; remplace en partie les ADR 0002 et 0041 | Accepté |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions in ADRs | Accepted |
+| [0002](0002-dogo-repository.md) | Develop the application in the `dogo` repository | Accepted |
+| [0003](0003-mobile-react-native-expo.md) | Native mobile application with React Native and Expo | Accepted |
+| [0004](0004-api-dotnet.md) | API in .NET 10, code organized by feature | Accepted |
+| [0005](0005-postgresql-postgis.md) | PostgreSQL and PostGIS for the data | Accepted |
+| [0006](0006-apple-google-sign-in.md) | Sign-in with Apple or Google only | Accepted |
+| [0007](0007-openapi-generated-client.md) | Mobile client generated from the OpenAPI description | Accepted |
+| [0008](0008-notifications-without-real-time.md) | Push notifications, without real time | Accepted |
+| [0009](0009-session-tokens.md) | Session tokens: short JWT access token and rotating refresh token | Accepted |
+| [0010](0010-photo-storage.md) | Photos stored on the server disk, behind an interface | Accepted |
+| [0011](0011-api-conventions.md) | API code conventions: features, errors, OpenAPI and tests | Accepted |
+| [0012](0012-navigation-expo-router.md) | File-based navigation with Expo Router | Accepted |
+| [0013](0013-api-client-and-data-cache.md) | Typed API client and data cache with TanStack Query | Accepted |
+| [0014](0014-mobile-session.md) | Mobile session: secure storage and single token renewal | Accepted |
+| [0015](0015-walk-capacity-concurrency.md) | Walk capacity: lock on the walk row and partial unique index | Accepted |
+| [0017](0017-screens-stacked-above-tabs.md) | Screens stacked above the tabs | Accepted |
+| [0018](0018-lazy-loaded-native-sign-in.md) | Apple and Google sign-in: native modules loaded on demand | Accepted |
+| [0019](0019-notifications-and-scheduled-tasks.md) | Notifications and scheduled tasks: in-memory queue, periodic loop, at-most-once reminders | Accepted |
+| [0020](0020-admin-by-configured-emails.md) | Administration: accounts designated by their e-mail in the configuration, `/admin` endpoints without a screen | Accepted |
+| [0021](0021-map-and-mobile-location.md) | Map and location in the mobile application | Accepted |
+| [0022](0022-mobile-push-notifications.md) | Mobile push notifications: module loaded only with an EAS project, silent unavailability | Accepted |
+| [0023](0023-account-deletion.md) | Account deletion: real deletion in one transaction, walks kept without an organizer | Accepted |
+| [0025](0025-legal-pages-outside-auth-guard.md) | Legal pages outside the authentication guard | Accepted |
+| [0026](0026-screen-declaration-order.md) | Screens declared in Expo Router sort order | Accepted |
+| [0027](0027-demo-data.md) | Demo data: development feature, generated by the API, photos downloaded at generation time | Accepted |
+| [0028](0028-walks-map-and-sliding-panel.md) | Walks tab: two views to choose from, sliding panel by default | Accepted |
+| [0029](0029-anchored-menus-and-native-finish.md) | Filters as anchored menu chips, native iOS menu through `@expo/ui`, materials and haptic feedback | Accepted |
+| [0030](0030-uzu-visual-identity.md) | "Uzu" visual identity: off-white, tawny and black, the coat colors of a Jack Russell | Accepted |
+| [0031](0031-api-hardening.md) | API hardening: allow-listed environments, rate limiting, forwarded headers | Proposed |
+| [0032](0032-photo-cleaning.md) | Photo cleanup: server-side decoding and re-encoding (SkiaSharp), HEIC refused, private cache; refines ADR 0010 | Proposed |
+| [0033](0033-session-end-and-network-timeouts.md) | Mobile: explained end of session, safe session persistence, network timeouts and distribution configuration (refines 0014 and 0022) | Proposed |
+| [0034](0034-screen-robustness.md) | Screen robustness: cumulative thread cache, writes without waiting, navigation conditioned on focus | Proposed |
+| [0035](0035-refresh-token-rotation-grace-period.md) | Refresh token rotation: families, grace period, revocation by family and purge; refines ADR 0009 | Proposed |
+| [0036](0036-suspension-and-reports.md) | Account suspension (freeze, cancel, let go) and push notification of reports; refines ADRs 0020 and 0023 | Proposed |
+| [0037](0037-frozen-organizations-indistinguishable-block.md) | Unvalidated organization: frozen walks without cancellation; indistinguishable block of a full walk (`walk.full`); concurrent writes through status conditions and row locks (dogs then walk); refines ADR 0015 | Proposed |
+| [0038](0038-production-image-and-migrations.md) | API image and migrations in production: non-root Ubuntu .NET image, EF Core bundle run at each deployment | Proposed |
+| [0039](0039-eas-build-profiles.md) | EAS build profiles: EAS environment variables, remote build numbers, TestFlight through the `preview` profile, distribution safeguard | Proposed |
+| [0040](0040-guarded-navigation-and-refresh-after-refusal.md) | Navigation guarded against repeated taps, refresh after a 404 or 409 refusal, layout that follows the text size | Proposed |
+| [0041](0041-app-name-uzu.md) | Application name: Uzu (`com.victorsauter.uzu`, scheme `uzu://`, slug `uzu`); the repository and the code keep `dogo` | Accepted |
+| [0042](0042-dog-linked-to-several-humans.md) | A dog linked to several humans: `DogMember` links (role `Owner`), invitation by `uzu://` link, equal rights, ceiling of 20 dogs per human; refines ADRs 0023 and 0037 | Proposed |
+| [0043](0043-hosted-demo.md) | Demo hosted for free: `Demo` environment, photos in S3 storage, Render and Supabase; refines ADRs 0010, 0027, 0031 and 0038 | Proposed |
+| [0044](0044-uzu-logo-and-icon.md) | Logo, icon and splash screen: the head of the project owner's Jack Russell in flat colors, on a sand background; SVG source and export checked by script; refines ADR 0030 | Accepted |
+| [0045](0045-code-renamed-to-uzu.md) | Renaming the code to Uzu: namespaces, .NET projects, files and local folder; the database, the containers, the configuration variables and the tokens keep `dogo`; partly supersedes ADRs 0002 and 0041 | Accepted |
+| [0046](0046-multiple-photos-and-object-storage.md) | Multiple photos, thumbnails and object storage in production: `Photo` entity, drafts purged after 24 h, 640 px thumbnail, EU-hosted S3 storage in production; refines ADRs 0010, 0032 and 0043 | Proposed |
+| [0047](0047-approximate-area-for-individuals.md) | Approximate area for individuals: server-rounded grid cell (`HomeArea:CellSizeKm`), raw position never stored or logged, circle display, opt-in map presence; refines ADR 0021 | Proposed |
+| [0048](0048-mutual-blocking-and-content-hiding.md) | Mutual blocking and content hiding: both directions, indistinguishable 404 answers, walks keep the V1 rule, blocking deletes friendship; refines ADR 0037 | Proposed |
+| [0049](0049-content-reports-and-moderation.md) | Content reports, reversible removal and in-app moderation screen: polymorphic target with snapshot, reason sent to the author, `report_created` link; refines ADRs 0020 and 0036 | Proposed |
+| [0050](0050-dog-roles-three-levels.md) | Dog roles, three levels: primary owner (creator), co-owner, regular carer (`Carer`), nine-row rights matrix, role passes to the oldest co-owner; partly supersedes ADR 0042 | Proposed |
+| [0051](0051-souvenirs-and-feed.md) | Souvenirs and a feed computed on read: single content object, `Members` or `Friends` audience, no fan-out, cursor-paginated union of queries, automatic cards | Proposed |
+| [0052](0052-unified-messaging.md) | Unified messaging: `Conversation` and `ConversationMember`, direct conversation between friends or people sharing a walk or care request, read markers; ADR 0008 confirmed; refines ADR 0008 | Proposed |
+| [0053](0053-care-between-members.md) | Care between members: requests, applications, confirmed cares, temporary rights, weekly series, automatic completion, lock on acceptance, double-blind reviews | Proposed |
+| [0054](0054-unified-map-and-typed-organizations.md) | Unified map and typed organizations: `GET /places` next to `GET /walks`, pin types and color tokens, `OrganizationKind` with exact point, Panel and List views kept; refines ADRs 0021, 0028 and 0030 | Proposed |
+| [0055](0055-five-tab-navigation.md) | Five-tab navigation: `index`, `feed`, `mine`, `inbox`, `profile` in Expo Router sort order; walk thread renamed walk discussion; refines ADRs 0026 and 0028 | Proposed |
+| [0056](0056-friends-and-friend-requests.md) | Friends and friend requests: `Friendship` by mutual request, silent ignore, blocking indistinguishable, social proof, suggestions, single kind of request; "follow" postponed to V3; refines ADR 0037 | Proposed |
+| [0057](0057-search-and-accent-insensitive-matching.md) | Search (`GET /search`) and accent-insensitive matching with the `unaccent` extension, escaped literal text, no position of a member; refines ADRs 0047 and 0054 | Proposed |
+| [0058](0058-tab-bar-with-central-create-button.md) | Tab bar with a central create button: four tabs and a raised « + » opening a « Créer » sheet, the Agenda becomes a pushed screen behind a calendar button; refines ADR 0055 | Accepted |
+| [0059](0059-calendar-subscription-feed.md) | Calendar subscription feed: a personal iCalendar feed at a secret address (random identifier plus HMAC derived from the token signing key, nothing new to configure), instead of writing into the device calendar | Accepted |
+| [0060](0060-map-refreshes-by-itself.md) | The map refreshes by itself: map move, filter change, return to the tab after 30 s and a silent refresh every 60 s while the tab is shown; no refresh button and no count row in the panel, pull-to-refresh stays in the List view; refines ADR 0028 | Accepted |
+| [0061](0061-demo-pictures-from-a-curated-manifest.md) | Demo pictures from a curated manifest: one entry per slot of the set, a photo pack (local folder, then S3 bucket) before the address, 22 drawn avatars and 50 expected photos, no picture used twice; partly supersedes ADR 0027 | Accepted |
+| [0062](0062-warning-before-a-free-signing-build-expires.md) | Warning before a free-signing build expires: date read from the provisioning profile, local notification the day before and banner for the last 48 hours; refines ADRs 0022 and 0043 | Proposed |
 
-Les numéros 0016 et 0024 n'ont jamais été attribués : il n'y a pas d'ADR manquant.
+Numbers 0016 and 0024 were never assigned: there is no missing ADR.
 
-## Statuts
+## Statuses
 
-- **Proposé** : recommandation en attente de validation.
-- **Accepté** : décision prise, à appliquer.
-- **Remplacé** : décision révisée par un ADR plus récent, cité dans le fichier.
+- **Proposed**: recommendation waiting for validation.
+- **Accepted**: decision made, to be applied.
+- **Superseded**: decision revised by a more recent ADR, cited in the file.
 
-## Ajouter un ADR
+## Adding an ADR
 
-1. Copier [le modèle](0000-modele.md) sous le numéro suivant.
-2. Remplir les quatre sections en restant court.
-3. Ajouter la ligne au tableau ci-dessus.
+1. Copy [the template](0000-template.md) under the next number.
+2. Fill in the four sections, keeping them short.
+3. Add the row to the table above.
 
-Un ADR accepté ne se réécrit pas. Pour changer d'avis, on en ajoute un nouveau qui remplace l'ancien.
+An accepted ADR is not rewritten. To change our minds, we add a new one that supersedes the old one.
 
-Pour garder cette règle sans laisser un lecteur sur une information périmée, on peut ajouter sous l'en-tête d'un ADR ancien une ligne « Précisé par » (un ADR plus récent complète ou corrige un point) ou « Remplacé en partie par » (il révise une partie de la décision). C'est le seul changement permis à un ADR accepté ; le texte de la décision reste tel qu'il a été écrit. Les ADR 0031 à 0040 sont « Proposé » tant que le porteur du projet ne les a pas validés, sauf 0033 et 0034, déjà « Accepté » dans leur fichier (à confirmer).
+To keep this rule without leaving a reader with outdated information, a line "Refined by" (a more recent ADR completes or corrects a point) or "Partly superseded by" (it revises part of the decision) can be added under the header of an old ADR. This is the only change allowed to an accepted ADR; the text of the decision stays as it was written. ADRs 0031 to 0040 are "Proposed" until the project owner has validated them, except 0033 and 0034, already "Accepted" in their file (to be confirmed).

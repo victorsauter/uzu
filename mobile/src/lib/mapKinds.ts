@@ -1,0 +1,181 @@
+import type { PlaceKind } from '@/api/enums';
+import type { PlaceResponse } from '@/api/types';
+import type { IconName } from '@/components/Icon';
+import { t } from '@/strings';
+import type { ColorTokens } from '@/theme';
+
+/**
+ * The kinds of the map of everything (spec V2 §4.14, ADR 0054): walks come from
+ * `GET /walks`, everything else from `GET /places`. A family is what one filter
+ * chip shows: kennels and other professionals share one.
+ */
+export type MapFamily = 'walks' | 'carers' | 'business' | 'clubs' | 'requests';
+
+/** Chip order, after « Tout ». */
+export const MAP_FAMILIES: readonly MapFamily[] = [
+  'walks',
+  'carers',
+  'business',
+  'clubs',
+  'requests',
+];
+
+/** What the map shows: `all` (« Tout », the default) or the families picked with the chips. */
+export type MapSelection = 'all' | readonly MapFamily[];
+
+export const DEFAULT_MAP_SELECTION: MapSelection = 'all';
+
+/** The `PlaceKind` values of each family (none for walks). */
+const FAMILY_KINDS: Record<MapFamily, readonly PlaceKind[]> = {
+  walks: [],
+  carers: ['Carer'],
+  business: ['Kennel', 'Professional'],
+  clubs: ['Club'],
+  requests: ['CareRequest'],
+};
+
+export function familyOfKind(kind: PlaceKind): MapFamily {
+  return MAP_FAMILIES.find((family) => FAMILY_KINDS[family].includes(kind))!;
+}
+
+export function showsFamily(selection: MapSelection, family: MapFamily): boolean {
+  return selection === 'all' || selection.includes(family);
+}
+
+/** True when walks are shown (`GET /walks` is called). */
+export function showsWalks(selection: MapSelection): boolean {
+  return showsFamily(selection, 'walks');
+}
+
+/**
+ * The `kinds` sent to `GET /places`: `undefined` for « Tout » (the parameter is
+ * left out, the API returns every kind), the kinds of the picked families
+ * otherwise, `null` when only walks are picked (`GET /places` is not called).
+ */
+export function placeKindsFor(selection: MapSelection): PlaceKind[] | undefined | null {
+  if (selection === 'all') return undefined;
+  const kinds = selection.flatMap((family) => FAMILY_KINDS[family]);
+  return kinds.length > 0 ? kinds : null;
+}
+
+/** Keeps the places the selection shows (the previous results stay on screen while a new filter loads). */
+export function placesShown(
+  places: readonly PlaceResponse[],
+  selection: MapSelection,
+): PlaceResponse[] {
+  return places.filter((place) => showsFamily(selection, familyOfKind(place.kind)));
+}
+
+/**
+ * Touching a chip: « Tout » goes back to everything; a family chip, when
+ * everything is shown, shows that family only, otherwise it is added or
+ * removed. Removing the last one, or picking them all, is « Tout » again.
+ */
+export function toggleFamily(selection: MapSelection, family: MapFamily | 'all'): MapSelection {
+  if (family === 'all') return 'all';
+  if (selection === 'all') return [family];
+  const next = selection.includes(family)
+    ? selection.filter((item) => item !== family)
+    : MAP_FAMILIES.filter((item) => item === family || selection.includes(item));
+  return next.length === 0 || next.length === MAP_FAMILIES.length ? 'all' : next;
+}
+
+/** How a kind looks and what its card offers. */
+export interface MapKindStyle {
+  glyph: IconName;
+  /** Colour of its mark (and of the dashed ring of an approximate one). */
+  color: keyof ColorTokens;
+  /** Colour of the glyph on the mark. */
+  onColor: keyof ColorTokens;
+  /** What it is, on its card. */
+  label: string;
+  /** The card's only button. */
+  action: string;
+}
+
+export const WALK_STYLE: MapKindStyle = {
+  glyph: 'pawFilled',
+  color: 'primary',
+  onColor: 'onPrimary',
+  label: t.map.kindWalk,
+  action: t.map.openWalk,
+};
+
+export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
+  Carer: {
+    glyph: 'house',
+    color: 'pinCarer',
+    onColor: 'onPinCarer',
+    label: t.map.kindCarer,
+    action: t.map.openProfile,
+  },
+  Kennel: {
+    glyph: 'building',
+    color: 'pinBusiness',
+    onColor: 'onPinBusiness',
+    label: t.map.kindKennel,
+    action: t.map.openShowcase,
+  },
+  Professional: {
+    glyph: 'building',
+    color: 'pinBusiness',
+    onColor: 'onPinBusiness',
+    label: t.map.kindProfessional,
+    action: t.map.openShowcase,
+  },
+  Club: {
+    glyph: 'school',
+    color: 'pinClub',
+    onColor: 'onPinClub',
+    label: t.map.kindClub,
+    action: t.map.openShowcase,
+  },
+  CareRequest: {
+    glyph: 'handRaised',
+    color: 'pinRequest',
+    onColor: 'onPinRequest',
+    label: t.map.kindCareRequest,
+    action: t.map.openRequest,
+  },
+};
+
+/** Label and glyph of each chip. */
+export const FAMILY_CHIPS: Record<MapFamily, { label: string; style: MapKindStyle }> = {
+  walks: { label: t.map.walks, style: WALK_STYLE },
+  carers: { label: t.map.carers, style: PLACE_STYLES.Carer },
+  business: { label: t.map.business, style: PLACE_STYLES.Kennel },
+  clubs: { label: t.map.clubs, style: PLACE_STYLES.Club },
+  requests: { label: t.map.requests, style: PLACE_STYLES.CareRequest },
+};
+
+/**
+ * Where a place opens: the person's profile (carer), the showcase page
+ * (organisation) or the request. `null` when the API gave no target.
+ */
+export function placeRoute(
+  place: PlaceResponse,
+):
+  | { pathname: '/users/[id]'; params: { id: string } }
+  | { pathname: '/organizations/[id]'; params: { id: string } }
+  | { pathname: '/care-requests/[id]'; params: { id: string } }
+  | null {
+  if (place.kind === 'Carer' && place.userId) {
+    return { pathname: '/users/[id]', params: { id: place.userId } };
+  }
+  if (place.kind === 'CareRequest' && place.careRequestId) {
+    return { pathname: '/care-requests/[id]', params: { id: place.careRequestId } };
+  }
+  if (place.organizationId) {
+    return { pathname: '/organizations/[id]', params: { id: place.organizationId } };
+  }
+  return null;
+}
+
+/**
+ * A carer or a care request is an approximate area (the centre of a grid cell,
+ * ADR 0047): it is drawn as a marker at a pseudo-random point of the zone
+ * (`approximatePoint`), never as a pin at an address and never with a circle.
+ */
+export function isApproximate(place: Pick<PlaceResponse, 'approximate' | 'kind'>): boolean {
+  return place.approximate || place.kind === 'Carer' || place.kind === 'CareRequest';
+}

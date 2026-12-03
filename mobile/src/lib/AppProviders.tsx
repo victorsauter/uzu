@@ -13,6 +13,7 @@ import { ThemeProvider } from '@/theme';
 
 import { config, type ConfigError } from './config';
 import { clearPendingInvitation } from './pendingInvitation';
+import { clearPendingLink } from './pendingLink';
 
 /**
  * Every app-wide provider, in dependency order. Used by the root layout.
@@ -30,10 +31,11 @@ export function AppProviders({
 
   useEffect(() => connectQueryEventsToReactNative(), []);
 
-  // Cached data belongs to the previous user; so does an invitation link kept for after a sign-in.
+  // Cached data belongs to the previous user; so do an invitation link and a walk or care link kept for after a sign-in.
   const clearCache = useCallback(() => {
     queryClient.clear();
     clearPendingInvitation();
+    clearPendingLink();
   }, [queryClient]);
 
   return (

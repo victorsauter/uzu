@@ -1,6 +1,10 @@
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
+using Uzu.Api.Features.Care;
+using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Friends;
 using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -32,23 +36,23 @@ public static class UserEndpoints
 
         group.MapGet("/users/{id:guid}", GetUser)
             .WithName("getUser")
-            .WithSummary("Get a user's public profile and dogs.")
+            .WithSummary("Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, the summary of the published reviews received, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return routes;
     }
 
     private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> GetMe(
-        ClaimsPrincipal principal, UzuDbContext db, IOptions<AdminOptions> admin, CancellationToken cancellationToken)
+        ClaimsPrincipal principal, UzuDbContext db, IOptions<AdminOptions> admin, HomeAreaGrid homeAreaGrid, CancellationToken cancellationToken)
     {
         var user = await db.Users.FindAsync([principal.GetUserId()], cancellationToken);
         return user is null
             ? Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.")
-            : TypedResults.Ok(MeResponse.From(user, admin.Value));
+            : TypedResults.Ok(MeResponse.From(user, admin.Value, homeAreaGrid));
     }
 
     private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> UpdateMe(
-        UpdateMeRequest request, ClaimsPrincipal principal, UzuDbContext db, IOptions<AdminOptions> admin, CancellationToken cancellationToken)
+        UpdateMeRequest request, ClaimsPrincipal principal, UzuDbContext db, IOptions<AdminOptions> admin, HomeAreaGrid homeAreaGrid, CancellationToken cancellationToken)
     {
         var user = await db.Users.FindAsync([principal.GetUserId()], cancellationToken);
         if (user is null)
@@ -66,8 +70,18 @@ public static class UserEndpoints
             user.Bio = request.Bio.Trim();
         }
 
+        if (request.InterestTags is not null)
+        {
+            user.InterestTags = [.. request.InterestTags];
+        }
+
+        if (request.ShowLastActive is { } showLastActive)
+        {
+            user.ShowLastActive = showLastActive;
+        }
+
         await db.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok(MeResponse.From(user, admin.Value));
+        return TypedResults.Ok(MeResponse.From(user, admin.Value, homeAreaGrid));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteMe(
@@ -77,15 +91,39 @@ public static class UserEndpoints
             : Problems.Unauthorized(ErrorCodes.InvalidToken, "The account no longer exists.");
 
     private static async Task<Results<Ok<PublicUserResponse>, ProblemHttpResult>> GetUser(
-        Guid id, UzuDbContext db, CancellationToken cancellationToken)
+        Guid id, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
-        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
+        // One lookup for an unknown, a deleted and a hidden person: the three answers cannot differ (spec §4.4).
+        var viewerId = principal.GetUserId();
+        var user = await db.Users.AsNoTracking()
+            .WhereNotHidden(db, viewerId, u => u.Id)
+            .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null)
         {
             return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
         }
 
         var dogs = await db.Dogs.AsNoTracking().WithMembers().OwnedBy(id).OrderForDisplay().ToListAsync(cancellationToken);
-        return TypedResults.Ok(PublicUserResponse.From(user, dogs));
+        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken);
+        var carerProfile = await db.CarerProfiles.AsNoTracking().SingleOrDefaultAsync(p => p.UserId == id, cancellationToken);
+
+        // The buddies counted are those the person sees in their own list (hidden for them excluded, spec §4.5): the
+        // count does not depend on who looks, so it tells the viewer nothing about who blocked whom.
+        var now = timeProvider.GetUtcNow();
+        var stats = new UserStatsResponse(
+            await UserStats.CountWalksDoneAsync(db, id, now, cancellationToken),
+            await UserStats.CountWalkBuddiesAsync(db, id, now, cancellationToken));
+
+        // Friends as the viewer may see them (FriendQueries: suspended and hidden people excluded), the viewer's relation
+        // with the person, and the social proof on another member's profile (spec §4.6).
+        var reviews = await CareReviews.SummaryAsync(db, id, viewerId, cancellationToken);
+        var friendCount = await FriendQueries.FriendIdsOf(db, id, viewerId).CountAsync(cancellationToken);
+        var friendship = await FriendQueries.ViewAsync(db, viewerId, id, cancellationToken);
+        var socialProof = await SocialProof.ForAsync(db, viewerId, id, now, cancellationToken);
+
+        // « Écrire » or « Ajouter en ami »: the contact rules of conversations (V2 spec §4.13); false on one's own profile.
+        var canMessage = await ContactRules.AreInContactAsync(db, viewerId, id, cancellationToken);
+        return TypedResults.Ok(PublicUserResponse.From(
+            user, UserActivity.Today(timeProvider), stats, carerProfile, dogs, hidden, viewerId, reviews, friendCount, friendship, socialProof, canMessage));
     }
 }

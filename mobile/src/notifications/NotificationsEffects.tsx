@@ -1,15 +1,37 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { useGuardedRouter } from '@/lib/navigation';
+import { friendsChanged } from '@/api/friends';
 import { organizationsChanged } from '@/api/organizations';
+import { careChanged } from '@/api/care';
+import { conversationsChanged } from '@/api/conversations';
+import { invalidateDogs } from '@/api/profile';
+import { reviewKeys } from '@/api/reviews';
+import { souvenirsChanged } from '@/api/souvenirs';
 import { walksChanged } from '@/api/walks';
 import { useSession } from '@/auth';
 
 import { devLog, loadNotifications } from './native';
 import { registerDevice } from './registration';
 import { targetForNotification } from './routing';
+
+/**
+ * Whatever a notification says, what it may be about is stale: the walks, cares, organisations,
+ * friend lists, souvenirs, conversations (with the tab badge), dogs (`dog_deleted`,
+ * `dog_primary_changed`) and reviews (`review_published`). Refetch them.
+ */
+export function refreshAfterNotification(queryClient: QueryClient): void {
+  void walksChanged(queryClient);
+  careChanged(queryClient);
+  void organizationsChanged(queryClient);
+  friendsChanged(queryClient);
+  souvenirsChanged(queryClient);
+  conversationsChanged(queryClient);
+  invalidateDogs(queryClient);
+  void queryClient.invalidateQueries({ queryKey: reviewKeys.all });
+}
 
 /**
  * App-wide notification behaviour, mounted once under the providers; renders
@@ -24,20 +46,23 @@ import { targetForNotification } from './routing';
  * - registers the device again when the system renews its push token.
  */
 export function NotificationsEffects() {
-  const { status } = useSession();
+  const { status, user } = useSession();
   const router = useGuardedRouter();
   const queryClient = useQueryClient();
   const signedIn = status === 'signedIn';
   const signedInRef = useRef(signedIn);
   const statusRef = useRef(status);
+  // The moderation screen is for administrators: a report link is not followed for anyone else.
+  const isAdminRef = useRef(user?.isAdmin === true);
   const waiting = useRef<Href | null>(null);
 
   useEffect(() => {
     signedInRef.current = signedIn;
     statusRef.current = status;
+    isAdminRef.current = user?.isAdmin === true;
     // Signed out for good: a tap kept from before belongs to some other session.
     if (status === 'signedOut') waiting.current = null;
-  }, [signedIn, status]);
+  }, [signedIn, status, user]);
 
   useEffect(() => {
     if (signedIn) void registerDevice();
@@ -68,16 +93,14 @@ export function NotificationsEffects() {
       const open = (data: unknown) => {
         const target = targetForNotification(data);
         if (!target) return;
+        // While the session is still being read the role is not known yet: the screen checks it too.
+        if (target.reportId && statusRef.current !== 'loading' && !isAdminRef.current) return;
         if (signedInRef.current) router.push(target.href);
         else if (statusRef.current === 'loading') waiting.current = target.href;
       };
 
       const received = notifications.addNotificationReceivedListener((notification) => {
-        // Whatever the notification says, the affected walks and organisations are stale: refetch them.
-        if (signedInRef.current) {
-          void walksChanged(queryClient);
-          void organizationsChanged(queryClient);
-        }
+        if (signedInRef.current) refreshAfterNotification(queryClient);
         devLog('received', notification.request.content.data);
       });
       const tapped = notifications.addNotificationResponseReceivedListener((response) => {

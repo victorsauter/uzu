@@ -594,6 +594,7 @@ public sealed class RegistrationTests(ApiFixture fixture) : WalkTestBase(fixture
         var (alice, aliceId, dog) = await DogOwnerAsync("alice");
         await WithDbAsync(db => db.Users.Where(u => u.Id == aliceId)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.Status, Features.Users.UserStatus.Suspended), Ct));
+        await ForgetAccountsAsync();
 
         await AssertProblemAsync(await RegisterAsync(alice, walk.Id, dog.Id), HttpStatusCode.Forbidden, "account.suspended");
     }

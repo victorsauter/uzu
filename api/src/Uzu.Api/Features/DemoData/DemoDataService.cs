@@ -7,6 +7,7 @@ using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
+using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,7 @@ public sealed partial class DemoDataService(
     IPhotoStorage storage,
     DemoPhotoFetcher photoFetcher,
     HomeAreaGrid homeAreaGrid,
+    AccountStatusCache accountStatus,
     IOptions<PhotoProcessingOptions> photoOptions,
     TimeProvider timeProvider,
     ILogger<DemoDataService> logger)
@@ -33,6 +35,9 @@ public sealed partial class DemoDataService(
     private const int ParallelDeletions = 8;
 
     private const long LockKey = 0x646f676f_64656d6f; // "dogodemo"
+
+    /// <summary>Demo accounts deleted by <see cref="RemoveAllAsync"/>, to forget in the account status cache once committed.</summary>
+    private readonly List<Guid> _removedAccounts = [];
 
     private static readonly Expression<Func<User, bool>> IsDemoUser = u =>
         u.Provider == IdentityProvider.Dev && u.ProviderSubject.StartsWith(DemoDataBuilder.SubjectPrefix);
@@ -113,6 +118,7 @@ public sealed partial class DemoDataService(
             db.ChangeTracker.Clear();
         }
 
+        await accountStatus.InvalidateAsync(_removedAccounts, CancellationToken.None);
         await DeleteFilesAsync(previousFiles);
         var counts = await CountAsync(cancellationToken);
         LogGenerated(counts.Owners + counts.Educators, counts.Walks, photos.Stored, photos.Failed, stopwatch.ElapsedMilliseconds);
@@ -160,6 +166,7 @@ public sealed partial class DemoDataService(
             await transaction.CommitAsync(cancellationToken);
         }
 
+        await accountStatus.InvalidateAsync(_removedAccounts, CancellationToken.None);
         await DeleteFilesAsync(files);
         LogRemoved(files.Count);
     }
@@ -241,6 +248,8 @@ public sealed partial class DemoDataService(
         {
             return [];
         }
+
+        _removedAccounts.AddRange(demoIds);
 
         // Dogs whose humans are all demo accounts; a dog someone else also owns stays with them (see below).
         var demoDogs = db.Dogs.Where(d => d.Members.Any(m => demoIds.Contains(m.UserId)) && !d.Members.Any(m => !demoIds.Contains(m.UserId)));

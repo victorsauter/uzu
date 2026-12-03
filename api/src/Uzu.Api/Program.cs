@@ -22,6 +22,7 @@ using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Auth;
+using Uzu.Api.Infrastructure.Caching;
 using Uzu.Api.Infrastructure.Hosting;
 using Uzu.Api.Infrastructure.Http;
 using Uzu.Api.Infrastructure.Jobs;
@@ -55,8 +56,11 @@ builder.Services.AddUzuHttpHardening();
 builder.Services.AddUzuRateLimiting();
 builder.Services.AddUzuRequestTiming();
 
+builder.Services.AddUzuCaching();
 builder.Services.AddUzuPersistence();
 builder.Services.AddUzuAuth();
+// The account check of every authenticated request reads the status from this cache (60 s, removed on every change).
+builder.Services.AddSingleton<AccountStatusCache>();
 builder.Services.AddUzuPhotoStorage();
 builder.Services.AddUzuPhotoProcessing();
 builder.Services.AddUzuHomeArea();

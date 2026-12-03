@@ -5,6 +5,7 @@ using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Walks;
+using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,7 @@ public sealed partial class AccountDeletion(
     UzuDbContext db,
     IPhotoStorage photos,
     NotificationQueue notifications,
+    AccountStatusCache accountStatus,
     TimeProvider timeProvider,
     ILogger<AccountDeletion> logger)
 {
@@ -172,6 +174,10 @@ public sealed partial class AccountDeletion(
 
         await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        // The account check keeps the status for a minute: forget it now that the row is gone, so that the very next
+        // request with the account's access token gets 401.
+        await accountStatus.InvalidateAsync(userId, cancellationToken);
         LogDeleted(userId, cancelledWalks.Count, closedCount);
 
         // After the commit: photo files (dogs, avatar, cover, drafts, souvenirs), then the registrants of the cancelled walks (spec §4.8).

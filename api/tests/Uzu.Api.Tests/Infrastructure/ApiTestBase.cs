@@ -10,6 +10,7 @@ using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Push;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Uzu.Api.Tests.Infrastructure;
@@ -136,6 +137,13 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     /// <summary>Gives a user a profile photo without going through an upload; the file need not exist.</summary>
     protected Task SetUserPhotoAsync(Guid userId, string fileName) =>
         WithDbAsync(db => db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.PhotoFileName, fileName), Ct));
+
+    /// <summary>
+    /// Makes the server forget what it keeps about accounts (status, last activity). A test that writes an account row behind
+    /// the API's back (what no endpoint does) calls it afterwards, like the API calls it itself where it changes an account.
+    /// </summary>
+    protected async Task ForgetAccountsAsync() =>
+        await Factory.Services.GetRequiredService<HybridCache>().RemoveByTagAsync("*", Ct);
 
     protected async Task WithDbAsync(Func<UzuDbContext, Task> action)
     {

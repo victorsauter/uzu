@@ -471,7 +471,7 @@ Data is started before the screen asks for it (`src/api/prefetch.ts`, test `src/
 
 ## Details opened from a list
 
-A detail screen opened from a list that the cache already holds does not wait for its own request to show what the list knew (`src/api/placeholders.ts`, test `src/__tests__/details-from-lists.test.tsx`). The detail hooks take `{ fromLists: true }` (only the detail screens pass it; the edit forms, the thread and every other reader of the same query never see a placeholder) and give TanStack Query a `placeholderData`: the detail is **still read**, and `isPlaceholderData` tells the screen the data is not the real one yet. With no matching list in the cache nothing changes: the full-screen `LoadingState`, then the page.
+A detail screen opened from a list that the cache already holds does not wait for its own request to show what the list knew (`src/api/placeholders.ts`, test `src/__tests__/details-from-lists.test.tsx`). The detail hooks take `{ fromLists: true }` (only the detail screens pass it; the edit forms, the thread and every other reader of the same query never see a placeholder) and give TanStack Query a `placeholderData`: the detail is **still read**, and `isPlaceholderData` tells the screen the data is not the real one yet. With no matching list in the cache nothing changes: the placeholders of the detail (`SkeletonList`, see « Skeletons and loading states »), then the page.
 
 A list item has fewer fields than its detail, so each builder fills what the list has and gives the rest a neutral empty value (`''`, `[]`, `false`, `null`) that **no screen shows**: on a placeholder a screen renders only what the list knew, an `InlineLoading` spinner in place of the rest and **none of its actions** (register, edit, cancel, join, leave, write, block, report…), which wait for the real detail.
 
@@ -484,6 +484,14 @@ A list item has fewer fields than its detail, so each builder fills what the lis
 | Conversation (`useConversation`) | The inbox (any filter)                                                                             | The thread (its own queries: messages are read at once), the link to the care request | The composer and the « closed » sentence: `canSend` is only known from the conversation itself (`MessageThread` `holdComposer`)                   |
 
 Not seeded: **care request** and **care** (a list item lacks the note, the application, the review state and the humans that decide what the screen offers) and **souvenir**. A new detail is seeded only when a list can fill its header honestly; add it with a builder in `placeholders.ts`, an opt-in `fromLists`, and a screen that holds back what the builder left empty.
+
+## Skeletons and loading states
+
+`src/components/Skeleton.tsx` holds a small kit: `Skeleton` (a rounded block in the `surfaceMuted` colour of the theme), `SkeletonGroup` (the container) and `SkeletonList` (`shape`: `card`, `conversation`, `feed`, `dog`, `listItem`, `profileHeader`, `profileDetail`, `detail`; each mirrors a real component so the screen does not jump when the data arrives). Tests: `src/components/__tests__/Skeleton.test.tsx` and `src/__tests__/skeletons.test.tsx`.
+
+- **Skeleton**: a list or a detail of content (feed, inbox, agenda, profile sections, walk, dog, member, organization, souvenir, care and conversation details, map list and panel) while its query is pending **with no data at all**. Never over existing content (cached, restored or placeholder data) and never during a background refresh or a pull to refresh. Each one has a stable `testID` (`feed-skeleton`, `inbox-skeleton`, `walk-skeleton`…).
+- **`LoadingState`** (full screen spinner) and **`InlineLoading`**: everything that is not a list or a detail of content: forms waiting for the data to edit, settings, sign-in, a pending action, the thread, the invitation, and the parts of a detail still being read behind a placeholder (`isPlaceholderData`).
+- Accessibility: the group is one `progressbar` announced « Chargement en cours » (the label of `LoadingState`), its blocks are hidden from the screen reader. The blocks pulse together (opacity, native driver); with « Réduire les animations » they stay still (`useReduceMotion`).
 
 ## Performance logs
 
@@ -538,7 +546,7 @@ Tests live in `__tests__/` folders next to the tested code, never in `src/app/` 
 
 1. Create the file in `src/app/(app)/` (signed in; a detail or form screen goes there, a tab in `(app)/(tabs)/`, see [ADR 0017](../docs/adr/0017-screens-stacked-above-tabs.md)) or `src/app/(auth)/` (signed out). Example: `src/app/(app)/walks/[id].tsx` gives `/walks/123` and `uzu://walks/123`.
 2. Wrap it in `<Screen>`; `scroll={false}` for a list (`FlatList`) or a centered state, `edges={['top', 'left', 'right']}` in a tab.
-3. For states: `<LoadingState />`, `<ErrorState error={error} onRetry={refetch} />`, `<EmptyState title=… />`.
+3. For states: `<SkeletonList shape=… />` (a list or a detail with no data yet) or `<LoadingState />` (see « Skeletons and loading states »), `<ErrorState error={error} onRetry={refetch} />`, `<EmptyState title=… />`.
 4. Use `Text`, `Button`, `TextField`, `Card`, `ListItem`, `Avatar`, `ChoiceGroup` and the tokens of `useTheme()`; no hard-coded color or size.
 5. Add a rendering or behavior test in a `__tests__/` outside `src/app/`.
 

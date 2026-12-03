@@ -24,7 +24,7 @@ import {
   isWalkFull,
   InlineLoading,
   ListItem,
-  LoadingState,
+  SkeletonList,
   ParticipantsCard,
   Screen,
   sizesLabel,
@@ -72,7 +72,7 @@ export default function WalkDetailScreen() {
   if (walk.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="detail" count={1} testID="walk-skeleton" />
       </Screen>
     );
   }

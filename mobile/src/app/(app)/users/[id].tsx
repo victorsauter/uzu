@@ -25,7 +25,7 @@ import {
   FriendButton,
   GallerySection,
   InlineLoading,
-  LoadingState,
+  SkeletonList,
   ProfileHeader,
   ProfileStats,
   Screen,
@@ -154,7 +154,7 @@ export default function PublicProfileScreen() {
   if (user.isPending)
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="profileDetail" count={1} testID="user-skeleton" />
       </Screen>
     );
   if (user.isError) {

@@ -31,9 +31,9 @@ import {
   CREATE_GAP,
   EmptyState,
   ErrorState,
-  LoadingState,
   Material,
   PlaceCard,
+  SkeletonList,
   Text,
   WalkCard,
   WalksMap,
@@ -293,7 +293,7 @@ export function PanelLayout({
 
   const listEmpty =
     !located || area.pending ? (
-      <LoadingState />
+      <SkeletonList shape="card" count={3} testID="discover-skeleton" />
     ) : walksFailed ? (
       <ErrorState error={search.error} onRetry={() => search.refetch()} />
     ) : area.placesFailed && !area.walksOn ? (

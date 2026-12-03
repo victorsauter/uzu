@@ -29,7 +29,7 @@ import {
   Icon,
   LegalCategoryBadge,
   ListItem,
-  LoadingState,
+  SkeletonList,
   ReviewPrompt,
   Screen,
   Text,
@@ -77,7 +77,7 @@ export default function CareRequestScreen() {
   if (request.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="detail" count={1} testID="care-request-skeleton" />
       </Screen>
     );
   }
@@ -383,7 +383,7 @@ function Candidates({
     <View style={{ gap: spacing.md }}>
       <Text variant="heading">{t.care.candidatesTitle}</Text>
       {candidates.isPending ? (
-        <LoadingState />
+        <SkeletonList shape="listItem" count={2} testID="candidates-skeleton" />
       ) : candidates.isError ? (
         <ErrorState error={candidates.error} onRetry={() => candidates.refetch()} />
       ) : candidates.data.length === 0 ? (

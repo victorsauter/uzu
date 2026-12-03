@@ -29,7 +29,7 @@ import {
   ErrorState,
   isNotFoundError,
   ListItem,
-  LoadingState,
+  SkeletonList,
   Screen,
   SouvenirCard,
   SwitchRow,
@@ -59,7 +59,7 @@ export default function SouvenirScreen() {
   if (souvenir.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="detail" count={1} testID="souvenir-skeleton" />
       </Screen>
     );
   }

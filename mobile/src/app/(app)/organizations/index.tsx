@@ -6,7 +6,7 @@ import { useOrganizationSearch } from '@/api/organizations';
 import {
   EmptyState,
   ErrorState,
-  LoadingState,
+  SkeletonList,
   OrganizationCard,
   Screen,
   TextField,
@@ -36,7 +36,7 @@ export default function FindOrganizationScreen() {
         maxLength={80}
       />
       {results.isPending ? (
-        <LoadingState />
+        <SkeletonList shape="card" count={3} testID="organizations-skeleton" />
       ) : results.isError ? (
         <ErrorState error={results.error} onRetry={() => results.refetch()} />
       ) : (

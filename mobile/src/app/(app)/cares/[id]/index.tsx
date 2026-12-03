@@ -18,7 +18,7 @@ import {
   Icon,
   LegalCategoryBadge,
   ListItem,
-  LoadingState,
+  SkeletonList,
   ReviewPrompt,
   Screen,
   Text,
@@ -65,7 +65,7 @@ export default function CareScreen() {
   if (care.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="detail" count={1} testID="care-skeleton" />
       </Screen>
     );
   }

@@ -33,7 +33,7 @@ import {
   InlineLoading,
   ListItem,
   LegalCategoryBadge,
-  LoadingState,
+  SkeletonList,
   Screen,
   SouvenirsSection,
   Text,
@@ -115,7 +115,7 @@ export default function DogDetailScreen() {
   if (dog.isPending)
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="profileDetail" count={1} testID="dog-skeleton" />
       </Screen>
     );
   if (dog.isError) {

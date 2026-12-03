@@ -52,6 +52,16 @@ export { LegalCategoryBadge, type LegalCategoryBadgeProps } from './LegalCategor
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
 export { InlineLoading, LoadingState } from './LoadingState';
+export {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonList,
+  useReduceMotion,
+  type SkeletonGroupProps,
+  type SkeletonListProps,
+  type SkeletonProps,
+  type SkeletonShape,
+} from './Skeleton';
 export { MessageBubble, PendingBubble } from './MessageBubble';
 export {
   CentreTabBar,

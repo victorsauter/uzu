@@ -17,7 +17,7 @@ import {
   Icon,
   InlineLoading,
   ListItem,
-  LoadingState,
+  SkeletonList,
   PhotoGrid,
   Screen,
   Text,
@@ -43,7 +43,7 @@ export default function OrganizationDetailScreen() {
   if (organization.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="detail" count={1} testID="organization-skeleton" />
       </Screen>
     );
   }

@@ -24,8 +24,8 @@ import {
   ErrorState,
   FriendRow,
   InboxFilters,
-  LoadingState,
   Screen,
+  SkeletonList,
   Text,
 } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
@@ -43,6 +43,20 @@ const emptyTexts: Record<ConversationFilter, { title: string; message: string }>
 
 /** The friend requests appear under every conversation and under the private ones. */
 const showsRequests = (filter: ConversationFilter) => filter === 'All' || filter === 'Direct';
+
+/** Placeholders shaped like the conversation rows, while there is nothing to show yet. */
+function InboxSkeleton() {
+  const { spacing } = useTheme();
+  return (
+    <SkeletonList
+      shape="conversation"
+      count={6}
+      gap={0}
+      testID="inbox-skeleton"
+      style={{ paddingVertical: spacing.md }}
+    />
+  );
+}
 
 /**
  * « Discussions » tab (ADR 0052): one inbox for the walk discussions, the private conversations and
@@ -185,7 +199,7 @@ export default function InboxScreen() {
     ) : null;
 
   function empty() {
-    if (hasNextPage) return <LoadingState />;
+    if (hasNextPage) return <InboxSkeleton />;
     const { title, message } = emptyTexts[filter];
     return (
       <EmptyState
@@ -218,7 +232,7 @@ export default function InboxScreen() {
         ) : null}
       </View>
       {inbox.isPending ? (
-        <LoadingState />
+        <InboxSkeleton />
       ) : inbox.isError && !inbox.data ? (
         <ErrorState error={inbox.error} onRetry={() => inbox.refetch()} />
       ) : (

@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import { useConversation } from '@/api/conversations';
 import type { Conversation } from '@/api/types';
-import { ErrorState, Icon, ListItem, LoadingState, MessageThread, Screen } from '@/components';
+import { ErrorState, Icon, ListItem, SkeletonList, MessageThread, Screen } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { t } from '@/strings';
@@ -25,7 +25,7 @@ export default function ConversationScreen() {
   if (conversation.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="conversation" count={6} gap={0} testID="conversation-skeleton" />
       </Screen>
     );
   }

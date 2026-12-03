@@ -36,6 +36,15 @@ public sealed class Photo : IHasCreatedAt
     /// <summary>The thumbnail, same format as the original; exposed as <c>thumbnailUrl</c>.</summary>
     public required string ThumbnailFileName { get; set; }
 
+    /// <summary>
+    /// The small thumbnail for grids (<see cref="PhotoVariants"/>, WebP); exposed as <c>smallThumbnailUrl</c>. Null until produced
+    /// for a photo uploaded before it existed.
+    /// </summary>
+    public string? SmallThumbnailFileName { get; set; }
+
+    /// <summary>ThumbHash of the photo, Base64; exposed as <c>placeholder</c>.</summary>
+    public string? Placeholder { get; set; }
+
     /// <summary>Dimensions of the original after cleaning.</summary>
     public int Width { get; set; }
 
@@ -61,6 +70,9 @@ public sealed class Photo : IHasCreatedAt
 
     /// <summary>Internal: when the files of a removed photo, or of the souvenir it belongs to, were erased (<see cref="RemovedContentPurgeJob"/>, spec §4.3).</summary>
     public DateTimeOffset? PurgedAt { get; set; }
+
+    /// <summary>Every file of the photo (original, thumbnail, small thumbnail when there is one), to erase after the commit that drops it.</summary>
+    public IEnumerable<string> FileNames() => new[] { FileName, ThumbnailFileName, SmallThumbnailFileName }.OfType<string>();
 }
 
 public static class PhotoQueries
@@ -72,6 +84,16 @@ public static class PhotoQueries
     /// </summary>
     public static IQueryable<Photo> Drafts(this IQueryable<Photo> photos) =>
         photos.Where(p => p.SouvenirId == null && p.OrganizationId == null);
+
+    /// <summary>
+    /// The names of every file of these photos (original, thumbnail and small thumbnail), read in one query, to erase once
+    /// the change that drops them is committed. A name may appear twice (see <see cref="PhotoVariants"/>): erasing twice is harmless.
+    /// </summary>
+    public static async Task<List<string>> FileNamesAsync(this IQueryable<Photo> photos, CancellationToken cancellationToken) =>
+        (await photos.Select(p => new { p.FileName, p.ThumbnailFileName, p.SmallThumbnailFileName }).ToListAsync(cancellationToken))
+            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName, p.SmallThumbnailFileName })
+            .OfType<string>()
+            .ToList();
 }
 
 internal sealed class PhotoConfiguration : IEntityTypeConfiguration<Photo>
@@ -86,6 +108,8 @@ internal sealed class PhotoConfiguration : IEntityTypeConfiguration<Photo>
     {
         builder.Property(p => p.FileName).HasMaxLength(Photo.FileNameMaxLength);
         builder.Property(p => p.ThumbnailFileName).HasMaxLength(Photo.FileNameMaxLength);
+        builder.Property(p => p.SmallThumbnailFileName).HasMaxLength(Photo.FileNameMaxLength);
+        builder.Property(p => p.Placeholder).HasMaxLength(PhotoVariants.PlaceholderMaxLength);
         builder.HasOne(p => p.Uploader).WithMany().HasForeignKey(p => p.UploaderId).OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(p => p.Souvenir).WithMany(s => s.Photos).HasForeignKey(p => p.SouvenirId).OnDelete(DeleteBehavior.Cascade);

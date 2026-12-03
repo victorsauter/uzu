@@ -109,6 +109,54 @@ public static class TestImages
         return Encode(bitmap, SKEncodedImageFormat.Webp);
     }
 
+    /// <summary>
+    /// A photograph-like image for the weight tests: a sky gradient under fractal noise (clouds, foliage-like texture down to a
+    /// few pixels), which compresses about like a real outdoor photo, not like a plain colour. Same seed, same image.
+    /// </summary>
+    public static byte[] PhotoLike(int width, int height, SKEncodedImageFormat format = SKEncodedImageFormat.Jpeg, float seed = 1)
+    {
+        var bitmap = new SKBitmap(width, height);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            using var sky = SKShader.CreateLinearGradient(
+                new SKPoint(0, 0), new SKPoint(width * 0.3f, height), [new SKColor(80, 140, 210), new SKColor(120, 170, 90), new SKColor(90, 70, 40)], SKShaderTileMode.Clamp);
+            using (var paint = new SKPaint { Shader = sky })
+            {
+                canvas.DrawRect(0, 0, width, height, paint);
+            }
+
+            // Frequencies relative to 2,048 px, so that a smaller image looks like the same photo reduced.
+            var scale = 2048f / Math.Max(width, height);
+            using var noise = SKShader.CreatePerlinNoiseFractalNoise(0.004f * scale, 0.006f * scale, 6, seed);
+            using (var paint = new SKPaint { Shader = noise, BlendMode = SKBlendMode.Overlay })
+            {
+                canvas.DrawRect(0, 0, width, height, paint);
+            }
+
+            using var grain = SKShader.CreatePerlinNoiseTurbulence(0.15f * scale, 0.15f * scale, 2, seed);
+            using (var paint = new SKPaint { Shader = grain, BlendMode = SKBlendMode.SoftLight, Color = SKColors.White.WithAlpha(90) })
+            {
+                canvas.DrawRect(0, 0, width, height * 0.6f, paint);
+            }
+        }
+
+        return Encode(bitmap, format);
+    }
+
+    /// <summary>A PNG whose left half is opaque <see cref="Red"/> and right half fully transparent.</summary>
+    public static byte[] HalfTransparentPng(int width, int height)
+    {
+        var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        bitmap.Erase(SKColors.Transparent);
+        using (var canvas = new SKCanvas(bitmap))
+        using (var paint = new SKPaint { Color = Red })
+        {
+            canvas.DrawRect(0, 0, width / 2f, height, paint);
+        }
+
+        return Encode(bitmap, SKEncodedImageFormat.Png);
+    }
+
     /// <summary>Colour of the pixel at the middle of quadrant (<paramref name="column"/>, <paramref name="row"/>) in 0 or 1.</summary>
     public static SKColor QuadrantColor(SKBitmap bitmap, int column, int row) =>
         bitmap.GetPixel((bitmap.Width * ((column * 2) + 1)) / 4, (bitmap.Height * ((row * 2) + 1)) / 4);

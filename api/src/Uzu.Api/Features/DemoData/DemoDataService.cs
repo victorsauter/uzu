@@ -182,6 +182,8 @@ public sealed partial class DemoDataService(
                 u.ProviderSubject,
                 u.DisplayName,
                 u.PhotoFileName,
+                u.PhotoThumbnailFileName,
+                u.PhotoPlaceholder,
                 Dogs = u.DogLinks.Where(m => m.Role == DogMemberRole.Owner).OrderBy(m => m.Dog.CreatedAt).ThenBy(m => m.Dog.Name).Select(m => m.Dog.Name).ToList(),
                 Organization = db.Memberships
                     .Where(m => m.UserId == u.Id && m.Status == MembershipStatus.Accepted
@@ -199,7 +201,9 @@ public sealed partial class DemoDataService(
                 u.Organization is null ? DemoAccountKind.Owner : DemoAccountKind.Educator,
                 u.Dogs,
                 u.Organization,
-                DemoShowcaseAccounts.TagOf(u.ProviderSubject)))
+                DemoShowcaseAccounts.TagOf(u.ProviderSubject),
+                PhotoUrls.For(u.PhotoThumbnailFileName),
+                u.PhotoPlaceholder))
             // Stable sort: the showcase accounts first, in their order, then every other account as the query sorted them.
             .OrderBy(a => DemoShowcaseAccounts.RankOf(a.Subject))
             .ToList();
@@ -253,15 +257,18 @@ public sealed partial class DemoDataService(
 
         // Dogs whose humans are all demo accounts; a dog someone else also owns stays with them (see below).
         var demoDogs = db.Dogs.Where(d => d.Members.Any(m => demoIds.Contains(m.UserId)) && !d.Members.Any(m => !demoIds.Contains(m.UserId)));
-        var files = await db.Users.Where(u => demoIds.Contains(u.Id) && u.PhotoFileName != null).Select(u => u.PhotoFileName!)
-            .Concat(db.Users.Where(u => demoIds.Contains(u.Id) && u.CoverPhotoFileName != null).Select(u => u.CoverPhotoFileName!))
-            .Concat(demoDogs.Where(d => d.PhotoFileName != null).Select(d => d.PhotoFileName!))
-            .ToListAsync(cancellationToken);
+        // Avatars, covers and dog photos, with their variants.
+        var files = (await db.Users.Where(u => demoIds.Contains(u.Id))
+                .Select(u => new[] { u.PhotoFileName, u.PhotoThumbnailFileName, u.CoverPhotoFileName, u.CoverThumbnailFileName })
+                .ToListAsync(cancellationToken))
+            .Concat(await demoDogs.Select(d => new[] { d.PhotoFileName, d.PhotoThumbnailFileName }).ToListAsync(cancellationToken))
+            .SelectMany(names => names)
+            .OfType<string>()
+            .ToList();
 
         // Photo drafts someone uploaded while signed in as a demo account, files included (like an account deletion).
         var demoDrafts = db.Photos.Drafts().Where(p => p.UploaderId != null && demoIds.Contains(p.UploaderId.Value));
-        files.AddRange((await demoDrafts.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken))
-            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }));
+        files.AddRange(await demoDrafts.FileNamesAsync(cancellationToken));
         await demoDrafts.ExecuteDeleteAsync(cancellationToken);
 
         // Walks: kept when someone else registered or wrote; deleted otherwise (with their registrations and thread).
@@ -283,11 +290,9 @@ public sealed partial class DemoDataService(
         await db.Reports.Where(r => r.ReporterId != null && demoIds.Contains(r.ReporterId.Value)).ExecuteDeleteAsync(cancellationToken);
 
         // V2 (spec §4.16). Photos of their souvenirs: the rows go with the souvenirs (cascade), the files after the commit.
-        files.AddRange((await db.Photos
-                .Where(p => p.SouvenirId != null && demoIds.Contains(p.Souvenir!.AuthorId))
-                .Select(p => new { p.FileName, p.ThumbnailFileName })
-                .ToListAsync(cancellationToken))
-            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }));
+        files.AddRange(await db.Photos
+            .Where(p => p.SouvenirId != null && demoIds.Contains(p.Souvenir!.AuthorId))
+            .FileNamesAsync(cancellationToken));
         await RemoveCareAsync(demoIds, now, cancellationToken);
 
         // What the demo accounts wrote on other people's content stays attached to nothing otherwise (foreign keys set it to null):
@@ -309,8 +314,7 @@ public sealed partial class DemoDataService(
         var organizationPhotos = db.Photos.Where(p => p.OrganizationId != null
             && ((p.Organization!.CreatedById != null && demoIds.Contains(p.Organization.CreatedById.Value) && !keptOrganizationIds.Contains(p.OrganizationId.Value))
                 || (p.UploaderId != null && demoIds.Contains(p.UploaderId.Value))));
-        files.AddRange((await organizationPhotos.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken))
-            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }));
+        files.AddRange(await organizationPhotos.FileNamesAsync(cancellationToken));
         await organizationPhotos.ExecuteDeleteAsync(cancellationToken);
 
         await db.Memberships.Where(m => demoIds.Contains(m.UserId)).ExecuteDeleteAsync(cancellationToken);
@@ -338,10 +342,7 @@ public sealed partial class DemoDataService(
             if (!dog.Members.Any(m => m.Role == DogMemberRole.Owner))
             {
                 ownerless.Add(dog.Id);
-                if (dog.PhotoFileName is not null)
-                {
-                    files.Add(dog.PhotoFileName);
-                }
+                files.AddRange(dog.PhotoFileNames());
             }
             else if (hadDemoPrimary && DogEndpoints.OldestCoOwner(dog, Guid.Empty) is { } successor)
             {

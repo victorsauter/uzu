@@ -154,7 +154,7 @@ public sealed class AdminTests(ApiFixture fixture) : OrganizationTestBase(fixtur
         Assert.Equal((session.User.Id, "Me"), (report.Reporter!.Id, report.Reporter.DisplayName));
         Assert.Equal(bobId, report.TargetUser!.Id);
         Assert.Equal((dog.Id, dog.Name), (report.TargetDog!.Id, report.TargetDog.Name));
-        Assert.Equal(new DogMemberResponse(new UserSummaryResponse(bobId, "bob", "/photos/bob123.jpg"), DogMemberRole.Owner, true), Assert.Single(report.TargetDog.Members));
+        Assert.Equal(new DogMemberResponse(new UserSummaryResponse(bobId, "bob", "/photos/bob123.jpg", null, null), DogMemberRole.Owner, true), Assert.Single(report.TargetDog.Members));
         Assert.Equal(new ReportWalkResponse(walk.Id, "Tour du lac", walk.StartsAt), report.Walk);
         Assert.Equal([closedId], closed.Select(r => r.Id));
         Assert.Null(closed[0].TargetDog);

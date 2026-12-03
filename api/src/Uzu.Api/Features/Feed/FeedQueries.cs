@@ -418,6 +418,8 @@ public static class FeedQueries
                 Position = p.Position,
                 FileName = p.FileName,
                 ThumbnailFileName = p.ThumbnailFileName,
+                VariantFileName = p.SmallThumbnailFileName,
+                Placeholder = p.Placeholder,
                 Width = p.Width,
                 Height = p.Height,
                 Name = null,
@@ -437,6 +439,8 @@ public static class FeedQueries
                 Position = 0,
                 FileName = null,
                 ThumbnailFileName = null,
+                VariantFileName = d.Dog.PhotoThumbnailFileName,
+                Placeholder = d.Dog.PhotoPlaceholder,
                 Width = 0,
                 Height = 0,
                 Name = d.Dog.Name,
@@ -455,6 +459,8 @@ public static class FeedQueries
                 Position = 0,
                 FileName = null,
                 ThumbnailFileName = null,
+                VariantFileName = d.Dog.PhotoThumbnailFileName,
+                Placeholder = d.Dog.PhotoPlaceholder,
                 Width = 0,
                 Height = 0,
                 Name = d.Dog.Name,
@@ -601,6 +607,12 @@ internal sealed class FeedPartRow
 
     public string? ThumbnailFileName { get; init; }
 
+    /// <summary>The small variant: the small thumbnail of a photo, the variant of a dog's photo.</summary>
+    public string? VariantFileName { get; init; }
+
+    /// <summary>The ThumbHash placeholder of the photo, or of the dog's photo.</summary>
+    public string? Placeholder { get; init; }
+
     public int Width { get; init; }
 
     public int Height { get; init; }
@@ -619,6 +631,8 @@ internal sealed class FeedPartRow
         Id = Id,
         FileName = FileName!,
         ThumbnailFileName = ThumbnailFileName!,
+        SmallThumbnailFileName = VariantFileName,
+        Placeholder = Placeholder,
         Width = Width,
         Height = Height,
         Position = Position,
@@ -630,6 +644,8 @@ internal sealed class FeedPartRow
         Id = Id,
         Name = Name!,
         PhotoFileName = PhotoFileName,
+        PhotoThumbnailFileName = VariantFileName,
+        PhotoPlaceholder = Placeholder,
         Size = Size!.Value,
         LegalCategory = LegalCategory!.Value,
     };

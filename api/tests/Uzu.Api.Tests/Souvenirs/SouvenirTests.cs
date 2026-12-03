@@ -141,6 +141,7 @@ public sealed class SouvenirTests(ApiFixture fixture) : SouvenirTestBase(fixture
         Assert.Equal(HttpStatusCode.NoContent, (await DeletePhotoAsync(alice, souvenir.Id, first.Id)).StatusCode);
         Assert.False(File.Exists(StoredPath(first.Url)));
         Assert.False(File.Exists(StoredPath(first.ThumbnailUrl)));
+        Assert.False(File.Exists(StoredPath(first.SmallThumbnailUrl!)));
         Assert.Equal([second.Id], (await GetOkAsync(alice, souvenir.Id)).Photos.Select(p => p.Id));
 
         // The last one stays.
@@ -234,7 +235,7 @@ public sealed class SouvenirTests(ApiFixture fixture) : SouvenirTestBase(fixture
         var dog = await DogOfAsync(alice, "Oslo");
         var souvenir = await SouvenirAsync(alice, photos: 2, dogIds: [dog], text: "Souvenir à effacer");
         var reportId = await ReportOkAsync(bob, "Souvenir", souvenir.Id);
-        var files = souvenir.Photos.SelectMany(p => new[] { StoredPath(p.Url), StoredPath(p.ThumbnailUrl) }).ToList();
+        var files = souvenir.Photos.SelectMany(p => new[] { StoredPath(p.Url), StoredPath(p.ThumbnailUrl), StoredPath(p.SmallThumbnailUrl!) }).ToList();
         Assert.All(files, f => Assert.True(File.Exists(f)));
 
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteAsync(alice, souvenir.Id)).StatusCode);
@@ -275,7 +276,8 @@ public sealed class SouvenirTests(ApiFixture fixture) : SouvenirTestBase(fixture
             db.SouvenirDogs.Add(new SouvenirDog { SouvenirId = his.Id, DogId = alicesDog, TaggedById = alice.Id });
             await db.SaveChangesAsync(Ct);
         });
-        var herFiles = hers.Photos.SelectMany(p => new[] { StoredPath(p.Url), StoredPath(p.ThumbnailUrl) }).ToList();
+        var herFiles = hers.Photos.SelectMany(p => new[] { StoredPath(p.Url), StoredPath(p.ThumbnailUrl), StoredPath(p.SmallThumbnailUrl!) }).ToList();
+        Assert.All(herFiles, f => Assert.True(File.Exists(f)));
 
         Assert.Equal(HttpStatusCode.NoContent, (await alice.Client.DeleteAsync("/api/v1/me", Ct)).StatusCode);
 

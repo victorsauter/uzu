@@ -52,16 +52,18 @@ public sealed class S3PhotoApiTests(ApiFixture fixture, MinioFixture minio) : Ap
         Assert.Equal(TimeSpan.FromDays(365), served.Headers.CacheControl.MaxAge);
         Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF }, (await served.Content.ReadAsByteArrayAsync(Ct))[..3]);
         Assert.False(Directory.Exists(host.PhotoPath), "nothing is written to the local disk");
-        var keys = (await bucket.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Bucket }, Ct)).S3Objects!.Select(o => o.Key).ToList();
-        Assert.Equal([first.PhotoUrl!.Split('/')[^1]], keys);
+        var keys = (await bucket.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Bucket }, Ct)).S3Objects!.Select(o => o.Key).Order().ToList();
+        Assert.Equal(new[] { first.PhotoUrl!, first.PhotoThumbnailUrl! }.Select(u => u.Split('/')[^1]).Order(), keys);
+        Assert.Equal("image/webp", (await client.GetAsync(first.PhotoThumbnailUrl, Ct)).Content.Headers.ContentType?.MediaType);
 
         var second = (await (await client.PutAsync("/api/v1/me/photo", PhotoContent(TestImages.Jpeg()), Ct)).Content.ReadFromJsonAsync<MeResponse>(Json, Ct))!;
 
         Assert.NotEqual(first.PhotoUrl, second.PhotoUrl);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(first.PhotoUrl, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(second.PhotoUrl, Ct)).StatusCode);
-        var remaining = (await bucket.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Bucket }, Ct)).S3Objects!.Select(o => o.Key).ToList();
-        Assert.Equal([second.PhotoUrl!.Split('/')[^1]], remaining);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(first.PhotoThumbnailUrl, Ct)).StatusCode);
+        var remaining = (await bucket.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Bucket }, Ct)).S3Objects!.Select(o => o.Key).Order().ToList();
+        Assert.Equal(new[] { second.PhotoUrl!, second.PhotoThumbnailUrl! }.Select(u => u.Split('/')[^1]).Order(), remaining);
     }
 
     private async Task<(UzuApiFactory Host, HttpClient Client, AmazonS3Client Bucket, string BucketName)> S3HostAsync()
@@ -125,7 +127,7 @@ public sealed class S3PhotoApiTests(ApiFixture fixture, MinioFixture minio) : Ap
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var photo = (await response.Content.ReadFromJsonAsync<PhotoResponse>(Json, Ct))!;
-        Assert.Equal(new[] { photo.Url, photo.ThumbnailUrl }.Select(u => u.Split('/')[^1]).Order().ToList(), await KeysAsync(bucket, name));
+        Assert.Equal(new[] { photo.Url, photo.ThumbnailUrl, photo.SmallThumbnailUrl! }.Select(u => u.Split('/')[^1]).Order().ToList(), await KeysAsync(bucket, name));
         Assert.False(Directory.Exists(host.PhotoPath), "nothing is written to the local disk");
         var thumbnail = await client.GetAsync(photo.ThumbnailUrl, Ct);
         Assert.Equal(HttpStatusCode.OK, thumbnail.StatusCode);
@@ -150,7 +152,7 @@ public sealed class S3PhotoApiTests(ApiFixture fixture, MinioFixture minio) : Ap
 
         var me = (await (await client.PutAsync("/api/v1/me/cover", PhotoContent(TestImages.Jpeg()), Ct)).Content.ReadFromJsonAsync<MeResponse>(Json, Ct))!;
 
-        Assert.Equal([me.CoverUrl!.Split('/')[^1]], await KeysAsync(bucket, name));
+        Assert.Equal(new[] { me.CoverUrl!, me.CoverThumbnailUrl! }.Select(u => u.Split('/')[^1]).Order().ToList(), await KeysAsync(bucket, name));
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/me/cover", Ct)).StatusCode);
         Assert.Empty(await KeysAsync(bucket, name));
     }

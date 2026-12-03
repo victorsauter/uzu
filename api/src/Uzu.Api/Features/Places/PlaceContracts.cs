@@ -40,6 +40,8 @@ public enum PlaceKind
 /// </param>
 /// <param name="RadiusMeters">Half the diagonal of the cell (V2 spec §4.2) when <paramref name="Approximate"/>; null for an exact point.</param>
 /// <param name="PhotoUrl">Thumbnail of the first photo of an organisation (relative path); null for a carer and a care request.</param>
+/// <param name="PhotoThumbnailUrl">Small thumbnail of that first photo (WebP, short side 384 px; relative path); null when there is none, or until produced.</param>
+/// <param name="PhotoPlaceholder">ThumbHash of that first photo, standard Base64 (<c>expo-image</c>: <c>placeholder={{ thumbhash }}</c>); null when there is none.</param>
 public sealed record PlaceResponse(
     PlaceKind Kind,
     Guid Id,
@@ -52,4 +54,6 @@ public sealed record PlaceResponse(
     string? PhotoUrl,
     Guid? UserId,
     Guid? OrganizationId,
-    Guid? CareRequestId);
+    Guid? CareRequestId,
+    string? PhotoThumbnailUrl,
+    string? PhotoPlaceholder);

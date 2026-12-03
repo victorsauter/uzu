@@ -31,6 +31,7 @@ public sealed class PlacesTests(ApiFixture fixture) : PlacesTestBase(fixture)
         Assert.Equal(Grid.Snap(cell.Y, cell.X).RadiusMeters, pin.RadiusMeters);
         Assert.InRange(pin.RadiusMeters!.Value, 1_400, 1_450);
         Assert.Equal((julie.Id, null, null, null), (pin.UserId, pin.OrganizationId, pin.CareRequestId, pin.PhotoUrl));
+        Assert.Equal((null, null), (pin.PhotoThumbnailUrl, pin.PhotoPlaceholder));
 
         // Every other situation is absent.
         var optedOut = await CarerAsync("OptedOut");
@@ -95,11 +96,16 @@ public sealed class PlacesTests(ApiFixture fixture) : PlacesTestBase(fixture)
 
         // The thumbnail of the first photo of the page, never a removed one; none without photo.
         Assert.All(places, p => Assert.Null(p.PhotoUrl));
+        Assert.All(places, p => Assert.Null(p.PhotoThumbnailUrl ?? p.PhotoPlaceholder));
         var first = await AddPhotoAsync(owner, kennel);
         var second = await AddPhotoAsync(owner, kennel);
-        Assert.Equal(first.ThumbnailUrl, (await PlacesOkAsync(viewer)).Single(p => p.Id == kennel).PhotoUrl);
+        var withPhoto = (await PlacesOkAsync(viewer)).Single(p => p.Id == kennel);
+        Assert.Equal(first.ThumbnailUrl, withPhoto.PhotoUrl);
+        Assert.Equal((first.SmallThumbnailUrl, first.Placeholder), (withPhoto.PhotoThumbnailUrl, withPhoto.PhotoPlaceholder));
+        Assert.NotNull(withPhoto.PhotoThumbnailUrl);
         await RemovePhotoAsync(first.Id);
-        Assert.Equal(second.ThumbnailUrl, (await PlacesOkAsync(viewer)).Single(p => p.Id == kennel).PhotoUrl);
+        var afterRemoval = (await PlacesOkAsync(viewer)).Single(p => p.Id == kennel);
+        Assert.Equal((second.ThumbnailUrl, second.SmallThumbnailUrl, second.Placeholder), (afterRemoval.PhotoUrl, afterRemoval.PhotoThumbnailUrl, afterRemoval.PhotoPlaceholder));
         Assert.Null((await PlacesOkAsync(viewer)).Single(p => p.Id == club).PhotoUrl);
     }
 
@@ -121,6 +127,7 @@ public sealed class PlacesTests(ApiFixture fixture) : PlacesTestBase(fixture)
         Assert.Equal(Grid.Snap(cell.Y, cell.X).RadiusMeters, pin.RadiusMeters);
         Assert.InRange(pin.RadiusMeters!.Value, 1_400, 1_450);
         Assert.Equal((null, null, published.Id, null), (pin.UserId, pin.OrganizationId, pin.CareRequestId, pin.PhotoUrl));
+        Assert.Equal((null, null), (pin.PhotoThumbnailUrl, pin.PhotoPlaceholder));
 
         // The creator sees their own request too (readable through CareRules.VisibleTo).
         Assert.Equal([published.Id], (await PlacesOkAsync(alice.Person)).Select(p => p.Id));

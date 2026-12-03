@@ -12068,7 +12068,9 @@
           "kind",
           "dogNames",
           "organizationName",
-          "showcaseTag"
+          "showcaseTag",
+          "photoThumbnailUrl",
+          "photoPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -12100,6 +12102,18 @@
             ]
           },
           "showcaseTag": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoPlaceholder": {
             "type": [
               "null",
               "string"
@@ -12461,7 +12475,9 @@
           "favoriteTerrain",
           "legalCategory",
           "createdAt",
-          "myRole"
+          "myRole",
+          "photoThumbnailUrl",
+          "photoPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -12546,6 +12562,18 @@
                 "$ref": "#/components/schemas/DogMyRole"
               }
             ]
+          },
+          "photoThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoPlaceholder": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12563,7 +12591,9 @@
           "name",
           "photoUrl",
           "size",
-          "legalCategory"
+          "legalCategory",
+          "photoThumbnailUrl",
+          "photoPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -12585,6 +12615,18 @@
           },
           "legalCategory": {
             "$ref": "#/components/schemas/DogLegalCategory"
+          },
+          "photoThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoPlaceholder": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13155,7 +13197,11 @@
           "email",
           "status",
           "isAdmin",
-          "createdAt"
+          "createdAt",
+          "photoThumbnailUrl",
+          "photoPlaceholder",
+          "coverThumbnailUrl",
+          "coverPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -13215,6 +13261,30 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "photoThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoPlaceholder": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverPlaceholder": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13791,7 +13861,9 @@
           "url",
           "thumbnailUrl",
           "width",
-          "height"
+          "height",
+          "smallThumbnailUrl",
+          "placeholder"
         ],
         "type": "object",
         "properties": {
@@ -13812,6 +13884,18 @@
           "height": {
             "type": "integer",
             "format": "int32"
+          },
+          "smallThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "placeholder": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13838,7 +13922,9 @@
           "photoUrl",
           "userId",
           "organizationId",
-          "careRequestId"
+          "careRequestId",
+          "photoThumbnailUrl",
+          "photoPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -13902,6 +13988,18 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "photoThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoPlaceholder": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13967,7 +14065,11 @@
           "friendshipState",
           "friendshipId",
           "socialProof",
-          "canMessage"
+          "canMessage",
+          "photoThumbnailUrl",
+          "photoPlaceholder",
+          "coverThumbnailUrl",
+          "coverPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -14060,6 +14162,30 @@
           },
           "canMessage": {
             "type": "boolean"
+          },
+          "photoThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoPlaceholder": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "coverPlaceholder": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -14296,7 +14422,9 @@
           "photoUrl",
           "isFriend",
           "mutualFriendsCount",
-          "dogs"
+          "dogs",
+          "photoThumbnailUrl",
+          "photoPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -14325,6 +14453,18 @@
             "items": {
               "$ref": "#/components/schemas/SearchDogResponse"
             }
+          },
+          "photoThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoPlaceholder": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -14337,7 +14477,9 @@
           "photoUrl",
           "latitude",
           "longitude",
-          "distanceMeters"
+          "distanceMeters",
+          "photoThumbnailUrl",
+          "photoPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -14383,6 +14525,18 @@
               "number"
             ],
             "format": "double"
+          },
+          "photoThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoPlaceholder": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -15175,7 +15329,9 @@
         "required": [
           "id",
           "displayName",
-          "photoUrl"
+          "photoUrl",
+          "photoThumbnailUrl",
+          "photoPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -15187,6 +15343,18 @@
             "type": "string"
           },
           "photoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoThumbnailUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "photoPlaceholder": {
             "type": [
               "null",
               "string"

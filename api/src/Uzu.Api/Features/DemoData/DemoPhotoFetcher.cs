@@ -172,14 +172,14 @@ public sealed partial class DemoPhotoFetcher(
     /// <summary>The entry of the slot (pack folder, bucket pack, then address), then the drawn avatar of a person; nothing when all of them fail.</summary>
     private async Task FetchPictureAsync(DemoPicture picture, Run run)
     {
-        var withThumbnail = picture.Target is Photo;
+        var use = picture.Use;
         ProcessedPhoto? fetched = null;
         if (EntryOf(picture) is { } entry)
         {
-            fetched = await ReadPackAsync(entry, withThumbnail, run) ?? await ReadBucketPackAsync(entry, withThumbnail, run);
+            fetched = await ReadPackAsync(entry, use, run) ?? await ReadBucketPackAsync(entry, use, run);
             if (fetched is null && entry.Url is { } url)
             {
-                fetched = await DownloadAsync(new Uri(url), withThumbnail, run);
+                fetched = await DownloadAsync(new Uri(url), use, run);
             }
 
             fetched = Unplaced(fetched, entry.Slot, run);
@@ -191,7 +191,7 @@ public sealed partial class DemoPhotoFetcher(
 
         if (fetched is null && picture.AvatarSeed is { } seed)
         {
-            fetched = Unplaced(await DownloadAsync(AvatarUri(seed), withThumbnail, run), seed, run);
+            fetched = Unplaced(await DownloadAsync(AvatarUri(seed), use, run), seed, run);
         }
 
         if (fetched is not null)
@@ -212,7 +212,7 @@ public sealed partial class DemoPhotoFetcher(
     }
 
     /// <summary>The cleaned picture of the file <c>{source}-{sourceId}</c> of the pack; null without a usable one.</summary>
-    private async Task<ProcessedPhoto?> ReadPackAsync(DemoPhotoEntry entry, bool withThumbnail, Run run)
+    private async Task<ProcessedPhoto?> ReadPackAsync(DemoPhotoEntry entry, PhotoUse use, Run run)
     {
         if (run.PackDirectory is not { } directory)
         {
@@ -233,7 +233,7 @@ public sealed partial class DemoPhotoFetcher(
                     }
 
                     await using var file = File.OpenRead(path);
-                    var (photo, problem) = await CleanAsync(file, withThumbnail, run.Cancellation, run.Cancellation);
+                    var (photo, problem) = await CleanAsync(file, use, run.Cancellation, run.Cancellation);
                     if (photo is not null)
                     {
                         return photo;
@@ -273,7 +273,7 @@ public sealed partial class DemoPhotoFetcher(
     /// The cleaned picture of the object <c>{prefix}{source}-{sourceId}</c> of the bucket; null without a usable one. Only objects
     /// of the listing are asked for, so a missing picture costs nothing. Reading counts against the time of the downloads.
     /// </summary>
-    private async Task<ProcessedPhoto?> ReadBucketPackAsync(DemoPhotoEntry entry, bool withThumbnail, Run run)
+    private async Task<ProcessedPhoto?> ReadBucketPackAsync(DemoPhotoEntry entry, PhotoUse use, Run run)
     {
         if (run.Bucket is null)
         {
@@ -301,7 +301,7 @@ public sealed partial class DemoPhotoFetcher(
                         continue;
                     }
 
-                    var (photo, problem) = await CleanAsync(found.Content, withThumbnail, run.Cancellation);
+                    var (photo, problem) = await CleanAsync(found.Content, use, run.Cancellation);
                     if (photo is not null)
                     {
                         return photo;
@@ -329,7 +329,7 @@ public sealed partial class DemoPhotoFetcher(
     }
 
     /// <summary>Downloads, checks and cleans one picture; null when anything goes wrong or the time is used up.</summary>
-    private async Task<ProcessedPhoto?> DownloadAsync(Uri url, bool withThumbnail, Run run)
+    private async Task<ProcessedPhoto?> DownloadAsync(Uri url, PhotoUse use, Run run)
     {
         try
         {
@@ -356,7 +356,7 @@ public sealed partial class DemoPhotoFetcher(
                 }
 
                 await using var source = await response.Content.ReadAsStreamAsync(run.Budget);
-                var (photo, problem) = await CleanAsync(source, withThumbnail, run.Budget, run.Cancellation);
+                var (photo, problem) = await CleanAsync(source, use, run.Budget, run.Cancellation);
                 if (photo is null)
                 {
                     LogDownloadFailed(url, problem!);
@@ -378,18 +378,18 @@ public sealed partial class DemoPhotoFetcher(
 
     /// <summary>The same checks and cleaning as an uploaded photo: 5 MB at most, a real JPEG, PNG or WebP image, decoded and re-encoded.</summary>
     private async Task<(ProcessedPhoto? Photo, string? Problem)> CleanAsync(
-        Stream source, bool withThumbnail, CancellationToken reading, CancellationToken cancellationToken) =>
-        await CleanAsync(await ReadAtMostAsync(source, PhotoFormat.MaxSizeBytes, reading), withThumbnail, cancellationToken);
+        Stream source, PhotoUse use, CancellationToken reading, CancellationToken cancellationToken) =>
+        await CleanAsync(await ReadAtMostAsync(source, PhotoFormat.MaxSizeBytes, reading), use, cancellationToken);
 
     /// <param name="content">What <see cref="ReadAtMostAsync"/> read.</param>
-    private async Task<(ProcessedPhoto? Photo, string? Problem)> CleanAsync(MemoryStream? content, bool withThumbnail, CancellationToken cancellationToken)
+    private async Task<(ProcessedPhoto? Photo, string? Problem)> CleanAsync(MemoryStream? content, PhotoUse use, CancellationToken cancellationToken)
     {
         if (content is null || content.Length == 0)
         {
             return (null, "empty or too large");
         }
 
-        var (photo, rejection) = await new PhotoProcessor(processing.Value).ProcessAsync(content.ToArray(), withThumbnail, cancellationToken);
+        var (photo, rejection) = await new PhotoProcessor(processing.Value).ProcessAsync(content.ToArray(), use, cancellationToken);
         return (photo, photo is null ? $"not a supported image ({rejection})" : null);
     }
 

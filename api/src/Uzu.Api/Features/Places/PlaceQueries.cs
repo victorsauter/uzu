@@ -123,6 +123,8 @@ public static class PlaceQueries
                 AddressLabel = null,
                 CareKind = null,
                 Thumbnail = null,
+                SmallThumbnail = null,
+                Placeholder = null,
             })
             .OrderBy(r => r.Distance).ThenBy(r => r.Id)
             .Take(query.Limit);
@@ -156,6 +158,8 @@ public static class PlaceQueries
                 AddressLabel = null,
                 CareKind = r.Kind,
                 Thumbnail = null,
+                SmallThumbnail = null,
+                Placeholder = null,
             })
             .OrderBy(r => r.Distance).ThenBy(r => r.Id)
             .Take(query.Limit);
@@ -190,6 +194,16 @@ public static class PlaceQueries
                     .OrderBy(p => p.Position).ThenBy(p => p.Id)
                     .Select(p => p.ThumbnailFileName)
                     .FirstOrDefault(),
+                SmallThumbnail = db.Photos
+                    .Where(p => p.OrganizationId == o.Id && p.RemovedAt == null)
+                    .OrderBy(p => p.Position).ThenBy(p => p.Id)
+                    .Select(p => p.SmallThumbnailFileName)
+                    .FirstOrDefault(),
+                Placeholder = db.Photos
+                    .Where(p => p.OrganizationId == o.Id && p.RemovedAt == null)
+                    .OrderBy(p => p.Position).ThenBy(p => p.Id)
+                    .Select(p => p.Placeholder)
+                    .FirstOrDefault(),
             })
             .OrderBy(r => r.Distance).ThenBy(r => r.Id)
             .Take(query.Limit);
@@ -199,7 +213,7 @@ public static class PlaceQueries
     {
         PlaceKind.Carer => new PlaceResponse(
             PlaceKind.Carer, r.Id, r.Name!, r.Label, r.Location.Y, r.Location.X, true, grid.Snap(r.Location.Y, r.Location.X).RadiusMeters,
-            null, r.Id, null, null),
+            null, r.Id, null, null, null, null),
         PlaceKind.CareRequest => new PlaceResponse(
             PlaceKind.CareRequest,
             r.Id,
@@ -212,10 +226,12 @@ public static class PlaceQueries
             null,
             null,
             null,
-            r.Id),
+            r.Id,
+            null,
+            null),
         var kind => new PlaceResponse(
             kind, r.Id, r.Name!, r.Label ?? r.AddressLabel, r.Location.Y, r.Location.X, false, null,
-            r.Thumbnail is null ? null : PhotoUrls.Of(r.Thumbnail), null, r.Id, null),
+            PhotoUrls.For(r.Thumbnail), null, r.Id, null, PhotoUrls.For(r.SmallThumbnail), r.Placeholder),
     };
 
     private const int CarerKind = (int)PlaceKind.Carer;
@@ -276,4 +292,10 @@ internal sealed class PlaceRow
 
     /// <summary>The thumbnail of the first photo of an organisation, if any.</summary>
     public string? Thumbnail { get; init; }
+
+    /// <summary>The small thumbnail of that photo, if any.</summary>
+    public string? SmallThumbnail { get; init; }
+
+    /// <summary>The placeholder of that photo, if any.</summary>
+    public string? Placeholder { get; init; }
 }

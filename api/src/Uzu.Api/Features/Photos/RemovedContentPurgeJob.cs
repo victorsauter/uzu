@@ -145,10 +145,8 @@ public sealed partial class RemovedContentPurgeJob(
         return purged;
     }
 
-    private static async Task<List<string>> NamesAsync(IQueryable<Photo> photos, CancellationToken cancellationToken) =>
-        (await photos.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken))
-            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName })
-            .ToList();
+    private static Task<List<string>> NamesAsync(IQueryable<Photo> photos, CancellationToken cancellationToken) =>
+        photos.FileNamesAsync(cancellationToken);
 
     private async Task EraseAsync(List<string> files, CancellationToken cancellationToken)
     {

@@ -256,7 +256,10 @@ public sealed class PhotoTests(ApiFixture fixture) : ApiTestBase(fixture)
 
         Assert.NotEqual(first.PhotoUrl, second.PhotoUrl);
         await AssertProblemAsync(await CreateClient().GetAsync(first.PhotoUrl, Ct), HttpStatusCode.NotFound, "photo.not_found");
-        Assert.Single(Directory.GetFiles(Factory.PhotoPath));
+        await AssertProblemAsync(await CreateClient().GetAsync(first.PhotoThumbnailUrl, Ct), HttpStatusCode.NotFound, "photo.not_found");
+        Assert.Equal(
+            new[] { second.PhotoUrl!, second.PhotoThumbnailUrl! }.Select(u => Path.Combine(Factory.PhotoPath, u.Split('/')[^1])).Order(),
+            Directory.GetFiles(Factory.PhotoPath).Order());
     }
 
     [Theory]

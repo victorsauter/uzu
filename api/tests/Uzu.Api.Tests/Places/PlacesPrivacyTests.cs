@@ -30,7 +30,7 @@ public sealed class PlacesPrivacyTests(ApiFixture fixture) : PlacesTestBase(fixt
     private static readonly string[] RawDigits = ["5612345", "2212345", "5287654", "1587654", "5412345", "1987654"];
 
     private static readonly string[] ResponseKeys =
-        ["kind", "id", "title", "subtitle", "latitude", "longitude", "approximate", "radiusMeters", "photoUrl", "userId", "organizationId", "careRequestId"];
+        ["kind", "id", "title", "subtitle", "latitude", "longitude", "approximate", "radiusMeters", "photoUrl", "userId", "organizationId", "careRequestId", "photoThumbnailUrl", "photoPlaceholder"];
 
     private static void AssertNoRawDigits(string text, string where)
     {

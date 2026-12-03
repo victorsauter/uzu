@@ -42,7 +42,8 @@ public static class SearchQueries
         return new SearchResponse(organizations, members);
     }
 
-    private sealed record Row(Guid Id, string Name, OrganizationKind Kind, string? City, Point? Location, double? Distance, string? Thumbnail);
+    private sealed record Row(
+        Guid Id, string Name, OrganizationKind Kind, string? City, Point? Location, double? Distance, string? Thumbnail, string? SmallThumbnail, string? Placeholder);
 
     private static async Task<List<SearchOrganizationResponse>> OrganizationsAsync(
         UzuDbContext db, string pattern, Point? point, int limit, CancellationToken cancellationToken)
@@ -60,19 +61,23 @@ public static class SearchQueries
                 .Take(limit)
                 .Select(o => new Row(
                     o.Id, o.Name, o.Kind, o.City, o.Location, null,
-                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.ThumbnailFileName).FirstOrDefault()))
+                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.ThumbnailFileName).FirstOrDefault(),
+                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.SmallThumbnailFileName).FirstOrDefault(),
+                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.Placeholder).FirstOrDefault()))
                 .ToListAsync(cancellationToken)
             : await matching
                 .OrderBy(o => o.Location == null ? 1 : 0).ThenBy(o => o.Location!.Distance(point)).ThenBy(o => o.Id)
                 .Take(limit)
                 .Select(o => new Row(
                     o.Id, o.Name, o.Kind, o.City, o.Location, o.Location == null ? null : o.Location.Distance(point),
-                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.ThumbnailFileName).FirstOrDefault()))
+                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.ThumbnailFileName).FirstOrDefault(),
+                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.SmallThumbnailFileName).FirstOrDefault(),
+                    photos.Where(p => p.OrganizationId == o.Id).OrderBy(p => p.Position).ThenBy(p => p.Id).Select(p => p.Placeholder).FirstOrDefault()))
                 .ToListAsync(cancellationToken);
 
         return rows
             .Select(r => new SearchOrganizationResponse(
-                r.Id, r.Name, r.Kind, r.City, r.Thumbnail is null ? null : PhotoUrls.Of(r.Thumbnail), r.Location?.Y, r.Location?.X, r.Distance))
+                r.Id, r.Name, r.Kind, r.City, PhotoUrls.For(r.Thumbnail), r.Location?.Y, r.Location?.X, r.Distance, PhotoUrls.For(r.SmallThumbnail), r.Placeholder))
             .ToList();
     }
 
@@ -110,6 +115,8 @@ public static class SearchQueries
                 u.User.Id,
                 u.User.DisplayName,
                 u.User.PhotoFileName,
+                u.User.PhotoThumbnailFileName,
+                u.User.PhotoPlaceholder,
                 u.IsFriend,
                 u.Mutual,
                 Dogs = u.User.DogLinks
@@ -136,7 +143,9 @@ public static class SearchQueries
                 u.Dogs.OrderByDescending(d => d.Matches).ThenBy(d => d.CreatedAt).ThenBy(d => d.DogId)
                     .Take(MaxDogsShown)
                     .Select(d => new SearchDogResponse(d.DogId, d.Name))
-                    .ToList()))
+                    .ToList(),
+                PhotoUrls.For(u.PhotoThumbnailFileName),
+                u.PhotoPlaceholder))
             .ToList();
     }
 }

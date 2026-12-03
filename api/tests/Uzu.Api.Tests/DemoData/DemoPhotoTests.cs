@@ -200,7 +200,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         var result = await GenerateAsync(photos: true); // Every request fails like an unreachable network.
 
         Assert.Equal((0, PeopleCount + 1), (result.PhotosStored, result.PhotosFailed));
-        Assert.Equal(TablePeopleCount + TableDogCount + await V2FileCountAsync(), StoredPhotoFiles().Length);
+        Assert.Equal((2 * (TablePeopleCount + TableDogCount)) + await V2FileCountAsync(), StoredPhotoFiles().Length); // each drawn picture with its small variant
         await AssertEveryoneHasAPictureAsync();
     }
 
@@ -512,18 +512,25 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         Assert.Equal(1, result.PhotosFailed);
 
         // Before: the files of the set are exactly the ones its rows name (nothing shared, nothing orphaned) plus the other account's.
-        var named = await WithDbAsync(async db => (await db.Users.Where(u => u.PhotoFileName != null).Select(u => u.PhotoFileName!).ToListAsync(Ct))
-            .Concat(await db.Users.Where(u => u.CoverPhotoFileName != null).Select(u => u.CoverPhotoFileName!).ToListAsync(Ct))
-            .Concat(await db.Dogs.Where(d => d.PhotoFileName != null).Select(d => d.PhotoFileName!).ToListAsync(Ct))
-            .Concat((await db.Photos.Where(p => p.PurgedAt == null).Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(Ct)).SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }))
+        var named = await WithDbAsync(async db => (await db.Users.ToListAsync(Ct)).SelectMany(u => u.PhotoFileNames())
+            .Concat((await db.Dogs.ToListAsync(Ct)).SelectMany(d => d.PhotoFileNames()))
+            .Concat((await db.Photos.Where(p => p.PurgedAt == null).ToListAsync(Ct)).SelectMany(p => p.FileNames()))
             .ToList());
         var onDisk = StoredPhotoFiles().Select(f => Path.GetFileName(f)).Order().ToList();
-        Assert.Equal(named.Append(othersFile).Distinct().Order().ToList(), onDisk);
+        Assert.Equal(named.Distinct().Order().ToList(), onDisk);
+        var demoVariants = await WithDbAsync(async db =>
+            (await db.Users.Where(u => u.ProviderSubject.StartsWith("demo-")).Select(u => u.PhotoThumbnailFileName).ToListAsync(Ct))
+            .Concat(await db.Dogs.Select(d => d.PhotoThumbnailFileName).ToListAsync(Ct))
+            .Concat(await db.Photos.Where(p => p.PurgedAt == null).Select(p => p.SmallThumbnailFileName).ToListAsync(Ct))
+            .ToList());
+        Assert.All(demoVariants, v => Assert.EndsWith(".webp", v)); // fetched and drawn pictures alike come with their small variant
 
         await RemoveAsync();
 
         // After: only the other account's photo is left, and still served.
-        Assert.Equal([othersFile], StoredPhotoFiles().Select(f => Path.GetFileName(f)).ToList());
+        var othersFiles = await WithDbAsync(async db => (await db.Users.SingleAsync(u => u.ProviderSubject == "dev-user-1", Ct)).PhotoFileNames().Order().ToList());
+        Assert.Contains(othersFile, othersFiles);
+        Assert.Equal(othersFiles, StoredPhotoFiles().Select(f => Path.GetFileName(f)).Order().ToList());
         Assert.Equal(HttpStatusCode.OK, (await CreateClient().GetAsync(PhotoUrls.Of(othersFile), Ct)).StatusCode);
     }
 

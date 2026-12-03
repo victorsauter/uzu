@@ -71,11 +71,13 @@ internal static class DemoImages
         var rendered = Render(picture.Kind, picture.DrawSeed);
         if (picture.Kind is DemoImageKind.Avatar or DemoImageKind.DogPhoto)
         {
+            // Drawn by the API, so already clean: only the variant and the placeholder are derived from it.
             var (width, height) = Size(picture.Kind);
-            return Processed.GetOrAdd(key, new ProcessedPhoto(rendered, PhotoFormat.Jpeg, width, height));
+            var derived = await processor.DeriveAsync(rendered, picture.Use, cancellationToken);
+            return Processed.GetOrAdd(key, new ProcessedPhoto(rendered, PhotoFormat.Jpeg, width, height, null, derived?.Variant, derived?.Placeholder));
         }
 
-        var (photo, _) = await processor.ProcessAsync(rendered, withThumbnail: picture.Target is Photo, cancellationToken);
+        var (photo, _) = await processor.ProcessAsync(rendered, picture.Use, cancellationToken);
         return Processed.GetOrAdd(key, photo ?? throw new InvalidOperationException($"The demo picture '{picture.DrawSeed}' is not accepted by the photo processor."));
     }
 

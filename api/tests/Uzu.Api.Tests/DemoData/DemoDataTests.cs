@@ -116,6 +116,8 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         Assert.Equal(["Filou", "Praline"], marie.DogNames);
         Assert.NotNull(marie.PhotoUrl); // Drawn, as photos were not downloaded.
         Assert.All(status.Accounts, a => Assert.NotNull(a.PhotoUrl));
+        Assert.All(status.Accounts, a => Assert.Matches("^/photos/[0-9a-f]{32}\\.webp$", a.PhotoThumbnailUrl)); // with its small variant
+        Assert.All(status.Accounts, a => Assert.NotNull(a.PhotoPlaceholder));
 
         var sandrine = status.Accounts.Single(a => a.Subject == "demo-sandrine-gutzwiller");
         Assert.Equal((DemoAccountKind.Educator, "Club canin du Sundgau"), (sandrine.Kind, sandrine.OrganizationName));
@@ -221,9 +223,10 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
     {
         await GenerateAsync();
         var (souvenirFiles, pageFiles, coverFiles) = await WithDbAsync(async db => (
-            (await db.Photos.Where(p => p.SouvenirId != null && p.PurgedAt == null).Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(Ct)).SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }).ToList(),
-            (await db.Photos.Where(p => p.OrganizationId != null).Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(Ct)).SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }).ToList(),
-            await db.Users.Where(u => u.CoverPhotoFileName != null).Select(u => u.CoverPhotoFileName!).ToListAsync(Ct)));
+            (await db.Photos.Where(p => p.SouvenirId != null && p.PurgedAt == null).ToListAsync(Ct)).SelectMany(p => p.FileNames()).ToList(),
+            (await db.Photos.Where(p => p.OrganizationId != null).ToListAsync(Ct)).SelectMany(p => p.FileNames()).ToList(),
+            (await db.Users.Where(u => u.CoverPhotoFileName != null).Select(u => new { u.CoverPhotoFileName, u.CoverThumbnailFileName }).ToListAsync(Ct))
+                .SelectMany(u => new[] { u.CoverPhotoFileName!, u.CoverThumbnailFileName! }).ToList()));
         Assert.NotEmpty(souvenirFiles);
         Assert.NotEmpty(pageFiles); // The rows of a page go with it by cascade: its files must go by the removal itself.
         Assert.NotEmpty(coverFiles);
@@ -245,7 +248,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         using var cover = Photos.PhotoDraftTests.PhotoContent(TestImages.Jpeg());
         Assert.Equal(HttpStatusCode.OK, (await demo.PutAsync("/api/v1/me/cover", cover, Ct)).StatusCode);
         await Photos.PhotoDraftTests.UploadDraftAsync(demo);
-        Assert.Equal(generated + 3 - 1, StoredPhotoFiles().Length); // Marie already had a cover: the upload replaced it.
+        Assert.Equal(generated + 5 - 2, StoredPhotoFiles().Length); // Marie already had a cover: the upload replaced it and its variant.
 
         await RemoveAsync();
 
@@ -413,7 +416,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
             Assert.Equal(Features.Care.CareApplicationStatus.Declined, (await db.CareApplications.SingleAsync(Ct)).Status);
             Assert.Equal(0, await db.CareRequestDogs.CountAsync(Ct));
         });
-        Assert.Equal(2, StoredPhotoFiles().Length); // The original and the thumbnail of their photo, nothing of the demo set.
+        Assert.Equal(3, StoredPhotoFiles().Length); // The original, the thumbnail and the small thumbnail of their photo, nothing of the demo set.
         Assert.Equal(session.User.Id, await WithDbAsync(db => db.Users.Select(u => u.Id).SingleAsync(Ct)));
     }
 

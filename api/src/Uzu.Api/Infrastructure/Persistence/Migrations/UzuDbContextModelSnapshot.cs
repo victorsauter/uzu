@@ -560,6 +560,16 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("photo_file_name");
 
+                    b.Property<string>("PhotoPlaceholder")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("photo_placeholder");
+
+                    b.Property<string>("PhotoThumbnailFileName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("photo_thumbnail_file_name");
+
                     b.Property<string>("Reactivity")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -1035,6 +1045,11 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
 
+                    b.Property<string>("Placeholder")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("placeholder");
+
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
@@ -1046,6 +1061,11 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("RemovedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("removed_at");
+
+                    b.Property<string>("SmallThumbnailFileName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("small_thumbnail_file_name");
 
                     b.Property<Guid?>("SouvenirId")
                         .HasColumnType("uuid")
@@ -1449,6 +1469,16 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("cover_photo_file_name");
 
+                    b.Property<string>("CoverPlaceholder")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("cover_placeholder");
+
+                    b.Property<string>("CoverThumbnailFileName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("cover_thumbnail_file_name");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -1486,6 +1516,16 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("photo_file_name");
+
+                    b.Property<string>("PhotoPlaceholder")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("photo_placeholder");
+
+                    b.Property<string>("PhotoThumbnailFileName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("photo_thumbnail_file_name");
 
                     b.Property<string>("Provider")
                         .IsRequired()

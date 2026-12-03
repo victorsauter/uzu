@@ -131,7 +131,7 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     protected static void AssertOwnedBy(DogResponse dog, Guid userId, string displayName, string? photoUrl = null)
     {
         var member = Assert.Single(dog.Members);
-        Assert.Equal(new DogMemberResponse(new UserSummaryResponse(userId, displayName, photoUrl), DogMemberRole.Owner, true), member);
+        Assert.Equal(new DogMemberResponse(new UserSummaryResponse(userId, displayName, photoUrl, null, null), DogMemberRole.Owner, true), member);
     }
 
     /// <summary>Gives a user a profile photo without going through an upload; the file need not exist.</summary>

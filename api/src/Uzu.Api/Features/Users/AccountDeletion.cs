@@ -71,7 +71,7 @@ public sealed partial class AccountDeletion(
             .ToList();
         var lastOwnedDogs = primaryDogs
             .Where(d => DogEndpoints.OldestCoOwner(d, userId) is null)
-            .Select(d => new { d.Id, d.Name, d.PhotoFileName, Carers = d.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList() })
+            .Select(d => new { d.Id, d.Name, d.PhotoFileName, d.PhotoThumbnailFileName, Carers = d.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList() })
             .ToList();
 
         // Care (V2 spec §4.16): their open and confirmed requests are cancelled (pending candidates and carer told), then
@@ -140,7 +140,7 @@ public sealed partial class AccountDeletion(
         // Photo drafts are deleted with their files (spec V2 §4.16); other photos keep their row and lose their
         // uploader through the foreign key (SetNull). Uploading a draft takes the account lock held here.
         var drafts = db.Photos.Drafts().Where(p => p.UploaderId == userId);
-        var draftFiles = await drafts.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken);
+        var draftFiles = await drafts.FileNamesAsync(cancellationToken);
         await drafts.ExecuteDeleteAsync(cancellationToken);
 
         // Their souvenirs go with their photos (files after the commit) and tags (spec V2 §4.16, ADR 0051); publishing
@@ -181,10 +181,9 @@ public sealed partial class AccountDeletion(
         LogDeleted(userId, cancelledWalks.Count, closedCount);
 
         // After the commit: photo files (dogs, avatar, cover, drafts, souvenirs), then the registrants of the cancelled walks (spec §4.8).
-        var files = lastOwnedDogs.Select(d => d.PhotoFileName)
-            .Append(user.PhotoFileName)
-            .Append(user.CoverPhotoFileName)
-            .Concat(draftFiles.SelectMany(f => new[] { f.FileName, f.ThumbnailFileName }))
+        var files = lastOwnedDogs.SelectMany(d => new[] { d.PhotoFileName, d.PhotoThumbnailFileName })
+            .Concat(user.PhotoFileNames())
+            .Concat(draftFiles)
             .Concat(souvenirFiles);
         foreach (var fileName in files.OfType<string>())
         {

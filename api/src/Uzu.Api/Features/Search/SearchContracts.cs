@@ -18,6 +18,8 @@ public sealed record SearchResponse(List<SearchOrganizationResponse> Organizatio
 /// <param name="Latitude">Latitude of its exact public point; null when the organisation gave none.</param>
 /// <param name="Longitude">Longitude of its exact public point; null when the organisation gave none.</param>
 /// <param name="DistanceMeters">Distance in metres from the position sent with the request; null when none was sent or the organisation has no point.</param>
+/// <param name="PhotoThumbnailUrl">Small thumbnail of that first photo (WebP, short side 384 px; relative path); null when it has none, or until produced.</param>
+/// <param name="PhotoPlaceholder">ThumbHash of that first photo, standard Base64 (<c>expo-image</c>: <c>placeholder={{ thumbhash }}</c>); null when there is none.</param>
 public sealed record SearchOrganizationResponse(
     Guid Id,
     string Name,
@@ -26,7 +28,9 @@ public sealed record SearchOrganizationResponse(
     string? PhotoUrl,
     double? Latitude,
     double? Longitude,
-    double? DistanceMeters);
+    double? DistanceMeters,
+    string? PhotoThumbnailUrl,
+    string? PhotoPlaceholder);
 
 /// <summary>
 /// A member found by <c>GET /search</c>. Never a position, an area, a distance or an e-mail: search must not become a
@@ -38,13 +42,17 @@ public sealed record SearchOrganizationResponse(
 /// <param name="IsFriend">Whether the viewer and the member are friends.</param>
 /// <param name="MutualFriendsCount">How many friends they have in common with the viewer.</param>
 /// <param name="Dogs">Up to three dogs they own, the dogs that match the text first.</param>
+/// <param name="PhotoThumbnailUrl">The small variant of their avatar (WebP, short side 256 px; relative path); null without avatar, or until produced.</param>
+/// <param name="PhotoPlaceholder">ThumbHash of their avatar, standard Base64; null when there is none.</param>
 public sealed record SearchMemberResponse(
     Guid Id,
     string DisplayName,
     string? PhotoUrl,
     bool IsFriend,
     int MutualFriendsCount,
-    List<SearchDogResponse> Dogs);
+    List<SearchDogResponse> Dogs,
+    string? PhotoThumbnailUrl,
+    string? PhotoPlaceholder);
 
 /// <summary>A dog shown under a member found by <c>GET /search</c>.</summary>
 public sealed record SearchDogResponse(Guid Id, string Name);

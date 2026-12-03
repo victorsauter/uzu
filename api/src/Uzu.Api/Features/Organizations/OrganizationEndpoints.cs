@@ -344,7 +344,7 @@ public static class OrganizationEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await PhotoEndpoints.DeleteFilesAsync(storage, [photo.FileName, photo.ThumbnailFileName], cancellationToken);
+        await PhotoEndpoints.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
         return TypedResults.NoContent();
     }
 

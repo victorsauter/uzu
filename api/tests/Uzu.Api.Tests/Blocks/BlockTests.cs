@@ -40,7 +40,7 @@ public sealed class BlockTests(ApiFixture fixture) : WalkTestBase(fixture)
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         var body = await ReadJsonAsync(first);
         Assert.Equal(["user", "createdAt"], body.EnumerateObject().Select(p => p.Name));
-        Assert.Equal(["id", "displayName", "photoUrl"], body.GetProperty("user").EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["id", "displayName", "photoUrl", "photoThumbnailUrl", "photoPlaceholder"], body.GetProperty("user").EnumerateObject().Select(p => p.Name));
         Assert.Equal(bob.User.Id, body.GetProperty("user").GetProperty("id").GetGuid());
         Assert.Equal(body.GetProperty("createdAt").GetDateTimeOffset(), (await ReadJsonAsync(second)).GetProperty("createdAt").GetDateTimeOffset());
         Assert.Equal(1, await WithDbAsync(db => db.Blocks.CountAsync(Ct)));

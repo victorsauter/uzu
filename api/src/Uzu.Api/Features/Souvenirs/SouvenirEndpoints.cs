@@ -351,7 +351,7 @@ public static class SouvenirEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await PhotoEndpoints.DeleteFilesAsync(storage, [photo.FileName, photo.ThumbnailFileName], cancellationToken);
+        await PhotoEndpoints.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -630,11 +630,9 @@ public static class SouvenirEndpoints
         return authorId == userId ? null : Forbidden();
     }
 
-    /// <summary>The original and thumbnail file names of these photos.</summary>
-    internal static async Task<List<string>> PhotoFilesAsync(IQueryable<Photo> photos, CancellationToken cancellationToken) =>
-        (await photos.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken))
-            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName })
-            .ToList();
+    /// <summary>The file names of these photos: original, thumbnail and small thumbnail.</summary>
+    internal static Task<List<string>> PhotoFilesAsync(IQueryable<Photo> photos, CancellationToken cancellationToken) =>
+        photos.FileNamesAsync(cancellationToken);
 
     /// <summary>Same answer as the profile: unknown, deleted or hidden person (a suspended one exists, with no visible souvenir).</summary>
     private static Task<bool> UserIsVisibleAsync(UzuDbContext db, Guid id, Guid viewerId, CancellationToken cancellationToken) =>

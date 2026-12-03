@@ -75,7 +75,7 @@ public sealed class PhotoDraftTests(ApiFixture fixture) : ApiTestBase(fixture)
 
         await AssertProblemAsync(refused, HttpStatusCode.Conflict, "photo.draft_limit");
         Assert.Equal(20, await WithDbAsync(db => db.Photos.CountAsync(Ct)));
-        Assert.Equal(40, Directory.GetFiles(Factory.PhotoPath).Length);
+        Assert.Equal(60, Directory.GetFiles(Factory.PhotoPath).Length); // original, thumbnail and small thumbnail each
 
         // The limit is per human, and deleting a draft makes room again.
         await UploadDraftAsync(other);
@@ -99,7 +99,7 @@ public sealed class PhotoDraftTests(ApiFixture fixture) : ApiTestBase(fixture)
         Assert.Equal(2, responses.Count(r => r.StatusCode == HttpStatusCode.Created));
         Assert.Equal(3, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
         Assert.Equal(20, await WithDbAsync(db => db.Photos.CountAsync(Ct)));
-        Assert.Equal(40, Directory.GetFiles(Factory.PhotoPath).Length);
+        Assert.Equal(60, Directory.GetFiles(Factory.PhotoPath).Length); // original, thumbnail and small thumbnail each
     }
 
     [Fact]
@@ -120,8 +120,10 @@ public sealed class PhotoDraftTests(ApiFixture fixture) : ApiTestBase(fixture)
         Assert.Equal([recent.Id], await WithDbAsync(db => db.Photos.Select(p => p.Id).ToListAsync(Ct)));
         Assert.False(File.Exists(StoredPath(old.Url)));
         Assert.False(File.Exists(StoredPath(old.ThumbnailUrl)));
+        Assert.False(File.Exists(StoredPath(old.SmallThumbnailUrl!)));
         Assert.True(File.Exists(StoredPath(recent.Url)));
         Assert.True(File.Exists(StoredPath(recent.ThumbnailUrl)));
+        Assert.True(File.Exists(StoredPath(recent.SmallThumbnailUrl!)));
         Assert.Equal(HttpStatusCode.NotFound, (await CreateClient().GetAsync(old.Url, Ct)).StatusCode);
     }
 

@@ -9,8 +9,8 @@ namespace Uzu.Api.Infrastructure.Storage;
 /// <summary>
 /// Stores photos as objects in a bucket of an S3-compatible service (Supabase Storage, MinIO...), ADR 0043.
 /// Object keys are the same random file names as on disk; the bucket stays private, the API relays the bytes.
-/// Photos are small (5 MB at most, cleaned and downscaled), so a download is buffered in memory rather than
-/// streamed: no connection to the storage stays open while a client reads.
+/// A download is streamed from the storage to the client, never buffered: the response of the storage service is held open
+/// until the content is disposed.
 /// </summary>
 public sealed partial class S3PhotoStorage(IAmazonS3 client, string bucket, ILogger<S3PhotoStorage> logger) : IPhotoStorage, IDisposable
 {
@@ -70,7 +70,7 @@ public sealed partial class S3PhotoStorage(IAmazonS3 client, string bucket, ILog
         return fileName;
     }
 
-    public async Task<Stream?> OpenReadAsync(string fileName, CancellationToken cancellationToken)
+    public async Task<PhotoContent?> OpenReadAsync(string fileName, CancellationToken cancellationToken)
     {
         if (!PhotoFileNames.IsValid(fileName))
         {
@@ -79,15 +79,65 @@ public sealed partial class S3PhotoStorage(IAmazonS3 client, string bucket, ILog
 
         try
         {
-            using var response = await client.GetObjectAsync(bucket, fileName, cancellationToken);
-            var buffer = new MemoryStream();
-            await response.ResponseStream.CopyToAsync(buffer, cancellationToken);
-            buffer.Position = 0;
-            return buffer;
+            // Streamed: the response stays open until the content is disposed, which is when the caller has sent the
+            // last byte (or the client went away).
+            var response = await client.GetObjectAsync(bucket, fileName, cancellationToken);
+            long? length = response.ContentLength >= 0 ? response.ContentLength : null;
+            return new PhotoContent(new ResponseOwningStream(response), length);
         }
         catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound || e.ErrorCode == "NoSuchKey")
         {
             return null;
+        }
+    }
+
+    /// <summary>The body of an object, which releases the response (and its connection) when it is disposed.</summary>
+    private sealed class ResponseOwningStream(GetObjectResponse response) : Stream
+    {
+        private readonly Stream _body = response.ResponseStream;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => _body.Read(buffer, offset, count);
+
+        public override int Read(Span<byte> buffer) => _body.Read(buffer);
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            _body.ReadAsync(buffer, offset, count, cancellationToken);
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            _body.ReadAsync(buffer, cancellationToken);
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                response.Dispose();
+            }
+
+            base.Dispose(disposing);
         }
     }
 

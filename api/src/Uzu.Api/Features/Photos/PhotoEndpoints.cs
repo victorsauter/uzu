@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace Uzu.Api.Features.Photos;
 
@@ -306,22 +307,77 @@ public static class PhotoEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<FileStreamHttpResult, ProblemHttpResult>> GetPhoto(
-        string fileName, IPhotoStorage storage, HttpContext context, CancellationToken cancellationToken)
+    /// <summary>
+    /// <c>Cache-Control</c> of a photo: private (ADR 0046 point 8: no shared cache, no CDN yet), one year, immutable. A file name
+    /// is never reused: every write of the storage (upload, replacement, thumbnail, demo data) goes through
+    /// <see cref="IPhotoStorage.SaveAsync"/>, which creates a new random 128-bit name (<c>FileMode.CreateNew</c> on disk, a new
+    /// key in a bucket), so the bytes behind a name never change. A photo that is replaced, deleted with its account or removed
+    /// by moderation gets a new name or none: the old address answers 404 here, and a device that already holds it may keep it
+    /// until its own cache is cleared.
+    /// </summary>
+    internal const string PhotoCacheControl = "private, max-age=31536000, immutable";
+
+    private static async Task<IResult> GetPhoto(string fileName, IPhotoStorage storage, HttpContext context, CancellationToken cancellationToken)
     {
-        var stream = await storage.OpenReadAsync(fileName, cancellationToken);
-        if (stream is null)
+        if (!PhotoFileNames.IsValid(fileName))
         {
             return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
         }
 
-        // Private cache, one day: a deleted photo (account deleted, photo replaced) must not stay
-        // served for long by a shared cache. A file name is never reused, so a short life costs little.
-        var headers = context.Response.Headers;
-        headers.CacheControl = "private, max-age=86400";
+        // Strong validator derived from the name: the content behind a name never changes.
+        var entityTag = new EntityTagHeaderValue($"\"{fileName}\"");
+
+        // The file is looked up first: a removed photo stays 404, even for a device that still holds it. A device whose
+        // copy is still current is answered 304 without a body (the object is opened and released unread: revalidating
+        // is rare, since the cache lasts a year).
+        var content = await storage.OpenReadAsync(fileName, cancellationToken);
+        if (content is null)
+        {
+            return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+        }
+
+        SetPhotoHeaders(context.Response.Headers, entityTag);
+        if (MatchesIfNoneMatch(context.Request.GetTypedHeaders().IfNoneMatch, entityTag))
+        {
+            await content.DisposeAsync();
+            return TypedResults.StatusCode(StatusCodes.Status304NotModified);
+        }
+
+        return new PhotoFileResult(content, PhotoFormat.ContentTypeForFileName(fileName));
+    }
+
+    private static void SetPhotoHeaders(IHeaderDictionary headers, EntityTagHeaderValue entityTag)
+    {
+        headers.CacheControl = PhotoCacheControl;
+        headers.ETag = entityTag.ToString();
         headers.XContentTypeOptions = "nosniff";
         headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
-        return TypedResults.Stream(stream, PhotoFormat.ContentTypeForFileName(fileName));
+    }
+
+    /// <summary>Weak comparison (RFC 9110 section 13.1.2): the same opaque tag, weak or not; <c>*</c> is a header for writes.</summary>
+    private static bool MatchesIfNoneMatch(IList<EntityTagHeaderValue> candidates, EntityTagHeaderValue current) =>
+        candidates.Any(tag => !tag.Equals(EntityTagHeaderValue.Any) && tag.Compare(current, useStrongComparison: false));
+
+    /// <summary>
+    /// Copies the photo from the storage to the response without holding it in memory, with its length when known, and releases
+    /// the storage connection when the copy ends, completes or fails (client gone).
+    /// </summary>
+    private sealed class PhotoFileResult(PhotoContent content, string contentType) : IResult
+    {
+        public async Task ExecuteAsync(HttpContext httpContext)
+        {
+            await using (content)
+            {
+                var response = httpContext.Response;
+                response.ContentType = contentType;
+                if (content.Length is { } length)
+                {
+                    response.ContentLength = length;
+                }
+
+                await content.Stream.CopyToAsync(response.Body, httpContext.RequestAborted);
+            }
+        }
     }
 
     /// <summary>The two images kept as a file name on the account row (ADR 0046: no <see cref="Photo"/> row, no thumbnail).</summary>

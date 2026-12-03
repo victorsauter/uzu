@@ -49,7 +49,7 @@ public sealed class S3PhotoApiTests(ApiFixture fixture, MinioFixture minio) : Ap
         Assert.Equal(HttpStatusCode.OK, served.StatusCode);
         Assert.Equal("image/jpeg", served.Content.Headers.ContentType?.MediaType);
         Assert.True(served.Headers.CacheControl!.Private);
-        Assert.Equal(TimeSpan.FromDays(1), served.Headers.CacheControl.MaxAge);
+        Assert.Equal(TimeSpan.FromDays(365), served.Headers.CacheControl.MaxAge);
         Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF }, (await served.Content.ReadAsByteArrayAsync(Ct))[..3]);
         Assert.False(Directory.Exists(host.PhotoPath), "nothing is written to the local disk");
         var keys = (await bucket.ListObjectsV2Async(new ListObjectsV2Request { BucketName = options.Bucket }, Ct)).S3Objects!.Select(o => o.Key).ToList();
@@ -84,6 +84,35 @@ public sealed class S3PhotoApiTests(ApiFixture fixture, MinioFixture minio) : Ap
 
     private static async Task<List<string>> KeysAsync(AmazonS3Client bucket, string name) =>
         ((await bucket.ListObjectsV2Async(new ListObjectsV2Request { BucketName = name }, Ct)).S3Objects ?? []).Select(o => o.Key).Order().ToList();
+
+    [Fact]
+    public async Task A_photo_from_the_bucket_is_served_with_a_year_long_cache_an_etag_its_length_and_304()
+    {
+        var (host, client, bucket, name) = await S3HostAsync();
+        await using var _ = host;
+        using var __ = bucket;
+        var me = (await (await client.PutAsync("/api/v1/me/photo", PhotoContent(TestImages.Jpeg()), Ct)).Content.ReadFromJsonAsync<MeResponse>(Json, Ct))!;
+        var key = me.PhotoUrl!.Split('/')[^1];
+        var size = (await bucket.GetObjectMetadataAsync(name, key, Ct)).ContentLength;
+
+        var served = await host.CreateClient().GetAsync(me.PhotoUrl, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, served.StatusCode);
+        PhotoServingTests.AssertImmutableCache(served);
+        Assert.Equal($"\"{key}\"", served.Headers.ETag!.Tag);
+        Assert.Equal(size, served.Content.Headers.ContentLength);
+        Assert.Equal(size, (await served.Content.ReadAsByteArrayAsync(Ct)).Length);
+        Assert.Equal("image/jpeg", served.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("nosniff", Assert.Single(served.Headers.GetValues("X-Content-Type-Options")));
+        Assert.Equal("default-src 'none'; sandbox", Assert.Single(served.Headers.GetValues("Content-Security-Policy")));
+
+        var request = new HttpRequestMessage(HttpMethod.Get, me.PhotoUrl);
+        request.Headers.TryAddWithoutValidation("If-None-Match", $"\"{key}\"");
+        var notModified = await host.CreateClient().SendAsync(request, Ct);
+        Assert.Equal(HttpStatusCode.NotModified, notModified.StatusCode);
+        Assert.Empty(await notModified.Content.ReadAsByteArrayAsync(Ct));
+        Assert.Equal($"\"{key}\"", notModified.Headers.ETag!.Tag);
+    }
 
     [Fact]
     public async Task Draft_and_its_thumbnail_are_stored_in_the_bucket_and_deleted_together()

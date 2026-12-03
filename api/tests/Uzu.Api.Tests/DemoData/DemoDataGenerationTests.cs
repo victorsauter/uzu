@@ -275,7 +275,7 @@ public sealed class DemoDataGenerationTests(ApiFixture fixture) : DemoDataTestBa
             return await inner.SaveAsync(content, extension, cancellationToken);
         }
 
-        public Task<Stream?> OpenReadAsync(string fileName, CancellationToken cancellationToken) => inner.OpenReadAsync(fileName, cancellationToken);
+        public Task<PhotoContent?> OpenReadAsync(string fileName, CancellationToken cancellationToken) => inner.OpenReadAsync(fileName, cancellationToken);
 
         public Task DeleteAsync(string fileName, CancellationToken cancellationToken) => inner.DeleteAsync(fileName, cancellationToken);
     }

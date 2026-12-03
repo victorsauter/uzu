@@ -9,6 +9,7 @@ import {
 
 import { api, unwrap } from './client';
 import type { MembershipRole } from './enums';
+import { organizationPlaceholder } from './placeholders';
 import type {
   CreateOrganizationRequest,
   MyOrganization,
@@ -54,8 +55,17 @@ export const organizationOptions = (id: string) =>
     queryFn: () => unwrap(api.GET('/api/v1/organizations/{id}', { params: { path: { id } } })),
   });
 
-export function useOrganization(id: string) {
-  return useQuery(organizationOptions(id));
+/**
+ * One organisation. With `fromLists` (the organisation's page, which holds back what a list does
+ * not know), an organisation that a list holds (mine, the search) answers with its name, city,
+ * description and member count at once (`isPlaceholderData` true) while the page is read.
+ */
+export function useOrganization(id: string, { fromLists = false }: { fromLists?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...organizationOptions(id),
+    placeholderData: fromLists ? () => organizationPlaceholder(queryClient, id) : undefined,
+  });
 }
 
 /**

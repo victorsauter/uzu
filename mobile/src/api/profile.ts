@@ -15,6 +15,7 @@ import { ApiError } from './errors';
 import type { InterestTag } from './enums';
 import { photoForm, type PickedPhoto } from './photoUpload';
 import { placesChanged } from './places';
+import { userPlaceholder } from './placeholders';
 import type { CarerProfile, SaveCarerProfileRequest, SessionUser } from './types';
 import { walksChanged } from './walks';
 
@@ -113,9 +114,23 @@ export const publicUserOptions = (id: string) =>
     queryFn: () => unwrap(api.GET('/api/v1/users/{id}', { params: { path: { id } } })),
   });
 
-/** Public profile and dogs of any user (`GET /users/{id}`). */
-export function usePublicUser(id: string, enabled = true) {
-  return useQuery({ ...publicUserOptions(id), enabled });
+/**
+ * Public profile and dogs of any user (`GET /users/{id}`). With `fromLists` (the profile screen,
+ * which shows only the header on a placeholder), a member that a list holds (friends, requests, the
+ * inbox, the organisers of walks) answers with name and photo at once (`isPlaceholderData` true)
+ * while the profile is read.
+ */
+export function usePublicUser(
+  id: string,
+  enabled = true,
+  { fromLists = false }: { fromLists?: boolean } = {},
+) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...publicUserOptions(id),
+    placeholderData: fromLists ? () => userPlaceholder(queryClient, id) : undefined,
+    enabled,
+  });
 }
 
 /** Makes every view of my profile current: cache, session, public profiles. */

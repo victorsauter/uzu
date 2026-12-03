@@ -22,6 +22,7 @@ import {
   Card,
   ErrorState,
   isWalkFull,
+  InlineLoading,
   ListItem,
   LoadingState,
   ParticipantsCard,
@@ -62,7 +63,8 @@ function Row({ label, value }: { label: string; value: string }) {
 /** Everything about a walk, registration of my dogs, and the organizer's tools. */
 export default function WalkDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const walk = useWalk(id);
+  // Opened from a list: the header shows at once, the rest waits for the detail (`partial`).
+  const walk = useWalk(id, { fromLists: true });
   const { colors } = useTheme();
   // Pulled by the person only: background refetches do not show the spinner.
   const [refreshing, setRefreshing] = useState(false);
@@ -108,12 +110,17 @@ export default function WalkDetailScreen() {
       }
     >
       <Stack.Screen options={{ title: t.walk.detailTitle }} />
-      <WalkDetailContent walk={walk.data} />
+      <WalkDetailContent walk={walk.data} partial={walk.isPlaceholderData} />
     </Screen>
   );
 }
 
-function WalkDetailContent({ walk }: { walk: WalkDetail }) {
+/**
+ * `partial`: the walk is only what a list knew (`isPlaceholderData`): title, day, place, places
+ * taken, sizes, leash, access and organiser. The description, the discussion, the participants and
+ * every action (register, edit, cancel, report…) wait for the detail: a spinner stands in for them.
+ */
+function WalkDetailContent({ walk, partial }: { walk: WalkDetail; partial: boolean }) {
   const router = useGuardedRouter();
   const { user } = useSession();
   const { radii, spacing, dark } = useTheme();
@@ -192,7 +199,7 @@ function WalkDetailContent({ walk }: { walk: WalkDetail }) {
       {walk.hasBlockedParticipant ? (
         <Banner tone="warning" message={t.walk.blockedWarning} />
       ) : null}
-      {hasLegalCategoryDog(walk.participants.map((participant) => participant.dog)) ? (
+      {!partial && hasLegalCategoryDog(walk.participants.map((participant) => participant.dog)) ? (
         <Banner tone="warning" message={t.walk.legalBanner} />
       ) : null}
 
@@ -278,108 +285,118 @@ function WalkDetailContent({ walk }: { walk: WalkDetail }) {
         />
       </Card>
 
-      <Card>
-        <Text variant="heading">{t.walk.description}</Text>
-        <Text>{walk.description || t.walk.noDescription}</Text>
-        <Text variant="heading">{t.walk.rules}</Text>
-        <Text>{walk.rules || t.walk.noRules}</Text>
-      </Card>
+      {partial ? (
+        <InlineLoading />
+      ) : (
+        <>
+          <Card>
+            <Text variant="heading">{t.walk.description}</Text>
+            <Text>{walk.description || t.walk.noDescription}</Text>
+            <Text variant="heading">{t.walk.rules}</Text>
+            <Text>{walk.rules || t.walk.noRules}</Text>
+          </Card>
 
-      <Card>
-        <Text variant="heading">{t.thread.title}</Text>
-        {canUseThread(walk) ? (
-          <>
-            <Text color="textMuted">{t.thread.entryHint}</Text>
+          <Card>
+            <Text variant="heading">{t.thread.title}</Text>
+            {canUseThread(walk) ? (
+              <>
+                <Text color="textMuted">{t.thread.entryHint}</Text>
+                <Button
+                  label={t.thread.open}
+                  variant="secondary"
+                  onPress={() =>
+                    router.push({ pathname: '/walks/[id]/messages', params: { id: walk.id } })
+                  }
+                />
+              </>
+            ) : (
+              <Text color="textMuted">{t.thread.hiddenReason}</Text>
+            )}
+          </Card>
+
+          {canShareSouvenirFromWalk(walk) ? (
+            <Card>
+              <Text variant="heading">{t.souvenir.sectionTitle}</Text>
+              <Text color="textMuted">{t.souvenir.shareFromWalkHint}</Text>
+              <Button
+                label={t.souvenir.shareFromWalk}
+                onPress={() =>
+                  router.push({ pathname: '/souvenirs/new', params: { walkId: walk.id } })
+                }
+              />
+            </Card>
+          ) : null}
+
+          <Text variant="heading">{t.walk.participants}</Text>
+          <ParticipantsCard
+            walk={walk}
+            currentUserId={user?.id}
+            organizer={organizer}
+            open={open}
+            onOpenDog={openDog}
+            onOpenUser={openUser}
+            onRemove={confirmRemove}
+            onAccept={(registrationId) => {
+              setOrganizerError(null);
+              accept.mutate(registrationId, { onError: onAcceptError });
+            }}
+            onDecline={(registrationId) => {
+              setOrganizerError(null);
+              decline.mutate(registrationId, { onError });
+            }}
+            acceptingId={accept.isPending ? accept.variables : undefined}
+            decliningId={decline.isPending ? decline.variables : undefined}
+          />
+
+          {organizerError ? (
+            <Text color="danger" accessibilityLiveRegion="polite">
+              {organizerError}
+            </Text>
+          ) : null}
+
+          <WalkRegistrationPanel
+            walk={walk}
+            open={open}
+            onAddDog={() => router.push('/dogs/new')}
+            onOpenCarerProfile={() => router.push('/carer-profile')}
+            onOpenOrganization={openOrganization}
+          />
+
+          {organizer && walk.repeatsWeekly ? (
             <Button
-              label={t.thread.open}
+              label={t.walk.stopSeries}
               variant="secondary"
-              onPress={() =>
-                router.push({ pathname: '/walks/[id]/messages', params: { id: walk.id } })
-              }
+              loading={stopSeries.isPending}
+              onPress={confirmStopSeries}
             />
-          </>
-        ) : (
-          <Text color="textMuted">{t.thread.hiddenReason}</Text>
-        )}
-      </Card>
+          ) : null}
 
-      {canShareSouvenirFromWalk(walk) ? (
-        <Card>
-          <Text variant="heading">{t.souvenir.sectionTitle}</Text>
-          <Text color="textMuted">{t.souvenir.shareFromWalkHint}</Text>
-          <Button
-            label={t.souvenir.shareFromWalk}
-            onPress={() => router.push({ pathname: '/souvenirs/new', params: { walkId: walk.id } })}
-          />
-        </Card>
-      ) : null}
+          {!organizer ? (
+            <Button
+              label={t.report.action}
+              variant="secondary"
+              onPress={() => router.push(reportHref('walk', walk.id, walk.title))}
+            />
+          ) : null}
 
-      <Text variant="heading">{t.walk.participants}</Text>
-      <ParticipantsCard
-        walk={walk}
-        currentUserId={user?.id}
-        organizer={organizer}
-        open={open}
-        onOpenDog={openDog}
-        onOpenUser={openUser}
-        onRemove={confirmRemove}
-        onAccept={(registrationId) => {
-          setOrganizerError(null);
-          accept.mutate(registrationId, { onError: onAcceptError });
-        }}
-        onDecline={(registrationId) => {
-          setOrganizerError(null);
-          decline.mutate(registrationId, { onError });
-        }}
-        acceptingId={accept.isPending ? accept.variables : undefined}
-        decliningId={decline.isPending ? decline.variables : undefined}
-      />
-
-      {organizerError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {organizerError}
-        </Text>
-      ) : null}
-
-      <WalkRegistrationPanel
-        walk={walk}
-        open={open}
-        onAddDog={() => router.push('/dogs/new')}
-        onOpenCarerProfile={() => router.push('/carer-profile')}
-        onOpenOrganization={openOrganization}
-      />
-
-      {organizer && walk.repeatsWeekly ? (
-        <Button
-          label={t.walk.stopSeries}
-          variant="secondary"
-          loading={stopSeries.isPending}
-          onPress={confirmStopSeries}
-        />
-      ) : null}
-
-      {!organizer ? (
-        <Button
-          label={t.report.action}
-          variant="secondary"
-          onPress={() => router.push(reportHref('walk', walk.id, walk.title))}
-        />
-      ) : null}
-
-      {organizer && open ? (
-        <View style={{ gap: spacing.md }}>
-          <Button
-            label={t.walk.editWalk}
-            onPress={() => router.push({ pathname: '/walks/[id]/edit', params: { id: walk.id } })}
-          />
-          <Button
-            label={t.walk.cancelWalk}
-            variant="danger"
-            loading={cancelWalk.isPending}
-            onPress={confirmCancelWalk}
-          />
-        </View>
-      ) : null}
+          {organizer && open ? (
+            <View style={{ gap: spacing.md }}>
+              <Button
+                label={t.walk.editWalk}
+                onPress={() =>
+                  router.push({ pathname: '/walks/[id]/edit', params: { id: walk.id } })
+                }
+              />
+              <Button
+                label={t.walk.cancelWalk}
+                variant="danger"
+                loading={cancelWalk.isPending}
+                onPress={confirmCancelWalk}
+              />
+            </View>
+          ) : null}
+        </>
+      )}
     </>
   );
 }

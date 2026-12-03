@@ -12,6 +12,7 @@ import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion 
 
 import { api, unwrap } from './client';
 import type { CareKind, DogSize, MyWalksPeriod, MyWalksRole } from './enums';
+import { walkPlaceholder } from './placeholders';
 import type { CreateWalkRequest, GeoPoint, UpdateWalkRequest, WalkDetail } from './types';
 
 export const walkKeys = {
@@ -163,8 +164,18 @@ export const walkOptions = (id: string) =>
     queryFn: () => unwrap(api.GET('/api/v1/walks/{id}', { params: { path: { id } } })),
   });
 
-export function useWalk(id: string) {
-  return useQuery(walkOptions(id));
+/**
+ * The walk. With `fromLists` (the detail screen, which holds back what a list does not know), a
+ * walk that a list holds (search, my walks, the feed, an organisation) answers with its header at
+ * once (`isPlaceholderData` true) while the detail is read. Without it, nothing is shown before
+ * the detail itself (the edit form, the thread).
+ */
+export function useWalk(id: string, { fromLists = false }: { fromLists?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...walkOptions(id),
+    placeholderData: fromLists ? () => walkPlaceholder(queryClient, id) : undefined,
+  });
 }
 
 /** Key and function of `GET /me/walks`, shared by the hook and the launch prefetch. */

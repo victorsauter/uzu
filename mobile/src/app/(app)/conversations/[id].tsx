@@ -18,7 +18,8 @@ import { t } from '@/strings';
  */
 export default function ConversationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const conversation = useConversation(id);
+  // Opened from the inbox: the thread shows at once, the composer waits for the conversation itself.
+  const conversation = useConversation(id, { fromLists: true });
   useRefetchOnFocus(conversation.refetch);
 
   if (conversation.isPending) {
@@ -48,10 +49,17 @@ export default function ConversationScreen() {
       />
     );
   }
-  return <ConversationThread conversation={data} />;
+  return <ConversationThread conversation={data} settled={!conversation.isPlaceholderData} />;
 }
 
-function ConversationThread({ conversation }: { conversation: Conversation }) {
+function ConversationThread({
+  conversation,
+  settled,
+}: {
+  conversation: Conversation;
+  /** False while the conversation is only its row of the inbox: whether I may write is not known yet. */
+  settled: boolean;
+}) {
   const router = useGuardedRouter();
   const source = useMemo(
     () => ({ kind: 'conversation' as const, id: conversation.id }),
@@ -68,7 +76,10 @@ function ConversationThread({ conversation }: { conversation: Conversation }) {
       <Stack.Screen options={{ title: conversation.title }} />
       <MessageThread
         source={source}
-        notice={conversation.canSend ? null : { text: t.conversation.closed, tone: 'muted' }}
+        notice={
+          settled && !conversation.canSend ? { text: t.conversation.closed, tone: 'muted' } : null
+        }
+        holdComposer={!settled}
         header={
           careRequestId ? (
             <ListItem

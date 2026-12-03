@@ -25,3 +25,22 @@ export function LoadingState({ label = t.common.loading }: { label?: string }) {
     </View>
   );
 }
+
+/**
+ * A small spinner in the flow of a page, for the parts that are still being read while the rest
+ * is already shown (a detail opened from a list, `isPlaceholderData`).
+ */
+export function InlineLoading() {
+  const { colors, spacing } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={t.a11y.loading}
+      testID="inline-loading"
+      style={{ alignItems: 'center', padding: spacing.lg }}
+    >
+      <ActivityIndicator color={colors.primary} />
+    </View>
+  );
+}

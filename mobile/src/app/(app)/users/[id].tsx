@@ -24,6 +24,7 @@ import {
   ErrorState,
   FriendButton,
   GallerySection,
+  InlineLoading,
   LoadingState,
   ProfileHeader,
   ProfileStats,
@@ -136,7 +137,8 @@ export default function PublicProfileScreen() {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
   const { user: me } = useSession();
-  const user = usePublicUser(id);
+  // Opened from a list: name and photo at once (`isPlaceholderData`), the rest when the profile is read.
+  const user = usePublicUser(id, true, { fromLists: true });
   const blocks = useBlockedUsers();
   const block = useBlockUser();
   const unblock = useUnblockUser();
@@ -163,6 +165,16 @@ export default function PublicProfileScreen() {
           notFoundTitle={t.profile.notFoundTitle}
           onRetry={() => user.refetch()}
         />
+      </Screen>
+    );
+  }
+  if (user.isPlaceholderData) {
+    // A list only knows the name and the photo: no figure, no friend, message, block or report
+    // button until the profile itself is read.
+    return (
+      <Screen edges={['left', 'right', 'bottom']}>
+        <ProfileHeader name={user.data.displayName} photoUrl={user.data.photoUrl} />
+        <InlineLoading />
       </Screen>
     );
   }

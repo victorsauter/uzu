@@ -30,6 +30,7 @@ import {
   ErrorState,
   GallerySection,
   Icon,
+  InlineLoading,
   ListItem,
   LegalCategoryBadge,
   LoadingState,
@@ -91,19 +92,22 @@ export default function DogDetailScreen() {
   // Top of the « Ses humains » section in the scroll content, measured at layout.
   const humansTop = useRef(0);
   const focusedRouter = useFocusedRouter();
-  const dog = useDog(id);
+  // Opened from a list of dogs: shown at once, but the dog is not "settled" (no right, no action)
+  // until it has been read itself.
+  const dog = useDog(id, { fromLists: true });
+  const settled = !dog.isPlaceholderData;
   const buddies = useDogBuddies(id);
   const deleteDog = useDeleteDog();
   const leaveDog = useLeaveDog(id);
   const revokeInvitation = useRevokeDogInvitation(id);
   const removeMember = useRemoveDogMember(id);
   const handOver = useHandOverDogPrimaryOwner(id);
-  const manageCarers = dog.data ? dogRights(dog.data.myRole).canManageCarers : false;
+  const manageCarers = dog.data && settled ? dogRights(dog.data.myRole).canManageCarers : false;
   const invitations = useDogInvitations(id, manageCarers);
   // A care in progress for this dog: among my cares as owner, or the ones I give.
   const ongoingCare = useOngoingCareForDog(
     id,
-    dog.data ? (isOwnerRole(dog.data.myRole) ? 'Owner' : 'Carer') : null,
+    dog.data && settled ? (isOwnerRole(dog.data.myRole) ? 'Owner' : 'Carer') : null,
   );
   // Refusal of delete, leave, remove, hand over or cancel-invitation: the state may have changed meanwhile (409).
   const [actionError, setActionError] = useState<string | null>(null);
@@ -127,8 +131,9 @@ export default function DogDetailScreen() {
   }
 
   const data = dog.data;
-  const rights = dogRights(data.myRole);
-  const linked = data.myRole != null;
+  // What I may do waits for the dog itself: from a list, no action is offered.
+  const rights = dogRights(settled ? data.myRole : null);
+  const linked = settled && data.myRole != null;
   const users = data.members.map((member) => member.user);
   const names = humanNames(data.members, user?.id);
   const showHumans = () =>
@@ -566,7 +571,8 @@ export default function DogDetailScreen() {
         </Card>
       </View>
 
-      {!linked ? (
+      {!settled ? <InlineLoading /> : null}
+      {settled && !linked ? (
         <View style={{ gap: spacing.md }}>
           <Button
             label={t.report.action}

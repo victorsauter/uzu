@@ -12,6 +12,7 @@ import {
 import { pageWithRead, withoutUnread } from '@/lib/unread';
 
 import { api, unwrap } from './client';
+import { conversationPlaceholder } from './placeholders';
 import type {
   Conversation,
   ConversationFilter,
@@ -94,8 +95,14 @@ export const conversationOptions = (id: string) =>
     queryFn: () => unwrap(api.GET('/api/v1/conversations/{id}', { params: { path: { id } } })),
   });
 
-export function useConversation(id: string) {
-  return useQuery(conversationOptions(id));
+export function useConversation(id: string, { fromLists = false }: { fromLists?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...conversationOptions(id),
+    // With `fromLists` (the conversation screen): its row of the inbox, when loaded, so the thread
+    // shows at once while the composer waits for the real `canSend`.
+    placeholderData: fromLists ? () => conversationPlaceholder(queryClient, id) : undefined,
+  });
 }
 
 /** The summary of conversation `id` in a loaded inbox, whatever the filter. */

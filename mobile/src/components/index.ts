@@ -51,7 +51,7 @@ export { Icon, type IconName, type IconProps } from './Icon';
 export { LegalCategoryBadge, type LegalCategoryBadgeProps } from './LegalCategoryBadge';
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
-export { LoadingState } from './LoadingState';
+export { InlineLoading, LoadingState } from './LoadingState';
 export { MessageBubble, PendingBubble } from './MessageBubble';
 export {
   CentreTabBar,

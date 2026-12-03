@@ -3,6 +3,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { careChanged } from './care';
 import { api, unwrap } from './client';
 import { photoForm, type PickedPhoto } from './photoUpload';
+import { dogPlaceholder } from './placeholders';
 import { invalidateDogs, queryKeys } from './profile';
 import type { CreateDogRequest, DogMemberRole, UpdateDogRequest } from './types';
 
@@ -23,9 +24,17 @@ export const dogOptions = (id: string) =>
     queryFn: () => unwrap(api.GET('/api/v1/dogs/{id}', { params: { path: { id } } })),
   });
 
-/** Any dog (`GET /dogs/{id}`). */
-export function useDog(id: string) {
-  return useQuery(dogOptions(id));
+/**
+ * Any dog (`GET /dogs/{id}`). With `fromLists` (the dog's page, which offers no action on a
+ * placeholder), a dog that my list of dogs or a member's profile holds answers at once
+ * (`isPlaceholderData` true) while the dog itself is read.
+ */
+export function useDog(id: string, { fromLists = false }: { fromLists?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...dogOptions(id),
+    placeholderData: fromLists ? () => dogPlaceholder(queryClient, id) : undefined,
+  });
 }
 
 /** The dog's walk buddies (`GET /dogs/{id}/buddies`), most shared walks first (6 by default). */

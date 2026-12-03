@@ -765,11 +765,20 @@ To show Uzu from your own iPhone, without EAS or a paid developer account, with 
 4. With the iPhone plugged in and unlocked: `npx expo run:ios --device --configuration Release`, then choose the iPhone.
 5. On the iPhone, at first launch: enable **Developer Mode** (Settings > Privacy & Security > Developer Mode, restart required), then trust the developer (Settings > General > VPN & Device Management > your Apple ID > Trust).
 
-**Expiration.** With a free Apple ID, the app stops opening when its provisioning profile expires, 7 days after the profile was **created**. Rebuilding while the profile is still valid reuses the profile cached by Xcode and does **not** give 7 new days (observed: a rebuild on 02/12 kept the profile created on 30/11). To get 7 new days (_to be verified_: the whole of this procedure):
+**Expiration.** With a free Apple ID, the app stops opening when its provisioning profile expires, 7 days after the profile was **created**. Rebuilding while the profile is still valid reuses the profile cached by Xcode and does **not** give 7 new days (observed: a rebuild on 02/12 kept the profile created on 30/11). To get 7 new days (checked on 03/12):
 
-1. Find the cached profile of the app among `~/Library/Developer/Xcode/UserData/Provisioning Profiles/*.mobileprovision` (`security cms -D -i <file>` prints one: look for the bundle identifier; the output identifies your devices, do not share it).
-2. **Move** it to a folder of your own (keep the copy: to go back, put it where it was).
-3. Run step 4 again with the iPhone plugged in: Xcode should create a new profile. The device data is kept; redoing `prebuild` is only useful if the configuration changes.
+1. Check that your Apple ID is listed in Xcode > Settings > Accounts; without it the build of step 3 fails with « No Accounts ».
+2. Find the cached profile of the app among `~/Library/Developer/Xcode/UserData/Provisioning Profiles/*.mobileprovision` (`security cms -D -i <file>` prints one: look for the bundle identifier; the output identifies your devices, do not share it). **Move** it to a folder of your own (to go back, put it where it was).
+3. With the iPhone plugged in and unlocked, and the variables of step 1 exported in the shell, build with `xcodebuild`, which is allowed to create a new profile (`npx expo run:ios` alone fails when no profile is cached), then install the result over the app. `xcrun devicectl list devices` gives the device identifier; redoing `prebuild` is only useful if the configuration changes.
+
+   ```sh
+   NODE_ENV=production xcodebuild -workspace ios/Uzu.xcworkspace -scheme Uzu -configuration Release \
+     -destination id=<device-udid> -allowProvisioningUpdates -allowProvisioningDeviceRegistration build
+   xcrun devicectl device install app --device <device-udid> \
+     ~/Library/Developer/Xcode/DerivedData/Uzu-<hash>/Build/Products/Release-iphoneos/Uzu.app
+   ```
+
+4. Read the new date in `embedded.mobileprovision` inside the built `Uzu.app`, or on the sign-in screen of the app.
 
 **Expiry reminders** (`src/signing/`, [ADR 0062](../docs/adr/0062-warning-before-a-free-signing-build-expires.md)). Only in an iOS build with `UZU_FREE_SIGNING=true`. At start, the app reads the expiry date in the `embedded.mobileprovision` file of its own bundle (that date only: nothing else of the file is kept, logged or shown). Without the file (simulator, Expo Go) or if it cannot be read, nothing happens. With it:
 

@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 
+import { useIntentPrefetch } from '@/api/prefetch';
 import type { ConversationSummary } from '@/api/types';
 import { formatRelative } from '@/lib/dates';
 import { BADGE_MAX } from '@/lib/unread';
@@ -38,6 +39,7 @@ export function lastMessagePreview(conversation: ConversationSummary): string {
  */
 export function ConversationRow({ conversation, onPress, now }: ConversationRowProps) {
   const { colors, spacing } = useTheme();
+  const intent = useIntentPrefetch();
   const titleLines = useLineLimit(1);
   const messageLines = useLineLimit(2);
   const { kind, title, avatars, lastMessage, unreadCount } = conversation;
@@ -61,6 +63,8 @@ export function ConversationRow({ conversation, onPress, now }: ConversationRowP
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
+      // A walk discussion opens the walk's own thread, not a conversation detail.
+      onPressIn={kind === 'Walk' ? undefined : () => intent.conversation(conversation.id)}
       style={({ pressed }) => ({
         minHeight: 64,
         flexDirection: 'row',

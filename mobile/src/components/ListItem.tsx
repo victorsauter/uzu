@@ -15,6 +15,8 @@ export interface ListItemProps {
   /** Element under the title (a `Badge`), in place of the subtitle. */
   below?: ReactNode;
   onPress?: () => void;
+  /** The finger goes down on a pressable row: the moment to start what `onPress` will need. */
+  onPressIn?: () => void;
   accessibilityLabel?: string;
   /** Title in the danger color (a destructive entry such as « Supprimer mon compte »). */
   danger?: boolean;
@@ -33,6 +35,7 @@ export function ListItem({
   right,
   below,
   onPress,
+  onPressIn,
   accessibilityLabel,
   danger = false,
   role = 'button',
@@ -45,6 +48,7 @@ export function ListItem({
     <Pressable
       disabled={!onPress}
       onPress={onPress}
+      onPressIn={onPressIn}
       accessibilityRole={onPress ? role : undefined}
       accessibilityState={
         selected === undefined

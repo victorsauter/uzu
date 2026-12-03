@@ -5,7 +5,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { newestOthersMessageId, threadPollInterval, withDayHeaders } from '@/lib/thread';
 import { format, t } from '@/strings';
 import { authResponse, otherUser, testDog, testUser, walkDetail } from '@/test/fixtures';
-import { jsonResponse, mockApi, ok, problemResponse } from '@/test/mockApi';
+import { jsonResponse, mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const walkId = 'a1a1a1a1-0000-4000-8000-000000000001';
@@ -518,7 +518,9 @@ describe('the walk conversation', () => {
     await openThread();
     await screen.findByText(t.thread.emptyTitle);
     expect(calls.some((c) => c.path.startsWith(messagesPath))).toBe(true);
-    expect(calls.some((c) => c.method === 'GET' && c.path.includes('/conversations/'))).toBe(false);
+    expect(
+      screenCalls(calls).some((c) => c.method === 'GET' && c.path.includes('/conversations/')),
+    ).toBe(false);
   });
 
   it('refreshes every 15 seconds only while active', () => {

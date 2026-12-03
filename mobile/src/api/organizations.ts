@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -35,19 +36,26 @@ export function useOrganizationSearch(query: string) {
   });
 }
 
+/** Key and function of `GET /me/organizations`, shared by the hook and the launch prefetch. */
+export const myOrganizationsOptions = queryOptions({
+  queryKey: organizationKeys.mine,
+  queryFn: () => unwrap(api.GET('/api/v1/me/organizations')),
+});
+
 /** Every membership of mine, whatever its status, with its organisation. */
 export function useMyOrganizations() {
-  return useQuery({
-    queryKey: organizationKeys.mine,
-    queryFn: () => unwrap(api.GET('/api/v1/me/organizations')),
-  });
+  return useQuery(myOrganizationsOptions);
 }
 
-export function useOrganization(id: string) {
-  return useQuery({
+/** Key and function of `GET /organizations/{id}`, shared by the hook and the prefetch on press. */
+export const organizationOptions = (id: string) =>
+  queryOptions({
     queryKey: organizationKeys.detail(id),
     queryFn: () => unwrap(api.GET('/api/v1/organizations/{id}', { params: { path: { id } } })),
   });
+
+export function useOrganization(id: string) {
+  return useQuery(organizationOptions(id));
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { careChanged } from './care';
 import { api, unwrap } from './client';
@@ -6,19 +6,26 @@ import { photoForm, type PickedPhoto } from './photoUpload';
 import { invalidateDogs, queryKeys } from './profile';
 import type { CreateDogRequest, DogMemberRole, UpdateDogRequest } from './types';
 
+/** Key and function of `GET /me/dogs`, shared by the hook and the launch prefetch. */
+export const myDogsOptions = queryOptions({
+  queryKey: queryKeys.myDogs,
+  queryFn: () => unwrap(api.GET('/api/v1/me/dogs')),
+});
+
 export function useMyDogs() {
-  return useQuery({
-    queryKey: queryKeys.myDogs,
-    queryFn: () => unwrap(api.GET('/api/v1/me/dogs')),
-  });
+  return useQuery(myDogsOptions);
 }
 
-/** Any dog (`GET /dogs/{id}`). */
-export function useDog(id: string) {
-  return useQuery({
+/** Key and function of `GET /dogs/{id}`, shared by the hook and the prefetch on press. */
+export const dogOptions = (id: string) =>
+  queryOptions({
     queryKey: queryKeys.dog(id),
     queryFn: () => unwrap(api.GET('/api/v1/dogs/{id}', { params: { path: { id } } })),
   });
+
+/** Any dog (`GET /dogs/{id}`). */
+export function useDog(id: string) {
+  return useQuery(dogOptions(id));
 }
 
 /** The dog's walk buddies (`GET /dogs/{id}/buddies`), most shared walks first (6 by default). */

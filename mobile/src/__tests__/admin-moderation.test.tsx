@@ -15,7 +15,7 @@ import {
   testDog,
   testUser,
 } from '@/test/fixtures';
-import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { mockApi, ok, problemResponse, screenCalls, type MockHandler } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const reportId = 'a0a0a0a0-0000-4000-8000-000000000001';
@@ -391,7 +391,7 @@ describe('a report about a content', () => {
     expect(screen.getByText(t.admin.messagePrivacy)).toBeTruthy();
     // No way to open the conversation, and the app never asks for it.
     expect(screen.queryByRole('button', { name: /conversation|discussion/i })).toBeNull();
-    expect(calls.some((call) => /conversations|messages/.test(call.path))).toBe(false);
+    expect(screenCalls(calls).some((call) => /conversations|messages/.test(call.path))).toBe(false);
   });
 
   describe('removal', () => {

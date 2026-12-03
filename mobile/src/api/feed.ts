@@ -1,4 +1,4 @@
-import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
+import { infiniteQueryOptions, useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 
 import { roundCoordinate } from '@/lib/geo';
 
@@ -27,15 +27,13 @@ export const feedKeys = {
  * is what the key says about the position (it follows `position` by default): a position that
  * arrives after the first read goes into the next requests without making the list load again.
  */
-export function useFeed(
+export const feedOptions = (
   filter: FeedFilter,
   position: GeoPoint | null,
-  enabled = true,
   keyedWithPosition = position !== null,
-) {
-  return useInfiniteQuery({
+) =>
+  infiniteQueryOptions({
     queryKey: feedKeys.list(filter, keyedWithPosition),
-    enabled,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       unwrap(
@@ -57,6 +55,14 @@ export function useFeed(
       ),
     getNextPageParam: (page) => page?.next ?? undefined,
   });
+
+export function useFeed(
+  filter: FeedFilter,
+  position: GeoPoint | null,
+  enabled = true,
+  keyedWithPosition = position !== null,
+) {
+  return useInfiniteQuery({ ...feedOptions(filter, position, keyedWithPosition), enabled });
 }
 
 /**

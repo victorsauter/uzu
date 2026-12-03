@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { useIntentPrefetch } from '@/api/prefetch';
 import type { GeoPoint, MyRegistration, WalkSummary } from '@/api/types';
 import { formatDuration, formatWalkStart } from '@/lib/dates';
 import { distanceMeters, formatDistance } from '@/lib/geo';
@@ -61,6 +62,7 @@ export function WalkCard({
   showKind = false,
 }: WalkCardProps) {
   const { colors, spacing } = useTheme();
+  const intent = useIntentPrefetch();
   const titleLines = useLineLimit(2);
   const whereLines = useLineLimit(1);
   const full = isWalkFull(walk);
@@ -133,6 +135,7 @@ export function WalkCard({
   return (
     <Card
       onPress={onPress}
+      onPressIn={onPress ? () => intent.walk(walk.id) : undefined}
       accessibilityLabel={summary}
       style={[
         walk.isProfessional && { borderColor: colors.pro, borderLeftWidth: 6 },

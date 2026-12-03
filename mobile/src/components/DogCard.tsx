@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { useIntentPrefetch } from '@/api/prefetch';
 import type { Dog } from '@/api/types';
 import { alsoWithPhrase, otherHumans } from '@/lib/dogMembers';
 import { enumLabel, format, t } from '@/strings';
@@ -39,6 +40,7 @@ export interface DogCardProps {
  */
 export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: DogCardProps) {
   const { spacing } = useTheme();
+  const intent = useIntentPrefetch();
   const lines = useLineLimit(1);
   const summary = dogSummary(dog);
   const also = profileUserId ? alsoWithPhrase(dog.members, profileUserId) : null;
@@ -47,6 +49,7 @@ export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: Dog
   return (
     <Card
       onPress={onPress}
+      onPressIn={onPress ? () => intent.dog(dog.id) : undefined}
       accessibilityLabel={[dog.name, summary, carerLabel, also].filter(Boolean).join(', ')}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>

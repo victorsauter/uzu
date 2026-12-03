@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -155,19 +156,26 @@ export function useWalkSearch(params: WalkSearchParams | null, options?: SearchR
 
 // ---- Detail and my walks
 
-export function useWalk(id: string) {
-  return useQuery({
+/** Key and function of `GET /walks/{id}`, shared by the hook and the prefetch on press. */
+export const walkOptions = (id: string) =>
+  queryOptions({
     queryKey: walkKeys.detail(id),
     queryFn: () => unwrap(api.GET('/api/v1/walks/{id}', { params: { path: { id } } })),
   });
+
+export function useWalk(id: string) {
+  return useQuery(walkOptions(id));
 }
 
-export function useMyWalks(role: MyWalksRole, when: MyWalksPeriod, enabled = true) {
-  return useQuery({
+/** Key and function of `GET /me/walks`, shared by the hook and the launch prefetch. */
+export const myWalksOptions = (role: MyWalksRole, when: MyWalksPeriod) =>
+  queryOptions({
     queryKey: walkKeys.mine(role, when),
     queryFn: () => unwrap(api.GET('/api/v1/me/walks', { params: { query: { role, when } } })),
-    enabled,
   });
+
+export function useMyWalks(role: MyWalksRole, when: MyWalksPeriod, enabled = true) {
+  return useQuery({ ...myWalksOptions(role, when), enabled });
 }
 
 /**

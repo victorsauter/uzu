@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
@@ -25,9 +31,12 @@ export const queryKeys = {
 
 export const fetchMe = () => unwrap(api.GET('/api/v1/me'));
 
+/** Key and function of `GET /me`, shared by the hook, the session sync and the launch prefetch. */
+export const meOptions = queryOptions({ queryKey: queryKeys.me, queryFn: fetchMe });
+
 /** The signed-in user's profile (`GET /me`). */
 export function useMe() {
-  return useQuery({ queryKey: queryKeys.me, queryFn: fetchMe });
+  return useQuery(meOptions);
 }
 
 const isSuspendedError = (error: unknown) =>
@@ -61,11 +70,7 @@ export function useSessionUserSync() {
       if (running) return;
       running = true;
       try {
-        const fresh = await queryClient.fetchQuery({
-          queryKey: queryKeys.me,
-          queryFn: fetchMe,
-          staleTime: 0,
-        });
+        const fresh = await queryClient.fetchQuery({ ...meOptions, staleTime: 0 });
         const { user: stored, updateUser: update } = latest.current;
         if (active && stored && JSON.stringify(stored) !== JSON.stringify(fresh)) {
           await update(fresh);
@@ -101,13 +106,16 @@ export function useSessionUserSync() {
   }, [signedIn, queryClient]);
 }
 
-/** Public profile and dogs of any user (`GET /users/{id}`). */
-export function usePublicUser(id: string, enabled = true) {
-  return useQuery({
+/** Key and function of `GET /users/{id}`, shared by the hook and the prefetch on press. */
+export const publicUserOptions = (id: string) =>
+  queryOptions({
     queryKey: queryKeys.user(id),
     queryFn: () => unwrap(api.GET('/api/v1/users/{id}', { params: { path: { id } } })),
-    enabled,
   });
+
+/** Public profile and dogs of any user (`GET /users/{id}`). */
+export function usePublicUser(id: string, enabled = true) {
+  return useQuery({ ...publicUserOptions(id), enabled });
 }
 
 /** Makes every view of my profile current: cache, session, public profiles. */

@@ -8,6 +8,8 @@ import { PressableScale } from './PressableScale';
 export interface CardProps {
   /** Makes the whole card pressable. */
   onPress?: () => void;
+  /** The finger goes down on a pressable card: the moment to start what `onPress` will need. */
+  onPressIn?: () => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
@@ -15,6 +17,7 @@ export interface CardProps {
 export function Card({
   children,
   onPress,
+  onPressIn,
   accessibilityLabel,
   style,
 }: PropsWithChildren<CardProps>) {
@@ -34,6 +37,7 @@ export function Card({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
+      onPressIn={onPressIn}
       style={({ pressed }) => [base, pressed && { backgroundColor: colors.surfaceMuted }, style]}
     >
       {children}

@@ -1,4 +1,5 @@
 import {
+  infiniteQueryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -59,8 +60,8 @@ export function useFriends(userId?: string) {
 }
 
 /** Pending requests I received (ignored ones excluded) or sent (ignored ones included, the sender never sees the difference). */
-export function useFriendRequests(direction: FriendRequestDirection) {
-  return useInfiniteQuery({
+export const friendRequestsOptions = (direction: FriendRequestDirection) =>
+  infiniteQueryOptions({
     queryKey: friendKeys.requests(direction),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
@@ -71,6 +72,9 @@ export function useFriendRequests(direction: FriendRequestDirection) {
       ),
     getNextPageParam: nextCursor,
   });
+
+export function useFriendRequests(direction: FriendRequestDirection) {
+  return useInfiniteQuery(friendRequestsOptions(direction));
 }
 
 /** People I may want to add: walked together, then friends of friends. */

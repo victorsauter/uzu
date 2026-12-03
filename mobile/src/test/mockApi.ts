@@ -62,11 +62,36 @@ export function mockApi(routes: Record<string, MockHandler>) {
 }
 
 /**
- * The calls a screen made itself: without the `GET /me` the root layout sends
- * to keep the session user current (`useSessionUserSync`).
+ * The reads the root layout starts at launch for the tabs (`usePrefetchAtLaunch`): `GET /me`
+ * (also sent by `useSessionUserSync`), the unread count, the inbox and the friend requests, my
+ * dogs, my organisations and the Agenda's default view; and the first page of the feed when the
+ * position is known.
  */
-export const screenCalls = (calls: MockRequest[]) =>
-  calls.filter((call) => !(call.method === 'GET' && call.path === '/api/v1/me'));
+const LAUNCH_PATHS = new Set([
+  '/api/v1/me',
+  '/api/v1/me/conversations/unread-count',
+  '/api/v1/me/conversations?filter=All&limit=30',
+  '/api/v1/me/friend-requests?direction=Received&limit=20',
+  '/api/v1/me/dogs',
+  '/api/v1/me/organizations',
+  '/api/v1/me/walks?role=Organizer&when=Upcoming',
+  '/api/v1/me/walks?role=Participant&when=Upcoming',
+  '/api/v1/me/cares?role=Owner&when=Upcoming&limit=50',
+  '/api/v1/me/cares?role=Carer&when=Upcoming&limit=50',
+  '/api/v1/me/care-requests?role=Owner&when=Upcoming&limit=50',
+  '/api/v1/me/care-requests?role=Carer&when=Upcoming&limit=50',
+]);
+
+/** True for a read that the root layout sends at launch, whatever screen is on display. */
+export const isLaunchCall = (call: MockRequest) =>
+  call.method === 'GET' &&
+  (LAUNCH_PATHS.has(call.path) || call.path.startsWith('/api/v1/feed?filter=All&limit=20&lat='));
+
+/**
+ * The calls a screen made itself: without the reads the root layout sends at launch to keep the
+ * session user current (`useSessionUserSync`) and to fill the tabs (`usePrefetchAtLaunch`).
+ */
+export const screenCalls = (calls: MockRequest[]) => calls.filter((call) => !isLaunchCall(call));
 
 export const ok = (body: unknown) => jsonResponse(body);
 export { jsonResponse, problemResponse };

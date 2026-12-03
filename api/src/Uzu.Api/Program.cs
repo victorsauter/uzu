@@ -106,6 +106,7 @@ builder.Services.AddScoped<DraftPhotoPurgeJob>();
 builder.Services.AddScoped<RemovedContentPurgeJob>();
 builder.Services.AddScoped<CareJob>();
 builder.Services.AddScoped<PhotoVariantBackfillJob>();
+builder.Services.AddSingleton<PhotoBackfillState>();
 builder.Services.AddOptions<PhotoBackfillOptions>()
     .BindConfiguration(PhotoBackfillOptions.SectionName)
     .PostConfigure(o =>

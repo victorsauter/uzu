@@ -22,13 +22,16 @@ public sealed class PhotoVariantBackfillTests(ApiFixture fixture) : ApiTestBase(
 {
     private string StoredPath(string fileName) => Path.Combine(Factory.PhotoPath, fileName);
 
+    // What the job remembers between runs, per process: one per test (a test is one process lifetime of the job).
+    private PhotoBackfillState _state = new();
+
     private async Task<PhotoBackfillResult> RunAsync(int photosPerRun = 10, bool enabled = true, IPhotoStorage? storage = null)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
         var options = Options.Create(new PhotoBackfillOptions { Enabled = enabled, PhotosPerRun = photosPerRun, Pause = TimeSpan.Zero });
         var job = storage is null
-            ? ActivatorUtilities.CreateInstance<PhotoVariantBackfillJob>(scope.ServiceProvider, options)
-            : ActivatorUtilities.CreateInstance<PhotoVariantBackfillJob>(scope.ServiceProvider, options, storage);
+            ? ActivatorUtilities.CreateInstance<PhotoVariantBackfillJob>(scope.ServiceProvider, options, _state)
+            : ActivatorUtilities.CreateInstance<PhotoVariantBackfillJob>(scope.ServiceProvider, options, _state, storage);
         return await job.RunAsync(Ct);
     }
 
@@ -220,6 +223,51 @@ public sealed class PhotoVariantBackfillTests(ApiFixture fixture) : ApiTestBase(
         Assert.Null(await WithDbAsync(db => db.Users.Select(u => u.PhotoThumbnailFileName).SingleAsync(Ct)));
 
         Assert.Equal(new PhotoBackfillResult(1, 0, 0, Finished: false), await RunAsync());
+    }
+
+    [Fact]
+    public async Task A_photo_whose_read_keeps_failing_holds_back_neither_the_others_nor_the_end_of_the_backfill()
+    {
+        var (alice, _) = await SignedInAsync("alice");
+        var (bob, _) = await SignedInAsync("bob");
+        await PutAsync<MeResponse>(alice, "/api/v1/me/photo");
+        await PutAsync<MeResponse>(bob, "/api/v1/me/photo");
+        await ForgetVariantsAsync();
+
+        // The storage always fails to read the avatar that comes first by id, which every run would otherwise pick first.
+        var users = await WithDbAsync(db => db.Users.OrderBy(u => u.Id).Select(u => new { u.Id, u.PhotoFileName }).ToListAsync(Ct));
+        var (failing, other) = (users[0], users[1]);
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var inner = scope.ServiceProvider.GetRequiredService<IPhotoStorage>();
+        var storage = new FailingStorage(inner, failing.PhotoFileName!);
+
+        // First pass: the failing photo is left aside, the next run reaches the other one.
+        Assert.Equal(new PhotoBackfillResult(0, 0, 1, Finished: false), await RunAsync(photosPerRun: 1, storage: storage));
+        Assert.Equal(new PhotoBackfillResult(1, 0, 0, Finished: false), await RunAsync(photosPerRun: 1, storage: storage));
+        Assert.NotNull(await WithDbAsync(db => db.Users.Where(u => u.Id == other.Id).Select(u => u.PhotoThumbnailFileName).SingleAsync(Ct)));
+
+        // Second pass (something was done in the first): tried again, fails. Third pass: tried again, fails, nothing done
+        // in two passes in a row. Then the job reports itself finished instead of trying every minute forever.
+        Assert.Equal(new PhotoBackfillResult(0, 0, 1, Finished: false), await RunAsync(photosPerRun: 1, storage: storage));
+        Assert.Equal(new PhotoBackfillResult(0, 0, 1, Finished: false), await RunAsync(photosPerRun: 1, storage: storage));
+        Assert.Equal(new PhotoBackfillResult(0, 0, 0, Finished: true), await RunAsync(photosPerRun: 1, storage: storage));
+        Assert.Null(await WithDbAsync(db => db.Users.Where(u => u.Id == failing.Id).Select(u => u.PhotoThumbnailFileName).SingleAsync(Ct)));
+
+        // After a restart (state lost) and with the storage back, the photo is done.
+        _state = new PhotoBackfillState();
+        Assert.Equal(new PhotoBackfillResult(1, 0, 0, Finished: false), await RunAsync(photosPerRun: 1));
+        Assert.Equal(new PhotoBackfillResult(0, 0, 0, Finished: true), await RunAsync(photosPerRun: 1));
+    }
+
+    /// <summary>Fails every read of <paramref name="fileName"/> with a storage error; reads the others from <paramref name="inner"/>.</summary>
+    private sealed class FailingStorage(IPhotoStorage inner, string fileName) : IPhotoStorage
+    {
+        public Task<string> SaveAsync(Stream content, string extension, CancellationToken cancellationToken) => inner.SaveAsync(content, extension, cancellationToken);
+
+        public Task<PhotoContent?> OpenReadAsync(string name, CancellationToken cancellationToken) =>
+            name == fileName ? throw new IOException("unreachable") : inner.OpenReadAsync(name, cancellationToken);
+
+        public Task DeleteAsync(string name, CancellationToken cancellationToken) => inner.DeleteAsync(name, cancellationToken);
     }
 
     /// <summary>Runs <paramref name="onRead"/> before each read, then reads from <paramref name="inner"/>.</summary>

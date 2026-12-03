@@ -24,8 +24,84 @@ public sealed class PhotoBackfillOptions
 /// <param name="Produced">Photos that got their variant (and placeholder) from their file.</param>
 /// <param name="Unrecoverable">Photos whose file is missing or does not decode: their variant column names the original, so they are not tried again.</param>
 /// <param name="Skipped">Photos left for a later run: the storage failed, or the row changed meanwhile (replaced, deleted, done by another instance).</param>
-/// <param name="Finished">True when the run found nothing left to do: the scheduler stops calling the job until the next start.</param>
+/// <param name="Finished">
+/// True when the run found nothing left to do, or only photos whose storage read failed in two passes in a row: the scheduler
+/// stops calling the job until the next start.
+/// </param>
 public sealed record PhotoBackfillResult(int Produced, int Unrecoverable, int Skipped, bool Finished);
+
+/// <summary>
+/// What <see cref="PhotoVariantBackfillJob"/> remembers between its runs, in the memory of this process (singleton): the
+/// photos whose storage read failed during the current pass, which the next runs of that pass leave aside so that they
+/// cannot hold back the others. A pass ends when a run finds nothing left but them: the next pass tries them again, and
+/// when two passes in a row end with failures and nothing done, the job stops until the next start. Lost at restart, on
+/// purpose: a restart tries every photo again.
+/// </summary>
+public sealed class PhotoBackfillState
+{
+    private readonly Lock _gate = new();
+    private readonly HashSet<(PhotoVariantBackfillJob.Kind Kind, Guid Id)> _failed = [];
+    private bool _progress;
+    private int _passesWithoutProgress;
+
+    /// <summary>How a pass ended.</summary>
+    internal enum PassEnd
+    {
+        /// <summary>No failure left: the backfill is done.</summary>
+        Done,
+
+        /// <summary>A new pass starts and tries the failed photos again.</summary>
+        Retry,
+
+        /// <summary>Two passes in a row ended with failures and nothing done: stop until the next start.</summary>
+        GiveUp,
+    }
+
+    /// <summary>The ids of the photos of this kind left aside for the rest of the pass.</summary>
+    internal Guid[] FailedIds(PhotoVariantBackfillJob.Kind kind)
+    {
+        lock (_gate)
+        {
+            return _failed.Where(f => f.Kind == kind).Select(f => f.Id).ToArray();
+        }
+    }
+
+    internal void Failed(PhotoVariantBackfillJob.Kind kind, Guid id)
+    {
+        lock (_gate)
+        {
+            _failed.Add((kind, id));
+        }
+    }
+
+    /// <summary>A photo got its variant, or was marked as without a usable original.</summary>
+    internal void Progressed()
+    {
+        lock (_gate)
+        {
+            _progress = true;
+        }
+    }
+
+    /// <summary>Ends the current pass (a run found nothing left but the failed photos); <paramref name="failed"/>: how many failed.</summary>
+    internal PassEnd EndPass(out int failed)
+    {
+        lock (_gate)
+        {
+            failed = _failed.Count;
+            _passesWithoutProgress = failed == 0 || _progress ? 0 : _passesWithoutProgress + 1;
+            var end = failed == 0 ? PassEnd.Done : _passesWithoutProgress >= 2 ? PassEnd.GiveUp : PassEnd.Retry;
+            _failed.Clear();
+            _progress = false;
+            if (end != PassEnd.Retry)
+            {
+                _passesWithoutProgress = 0;
+            }
+
+            return end;
+        }
+    }
+}
 
 /// <summary>
 /// Produces the variant and the placeholder (<see cref="PhotoVariants"/>) of the photos stored before they existed: the
@@ -52,7 +128,10 @@ public sealed record PhotoBackfillResult(int Produced, int Unrecoverable, int Sk
 /// <b>Unrecoverable photos.</b> An original that is missing from the storage or does not decode cannot give a variant: the
 /// variant column then takes the original's own name (the thumbnail's for a <see cref="Photo"/>) and the placeholder stays
 /// null, so the photo is not tried again at every run. A storage error (unreachable bucket) is not such a case: the
-/// photo is skipped and tried at a later run. The log gives counts only, never a name.
+/// photo is left aside for the rest of the pass, so that the next runs reach the photos after it, and tried again in
+/// the next pass (<see cref="PhotoBackfillState"/>). When two passes in a row end with only such photos and nothing done,
+/// the job reports itself finished (warning with their count) and they are tried again after the next start. The log
+/// gives counts only, never a name.
 /// </para>
 /// </remarks>
 public sealed partial class PhotoVariantBackfillJob(
@@ -60,6 +139,7 @@ public sealed partial class PhotoVariantBackfillJob(
     IPhotoStorage storage,
     IOptions<PhotoProcessingOptions> processing,
     IOptions<PhotoBackfillOptions> options,
+    PhotoBackfillState state,
     TimeProvider timeProvider,
     ILogger<PhotoVariantBackfillJob> logger)
 {
@@ -83,10 +163,28 @@ public sealed partial class PhotoVariantBackfillJob(
             return new PhotoBackfillResult(0, 0, 0, Finished: true);
         }
 
-        var candidates = await CandidatesAsync(Math.Max(1, settings.PhotosPerRun), cancellationToken);
+        var limit = Math.Max(1, settings.PhotosPerRun);
+        var candidates = await CandidatesAsync(limit, cancellationToken);
         if (candidates.Count == 0)
         {
-            return new PhotoBackfillResult(0, 0, 0, Finished: true);
+            // Nothing left but the photos whose read failed in this pass (left aside so that they cannot hold back the
+            // others): end the pass, and either try them again in a new one or stop until the next start.
+            switch (state.EndPass(out var failed))
+            {
+                case PhotoBackfillState.PassEnd.Done:
+                    return new PhotoBackfillResult(0, 0, 0, Finished: true);
+                case PhotoBackfillState.PassEnd.GiveUp:
+                    LogGaveUp(failed);
+                    return new PhotoBackfillResult(0, 0, 0, Finished: true);
+                default:
+                    candidates = await CandidatesAsync(limit, cancellationToken);
+                    if (candidates.Count == 0)
+                    {
+                        return new PhotoBackfillResult(0, 0, 0, Finished: true);
+                    }
+
+                    break;
+            }
         }
 
         var processor = new PhotoProcessor(processing.Value);
@@ -97,9 +195,15 @@ public sealed partial class PhotoVariantBackfillJob(
             {
                 case Outcome.Produced:
                     produced++;
+                    state.Progressed();
                     break;
                 case Outcome.Unrecoverable:
                     unrecoverable++;
+                    state.Progressed();
+                    break;
+                case Outcome.ReadFailed:
+                    skipped++;
+                    state.Failed(candidate.Kind, candidate.Id);
                     break;
                 default:
                     skipped++;
@@ -116,14 +220,18 @@ public sealed partial class PhotoVariantBackfillJob(
         return new PhotoBackfillResult(produced, unrecoverable, skipped, Finished: false);
     }
 
-    /// <summary>Up to <paramref name="limit"/> photos to do: avatars first, then covers, dog photos and <see cref="Photo"/> rows.</summary>
+    /// <summary>
+    /// Up to <paramref name="limit"/> photos to do: avatars first, then covers, dog photos and <see cref="Photo"/> rows; those
+    /// whose read failed in the current pass are left aside (<see cref="PhotoBackfillState"/>).
+    /// </summary>
     private async Task<List<Candidate>> CandidatesAsync(int limit, CancellationToken cancellationToken)
     {
         var candidates = new List<Candidate>(limit);
         if (candidates.Count < limit)
         {
+            var failed = state.FailedIds(Kind.Avatar);
             candidates.AddRange((await db.Users.AsNoTracking()
-                    .Where(u => u.PhotoFileName != null && u.PhotoThumbnailFileName == null)
+                    .Where(u => u.PhotoFileName != null && u.PhotoThumbnailFileName == null && !failed.Contains(u.Id))
                     .OrderBy(u => u.Id)
                     .Select(u => new { u.Id, u.PhotoFileName })
                     .Take(limit - candidates.Count)
@@ -133,8 +241,9 @@ public sealed partial class PhotoVariantBackfillJob(
 
         if (candidates.Count < limit)
         {
+            var failed = state.FailedIds(Kind.Cover);
             candidates.AddRange((await db.Users.AsNoTracking()
-                    .Where(u => u.CoverPhotoFileName != null && u.CoverThumbnailFileName == null)
+                    .Where(u => u.CoverPhotoFileName != null && u.CoverThumbnailFileName == null && !failed.Contains(u.Id))
                     .OrderBy(u => u.Id)
                     .Select(u => new { u.Id, u.CoverPhotoFileName })
                     .Take(limit - candidates.Count)
@@ -144,8 +253,9 @@ public sealed partial class PhotoVariantBackfillJob(
 
         if (candidates.Count < limit)
         {
+            var failed = state.FailedIds(Kind.DogPhoto);
             candidates.AddRange((await db.Dogs.AsNoTracking()
-                    .Where(d => d.PhotoFileName != null && d.PhotoThumbnailFileName == null)
+                    .Where(d => d.PhotoFileName != null && d.PhotoThumbnailFileName == null && !failed.Contains(d.Id))
                     .OrderBy(d => d.Id)
                     .Select(d => new { d.Id, d.PhotoFileName })
                     .Take(limit - candidates.Count)
@@ -155,8 +265,9 @@ public sealed partial class PhotoVariantBackfillJob(
 
         if (candidates.Count < limit)
         {
+            var failed = state.FailedIds(Kind.Gallery);
             candidates.AddRange((await db.Photos.AsNoTracking()
-                    .Where(p => p.SmallThumbnailFileName == null && p.RemovedAt == null && p.PurgedAt == null)
+                    .Where(p => p.SmallThumbnailFileName == null && p.RemovedAt == null && p.PurgedAt == null && !failed.Contains(p.Id))
                     .OrderBy(p => p.Id)
                     .Select(p => new { p.Id, p.FileName, p.ThumbnailFileName })
                     .Take(limit - candidates.Count)
@@ -171,7 +282,12 @@ public sealed partial class PhotoVariantBackfillJob(
     {
         Produced,
         Unrecoverable,
+
+        /// <summary>The row changed meanwhile: nothing written.</summary>
         Skipped,
+
+        /// <summary>The storage failed to read the source: left aside for the rest of the pass.</summary>
+        ReadFailed,
     }
 
     private async Task<Outcome> BackfillAsync(PhotoProcessor processor, Candidate candidate, CancellationToken cancellationToken)
@@ -183,9 +299,9 @@ public sealed partial class PhotoVariantBackfillJob(
         }
         catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            // The storage failed (network, bucket): not the photo's fault, try again at a later run.
+            // The storage failed (network, bucket): not the photo's fault, try again in the next pass.
             LogReadFailed(e.GetType().Name);
-            return Outcome.Skipped;
+            return Outcome.ReadFailed;
         }
 
         var use = candidate.Kind switch
@@ -271,4 +387,7 @@ public sealed partial class PhotoVariantBackfillJob(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Photo variant backfill could not read a photo ({Error}); it is tried again later")]
     private partial void LogReadFailed(string error);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Photo variant backfill stops: {Failed} photos could not be read in two passes in a row; they are tried again after the next start")]
+    private partial void LogGaveUp(int failed);
 }

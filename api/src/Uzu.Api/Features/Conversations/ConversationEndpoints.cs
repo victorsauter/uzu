@@ -71,7 +71,8 @@ public static class ConversationEndpoints
         return routes;
     }
 
-    private static async Task<Results<Ok<ConversationPageResponse>, ProblemHttpResult>> ListMyConversations(
+    // Internal: the start-up warm-up runs this very query once so that EF Core compiles it before the first user does.
+    internal static async Task<Results<Ok<ConversationPageResponse>, ProblemHttpResult>> ListMyConversations(
         ClaimsPrincipal principal,
         UzuDbContext db,
         TimeProvider timeProvider,

@@ -70,7 +70,8 @@ public sealed class AccountStatusCache(HybridCache cache, IHttpContextAccessor a
     public ValueTask InvalidateAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken = default) =>
         cache.RemoveAsync(userIds.Select(ServerCache.AccountStatus).ToList(), cancellationToken);
 
-    private static async ValueTask<AccountState> LoadAsync(UzuDbContext db, Guid userId, DateOnly today, CancellationToken cancellationToken)
+    // Internal: the start-up warm-up runs this query once for an account that does not exist.
+    internal static async ValueTask<AccountState> LoadAsync(UzuDbContext db, Guid userId, DateOnly today, CancellationToken cancellationToken)
     {
         var account = await db.Users.Where(u => u.Id == userId)
             .Select(u => new { u.Status, u.LastActiveOn })

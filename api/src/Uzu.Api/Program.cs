@@ -55,6 +55,8 @@ builder.Services.AddUzuStartupChecks();
 builder.Services.AddUzuHttpHardening();
 builder.Services.AddUzuRateLimiting();
 builder.Services.AddUzuRequestTiming();
+// Warms up the hot queries and the connection pool in the background after the start (Startup:WarmUp, Demo and Production).
+builder.Services.AddUzuStartupWarmUp();
 
 builder.Services.AddUzuCaching();
 builder.Services.AddUzuPersistence();

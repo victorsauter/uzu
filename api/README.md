@@ -1005,6 +1005,23 @@ The app feels slow: this tells how much of a request is spent on the server and 
 - **Database commands.** `RequestTimingInterceptor` (an EF Core `DbCommandInterceptor`, registered on `UzuDbContext` in `PersistenceSetup`) adds every command (reader, scalar, non-query, sync, async, failed) to the counters of the current request, found through `IHttpContextAccessor`. A command run outside a request (scheduled jobs, startup migrations) finds no request and is ignored.
 - Code: `Infrastructure/Http/RequestTiming.cs`; tests: `dotnet test --filter "FullyQualifiedName~RequestTimingTests"`. The header is added by middleware, so `openapi.json` does not change.
 
+## Database connections, context pool and warm-up
+
+Every database command costs one round trip (about 22 ms from the API in Frankfurt to the database in Ireland), so what matters is how many commands a request runs and whether it waits for a connection to open.
+
+- **Context pool.** `UzuDbContext` is registered with `AddDbContextPool` (`Infrastructure/Persistence/PersistenceSetup.cs`): a context is taken from a pool and reset at the end of the request instead of being built each time. This is safe because the context holds no state of its own (its only dependencies are the options and the singleton `TimeProvider`); do not add a field or a scoped dependency to it. The `RequestTimingInterceptor` is a singleton that finds the request through `IHttpContextAccessor`, so it works with pooling. A code that needs several contexts at the same time (`IDbContextFactory`) must register `AddPooledDbContextFactory`, not `AddDbContextFactory`.
+- **Connection pool (Npgsql).** The API takes the **whole connection string from configuration** (`ConnectionStrings__Dogo`); nothing is built in code, so the pool is tuned by keywords appended to that string (Npgsql [connection string parameters](https://www.npgsql.org/doc/connection-string-parameters.html), [keepalive](https://www.npgsql.org/doc/keepalive.html)):
+
+  | Keyword | Default | Recommended for the hosted demo | Why |
+  | --- | --- | --- | --- |
+  | `Minimum Pool Size` | 0 | `2` | Two physical connections stay open (and are opened at startup by the warm-up), so a call after a quiet period does not pay for TLS and authentication. |
+  | `Maximum Pool Size` | 100 | `7` | With the Supabase **session pooler** (port 5432) each Npgsql connection holds one pooler client, and the number of clients is capped by the project's pooler "Pool Size" (15 by default; check Database settings, Connection pooling). A deploy briefly runs two instances: 2 x 7 = 14 stays under 15. Lower the value rather than raise it. |
+  | `Keepalive` | 0 (off) | `30` | Seconds of inactivity before Npgsql pings the connection, so a connection dropped by the pooler or the network is noticed and replaced instead of failing the next request. |
+  | `Connection Idle Lifetime` | 300 | `300` (default, may be written out) | Seconds after which idle connections **above** `Minimum Pool Size` are closed; the minimum ones stay. |
+
+  Example: `Host=...;Port=5432;Database=postgres;Username=postgres.<ref>;Password=...;SSL Mode=Require;Trust Server Certificate=true;Minimum Pool Size=2;Maximum Pool Size=7;Keepalive=30;Connection Idle Lifetime=300`. Not verified against the hosted Supabase project: whether the pooler closes idle client connections on its side (the keepalive is there for that case).
+- **Warm-up at startup** (`Infrastructure/Hosting/StartupWarmUp.cs`). The first call of each route after a start is 2 to 10 times slower than the following ones (EF Core compiles the query, the JIT compiles the code, the first connection is opened). When `Startup:WarmUp:Enabled` is true (`appsettings.Demo.json` and `appsettings.Production.json`; off in Development and in tests), a hosted service waits for `ApplicationStarted` (the port is already listening, readiness is not delayed), opens the `Minimum Pool Size` connections (at least one) at the same time, then runs once each hot read query for an account and a position that do not exist, so that nothing is read or written: account status, `me`, walk search, feed (every filter), places, search (with and without a position) and the inbox. A step that fails is logged as a warning and skipped, the whole run is cut after `Startup:WarmUp:Budget` (20 s by default) and at shutdown. The log tells what was done: `Warm-up: 7 steps done, 0 failed, in ... ms`. A new hot query is added by registering a `WarmUpStep` in `StartupWarmUp.HotQueries`.
+
 ## S3 photo storage
 
 `Storage:Provider` chooses the implementation of `IPhotoStorage`: `Local` (default, a folder on the server, [ADR 0010](../docs/adr/0010-photo-storage.md)) or `S3` (objects in a bucket of an S3-compatible service: Supabase Storage, MinIO, AWS S3; [ADR 0043](../docs/adr/0043-hosted-demo.md)). This is what makes a host with an ephemeral disk possible, such as the hosted demo.
@@ -1111,6 +1128,8 @@ Free online demo (Render and Supabase, `Demo` environment): [guide](../docs/host
 | `RateLimiting:SensitiveWrites:PermitLimit`, `Window` | `RateLimiting__SensitiveWrites__PermitLimit`, … | `30`, `00:10:00` | Sensitive writes per user and per window |
 | `RateLimiting:CalendarFeed:PermitLimit`, `Window` | `RateLimiting__CalendarFeed__PermitLimit`, … | `300`, `00:10:00` | Calendar feed requests per client address and per window |
 | `Calendar:PublicBaseUrl` | `Calendar__PublicBaseUrl` | empty | Optional public origin of the API for the feed address (absolute http or https, no query); empty derives it from the request |
+| `Startup:WarmUp:Enabled` | `Startup__WarmUp__Enabled` | `false` (Demo and Production: `true`) | Warm-up of the connection pool and of the hot queries after the start (see « Database connections, context pool and warm-up ») |
+| `Startup:WarmUp:Budget` | `Startup__WarmUp__Budget` | `00:00:20` | Longest duration of the whole warm-up; what is not done by then is skipped |
 | `Diagnostics:RequestTiming:Enabled` | `Diagnostics__RequestTiming__Enabled` | `false` (Development and Demo: `true`) | `Server-Timing` header and one log line per request (see « Server time per request ») |
 | `Proxy:Enabled` | `Proxy__Enabled` | `false` | Reads `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies |
 | `Proxy:KnownProxies`, `Proxy:KnownNetworks` | `Proxy__KnownProxies__0`, `Proxy__KnownNetworks__0`, … | empty (loopback only) | IP addresses and CIDR networks of trusted proxies; startup refused if a value is invalid |

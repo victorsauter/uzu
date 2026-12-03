@@ -118,7 +118,8 @@ public static class WalkEndpoints
         return TypedResults.Created($"/api/v1/walks/{walk.Id}", detail);
     }
 
-    private static async Task<Results<Ok<List<WalkSearchResult>>, ProblemHttpResult>> SearchWalks(
+    // Internal: the start-up warm-up runs this very query once so that EF Core compiles it before the first user does.
+    internal static async Task<Results<Ok<List<WalkSearchResult>>, ProblemHttpResult>> SearchWalks(
         ClaimsPrincipal principal,
         UzuDbContext db,
         TimeProvider timeProvider,

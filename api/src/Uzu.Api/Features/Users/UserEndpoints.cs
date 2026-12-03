@@ -42,7 +42,8 @@ public static class UserEndpoints
         return routes;
     }
 
-    private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> GetMe(
+    // Internal: the start-up warm-up runs this very query once so that EF Core compiles it before the first user does.
+    internal static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> GetMe(
         ClaimsPrincipal principal, UzuDbContext db, IOptions<AdminOptions> admin, HomeAreaGrid homeAreaGrid, CancellationToken cancellationToken)
     {
         var user = await db.Users.FindAsync([principal.GetUserId()], cancellationToken);

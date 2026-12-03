@@ -9,8 +9,13 @@ public static class PersistenceSetup
 
     public static IServiceCollection AddUzuPersistence(this IServiceCollection services)
     {
+        // Pooled: a context is taken from a pool and reset when the request ends, instead of being built (service
+        // lookups, options, change tracker) for each request. Safe because UzuDbContext holds no state of its own: its
+        // only dependencies are the options and the singleton TimeProvider (see the class), and the request timing
+        // interceptor is a singleton that finds the request through IHttpContextAccessor, not through the context.
+        // Pooled options are built once, from the root provider: nothing scoped may be used here.
         // Configuration is read lazily so test hosts can override the connection string.
-        services.AddDbContext<UzuDbContext>((serviceProvider, options) =>
+        services.AddDbContextPool<UzuDbContext>((serviceProvider, options) =>
         {
             var connectionString = serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString(ConnectionStringName);
             options

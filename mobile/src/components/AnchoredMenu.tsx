@@ -8,8 +8,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useWindowInsets } from '@/lib/windowInsets';
 import { useTheme } from '@/theme';
 
 import type { ChoiceOption } from './Chip';
@@ -92,7 +92,7 @@ export function AnchoredMenu<T extends string>({
 }) {
   const { colors, radii, spacing, motion, shadows, minTouchSize } = useTheme();
   const window = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   const reducedMotion = useReducedMotion();
   const progress = useSharedValue(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

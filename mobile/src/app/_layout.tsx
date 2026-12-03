@@ -8,6 +8,7 @@ import { EmptyState, Screen } from '@/components';
 import { AppProviders } from '@/lib/AppProviders';
 import { useNavigationGuardReset } from '@/lib/navigation';
 import { NotificationsEffects } from '@/notifications';
+import { SigningExpiryFrame, SigningExpiryProvider } from '@/signing';
 import { t } from '@/strings';
 import { ThemeProvider, useTheme } from '@/theme';
 
@@ -16,7 +17,9 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <AppProviders>
-      <RootNavigator />
+      <SigningExpiryProvider>
+        <RootNavigator />
+      </SigningExpiryProvider>
     </AppProviders>
   );
 }
@@ -61,20 +64,22 @@ function RootNavigator() {
     <>
       <NotificationsEffects />
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.colors.background },
-        }}
-      >
-        <Stack.Protected guard={signedIn} redirectTo="/sign-in">
-          <Stack.Screen name="(app)" />
-        </Stack.Protected>
-        <Stack.Protected guard={!signedIn} redirectTo="/">
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-        <Stack.Screen name="(legal)" />
-      </Stack>
+      <SigningExpiryFrame>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.colors.background },
+          }}
+        >
+          <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+            <Stack.Screen name="(app)" />
+          </Stack.Protected>
+          <Stack.Protected guard={!signedIn} redirectTo="/">
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+          <Stack.Screen name="(legal)" />
+        </Stack>
+      </SigningExpiryFrame>
     </>
   );
 }

@@ -8,8 +8,10 @@ import { isGoogleSignInAvailable } from '@/auth/providers/google';
 import { signInErrorMessage, useAppleSignIn, useDevSignIn, useGoogleSignIn } from '@/auth/signIn';
 import { loadDemoDataSection } from '@/devtools';
 import { config } from '@/lib/config';
+import { formatExactMoment } from '@/lib/dates';
 import { setSignInNotice, useSignInNotice } from '@/lib/signInNotice';
-import { t } from '@/strings';
+import { useSigningExpiry } from '@/signing';
+import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 // Null (and never loaded) unless the test sign-in is on (`config.devLogin`: development build with
@@ -20,6 +22,7 @@ export default function SignInScreen() {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
   const notice = useSignInNotice();
+  const { expiry } = useSigningExpiry();
   const apple = useAppleSignIn();
   const google = useGoogleSignIn();
   const dev = useDevSignIn();
@@ -135,6 +138,11 @@ export default function SignInScreen() {
               });
             }}
           />
+          {expiry ? (
+            <Text variant="caption" color="textMuted">
+              {format(t.signingExpiry.signInLine, { when: formatExactMoment(expiry) })}
+            </Text>
+          ) : null}
         </Card>
       ) : null}
 

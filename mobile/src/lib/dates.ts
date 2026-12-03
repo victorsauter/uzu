@@ -78,6 +78,24 @@ export function formatDate(date: Date | string, now: Date = new Date()): string 
   );
 }
 
+/**
+ * « lundi 7 décembre à 11 h 15 », « à 11 h » on the hour, with the year when it is
+ * not the current one. Never « Demain »: the text may be read days later.
+ */
+export function formatExactMoment(date: Date | string, now: Date = new Date()): string {
+  const value = new Date(date);
+  const day = (value.getFullYear() === now.getFullYear() ? dayFormat : dayWithYearFormat).format(
+    value,
+  );
+  const hours = value.getHours();
+  const minutes = value.getMinutes();
+  const time =
+    minutes === 0
+      ? format(t.dates.hours, { hours })
+      : format(t.dates.hoursMinutes, { hours, minutes: String(minutes).padStart(2, '0') });
+  return format(t.dates.dayAtTime, { day, time });
+}
+
 /** « 45 min », « 1 h », « 1 h 30 » */
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);

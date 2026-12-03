@@ -8,6 +8,7 @@ import type { DogMemberRole } from '@/api/types';
 import { Badge, Button, ErrorState, Icon, LoadingState, Screen, Text } from '@/components';
 import { dogRights } from '@/lib/dogMembers';
 import { useFocusedRouter } from '@/lib/hooks';
+import { SigningExpiryFrame } from '@/signing';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -68,6 +69,15 @@ function RoleCard({
   );
 }
 
+/** A modal sheet covers the banner of the root layout: it brings its own. */
+export default function InviteHumanRoute() {
+  return (
+    <SigningExpiryFrame>
+      <InviteHumanScreen />
+    </SigningExpiryFrame>
+  );
+}
+
 /**
  * « Ajouter un humain à {nom} » (the title is the navigation bar's, as on
  * `edit-profile`, not repeated in the content): choose the role among those my own role allows
@@ -78,7 +88,7 @@ function RoleCard({
  * per role: sharing again after the share sheet was dismissed reuses it instead of piling up
  * invitations.
  */
-export default function InviteHumanScreen() {
+function InviteHumanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { spacing } = useTheme();
   const dog = useDog(id);

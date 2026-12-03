@@ -58,6 +58,14 @@ export const fr = {
     legalEnd: '.',
     accountDeleted: 'Ton compte a été supprimé. À bientôt peut-être !',
   },
+  /** Demo build signed with a free Apple ID: it stops opening when its profile expires. */
+  signingExpiry: {
+    bannerMessage: 'L’application expire {when}. Pense à la réinstaller depuis ton Mac.',
+    dismiss: 'Masquer',
+    signInLine: 'Application utilisable jusqu’au {when}.',
+    reminderTitle: 'Uzu expire demain',
+    reminderBody: 'L’application expire {when}. Pense à la réinstaller depuis ton Mac.',
+  },
   /** Development only (`EXPO_PUBLIC_DEV_LOGIN`): demo data on the sign-in screen. */
   demoData: {
     title: 'Données de démonstration',
@@ -1388,6 +1396,8 @@ export const fr = {
     minutes: '{minutes} min',
     hours: '{hours} h',
     hoursMinutes: '{hours} h {minutes}',
+    /** « lundi 7 décembre à 11 h 15 ». */
+    dayAtTime: '{day} à {time}',
     /** Age of a souvenir or a comment. */
     justNow: 'À l’instant',
     minutesAgo: 'Il y a {minutes} min',

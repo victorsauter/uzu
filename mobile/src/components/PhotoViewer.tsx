@@ -9,11 +9,11 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/api/errors';
 import { photoUri } from '@/api/photo';
 import type { Photo } from '@/api/types';
+import { useWindowInsets } from '@/lib/windowInsets';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -79,7 +79,7 @@ function ViewerBody({
 }: Omit<PhotoViewerProps, 'visible'>) {
   const { spacing, minTouchSize } = useTheme();
   const window = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const insets = useWindowInsets();
   const [index, setIndex] = useState(initialIndex);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);

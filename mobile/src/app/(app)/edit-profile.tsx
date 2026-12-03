@@ -30,6 +30,7 @@ import {
 import { useFocusedRouter } from '@/lib/hooks';
 import { takePendingInvitation } from '@/lib/pendingInvitation';
 import { endWelcome } from '@/lib/welcomeNudge';
+import { SigningExpiryFrame } from '@/signing';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -37,10 +38,13 @@ import { useTheme } from '@/theme';
 export default function EditProfileScreen() {
   const { welcome } = useLocalSearchParams<{ welcome?: string }>();
   return (
-    <Screen>
-      <Stack.Screen options={{ title: t.profile.editTitle }} />
-      <EditProfileForm welcome={Boolean(welcome)} />
-    </Screen>
+    // A modal sheet covers the banner of the root layout: it brings its own.
+    <SigningExpiryFrame>
+      <Screen>
+        <Stack.Screen options={{ title: t.profile.editTitle }} />
+        <EditProfileForm welcome={Boolean(welcome)} />
+      </Screen>
+    </SigningExpiryFrame>
   );
 }
 

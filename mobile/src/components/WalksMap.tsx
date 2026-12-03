@@ -19,6 +19,11 @@ export interface WalksMapProps {
   initialRegion: MapRegion;
   walks: readonly WalkSummary[];
   onRegionChange: (region: MapRegion) => void;
+  /**
+   * The person moved the map with a finger (a drag, or a gesture on Google Maps,
+   * the only one to flag its gestures). Not called for the map's own animations.
+   */
+  onUserMove?: () => void;
   onOpenWalk: (id: string) => void;
   /**
    * When given, tapping a pin selects its walk (no native callout): the screen
@@ -58,6 +63,7 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
     initialRegion,
     walks,
     onRegionChange,
+    onUserMove,
     onOpenWalk,
     onSelectWalk,
     selectedId,
@@ -83,7 +89,11 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
         accessibilityLabel={t.discover.mapLabel}
         style={{ flex: 1 }}
         initialRegion={initialRegion}
-        onRegionChangeComplete={(region) => onRegionChange(region)}
+        onRegionChangeComplete={(region, details) => {
+          if (details?.isGesture) onUserMove?.();
+          onRegionChange(region);
+        }}
+        onPanDrag={onUserMove}
         showsUserLocation={showsUserLocation}
         toolbarEnabled={false}
         mapPadding={

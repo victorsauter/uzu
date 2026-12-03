@@ -994,6 +994,96 @@ describe.each(['panel', 'list'] as const)('« %s » view, « Ma position » butt
   });
 });
 
+describe('« Panneau » view, a position refined after the first one', () => {
+  const animateToRegion = () =>
+    (jest.requireMock('react-native-maps') as { __animateToRegion: jest.Mock }).__animateToRegion;
+  const at = (latitude: number, longitude: number) =>
+    ({ coords: { latitude, longitude } }) as Location.LocationObject;
+
+  /** The last known position is Mulhouse's area; the fresh reading answers when `refine` is called. */
+  async function openWithRefinement() {
+    let refine!: (position: Location.LocationObject) => void;
+    jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValueOnce(at(47.5, 7.2));
+    jest.mocked(Location.getCurrentPositionAsync).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          refine = resolve;
+        }),
+    );
+    const { calls } = mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
+    await open('panel');
+    await screen.findByText(lake.title);
+    // The search started with the last known position, before the fresh one answered.
+    expect(searchCalls(calls)).toHaveLength(1);
+    expect(lastSearch(calls)).toMatchObject({ lat: '47.5', lng: '7.2' });
+    animateToRegion().mockClear();
+    return {
+      calls,
+      refine: (position: Location.LocationObject) => act(async () => refine(position)),
+    };
+  }
+
+  it('recentres the map and follows with the search while the person has not moved it', async () => {
+    const { calls, refine } = await openWithRefinement();
+
+    await refine(at(47.9, 7.5));
+
+    expect(animateToRegion()).toHaveBeenCalledTimes(1);
+    expect(animateToRegion()).toHaveBeenCalledWith(
+      expect.objectContaining({ latitude: 47.9, longitude: 7.5 }),
+      expect.any(Number),
+    );
+    await waitFor(() => expect(lastSearch(calls)).toMatchObject({ lat: '47.9', lng: '7.5' }));
+  });
+
+  it('does not recentre a fresh position within 500 m', async () => {
+    const { calls, refine } = await openWithRefinement();
+
+    await refine(at(47.501, 7.2));
+
+    expect(animateToRegion()).not.toHaveBeenCalled();
+    expect(searchCalls(calls)).toHaveLength(1);
+  });
+
+  it('leaves the map where the person dragged it', async () => {
+    const { calls, refine } = await openWithRefinement();
+    await act(async () => screen.getByTestId('walks-map').props.onPanDrag({}));
+
+    await refine(at(47.9, 7.5));
+    await act(() => jest.advanceTimersByTimeAsync(2000));
+
+    expect(animateToRegion()).not.toHaveBeenCalled();
+    expect(lastSearch(calls)).toMatchObject({ lat: '47.5', lng: '7.2' });
+  });
+
+  it('leaves the map where the person moved it with a gesture (Google Maps)', async () => {
+    const { calls, refine } = await openWithRefinement();
+    const region = { latitude: 47.6, longitude: 7.3, latitudeDelta: 0.1, longitudeDelta: 0.1 };
+    await act(async () =>
+      screen.getByTestId('walks-map').props.onRegionChangeComplete(region, { isGesture: true }),
+    );
+
+    await refine(at(47.9, 7.5));
+    await act(() => jest.advanceTimersByTimeAsync(2000));
+
+    expect(animateToRegion()).not.toHaveBeenCalled();
+    expect(lastSearch(calls)).toMatchObject({ lat: '47.6', lng: '7.3' });
+  });
+
+  it('follows the refinement after the map only finished its own animation', async () => {
+    const { calls, refine } = await openWithRefinement();
+    const region = { latitude: 47.5, longitude: 7.2, latitudeDelta: 0.08, longitudeDelta: 0.08 };
+    await act(async () =>
+      screen.getByTestId('walks-map').props.onRegionChangeComplete(region, { isGesture: false }),
+    );
+
+    await refine(at(47.9, 7.5));
+
+    expect(animateToRegion()).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(lastSearch(calls)).toMatchObject({ lat: '47.9', lng: '7.5' }));
+  });
+});
+
 describe('« Panneau » view, « Ma position » button and the panel', () => {
   it('stays over the map at the low and middle positions, and gives way at the high one', async () => {
     mockApi({ 'GET /api/v1/walks': () => ok([lake]) });

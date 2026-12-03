@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { GeoPoint } from '@/api/types';
+import { distanceMeters } from '@/lib/geo';
 
 /**
  * `pending`: still asking; `granted`: `coords` is the device position;
@@ -17,6 +18,13 @@ export interface UserLocation {
 
 /** Longest wait for a fresh position before falling back to the default centre. */
 const POSITION_TIMEOUT_MS = 8000;
+
+/**
+ * A fresh position replaces the one already published only when it is further
+ * away than this (metres): a GPS reading that merely differs by a few metres
+ * must not make the screens search again.
+ */
+export const POSITION_REFRESH_DISTANCE_M = 500;
 
 /** `promise`, or `null` after `ms`; the timer never outlives the answer. */
 export async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
@@ -44,6 +52,72 @@ async function readPosition(): Promise<UserLocation> {
   if (!position) return { status: 'unavailable', coords: null };
   const { latitude, longitude } = position.coords;
   return { status: 'granted', coords: { latitude, longitude } };
+}
+
+function toPoint(position: Location.LocationObject): GeoPoint {
+  const { latitude, longitude } = position.coords;
+  return { latitude, longitude };
+}
+
+/**
+ * Two steps, for the screens that only browse around the person: the last
+ * known position, of any age, is published at once; then a fresh reading is
+ * published only if it is more than `POSITION_REFRESH_DISTANCE_M` away from it.
+ * Without a last known position it waits for the fresh one (`unavailable` after
+ * the timeout). Never throws; stops publishing once `cancelled()` is true.
+ */
+async function readPositionInSteps(
+  publish: (location: UserLocation) => void,
+  cancelled: () => boolean,
+): Promise<void> {
+  let published: GeoPoint | null = null;
+  try {
+    const last = await Location.getLastKnownPositionAsync();
+    if (cancelled()) return;
+    if (last) {
+      published = toPoint(last);
+      publish({ status: 'granted', coords: published });
+    }
+    const fresh = await withTimeout(
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      POSITION_TIMEOUT_MS,
+    );
+    if (cancelled()) return;
+    if (!fresh) {
+      if (!published) publish({ status: 'unavailable', coords: null });
+      return;
+    }
+    const point = toPoint(fresh);
+    if (!published || distanceMeters(published, point) > POSITION_REFRESH_DISTANCE_M) {
+      publish({ status: 'granted', coords: point });
+    }
+  } catch {
+    // A failure after the first step keeps what is published.
+    if (!published && !cancelled()) publish({ status: 'unavailable', coords: null });
+  }
+}
+
+/**
+ * Like `requestUserLocation` (asks once), but in the two steps of
+ * `readPositionInSteps`: `publish` is called with each position worth showing.
+ * Never throws.
+ */
+async function requestUserLocationInSteps(
+  publish: (location: UserLocation) => void,
+  cancelled: () => boolean,
+): Promise<void> {
+  try {
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (cancelled()) return;
+    if (!permission.granted) {
+      publish({ status: 'denied', coords: null });
+      return;
+    }
+  } catch {
+    if (!cancelled()) publish({ status: 'unavailable', coords: null });
+    return;
+  }
+  await readPositionInSteps(publish, cancelled);
 }
 
 /**
@@ -76,12 +150,27 @@ export async function refreshUserLocation(): Promise<UserLocation> {
   }
 }
 
+export interface UserLocationOptions {
+  /**
+   * For a screen that places a point from the position (the pin of a walk or of
+   * the home area): no stale position, `coords` is a last known position under
+   * 5 minutes old or a fresh reading, and nothing is published before it.
+   * Without it the hook is quick: see `useUserLocation`.
+   */
+  precise?: boolean;
+}
+
 /**
- * The user's position for a screen, requested on mount. A refusal (or no
- * position) is read again each time the app returns to the foreground, so
- * allowing the location in the settings takes effect without restarting.
+ * The user's position for a screen, requested on mount. Quick by default: the
+ * last known position (any age) is published at once, and the fresh one only
+ * replaces it when it is more than `POSITION_REFRESH_DISTANCE_M` away, so the
+ * screens start loading without waiting for the GPS. With `precise`, the
+ * position is published once, fresh enough to place a point on.
+ * A refusal (or no position) is read again each time the app returns to the
+ * foreground, so allowing the location in the settings takes effect without
+ * restarting.
  */
-export function useUserLocation(): UserLocation {
+export function useUserLocation({ precise = false }: UserLocationOptions = {}): UserLocation {
   const [location, setLocation] = useState<UserLocation>({ status: 'pending', coords: null });
   const statusRef = useRef<LocationStatus>('pending');
   useEffect(() => {
@@ -91,9 +180,16 @@ export function useUserLocation(): UserLocation {
   useEffect(() => {
     let active = true;
     let refreshing = false;
-    void requestUserLocation().then((result) => {
-      if (active) setLocation(result);
-    });
+    if (precise) {
+      void requestUserLocation().then((result) => {
+        if (active) setLocation(result);
+      });
+    } else {
+      void requestUserLocationInSteps(
+        (result) => setLocation(result),
+        () => !active,
+      );
+    }
     const subscription = AppState.addEventListener('change', (state) => {
       const status = statusRef.current;
       if (state !== 'active' || refreshing || status === 'pending' || status === 'granted') return;
@@ -111,7 +207,7 @@ export function useUserLocation(): UserLocation {
       active = false;
       subscription.remove();
     };
-  }, []);
+  }, [precise]);
   return location;
 }
 

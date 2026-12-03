@@ -1,5 +1,5 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, ScrollView, View, type TextStyle, type ViewStyle } from 'react-native';
 import type MapView from 'react-native-maps';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -632,8 +632,21 @@ export function useMapAreaSearch({
   enabled?: boolean;
 }) {
   const [pannedRegion, setPannedRegion] = useState<MapRegion | null>(null);
+  // The start region the map was last moved to (null before the first), and whether the person has
+  // moved the map since.
+  const centred = useRef<MapRegion | null>(null);
+  const userMoved = useRef(false);
   useEffect(() => {
-    if (located) map.current?.animateToRegion(startRegion, 300);
+    if (!located) return;
+    if (centred.current !== null) {
+      // The start region changed after the first one (a refined position): follow it only while
+      // the person has not moved the map, so a late recentre never pulls it from under them. The
+      // area searched follows too (`pannedRegion` is the map's own last report of the old one).
+      if (userMoved.current) return;
+      setPannedRegion(null);
+    }
+    centred.current = startRegion;
+    map.current?.animateToRegion(startRegion, 300);
   }, [located, startRegion, map]);
   const region = located && enabled ? (pannedRegion ?? startRegion) : null;
   const searchRegion = useDebouncedValue(region, SEARCH_DEBOUNCE_MS);
@@ -660,8 +673,17 @@ export function useMapAreaSearch({
     onRegionChange: (next: MapRegion) => {
       if (located) setPannedRegion(next);
     },
+    /** The person moved the map: a later position no longer recentres it. */
+    onUserMove: () => {
+      const at = centred.current;
+      if (at === null || userMoved.current) return;
+      userMoved.current = true;
+      // The area searched stays where the map was until the map reports where the finger left it.
+      setPannedRegion((current) => current ?? at);
+    },
     /** Moves the map to `next` (a locality chosen in the search): the area searched follows. */
     centerOn: (next: MapRegion) => {
+      userMoved.current = true;
       setPannedRegion(next);
       map.current?.animateToRegion(next, 400);
     },

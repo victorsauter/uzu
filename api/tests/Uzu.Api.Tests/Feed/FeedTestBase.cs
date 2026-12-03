@@ -84,4 +84,176 @@ public abstract class FeedTestBase(ApiFixture fixture) : SouvenirTestBase(fixtur
 
     /// <summary>Today in Paris, the calendar of birthdays.</summary>
     protected static DateOnly ParisToday => ParisTime.DateOf(DateTimeOffset.UtcNow);
+
+    /// <summary>The people and content of <see cref="WorldAsync"/>, by name.</summary>
+    protected sealed record FeedWorld(IReadOnlyDictionary<string, Person> People, IReadOnlyDictionary<string, Guid> Ids)
+    {
+        public Person Reader => People["Reader"];
+
+        public Guid this[string name] => Ids[name];
+    }
+
+    /// <summary>
+    /// A feed with every kind of item and every visibility rule around one reader in Paris: neighbours, a distant friend
+    /// and buddy, a distant stranger, people hidden by a block in each direction (neighbours, a friend, a buddy), a
+    /// suspended friend, both audiences, removed and out-of-feed souvenirs, paws and comments by visible and hidden people,
+    /// a tagged dog all of whose humans are hidden, a shared dog whose nearest human is hidden, and ties on the instant
+    /// across every kind (birthday midnight included). Blocks and the suspension are applied last.
+    /// </summary>
+    protected async Task<FeedWorld> WorldAsync()
+    {
+        var people = new Dictionary<string, Person>();
+        var ids = new Dictionary<string, Guid>();
+        async Task<Person> AddAsync(string name, double? latitude, double longitude = 0, string label = "")
+        {
+            var person = await PersonAsync(name);
+            if (latitude is { } lat)
+            {
+                await AreaAsync(person, lat, longitude, label);
+            }
+
+            people[name] = person;
+            return person;
+        }
+
+        var reader = await AddAsync("Reader", ParisLatitude, ParisLongitude, "Paris");
+        var neighbour = await AddAsync("Neighbour", ParisLatitude, ParisLongitude, "Paris");
+        var montreuil = await AddAsync("Montreuil", ParisLatitude + 0.03, ParisLongitude + 0.05, "Montreuil");
+        var friend = await AddAsync("Friend", LyonLatitude, LyonLongitude, "Lyon");
+        var buddy = await AddAsync("Buddy", LyonLatitude, LyonLongitude, "Lyon");
+        var stranger = await AddAsync("Stranger", LyonLatitude, LyonLongitude, "Lyon");
+        var blockedNeighbour = await AddAsync("BlockedNeighbour", ParisLatitude, ParisLongitude, "Paris");
+        var blockerNeighbour = await AddAsync("BlockerNeighbour", ParisLatitude, ParisLongitude, "Paris");
+        var blockedFriend = await AddAsync("BlockedFriend", LyonLatitude, LyonLongitude, "Lyon");
+        var blockerBuddy = await AddAsync("BlockerBuddy", LyonLatitude, LyonLongitude, "Lyon");
+        var suspendedFriend = await AddAsync("SuspendedFriend", ParisLatitude, ParisLongitude, "Paris");
+        await AddAsync("Nowhere", null);
+
+        await MakeFriendsAsync(reader, friend);
+        await MakeFriendsAsync(blockedFriend, reader);
+        await MakeFriendsAsync(reader, suspendedFriend);
+        await DoneWalkAsync(reader, buddy, blockerBuddy);
+
+        // Dogs. « Partage » lives in Lyon with the stranger, and has two humans nearby: the blocked neighbour (the
+        // nearest) and Montreuil. « Cache » ends up with the blocked neighbour as its only human.
+        ids["ReaderDog"] = await DogOfAsync(reader, "Nala");
+        ids["NeighbourDog"] = await DogOfAsync(neighbour, "Brioche");
+        ids["SharedDog"] = await DogOfAsync(stranger, "Partage");
+        await ShareDogAsync(stranger, ids["SharedDog"], blockedNeighbour);
+        await ShareDogAsync(stranger, ids["SharedDog"], montreuil);
+        ids["HiddenDog"] = await DogOfAsync(blockedNeighbour, "Cache");
+        await ShareDogAsync(blockedNeighbour, ids["HiddenDog"], neighbour);
+        ids["BlockerDog"] = await DogOfAsync(blockerNeighbour, "Oslo");
+        ids["FriendDog"] = await DogOfAsync(friend, "Filou");
+        ids["BuddyDog"] = await DogOfAsync(buddy, "Rocky");
+        ids["StrangerDog"] = await DogOfAsync(stranger, "Loin");
+        ids["BlockedFriendDog"] = await DogOfAsync(blockedFriend, "Rex");
+        ids["BlockerBuddyDog"] = await DogOfAsync(blockerBuddy, "Pixel");
+        ids["SuspendedFriendDog"] = await DogOfAsync(suspendedFriend, "Pluto");
+        foreach (var name in new[]
+        {
+            "NeighbourDog", "SharedDog", "HiddenDog", "BlockerDog", "FriendDog", "BuddyDog", "StrangerDog", "BlockedFriendDog",
+            "BlockerBuddyDog", "SuspendedFriendDog",
+        })
+        {
+            await SetBirthDateAsync(ids[name], ParisToday.AddYears(-3));
+        }
+
+        // Souvenirs.
+        var tagged = await SouvenirAsync(neighbour, photos: 3, dogIds: [ids["NeighbourDog"], ids["HiddenDog"]]);
+        ids["NeighbourSouvenir"] = tagged.Id;
+        ids["NeighbourFriendsOnly"] = (await SouvenirAsync(neighbour, audience: "Friends")).Id;
+        ids["NeighbourOutOfFeed"] = (await PublishOkAsync(neighbour, new { photoIds = await DraftsAsync(neighbour, 1), showInFeed = false })).Id;
+        ids["NeighbourRemoved"] = (await SouvenirAsync(neighbour)).Id;
+        ids["FriendSouvenir"] = (await SouvenirAsync(friend, photos: 2)).Id;
+        ids["FriendFriendsOnly"] = (await SouvenirAsync(friend, audience: "Friends")).Id;
+        ids["BuddySouvenir"] = (await SouvenirAsync(buddy)).Id;
+        ids["BuddyFriendsOnly"] = (await SouvenirAsync(buddy, audience: "Friends")).Id;
+        ids["StrangerSouvenir"] = (await SouvenirAsync(stranger)).Id;
+        ids["StrangerWalkSouvenir"] = (await SouvenirAsync(stranger, walkId: await DoneWalkAsync(stranger, neighbour))).Id;
+        ids["NeighbourWalkDog"] = await WithDbAsync(db => db.Dogs.Where(d => d.Name == "Dog of Neighbour").Select(d => d.Id).SingleAsync(Ct));
+        ids["NowhereSouvenir"] = (await SouvenirAsync(people["Nowhere"])).Id;
+        ids["ReaderSouvenir"] = (await SouvenirAsync(reader)).Id;
+        ids["ReaderFriendsOnly"] = (await SouvenirAsync(reader, audience: "Friends")).Id;
+        foreach (var name in new[] { "BlockedNeighbour", "BlockerNeighbour", "BlockedFriend", "BlockerBuddy", "SuspendedFriend" })
+        {
+            ids[$"{name}Souvenir"] = (await SouvenirAsync(people[name])).Id;
+        }
+
+        // Paws and comments on the tagged souvenir, by visible people and by people hidden or suspended later.
+        foreach (var who in new[] { reader, friend, blockedNeighbour, suspendedFriend })
+        {
+            await PawOkAsync(who, tagged.Id);
+        }
+
+        foreach (var who in new[] { friend, blockerNeighbour, neighbour })
+        {
+            await CommentOkAsync(who, tagged.Id);
+        }
+
+        // New walks: nearby (visible, hidden either way, suspended organizer) and distant.
+        ids["NeighbourWalk"] = (await CreateWalkAsync(neighbour.Client)).Id;
+        ids["MontreuilWalk"] = (await CreateWalkAsync(montreuil.Client, ("maxDogs", 3))).Id;
+        ids["BlockedNeighbourWalk"] = (await CreateWalkAsync(blockedNeighbour.Client)).Id;
+        ids["BlockerNeighbourWalk"] = (await CreateWalkAsync(blockerNeighbour.Client)).Id;
+        ids["SuspendedFriendWalk"] = (await CreateWalkAsync(suspendedFriend.Client)).Id;
+        ids["StrangerWalk"] = (await CreateWalkAsync(stranger.Client, ("location", new { latitude = LyonLatitude, longitude = LyonLongitude }))).Id;
+        await RegisterOkAsync(neighbour.Client, ids["MontreuilWalk"], ids["NeighbourDog"]);
+
+        // Care requests: one visible, one of a neighbour hidden later.
+        ids["NeighbourCare"] = await CareRequestAsync(neighbour, ids["NeighbourDog"]);
+        ids["BlockedNeighbourCare"] = await CareRequestAsync(blockedNeighbour, ids["HiddenDog"]);
+
+        // Ties: midnight in Paris (the instant of today's birthday cards) for one item of every other kind, and one
+        // earlier instant shared by several kinds.
+        var midnight = FeedQueries.MidnightInParis(ParisToday);
+        var earlier = midnight.AddMinutes(-30);
+        await SetSouvenirCreatedAtAsync(ids["NeighbourSouvenir"], midnight);
+        await SetSouvenirCreatedAtAsync(ids["ReaderSouvenir"], midnight);
+        await SetWalkCreatedAtAsync(ids["NeighbourWalk"], midnight);
+        await SetDogCreatedAtAsync(ids["NeighbourDog"], midnight);
+        await WithDbAsync(db => db.CareRequests.Where(r => r.Id == ids["NeighbourCare"])
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.CreatedAt, midnight), Ct));
+        foreach (var name in new[] { "FriendSouvenir", "FriendFriendsOnly", "BuddySouvenir", "StrangerWalkSouvenir" })
+        {
+            await SetSouvenirCreatedAtAsync(ids[name], earlier);
+        }
+
+        await SetWalkCreatedAtAsync(ids["MontreuilWalk"], earlier);
+        await SetDogCreatedAtAsync(ids["SharedDog"], earlier);
+        await SetDogCreatedAtAsync(ids["ReaderDog"], earlier);
+
+        // Hidden and removed content, last: « Cache » loses its only visible human, then the blocks, the removal and
+        // the suspension.
+        await WithDbAsync(db => db.DogMembers.Where(m => m.DogId == ids["HiddenDog"] && m.UserId == neighbour.Id).ExecuteDeleteAsync(Ct));
+        await BlockAsync(reader, blockedNeighbour.Id);
+        await BlockAsync(blockerNeighbour, reader.Id);
+        await BlockAsync(reader, blockedFriend.Id);
+        await BlockAsync(blockerBuddy, reader.Id);
+        var reportId = await ReportOkAsync(reader, "Souvenir", ids["NeighbourRemoved"]);
+        Assert.Equal(HttpStatusCode.OK, (await RemoveContentAsync(reportId)).StatusCode);
+        await SuspendAsync(suspendedFriend.Id);
+        return new FeedWorld(people, ids);
+    }
+
+    /// <summary>A published, upcoming care request of <paramref name="creator"/> for one dog.</summary>
+    protected static async Task<Guid> CareRequestAsync(Person creator, Guid dogId)
+    {
+        var startsAt = TruncateToSecond(DateTimeOffset.UtcNow.Date.AddDays(10).AddHours(10));
+        var response = await creator.Client.PostAsJsonAsync(
+            "/api/v1/care-requests",
+            new
+            {
+                kind = "OneOffWalk",
+                place = "OwnerHome",
+                startsAt,
+                endsAt = startsAt.AddHours(2),
+                dogIds = new[] { dogId },
+                repeatWeekly = false,
+                isPublished = true,
+            },
+            Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        return (await response.Content.ReadFromJsonAsync<Uzu.Api.Features.Care.CareRequestResponse>(Json, Ct))!.Id;
+    }
 }

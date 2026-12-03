@@ -63,6 +63,7 @@ export {
   type SkeletonShape,
 } from './Skeleton';
 export { MessageBubble, PendingBubble } from './MessageBubble';
+export { IMAGE_FADE_MS, RemoteImage, type RemoteImageProps } from './RemoteImage';
 export {
   CentreTabBar,
   CREATE_BUTTON_RAISE,

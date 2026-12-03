@@ -1,7 +1,10 @@
 import {
   QueryClientContext,
+  matchQuery,
   useIsRestoring,
   useQueryClient,
+  type InfiniteData,
+  type Query,
   type QueryClient,
 } from '@tanstack/react-query';
 import { use, useEffect, useMemo, useRef } from 'react';
@@ -10,14 +13,21 @@ import { useSession } from '@/auth';
 import { useKnownPosition } from '@/lib/location';
 
 import { careOptions, careRequestOptions, myCareRequestsOptions, myCaresOptions } from './care';
-import { conversationOptions, inboxOptions, unreadCountOptions } from './conversations';
+import {
+  conversationKeys,
+  conversationOptions,
+  inboxOptions,
+  inboxPhotoUrls,
+  unreadCountOptions,
+} from './conversations';
 import { dogOptions, myDogsOptions } from './dogs';
-import { feedOptions } from './feed';
+import { feedOptions, feedPhotoUrls } from './feed';
 import { friendRequestsOptions } from './friends';
 import { myOrganizationsOptions, organizationOptions } from './organizations';
+import { prefetchPhotos } from './photo';
 import { meOptions, publicUserOptions } from './profile';
 import { souvenirKeys } from './souvenirs';
-import type { GeoPoint } from './types';
+import type { ConversationPage, FeedPage, GeoPoint } from './types';
 import { myWalksOptions, walkOptions } from './walks';
 
 /**
@@ -74,6 +84,43 @@ export function prefetchFeed(queryClient: QueryClient, position: GeoPoint, since
 }
 
 /**
+ * The photos of the first page of the feed (« Tout », whichever way the key says the position) and
+ * of the inbox (« Toutes »), when `query` is one of them and holds data; nothing for any other query.
+ */
+function firstPagePhotoUrls(query: Query): string[] {
+  const data = query.state.data as InfiniteData<unknown, unknown> | undefined;
+  const first = data?.pages?.[0];
+  if (!first) return [];
+  if (matchQuery({ queryKey: [...souvenirKeys.all, 'feed', 'All'] }, query)) {
+    return feedPhotoUrls(first as FeedPage);
+  }
+  if (matchQuery({ queryKey: conversationKeys.inbox('All') }, query)) {
+    return inboxPhotoUrls(first as ConversationPage);
+  }
+  return [];
+}
+
+/**
+ * Downloads the photos the first screens draw as soon as the data is in the query cache: the
+ * cards of the first page of the feed and the avatars of the first page of the inbox. It covers
+ * the page read by the launch prefetch, the one the screen reads, a refresh, and a page restored
+ * from the saved cache (looked at once when `enabled` turns true, then on every update). Never
+ * blocks anything, skips what was already prefetched and ignores failures (`prefetchPhotos`).
+ */
+export function usePrefetchFirstPagePhotos(enabled: boolean): void {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!enabled) return;
+    const cache = queryClient.getQueryCache();
+    const prefetch = (query: Query) => prefetchPhotos(firstPagePhotoUrls(query));
+    for (const query of cache.getAll()) prefetch(query);
+    return cache.subscribe((event) => {
+      if (event.type === 'updated' && event.action.type === 'success') prefetch(event.query);
+    });
+  }, [queryClient, enabled]);
+}
+
+/**
  * Starts the prefetches of the launch, once per sign-in: when the session is known and the user is
  * signed in, and the saved cache has been restored (`useIsRestoring`: a query started while
  * restoring would be overwritten by older data, and the queries are paused then). Mount it once,
@@ -92,6 +139,7 @@ export function usePrefetchAtLaunch(): void {
   const ready = userId !== null && !restoring;
   // Reads the permission and the last known position, never asks and never starts a reading.
   const position = useKnownPosition(ready);
+  usePrefetchFirstPagePhotos(ready);
   const started = useRef<{ launch: string | null; feed: string | null; at: number }>({
     launch: null,
     feed: null,

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import { photoUri } from '@/api/photo';
@@ -18,6 +18,7 @@ import { useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
 const GRID_COLUMNS = 3;
@@ -265,10 +266,10 @@ function TileGrid({ tiles }: { tiles: readonly Tile[] }) {
                 backgroundColor: colors.surfaceMuted,
               }}
             >
-              <Image
-                source={{ uri: tile.uri }}
+              <RemoteImage
+                uri={tile.uri}
                 testID="organization-photo-tile"
-                resizeMode="cover"
+                recyclingKey={tile.key}
                 accessibilityIgnoresInvertColors
                 // Decorative: the parent carries the accessible name.
                 accessible={false}

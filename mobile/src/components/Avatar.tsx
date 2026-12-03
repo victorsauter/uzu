@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
 import { photoUri } from '@/api/photo';
 import { format, t } from '@/strings';
 import { useTheme, type ColorTokens } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
+import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
 export interface AvatarProps {
@@ -57,8 +58,8 @@ export function Avatar({
 
   if (uri) {
     return (
-      <Image
-        source={{ uri }}
+      <RemoteImage
+        uri={uri}
         style={shape}
         accessible={decorative ? false : undefined}
         accessibilityRole={decorative ? undefined : 'image'}

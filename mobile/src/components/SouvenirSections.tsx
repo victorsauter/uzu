@@ -1,4 +1,4 @@
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
 import { flattenPages } from '@/api/friends';
 import { photoUri } from '@/api/photo';
@@ -10,6 +10,7 @@ import { useTheme } from '@/theme';
 import { Button } from './Button';
 import { isDefinitiveError } from './ErrorState';
 import { PressableScale } from './PressableScale';
+import { RemoteImage } from './RemoteImage';
 import { SouvenirCard } from './SouvenirCard';
 import { Text } from './Text';
 
@@ -121,10 +122,10 @@ export function GallerySection({ owner }: GallerySectionProps) {
                 backgroundColor: colors.surfaceMuted,
               }}
             >
-              <Image
-                source={{ uri: photoUri(photo.thumbnailUrl) }}
+              <RemoteImage
+                uri={photoUri(photo.thumbnailUrl)}
                 testID="gallery-thumbnail"
-                resizeMode="cover"
+                recyclingKey={photo.id}
                 accessibilityIgnoresInvertColors
                 // Decorative: the parent carries the accessible name.
                 accessible={false}

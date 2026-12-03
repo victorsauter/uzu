@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
 import { photoUri } from '@/api/photo';
 import { formatMonthYear } from '@/lib/dates';
@@ -9,6 +9,7 @@ import { useTheme } from '@/theme';
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { Icon } from './Icon';
+import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
 /** Wide cover, as the one `PhotoPicker` crops. */
@@ -60,9 +61,8 @@ export function ProfileHeader({
         }}
       >
         {cover ? (
-          <Image
-            source={{ uri: cover }}
-            resizeMode="cover"
+          <RemoteImage
+            uri={cover}
             accessibilityRole="image"
             accessibilityLabel={format(t.profile.coverA11y, { name })}
             style={{ width: '100%', height: '100%' }}

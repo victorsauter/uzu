@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Alert,
   FlatList,
-  Image,
   Modal,
   View,
   useWindowDimensions,
@@ -20,6 +19,7 @@ import { useTheme } from '@/theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
+import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
 /** A photo is looked at on black, in both themes, as in the system's own viewers. */
@@ -135,13 +135,16 @@ function ViewerBody({
         onMomentumScrollEnd={onScrollEnd}
         renderItem={({ item }) => (
           <View style={{ width: window.width, height: window.height }}>
-            <Image
-              source={{ uri: photoUri(item.url) }}
+            <RemoteImage
+              uri={photoUri(item.url)}
               testID="photo-original"
-              resizeMode="contain"
+              fit="contain"
+              recyclingKey={item.id}
+              priority="high"
               accessibilityRole="image"
               accessibilityLabel={t.a11y.photo}
-              style={{ width: '100%', height: '100%' }}
+              // Seen on black: no grey box while the photo loads.
+              style={{ width: '100%', height: '100%', backgroundColor: 'transparent' }}
             />
           </View>
         )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, AppState, Image, View } from 'react-native';
+import { Alert, AppState, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import { photoUri } from '@/api/photo';
@@ -12,6 +12,7 @@ import { useTheme } from '@/theme';
 import { Avatar } from './Avatar';
 import type { IconName } from './Icon';
 import { Icon } from './Icon';
+import { RemoteImage } from './RemoteImage';
 import { Button } from './Button';
 import { Text } from './Text';
 
@@ -128,9 +129,8 @@ export function PhotoPicker({
           }}
         >
           {coverUri ? (
-            <Image
-              source={{ uri: coverUri }}
-              resizeMode="cover"
+            <RemoteImage
+              uri={coverUri}
               accessibilityRole="image"
               accessibilityLabel={name}
               style={{ width: '100%', height: '100%' }}

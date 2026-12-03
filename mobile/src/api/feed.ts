@@ -109,3 +109,28 @@ export function feedItems(data: InfiniteData<FeedPage, unknown> | undefined): Fe
   }
   return items;
 }
+
+/**
+ * The photos a page of cards draws, in the order of the cards: the author's avatar and the
+ * thumbnails of a souvenir, the photo of a new or birthday dog, the photo of the first dog of a
+ * care request (walks draw none). Missing photos are left out; the originals are not listed: the
+ * viewer asks for them when a photo is opened.
+ */
+export function feedPhotoUrls(page: FeedPage | undefined): string[] {
+  const urls: string[] = [];
+  for (const item of page?.items ?? []) {
+    if (!isShowableFeedItem(item)) continue;
+    const add = (url: string | null | undefined) => {
+      if (url) urls.push(url);
+    };
+    if (item.souvenir) {
+      add(item.souvenir.author.photoUrl);
+      for (const photo of item.souvenir.photos) add(photo.thumbnailUrl);
+    } else if (item.dog) {
+      add(item.dog.photoUrl);
+    } else if (item.careRequest) {
+      add(item.careRequest.dogs[0]?.photoUrl);
+    }
+  }
+  return urls;
+}

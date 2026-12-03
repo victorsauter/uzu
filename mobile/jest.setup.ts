@@ -1,5 +1,6 @@
 import { timeoutManager } from '@tanstack/react-query';
 
+import { forgetPrefetchedPhotos } from '@/api/photo';
 import { resetNavigationGuard } from '@/lib/navigation';
 import { clearPendingInvitation } from '@/lib/pendingInvitation';
 import { NORMAL_FONT_SCALE, setFontScale } from '@/test/fontScale';
@@ -58,6 +59,7 @@ jest.mock('expo-sqlite/kv-store', () => {
 // A destination opened in one test must not count as « just opened » in the next.
 beforeEach(() => {
   resetNavigationGuard();
+  forgetPrefetchedPhotos();
   clearPendingInvitation();
   // The test runtime reports a text size factor of 2: tests start at the normal size.
   setFontScale(NORMAL_FONT_SCALE);
@@ -404,6 +406,20 @@ jest.mock('expo-haptics', () => ({
 jest.mock('expo-blur', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { BlurView: View };
+});
+
+// `expo-image` is native: a plain View that receives every prop (`source`, `cachePolicy`,
+// `contentFit`, `recyclingKey`, `accessibilityLabel`, `testID`, `onError`…), so tests read them
+// and `fireEvent(image, 'error')` calls `onError`. Prefetching and cache clearing resolve to true.
+jest.mock('expo-image', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const Image = Object.assign((props: Record<string, unknown>) => createElement(View, props), {
+    prefetch: jest.fn(async () => true),
+    clearMemoryCache: jest.fn(async () => true),
+    clearDiskCache: jest.fn(async () => true),
+  });
+  return { __esModule: true, Image };
 });
 
 // Liquid Glass is native: a plain View in tests (its props can be read), and

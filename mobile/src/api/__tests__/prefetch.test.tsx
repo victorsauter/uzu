@@ -1,5 +1,6 @@
-import { useIsRestoring } from '@tanstack/react-query';
+import { useIsRestoring, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { useEffect, type ReactElement } from 'react';
 import { Text } from 'react-native';
@@ -13,11 +14,14 @@ import { WalkCard } from '@/components/WalkCard';
 import { sessionStore } from '@/auth/sessionStore';
 import { useSession, type SessionContextValue } from '@/auth';
 import { AppProviders } from '@/lib/AppProviders';
+import { config } from '@/lib/config';
 import { ThemeProvider } from '@/theme';
 import {
   authResponse,
   careFixture,
   careRequestFixture,
+  photoFixture,
+  souvenir,
   otherUser,
   organizationDetail,
   organizationSummary,
@@ -30,6 +34,7 @@ import {
 import { isLaunchCall, mockApi, ok, type MockRequest } from '@/test/mockApi';
 
 import { CACHE_STORAGE_KEY } from '../persistence';
+import { forgetPrefetchedPhotos } from '../photo';
 import { useInbox, useUnreadCount } from '../conversations';
 import { useMyDogs } from '../dogs';
 import { useFeed } from '../feed';
@@ -56,15 +61,20 @@ interface KvMock {
 const kv = () => jest.requireMock<KvMock>('expo-sqlite/kv-store');
 const saved = () => kv().__store.get(CACHE_STORAGE_KEY);
 
-const handles = {} as { session: SessionContextValue; restoring: boolean };
+const handles = {} as {
+  session: SessionContextValue;
+  restoring: boolean;
+  queryClient: QueryClient;
+};
 
 /** What the root layout mounts: the launch prefetch, plus handles for the test. */
 function Launch({ children }: { children?: ReactElement }) {
   usePrefetchAtLaunch();
   const session = useSession();
   const restoring = useIsRestoring();
+  const queryClient = useQueryClient();
   useEffect(() => {
-    Object.assign(handles, { session, restoring });
+    Object.assign(handles, { session, restoring, queryClient });
   });
   return children ?? <Text>launched</Text>;
 }
@@ -470,5 +480,114 @@ describe('prefetch on press-in', () => {
     await fireEvent(screen.getByRole('button'), 'pressIn');
 
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('prefetch of the photos of the first pages', () => {
+  const prefetch = jest.mocked(Image.prefetch);
+  const url = (path: string) => `${config.apiUrl}${path}`;
+  const feedPage = {
+    next: null,
+    items: [
+      {
+        kind: 'Souvenir',
+        occurredAt: new Date().toISOString(),
+        souvenir: souvenir({
+          author: { ...otherUser, photoUrl: '/photos/author.jpg' },
+          photos: [photoFixture(1), photoFixture(2)],
+        }),
+        walk: null,
+        dog: null,
+        areaLabel: null,
+        careRequest: null,
+      },
+    ],
+  };
+  const inboxPage = {
+    next: null,
+    items: [
+      {
+        id: '6f1d3c1e-0000-4000-8000-0000000000d1',
+        kind: 'Direct',
+        title: otherUser.displayName,
+        avatars: [{ ...otherUser, photoUrl: '/photos/friend.jpg' }],
+        lastMessage: null,
+        unreadCount: 0,
+        walkId: null,
+        careRequestId: null,
+      },
+    ],
+  };
+  const photoRoutes = {
+    ...routes,
+    'GET /api/v1/feed': () => ok(feedPage),
+    'GET /api/v1/me/conversations': () => ok(inboxPage),
+  };
+  const prefetched = () => prefetch.mock.calls.flatMap(([urls]) => urls as string[]);
+
+  beforeEach(async () => {
+    await act(() => sessionStore.clear());
+  });
+
+  it('starts the photos of the first feed page and the inbox avatars as soon as the launch reads them', async () => {
+    mockApi(photoRoutes);
+    await signIn();
+    await launch();
+
+    await waitFor(() => expect(prefetched()).toHaveLength(4));
+    expect(prefetched().sort()).toEqual(
+      [
+        url('/photos/author.jpg'),
+        url('/photos/thumb-1.jpg'),
+        url('/photos/thumb-2.jpg'),
+        url('/photos/friend.jpg'),
+      ].sort(),
+    );
+    for (const [, policy] of prefetch.mock.calls) expect(policy).toBe('memory-disk');
+  });
+
+  it('does not prefetch the same photos again when the lists are read again', async () => {
+    mockApi(photoRoutes);
+    await signIn();
+    await launch();
+    await waitFor(() => expect(prefetched()).toHaveLength(4));
+
+    await act(() => handles.queryClient.invalidateQueries());
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+
+    expect(prefetched()).toHaveLength(4);
+  });
+
+  it('starts the photos of a first page restored from the saved cache', async () => {
+    const first = mockApi(photoRoutes);
+    await signIn();
+    const view = await launch();
+    await waitFor(() => expect(count(first.calls, FEED_READ)).toBe(1));
+    await waitForSaved('"feed"');
+    await view.unmount();
+    forgetPrefetchedPhotos();
+    prefetch.mockClear();
+
+    // The saved answers are fresh: nothing is read again, the photos come from the restored data.
+    const second = mockApi(photoRoutes);
+    await launch();
+
+    await waitFor(() => expect(prefetched()).toHaveLength(4));
+    expect(second.calls).toHaveLength(0);
+    expect(prefetched()).toContain(url('/photos/friend.jpg'));
+    expect(prefetched()).toContain(url('/photos/thumb-2.jpg'));
+  });
+
+  it('prefetches nothing while signed out, and a failing prefetch changes nothing', async () => {
+    mockApi(photoRoutes);
+    await launch();
+    await waitFor(() => expect(handles.session.status).toBe('signedOut'));
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+    expect(prefetch).not.toHaveBeenCalled();
+
+    prefetch.mockImplementation(() => Promise.reject(new Error('offline')));
+    await signIn();
+    await waitFor(() => expect(prefetch).toHaveBeenCalled());
+    prefetch.mockImplementation(async () => true);
   });
 });

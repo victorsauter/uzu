@@ -72,6 +72,19 @@ export function inboxItems(data: InboxPages | undefined): ConversationSummary[] 
 }
 
 /**
+ * The avatars a page of the inbox draws: the other person of a private or care conversation (a
+ * walk discussion has a paw), as `ConversationRow` picks it.
+ */
+export function inboxPhotoUrls(page: ConversationPage | undefined): string[] {
+  const urls: string[] = [];
+  for (const conversation of page?.items ?? []) {
+    const url = conversation.kind === 'Walk' ? null : conversation.avatars[0]?.photoUrl;
+    if (url) urls.push(url);
+  }
+  return urls;
+}
+
+/**
  * The unread counts of the tab badge (`GET /me/conversations/unread-count`). No real time
  * (ADR 0008): read again when the app or the tab comes back in front, after a conversation is
  * read, and when a notification arrives.

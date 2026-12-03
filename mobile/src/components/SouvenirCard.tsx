@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { photoUri } from '@/api/photo';
 import { useDeleteSouvenirPhoto } from '@/api/souvenirs';
@@ -20,6 +20,7 @@ import { PawButton } from './PawButton';
 import { PhotoGrid } from './PhotoGrid';
 import { PhotoViewer } from './PhotoViewer';
 import { PressableScale } from './PressableScale';
+import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
 /** A single photo is shown large, in its own proportions kept within these bounds. */
@@ -202,10 +203,10 @@ function SouvenirPhotos({ photos, ...actions }: SouvenirPhotosProps) {
           backgroundColor: colors.surfaceMuted,
         }}
       >
-        <Image
-          source={{ uri: photoUri(photo.thumbnailUrl) }}
+        <RemoteImage
+          uri={photoUri(photo.thumbnailUrl)}
           testID="photo-thumbnail"
-          resizeMode="cover"
+          recyclingKey={photo.id}
           accessibilityIgnoresInvertColors
           // Decorative: the parent carries the accessible name.
           accessible={false}

@@ -16,6 +16,11 @@ import {
 } from '@/test/fixtures';
 import { mockApi, ok, type MockRequest } from '@/test/mockApi';
 
+import {
+  preferenceKeys,
+  useNotificationPreferences,
+  useUpdateNotificationPreferences,
+} from '../notifications';
 import { useAcceptFriendRequest, useFriendRequests, useIgnoreFriendRequest } from '../friends';
 import { shouldPersistQuery } from '../persistence';
 import { usePublicUser } from '../profile';
@@ -418,5 +423,100 @@ describe('a paw is shown at once in every view of the souvenir', () => {
     await waitFor(() => expect(result.current.write.isError).toBe(true));
     expect([inList().pawedByMe, inList().pawCount]).toEqual([false, 2]);
     expect([inFeed().pawedByMe, inFeed().pawCount]).toEqual([false, 2]);
+  });
+});
+
+describe('a notification preference is shown at once, and not saved before the server confirms it', () => {
+  const key = preferenceKeys.all;
+  const before = {
+    registrations: true,
+    walkChanges: true,
+    messages: true,
+    reminders: true,
+    social: true,
+    care: true,
+  };
+  const dehydrated = () =>
+    dehydrate(queryClient, { shouldDehydrateQuery: shouldPersistQuery }).queries.find(
+      (query) => JSON.stringify(query.queryKey) === JSON.stringify(key),
+    )?.state.data as typeof before | undefined;
+
+  function setup(answer: () => Promise<Response>) {
+    mockApi({
+      'GET /api/v1/me/notification-preferences': () => ok(before),
+      'PUT /api/v1/me/notification-preferences': answer,
+    });
+  }
+
+  it('keeps the unconfirmed value out of the saved cache while the request is pending, then saves the server value', async () => {
+    const pending = deferred();
+    setup(() => pending.response);
+    const { result } = await renderHook(
+      () => ({ read: useNotificationPreferences(), write: useUpdateNotificationPreferences() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.read.isSuccess).toBe(true));
+    expect(dehydrated()?.messages).toBe(true);
+
+    await act(async () => {
+      result.current.write.mutate({ messages: false });
+    });
+
+    await waitFor(() => expect(queryClient.getQueryData<typeof before>(key)?.messages).toBe(false));
+    // An app killed now restores nothing for it, not the unconfirmed « false ».
+    expect(dehydrated()).toBeUndefined();
+
+    await act(async () => pending.send(ok({ ...before, messages: false })));
+    await waitFor(() => expect(result.current.write.isSuccess).toBe(true));
+    expect(dehydrated()?.messages).toBe(false);
+  });
+
+  it('a refusal puts the previous values back, and they are saved again', async () => {
+    const pending = deferred();
+    setup(() => pending.response);
+    const { result } = await renderHook(
+      () => ({ read: useNotificationPreferences(), write: useUpdateNotificationPreferences() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.read.isSuccess).toBe(true));
+
+    await act(async () => {
+      result.current.write.mutate({ messages: false });
+    });
+    await waitFor(() => expect(queryClient.getQueryData<typeof before>(key)?.messages).toBe(false));
+    expect(dehydrated()).toBeUndefined();
+
+    await act(async () => pending.send(problemResponse(500)));
+    await waitFor(() => expect(result.current.write.isError).toBe(true));
+
+    expect(queryClient.getQueryData(key)).toEqual(before);
+    expect(dehydrated()).toEqual(before);
+  });
+
+  it('two quick changes: nothing is saved until both are settled', async () => {
+    const first = deferred();
+    const second = deferred();
+    const answers = [first, second];
+    setup(() => answers.shift()!.response);
+    const { result } = await renderHook(
+      () => ({ read: useNotificationPreferences(), write: useUpdateNotificationPreferences() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.read.isSuccess).toBe(true));
+
+    await act(async () => {
+      result.current.write.mutate({ messages: false });
+      result.current.write.mutate({ social: false });
+    });
+    await waitFor(() => expect(queryClient.getQueryData<typeof before>(key)?.social).toBe(false));
+
+    await act(async () => first.send(ok({ ...before, messages: false })));
+    await waitFor(() => expect(answers).toHaveLength(0));
+    // The second request is still on its way: its values are not confirmed.
+    expect(dehydrated()).toBeUndefined();
+
+    await act(async () => second.send(ok({ ...before, messages: false, social: false })));
+    await waitFor(() => expect(dehydrated()?.social).toBe(false));
+    expect(dehydrated()?.messages).toBe(false);
   });
 });

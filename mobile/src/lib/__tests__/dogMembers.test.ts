@@ -16,7 +16,7 @@ import {
 } from '../dogMembers';
 
 const human = (id: string, displayName = id): DogMember => ({
-  user: { id, displayName, photoUrl: null },
+  user: { id, displayName, photoUrl: null, photoThumbnailUrl: null, photoPlaceholder: null },
   role: 'Owner',
   isPrimary: false,
 });

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { photoUri } from '@/api/photo';
+import { coverSource, type AvatarPhotoFields, type CoverPhotoFields } from '@/api/photo';
 import { formatMonthYear } from '@/lib/dates';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -23,8 +23,10 @@ export interface ProfileHeaderProps {
   name: string;
   /** Shown instead of `name` as the title (« Bonjour Léa ! » on my own profile). */
   title?: string;
-  photoUrl?: string | null;
-  coverUrl?: string | null;
+  /** The member (`photoUrl` and its variants): the avatar. */
+  photo?: AvatarPhotoFields | null;
+  /** The member (`coverUrl` and its variants): the cover. */
+  cover?: CoverPhotoFields | null;
   /** Commune label (`homeAreaLabel`): never a point. */
   areaLabel?: string | null;
   /** API calendar date (`2026-11-17`). */
@@ -41,15 +43,15 @@ export interface ProfileHeaderProps {
 export function ProfileHeader({
   name,
   title,
-  photoUrl,
-  coverUrl,
+  photo,
+  cover,
   areaLabel,
   memberSince,
   activeRecently = false,
   action,
 }: ProfileHeaderProps) {
   const { colors, radii, spacing } = useTheme();
-  const cover = photoUri(coverUrl);
+  const coverImage = coverSource(cover);
   return (
     <View style={{ gap: spacing.sm }}>
       <View
@@ -60,9 +62,9 @@ export function ProfileHeader({
           backgroundColor: colors.surfaceMuted,
         }}
       >
-        {cover ? (
+        {coverImage.uri ? (
           <RemoteImage
-            uri={cover}
+            {...coverImage}
             accessibilityRole="image"
             accessibilityLabel={format(t.profile.coverA11y, { name })}
             style={{ width: '100%', height: '100%' }}
@@ -83,7 +85,7 @@ export function ProfileHeader({
           backgroundColor: colors.background,
         }}
       >
-        <Avatar name={name} photoUrl={photoUrl} size={AVATAR_SIZE} />
+        <Avatar name={name} photo={photo} size={AVATAR_SIZE} />
       </View>
       <View style={{ gap: spacing.xs }}>
         <Text variant="heading">{title ?? name}</Text>

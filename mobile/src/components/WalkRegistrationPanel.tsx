@@ -38,7 +38,10 @@ export interface WalkRegistrationPanelProps {
 const isActive = (status: string) => status === 'Pending' || status === 'Accepted';
 
 /** What the panel needs of a dog: one of mine, or one I look after during a care. */
-type RegistrableDog = Pick<Dog, 'id' | 'name' | 'photoUrl' | 'size' | 'legalCategory'>;
+type RegistrableDog = Pick<
+  Dog,
+  'id' | 'name' | 'photoUrl' | 'photoThumbnailUrl' | 'photoPlaceholder' | 'size' | 'legalCategory'
+>;
 
 /**
  * The registration of one of my dogs made by another of its owners
@@ -108,7 +111,7 @@ function DogChoice({
         opacity: disabled ? 0.55 : 1,
       })}
     >
-      <Avatar name={dog.name} photoUrl={dog.photoUrl} size={44} placeholderIcon="paw" />
+      <Avatar name={dog.name} photo={dog} size={44} placeholderIcon="paw" />
       <View style={{ flex: 1 }}>
         <Text variant="subheading">{dog.name}</Text>
         <Text variant="caption" color={reason ? 'warning' : 'textMuted'}>

@@ -80,7 +80,7 @@ describe('RemoteImage', () => {
 
 describe('Avatar photo', () => {
   it('goes through the wrapper: the API URL and the memory-disk cache', async () => {
-    await renderWithTheme(<Avatar name="Marie Schmitt" photoUrl="/photos/a.png" />);
+    await renderWithTheme(<Avatar name="Marie Schmitt" photo={{ photoUrl: '/photos/a.png' }} />);
 
     const image = screen.getByLabelText('Photo de Marie Schmitt');
     expect(image.props.source.uri).toMatch(/\/photos\/a\.png$/);

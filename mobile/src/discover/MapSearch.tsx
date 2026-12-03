@@ -326,7 +326,7 @@ function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void
           left={
             <Avatar
               name={organization.name}
-              photoUrl={organization.photoUrl}
+              photo={organization}
               placeholderIcon="building"
               decorative
             />
@@ -342,7 +342,7 @@ function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void
         <ListItem
           title={member.displayName}
           subtitle={memberLine(member) || undefined}
-          left={<Avatar name={member.displayName} photoUrl={member.photoUrl} decorative />}
+          left={<Avatar name={member.displayName} photo={member} decorative />}
           right={chevron}
           onPress={onPress}
         />

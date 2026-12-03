@@ -11,9 +11,27 @@ import { mockApi, ok, problemResponse } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const dogPath = `/api/v1/dogs/${testDog.id}`;
-const camille = { id: 'h-camille', displayName: 'Camille', photoUrl: null };
-const zoe = { id: 'h-zoe', displayName: 'Zoé', photoUrl: null };
-const victor = { id: 'h-victor', displayName: 'Victor', photoUrl: null };
+const camille = {
+  id: 'h-camille',
+  displayName: 'Camille',
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
+const zoe = {
+  id: 'h-zoe',
+  displayName: 'Zoé',
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
+const victor = {
+  id: 'h-victor',
+  displayName: 'Victor',
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
 const noContent = () => new Response(null, { status: 204 });
 
 afterEach(async () => {

@@ -229,7 +229,7 @@ function WalkDetailContent({ walk, partial }: { walk: WalkDetail; partial: boole
           <ListItem
             title={walk.organizer.displayName}
             subtitle={t.walk.organizer}
-            left={<Avatar name={walk.organizer.displayName} photoUrl={walk.organizer.photoUrl} />}
+            left={<Avatar name={walk.organizer.displayName} photo={walk.organizer} />}
             accessibilityLabel={format(t.walk.organizerA11y, { name: walk.organizer.displayName })}
             onPress={() => openUser(walk.organizer!.id)}
           />

@@ -25,11 +25,15 @@ const camille = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c1',
   displayName: 'Camille',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 const thomas = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c3',
   displayName: 'Thomas',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 
 /** A dog I look after: Camille is its primary owner, I am a regular carer. */

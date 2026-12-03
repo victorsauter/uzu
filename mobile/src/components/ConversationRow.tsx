@@ -76,7 +76,7 @@ export function ConversationRow({ conversation, onPress, now }: ConversationRowP
       })}
     >
       {person ? (
-        <Avatar name={person.displayName} photoUrl={person.photoUrl} />
+        <Avatar name={person.displayName} photo={person} />
       ) : (
         // A walk discussion has a paw; a person whose account is gone, the initials of the title.
         <Avatar name={kind === 'Walk' ? '' : title} placeholderIcon="paw" />

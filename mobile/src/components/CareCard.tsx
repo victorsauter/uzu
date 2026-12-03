@@ -76,7 +76,7 @@ export function CareCard({ care, request, role, onPress, now = new Date() }: Car
       accessibilityLabel={[title, period, who, badge.label].filter(Boolean).join('. ')}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        {firstDog ? <Avatar name={firstDog.name} photoUrl={firstDog.photoUrl} size={48} /> : null}
+        {firstDog ? <Avatar name={firstDog.name} photo={firstDog} size={48} /> : null}
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text variant="subheading" numberOfLines={titleLines}>
             {title}

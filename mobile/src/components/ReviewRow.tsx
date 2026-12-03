@@ -33,9 +33,9 @@ export function ReviewRow({ review, onOpenAuthor, onReport }: ReviewRowProps) {
     <Card style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         {author ? (
-          <Avatar name={author.displayName} photoUrl={author.photoUrl} size={40} />
+          <Avatar name={author.displayName} photo={author} size={40} />
         ) : (
-          <Avatar name="" photoUrl={null} size={40} />
+          <Avatar name="" size={40} />
         )}
         <View style={{ flex: 1 }}>
           {onOpenAuthor && author ? (

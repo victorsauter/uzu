@@ -15,7 +15,13 @@ const messagesPath = `${walkPath}/messages`;
 const organizerWalk = (overrides = {}) =>
   walkDetail({
     isOrganizer: true,
-    organizer: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+    organizer: {
+      id: testUser.id,
+      displayName: testUser.displayName,
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    },
     ...overrides,
   });
 const participantWalk = (overrides = {}) =>
@@ -36,7 +42,13 @@ function message(id: string, text: string, createdAt: string, overrides = {}) {
     id,
     text,
     createdAt,
-    author: { id: otherUser.id, displayName: otherUser.displayName, photoUrl: null },
+    author: {
+      id: otherUser.id,
+      displayName: otherUser.displayName,
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    },
     isMine: false,
     removed: false,
     hidden: false,

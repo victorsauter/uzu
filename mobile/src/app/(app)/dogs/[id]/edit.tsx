@@ -59,7 +59,7 @@ export default function EditDogScreen() {
       <DogForm
         key={dog.data.id}
         initial={dogFormFrom(dog.data)}
-        photoUrl={dog.data.photoUrl}
+        dog={dog.data}
         onRemovePhoto={() => deletePhoto.mutateAsync(id)}
         submitLabel={t.common.save}
         onSubmit={async (values, photo) => {

@@ -29,16 +29,26 @@ import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const noContent = () => new Response(null, { status: 204 });
-const me = { id: testUser.id, displayName: testUser.displayName, photoUrl: null };
+const me = {
+  id: testUser.id,
+  displayName: testUser.displayName,
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
 const camille = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c1',
   displayName: 'Camille',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 const thomas = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c3',
   displayName: 'Thomas',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 /** A dog I only look after as a regular carer: no care can be asked for it. */
 const dogIAmCarerOf = dogWith([dogMember(otherUser, 'primary'), dogMember(testUser, 'carer')]);

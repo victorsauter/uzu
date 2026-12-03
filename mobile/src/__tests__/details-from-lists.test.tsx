@@ -1,6 +1,7 @@
 import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { cacheBuster, CACHE_STORAGE_KEY } from '@/api/persistence';
+import { photoUri } from '@/api/photo';
 import type { ConversationSummary } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { t } from '@/strings';
@@ -229,6 +230,31 @@ describe('member profile', () => {
     expect(screen.queryByTestId('inline-loading')).toBeNull();
     expect(screen.getByRole('button', { name: t.report.action })).toBeTruthy();
     expect(detailReads(calls, path)).toBe(1);
+  });
+
+  it('draws the avatar of the list row: same variant, same preview, no second download', async () => {
+    const withVariants = {
+      ...otherUser,
+      photoUrl: '/photos/o.jpg',
+      photoThumbnailUrl: '/photos/o-256.webp',
+      photoPlaceholder: 'ROWHASH',
+    };
+    seedLists([
+      {
+        queryKey: ['friends', 'list', 'me'],
+        data: pages({
+          friendshipId: 'f1',
+          user: withVariants,
+          friendsSince: '2026-10-01T10:00:00Z',
+        }),
+      },
+    ]);
+    const detail = slow(() => ok(profile));
+    await open(`/users/${otherUser.id}`, { [`GET ${path}`]: detail.handler });
+
+    const avatar = await screen.findByLabelText(`Photo de ${otherUser.displayName}`);
+    expect(avatar.props.source.uri).toBe(photoUri('/photos/o-256.webp'));
+    expect(avatar.props.placeholder).toEqual({ thumbhash: 'ROWHASH' });
   });
 
   it('is unchanged without a list in the cache', async () => {

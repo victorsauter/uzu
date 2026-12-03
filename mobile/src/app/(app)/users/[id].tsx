@@ -173,7 +173,7 @@ export default function PublicProfileScreen() {
     // button until the profile itself is read.
     return (
       <Screen edges={['left', 'right', 'bottom']}>
-        <ProfileHeader name={user.data.displayName} photoUrl={user.data.photoUrl} />
+        <ProfileHeader name={user.data.displayName} photo={user.data} />
         <InlineLoading />
       </Screen>
     );
@@ -181,8 +181,6 @@ export default function PublicProfileScreen() {
   const {
     displayName,
     bio,
-    photoUrl,
-    coverUrl,
     homeAreaLabel,
     interestTags,
     memberSince,
@@ -269,8 +267,8 @@ export default function PublicProfileScreen() {
     <Screen edges={['left', 'right', 'bottom']}>
       <ProfileHeader
         name={displayName}
-        photoUrl={photoUrl}
-        coverUrl={coverUrl}
+        photo={user.data}
+        cover={user.data}
         areaLabel={homeAreaLabel}
         memberSince={memberSince}
         activeRecently={activeRecently}

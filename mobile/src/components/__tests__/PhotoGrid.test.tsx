@@ -20,6 +20,8 @@ const photo = (n: number): Photo => ({
   id: `photo-${n}`,
   url: `/photos/original-${n}.jpg`,
   thumbnailUrl: `/photos/thumb-${n}.jpg`,
+  smallThumbnailUrl: null,
+  placeholder: null,
   width: 2048,
   height: 1536,
 });

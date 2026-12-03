@@ -97,13 +97,17 @@ export default function NewCareRequestScreen() {
   }
   return (
     <NewCareRequestForm
-      dogs={owned.map(({ id, name, photoUrl, size, legalCategory }) => ({
-        id,
-        name,
-        photoUrl,
-        size,
-        legalCategory,
-      }))}
+      dogs={owned.map(
+        ({ id, name, photoUrl, photoThumbnailUrl, photoPlaceholder, size, legalCategory }) => ({
+          id,
+          name,
+          photoUrl,
+          photoThumbnailUrl,
+          photoPlaceholder,
+          size,
+          legalCategory,
+        }),
+      )}
       dogId={dogId}
       targetUserId={targetUserId}
     />
@@ -128,7 +132,13 @@ function NewCareRequestForm({
   const target = usePublicUser(targetUserId ?? '', Boolean(targetUserId));
   const targetUser =
     targetUserId && target.data
-      ? { id: target.data.id, displayName: target.data.displayName, photoUrl: target.data.photoUrl }
+      ? {
+          id: target.data.id,
+          displayName: target.data.displayName,
+          photoUrl: target.data.photoUrl,
+          photoThumbnailUrl: target.data.photoThumbnailUrl,
+          photoPlaceholder: target.data.photoPlaceholder,
+        }
       : null;
   const [initial] = useState(() =>
     emptyCareRequestForm({

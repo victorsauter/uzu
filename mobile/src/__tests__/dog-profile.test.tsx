@@ -26,7 +26,15 @@ async function signIn() {
 }
 
 const buddy = (id: string, name: string, sharedWalks: number): DogBuddy => ({
-  dog: { id, name, photoUrl: null, size: 'Small', legalCategory: 'None' },
+  dog: {
+    id,
+    name,
+    photoUrl: null,
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
+    size: 'Small',
+    legalCategory: 'None',
+  },
   sharedWalks,
 });
 

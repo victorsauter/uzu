@@ -41,7 +41,7 @@ function MemberCard({
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={member.user.displayName} photoUrl={member.user.photoUrl} />
+        <Avatar name={member.user.displayName} photo={member.user} />
         <Text
           variant="subheading"
           style={{ flex: 1 }}

@@ -700,6 +700,8 @@ describe('professional walks', () => {
         myRole: 'PrimaryOwner',
         name: 'Biscotte',
         photoUrl: null,
+        photoThumbnailUrl: null,
+        photoPlaceholder: null,
         size: 'Small',
         birthDate: null,
         breed: null,

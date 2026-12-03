@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { Alert, AppState, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
-import { photoUri } from '@/api/photo';
+import {
+  coverSource,
+  type AvatarPhotoFields,
+  type CoverPhotoFields,
+  type PhotoImage,
+} from '@/api/photo';
 import type { PickedPhoto } from '@/api/photoUpload';
 import { openAppSettings } from '@/lib/linking';
 import { CameraPermissionError, pickPhoto, type PhotoSource } from '@/lib/photoPicker';
@@ -22,14 +27,17 @@ const COVER_ASPECT: [number, number] = [16, 9];
 export interface PhotoPickerProps {
   /** Name of the person or dog (initials and accessibility label). */
   name: string;
-  /** Current photo from the API. */
-  photoUrl?: string | null;
-  /** Photo chosen in this form, not uploaded yet: shown instead of `photoUrl`. */
+  /**
+   * Current photo from the API: the member or the dog (`photoUrl`, or `coverUrl` for the `cover`
+   * variant, and the variants of each), shown at the size of the variant.
+   */
+  photo?: (AvatarPhotoFields & CoverPhotoFields) | null;
+  /** Photo chosen in this form, not uploaded yet: shown instead of the current one. */
   picked: PickedPhoto | null;
   onPick: (photo: PickedPhoto) => void;
   /**
    * Deletes the current photo on the server. When given, a « Supprimer la photo »
-   * button shows while `photoUrl` is set, and asks for a confirmation first. A
+   * button shows while the photo is set, and asks for a confirmation first. A
    * rejection is shown under the buttons (French message of the `ApiError`).
    */
   onRemove?: () => Promise<unknown>;
@@ -48,7 +56,7 @@ export interface PhotoPickerProps {
 /** Avatar (or cover) with « Photothèque » and « Appareil photo » buttons. Uploading is left to the form. */
 export function PhotoPicker({
   name,
-  photoUrl,
+  photo,
   picked,
   onPick,
   onRemove,
@@ -112,8 +120,11 @@ export function PhotoPicker({
   }
 
   const message = pickError ?? error;
-  const shown = picked?.uri ?? photoUrl;
-  const coverUri = photoUri(shown);
+  const currentUrl = cover ? photo?.coverUrl : photo?.photoUrl;
+  // A photo picked on the device is a local file: no variant, no preview.
+  const coverImage: PhotoImage = picked
+    ? { uri: picked.uri, placeholder: undefined }
+    : coverSource(photo);
   return (
     <View style={{ alignItems: 'center', gap: spacing.md }}>
       {cover ? (
@@ -128,9 +139,9 @@ export function PhotoPicker({
             justifyContent: 'center',
           }}
         >
-          {coverUri ? (
+          {coverImage.uri ? (
             <RemoteImage
-              uri={coverUri}
+              {...coverImage}
               accessibilityRole="image"
               accessibilityLabel={name}
               style={{ width: '100%', height: '100%' }}
@@ -140,7 +151,12 @@ export function PhotoPicker({
           )}
         </View>
       ) : (
-        <Avatar name={name} photoUrl={shown} size={112} placeholderIcon={placeholderIcon} />
+        <Avatar
+          name={name}
+          photo={picked ? { photoUrl: picked.uri } : photo}
+          size={112}
+          placeholderIcon={placeholderIcon}
+        />
       )}
       <View style={{ gap: spacing.sm, alignSelf: 'stretch' }}>
         <Button
@@ -155,7 +171,7 @@ export function PhotoPicker({
           disabled={disabled || removing}
           onPress={() => choose('camera')}
         />
-        {onRemove && photoUrl ? (
+        {onRemove && currentUrl ? (
           <Button
             label={cover ? t.photo.removeCover : t.photo.remove}
             variant="danger"

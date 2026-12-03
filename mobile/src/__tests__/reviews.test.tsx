@@ -22,8 +22,20 @@ import {
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
-const me = { id: testUser.id, displayName: testUser.displayName, photoUrl: null };
-const hugo = { id: otherUser.id, displayName: otherUser.displayName, photoUrl: null };
+const me = {
+  id: testUser.id,
+  displayName: testUser.displayName,
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
+const hugo = {
+  id: otherUser.id,
+  displayName: otherUser.displayName,
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
 const DAY = 24 * 3_600_000;
 
 afterEach(async () => {
@@ -421,6 +433,8 @@ describe('the reviews of a person', () => {
     id: '6f1d3c1e-0000-4000-8000-0000000000c1',
     displayName: 'Camille Roux',
     photoUrl: null,
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
   };
   const published = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 
@@ -647,11 +661,15 @@ describe('a candidate', () => {
     id: '6f1d3c1e-0000-4000-8000-0000000000c1',
     displayName: 'Camille',
     photoUrl: null,
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
   };
   const thomas = {
     id: '6f1d3c1e-0000-4000-8000-0000000000c3',
     displayName: 'Thomas',
     photoUrl: null,
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
   };
 
   it('shows the average and the count of their reviews when they have some', async () => {

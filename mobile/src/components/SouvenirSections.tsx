@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { flattenPages } from '@/api/friends';
-import { photoUri } from '@/api/photo';
+import { gridPhotoSource } from '@/api/photo';
 import { useGallery, useSouvenirs, type SouvenirOwner } from '@/api/souvenirs';
 import { useGuardedRouter } from '@/lib/navigation';
 import { t } from '@/strings';
@@ -123,7 +123,7 @@ export function GallerySection({ owner }: GallerySectionProps) {
               }}
             >
               <RemoteImage
-                uri={photoUri(photo.thumbnailUrl)}
+                {...gridPhotoSource(photo)}
                 testID="gallery-thumbnail"
                 recyclingKey={photo.id}
                 accessibilityIgnoresInvertColors

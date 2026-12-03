@@ -5,7 +5,7 @@ import { api, unwrap } from './client';
 import { photoForm, type PickedPhoto } from './photoUpload';
 import { dogPlaceholder } from './placeholders';
 import { cachedDogHumans, invalidateDogs, queryKeys } from './profile';
-import type { CreateDogRequest, DogMemberRole, UpdateDogRequest } from './types';
+import type { CreateDogRequest, Dog, DogMemberRole, UpdateDogRequest } from './types';
 
 /** Key and function of `GET /me/dogs`, shared by the hook and the launch prefetch. */
 export const myDogsOptions = queryOptions({
@@ -116,7 +116,26 @@ export function useUploadDogPhoto() {
         }),
       ),
     meta: { invalidates: [queryKeys.myDogs, ['dogs']] },
-    onSuccess: (_dog, { id }) => invalidateDogs(queryClient, { dogId: id }),
+    onSuccess: (dog, { id }) => {
+      // The response carries the new photo and its variants: every cached copy of the dog shows
+      // it at once, before the views are read again.
+      if (dog) {
+        const photo = {
+          photoUrl: dog.photoUrl,
+          photoThumbnailUrl: dog.photoThumbnailUrl,
+          photoPlaceholder: dog.photoPlaceholder,
+        };
+        queryClient.setQueryData<Dog>(queryKeys.dog(id), (cached) =>
+          cached ? { ...cached, ...photo } : cached,
+        );
+        queryClient.setQueryData<Dog[]>(queryKeys.myDogs, (cached) =>
+          Array.isArray(cached)
+            ? cached.map((mine) => (mine.id === id ? { ...mine, ...photo } : mine))
+            : cached,
+        );
+      }
+      invalidateDogs(queryClient, { dogId: id });
+    },
   });
 }
 

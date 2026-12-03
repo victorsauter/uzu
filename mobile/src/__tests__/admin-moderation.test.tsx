@@ -25,8 +25,16 @@ const reporter = {
   id: '6f1d3c1e-0000-4000-8000-000000000003',
   displayName: 'Camille Roux',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
-const author = { id: otherUser.id, displayName: otherUser.displayName, photoUrl: null };
+const author = {
+  id: otherUser.id,
+  displayName: otherUser.displayName,
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
 
 const reportPath = `/api/v1/admin/reports/${reportId}`;
 const removePath = `${reportPath}/remove-content`;
@@ -596,7 +604,13 @@ describe('the account of the person', () => {
   it('never offers an administrator to suspend their own account', async () => {
     serveReport(
       personReport({
-        targetUser: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+        targetUser: {
+          id: testUser.id,
+          displayName: testUser.displayName,
+          photoUrl: null,
+          photoThumbnailUrl: null,
+          photoPlaceholder: null,
+        },
       }),
     );
     await openAt(`/admin/reports/${reportId}`);

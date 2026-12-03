@@ -158,9 +158,14 @@ export function userPlaceholder(queryClient: QueryClient, id: string): PublicUse
   return {
     id: person.id,
     displayName: person.displayName,
+    // The variants and the preview too: the seeded header draws the very image the list row drew.
     photoUrl: person.photoUrl,
+    photoThumbnailUrl: person.photoThumbnailUrl,
+    photoPlaceholder: person.photoPlaceholder,
     bio: '',
     coverUrl: null,
+    coverThumbnailUrl: null,
+    coverPlaceholder: null,
     homeAreaLabel: null,
     interestTags: [],
     memberSince: '',

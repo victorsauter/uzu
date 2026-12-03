@@ -40,7 +40,7 @@ export function CommentRow({ comment, onOpenAuthor, onDelete, onReport }: Commen
         accessibilityRole={author ? 'button' : undefined}
         accessibilityLabel={openLabel}
       >
-        <Avatar name={author?.displayName ?? ''} photoUrl={author?.photoUrl} size={AVATAR_SIZE} />
+        <Avatar name={author?.displayName ?? ''} photo={author} size={AVATAR_SIZE} />
       </Pressable>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm }}>

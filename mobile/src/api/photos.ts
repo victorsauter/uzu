@@ -138,7 +138,7 @@ export function useDeleteDogPhoto() {
     meta: { invalidates: [queryKeys.myDogs, ['dogs']] },
     onSuccess: (id) => {
       queryClient.setQueryData<Dog>(queryKeys.dog(id), (dog) =>
-        dog ? { ...dog, photoUrl: null } : dog,
+        dog ? { ...dog, photoUrl: null, photoThumbnailUrl: null, photoPlaceholder: null } : dog,
       );
       invalidateDogs(queryClient, { dogId: id });
     },

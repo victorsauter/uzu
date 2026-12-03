@@ -37,7 +37,7 @@ export function FriendRow({ user, subtitle, message, actions, onPress, onReport 
       <ListItem
         title={user.displayName}
         subtitle={subtitle}
-        left={<Avatar name={user.displayName} photoUrl={user.photoUrl} />}
+        left={<Avatar name={user.displayName} photo={user} />}
         right={onPress ? <Icon name="chevron" size={16} color="textMuted" /> : undefined}
         onPress={onPress}
         onPressIn={onPress ? () => intent.user(user.id) : undefined}

@@ -298,7 +298,7 @@ function OrganizationContent({
                 key={user.id}
                 title={user.displayName}
                 subtitle={enumLabel('MembershipRole', role)}
-                left={<Avatar name={user.displayName} photoUrl={user.photoUrl} />}
+                left={<Avatar name={user.displayName} photo={user} />}
                 accessibilityLabel={format(t.organization.educatorA11y, {
                   name: user.displayName,
                   role: enumLabel('MembershipRole', role),

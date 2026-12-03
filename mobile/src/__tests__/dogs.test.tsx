@@ -40,11 +40,15 @@ const camille = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c1',
   displayName: 'Camille',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 const victor = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c2',
   displayName: 'Victor',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 const member = dogMember;
 
@@ -141,7 +145,13 @@ describe('dog detail', () => {
 
     it('counts the rest past three, and keeps three pictures and a « +N » pill', async () => {
       const crowd = ['Ana', 'Ben', 'Cléo', 'Dan', 'Eva'].map((name, index) =>
-        member({ id: `human-${index}`, displayName: name, photoUrl: null }),
+        member({
+          id: `human-${index}`,
+          displayName: name,
+          photoUrl: null,
+          photoThumbnailUrl: null,
+          photoPlaceholder: null,
+        }),
       );
       await open(crowd);
       expect(screen.getByText('avec Ana, Ben et 3 autres')).toBeTruthy();
@@ -316,7 +326,14 @@ describe('delete a dog', () => {
 });
 
 describe('dog form', () => {
-  const created = { ...testDog, id: 'new-dog-id', name: 'Nala', photoUrl: null };
+  const created = {
+    ...testDog,
+    id: 'new-dog-id',
+    name: 'Nala',
+    photoUrl: null,
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
+  };
 
   async function fillValid() {
     await fireEvent.changeText(screen.getByLabelText(t.dog.name), ' Nala ');
@@ -347,7 +364,13 @@ describe('dog form', () => {
     });
     const { calls } = mockApi({
       'POST /api/v1/dogs': () => ok(created),
-      'PUT /api/v1/dogs/new-dog-id/photo': () => ok({ ...created, photoUrl: '/photos/n.jpg' }),
+      'PUT /api/v1/dogs/new-dog-id/photo': () =>
+        ok({
+          ...created,
+          photoUrl: '/photos/n.jpg',
+          photoThumbnailUrl: null,
+          photoPlaceholder: null,
+        }),
       'GET /api/v1/dogs/new-dog-id': () => ok(created),
     });
     await signIn();
@@ -507,7 +530,12 @@ describe('dog form', () => {
   });
 
   describe('deleting the photo of a dog', () => {
-    const withPhoto = { ...testDog, photoUrl: '/photos/biscotte.jpg' };
+    const withPhoto = {
+      ...testDog,
+      photoUrl: '/photos/biscotte.jpg',
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    };
 
     /** Presses the button of the last `Alert.alert` that has the given style. */
     async function pressAlertButton(alert: jest.SpyInstance, style: 'destructive' | 'cancel') {

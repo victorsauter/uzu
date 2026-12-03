@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { photoUri } from '@/api/photo';
+import { gridPhotoSource } from '@/api/photo';
 import type { Photo } from '@/api/types';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -53,7 +53,7 @@ export function PhotoGrid({ photos, columns = 3, ...actions }: PhotoGridProps) {
               }}
             >
               <RemoteImage
-                uri={photoUri(photo.thumbnailUrl)}
+                {...gridPhotoSource(photo)}
                 testID="photo-thumbnail"
                 recyclingKey={photo.id}
                 accessibilityIgnoresInvertColors

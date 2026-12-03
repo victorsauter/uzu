@@ -19,7 +19,13 @@ import { jsonResponse, mockApi, ok, problemResponse, type MockHandler } from '@/
 
 const APP_DIR = './src/app';
 const noContent = () => new Response(null, { status: 204 });
-const me = { id: testUser.id, displayName: testUser.displayName, photoUrl: null };
+const me = {
+  id: testUser.id,
+  displayName: testUser.displayName,
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
 
 const conversationId = 'c0c0c0c0-0000-4000-8000-0000000000d1';
 const path = `/api/v1/conversations/${conversationId}`;

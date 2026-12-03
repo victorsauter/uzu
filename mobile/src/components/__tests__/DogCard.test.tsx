@@ -7,7 +7,7 @@ import { renderWithTheme } from '@/test/render';
 import { DogCard } from '..';
 
 const human = (id: string, displayName: string): DogMember => ({
-  user: { id, displayName, photoUrl: null },
+  user: { id, displayName, photoUrl: null, photoThumbnailUrl: null, photoPlaceholder: null },
   role: 'Owner',
   isPrimary: false,
 });

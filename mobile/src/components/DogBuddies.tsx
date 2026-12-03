@@ -42,7 +42,7 @@ export function DogBuddies({ buddies, onOpenDog }: DogBuddiesProps) {
               hitSlop={4}
               style={{ width: AVATAR + spacing.lg, alignItems: 'center', gap: spacing.xs }}
             >
-              <Avatar name={dog.name} photoUrl={dog.photoUrl} size={AVATAR} placeholderIcon="paw" />
+              <Avatar name={dog.name} photo={dog} size={AVATAR} placeholderIcon="paw" />
               <Text variant="label" align="center" numberOfLines={lines}>
                 {dog.name}
               </Text>

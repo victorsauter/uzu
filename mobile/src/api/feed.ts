@@ -3,6 +3,7 @@ import { infiniteQueryOptions, useInfiniteQuery, type InfiniteData } from '@tans
 import { roundCoordinate } from '@/lib/geo';
 
 import { api, unwrap } from './client';
+import { avatarSource, cardPhotoSource, gridPhotoSource } from './photo';
 import { souvenirKeys } from './souvenirs';
 import type { FeedFilter, FeedItem, FeedPage, GeoPoint } from './types';
 
@@ -120,16 +121,20 @@ export function feedPhotoUrls(page: FeedPage | undefined): string[] {
   const urls: string[] = [];
   for (const item of page?.items ?? []) {
     if (!isShowableFeedItem(item)) continue;
-    const add = (url: string | null | undefined) => {
+    const add = (url: string | undefined) => {
       if (url) urls.push(url);
     };
     if (item.souvenir) {
-      add(item.souvenir.author.photoUrl);
-      for (const photo of item.souvenir.photos) add(photo.thumbnailUrl);
+      add(avatarSource(item.souvenir.author).uri);
+      // One photo is a full-width card (640 px), several are a grid (384 px): as `SouvenirCard` draws them.
+      const photos = item.souvenir.photos;
+      for (const photo of photos) {
+        add((photos.length === 1 ? cardPhotoSource(photo) : gridPhotoSource(photo)).uri);
+      }
     } else if (item.dog) {
-      add(item.dog.photoUrl);
+      add(avatarSource(item.dog).uri);
     } else if (item.careRequest) {
-      add(item.careRequest.dogs[0]?.photoUrl);
+      add(avatarSource(item.careRequest.dogs[0]).uri);
     }
   }
   return urls;

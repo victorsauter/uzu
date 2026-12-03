@@ -288,7 +288,7 @@ export default function DogDetailScreen() {
       <Stack.Screen options={{ title: data.name }} />
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
         <View style={{ width: DOG_AVATAR, height: DOG_AVATAR }}>
-          <Avatar name={data.name} photoUrl={data.photoUrl} size={DOG_AVATAR} />
+          <Avatar name={data.name} photo={data} size={DOG_AVATAR} />
           {users.length > 0 ? (
             <View style={{ position: 'absolute', right: -spacing.sm, bottom: -spacing.xs }}>
               <AvatarStack
@@ -430,13 +430,7 @@ export default function DogDetailScreen() {
                   <ListItem
                     title={name}
                     accessibilityLabel={format(t.dog.memberA11y, { name, role })}
-                    left={
-                      <Avatar
-                        name={member.user.displayName}
-                        photoUrl={member.user.photoUrl}
-                        size={40}
-                      />
-                    }
+                    left={<Avatar name={member.user.displayName} photo={member.user} size={40} />}
                     below={<Badge label={role} tone="primary" />}
                     right={itsMe ? undefined : <Icon name="chevron" size={16} color="textMuted" />}
                     onPress={
@@ -472,13 +466,7 @@ export default function DogDetailScreen() {
                   name: oneOffCarer.id === user?.id ? t.dog.you : oneOffCarer.displayName,
                   role: t.dog.roleOneOffCarer,
                 })}
-                left={
-                  <Avatar
-                    name={oneOffCarer.displayName}
-                    photoUrl={oneOffCarer.photoUrl}
-                    size={40}
-                  />
-                }
+                left={<Avatar name={oneOffCarer.displayName} photo={oneOffCarer} size={40} />}
                 below={<Badge label={t.dog.roleOneOffCarer} tone="info" />}
                 right={
                   oneOffCarer.id === user?.id ? undefined : (

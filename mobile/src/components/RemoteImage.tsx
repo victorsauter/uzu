@@ -29,8 +29,9 @@ export interface RemoteImageProps extends Pick<
    */
   recyclingKey?: string;
   /**
-   * What to show until the photo is there: a blurhash or a thumbhash string, or an image source.
-   * Not provided by the API yet; the wrapper only passes it on.
+   * What to show until the photo is there: `{ thumbhash }` (the `placeholder` of a `PhotoSource`,
+   * see `src/api/photo.ts`), a blurhash, or an image source. It fills the box the way the photo
+   * does (`placeholderContentFit` follows `fit`).
    */
   placeholder?: ImageProps['placeholder'];
 }
@@ -60,6 +61,7 @@ export function RemoteImage({
       cachePolicy="memory-disk"
       recyclingKey={recyclingKey}
       placeholder={placeholder}
+      placeholderContentFit={fit}
       // `null` until the system has answered: nothing moves before the setting is known.
       transition={{
         duration: reduceMotion === false ? IMAGE_FADE_MS : 0,

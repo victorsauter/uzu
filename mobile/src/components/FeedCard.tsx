@@ -125,7 +125,7 @@ function NewDogCard({ dog, areaLabel }: { dog: DogSummary; areaLabel: string | n
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={dog.name} photoUrl={dog.photoUrl} size={64} />
+        <Avatar name={dog.name} photo={dog} size={64} />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text variant="subheading" numberOfLines={lines}>
             {format(t.feed.newDog, { name: dog.name })}
@@ -180,7 +180,7 @@ function DogBirthdayCard({ dog, occurredAt }: { dog: DogSummary; occurredAt: str
         backgroundColor: colors.primarySoft,
       }}
     >
-      <Avatar name={dog.name} photoUrl={dog.photoUrl} size={56} background="surface" />
+      <Avatar name={dog.name} photo={dog} size={56} background="surface" />
       <View style={{ flex: 1 }}>
         <Text variant="subheading" color="primary" numberOfLines={lines}>
           {title}
@@ -229,7 +229,7 @@ function CareRequestCard({
       <Kicker label={t.care.feedKicker} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         {request.dogs[0] ? (
-          <Avatar name={request.dogs[0].name} photoUrl={request.dogs[0].photoUrl} size={56} />
+          <Avatar name={request.dogs[0].name} photo={request.dogs[0]} size={56} />
         ) : null}
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text variant="subheading" numberOfLines={lines}>

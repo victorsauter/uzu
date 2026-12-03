@@ -4,7 +4,7 @@ import { souvenir, photoFixture, otherUser, testDog, dogSummary } from '@/test/f
 
 import { inboxPhotoUrls } from '../conversations';
 import { feedPhotoUrls } from '../feed';
-import { forgetPrefetchedPhotos, prefetchPhotos, PREFETCH_PHOTO_LIMIT } from '../photo';
+import { forgetPrefetchedPhotos, photoUri, prefetchPhotos, PREFETCH_PHOTO_LIMIT } from '../photo';
 import type { ConversationPage, FeedPage } from '../types';
 
 const prefetch = jest.mocked(Image.prefetch);
@@ -103,8 +103,18 @@ describe('prefetchPhotos', () => {
 
 describe('feedPhotoUrls', () => {
   it('lists the avatar and the thumbnails of a souvenir, the photo of a dog, a care request dog', () => {
-    const withPhoto = { ...otherUser, photoUrl: '/photos/author.jpg' };
-    const dog = { ...dogSummary(testDog), photoUrl: '/photos/dog.jpg' };
+    const withPhoto = {
+      ...otherUser,
+      photoUrl: '/photos/author.jpg',
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    };
+    const dog = {
+      ...dogSummary(testDog),
+      photoUrl: '/photos/dog.jpg',
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    };
     const page = {
       next: null,
       items: [
@@ -133,21 +143,99 @@ describe('feedPhotoUrls', () => {
           walk: null,
           dog: null,
           areaLabel: null,
-          careRequest: { dogs: [{ ...dog, photoUrl: '/photos/request-dog.jpg' }] },
+          careRequest: {
+            dogs: [
+              {
+                ...dog,
+                photoUrl: '/photos/request-dog.jpg',
+                photoThumbnailUrl: null,
+                photoPlaceholder: null,
+              },
+            ],
+          },
         },
         // A kind this version does not know: nothing to draw, nothing to prefetch.
         { kind: 'Mystery', occurredAt: '2026-12-03T07:00:00Z', souvenir: null, dog },
       ],
     } as unknown as FeedPage;
 
-    expect(feedPhotoUrls(page)).toEqual([
-      '/photos/author.jpg',
-      '/photos/thumb-1.jpg',
-      '/photos/thumb-2.jpg',
-      '/photos/dog.jpg',
-      '/photos/request-dog.jpg',
-    ]);
+    expect(feedPhotoUrls(page)).toEqual(
+      [
+        '/photos/author.jpg',
+        '/photos/thumb-1.jpg',
+        '/photos/thumb-2.jpg',
+        '/photos/dog.jpg',
+        '/photos/request-dog.jpg',
+      ].map((url) => photoUri(url)),
+    );
     expect(feedPhotoUrls(undefined)).toEqual([]);
+  });
+
+  it('lists the variants the cards request, not the originals', () => {
+    const author = {
+      ...otherUser,
+      photoUrl: '/photos/author.jpg',
+      photoThumbnailUrl: '/photos/author-256.webp',
+      photoPlaceholder: 'AAAA',
+    };
+    const dog = {
+      ...dogSummary(testDog),
+      photoUrl: '/photos/dog.jpg',
+      photoThumbnailUrl: '/photos/dog-256.webp',
+      photoPlaceholder: null,
+    };
+    const withVariants = (n: number) => ({
+      ...photoFixture(n),
+      smallThumbnailUrl: `/photos/small-${n}.webp`,
+      placeholder: 'BBBB',
+    });
+    const item = (photos: ReturnType<typeof withVariants>[]) => ({
+      kind: 'Souvenir',
+      occurredAt: '2026-12-03T10:00:00Z',
+      souvenir: souvenir({ author, photos }),
+      walk: null,
+      dog: null,
+      areaLabel: null,
+      careRequest: null,
+    });
+    const page = {
+      next: null,
+      items: [
+        // One photo is a full-width card (640 px); several are a grid (384 px).
+        item([withVariants(1)]),
+        item([withVariants(2), withVariants(3)]),
+        {
+          kind: 'NewDog',
+          occurredAt: '2026-12-03T09:00:00Z',
+          souvenir: null,
+          walk: null,
+          dog,
+          areaLabel: null,
+          careRequest: null,
+        },
+        {
+          kind: 'CareRequest',
+          occurredAt: '2026-12-03T08:00:00Z',
+          souvenir: null,
+          walk: null,
+          dog: null,
+          areaLabel: null,
+          careRequest: { dogs: [dog] },
+        },
+      ],
+    } as unknown as FeedPage;
+
+    expect(feedPhotoUrls(page)).toEqual(
+      [
+        '/photos/author-256.webp',
+        '/photos/thumb-1.jpg',
+        '/photos/author-256.webp',
+        '/photos/small-2.webp',
+        '/photos/small-3.webp',
+        '/photos/dog-256.webp',
+        '/photos/dog-256.webp',
+      ].map((url) => photoUri(url)),
+    );
   });
 });
 
@@ -156,14 +244,60 @@ describe('inboxPhotoUrls', () => {
     const page = {
       next: null,
       items: [
-        { kind: 'Walk', avatars: [{ ...otherUser, photoUrl: '/photos/walk-user.jpg' }] },
-        { kind: 'Direct', avatars: [{ ...otherUser, photoUrl: '/photos/direct.jpg' }] },
-        { kind: 'Care', avatars: [{ ...otherUser, photoUrl: null }] },
+        {
+          kind: 'Walk',
+          avatars: [
+            {
+              ...otherUser,
+              photoUrl: '/photos/walk-user.jpg',
+              photoThumbnailUrl: null,
+              photoPlaceholder: null,
+            },
+          ],
+        },
+        {
+          kind: 'Direct',
+          avatars: [
+            {
+              ...otherUser,
+              photoUrl: '/photos/direct.jpg',
+              photoThumbnailUrl: null,
+              photoPlaceholder: null,
+            },
+          ],
+        },
+        {
+          kind: 'Care',
+          avatars: [
+            { ...otherUser, photoUrl: null, photoThumbnailUrl: null, photoPlaceholder: null },
+          ],
+        },
         { kind: 'Direct', avatars: [] },
       ],
     } as unknown as ConversationPage;
 
-    expect(inboxPhotoUrls(page)).toEqual(['/photos/direct.jpg']);
+    expect(inboxPhotoUrls(page)).toEqual([photoUri('/photos/direct.jpg')]);
     expect(inboxPhotoUrls(undefined)).toEqual([]);
+  });
+
+  it('lists the 256 px variant of the avatar when there is one', () => {
+    const page = {
+      next: null,
+      items: [
+        {
+          kind: 'Direct',
+          avatars: [
+            {
+              ...otherUser,
+              photoUrl: '/photos/direct.jpg',
+              photoThumbnailUrl: '/photos/direct-256.webp',
+              photoPlaceholder: 'AAAA',
+            },
+          ],
+        },
+      ],
+    } as unknown as ConversationPage;
+
+    expect(inboxPhotoUrls(page)).toEqual([photoUri('/photos/direct-256.webp')]);
   });
 });

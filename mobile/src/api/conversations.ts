@@ -12,6 +12,7 @@ import {
 import { pageWithRead, withoutUnread } from '@/lib/unread';
 
 import { api, unwrap } from './client';
+import { avatarSource } from './photo';
 import { conversationPlaceholder } from './placeholders';
 import type {
   Conversation,
@@ -78,7 +79,8 @@ export function inboxItems(data: InboxPages | undefined): ConversationSummary[] 
 export function inboxPhotoUrls(page: ConversationPage | undefined): string[] {
   const urls: string[] = [];
   for (const conversation of page?.items ?? []) {
-    const url = conversation.kind === 'Walk' ? null : conversation.avatars[0]?.photoUrl;
+    const url =
+      conversation.kind === 'Walk' ? undefined : avatarSource(conversation.avatars[0]).uri;
     if (url) urls.push(url);
   }
   return urls;

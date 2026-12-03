@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
-import { photoUri } from '@/api/photo';
+import { fullPhotoSource } from '@/api/photo';
 import type { Photo } from '@/api/types';
 import { useWindowInsets } from '@/lib/windowInsets';
 import { format, t } from '@/strings';
@@ -27,7 +27,7 @@ const VIEWER_BACKGROUND = '#000000';
 const VIEWER_FOREGROUND = '#FFFFFF';
 
 export interface PhotoViewerProps {
-  /** The photos to page through; the original (`url`) is shown, not the thumbnail. */
+  /** The photos to page through; the original (`url`) is shown, not the thumbnail, behind the blurred preview of the photo while it loads. */
   photos: readonly Photo[];
   visible: boolean;
   /** Photo shown when the viewer opens. */
@@ -136,7 +136,7 @@ function ViewerBody({
         renderItem={({ item }) => (
           <View style={{ width: window.width, height: window.height }}>
             <RemoteImage
-              uri={photoUri(item.url)}
+              {...fullPhotoSource(item)}
               testID="photo-original"
               fit="contain"
               recyclingKey={item.id}

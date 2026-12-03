@@ -173,8 +173,8 @@ export default function ProfileScreen() {
       <ProfileHeader
         name={name}
         title={format(t.profile.greeting, { name })}
-        photoUrl={profile?.photoUrl}
-        coverUrl={profile?.coverUrl}
+        photo={profile}
+        cover={profile}
         areaLabel={profile?.homeArea?.label}
         memberSince={publicMe.data?.memberSince ?? profile?.createdAt.slice(0, 10)}
         activeRecently={publicMe.data?.activeRecently}

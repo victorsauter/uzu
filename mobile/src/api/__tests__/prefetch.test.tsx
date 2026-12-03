@@ -493,7 +493,12 @@ describe('prefetch of the photos of the first pages', () => {
         kind: 'Souvenir',
         occurredAt: new Date().toISOString(),
         souvenir: souvenir({
-          author: { ...otherUser, photoUrl: '/photos/author.jpg' },
+          author: {
+            ...otherUser,
+            photoUrl: '/photos/author.jpg',
+            photoThumbnailUrl: null,
+            photoPlaceholder: null,
+          },
           photos: [photoFixture(1), photoFixture(2)],
         }),
         walk: null,
@@ -510,7 +515,14 @@ describe('prefetch of the photos of the first pages', () => {
         id: '6f1d3c1e-0000-4000-8000-0000000000d1',
         kind: 'Direct',
         title: otherUser.displayName,
-        avatars: [{ ...otherUser, photoUrl: '/photos/friend.jpg' }],
+        avatars: [
+          {
+            ...otherUser,
+            photoUrl: '/photos/friend.jpg',
+            photoThumbnailUrl: null,
+            photoPlaceholder: null,
+          },
+        ],
         lastMessage: null,
         unreadCount: 0,
         walkId: null,

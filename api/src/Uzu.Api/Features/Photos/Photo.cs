@@ -94,6 +94,34 @@ public static class PhotoQueries
             .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName, p.SmallThumbnailFileName })
             .OfType<string>()
             .ToList();
+
+    /// <summary>
+    /// Locks the rows of these photos (<c>FOR UPDATE</c>, by id) until the current transaction ends, and returns the names of
+    /// their files as they are once locked. For a path that reads the names and then deletes the rows: the variant backfill
+    /// (<see cref="PhotoVariantBackfillJob"/>) writes a variant with a conditional update of the row, which either commits
+    /// before the lock (its variant is read here, so erased with the others) or waits for the deletion and then changes
+    /// nothing (the backfill erases the file it stored). Without the lock, a variant committed between the read and the
+    /// deletion would never be erased. Must run inside a transaction.
+    /// </summary>
+    public static async Task<List<string>> LockFileNamesAsync(
+        this IQueryable<Photo> photos, UzuDbContext db, CancellationToken cancellationToken)
+    {
+        if (db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("The photo rows can only be locked inside a transaction.");
+        }
+
+        var ids = await photos.Select(p => p.Id).ToArrayAsync(cancellationToken);
+        if (ids.Length == 0)
+        {
+            return [];
+        }
+
+        // The locking read returns the rows as they are after any transaction it waited for.
+        return await db.Photos.FromSql($"SELECT * FROM photos WHERE id = ANY({ids}) ORDER BY id FOR UPDATE")
+            .AsNoTracking()
+            .FileNamesAsync(cancellationToken);
+    }
 }
 
 internal sealed class PhotoConfiguration : IEntityTypeConfiguration<Photo>

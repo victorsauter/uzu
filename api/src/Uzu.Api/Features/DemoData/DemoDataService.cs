@@ -257,6 +257,19 @@ public sealed partial class DemoDataService(
 
         // Dogs whose humans are all demo accounts; a dog someone else also owns stays with them (see below).
         var demoDogs = db.Dogs.Where(d => d.Members.Any(m => demoIds.Contains(m.UserId)) && !d.Members.Any(m => !demoIds.Contains(m.UserId)));
+        // The accounts, then every dog linked to them, then (below) the photos are locked (FOR UPDATE, by id) before their file
+        // names are read: the variant backfill writes a variant with a conditional update of the row, which either commits
+        // before the lock (its variant is read and erased) or waits and then finds the row gone (it erases its own file).
+        var lockedUserIds = demoIds.Order().ToArray();
+        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = ANY({lockedUserIds}) ORDER BY id FOR UPDATE")
+            .ToListAsync(cancellationToken);
+        var linkedDogIds = await db.Dogs.Where(d => d.Members.Any(m => demoIds.Contains(m.UserId)))
+            .OrderBy(d => d.Id)
+            .Select(d => d.Id)
+            .ToArrayAsync(cancellationToken);
+        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM dogs WHERE id = ANY({linkedDogIds}) ORDER BY id FOR UPDATE")
+            .ToListAsync(cancellationToken);
+
         // Avatars, covers and dog photos, with their variants.
         var files = (await db.Users.Where(u => demoIds.Contains(u.Id))
                 .Select(u => new[] { u.PhotoFileName, u.PhotoThumbnailFileName, u.CoverPhotoFileName, u.CoverThumbnailFileName })
@@ -268,7 +281,7 @@ public sealed partial class DemoDataService(
 
         // Photo drafts someone uploaded while signed in as a demo account, files included (like an account deletion).
         var demoDrafts = db.Photos.Drafts().Where(p => p.UploaderId != null && demoIds.Contains(p.UploaderId.Value));
-        files.AddRange(await demoDrafts.FileNamesAsync(cancellationToken));
+        files.AddRange(await demoDrafts.LockFileNamesAsync(db, cancellationToken));
         await demoDrafts.ExecuteDeleteAsync(cancellationToken);
 
         // Walks: kept when someone else registered or wrote; deleted otherwise (with their registrations and thread).
@@ -292,7 +305,7 @@ public sealed partial class DemoDataService(
         // V2 (spec §4.16). Photos of their souvenirs: the rows go with the souvenirs (cascade), the files after the commit.
         files.AddRange(await db.Photos
             .Where(p => p.SouvenirId != null && demoIds.Contains(p.Souvenir!.AuthorId))
-            .FileNamesAsync(cancellationToken));
+            .LockFileNamesAsync(db, cancellationToken));
         await RemoveCareAsync(demoIds, now, cancellationToken);
 
         // What the demo accounts wrote on other people's content stays attached to nothing otherwise (foreign keys set it to null):
@@ -314,7 +327,7 @@ public sealed partial class DemoDataService(
         var organizationPhotos = db.Photos.Where(p => p.OrganizationId != null
             && ((p.Organization!.CreatedById != null && demoIds.Contains(p.Organization.CreatedById.Value) && !keptOrganizationIds.Contains(p.OrganizationId.Value))
                 || (p.UploaderId != null && demoIds.Contains(p.UploaderId.Value))));
-        files.AddRange(await organizationPhotos.FileNamesAsync(cancellationToken));
+        files.AddRange(await organizationPhotos.LockFileNamesAsync(db, cancellationToken));
         await organizationPhotos.ExecuteDeleteAsync(cancellationToken);
 
         await db.Memberships.Where(m => demoIds.Contains(m.UserId)).ExecuteDeleteAsync(cancellationToken);

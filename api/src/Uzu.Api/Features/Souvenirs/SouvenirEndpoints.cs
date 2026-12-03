@@ -307,7 +307,7 @@ public static class SouvenirEndpoints
                 return problem;
             }
 
-            files = await PhotoFilesAsync(db.Photos.Where(p => p.SouvenirId == id), cancellationToken);
+            files = await db.Photos.Where(p => p.SouvenirId == id).LockFileNamesAsync(db, cancellationToken);
             await db.Souvenirs.Where(s => s.Id == id).ExecuteDeleteAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -334,6 +334,11 @@ public static class SouvenirEndpoints
                 return problem;
             }
 
+            // The photo rows are locked before they are read, so that a variant the backfill commits meanwhile is read and
+            // erased with the photo (PhotoQueries.LockFileNamesAsync).
+            await db.Database
+                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE souvenir_id = {id} AND removed_at IS NULL ORDER BY id FOR UPDATE")
+                .ToListAsync(cancellationToken);
             var photos = await db.Photos.Where(p => p.SouvenirId == id && p.RemovedAt == null).ToListAsync(cancellationToken);
             photo = photos.SingleOrDefault(p => p.Id == photoId);
             if (photo is null)
@@ -630,9 +635,6 @@ public static class SouvenirEndpoints
         return authorId == userId ? null : Forbidden();
     }
 
-    /// <summary>The file names of these photos: original, thumbnail and small thumbnail.</summary>
-    internal static Task<List<string>> PhotoFilesAsync(IQueryable<Photo> photos, CancellationToken cancellationToken) =>
-        photos.FileNamesAsync(cancellationToken);
 
     /// <summary>Same answer as the profile: unknown, deleted or hidden person (a suspended one exists, with no visible souvenir).</summary>
     private static Task<bool> UserIsVisibleAsync(UzuDbContext db, Guid id, Guid viewerId, CancellationToken cancellationToken) =>

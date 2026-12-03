@@ -140,7 +140,8 @@ public sealed partial class AccountDeletion(
         // Photo drafts are deleted with their files (spec V2 §4.16); other photos keep their row and lose their
         // uploader through the foreign key (SetNull). Uploading a draft takes the account lock held here.
         var drafts = db.Photos.Drafts().Where(p => p.UploaderId == userId);
-        var draftFiles = await drafts.FileNamesAsync(cancellationToken);
+        // Rows locked as they are read: a variant the backfill commits meanwhile is erased too (LockFileNamesAsync).
+        var draftFiles = await drafts.LockFileNamesAsync(db, cancellationToken);
         await drafts.ExecuteDeleteAsync(cancellationToken);
 
         // Their souvenirs go with their photos (files after the commit) and tags (spec V2 §4.16, ADR 0051); publishing
@@ -150,7 +151,7 @@ public sealed partial class AccountDeletion(
         // account (cascade), and their comments on other souvenirs stay without author (foreign key SetNull), as the
         // photos' uploader does. Writing a paw or a comment takes the account lock held here.
         var souvenirs = db.Souvenirs.Where(s => s.AuthorId == userId);
-        var souvenirFiles = await SouvenirEndpoints.PhotoFilesAsync(db.Photos.Where(p => souvenirs.Any(s => s.Id == p.SouvenirId)), cancellationToken);
+        var souvenirFiles = await db.Photos.Where(p => souvenirs.Any(s => s.Id == p.SouvenirId)).LockFileNamesAsync(db, cancellationToken);
         await souvenirs.ExecuteDeleteAsync(cancellationToken);
 
         // Blocks in both directions, then friendships and friend requests on both sides (spec V2 §4.16). A friend write on

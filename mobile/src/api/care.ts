@@ -171,6 +171,7 @@ export function useCreateCareRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateCareRequest) => unwrap(api.POST('/api/v1/care-requests', { body })),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: (request) => {
       queryClient.setQueryData(careKeys.request(request.id), request);
       careChanged(queryClient);
@@ -184,6 +185,7 @@ export function useCancelCareRequest(id: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.POST('/api/v1/care-requests/{id}/cancel', { params: { path: { id } } })),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -194,6 +196,7 @@ export function useStopCareSeries(id: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.POST('/api/v1/care-requests/{id}/stop-series', { params: { path: { id } } })),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -211,6 +214,7 @@ export function useApplyToCareRequest(id: string) {
           body: { message: message.trim() || null },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -228,6 +232,7 @@ export function useAcceptCareApplication(id: string) {
           params: { path: { id, applicationId } },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -242,6 +247,7 @@ export function useDeclineCareApplication(id: string) {
           params: { path: { id, applicationId } },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -256,6 +262,7 @@ export function useWithdrawCareApplication(id: string) {
           params: { path: { id, applicationId } },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -273,6 +280,7 @@ export function useCancelCare(id: string) {
           body: { reason: reason.trim() || null },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: (care) => {
       queryClient.setQueryData(careKeys.care(care.id), care);
       careChanged(queryClient);

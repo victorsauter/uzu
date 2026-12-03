@@ -52,6 +52,7 @@ export function useUpdateNotificationPreferences() {
         }),
       );
     },
+    meta: { invalidates: [preferenceKeys.all] },
     onMutate: async (change) => {
       await queryClient.cancelQueries({ queryKey: preferenceKeys.all });
       const previous = queryClient.getQueryData<NotificationPreferences>(preferenceKeys.all);

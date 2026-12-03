@@ -31,6 +31,7 @@ export function useEnableCalendarFeed() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.POST('/api/v1/calendar-feed')),
+    meta: { invalidates: [calendarFeedKeys.feed] },
     onSuccess: (feed) => queryClient.setQueryData(calendarFeedKeys.feed, feed),
   });
 }
@@ -40,6 +41,7 @@ export function useResetCalendarFeed() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.POST('/api/v1/calendar-feed/reset')),
+    meta: { invalidates: [calendarFeedKeys.feed] },
     onSuccess: (feed) => queryClient.setQueryData(calendarFeedKeys.feed, feed),
   });
 }
@@ -49,6 +51,7 @@ export function useDisableCalendarFeed() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/v1/calendar-feed')),
+    meta: { invalidates: [calendarFeedKeys.feed] },
     onSuccess: () => queryClient.setQueryData(calendarFeedKeys.feed, DISABLED_CALENDAR_FEED),
   });
 }

@@ -169,6 +169,7 @@ export function useStartDirectConversation() {
   return useMutation({
     mutationFn: ({ userId, text }: StartDirectConversationInput): Promise<Conversation> =>
       unwrap(api.POST('/api/v1/conversations/direct', { body: { userId, text: text.trim() } })),
+    meta: { invalidates: [conversationKeys.all, ['users']] },
     onSuccess: (conversation) => {
       queryClient.setQueryData(conversationKeys.detail(conversation.id), conversation);
       conversationsChanged(queryClient);

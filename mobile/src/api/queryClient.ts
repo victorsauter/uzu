@@ -1,4 +1,11 @@
-import { focusManager, MutationCache, onlineManager, QueryClient } from '@tanstack/react-query';
+import {
+  focusManager,
+  MutationCache,
+  onlineManager,
+  QueryClient,
+  type MutationMeta,
+  type QueryKey,
+} from '@tanstack/react-query';
 import * as Network from 'expo-network';
 import { AppState, Platform } from 'react-native';
 
@@ -6,6 +13,19 @@ import { ApiError } from './errors';
 
 import { PERSIST_MAX_AGE_MS } from './persistence';
 import { staleTimeForKey } from './staleTimes';
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    mutationMeta: {
+      /**
+       * What a 404 or 409 refusal of this write makes stale: the queries of what the write is
+       * about (`invalidateAfterOutdatedData`). Declared next to the mutation. Left out, every query
+       * is invalidated (the safe fallback); an empty list invalidates nothing.
+       */
+      invalidates?: readonly QueryKey[];
+    };
+  }
+}
 
 const MAX_RETRIES = 2;
 
@@ -40,13 +60,30 @@ export function isOutdatedDataError(error: unknown): boolean {
   );
 }
 
+/**
+ * After a 404 or 409 refusal, what the screen shows is out of date: the queries the mutation
+ * declares in `meta.invalidates` are invalidated (those on screen refetch, the others are marked
+ * stale and refetch when next shown). A mutation that declares nothing invalidates every query, as
+ * all of them did before `meta` existed. Not awaited: the message of the refusal must not wait.
+ */
+export function invalidateAfterOutdatedData(
+  queryClient: QueryClient,
+  meta: MutationMeta | undefined,
+): void {
+  const keys = meta?.invalidates;
+  if (keys === undefined) {
+    void queryClient.invalidateQueries();
+    return;
+  }
+  for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
+}
+
 export function createQueryClient(): QueryClient {
   const queryClient: QueryClient = new QueryClient({
     mutationCache: new MutationCache({
-      // One mechanism for every write: queries on screen refetch, the others are
-      // marked stale. Not awaited: the message of the refusal must not wait for it.
-      onError: (error) => {
-        if (isOutdatedDataError(error)) void queryClient.invalidateQueries();
+      // One mechanism for every write, whatever the screen does with the error.
+      onError: (error, _variables, _context, mutation) => {
+        if (isOutdatedDataError(error)) invalidateAfterOutdatedData(queryClient, mutation.meta);
       },
     }),
     defaultOptions: {

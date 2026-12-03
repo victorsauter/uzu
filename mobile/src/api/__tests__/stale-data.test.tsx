@@ -9,13 +9,14 @@ import type { UpdateDogRequest } from '@/api/types';
 import { useRegisterDogs } from '@/api/walks';
 import { SessionProvider } from '@/auth';
 import { sessionStore } from '@/auth/sessionStore';
-import { authResponse, testDog } from '@/test/fixtures';
+import { authResponse, testDog, walkDetail, walkResult } from '@/test/fixtures';
 import { mockApi, ok } from '@/test/mockApi';
 
 /**
  * Walks display other people's data (names and photos of participants, dogs,
  * the name of an organisation): when that data changes, every walk query is
  * stale, and so is the page of an organisation, which lists its upcoming walks.
+ * A write on one walk or one organisation makes only its own views stale.
  */
 describe('mutations mark the views that show their data as stale', () => {
   const clients: QueryClient[] = [];
@@ -31,13 +32,23 @@ describe('mutations mark the views that show their data as stale', () => {
     clients.push(queryClient);
     const views = {
       search: ['walks', 'search', { lat: 47.5 }],
+      otherSearch: ['walks', 'search', { lat: 45 }],
       detail: ['walks', 'walk-1'],
       thread: ['walks', 'walk-1', 'messages'],
+      otherWalk: ['walks', 'walk-2'],
       mine: ['me', 'walks', 'Participant', 'Upcoming'],
       organization: ['organizations', 'org-1'],
       members: ['organizations', 'org-1', 'members'],
+      otherOrganization: ['organizations', 'org-2'],
     } as const;
     for (const key of Object.values(views)) queryClient.setQueryData(key, { cached: true });
+    // walk-1, a walk of org-1, is in the first search and in my walks; walk-2 is elsewhere.
+    const organization = { id: 'org-1', name: 'Club canin' };
+    queryClient.setQueryData(views.detail, walkDetail({ id: 'walk-1', organization }));
+    queryClient.setQueryData(views.otherWalk, walkDetail({ id: 'walk-2' }));
+    queryClient.setQueryData(views.search, [walkResult({ id: 'walk-1', organization })]);
+    queryClient.setQueryData(views.otherSearch, [walkResult({ id: 'walk-2' })]);
+    queryClient.setQueryData(views.mine, [walkResult({ id: 'walk-1', organization })]);
     const wrapper = ({ children }: PropsWithChildren) => (
       <QueryClientProvider client={queryClient}>
         <SessionProvider>{children}</SessionProvider>
@@ -67,6 +78,8 @@ describe('mutations mark the views that show their data as stale', () => {
 
     expect(stale('search') && stale('detail') && stale('thread') && stale('mine')).toBe(true);
     expect(stale('organization') && stale('members')).toBe(true);
+    // Which walks show me is not known: all of them.
+    expect(stale('otherSearch') && stale('otherWalk') && stale('otherOrganization')).toBe(true);
   });
 
   it('updating a dog refreshes the walks it is registered to', async () => {
@@ -102,6 +115,10 @@ describe('mutations mark the views that show their data as stale', () => {
     await act(() => result.current.mutateAsync([testDog.id]));
 
     expect(stale('detail') && stale('search') && stale('mine') && stale('organization')).toBe(true);
+    expect(stale('thread')).toBe(true);
+    // Nothing that does not show this walk.
+    expect(stale('otherSearch') || stale('otherWalk') || stale('otherOrganization')).toBe(false);
+    expect(stale('members')).toBe(false);
   });
 
   it('editing an organisation refreshes the walks that carry its name', async () => {
@@ -112,6 +129,9 @@ describe('mutations mark the views that show their data as stale', () => {
     await act(() => result.current.mutateAsync({ name: 'Nouveau nom' }));
 
     expect(stale('organization') && stale('search') && stale('detail') && stale('mine')).toBe(true);
+    expect(stale('members')).toBe(true);
+    // Other organisations and the walks that do not show this one are left alone.
+    expect(stale('otherOrganization') || stale('otherSearch') || stale('otherWalk')).toBe(false);
   });
 
   it('joining an organisation refreshes the walks its members may now register to', async () => {
@@ -122,5 +142,6 @@ describe('mutations mark the views that show their data as stale', () => {
     await act(() => result.current.mutateAsync());
 
     expect(stale('search') && stale('detail') && stale('organization')).toBe(true);
+    expect(stale('otherOrganization') || stale('otherSearch') || stale('otherWalk')).toBe(false);
   });
 });

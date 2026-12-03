@@ -117,11 +117,48 @@ export function souvenirsChanged(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: souvenirKeys.all });
 }
 
-/** Same, without the galleries (a paw or a comment changes no photo). */
-function souvenirCountsChanged(queryClient: QueryClient): void {
+/** True for a souvenir itself, or an item of a list or of the feed that is (or carries) it. */
+function isSouvenir(item: unknown, id: string): boolean {
+  if (typeof item !== 'object' || item === null) return false;
+  const value = item as { id?: unknown; souvenir?: { id?: unknown } | null };
+  return value.id === id || value.souvenir?.id === id;
+}
+
+/**
+ * True when the data of a souvenir query shows the souvenir `id`: its detail, or a loaded page of
+ * a person's or a dog's souvenirs, of a care journal or of the feed.
+ */
+export function holdsSouvenir(data: unknown, id: string): boolean {
+  if (isSouvenir(data, id)) return true;
+  const pages = (data as { pages?: unknown } | null | undefined)?.pages;
+  return (
+    Array.isArray(pages) &&
+    pages.some((page: { items?: unknown } | null | undefined) => {
+      const items = page?.items;
+      return Array.isArray(items) && items.some((item) => isSouvenir(item, id));
+    })
+  );
+}
+
+/**
+ * The counts of one souvenir changed (a paw, a comment): its detail, paws and comments, and the
+ * lists and feed pages that show it are read again; other souvenirs and the galleries (no photo
+ * changed) are left alone. Not awaited, like `souvenirsChanged`.
+ */
+export function souvenirCountsChanged(
+  queryClient: QueryClient,
+  id: string,
+  { comments = true }: { comments?: boolean } = {},
+): void {
   void queryClient.invalidateQueries({
     queryKey: souvenirKeys.all,
-    predicate: (query) => query.queryKey[1] !== 'gallery',
+    predicate: ({ queryKey, state }) => {
+      const [, kind, ownerId] = queryKey;
+      if (kind === 'gallery') return false;
+      if (kind === 'comments') return comments && ownerId === id;
+      if (kind === 'detail' || kind === 'paws') return ownerId === id;
+      return holdsSouvenir(state.data, id);
+    },
   });
 }
 
@@ -141,6 +178,7 @@ export function useCreateSouvenir() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateSouvenirRequest) => unwrap(api.POST('/api/v1/souvenirs', { body })),
+    meta: { invalidates: [souvenirKeys.all] },
     onSuccess: (souvenir) => souvenirSaved(queryClient, souvenir),
   });
 }
@@ -151,6 +189,7 @@ export function useUpdateSouvenir(id: string) {
   return useMutation({
     mutationFn: (body: UpdateSouvenirRequest) =>
       unwrap(api.PATCH('/api/v1/souvenirs/{id}', { params: { path: { id } }, body })),
+    meta: { invalidates: [souvenirKeys.all] },
     onSuccess: (souvenir) => souvenirSaved(queryClient, souvenir),
   });
 }
@@ -160,6 +199,7 @@ export function useDeleteSouvenir(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/v1/souvenirs/{id}', { params: { path: { id } } })),
+    meta: { invalidates: [souvenirKeys.all] },
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: souvenirKeys.detail(id) });
       souvenirsChanged(queryClient);
@@ -177,6 +217,7 @@ export function useDeleteSouvenirPhoto(id: string) {
           params: { path: { id, photoId } },
         }),
       ),
+    meta: { invalidates: [souvenirKeys.all] },
     onSuccess: () => souvenirsChanged(queryClient),
   });
 }
@@ -189,6 +230,7 @@ export function useUntagDog(id: string) {
       unwrap(
         api.DELETE('/api/v1/souvenirs/{id}/dogs/{dogId}', { params: { path: { id, dogId } } }),
       ),
+    meta: { invalidates: [souvenirKeys.all] },
     onSuccess: () => souvenirsChanged(queryClient),
   });
 }
@@ -209,7 +251,8 @@ export function useSetPaw(souvenirId: string) {
           ? api.PUT('/api/v1/souvenirs/{id}/paw', { params: { path: { id: souvenirId } } })
           : api.DELETE('/api/v1/souvenirs/{id}/paw', { params: { path: { id: souvenirId } } }),
       ),
-    onSuccess: () => souvenirCountsChanged(queryClient),
+    meta: { invalidates: [souvenirKeys.all] },
+    onSuccess: () => souvenirCountsChanged(queryClient, souvenirId),
   });
 }
 
@@ -248,6 +291,7 @@ export function useCreateComment(id: string) {
       unwrap(
         api.POST('/api/v1/souvenirs/{id}/comments', { params: { path: { id } }, body: { text } }),
       ),
+    meta: { invalidates: [souvenirKeys.all] },
     onSuccess: async (comment) => {
       const key = souvenirKeys.comments(id);
       await queryClient.cancelQueries({ queryKey: key });
@@ -258,10 +302,7 @@ export function useCreateComment(id: string) {
         return { ...data, pages: [{ ...latest!, items: [...latest!.items, comment] }, ...older] };
       });
       // Nothing was loaded yet: read it all; the count of the souvenir changed in every case.
-      void queryClient.invalidateQueries({
-        queryKey: souvenirKeys.all,
-        predicate: (query) => query.queryKey[1] !== 'gallery' && query.queryKey[1] !== 'comments',
-      });
+      souvenirCountsChanged(queryClient, id, { comments: false });
       if (!queryClient.getQueryData(key)) void queryClient.invalidateQueries({ queryKey: key });
     },
   });
@@ -279,6 +320,7 @@ export function useDeleteComment(id: string) {
       );
       return commentId;
     },
+    meta: { invalidates: [souvenirKeys.all] },
     onSuccess: (commentId) => {
       queryClient.setQueryData<CommentPages>(souvenirKeys.comments(id), (data) =>
         data
@@ -291,7 +333,7 @@ export function useDeleteComment(id: string) {
             }
           : data,
       );
-      souvenirCountsChanged(queryClient);
+      souvenirCountsChanged(queryClient, id);
     },
   });
 }

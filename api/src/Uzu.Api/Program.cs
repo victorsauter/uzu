@@ -105,6 +105,15 @@ builder.Services.AddScoped<RefreshTokenPurgeJob>();
 builder.Services.AddScoped<DraftPhotoPurgeJob>();
 builder.Services.AddScoped<RemovedContentPurgeJob>();
 builder.Services.AddScoped<CareJob>();
+builder.Services.AddScoped<PhotoVariantBackfillJob>();
+builder.Services.AddOptions<PhotoBackfillOptions>()
+    .BindConfiguration(PhotoBackfillOptions.SectionName)
+    .PostConfigure(o =>
+    {
+        o.PhotosPerRun = Math.Clamp(o.PhotosPerRun, 1, 1000);
+        o.Pause = o.Pause < TimeSpan.Zero ? TimeSpan.Zero : o.Pause;
+    })
+    .ValidateOnStart();
 builder.Services.AddOptions<BackgroundJobsOptions>().BindConfiguration(BackgroundJobsOptions.SectionName);
 builder.Services.AddHostedService<BackgroundJobsService>();
 

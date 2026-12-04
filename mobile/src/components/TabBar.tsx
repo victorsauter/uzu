@@ -8,6 +8,8 @@ import { Keyboard, Platform, View, useWindowDimensions } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
+import { NavigationContext } from 'expo-router/react-navigation';
+
 import { haptics } from '@/lib/haptics';
 import { format, t } from '@/strings';
 import {
@@ -24,6 +26,7 @@ import { Icon } from './Icon';
 import { Material } from './Material';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
+import { useToastClearance } from './Toast';
 
 /**
  * Distance from the bottom of the screen to the bottom of the capsule. Android: `tabBar.bottomGap`
@@ -81,11 +84,35 @@ function subscribeHide(listener: () => void) {
 }
 const hiddenSnapshot = () => hiders.size > 0;
 
+/** Whether a sheet or a docked bar has asked the tab bar to step aside (`useHideTabBar`). */
+export function isTabBarHiddenByScreens(): boolean {
+  return hiddenSnapshot();
+}
+
+/** Whether the screen that holds the caller is the one shown (true outside a navigator). */
+function useScreenFocused(): boolean {
+  const navigation = useContext(NavigationContext);
+  const [focused, setFocused] = useState(() => navigation?.isFocused() ?? true);
+  useEffect(() => {
+    if (!navigation) return;
+    const unsubscribers = [
+      navigation.addListener('focus', () => setFocused(true)),
+      navigation.addListener('blur', () => setFocused(false)),
+    ];
+    return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
+  }, [navigation]);
+  return focused;
+}
+
 /**
- * While `hidden`, the tab bar steps aside: for a sheet rendered inside a tab screen, which must
- * cover the whole screen (the « Créer » sheet is rendered around the tabs and needs none of this).
+ * While `hidden` and the caller's screen is shown, the tab bar steps aside: for a sheet rendered
+ * inside a tab screen, which must cover the whole screen (the « Créer » sheet is rendered around
+ * the tabs and needs none of this), and for a tab screen with a docked `ActionBar`, which takes
+ * the bar's place (`Screen`'s `footer`).
  */
-export function useHideTabBar(hidden: boolean): void {
+export function useHideTabBar(when: boolean): void {
+  const focused = useScreenFocused();
+  const hidden = when && focused;
   useEffect(() => {
     if (!hidden) return;
     const token = Symbol('tab-bar-hider');
@@ -170,6 +197,8 @@ export function TabBar({
   useEffect(() => {
     onHeightChange?.(space);
   }, [onHeightChange, space]);
+  // A toast floats above the bar, not when the bar has stepped aside (keyboard, sheet, docked bar).
+  useToastClearance(hidden ? 0 : space);
 
   const routes = state.routes;
   const activeRoute = routes[state.index];
@@ -331,7 +360,8 @@ export function TabBar({
           {tabs}
         </View>
       ) : (
-        <Material testID="tab-bar-capsule" style={capsuleStyle}>
+        // Charter 4.18: the capsule's glass is tinted with `materialTint`.
+        <Material testID="tab-bar-capsule" tint="material" style={capsuleStyle}>
           {tabs}
         </Material>
       )}

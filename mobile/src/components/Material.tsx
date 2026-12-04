@@ -41,6 +41,11 @@ export interface MaterialProps {
   /** Tinted with the primary colour: the main action, an active filter. Text on it: `onPrimary`. */
   tinted?: boolean;
   /**
+   * Tint of untinted glass: `glass` (default, `glassTint`, light enough for a pill over the map)
+   * or `material` (`materialTint`, denser in dark): the tab bar capsule (charter 4.18).
+   */
+  tint?: 'glass' | 'material';
+  /**
    * Fades the surface away. Glass dematerialises instead (Apple advises against
    * lowering its opacity: it stops rendering), so its content fades by itself.
    */
@@ -58,6 +63,7 @@ export function Material({
   style,
   variant = 'control',
   tinted = false,
+  tint = 'glass',
   hidden = false,
   testID,
 }: PropsWithChildren<MaterialProps>) {
@@ -76,7 +82,9 @@ export function Material({
       <GlassView
         testID={testID}
         glassEffectStyle={{ style: hidden ? 'none' : 'regular', animate: true }}
-        tintColor={tinted ? colors.primary : colors.glassTint}
+        tintColor={
+          tinted ? colors.primary : tint === 'material' ? colors.materialTint : colors.glassTint
+        }
         colorScheme={dark ? 'dark' : 'light'}
         style={style}
       >

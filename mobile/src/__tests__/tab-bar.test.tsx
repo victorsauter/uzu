@@ -4,7 +4,16 @@ import * as Reanimated from 'react-native-reanimated';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
 import { sessionStore } from '@/auth/sessionStore';
-import { Screen, tabBarBottomOffset, tabBarSpace, tabLabelsFit, Text } from '@/components';
+import {
+  isTabBarHiddenByScreens,
+  paddingAboveFooter,
+  Screen,
+  tabBarBottomOffset,
+  tabBarSpace,
+  tabLabelsFit,
+  Text,
+} from '@/components';
+import * as Toast from '@/components/Toast';
 import { haptics } from '@/lib/haptics';
 import { format, plural, t } from '@/strings';
 import { authResponse, carerProfile, testDog, testUser } from '@/test/fixtures';
@@ -345,6 +354,42 @@ describe('where the bar sits', () => {
     const content = StyleSheet.flatten(scroll.props.contentContainerStyle) as ViewStyle;
     expect(content.paddingBottom).toBe(spacing.lg + space);
     expect(scroll.props.scrollIndicatorInsets).toEqual({ bottom: space });
+  });
+
+  it('lets a docked action bar replace it on a tab screen, padding the content once', async () => {
+    await renderWithTheme(
+      <BottomTabBarHeightContext.Provider value={1}>
+        <Screen testID="tab-screen" edges={['top', 'left', 'right']} footer={<Text>Barre</Text>}>
+          <Text>Contenu</Text>
+        </Screen>
+      </BottomTabBarHeightContext.Provider>,
+    );
+    await fireEvent(screen.getByTestId('screen-footer'), 'layout', {
+      nativeEvent: { layout: { height: 90 } },
+    });
+    const scroll = screen.getByTestId('tab-screen');
+    const content = StyleSheet.flatten(scroll.props.contentContainerStyle) as ViewStyle;
+    expect(content.paddingBottom).toBe(paddingAboveFooter(90, spacing.xl, spacing.lg));
+    expect(scroll.props.scrollIndicatorInsets).toEqual({ bottom: 90 });
+    expect(isTabBarHiddenByScreens()).toBe(true);
+    await act(async () => screen.unmount());
+    expect(isTabBarHiddenByScreens()).toBe(false);
+  });
+
+  it('keeps a toast above it, and not once it has stepped aside', async () => {
+    const clearance = jest.spyOn(Toast, 'useToastClearance');
+    const listeners: Record<string, (() => void)[]> = {};
+    const add = Keyboard.addListener.bind(Keyboard);
+    jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener, context) => {
+      (listeners[event] ??= []).push(listener as () => void);
+      return add(event, listener, context);
+    });
+    await openAt('/feed');
+    await screen.findByText(t.feed.emptyTitle);
+    expect(clearance).toHaveBeenLastCalledWith(tabBarSpace(0, Platform.OS));
+
+    await act(async () => listeners.keyboardWillShow?.forEach((listener) => listener()));
+    expect(clearance).toHaveBeenLastCalledWith(0);
   });
 
   it('leaves a screen outside the tabs as it was', async () => {

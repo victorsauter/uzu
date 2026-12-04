@@ -731,7 +731,8 @@ are `info`. The mascot keeps its own colours in dark.
 - **Built (Decided, ADR 0068):** one bar drawn by the app on both platforms, no native tabs. It floats
   over the tab screens, which scroll under it and keep its height at their end (`useTabBarInset`).
   iOS: on the home indicator's inset (12 above the edge without one). It steps aside while the
-  keyboard is up and while a sheet of a tab screen is open. The pill slides in 140 ms (none with
+  keyboard is up, while a sheet of a tab screen is open and on a tab screen with a docked ActionBar
+  (which takes its place). A toast floats above it (`useToastClearance`). The pill slides in 140 ms (none with
   Reduce Motion). Labels grow up to 130 %; where the four do not fit (320 pt, larger text on a narrow
   phone) the tabs show their icons only, their names stay for screen readers (« Carte, 1 sur 4 »).
 

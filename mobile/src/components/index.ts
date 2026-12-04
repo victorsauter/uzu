@@ -106,6 +106,7 @@ export {
   TabBar,
   tabBarBottomOffset,
   tabBarSpace,
+  isTabBarHiddenByScreens,
   tabLabelsFit,
   useHideTabBar,
   useTabBarInset,

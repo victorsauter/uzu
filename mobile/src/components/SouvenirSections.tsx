@@ -11,6 +11,7 @@ import { Button } from './Button';
 import { isDefinitiveError } from './ErrorState';
 import { PressableScale } from './PressableScale';
 import { RemoteImage } from './RemoteImage';
+import { SectionHeader } from './SectionHeader';
 import { SouvenirCard } from './SouvenirCard';
 import { Text } from './Text';
 
@@ -19,7 +20,10 @@ const GALLERY_COLUMNS = 3;
 export interface SouvenirsSectionProps {
   /** Whose souvenirs: a person's, or those that tag a dog. */
   owner: SouvenirOwner;
-  /** « + Souvenir »: given where the person may publish (my profile, my dog's page). */
+  /**
+   * « + Souvenir »: given where the person may publish (my profile, my dog's page). It is the
+   * action of the section's title (a `TextLink`, charter 4.9), not a button in the content.
+   */
   onAdd?: () => void;
   /** What an empty list says. */
   emptyMessage: string;
@@ -38,18 +42,18 @@ export function SouvenirsSection({ owner, onAdd, emptyMessage }: SouvenirsSectio
 
   if (souvenirs.isError && isDefinitiveError(souvenirs.error)) return null;
   return (
-    <View style={{ gap: spacing.md }}>
-      <Text variant="heading">{t.souvenir.sectionTitle}</Text>
-      {onAdd ? (
-        <Button
-          label={t.souvenir.add}
-          accessibilityLabel={t.souvenir.addA11y}
-          variant="tonal"
-          onPress={onAdd}
-        />
-      ) : null}
+    <View>
+      <SectionHeader
+        first
+        title={t.souvenir.sectionTitle}
+        action={
+          onAdd
+            ? { label: t.souvenir.add, accessibilityLabel: t.souvenir.addA11y, onPress: onAdd }
+            : undefined
+        }
+      />
       {items.length > 0 ? (
-        <>
+        <View style={{ gap: spacing.md }}>
           {items.map((souvenir) => (
             <SouvenirCard
               key={souvenir.id}
@@ -67,7 +71,7 @@ export function SouvenirsSection({ owner, onAdd, emptyMessage }: SouvenirsSectio
               onPress={() => souvenirs.fetchNextPage()}
             />
           ) : null}
-        </>
+        </View>
       ) : souvenirs.isPending ? (
         <Text color="textMuted">{t.common.loading}</Text>
       ) : souvenirs.isError ? (
@@ -101,8 +105,8 @@ export function GallerySection({ owner }: GallerySectionProps) {
 
   if (gallery.isPending || gallery.isError || items.length === 0) return null;
   return (
-    <View style={{ gap: spacing.md }}>
-      <Text variant="heading">{t.souvenir.galleryTitle}</Text>
+    <View>
+      <SectionHeader first title={t.souvenir.galleryTitle} />
       <View
         accessibilityLabel={t.souvenir.galleryTitle}
         style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -gap / 2 }}
@@ -136,12 +140,14 @@ export function GallerySection({ owner }: GallerySectionProps) {
         ))}
       </View>
       {gallery.hasNextPage ? (
-        <Button
-          label={t.souvenir.loadMorePhotos}
-          variant="tonal"
-          loading={gallery.isFetchingNextPage}
-          onPress={() => gallery.fetchNextPage()}
-        />
+        <View style={{ marginTop: spacing.md }}>
+          <Button
+            label={t.souvenir.loadMorePhotos}
+            variant="tonal"
+            loading={gallery.isFetchingNextPage}
+            onPress={() => gallery.fetchNextPage()}
+          />
+        </View>
       ) : null}
     </View>
   );

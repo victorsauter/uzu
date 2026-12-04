@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
@@ -14,59 +14,27 @@ import {
 } from '@/api/organizations';
 import type { Membership } from '@/api/types';
 import {
+  ActionMenu,
   Avatar,
   Badge,
   Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  Screen,
+  DetailScreen,
+  ListGroup,
+  ListRow,
+  SectionHeader,
   Text,
+  type ActionMenuAction,
 } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
-function MemberCard({
-  member,
-  onOpenUser,
-  children,
-}: {
-  member: Membership;
-  onOpenUser: (userId: string) => void;
-  children?: ReactNode;
-}) {
-  const { spacing } = useTheme();
-  return (
-    <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={member.user.displayName} photo={member.user} />
-        <Text
-          variant="subheading"
-          style={{ flex: 1 }}
-          accessibilityRole="button"
-          accessibilityLabel={format(t.walk.organizerA11y, { name: member.user.displayName })}
-          onPress={() => onOpenUser(member.user.id)}
-        >
-          {member.user.displayName}
-        </Text>
-        {member.status === 'Accepted' ? (
-          <Badge
-            tone={member.role === 'Member' ? 'neutral' : 'primary'}
-            label={enumLabel('MembershipRole', member.role)}
-          />
-        ) : null}
-      </View>
-      {children}
-    </Card>
-  );
-}
-
 /**
- * Members and requests, for the owner and the educators (the API answers 403
- * to anyone else). The owner also changes roles; educators only handle
- * requests and remove simple members.
+ * Members and requests, for the owner and the educators (the API answers 403 to anyone else), on
+ * the detail template: two grouped lists, the requests (accept and decline under the person) and
+ * the members. The owner also changes roles; educators only handle requests and remove simple
+ * members: those actions are in the « … » menu of the member's row. The screen has no primary
+ * action to dock: each request has its own two buttons, both tonal or plain.
  */
 export default function MembersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -81,34 +49,31 @@ export default function MembersScreen() {
   const [error, setError] = useState<string | null>(null);
   const onError = (e: unknown) => setError(errorMessage(e));
 
-  if (organization.isPending || members.isPending) {
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
-  }
+  if (organization.isPending || members.isPending) return <DetailScreen status="loading" />;
   if (members.isError) {
     const forbidden = members.error instanceof ApiError && members.error.status === 403;
-    return (
-      <Screen scroll={false}>
-        {forbidden ? (
-          <EmptyState icon="info" title={t.organization.membersForbidden} />
-        ) : (
-          <ErrorState error={members.error} onRetry={() => members.refetch()} />
-        )}
-      </Screen>
+    return forbidden ? (
+      <DetailScreen
+        status="empty"
+        empty={{ icon: 'info', title: t.organization.membersForbidden }}
+      />
+    ) : (
+      <DetailScreen
+        status="error"
+        error={{ error: members.error, onRetry: () => members.refetch() }}
+      />
     );
   }
   if (organization.isError) {
     return (
-      <Screen scroll={false}>
-        <ErrorState
-          error={organization.error}
-          notFoundTitle={t.organization.notFoundTitle}
-          onRetry={() => organization.refetch()}
-        />
-      </Screen>
+      <DetailScreen
+        status="error"
+        error={{
+          error: organization.error,
+          notFoundTitle: t.organization.notFoundTitle,
+          onRetry: () => organization.refetch(),
+        }}
+      />
     );
   }
 
@@ -134,127 +99,166 @@ export default function MembersScreen() {
   const openUser = (userId: string) =>
     router.push({ pathname: '/users/[id]', params: { id: userId } });
 
+  /** The « … » menu of a member: what my role allows on them, never on me or on the owner. */
+  function actionsOn(member: Membership): ActionMenuAction[] {
+    const itsMe = member.id === mine?.id;
+    // The owner removes educators and members; educators remove members; nobody removes the owner or themselves.
+    const canRemove = !itsMe && member.role !== 'Owner' && (owner || member.role === 'Member');
+    const canChangeRole = owner && !itsMe && member.role !== 'Owner';
+    return [
+      ...(canChangeRole
+        ? [
+            {
+              id: 'role',
+              label: member.role === 'Educator' ? t.organization.demote : t.organization.promote,
+            },
+          ]
+        : []),
+      ...(canRemove ? [{ id: 'remove', label: t.organization.remove, destructive: true }] : []),
+    ];
+  }
+
+  function onMemberAction(member: Membership, action: string) {
+    if (action === 'remove') {
+      confirmRemove(member);
+      return;
+    }
+    setError(null);
+    changeRole.mutate(
+      { membershipId: member.id, role: member.role === 'Educator' ? 'Member' : 'Educator' },
+      { onError },
+    );
+  }
+
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <DetailScreen>
       <Stack.Screen options={{ title: t.organization.membersTitle }} />
 
-      <Text variant="heading">{t.organization.requests}</Text>
+      <SectionHeader first title={t.organization.requests} />
       {members.data.requests.length === 0 ? (
         <Text color="textMuted">{t.organization.noRequests}</Text>
       ) : (
-        members.data.requests.map((request) => {
-          const name = request.user.displayName;
-          return (
-            <MemberCard key={request.id} member={request} onOpenUser={openUser}>
-              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={t.organization.accept}
-                    accessibilityLabel={format(t.organization.acceptA11y, { name })}
-                    loading={
-                      decide.isPending &&
-                      decide.variables?.membershipId === request.id &&
-                      decide.variables.accept
-                    }
-                    onPress={() => {
-                      setError(null);
-                      decide.mutate({ membershipId: request.id, accept: true }, { onError });
-                    }}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={t.organization.decline}
-                    accessibilityLabel={format(t.organization.declineA11y, { name })}
-                    variant="tonal"
-                    loading={
-                      decide.isPending &&
-                      decide.variables?.membershipId === request.id &&
-                      !decide.variables.accept
-                    }
-                    onPress={() => {
-                      setError(null);
-                      decide.mutate({ membershipId: request.id, accept: false }, { onError });
-                    }}
-                  />
+        <ListGroup>
+          {members.data.requests.map((request) => {
+            const name = request.user.displayName;
+            return (
+              <View key={request.id}>
+                <ListRow
+                  title={name}
+                  avatar={<Avatar name={name} photo={request.user} size="md" />}
+                  accessibilityLabel={format(t.walk.organizerA11y, { name })}
+                  onPress={() => openUser(request.user.id)}
+                />
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    gap: spacing.sm,
+                    paddingHorizontal: spacing.lg,
+                    paddingBottom: spacing.md,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      label={t.organization.accept}
+                      accessibilityLabel={format(t.organization.acceptA11y, { name })}
+                      variant="tonal"
+                      size="sm"
+                      loading={
+                        decide.isPending &&
+                        decide.variables?.membershipId === request.id &&
+                        decide.variables.accept
+                      }
+                      onPress={() => {
+                        setError(null);
+                        decide.mutate({ membershipId: request.id, accept: true }, { onError });
+                      }}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      label={t.organization.decline}
+                      accessibilityLabel={format(t.organization.declineA11y, { name })}
+                      variant="plain"
+                      size="sm"
+                      loading={
+                        decide.isPending &&
+                        decide.variables?.membershipId === request.id &&
+                        !decide.variables.accept
+                      }
+                      onPress={() => {
+                        setError(null);
+                        decide.mutate({ membershipId: request.id, accept: false }, { onError });
+                      }}
+                    />
+                  </View>
                 </View>
               </View>
-            </MemberCard>
-          );
-        })
+            );
+          })}
+        </ListGroup>
       )}
 
       {isMembersListCapped(members.data.requests.length) ? (
-        <Text color="textMuted" accessibilityLiveRegion="polite">
-          {format(t.organization.requestsPartial, { count: members.data.requests.length })}
-        </Text>
+        <View style={{ marginTop: spacing.md }}>
+          <Text color="textMuted" accessibilityLiveRegion="polite">
+            {format(t.organization.requestsPartial, { count: members.data.requests.length })}
+          </Text>
+        </View>
       ) : null}
 
-      <Text variant="heading">{t.organization.members}</Text>
+      <SectionHeader title={t.organization.members} />
       {members.data.members.length === 0 ? (
         <Text color="textMuted">{t.organization.noMembers}</Text>
       ) : (
-        members.data.members.map((member) => {
-          const name = member.user.displayName;
-          const itsMe = member.id === mine?.id;
-          // The owner removes educators and members; educators remove members; nobody removes the owner or themselves.
-          const canRemove =
-            !itsMe && member.role !== 'Owner' && (owner || member.role === 'Member');
-          const canChangeRole = owner && !itsMe && member.role !== 'Owner';
-          if (!canRemove && !canChangeRole)
-            return <MemberCard key={member.id} member={member} onOpenUser={openUser} />;
-          return (
-            <MemberCard key={member.id} member={member} onOpenUser={openUser}>
-              {canChangeRole ? (
-                <Button
-                  label={
-                    member.role === 'Educator' ? t.organization.demote : t.organization.promote
-                  }
-                  accessibilityLabel={format(
-                    member.role === 'Educator'
-                      ? t.organization.demoteA11y
-                      : t.organization.promoteA11y,
-                    { name },
-                  )}
-                  variant="tonal"
-                  loading={changeRole.isPending && changeRole.variables?.membershipId === member.id}
-                  onPress={() => {
-                    setError(null);
-                    changeRole.mutate(
-                      {
-                        membershipId: member.id,
-                        role: member.role === 'Educator' ? 'Member' : 'Educator',
-                      },
-                      { onError },
-                    );
-                  }}
-                />
-              ) : null}
-              {canRemove ? (
-                <Button
-                  label={t.organization.remove}
-                  accessibilityLabel={format(t.organization.removeA11y, { name })}
-                  variant="tonal"
-                  loading={remove.isPending && remove.variables === member.id}
-                  onPress={() => confirmRemove(member)}
-                />
-              ) : null}
-            </MemberCard>
-          );
-        })
+        <ListGroup>
+          {members.data.members.map((member) => {
+            const name = member.user.displayName;
+            const actions = actionsOn(member);
+            return (
+              // The « … » menu is a sibling of the row, not inside its target.
+              <View key={member.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flex: 1 }}>
+                  <ListRow
+                    title={name}
+                    avatar={<Avatar name={name} photo={member.user} size="md" />}
+                    below={
+                      <Badge
+                        tone={member.role === 'Member' ? 'neutral' : 'primary'}
+                        label={enumLabel('MembershipRole', member.role)}
+                      />
+                    }
+                    accessibilityLabel={format(t.walk.organizerA11y, { name })}
+                    onPress={() => openUser(member.user.id)}
+                  />
+                </View>
+                {actions.length > 0 ? (
+                  <ActionMenu
+                    label={format(t.organization.memberActionsA11y, { name })}
+                    actions={actions}
+                    onAction={(action) => onMemberAction(member, action)}
+                  />
+                ) : null}
+              </View>
+            );
+          })}
+        </ListGroup>
       )}
 
       {isMembersListCapped(members.data.members.length) ? (
-        <Text color="textMuted" accessibilityLiveRegion="polite">
-          {format(t.organization.membersPartial, { count: members.data.members.length })}
-        </Text>
+        <View style={{ marginTop: spacing.md }}>
+          <Text color="textMuted" accessibilityLiveRegion="polite">
+            {format(t.organization.membersPartial, { count: members.data.members.length })}
+          </Text>
+        </View>
       ) : null}
 
       {error ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <View style={{ marginTop: spacing.md }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        </View>
       ) : null}
-    </Screen>
+    </DetailScreen>
   );
 }

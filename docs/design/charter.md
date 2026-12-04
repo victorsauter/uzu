@@ -1190,6 +1190,13 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     search field, the chip row and the count caption, the selected walk as the fawn coat block (the
     selected place as the tinted card), the « Position non disponible » notice as a warning banner,
     the whole place card as one target, the « Liste » view on the same rules.
+  - Detail screens (step D7): dog page (facts as quiet cells in `FactGrid`, « Ses humains » and
+    « Ses copains de balade » as grouped lists, « Modifier » docked, « Ne plus m'occuper de »,
+    « Supprimer » and « Signaler » in the « … » menu), the dog invitation (landing screen with the
+    docked pair, role sheet as a grouped list), the organisation page, its members and its search
+    (list template), the souvenir page (the « … » menu of the author, comments with their own menu,
+    the composer docked like the message composer). Not in code: the floating back and « … » of 5.1
+    (the « … » sits in the content header) and the compact header after scroll.
   - Walk detail (step D6): the map edge to edge with the floating « Retour » and « … » buttons (no
     navigation header), the sheet at radius 28 with the sticker badge, title and organiser row, the
     rendez-vous as the one warm-black coat block (date and time in one line, « Itinéraire »), the facts

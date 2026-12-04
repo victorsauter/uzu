@@ -22,6 +22,7 @@ import {
   walkDetail,
   walkResult,
 } from '@/test/fixtures';
+import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -422,6 +423,11 @@ describe('publishing a souvenir', () => {
 
 // ---- The souvenir
 
+/** The « … » menu of the souvenir screen, named after the author. */
+const souvenirMenu = (name: string) => format(t.souvenir.actionsA11y, { name });
+/** The « … » menu of a comment, named after its author. */
+const commentMenu = (name: string) => format(t.souvenir.commentActionsA11y, { name });
+
 const mineSouvenir = (overrides = {}) =>
   souvenir({ author: testUser, text: 'Ma balade', ...overrides });
 
@@ -474,9 +480,8 @@ describe('the screen of a souvenir', () => {
     await openSouvenir(souvenir({ text: 'Une photo du lac' }));
 
     expect(await screen.findByText('Une photo du lac')).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.souvenir.report })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t.souvenir.edit })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.souvenir.delete })).toBeNull();
+    // « Signaler » is the one entry of the « … » menu: no author tool.
+    expect(await openMenu(souvenirMenu(otherUser.displayName))).toEqual([t.souvenir.report]);
   });
 
   it('reports the souvenir with the Souvenir kind', async () => {
@@ -486,7 +491,8 @@ describe('the screen of a souvenir', () => {
       [`GET /api/v1/souvenirs/${shown.id}/comments`]: () => ok({ items: [c], next: null }),
     });
 
-    await fireEvent.press(await screen.findByRole('button', { name: t.souvenir.report }));
+    await screen.findByText(c.text);
+    await chooseFromMenu(souvenirMenu(otherUser.displayName), t.souvenir.report);
     await waitFor(() => expect(screen).toHavePathname('/report'));
     expect(screen).toHaveSearchParams({
       kind: 'souvenir',
@@ -527,11 +533,8 @@ describe('the screen of a souvenir', () => {
       [`GET /api/v1/souvenirs/${shown.id}/comments`]: () => ok({ items: [c], next: null }),
     });
 
-    await fireEvent.press(
-      await screen.findByRole('button', {
-        name: format(t.souvenir.commentReportA11y, { name: otherUser.displayName }),
-      }),
-    );
+    await screen.findByText(c.text);
+    await chooseFromMenu(commentMenu(otherUser.displayName), t.souvenir.commentReport);
     await waitFor(() => expect(screen).toHavePathname('/report'));
     expect(screen).toHaveSearchParams({ kind: 'comment', id: c.id, name: otherUser.displayName });
   });
@@ -590,7 +593,8 @@ describe('the screen of a souvenir', () => {
     });
 
     expect(screen.queryByText(t.souvenir.friendsOnly)).toBeNull();
-    await fireEvent.press(await screen.findByRole('button', { name: t.souvenir.edit }));
+    await screen.findByText(mine.text);
+    await chooseFromMenu(souvenirMenu(testUser.displayName), t.souvenir.edit);
     expect(
       screen.getByRole('radio', { name: t.souvenir.audienceMembers, selected: true }),
     ).toBeTruthy();
@@ -608,13 +612,37 @@ describe('the screen of a souvenir', () => {
     expect(screen.queryByRole('button', { name: t.souvenir.save })).toBeNull();
   });
 
+  it('swaps the docked composer for « Enregistrer » and « Annuler » while the author edits', async () => {
+    const mine = mineSouvenir();
+    await openSouvenir(mine);
+    await screen.findByText(mine.text);
+    expect(await openMenu(souvenirMenu(testUser.displayName))).toEqual([
+      t.souvenir.edit,
+      t.souvenir.delete,
+    ]);
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.souvenir.edit }));
+
+    const footer = within(await screen.findByTestId('screen-footer'));
+    expect(footer.getByRole('button', { name: t.souvenir.save })).toBe(
+      screen.getByTestId('action-bar-primary'),
+    );
+    expect(footer.getByRole('button', { name: t.common.cancel })).toBeTruthy();
+    expect(screen.queryByLabelText(t.souvenir.commentLabel)).toBeNull();
+    // One primary at a time.
+    expect(screen.queryByRole('button', { name: t.souvenir.commentSend })).toBeNull();
+
+    await fireEvent.press(footer.getByRole('button', { name: t.common.cancel }));
+    expect(await screen.findByLabelText(t.souvenir.commentLabel)).toBeTruthy();
+  });
+
   it('says why an edit is refused and keeps the form open', async () => {
     const mine = mineSouvenir();
     await openSouvenir(mine, {
       [`PATCH /api/v1/souvenirs/${mine.id}`]: () => problemResponse(403, 'souvenir.forbidden'),
     });
 
-    await fireEvent.press(await screen.findByRole('button', { name: t.souvenir.edit }));
+    await screen.findByText(mine.text);
+    await chooseFromMenu(souvenirMenu(testUser.displayName), t.souvenir.edit);
     await fireEvent.press(screen.getByRole('button', { name: t.souvenir.save }));
 
     expect(await screen.findByText(t.errors['souvenir.forbidden'])).toBeTruthy();
@@ -628,7 +656,8 @@ describe('the screen of a souvenir', () => {
       [`DELETE /api/v1/souvenirs/${mine.id}`]: noContent,
     });
 
-    await fireEvent.press(await screen.findByRole('button', { name: t.souvenir.delete }));
+    await screen.findByText(mine.text);
+    await chooseFromMenu(souvenirMenu(testUser.displayName), t.souvenir.delete);
     expect(alert.mock.calls.at(-1)![0]).toBe(t.souvenir.deleteConfirmTitle);
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
     await confirmAlert(alert);
@@ -712,6 +741,15 @@ describe('comments', () => {
     expect(screen.queryByRole('button', { name: t.souvenir.loadOlderComments })).toBeNull();
   });
 
+  it('docks the composer at the bottom, « Publier » being the one primary of the screen', async () => {
+    await openSouvenir(shown);
+    await screen.findByText(t.souvenir.commentsTitle);
+    const footer = within(screen.getByTestId('screen-footer'));
+    expect(footer.getByLabelText(t.souvenir.commentLabel)).toBeTruthy();
+    expect(footer.getByRole('button', { name: t.souvenir.commentSend })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.souvenir.report })).toBeNull();
+  });
+
   it('posts a comment, which joins the list at once', async () => {
     const posted = comment({ id: 'new', text: 'Merci !', isMine: true, author: testUser });
     const list = [c1];
@@ -770,11 +808,8 @@ describe('comments', () => {
       },
     });
 
-    await fireEvent.press(
-      await screen.findByRole('button', {
-        name: format(t.souvenir.commentDeleteA11y, { name: otherUser.displayName }),
-      }),
-    );
+    await screen.findByText('Premier');
+    await chooseFromMenu(commentMenu(otherUser.displayName), t.souvenir.commentDelete);
     await confirmAlert(alert);
 
     await waitFor(() => expect(screen.queryByText('Premier')).toBeNull());
@@ -789,12 +824,8 @@ describe('comments', () => {
     });
 
     await screen.findByText('Le mien');
-    expect(screen.getAllByRole('button', { name: /Supprimer le commentaire/ })).toHaveLength(1);
-    expect(
-      screen.getByRole('button', {
-        name: format(t.souvenir.commentDeleteA11y, { name: testUser.displayName }),
-      }),
-    ).toBeTruthy();
+    // Only my own comment has the « Supprimer » entry; the other one only offers « Signaler ».
+    expect(await openMenu(commentMenu(testUser.displayName))).toEqual([t.souvenir.commentDelete]);
   });
 
   it('shows the comment of a deleted account without its author', async () => {

@@ -15,6 +15,7 @@ import {
   organizationSummary,
   photoFixture,
 } from '@/test/fixtures';
+import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -214,7 +215,10 @@ describe('no booking and no calendar', () => {
     expect(screen.queryByText(booking)).toBeNull();
     expect(screen.queryByRole('button', { name: booking })).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: t.organization.edit }));
+    await chooseFromMenu(
+      format(t.organization.actionsA11y, { name: kennel().name }),
+      t.organization.edit,
+    );
     await screen.findByRole('button', { name: t.common.save });
     expect(screen.queryByText(booking)).toBeNull();
     expect(screen.queryByRole('button', { name: booking })).toBeNull();

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
-import { Banner, Button, Card, Screen, Text, TextField } from '@/components';
+import { Banner, Button, Card, Mascot, Screen, Text, TextField } from '@/components';
 import { isAppleSignInAvailable } from '@/auth/providers/apple';
 import { isGoogleSignInAvailable } from '@/auth/providers/google';
 import { signInErrorMessage, useAppleSignIn, useDevSignIn, useGoogleSignIn } from '@/auth/signIn';
@@ -55,7 +55,8 @@ export default function SignInScreen() {
     <Screen contentStyle={{ justifyContent: 'center' }}>
       {notice ? <Banner tone="info" message={notice} /> : null}
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
-        <Text variant="title" color="primary">
+        <Mascot expression="neutral" />
+        <Text variant="display" color="primary">
           {t.app.name}
         </Text>
         <Text color="textMuted" align="center">
@@ -168,11 +169,7 @@ export default function SignInScreen() {
         </Card>
       ) : null}
 
-      {error ? (
-        <Text color="danger" align="center" accessibilityLiveRegion="polite">
-          {signInErrorMessage(error)}
-        </Text>
-      ) : null}
+      {error ? <Banner tone="danger" message={signInErrorMessage(error)} /> : null}
 
       <Text variant="caption" color="textMuted" align="center">
         {t.auth.legalIntro}

@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { config } from '@/lib/config';
@@ -44,6 +44,7 @@ describe('the development gallery', () => {
       'colours',
       'typography',
       'scales',
+      'buttons',
       'badges',
       'fields',
     ]);
@@ -82,6 +83,27 @@ describe('the development gallery', () => {
     }
     expect(screen.getByText('pill')).toBeTruthy();
     expect(screen.getAllByText('xl').length).toBeGreaterThan(0);
+  });
+
+  it('shows every button variant at every size, with its states, the text link and the icon buttons', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+    for (const size of ['sm', 'md', 'lg']) {
+      const group = within(screen.getByTestId(`gallery-buttons-size-${size}`));
+      for (const variant of ['primary', 'tonal', 'plain', 'dangerSoft', 'danger']) {
+        expect(group.getByRole('button', { name: variant })).toBeTruthy();
+      }
+    }
+    const icons = within(screen.getByTestId('gallery-buttons-icon'));
+    expect(icons.getAllByRole('button')).toHaveLength(5);
+    const disabled = within(screen.getByTestId('gallery-buttons-disabled'));
+    for (const button of disabled.getAllByRole('button')) expect(button).toBeDisabled();
+    const loading = within(screen.getByTestId('gallery-buttons-loading'));
+    for (const button of loading.getAllByRole('button')) expect(button).toBeBusy();
+    expect(screen.getByRole('link', { name: "Conditions d'utilisation" })).toBeTruthy();
+    for (const variant of ['tonal', 'compact', 'material']) {
+      expect(screen.getByRole('button', { name: `${variant} icon button` })).toBeTruthy();
+    }
   });
 
   it('draws every field with its states', async () => {

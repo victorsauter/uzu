@@ -183,7 +183,7 @@ export default function InboxScreen() {
                     accessibilityLabel={format(t.friends.ignoreA11y, {
                       name: request.user.displayName,
                     })}
-                    variant="secondary"
+                    variant="tonal"
                     disabled={accept.isPending || ignore.isPending}
                     onPress={() => {
                       setActionError(null);
@@ -263,7 +263,7 @@ export default function InboxScreen() {
                   </Text>
                   <Button
                     label={t.common.retry}
-                    variant="secondary"
+                    variant="tonal"
                     onPress={() => void fetchNextPage()}
                   />
                 </View>

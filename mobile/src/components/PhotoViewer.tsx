@@ -213,7 +213,7 @@ function ViewerBody({
               <View style={{ flex: 1 }}>
                 <Button
                   label={t.photo.viewerReport}
-                  variant="secondary"
+                  variant="tonal"
                   disabled={deleting}
                   onPress={() => onReport?.(photo)}
                 />

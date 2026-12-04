@@ -77,7 +77,7 @@ function WriteButton({ userId, name }: { userId: string; name: string }) {
       <Button
         label={t.conversation.write}
         accessibilityLabel={format(t.conversation.writeA11y, { name })}
-        variant="secondary"
+        variant="tonal"
         loading={looking}
         onPress={() => void write()}
       />
@@ -114,7 +114,7 @@ function WriteButton({ userId, name }: { userId: string; name: string }) {
       />
       <Button
         label={t.conversation.cancel}
-        variant="secondary"
+        variant="tonal"
         disabled={start.isPending}
         onPress={() => setComposing(false)}
       />
@@ -340,7 +340,7 @@ export default function PublicProfileScreen() {
             <Button
               label={t.block.unblock}
               accessibilityLabel={format(t.block.unblockA11y, { name: displayName })}
-              variant="secondary"
+              variant="tonal"
               loading={unblock.isPending}
               onPress={() => {
                 setActionError(null);
@@ -351,7 +351,7 @@ export default function PublicProfileScreen() {
             <Button
               label={t.block.action}
               accessibilityLabel={format(t.block.actionA11y, { name: displayName })}
-              variant="secondary"
+              variant="tonal"
               disabled={blocks.isPending}
               loading={block.isPending}
               onPress={confirmBlock}
@@ -359,7 +359,7 @@ export default function PublicProfileScreen() {
           )}
           <Button
             label={t.report.action}
-            variant="secondary"
+            variant="tonal"
             onPress={() => router.push(reportHref('user', id, displayName))}
           />
           {actionError ? (

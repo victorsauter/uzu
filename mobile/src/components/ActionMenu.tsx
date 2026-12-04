@@ -3,12 +3,10 @@ import { View, type ViewInstance } from 'react-native';
 
 import { haptics } from '@/lib/haptics';
 import { t } from '@/strings';
-import { useTheme } from '@/theme';
 
 import { AnchoredMenu, type Anchor } from './AnchoredMenu';
-import { Icon } from './Icon';
+import { IconButton, IconButtonFace, useIconButtonMetrics } from './IconButton';
 import { NativeMenuView } from './nativeMenu';
-import { PressableScale } from './PressableScale';
 
 export interface ActionMenuAction {
   id: string;
@@ -31,7 +29,7 @@ export interface ActionMenuProps {
  * as `MenuPill`). Choosing an action runs it and closes the menu.
  */
 export function ActionMenu({ label, actions, onAction, testID }: ActionMenuProps) {
-  const { minTouchSize } = useTheme();
+  const { box: size } = useIconButtonMetrics('compact');
   const anchorRef = useRef<ViewInstance>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -41,10 +39,9 @@ export function ActionMenu({ label, actions, onAction, testID }: ActionMenuProps
     onAction(id);
   }
 
-  const face = <Icon name="more" size={20} color="textMuted" />;
   const box = {
-    width: minTouchSize,
-    height: minTouchSize,
+    width: size,
+    height: size,
     alignItems: 'center',
     justifyContent: 'center',
   } as const;
@@ -62,7 +59,7 @@ export function ActionMenu({ label, actions, onAction, testID }: ActionMenuProps
         onPressAction={({ nativeEvent }) => choose(nativeEvent.event)}
       >
         <View accessible accessibilityRole="button" accessibilityLabel={label} style={box}>
-          {face}
+          <IconButtonFace icon="more" variant="compact" />
         </View>
       </NativeMenuView>
     );
@@ -70,9 +67,11 @@ export function ActionMenu({ label, actions, onAction, testID }: ActionMenuProps
 
   return (
     <>
-      <PressableScale
+      <IconButton
         testID={testID}
-        accessibilityRole="button"
+        icon="more"
+        variant="compact"
+        faceRef={anchorRef}
         accessibilityLabel={label}
         accessibilityHint={t.common.menuPillHint}
         accessibilityState={{ expanded: open }}
@@ -83,12 +82,7 @@ export function ActionMenu({ label, actions, onAction, testID }: ActionMenuProps
             setAnchor({ x, y, width, height }),
           );
         }}
-        style={box}
-      >
-        <View ref={anchorRef} collapsable={false}>
-          {face}
-        </View>
-      </PressableScale>
+      />
       {open ? (
         <AnchoredMenu
           label={label}

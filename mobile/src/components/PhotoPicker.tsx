@@ -161,13 +161,13 @@ export function PhotoPicker({
       <View style={{ gap: spacing.sm, alignSelf: 'stretch' }}>
         <Button
           label={cover ? t.photo.coverFromLibrary : t.photo.fromLibrary}
-          variant="secondary"
+          variant="tonal"
           disabled={disabled || removing}
           onPress={() => choose('library')}
         />
         <Button
           label={cover ? t.photo.coverTakePhoto : t.photo.takePhoto}
-          variant="secondary"
+          variant="tonal"
           disabled={disabled || removing}
           onPress={() => choose('camera')}
         />
@@ -189,7 +189,7 @@ export function PhotoPicker({
       {cameraDenied ? (
         <Button
           label={t.common.openSettings}
-          variant="secondary"
+          variant="tonal"
           onPress={() => void openAppSettings()}
         />
       ) : null}

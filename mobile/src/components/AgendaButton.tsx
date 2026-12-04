@@ -6,7 +6,7 @@ import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { Icon } from './Icon';
-import { Material } from './Material';
+import { IconButton } from './IconButton';
 import { PressableScale } from './PressableScale';
 
 export interface AgendaButtonProps {
@@ -25,14 +25,43 @@ export interface AgendaButtonProps {
 export function AgendaButton({ variant = 'header' }: AgendaButtonProps) {
   const router = useGuardedRouter();
   const soon = useOutingSoon();
-  const { colors, minTouchSize, controlHeights } = useTheme();
-  const floating = variant === 'floating';
-  const size = floating ? controlHeights.md : minTouchSize;
+  const { colors, minTouchSize } = useTheme();
+  const label = soon ? t.agenda.soonA11y : t.agenda.buttonA11y;
+  const dot = soon ? (
+    <View
+      testID="agenda-dot"
+      style={{
+        position: 'absolute',
+        top: variant === 'floating' ? 6 : 8,
+        right: variant === 'floating' ? 6 : 8,
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        backgroundColor: colors.danger,
+        borderWidth: 1.5,
+        borderColor: colors.background,
+      }}
+    />
+  ) : null;
+
+  if (variant === 'floating') {
+    return (
+      <IconButton
+        testID="agenda-button"
+        icon="calendar"
+        variant="material"
+        accessibilityLabel={label}
+        onPress={() => router.push('/agenda')}
+        overlay={dot}
+      />
+    );
+  }
+
   return (
     <PressableScale
       testID="agenda-button"
       accessibilityRole="button"
-      accessibilityLabel={soon ? t.agenda.soonA11y : t.agenda.buttonA11y}
+      accessibilityLabel={label}
       onPress={() => router.push('/agenda')}
       style={{
         width: minTouchSize,
@@ -41,42 +70,16 @@ export function AgendaButton({ variant = 'header' }: AgendaButtonProps) {
         justifyContent: 'center',
       }}
     >
-      <View style={{ width: size, height: size }}>
-        {floating ? (
-          <Material
-            style={{
-              width: size,
-              height: size,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: size / 2,
-            }}
-          >
-            <Icon name="calendar" size={20} color="primary" />
-          </Material>
-        ) : (
-          <View
-            style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Icon name="calendar" size={24} color="primary" />
-          </View>
-        )}
-        {soon ? (
-          <View
-            testID="agenda-dot"
-            style={{
-              position: 'absolute',
-              top: floating ? 6 : 8,
-              right: floating ? 6 : 8,
-              width: 10,
-              height: 10,
-              borderRadius: 5,
-              backgroundColor: colors.danger,
-              borderWidth: 1.5,
-              borderColor: colors.background,
-            }}
-          />
-        ) : null}
+      <View
+        style={{
+          width: minTouchSize,
+          height: minTouchSize,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name="calendar" size={24} color="primary" />
+        {dot}
       </View>
     </PressableScale>
   );

@@ -174,7 +174,7 @@ function SouvenirContent({ souvenir }: { souvenir: Souvenir }) {
           <View style={{ gap: spacing.md }}>
             <Button
               label={t.souvenir.edit}
-              variant="secondary"
+              variant="tonal"
               onPress={() => {
                 update.reset();
                 setEditing(true);
@@ -203,7 +203,7 @@ function SouvenirContent({ souvenir }: { souvenir: Souvenir }) {
                   <Button
                     label={t.souvenir.untag}
                     accessibilityLabel={format(t.souvenir.untagA11y, { name: dog.name })}
-                    variant="secondary"
+                    variant="tonal"
                     loading={untag.isPending && untag.variables === dog.id}
                     onPress={() => confirmUntag(dog.id, dog.name)}
                   />
@@ -226,7 +226,7 @@ function SouvenirContent({ souvenir }: { souvenir: Souvenir }) {
       {!mine ? (
         <Button
           label={t.souvenir.report}
-          variant="secondary"
+          variant="tonal"
           onPress={() =>
             router.push(reportHref('souvenir', souvenir.id, souvenir.author.displayName))
           }
@@ -290,7 +290,7 @@ function EditForm({
         loading={saving}
         onPress={() => onSave({ text: text.trim(), audience, showInFeed })}
       />
-      <Button label={t.common.cancel} variant="secondary" disabled={saving} onPress={onCancel} />
+      <Button label={t.common.cancel} variant="tonal" disabled={saving} onPress={onCancel} />
     </Card>
   );
 }
@@ -307,7 +307,7 @@ function Paws({ souvenir }: { souvenir: Souvenir }) {
       <Button
         label={shown ? t.souvenir.hidePaws : t.souvenir.showPaws}
         accessibilityLabel={`${shown ? t.souvenir.hidePaws : t.souvenir.showPaws} (${plural(t.souvenir.pawCount, souvenir.pawCount)})`}
-        variant="secondary"
+        variant="tonal"
         onPress={() => setShown((current) => !current)}
       />
       {shown ? (
@@ -371,14 +371,14 @@ function Comments({ souvenir, mine }: { souvenir: Souvenir; mine: boolean }) {
           <Text color="danger" accessibilityLiveRegion="polite">
             {t.souvenir.commentsFailed}
           </Text>
-          <Button label={t.common.retry} variant="secondary" onPress={() => comments.refetch()} />
+          <Button label={t.common.retry} variant="tonal" onPress={() => comments.refetch()} />
         </View>
       ) : (
         <>
           {comments.hasNextPage ? (
             <Button
               label={t.souvenir.loadOlderComments}
-              variant="secondary"
+              variant="tonal"
               loading={comments.isFetchingNextPage}
               onPress={() => comments.fetchNextPage()}
             />

@@ -260,7 +260,7 @@ export function WalkRegistrationPanel({
                   <Button
                     label={t.walk.cancelRegistration}
                     accessibilityLabel={`${t.walk.cancelRegistration} : ${name}`}
-                    variant="secondary"
+                    variant="tonal"
                     loading={cancel.isPending && cancel.variables === registration.id}
                     onPress={() => confirmCancel(registration.id, name, registration.madeBy)}
                   />
@@ -282,11 +282,11 @@ export function WalkRegistrationPanel({
             <View style={{ gap: spacing.sm }}>
               <Text variant="subheading">{t.walk.noDogTitle}</Text>
               <Text color="textMuted">{t.walk.noDogMessage}</Text>
-              <Button label={t.walk.addDog} variant="secondary" onPress={onAddDog} />
+              <Button label={t.walk.addDog} variant="tonal" onPress={onAddDog} />
               {onOpenCarerProfile ? (
                 <Button
                   label={t.walk.openCarerProfile}
-                  variant="secondary"
+                  variant="tonal"
                   onPress={onOpenCarerProfile}
                 />
               ) : null}

@@ -24,7 +24,7 @@ export function GalleryScreen() {
         <View style={{ alignSelf: 'flex-start' }}>
           <Button
             label="Back"
-            variant="secondary"
+            variant="tonal"
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           />
         </View>

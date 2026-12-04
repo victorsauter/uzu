@@ -213,7 +213,7 @@ export function OrganizationPhotos({ photos, organizationId, state }: Organizati
       {room > 0 ? (
         <Button
           label={total === 0 ? t.organization.photosAdd : t.organization.photosAddMore}
-          variant="secondary"
+          variant="tonal"
           onPress={() => void state.add()}
         />
       ) : (

@@ -74,7 +74,7 @@ function AddFriend({ name, busy, onSend }: AddFriendProps) {
       <Button label={t.friends.send} loading={busy} onPress={() => onSend(message.trim())} />
       <Button
         label={t.friends.cancelEdit}
-        variant="secondary"
+        variant="tonal"
         disabled={busy}
         onPress={() => setComposing(false)}
       />
@@ -119,7 +119,7 @@ export function FriendButton({
       <Button
         label={enumLabel('FriendshipState', 'RequestSent')}
         accessibilityHint={t.friends.sentHint}
-        variant="secondary"
+        variant="tonal"
         loading={busy}
         onPress={onCancel}
       />
@@ -137,7 +137,7 @@ export function FriendButton({
         <Button
           label={t.friends.ignore}
           accessibilityLabel={format(t.friends.ignoreA11y, { name })}
-          variant="secondary"
+          variant="tonal"
           disabled={busy}
           onPress={onIgnore}
         />
@@ -148,7 +148,7 @@ export function FriendButton({
       <Button
         label={enumLabel('FriendshipState', 'Friend')}
         accessibilityHint={t.friends.friendHint}
-        variant="secondary"
+        variant="tonal"
         loading={busy}
         onPress={confirmRemove}
       />

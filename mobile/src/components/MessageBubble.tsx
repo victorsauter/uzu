@@ -173,8 +173,8 @@ export function PendingBubble({ pending, onRetry, onDiscard }: PendingBubbleProp
             {`${t.thread.failed}${pending.error ? ` : ${pending.error}` : ''}`}
           </Text>
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <Button label={t.thread.retry} variant="secondary" onPress={onRetry} />
-            <Button label={t.thread.discard} variant="secondary" onPress={onDiscard} />
+            <Button label={t.thread.retry} variant="tonal" onPress={onRetry} />
+            <Button label={t.thread.discard} variant="tonal" onPress={onDiscard} />
           </View>
         </View>
       ) : (

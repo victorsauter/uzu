@@ -209,7 +209,7 @@ export default function CareScreen() {
 
       <Button
         label={t.care.seeRequest}
-        variant="secondary"
+        variant="tonal"
         onPress={() =>
           router.push({ pathname: '/care-requests/[id]', params: { id: data.careRequestId } })
         }
@@ -232,7 +232,7 @@ export default function CareScreen() {
               loading={cancel.isPending}
               onPress={confirmCancel}
             />
-            <Button label={t.care.keep} variant="secondary" onPress={() => setCancelling(false)} />
+            <Button label={t.care.keep} variant="tonal" onPress={() => setCancelling(false)} />
           </View>
         ) : (
           <Button

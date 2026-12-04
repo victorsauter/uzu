@@ -123,7 +123,7 @@ export default function FeedScreen() {
           <Button
             label={t.souvenir.add}
             accessibilityLabel={t.souvenir.addA11y}
-            variant="secondary"
+            variant="tonal"
             onPress={() => router.push('/souvenirs/new')}
           />
           <AgendaButton />
@@ -159,7 +159,7 @@ export default function FeedScreen() {
                 </Text>
                 <Button
                   label={t.common.retry}
-                  variant="secondary"
+                  variant="tonal"
                   onPress={() => void fetchNextPage()}
                 />
               </View>

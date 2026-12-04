@@ -89,9 +89,7 @@ export function DateField({
           onChange={handleChange}
         />
       ) : null}
-      {value ? (
-        <Button label={clearLabel} variant="secondary" onPress={() => onChange(null)} />
-      ) : null}
+      {value ? <Button label={clearLabel} variant="tonal" onPress={() => onChange(null)} /> : null}
     </FieldFrame>
   );
 }

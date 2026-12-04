@@ -265,6 +265,17 @@ export const stickerBadge = {
   darkShadowOpacity: 0.55,
 } as const;
 
+/**
+ * Marks drawn on a round avatar (charter 4.12, 4.13): the fawn ring of a selected dog or of the
+ * member's own dog, and the round check of a selected dog in the dog selector.
+ */
+export const avatarMarks = {
+  /** Width of the ring around the avatar. */
+  ring: 2,
+  /** Diameter of the check disc at the bottom right of a selected avatar. */
+  check: 20,
+} as const;
+
 /** Border widths (charter 3.5). */
 export const borderWidths = {
   /** Hairline between rows and under a bar: one physical pixel. */
@@ -375,6 +386,10 @@ export const motion = {
     menuOut: 140,
     /** Plain fade (reduced motion, appearing controls). */
     fade: 180,
+    /** How long a toast stays before it leaves by itself (charter 4.16). */
+    toast: 4000,
+    /** A toast that holds an action (« Annuler »): longer, so that there is time to reach it. */
+    toastWithAction: 7000,
   },
 } as const;
 
@@ -468,6 +483,7 @@ export interface Theme {
   badgeSizes: typeof badgeSizes;
   stickerBadge: typeof stickerBadge;
   dogTag: typeof dogTag;
+  avatarMarks: typeof avatarMarks;
   borderWidths: typeof borderWidths;
   opacity: typeof opacity;
   buttonLabels: typeof buttonLabels;
@@ -494,6 +510,7 @@ export const lightTheme: Theme = {
   badgeSizes,
   stickerBadge,
   dogTag,
+  avatarMarks,
   borderWidths,
   opacity,
   buttonLabels,

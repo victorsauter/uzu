@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import {
+  avatarMarks,
   avatarSizes,
   badgeSizes,
   borderWidths,
@@ -138,6 +139,12 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(darkTheme.dogTag).toBe(dogTag);
   });
 
+  it('has the marks of a selected or own avatar (ring 2, check 20)', () => {
+    expect(avatarMarks).toEqual({ ring: 2, check: 20 });
+    expect(lightTheme.avatarMarks).toBe(avatarMarks);
+    expect(darkTheme.avatarMarks).toBe(avatarMarks);
+  });
+
   it('has the border widths and the opacities', () => {
     expect(borderWidths).toEqual({ hairline: StyleSheet.hairlineWidth, thin: 1, control: 1.5 });
     expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, veil: 0.5, ripple: 0.12 });
@@ -201,7 +208,17 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
   });
 
   it('has the motion durations and the two new springs', () => {
-    expect(motion.durations).toEqual({ fast: 140, base: 220, slow: 320, menuOut: 140, fade: 180 });
+    expect(motion.durations).toEqual({
+      fast: 140,
+      base: 220,
+      slow: 320,
+      menuOut: 140,
+      fade: 180,
+      toast: 4000,
+      toastWithAction: 7000,
+    });
+    // A toast with an action stays longer than one without.
+    expect(motion.durations.toastWithAction).toBeGreaterThan(motion.durations.toast);
     // The paw bounces (underdamped); a sheet does not (damping ratio of about 1: critically damped).
     const ratio = (s: { damping: number; stiffness: number; mass: number }) =>
       s.damping / (2 * Math.sqrt(s.stiffness * s.mass));

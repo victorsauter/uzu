@@ -4,6 +4,7 @@ import { BadgesSection } from './BadgesSection';
 import { ButtonsSection } from './ButtonsSection';
 import { ColoursSection } from './ColoursSection';
 import { FieldsSection } from './FieldsSection';
+import { MascotSection } from './MascotSection';
 import { ScalesSection } from './ScalesSection';
 import { TypographySection } from './TypographySection';
 
@@ -24,4 +25,5 @@ export const gallerySections: GallerySection[] = [
   { id: 'buttons', Component: ButtonsSection },
   { id: 'badges', Component: BadgesSection },
   { id: 'fields', Component: FieldsSection },
+  { id: 'mascot', Component: MascotSection },
 ];

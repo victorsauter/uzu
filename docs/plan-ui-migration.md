@@ -47,9 +47,9 @@ A pull request of the review session (dark-theme mock-ups, dark values in the ch
 
 | Step | What waits |
 |---|---|
-| A2 | The dark values of `successSoft`, `warningSoft` and of the coat block roles. A2 ships the light values; the dark ones land in a small follow-up (A2b) once the charter gives them. Until then the dark theme reuses the nearest existing role, and the gap is listed in the charter. |
-| B3 | `StickerBadge` (its dark drawing). The rest of B3 does not wait. |
-| B7 | `Mascot` (the SVG sources) and `CoatBlock` (dark values). `EmptyState` keeps its icon until the mascot lands. |
+| A2 | The dark values of `successSoft`, `warningSoft` and of the coat block roles. A2 shipped the light values. **Landed with A2b** (dark palette of the charter): every dark value is in `tokens.ts`; the coat block uses existing roles (charter 4.7), so it needs no new colour role. |
+| B3 | `StickerBadge` (its dark drawing). **No longer waits** (A2b): the fill is `infoSoft`, the outline `info`. |
+| B7 | `Mascot` (the SVG sources) and `CoatBlock` (dark values). **No longer waits** (A2b): the dark coat block uses `primarySoft` and `surfaceMuted`. `EmptyState` keeps its icon until the mascot lands. |
 
 Phase D does not start before these three have landed, since its screens use the coat block and the mascot.
 

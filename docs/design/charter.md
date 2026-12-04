@@ -513,7 +513,9 @@ only (« Chaque semaine », « 8 places restantes »).
 | `media` | Photos edge to edge at the top, content padded 16 below | Souvenir |
 | `tinted` | `primarySoft`, no border, no shadow | Birthday, a highlight |
 
-- Cards are 12 apart. A card that only navigates has no button inside it.
+- Cards are 12 apart. A card that only navigates has no button inside it. A pressable card that holds
+  controls of its own (a souvenir with its paw) takes `accessible={false}`: a touch target, not one
+  grouped button, so that the controls inside stay reachable by a screen reader.
 - **In code:** fill, radius, padding, gap and `shadows.card` come from the tokens (`darkShadows.card`
   in dark: none, no border). `list` and `media` clip their content to the corners in an inner view,
   so that the outer view keeps its iOS shadow (`overflow: 'hidden'` on it would cut the shadow). A
@@ -527,8 +529,9 @@ only (« Chaque semaine », « 8 places restantes »).
 
 - **Maps to:** `CoatBlock.tsx` (**In code** since B7; shown in the development gallery only, the screens
   adopt it in phase D). Props: `coat` (`fawn`, `warmBlack`, `sand`), `kicker`, `title`, `text`,
-  `button`, `sticker` (a `StickerBadge`), `strip` (the map strip slot), `onPress` (the whole block is
-  the target; the inner button is then only drawn and hidden from the screen reader).
+  `button`, `sticker` (a `StickerBadge`), `strip` (the map strip slot), `caption` (a line under the
+  strip, the place of a walk), `onPress` and `onPressIn` (the whole block is the target; the inner button
+  is then only drawn and hidden from the screen reader).
 - **Purpose:** the one strong element of a screen. A solid block in a colour of the dog's coat.
 
 | Coat | Fill | Text | Button inside |
@@ -1163,16 +1166,21 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D. `Avatar`,
   `AvatarStack`, `Skeleton` and `Icon` take their size names since B6.)
 - **Mascot and coat block:** in code since B7 (`Mascot`, `CoatBlock`, `EmptyState` with the mascot,
-  `react-native-svg`). The screens do not use the coat block yet (phase D); no screen shows the mascot
-  outside the empty and error states.
+  `react-native-svg`). The feed uses the coat block (the first new walk, with a map strip and a caption
+  line under it) and the happy mascot of its greeting; the other screens do not yet (phase D).
 - **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
   headers, sheets and Android back of phase F are not.
-- **Screens:** migrated so far: Discussions (inbox, conversation and walk thread, D2). The profile still has its cover photo; the API still carries it until
-  step D4 (removal specified in V2 §4.1).
+- **Screens:** migrated so far: the feed (« Fil », step D1: greeting row, coat block, `media` souvenir
+  card, end line) and Discussions (inbox, conversation and walk thread, step D2). The other families
+  are not. The profile still has its cover photo; the API still carries it until step D4 (removal
+  specified in V2 §4.1). In the feed, not in code: the compact « … » menu of a souvenir header, the paw
+  stamp on a double tap of a photo (4.22) and the asleep mascot at the end of the list (the greeting
+  already holds the mascot of the screen); the other cards (new dog, birthday, care request) keep
+  their buttons for now.
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
-- **Feed greeting with a count:** decided and specified (V2 §4.8: « Deux nouvelles à renifler. », counting what
-  is new since the member's last visit, kept on the account); the endpoint is in the API, the greeting is drawn in step D1.
+- **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of
+  `newCountCaption()` (V2 §4.8).
 - **Product ideas set aside (Default):** « Ta prochaine balade » in the inbox, weekly rhythm, « one
   year ago » memories, weekly recap. Each needs a specification line.
 

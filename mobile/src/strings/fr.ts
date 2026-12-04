@@ -1098,6 +1098,17 @@ export const fr = {
     friendsEmptyAction: 'Voir mes amis',
     /** The next page failed to load. */
     loadMoreFailed: 'La suite du fil n’a pas pu être chargée.',
+    /** Greeting row (charter 6.1): « Bonjour Marie »; without a known first name, « Bonjour ». */
+    greeting: 'Bonjour',
+    greetingNamed: 'Bonjour {name}',
+    /**
+     * Caption under the greeting (spec V2 §4.8), built by `newCountCaption`: nothing new is
+     * `states.upToDate`. The words for 2 to 9 are capitalised, they start the sentence.
+     */
+    newOne: 'Une nouvelle à renifler.',
+    newMany: '{count} nouvelles à renifler.',
+    newCapped: 'Plus de {count} nouvelles à renifler.',
+    newWords: ['Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf'],
   },
   souvenir: {
     /** Entry points: my profile, a dog, a walk I attended. */

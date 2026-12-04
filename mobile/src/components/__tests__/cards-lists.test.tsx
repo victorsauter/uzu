@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Platform, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
 import { setFontScale, setFontScaleLive } from '@/test/fontScale';
 import { renderWithTheme } from '@/test/render';
@@ -124,6 +124,20 @@ describe('Card', () => {
   it('is not a button without onPress', async () => {
     await renderWithTheme(<Card testID="card" />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('stays a touch target but not a button when accessible is false, so the controls inside are reachable', async () => {
+    const onPress = jest.fn();
+    await renderWithTheme(
+      <Card onPress={onPress} accessible={false} testID="card">
+        <NativeText>Contenu</NativeText>
+        <Pressable accessibilityRole="button" accessibilityLabel="Patte" />
+      </Card>,
+    );
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Patte' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('card'));
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
 

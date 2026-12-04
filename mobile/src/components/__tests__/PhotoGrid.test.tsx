@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Photo } from '@/api/types';
@@ -39,6 +40,19 @@ describe('PhotoGrid', () => {
     expect(uris()).toEqual(photos.map((p) => `${config.apiUrl}${p.thumbnailUrl}`));
     expect(screen.getAllByRole('button')).toHaveLength(photos.length);
     expect(screen.queryByLabelText(t.photo.viewerLabel)).toBeNull();
+  });
+
+  it('draws square corners and a hairline between the photos when flush (edge to edge)', async () => {
+    await renderInSafeArea(<PhotoGrid photos={photos.slice(0, 2)} columns={2} flush />);
+
+    const tile = StyleSheet.flatten(
+      screen.getAllByRole('button')[0]!.props.style as never,
+    ) as Record<string, unknown>;
+    expect(tile.borderRadius).toBe(0);
+    const cell = StyleSheet.flatten(
+      screen.getAllByRole('button')[0]!.parent!.props.style as never,
+    ) as Record<string, unknown>;
+    expect(cell.padding).toBe(1 / 2);
   });
 
   it('opens the original of the photo touched, in the viewer', async () => {

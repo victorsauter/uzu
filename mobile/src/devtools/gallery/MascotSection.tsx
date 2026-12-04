@@ -139,8 +139,9 @@ export function MascotSection() {
               coat={coat}
               kicker={kicker}
               title={title}
-              text="Parking de la mairie, Seppois-le-Haut"
+              text="jeudi 10 décembre à 18:30 · 1 h"
               strip={<StripStandIn />}
+              caption="Parking de la mairie, Seppois-le-Haut"
               button={{ label: 'Itinéraire', onPress: () => {} }}
               sticker={<StickerBadge label="8 places restantes" />}
             />

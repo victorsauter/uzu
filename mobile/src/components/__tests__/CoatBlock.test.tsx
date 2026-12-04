@@ -271,4 +271,20 @@ describe('CoatBlock as one target', () => {
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText('Texte')).toBeTruthy();
   });
+
+  it('draws a caption under the strip, in the text colour of the coat', async () => {
+    await renderWithTheme(
+      <CoatBlock title="Petit tour" text="jeudi" strip={<View />} caption="Parking de la mairie" />,
+    );
+    expect(labelColour('Parking de la mairie')).toBe(lightTheme.colors.onPrimary);
+  });
+
+  it('tells when the finger goes down on a block that is a target', async () => {
+    const onPressIn = jest.fn();
+    await renderWithTheme(
+      <CoatBlock title="Petit tour" onPress={() => {}} onPressIn={onPressIn} />,
+    );
+    await fireEvent(screen.getByRole('button', { name: 'Petit tour' }), 'pressIn');
+    expect(onPressIn).toHaveBeenCalledTimes(1);
+  });
 });

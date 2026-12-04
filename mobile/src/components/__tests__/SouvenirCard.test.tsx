@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import type { ReactElement } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { photoUri } from '@/api/photo';
@@ -181,6 +181,35 @@ describe('SouvenirCard', () => {
       }),
     );
     expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the souvenir from anywhere on the card, without grouping its controls', async () => {
+    const onOpen = jest.fn();
+    await renderCard(souvenir({ dogs: [dogSummary(testDog)], photos: [photoFixture(1)] }), onOpen);
+
+    await fireEvent.press(screen.getByTestId('souvenir-card'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    // The card is not one button: the controls inside stay reachable one by one.
+    expect(screen.getByRole('button', { name: testDog.name })).toBeTruthy();
+    expect(screen.getByRole('button', { name: pawLabel(0) })).toBeTruthy();
+
+    // A control of its own does what it says, not « open the souvenir ».
+    await fireEvent.press(screen.getByRole('button', { name: testDog.name }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not a target on the own screen of the souvenir (no onOpen)', async () => {
+    await renderCard(souvenir());
+    await fireEvent.press(screen.getByTestId('souvenir-card'));
+    expect(screen).toHavePathname('/');
+  });
+
+  it('draws its photos edge to edge: no corner radius on the single photo', async () => {
+    await renderCard(souvenir({ photos: [photoFixture(1)] }));
+    const target = screen.getByRole('button', {
+      name: format(t.photo.openPhoto, { index: 1, total: 1 }),
+    });
+    expect(StyleSheet.flatten(target.props.style as never).borderRadius).toBeUndefined();
   });
 
   describe('the paw', () => {

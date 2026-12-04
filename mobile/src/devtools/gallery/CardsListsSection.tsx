@@ -94,6 +94,13 @@ export function CardsListsSection() {
           <Card variant="tinted" onPress={noop} accessibilityLabel="Carte teintée appuyable">
             <Text variant="subheading">tinted, pressable</Text>
           </Card>
+          <Card onPress={noop} accessible={false} testID="gallery-card-open-controls">
+            <Text variant="subheading">plain, pressable, controls inside</Text>
+            <Text variant="caption" color="textMuted">
+              A touch target only (accessible=false): the controls inside stay reachable by a screen
+              reader (a souvenir with its paw).
+            </Text>
+          </Card>
         </View>
       </Group>
       <Group

@@ -17,16 +17,25 @@ import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { Card } from './Card';
+import { CoatBlock } from './CoatBlock';
 import { Icon } from './Icon';
 import { LegalCategoryBadge } from './LegalCategoryBadge';
 import { PressableScale } from './PressableScale';
 import { firstName } from './SocialProof';
 import { SouvenirCard } from './SouvenirCard';
+import { StickerBadge } from './StickerBadge';
 import { Text } from './Text';
+import { WalkMapStrip } from './WalkMapStrip';
 
 export interface FeedCardProps {
   item: FeedItem;
   now?: Date;
+  /**
+   * A new walk is drawn as the fawn coat block (charter 6.1), of which a screen has at most one
+   * (charter 2, principle 3): the feed passes it for the first new walk only, and the next ones
+   * are plain cards with the same content. Default: the coat block.
+   */
+  coatBlock?: boolean;
 }
 
 /**
@@ -34,7 +43,7 @@ export interface FeedCardProps {
  * just arrived, a dog's birthday, a care request nearby. A kind this version does not know, or one whose field is missing,
  * shows nothing (the list leaves such cards out before they get here).
  */
-export function FeedCard({ item, now }: FeedCardProps) {
+export function FeedCard({ item, now, coatBlock = true }: FeedCardProps) {
   const router = useGuardedRouter();
   switch (item.kind) {
     case 'Souvenir':
@@ -47,7 +56,7 @@ export function FeedCard({ item, now }: FeedCardProps) {
         />
       ) : null;
     case 'NewWalk':
-      return item.walk ? <NewWalkCard walk={item.walk} now={now} /> : null;
+      return item.walk ? <NewWalkCard walk={item.walk} now={now} coatBlock={coatBlock} /> : null;
     case 'NewDog':
       return item.dog ? <NewDogCard dog={item.dog} areaLabel={item.areaLabel} /> : null;
     case 'DogBirthday':
@@ -67,15 +76,28 @@ function Kicker({ label }: { label: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
       <Icon name="paw" size="sm" color="primary" />
-      <Text variant="caption" color="primary" style={{ fontWeight: '600' }}>
+      <Text variant="captionStrong" color="primary">
         {label}
       </Text>
     </View>
   );
 }
 
-/** « Nouvelle balade près de toi »: day, time, place, places left and « Voir la balade ». */
-function NewWalkCard({ walk, now = new Date() }: { walk: WalkSearchResult; now?: Date }) {
+/**
+ * « Nouvelle balade près de toi »: day and time, the map strip with its pin, the place, the places
+ * left as a sticker badge, and « Voir la balade ». As the fawn coat block the whole block opens the
+ * walk (its button repeats that); as a plain card (`coatBlock` false) the whole card does, with no
+ * button, since a card that only navigates has none (charter 4.6).
+ */
+function NewWalkCard({
+  walk,
+  now = new Date(),
+  coatBlock,
+}: {
+  walk: WalkSearchResult;
+  now?: Date;
+  coatBlock: boolean;
+}) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
   const intent = useIntentPrefetch();
@@ -86,30 +108,42 @@ function NewWalkCard({ walk, now = new Date() }: { walk: WalkSearchResult; now?:
     walk.distanceMeters != null
       ? `${format(t.walk.distance, { distance: formatDistance(walk.distanceMeters) })} · ${walk.locationLabel}`
       : walk.locationLabel;
+  const when = `${formatWalkStart(walk.startsAt, now)} · ${formatDuration(walk.durationMinutes)}`;
+  const placesLabel = left === 0 ? t.walk.full : plural(t.feed.placesLeft, left);
+  const open = () => router.push({ pathname: '/walks/[id]', params: { id: walk.id } });
+  const label = `${format(t.feed.openWalkA11y, { title: walk.title })}. ${when}. ${where}. ${placesLabel}`;
+
+  if (coatBlock) {
+    return (
+      <CoatBlock
+        coat="fawn"
+        kicker={t.feed.newWalk}
+        title={walk.title}
+        text={when}
+        strip={<WalkMapStrip location={walk.location} />}
+        caption={where}
+        sticker={<StickerBadge label={placesLabel} />}
+        button={{ label: t.feed.openWalk, onPress: open }}
+        onPress={open}
+        onPressIn={() => intent.walk(walk.id)}
+        accessibilityLabel={label}
+      />
+    );
+  }
 
   return (
-    <Card>
+    <Card onPress={open} onPressIn={() => intent.walk(walk.id)} accessibilityLabel={label}>
       <Kicker label={t.feed.newWalk} />
       <Text variant="subheading" numberOfLines={titleLines}>
         {walk.title}
       </Text>
-      <Text color="textMuted">{`${formatWalkStart(walk.startsAt, now)} · ${formatDuration(walk.durationMinutes)}`}</Text>
+      <Text color="textMuted">{when}</Text>
       <Text variant="caption" color="textMuted" numberOfLines={whereLines}>
         {where}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        <Badge
-          tone={left === 0 ? 'danger' : 'primary'}
-          label={left === 0 ? t.walk.full : plural(t.feed.placesLeft, left)}
-        />
+        <Badge tone={left === 0 ? 'danger' : 'primary'} label={placesLabel} />
       </View>
-      <Button
-        label={t.feed.openWalk}
-        accessibilityLabel={format(t.feed.openWalkA11y, { title: walk.title })}
-        variant="tonal"
-        onPressIn={() => intent.walk(walk.id)}
-        onPress={() => router.push({ pathname: '/walks/[id]', params: { id: walk.id } })}
-      />
     </Card>
   );
 }

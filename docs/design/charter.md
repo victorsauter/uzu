@@ -1189,6 +1189,14 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     search field, the chip row and the count caption, the selected walk as the fawn coat block (the
     selected place as the tinted card), the « Position non disponible » notice as a warning banner,
     the whole place card as one target, the « Liste » view on the same rules.
+  - Care details and agenda (step D8): the care request, the care and its journal on the detail
+    template (header block, `CareFacts` cells, section headers, secondary and destructive actions
+    in the « … » menu, the one primary action docked with `ActionBar`), `CareDisclaimer` as a
+    `tinted` card, the journal with its entries as souvenir cards under a section header and its
+    compact empty state, and the Agenda on the list template: one `ListGroup` per day under a
+    `SectionHeader`, rows (`AgendaEntryRow`) with the mascot empty state, « Demander une garde » as
+    a `TextLink` of 44. Not in code: the floating « … » of the navigation layer (the menu sits at
+    the right of the title for now) and the compact header after scroll.
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of

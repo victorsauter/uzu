@@ -35,10 +35,6 @@ public static class PhotoEndpoints
             .WithName("uploadMyPhoto")
             .WithSummary("Upload or replace the signed-in user's photo (JPEG, PNG or WebP, 5 MB max, metadata removed).");
 
-        uploads.MapPut("/me/cover", UploadMyCover)
-            .WithName("uploadMyCover")
-            .WithSummary("Upload or replace the signed-in user's cover photo (JPEG, PNG or WebP, 5 MB max, metadata removed).");
-
         uploads.MapPut("/dogs/{id:guid}/photo", UploadDogPhoto)
             .WithName("uploadDogPhoto")
             .WithSummary("Upload or replace a dog's photo (JPEG, PNG or WebP, 5 MB max, metadata removed); owners only.")
@@ -56,10 +52,6 @@ public static class PhotoEndpoints
         deletions.MapDelete("/me/photo", DeleteMyPhoto)
             .WithName("deleteMyPhoto")
             .WithSummary("Delete the signed-in user's photo; does nothing when there is none.");
-
-        deletions.MapDelete("/me/cover", DeleteMyCover)
-            .WithName("deleteMyCover")
-            .WithSummary("Delete the signed-in user's cover photo; does nothing when there is none.");
 
         deletions.MapDelete("/dogs/{id:guid}/photo", DeleteDogPhoto)
             .WithName("deleteDogPhoto")
@@ -95,26 +87,11 @@ public static class PhotoEndpoints
         IOptions<PhotoProcessingOptions> processing,
         HomeAreaGrid homeAreaGrid,
         CancellationToken cancellationToken) =>
-        ReplaceUserFileAsync(file, UserFile.Avatar, principal, db, storage, admin.Value, processing.Value, homeAreaGrid, cancellationToken);
-
-    private static Task<Results<Ok<MeResponse>, ProblemHttpResult>> UploadMyCover(
-        IFormFile? file,
-        ClaimsPrincipal principal,
-        UzuDbContext db,
-        IPhotoStorage storage,
-        IOptions<AdminOptions> admin,
-        IOptions<PhotoProcessingOptions> processing,
-        HomeAreaGrid homeAreaGrid,
-        CancellationToken cancellationToken) =>
-        ReplaceUserFileAsync(file, UserFile.Cover, principal, db, storage, admin.Value, processing.Value, homeAreaGrid, cancellationToken);
+        ReplaceAvatarAsync(file, principal, db, storage, admin.Value, processing.Value, homeAreaGrid, cancellationToken);
 
     private static Task<Results<NoContent, ProblemHttpResult>> DeleteMyPhoto(
         ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken) =>
-        ClearUserFileAsync(UserFile.Avatar, principal, db, storage, cancellationToken);
-
-    private static Task<Results<NoContent, ProblemHttpResult>> DeleteMyCover(
-        ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken) =>
-        ClearUserFileAsync(UserFile.Cover, principal, db, storage, cancellationToken);
+        ClearAvatarAsync(principal, db, storage, cancellationToken);
 
     private static async Task<Results<Ok<DogResponse>, ProblemHttpResult>> UploadDogPhoto(
         Guid id,
@@ -376,44 +353,25 @@ public static class PhotoEndpoints
     }
 
     /// <summary>
-    /// The two images kept as file names on the account row (ADR 0046: no <see cref="Photo"/> row, no 640 px thumbnail), each
-    /// with its small variant and its placeholder (<see cref="PhotoVariants"/>).
+    /// The files of the avatar, kept as file names on the account row (ADR 0046: no <see cref="Photo"/> row, no 640 px
+    /// thumbnail): the original, then its small variant when there is one (<see cref="PhotoVariants"/>).
     /// </summary>
-    private enum UserFile
-    {
-        Avatar,
-        Cover,
-    }
+    private static List<string> GetAvatar(User user) =>
+        new[] { user.PhotoFileName, user.PhotoThumbnailFileName }.OfType<string>().ToList();
 
-    /// <summary>The files of the image (original, then its variant when there is one).</summary>
-    private static List<string> Get(User user, UserFile which) =>
-        (which == UserFile.Avatar ? new[] { user.PhotoFileName, user.PhotoThumbnailFileName } : [user.CoverPhotoFileName, user.CoverThumbnailFileName])
-            .OfType<string>()
-            .ToList();
-
-    private static void Set(User user, UserFile which, string? fileName, string? variantFileName, string? placeholder)
+    private static void SetAvatar(User user, string? fileName, string? variantFileName, string? placeholder)
     {
-        if (which == UserFile.Avatar)
-        {
-            user.PhotoFileName = fileName;
-            user.PhotoThumbnailFileName = variantFileName;
-            user.PhotoPlaceholder = placeholder;
-        }
-        else
-        {
-            user.CoverPhotoFileName = fileName;
-            user.CoverThumbnailFileName = variantFileName;
-            user.CoverPlaceholder = placeholder;
-        }
+        user.PhotoFileName = fileName;
+        user.PhotoThumbnailFileName = variantFileName;
+        user.PhotoPlaceholder = placeholder;
     }
 
     /// <summary>
     /// Cleans and stores the new image and its variant, then swaps the file names under the account lock (so that a deletion
     /// or another upload at the same time cannot lose a file), and erases the previous files after the commit.
     /// </summary>
-    private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> ReplaceUserFileAsync(
+    private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> ReplaceAvatarAsync(
         IFormFile? file,
-        UserFile which,
         ClaimsPrincipal principal,
         UzuDbContext db,
         IPhotoStorage storage,
@@ -428,7 +386,7 @@ public static class PhotoEndpoints
             return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
         }
 
-        var (photo, problem) = await ProcessAsync(file, which == UserFile.Avatar ? PhotoUse.Avatar : PhotoUse.Cover, processing, cancellationToken);
+        var (photo, problem) = await ProcessAsync(file, PhotoUse.Avatar, processing, cancellationToken);
         if (photo is null)
         {
             return problem!;
@@ -443,8 +401,8 @@ public static class PhotoEndpoints
             user = await LockAndLoadUserAsync(db, userId, cancellationToken);
             if (user is not null)
             {
-                previous = Get(user, which);
-                Set(user, which, stored.FileName, stored.VariantFileName, photo.Placeholder);
+                previous = GetAvatar(user);
+                SetAvatar(user, stored.FileName, stored.VariantFileName, photo.Placeholder);
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
@@ -465,9 +423,9 @@ public static class PhotoEndpoints
         return TypedResults.Ok(MeResponse.From(user, admin, homeAreaGrid));
     }
 
-    /// <summary>Clears the avatar or the cover, then erases its files after the commit; nothing to clear is a success too.</summary>
-    private static async Task<Results<NoContent, ProblemHttpResult>> ClearUserFileAsync(
-        UserFile which, ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken)
+    /// <summary>Clears the avatar, then erases its files after the commit; nothing to clear is a success too.</summary>
+    private static async Task<Results<NoContent, ProblemHttpResult>> ClearAvatarAsync(
+        ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken)
     {
         List<string> previous;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
@@ -478,10 +436,10 @@ public static class PhotoEndpoints
                 return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
             }
 
-            previous = Get(user, which);
+            previous = GetAvatar(user);
             if (previous.Count > 0)
             {
-                Set(user, which, null, null, null);
+                SetAvatar(user, null, null, null);
                 await db.SaveChangesAsync(cancellationToken);
             }
 

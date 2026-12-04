@@ -33,15 +33,6 @@ public sealed class PhotoProcessingOptions
     public int AvatarVariantQuality { get; set; } = 75;
 
     /// <summary>
-    /// Width of the box (16:9) the cover variant covers, in pixels (<see cref="PhotoVariants"/>): 828 px is a full-width cover at
-    /// 2x on a 414 pt screen, the size that keeps typical covers near 80 KB.
-    /// </summary>
-    public int CoverVariantWidth { get; set; } = 828;
-
-    /// <summary>WebP quality of the cover variant, 1 to 99.</summary>
-    public int CoverVariantQuality { get; set; } = 65;
-
-    /// <summary>
     /// Short side of the small thumbnail of a <see cref="Photo"/>, for the grids that show three photos a row (about 130 pt,
     /// 390 px at 3x); its long side is capped at <see cref="ThumbnailSide"/>.
     /// </summary>
@@ -83,8 +74,6 @@ public static class PhotoProcessingOptionsExtensions
                 options.ThumbnailSide = Math.Clamp(options.ThumbnailSide, 16, options.MaxSide);
                 options.AvatarVariantSide = Math.Clamp(options.AvatarVariantSide, 16, options.MaxSide);
                 options.AvatarVariantQuality = Math.Clamp(options.AvatarVariantQuality, 1, 99);
-                options.CoverVariantWidth = Math.Clamp(options.CoverVariantWidth, 16, options.MaxSide);
-                options.CoverVariantQuality = Math.Clamp(options.CoverVariantQuality, 1, 99);
                 options.SmallThumbnailSide = Math.Clamp(options.SmallThumbnailSide, 16, options.ThumbnailSide);
                 options.SmallThumbnailQuality = Math.Clamp(options.SmallThumbnailQuality, 1, 99);
                 options.DraftLifetime = options.DraftLifetime < TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1) : options.DraftLifetime;

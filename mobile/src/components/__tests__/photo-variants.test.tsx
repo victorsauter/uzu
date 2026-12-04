@@ -24,12 +24,9 @@ const member = {
   photoUrl: '/photos/a.jpg',
   photoThumbnailUrl: '/photos/a-256.webp',
   photoPlaceholder: 'AVATARHASH',
-  coverUrl: '/photos/c.jpg',
-  coverThumbnailUrl: '/photos/c-828.webp',
-  coverPlaceholder: 'COVERHASH',
 };
 /** What an API that is not updated sends: the original URLs only. */
-const oldMember = { photoUrl: '/photos/a.jpg', coverUrl: '/photos/c.jpg' };
+const oldMember = { photoUrl: '/photos/a.jpg' };
 
 describe('RemoteImage placeholder', () => {
   it('fills the box the way the photo does', async () => {
@@ -99,10 +96,9 @@ describe('Avatar variants', () => {
 });
 
 describe('ProfileHeader variants', () => {
-  it('requests the avatar variant with its preview, and draws no cover', async () => {
+  it('requests the avatar variant with its preview', async () => {
     await renderWithTheme(<ProfileHeader name="Marie Schmitt" photo={member} />);
 
-    expect(screen.queryByLabelText(/couverture/)).toBeNull();
     const avatar = screen.getByLabelText('Photo de Marie Schmitt');
     expect(avatar.props.source.uri).toBe(photoUri('/photos/a-256.webp'));
     expect(avatar.props.placeholder).toEqual({ thumbhash: 'AVATARHASH' });

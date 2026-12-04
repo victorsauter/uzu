@@ -391,8 +391,7 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
         Assert.Equal(Enum.GetValues<ReportStatus>().Order(), reports.Select(r => r.Status).Distinct().Order());
         Assert.All(contentReports, r => Assert.True(r.ContentId is not null && r.ContentSnapshot is { Length: > 0 }));
 
-        // Profiles: covers, interests, areas, several members without a dog, carers (on the map, hidden, unavailable).
-        Assert.True(users.Count(u => u.CoverPhotoFileName is not null) >= 10);
+        // Profiles: interests, areas, several members without a dog, carers (on the map, hidden, unavailable).
         Assert.True(users.Count(u => u.InterestTags.Count > 0) >= 30);
         Assert.True(users.Count(u => u.HomeArea is not null) >= 40);
         Assert.Contains(users, u => u.HomeArea is null);

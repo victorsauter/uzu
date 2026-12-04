@@ -316,17 +316,6 @@ internal static class DemoPeople
         ["sabine-kuntz"] = [InterestTag.Nature, InterestTag.Hiking],
     };
 
-    /// <summary>The 40 people with a cover photo (spec §4.5).</summary>
-    public static readonly IReadOnlySet<string> Covers = new HashSet<string>
-    {
-        "marie-schmitt", "leonie-muller", "joseph-ehret", "julie-bernard", "christophe-wolff", "isabelle-specklin", "arthur-brand",
-        "gerard-koenig", "manon-wagner", "sandrine-gutzwiller", "camille-aubry", "pierre-obrecht", "melanie-roth", "caroline-fuchs",
-        "thomas-haas", "odile-bilger", "nicolas-martin", "celine-fischer", "veronique-kessler", "frederic-moreau", "nathalie-durand",
-        "aurelie-hartmann", "florian-sutter", "maxime-leroy", "romain-gasser", "laura-petit", "emma-hug", "louis-fournier",
-        "paul-jermann", "margaux-roux", "claire-wiederkehr", "monique-biehler", "bernard-vonarb", "agathe-girard", "anais-bonnet",
-        "damien-heyer", "marc-hell", "pauline-dubois", "antoine-riss", "eugenie-walch",
-    };
-
     /// <summary>
     /// The 22 people whose avatar is a drawing (DiceBear « Notionists », ADR 0061), as on a real network where not everyone
     /// shows their face; the other 50 expect a real photo. The value replaces the seed of the drawing (null: the demo subject),

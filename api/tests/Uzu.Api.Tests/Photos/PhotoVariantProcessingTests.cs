@@ -45,18 +45,6 @@ public sealed class PhotoVariantProcessingTests
     }
 
     [Theory]
-    [InlineData(2048, 1536, 828, 621)] // covers 828 × 466: the width decides
-    [InlineData(1536, 2048, 828, 1104)] // portrait cover
-    [InlineData(4000, 1000, 1656, 414)] // panorama: the height decides, long side capped at 1,656
-    [InlineData(640, 360, 640, 360)] // small original: not enlarged
-    public async Task Cover_variant_covers_a_full_width_16_9_box(int width, int height, int variantWidth, int variantHeight)
-    {
-        var photo = await ProcessAsync(TestImages.SolidJpeg(width, height), PhotoUse.Cover);
-
-        Assert.Equal((variantWidth, variantHeight), SizeOf(photo.Variant!));
-    }
-
-    [Theory]
     [InlineData(2048, 1536, 512, 384)]
     [InlineData(1536, 2048, 384, 512)]
     [InlineData(2048, 1152, 640, 360)] // 16:9: long side capped at the 640 px of the thumbnail
@@ -123,7 +111,7 @@ public sealed class PhotoVariantProcessingTests
 
     /// <summary>
     /// Weights on a photo-like 2,048 px image (the measured pack of demo photos is in the README): the avatar variant under
-    /// 30 KB, the cover variant and the small thumbnail under 80 KB, each far below the cleaned original.
+    /// 30 KB, the small thumbnail under 80 KB, each far below the cleaned original.
     /// </summary>
     [Theory]
     [InlineData(2048, 1536)]
@@ -133,11 +121,9 @@ public sealed class PhotoVariantProcessingTests
         var image = TestImages.PhotoLike(width, height);
 
         var avatar = await ProcessAsync(image, PhotoUse.Avatar);
-        var cover = await ProcessAsync(image, PhotoUse.Cover);
         var gallery = await ProcessAsync(image, PhotoUse.Gallery);
 
         Assert.True(avatar.Variant!.Length <= 30 * 1024, $"avatar variant {avatar.Variant.Length} B, original {avatar.Content.Length} B");
-        Assert.True(cover.Variant!.Length <= 80 * 1024, $"cover variant {cover.Variant.Length} B, original {cover.Content.Length} B");
         Assert.True(gallery.Variant!.Length <= 80 * 1024, $"small thumbnail {gallery.Variant.Length} B, thumbnail {gallery.Thumbnail!.Length} B");
         Assert.True(avatar.Variant.Length * 5 < avatar.Content.Length, "far lighter than the original");
         Assert.True(gallery.Variant.Length < gallery.Thumbnail!.Length, "lighter than the 640 px thumbnail");
@@ -199,11 +185,11 @@ public sealed class PhotoVariantProcessingTests
     {
         var uploaded = await ProcessAsync(TestImages.PhotoLike(2048, 1536), PhotoUse.Plain);
 
-        var derived = await Processor.DeriveAsync(uploaded.Content, PhotoUse.Cover, Ct);
+        var derived = await Processor.DeriveAsync(uploaded.Content, PhotoUse.Avatar, Ct);
 
-        Assert.Equal((828, 621), SizeOf(derived!.Variant!));
+        Assert.Equal((341, 256), SizeOf(derived!.Variant!));
         Assert.NotNull(derived.Placeholder);
-        Assert.Null(await Processor.DeriveAsync(TestImages.BrokenJpeg(), PhotoUse.Cover, Ct));
-        Assert.Null(await Processor.DeriveAsync(TestImages.Text(), PhotoUse.Cover, Ct));
+        Assert.Null(await Processor.DeriveAsync(TestImages.BrokenJpeg(), PhotoUse.Avatar, Ct));
+        Assert.Null(await Processor.DeriveAsync(TestImages.Text(), PhotoUse.Avatar, Ct));
     }
 }

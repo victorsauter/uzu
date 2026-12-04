@@ -1,11 +1,9 @@
 import {
   avatarSource,
   cardPhotoSource,
-  coverSource,
   fullPhotoSource,
   gridPhotoSource,
   photoUri,
-  type CoverPhotoFields,
 } from '../photo';
 
 const abs = (path: string) => photoUri(path);
@@ -50,33 +48,6 @@ describe('avatarSource', () => {
     expect(avatarSource({ photoUrl: 'file:///var/mobile/picked.jpg' }).uri).toBe(
       'file:///var/mobile/picked.jpg',
     );
-  });
-});
-
-describe('coverSource', () => {
-  it('takes the 828 px variant, else the original', () => {
-    expect(
-      coverSource({
-        coverUrl: '/photos/c.jpg',
-        coverThumbnailUrl: '/photos/c-828.webp',
-        coverPlaceholder: 'hash',
-      }),
-    ).toEqual({ uri: abs('/photos/c-828.webp'), placeholder: { thumbhash: 'hash' } });
-    expect(coverSource({ coverUrl: '/photos/c.jpg', coverThumbnailUrl: null })).toEqual({
-      uri: abs('/photos/c.jpg'),
-      placeholder: undefined,
-    });
-    expect(coverSource({ coverUrl: '/photos/c.jpg' }).uri).toBe(abs('/photos/c.jpg'));
-    expect(coverSource({ coverUrl: null })).toEqual({ uri: undefined, placeholder: undefined });
-    expect(coverSource(undefined).uri).toBeUndefined();
-  });
-
-  it('does not take the avatar of the same member for the cover', () => {
-    const member = { photoUrl: '/photos/a.jpg', photoThumbnailUrl: '/photos/a-256.webp' };
-    expect(coverSource(member as CoverPhotoFields)).toEqual({
-      uri: undefined,
-      placeholder: undefined,
-    });
   });
 });
 

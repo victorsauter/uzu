@@ -4,6 +4,7 @@
 - **Date:** 01/12/2026
 - **Note:** S3-compatible object storage hosted in the European Union is a decision of the project owner (question 3 of the [V2 plan](../plan-v2.md)); only the hosting provider remains to be chosen, at publication.
 - **Refines:** [ADR 0010](0010-photo-storage.md) (one photo per profile and per dog, local disk only), [ADR 0032](0032-photo-cleaning.md) (the thumbnail is produced in the same pass as the cleaning) and [ADR 0043](0043-hosted-demo.md) (S3 storage also serves production).
+- **Partly superseded by:** [ADR 0069](0069-profile-cover-removal-and-file-erasure.md): the profile cover is removed and its files erased.
 
 ## Context
 

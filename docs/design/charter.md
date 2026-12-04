@@ -1252,8 +1252,17 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     synchronisation » is a red text row, the moderation actions are `dangerSoft`. Legal texts keep a
     reading width of 640 (`readingWidth`, not a charter number). Not in code: the row « Supprimer mon
     compte » at the bottom of the settings (that screen is in the profile family).
-- **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
-  `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
+  - Last screens (step D13): the sign-in screen (the neutral mascot over the name and the tagline, the
+    Apple and Google buttons, errors as a danger banner, the legal sentence with its two inline links), the
+    welcome (the wink mascot, the four choices as one `ListGroup` of `ListRow`s), the not-found screen
+    (`EmptyState`), `PhotoViewer` (on `viewerColors`, the close button an `IconButton` `material`) and the
+    signing reminders. Components that no screen imports any more are deleted (`CareCard`). Gap: the legal
+    links of the sign-in stay inline in their sentence (a `TextLink` is a block of 44, not a word).
+- **Lint guards** against literal values: errors since step D13 (`mobile/eslint.config.js`,
+  `no-restricted-syntax`, and a test for colour literals). No screen or component is exempt, the primitives
+  included; only `src/theme/` (the token files), tests, test helpers and the development tools are outside
+  the guards, and the colour test's allow list is empty. The photo viewer's black and white are the
+  `viewerColors` token.
 - **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of
   `newCountCaption()` (V2 §4.8).
 - **Product ideas set aside (Default):** « Ta prochaine balade » in the inbox, weekly rhythm, « one

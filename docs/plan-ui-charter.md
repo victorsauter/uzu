@@ -233,7 +233,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
       (check the Expo SDK 58 documentation), because the charter requires an inline vector mascot,
       never a bitmap.
 - [ ] Every interactive primitive goes through `PressableScale`.
-- **Done when:** the primitives render in a development-only gallery screen, tests green.
+- **Done when:** the primitives render in the development-only gallery screen (`mobile/src/devtools/gallery/`, in code since A3 of the migration plan: one file per section, each primitive adds its own), tests green.
 
 ## Phase 4 — Screen templates and migration
 
@@ -279,8 +279,8 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 ## Phase 7 — Visual direction layer
 
 The direction is chosen (the mix M, ADR 0066) and the charter describes it: display typeface, coat
-blocks, sticker badges, mascot, the paw reaction. This phase installs the display typeface (confirmed
-by the owner) and applies what phases 2 to 5 did not cover. Its tasks are written when phase 4
+blocks, sticker badges, mascot, the paw reaction. The display typeface is installed (ADR 0067,
+step A3 of the migration plan); this phase applies what phases 2 to 5 did not cover. Its tasks are written when phase 4
 starts.
 
 ## Not verified in the review

@@ -184,12 +184,13 @@ pair meets 4.5:1:
 
 Body text uses the system font (San Francisco on iOS, Roboto on Android). The display typeface is
 **Bricolage Grotesque** (**Decided**), shipped with the app (SIL Open Font License,
-`@expo-google-fonts/bricolage-grotesque`, weights 700 and 800). It is not installed today.
+`@expo-google-fonts/bricolage-grotesque`, weights 700 and 800). It is **in code**: loaded at run time
+with the splash screen held, and chosen in one place, `Text` ([ADR 0067](../adr/0067-display-typeface-loading.md)).
 
 | Role | Size / line height | Weight | Face | Use | Status |
 |---|---|---|---|---|---|
-| `display` | 34 / 40 | 800 | Display | Title of a tab screen (feed greeting, « Discussions »), big numbers | In code (system face only) |
-| `title` | 28 / 34 | 700 (800 in the display face) | Display | Title of a detail screen (walk, dog, profile name) | In code (system face only) |
+| `display` | 34 / 40 | 800 | Display | Title of a tab screen (feed greeting, « Discussions »), big numbers | In code |
+| `title` | 28 / 34 | 700 (800 in the display face) | Display | Title of a detail screen (walk, dog, profile name) | In code |
 | `heading` | 22 / 28 | 700 | System | Section title | In code |
 | `subheading` | 17 / 24 | 600 | System | Card title, person or dog name, row title | In code |
 | `body` | 16 / 22 | 400 | System | Running text (**Decided**: 16, not 17) | In code |
@@ -208,11 +209,15 @@ Where the display face is allowed, and nowhere else:
 
 Rules:
 
-- Letter spacing of the display face: −0.02 em (about −0.7 at 34). **Proposed.**
+- Letter spacing of the display face: −0.02 em (about −0.7 at 34). **In code** (`Text` multiplies the size by `displayLetterSpacing`).
 - No weight override case by case: pick the role. The review counted 21 inline `fontWeight` overrides.
 - Button sizes have their own label sizes (section 4.1); they are not new roles.
 - Every text scales with the system text size (section 10).
-- If the display font fails to load, the system font is used with the same metrics.
+- If the display font fails to load (or has not answered after 4 seconds), the system font is used
+  with the metrics and weights of the tokens (`title` falls back to 700), without the letter spacing.
+  **In code.**
+- `Text` is the only place that chooses the face: `display` and `title` use it, and `face="display"`
+  puts another role in it for the two other places of the table above.
 
 ### 3.3 Spacing and layout
 
@@ -954,7 +959,7 @@ platform documentation and drawn mock-ups.
 - moving a control whose place an ADR fixes (tab bar, create button, map search and chips);
 - adding a component that no section covers;
 - building the tab bar (native tabs on iOS or one app-drawn bar);
-- shipping or changing the display typeface.
+- changing the display typeface or how it is loaded (shipping it is [ADR 0067](../adr/0067-display-typeface-loading.md)).
 
 **Needs a specification line first** (`docs/specification-v2.md` or `docs/open-questions.md`):
 
@@ -1027,7 +1032,8 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   tonal `#3A291B` button on a warm-black block in light is still without a token. The scales of sections 3
   and 7, the two type roles, the card shadow, the springs and the haptics map are in code; no component
   reads them yet.
-- **Font:** Bricolage Grotesque is not installed.
+- **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
+  number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
 - **Components:** IconButton, TextLink, sticker badge, CountBadge, coat block, ListGroup,
   SectionHeader, segmented control, dog selector, Toast, docked ActionBar; Button variants
   and sizes; one Chip.

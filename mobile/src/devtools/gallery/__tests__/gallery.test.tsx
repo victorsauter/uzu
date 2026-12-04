@@ -1,0 +1,115 @@
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+
+import { sessionStore } from '@/auth/sessionStore';
+import { config } from '@/lib/config';
+import { t } from '@/strings';
+import { mockApi, ok } from '@/test/mockApi';
+import { lightTheme } from '@/theme';
+
+import { loadGalleryLink, renderGalleryScreen } from '../..';
+import { gallerySections } from '../sections';
+
+jest.mock('@/lib/config', () => ({
+  config: {
+    apiUrl: 'http://api.test',
+    devLogin: true,
+    googleWebClientId: undefined,
+    googleIosClientId: undefined,
+    defaultCenter: { latitude: 47.5339, longitude: 7.1844 },
+  },
+}));
+
+const mutableConfig = config as { devLogin: boolean };
+const APP_DIR = './src/app';
+
+beforeEach(() => {
+  mutableConfig.devLogin = true;
+  // The sign-in screen asks the API for the demo data state.
+  mockApi({ 'GET /api/v1/dev/demo-data': () => ok({}) });
+});
+
+afterEach(async () => {
+  await act(() => sessionStore.clear());
+});
+
+describe('the development gallery', () => {
+  it('renders its sections when the test sign-in is on', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+
+    expect(await screen.findByText('Design gallery')).toBeTruthy();
+    for (const { id } of gallerySections) {
+      expect(screen.getByTestId(`gallery-section-${id}`)).toBeTruthy();
+    }
+    expect(gallerySections.map(({ id }) => id)).toEqual(['colours', 'typography', 'scales']);
+  });
+
+  it('shows every colour role of the theme with its value', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+    for (const [name, value] of Object.entries(lightTheme.colors)) {
+      expect(screen.getByTestId(`gallery-swatch-${name}`)).toBeTruthy();
+      expect(screen.getAllByText(value).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('shows every type role with its metrics, and the display face on a heading', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+    expect(screen.getByText('display · 34 / 40 · 800')).toBeTruthy();
+    expect(screen.getByText('title · 28 / 34 · 700')).toBeTruthy();
+    expect(screen.getByText('Bonjour Régis')).toBeTruthy();
+    expect(screen.getByText('Une balade pour toi')).toBeTruthy();
+  });
+
+  it('draws every scale with its token names', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+    for (const id of [
+      'spacing',
+      'radii',
+      'controlHeights',
+      'rowHeights',
+      'avatarSizes',
+      'iconSizes',
+    ]) {
+      expect(screen.getByTestId(`gallery-scale-${id}`)).toBeTruthy();
+    }
+    expect(screen.getByText('pill')).toBeTruthy();
+    expect(screen.getAllByText('xl').length).toBeGreaterThan(0);
+  });
+
+  it('opens from the sign-in screen', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/sign-in' });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open the design gallery' }));
+
+    expect(await screen.findByText('Design gallery')).toBeTruthy();
+    expect(screen).toHavePathname('/gallery');
+  });
+
+  it('is not reachable without the test sign-in: the address answers like an unknown one', async () => {
+    mutableConfig.devLogin = false;
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+
+    expect(await screen.findByText(t.states.notFoundTitle)).toBeTruthy();
+    expect(screen.queryByText('Design gallery')).toBeNull();
+    expect(screen.queryByTestId('gallery')).toBeNull();
+  });
+
+  it('has no entry on the sign-in screen without the test sign-in', async () => {
+    mutableConfig.devLogin = false;
+    await renderRouter(APP_DIR, { initialUrl: '/sign-in' });
+
+    expect(await screen.findByText(t.auth.noMethodTitle)).toBeTruthy();
+    expect(screen.queryByText('Open the design gallery')).toBeNull();
+  });
+
+  it('loads nothing without the test sign-in', () => {
+    mutableConfig.devLogin = false;
+    expect(renderGalleryScreen()).toBeNull();
+    expect(loadGalleryLink()).toBeNull();
+    mutableConfig.devLogin = true;
+    expect(renderGalleryScreen()).not.toBeNull();
+    expect(loadGalleryLink()).not.toBeNull();
+  });
+});

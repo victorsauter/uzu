@@ -70,6 +70,17 @@ beforeEach(() => {
   (jest.requireMock('expo-sqlite/kv-store') as { __store: Map<string, string> }).__store.clear();
 });
 
+// The display typeface (ADR 0067) is never loaded in tests: `useFonts` answers « failed » by default,
+// so the app root settles at once (the splash screen goes as before) and `Text` stays in the system
+// font, with the weights of the tokens, exactly as it was before the typeface. A test that needs the
+// font sets `jest.mocked(useFonts).mockReturnValue([true, null])` (see `Text.test.tsx`), or renders
+// inside `<DisplayFontProvider state="ready">`.
+// (The real module is not loadable under Jest: it needs `expo-asset`, which npm leaves nested under `expo`.)
+jest.mock('expo-font', () => ({
+  loadAsync: jest.fn(async () => undefined),
+  useFonts: jest.fn(() => [false, new Error('The display typeface is not loaded in tests')]),
+}));
+
 // jest-expo's automatic mock of expo-network returns no subscription.
 jest.mock('expo-network', () => ({
   addNetworkStateListener: jest.fn(() => ({ remove: jest.fn() })),

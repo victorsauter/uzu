@@ -4,6 +4,7 @@
 - **Date:** 04/12/2026
 - **Note:** the visual direction, the Android tab bar, the place of the create button, the registration bar, the participants summary, the map panel, the removal of the profile cover, the voice, the display typeface, the count of the feed greeting, the slots beyond eight places, the mascot, the body text size, the dark coat blocks and sticker badge, and the lighter dark background are decisions of the project owner (04/12/2026).
 - **Refines:** [ADR 0029](0029-anchored-menus-and-native-finish.md) (materials and haptics become part of the charter), [ADR 0030](0030-uzu-visual-identity.md) (the palette gets usage rules, a display typeface, soft pairs and dark surface values) and [ADR 0044](0044-uzu-logo-and-icon.md) (a mascot drawn from the logo); partly supersedes [ADR 0058](0058-tab-bar-with-central-create-button.md) (position of the create button).
+- **Refined by:** [ADR 0067](0067-display-typeface-loading.md) (how the display typeface is shipped and loaded, and the fallback).
 
 ## Context
 

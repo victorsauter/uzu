@@ -14,6 +14,7 @@ import {
   walkDetail,
   walkResult,
 } from '@/test/fixtures';
+import { chooseFromMenu } from '@/test/menu';
 import { jsonResponse, mockApi, ok, problemResponse } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
@@ -291,7 +292,7 @@ describe('reporting', () => {
   it('is reachable from a dog and sends the dog as the target', async () => {
     const { calls } = mockApi(routes());
     await openAt(`/dogs/${otherDog.id}`);
-    await fireEvent.press(await screen.findByRole('button', { name: t.report.action }));
+    await chooseFromMenu(format(t.dog.actionsA11y, { name: otherDog.name }), t.report.action);
 
     expect(
       await screen.findByText(format(t.report.subjectDog, { name: otherDog.name })),

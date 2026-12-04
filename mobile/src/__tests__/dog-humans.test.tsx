@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert, Share } from 'react-native';
 
 import type { DogMember, UserSummary } from '@/api/types';
@@ -7,10 +7,12 @@ import { sessionStore } from '@/auth/sessionStore';
 import { formatDate } from '@/lib/dates';
 import { format, t } from '@/strings';
 import { authResponse, dogMember, dogWith, testDog, testUser, walkDetail } from '@/test/fixtures';
+import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const dogPath = `/api/v1/dogs/${testDog.id}`;
+const dogMenu = `Plus d’actions pour ${testDog.name}`;
 const camille: UserSummary = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c1',
   displayName: 'Camille',
@@ -93,17 +95,21 @@ describe('« Ajouter un humain »', () => {
       );
       expect(
         await screen.findByText(
-          format(t.dog.pendingInvitation, { role: 'Copropriétaire', date: formatDate(expiresAt) }),
+          format(t.dog.pendingInvitationDetail, {
+            role: 'Copropriétaire',
+            date: formatDate(expiresAt),
+          }),
         ),
       ).toBeTruthy();
       expect(
         screen.getByText(
-          format(t.dog.pendingInvitation, {
+          format(t.dog.pendingInvitationDetail, {
             role: 'Gardien régulier',
             date: formatDate(inDays(6)),
           }),
         ),
       ).toBeTruthy();
+      expect(screen.getAllByText(t.dog.pendingInvitation)).toHaveLength(2);
       expect(screen.getAllByText(t.dog.cancelInvitation)).toHaveLength(2);
     });
 
@@ -195,6 +201,18 @@ describe('the invitation sheet', () => {
     expect(screen.queryByText('Personne de confiance')).toBeNull();
     expect(screen.getAllByText(t.dogInvitation.soon)).toHaveLength(1);
     expect(screen.getByText(t.dogInvitation.help)).toBeTruthy();
+  });
+
+  it('docks the share button as the one primary, and the roles are the rows of one grouped list', async () => {
+    await open();
+    expect(
+      within(screen.getByTestId('screen-footer')).getByRole('button', {
+        name: t.dogInvitation.share,
+      }),
+    ).toBe(screen.getByTestId('action-bar-primary'));
+    expect(screen.getAllByTestId('action-bar-primary')).toHaveLength(1);
+    // Three rows of one grouped list: a hairline above each but the first.
+    expect(screen.getAllByTestId('list-row-separator')).toHaveLength(2);
   });
 
   it('offers a co-owner « Gardien régulier » only: no « Copropriétaire »', async () => {
@@ -316,8 +334,8 @@ describe('leaving a dog, or deleting it', () => {
     mockApi({ [`GET ${dogPath}`]: () => ok(testDog) });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-    expect(await screen.findByRole('button', { name: t.common.delete })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: leaveLabel })).toBeNull();
+    await screen.findByText('Biscotte');
+    expect(await openMenu(dogMenu)).toEqual([t.common.delete]);
   });
 
   it('offers a co-owner « Ne plus m’occuper de » and no « Supprimer »', async () => {
@@ -326,8 +344,8 @@ describe('leaving a dog, or deleting it', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-    expect(await screen.findByRole('button', { name: leaveLabel })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull();
+    await screen.findByText('Biscotte');
+    expect(await openMenu(dogMenu)).toEqual([leaveLabel]);
     expect(screen.getByRole('button', { name: t.common.edit })).toBeTruthy();
   });
 
@@ -337,8 +355,8 @@ describe('leaving a dog, or deleting it', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-    expect(await screen.findByRole('button', { name: leaveLabel })).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.common.delete })).toBeTruthy();
+    await screen.findByText('Biscotte');
+    expect(await openMenu(dogMenu)).toEqual([leaveLabel, t.common.delete]);
   });
 
   it('offers a primary owner who has only carers « Supprimer », not leaving (dog.last_owner)', async () => {
@@ -348,8 +366,8 @@ describe('leaving a dog, or deleting it', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-    expect(await screen.findByRole('button', { name: t.common.delete })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: leaveLabel })).toBeNull();
+    await screen.findByText('Biscotte');
+    expect(await openMenu(dogMenu)).toEqual([t.common.delete]);
   });
 
   it('confirms with who the dog stays with, then leaves and goes back', async () => {
@@ -362,7 +380,7 @@ describe('leaving a dog, or deleting it', () => {
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: '/profile' });
     await fireEvent.press(await screen.findByText('Biscotte'));
-    await fireEvent.press(await screen.findByRole('button', { name: leaveLabel }));
+    await chooseFromMenu(dogMenu, leaveLabel);
 
     expect(alert).toHaveBeenCalledWith(
       'Ne plus t’occuper de Biscotte ?',
@@ -386,7 +404,7 @@ describe('leaving a dog, or deleting it', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-    await fireEvent.press(await screen.findByRole('button', { name: leaveLabel }));
+    await chooseFromMenu(dogMenu, leaveLabel);
     await pressAlertButton(alert, t.dog.leaveConfirmAction);
     expect(await screen.findByText(t.errors['dog.last_owner'])).toBeTruthy();
     expect(screen).toHavePathname(`/dogs/${testDog.id}`);
@@ -399,7 +417,7 @@ describe('leaving a dog, or deleting it', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-    await fireEvent.press(await screen.findByRole('button', { name: t.common.delete }));
+    await chooseFromMenu(dogMenu, t.common.delete);
     await pressAlertButton(alert, t.common.delete);
     expect(await screen.findByText(t.errors['dog.not_primary_owner'])).toBeTruthy();
   });
@@ -433,6 +451,18 @@ describe('accepting an invitation (uzu://invitation/{token})', () => {
     expect(screen.getByLabelText('Humains de Biscotte : Camille')).toBeTruthy();
     expect(screen.getByRole('button', { name: t.dogInvitation.accept })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.dogInvitation.later })).toBeTruthy();
+  });
+
+  it('docks « Accepter » as the one primary, with « Plus tard » tonal beside it', async () => {
+    await open({ [`GET ${previewPath}`]: () => ok(preview()) });
+    const footer = within(await screen.findByTestId('screen-footer'));
+    expect(footer.getByRole('button', { name: t.dogInvitation.accept })).toBe(
+      screen.getByTestId('action-bar-primary'),
+    );
+    expect(footer.getByRole('button', { name: t.dogInvitation.later })).toBe(
+      screen.getByTestId('action-bar-secondary'),
+    );
+    expect(screen.getAllByTestId('action-bar-primary')).toHaveLength(1);
   });
 
   it('says « Gardien régulier » for a carer invitation', async () => {

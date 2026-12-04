@@ -9,12 +9,8 @@ import {
   Avatar,
   AvatarStack,
   Badge,
-  Button,
-  EmptyState,
-  ErrorState,
+  DetailScreen,
   leaveScreen,
-  LoadingState,
-  Screen,
   Text,
   type StateAction,
 } from '@/components';
@@ -101,9 +97,10 @@ function alreadyMember(
 }
 
 /**
- * Landing screen of the link `uzu://invitation/{token}` (ADR 0042): who invites
- * me to which dog, with which role, until when. « Accepter » makes me one of its
- * owners and replaces this screen with the dog's profile.
+ * Landing screen of the link `uzu://invitation/{token}` (ADR 0042), on the detail template: who
+ * invites me to which dog, with which role, until when. The docked pair is « Plus d'un instant »
+ * (tonal) and « Accepter » (the one primary): accepting makes me one of its humans and replaces this
+ * screen with the dog's profile. A reason the invitation cannot be accepted replaces the content.
  */
 export default function DogInvitationScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
@@ -117,108 +114,110 @@ export default function DogInvitationScreen() {
   const seeDog = (dogId: string) =>
     router.replace({ pathname: '/dogs/[id]', params: { id: dogId } });
 
-  /** `centered`: a state that fills the screen, not the scrolling card. */
-  const { content, centered } = ((): { content: ReactNode; centered: boolean } => {
-    if (preview.isPending) return { content: <LoadingState />, centered: true };
-    if (preview.isError) {
-      const problem = problemFor(preview.error, undefined, seeDog);
-      return {
-        content: problem ? (
-          <EmptyState icon="warning" {...problem} />
-        ) : (
-          <ErrorState error={preview.error} onRetry={() => preview.refetch()} />
-        ),
-        centered: true,
-      };
-    }
+  /** The navigation bar's title is the same in every state. */
+  const titled = (screen: ReactNode) => (
+    <>
+      <Stack.Screen options={{ title: t.dogInvitation.screenTitle }} />
+      {screen}
+    </>
+  );
 
-    const { dog, invitedBy, role, expiresAt } = preview.data;
-    const problem =
-      (isDogMember(dog, user?.id) ? alreadyMember(dog, seeDog) : null) ??
-      problemFor(acceptError, dog, seeDog);
-    if (problem) return { content: <EmptyState icon="warning" {...problem} />, centered: true };
+  if (preview.isPending) return titled(<DetailScreen status="loading" />);
+  if (preview.isError) {
+    const problem = problemFor(preview.error, undefined, seeDog);
+    return titled(
+      problem ? (
+        <DetailScreen status="empty" empty={{ icon: 'warning', ...problem }} />
+      ) : (
+        <DetailScreen
+          status="error"
+          error={{ error: preview.error, onRetry: () => preview.refetch() }}
+        />
+      ),
+    );
+  }
 
-    const users = dog.members.map((member) => member.user);
-    const card = (
-      <View style={{ gap: spacing.lg }}>
-        <View style={{ alignItems: 'center', gap: spacing.sm }}>
-          <View style={{ width: DOG_AVATAR, height: DOG_AVATAR }}>
-            <Avatar name={dog.name} photo={dog} size="xl" kind="dog" />
-            {users.length > 0 ? (
-              <View style={{ position: 'absolute', right: -spacing.sm, bottom: -spacing.xs }}>
-                <AvatarStack
-                  ringColor="background"
-                  users={users}
-                  accessibilityLabel={format(t.dogInvitation.humansOf, {
-                    name: dog.name,
-                    names: listNames(
-                      users.map((human) => human.displayName),
-                      users.length,
-                    ),
-                  })}
-                />
-              </View>
-            ) : null}
+  const { dog, invitedBy, role, expiresAt } = preview.data;
+  const problem =
+    (isDogMember(dog, user?.id) ? alreadyMember(dog, seeDog) : null) ??
+    problemFor(acceptError, dog, seeDog);
+  if (problem) {
+    return titled(<DetailScreen status="empty" empty={{ icon: 'warning', ...problem }} />);
+  }
+
+  const users = dog.members.map((member) => member.user);
+  const otherFailure = acceptError && !problemFor(acceptError, dog, seeDog);
+  return titled(
+    <DetailScreen
+      actionBar={{
+        primary: {
+          label: t.dogInvitation.accept,
+          loading: accept.isPending,
+          onPress: () => {
+            setAcceptError(null);
+            accept.mutate(undefined, {
+              onSuccess: (accepted) => seeDog(accepted.id),
+              onError: setAcceptError,
+            });
+          },
+        },
+        secondary: { label: t.dogInvitation.later, onPress: leaveScreen },
+      }}
+      header={
+        <View style={{ gap: spacing.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg }}>
+            <View style={{ width: DOG_AVATAR, height: DOG_AVATAR }}>
+              <Avatar name={dog.name} photo={dog} size="xl" kind="dog" />
+              {users.length > 0 ? (
+                <View style={{ position: 'absolute', right: -spacing.sm, bottom: -spacing.xs }}>
+                  <AvatarStack
+                    ringColor="background"
+                    users={users}
+                    accessibilityLabel={format(t.dogInvitation.humansOf, {
+                      name: dog.name,
+                      names: listNames(
+                        users.map((human) => human.displayName),
+                        users.length,
+                      ),
+                    })}
+                  />
+                </View>
+              ) : null}
+            </View>
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <Text variant="title">
+                {invitedBy
+                  ? format(t.dogInvitation.invitedBy, {
+                      inviter: invitedBy.displayName,
+                      name: dog.name,
+                    })
+                  : format(t.dogInvitation.invitedByUnknown, { name: dog.name })}
+              </Text>
+              {dog.breed ? <Text color="textMuted">{dog.breed}</Text> : null}
+            </View>
           </View>
-          <Text variant="title" align="center">
-            {invitedBy
-              ? format(t.dogInvitation.invitedBy, {
-                  inviter: invitedBy.displayName,
-                  name: dog.name,
-                })
-              : format(t.dogInvitation.invitedByUnknown, { name: dog.name })}
-          </Text>
-          {dog.breed ? (
-            <Text color="textMuted" align="center">
-              {dog.breed}
+          <View style={{ gap: spacing.sm }}>
+            <Badge
+              tone="primary"
+              label={format(t.dogInvitation.roleOffered, { role: invitedRoleLabel(role) })}
+            />
+            <Text variant="caption" color="textMuted">
+              {format(
+                role === 'Owner' ? t.dogInvitation.roleCoOwnerHint : t.dogInvitation.roleCarerHint,
+                { name: dog.name },
+              )}
             </Text>
-          ) : null}
-        </View>
-        <View style={{ alignItems: 'center', gap: spacing.xs }}>
-          <Badge
-            tone="primary"
-            label={format(t.dogInvitation.roleOffered, { role: invitedRoleLabel(role) })}
-          />
-          <Text variant="caption" color="textMuted" align="center">
-            {format(
-              role === 'Owner' ? t.dogInvitation.roleCoOwnerHint : t.dogInvitation.roleCarerHint,
-              {
-                name: dog.name,
-              },
-            )}
-          </Text>
-          <Text variant="caption" color="textMuted" align="center">
-            {format(t.dogInvitation.expiresOn, { date: formatDate(expiresAt) })}
-          </Text>
-        </View>
-        <View style={{ gap: spacing.md }}>
-          <Button
-            label={t.dogInvitation.accept}
-            loading={accept.isPending}
-            onPress={() => {
-              setAcceptError(null);
-              accept.mutate(undefined, {
-                onSuccess: (accepted) => seeDog(accepted.id),
-                onError: setAcceptError,
-              });
-            }}
-          />
-          <Button label={t.dogInvitation.later} variant="tonal" onPress={leaveScreen} />
-          {acceptError && !problemFor(acceptError, dog, seeDog) ? (
+            <Text variant="caption" color="textMuted">
+              {format(t.dogInvitation.expiresOn, { date: formatDate(expiresAt) })}
+            </Text>
+          </View>
+          {otherFailure ? (
             <Text color="danger" accessibilityLiveRegion="polite">
               {errorMessage(acceptError)}
             </Text>
           ) : null}
         </View>
-      </View>
-    );
-    return { content: card, centered: false };
-  })();
-
-  return (
-    <Screen scroll={!centered} edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.dogInvitation.screenTitle }} />
-      {content}
-    </Screen>
+      }
+    />,
   );
 }

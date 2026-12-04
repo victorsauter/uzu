@@ -6,6 +6,7 @@ import { format, t } from '@/strings';
 import { scaledSize, useFontScale, useTheme } from '@/theme';
 
 import { Button } from './Button';
+import { ThreadDock } from './MessageComposer';
 import { Text } from './Text';
 
 /** The counter only shows when the limit gets close. */
@@ -21,9 +22,13 @@ export interface CommentComposerProps {
   error?: string | null;
 }
 
-/** Field and « Publier » button of a comment, limited to 500 characters. */
+/**
+ * Field and « Publier » button of a comment, limited to 500 characters, in the docked bar of the
+ * thread (`ThreadDock`, charter 4.17): place it with `Screen`'s `footer`, as the message composer.
+ * « Publier » is the one primary button of the souvenir screen.
+ */
 export function CommentComposer({ onSubmit, error }: CommentComposerProps) {
-  const { colors, radii, spacing, typography, minTouchSize } = useTheme();
+  const { colors, radii, spacing, typography, controlHeights, borderWidths } = useTheme();
   const fontScale = useFontScale();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -43,7 +48,7 @@ export function CommentComposer({ onSubmit, error }: CommentComposerProps) {
   }
 
   return (
-    <View style={{ gap: spacing.xs }}>
+    <ThreadDock>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}>
         <TextInput
           accessibilityLabel={t.souvenir.commentLabel}
@@ -57,12 +62,13 @@ export function CommentComposer({ onSubmit, error }: CommentComposerProps) {
             typography.body,
             {
               flex: 1,
-              minHeight: scaledSize(minTouchSize, fontScale),
-              maxHeight: scaledSize(120, fontScale, 3),
+              // Both follow the text size: enlarged text keeps a few lines visible.
+              minHeight: scaledSize(controlHeights.lg, fontScale),
+              maxHeight: scaledSize(controlHeights.lg * 2, fontScale, 3),
               color: colors.text,
-              backgroundColor: colors.surface,
+              backgroundColor: colors.background,
               borderColor: colors.border,
-              borderWidth: 1,
+              borderWidth: borderWidths.control,
               borderRadius: radii.md,
               paddingHorizontal: spacing.md,
               paddingVertical: spacing.md,
@@ -71,6 +77,7 @@ export function CommentComposer({ onSubmit, error }: CommentComposerProps) {
         />
         <Button
           label={t.souvenir.commentSend}
+          size="lg"
           disabled={!canSend}
           loading={sending}
           onPress={() => void submit()}
@@ -86,6 +93,6 @@ export function CommentComposer({ onSubmit, error }: CommentComposerProps) {
           {error}
         </Text>
       ) : null}
-    </View>
+    </ThreadDock>
   );
 }

@@ -32,6 +32,18 @@ Every screen, component, style, animation and piece of copy follows the UI chart
 - **Mock-ups:** drawn images of the key screens on iOS and Android in [`docs/design/mockups/`](../docs/design/mockups/); where they disagree with the charter, the charter wins.
 - **Agents:** the `uzu-ui` skill ([`.claude/skills/uzu-ui/SKILL.md`](../.claude/skills/uzu-ui/SKILL.md)) holds the hard rules and the checklist to run before reporting.
 
+### Display typeface
+
+The display face is **Bricolage Grotesque** (800, and 700 shipped), from `@expo-google-fonts/bricolage-grotesque` ([ADR 0067](../docs/adr/0067-display-typeface-loading.md)). The two files are imported by weight in `src/lib/displayFont.ts` and loaded at run time with `useFonts` from `AppProviders`; the splash screen (root layout) waits for the answer, in parallel with the session, for 4 seconds at most. It works in Expo Go, in development builds and in release builds (the files are bundled assets; nothing to configure in `app.config.ts`).
+
+- **Where it is chosen:** `Text` (`src/components/Text.tsx`) only. `display` and `title` use it; `face="display"` puts another role in it, for the title of a coat block and big numbers only (charter 3.2). A weight is the family's (`fonts.display` in `src/theme/tokens.ts`): never set `fontWeight` or a font family by hand.
+- **Fallback:** while the font loads, after an error and after the timeout, `Text` draws the system font with the metrics and weights of the tokens. `useDisplayFontState()` (`src/theme/DisplayFont.tsx`) says which state the app is in (`loading`, `ready`, `failed`).
+- **Tests:** `useFonts` is mocked in `jest.setup.ts` to answer « failed », so every suite runs in the system font with the token weights, as before the typeface. A test that needs the display face mocks `useFonts` (`jest.mocked(useFonts).mockReturnValue([true, null])`) or renders inside `<DisplayFontProvider state="ready">` (see `src/components/__tests__/Text.test.tsx`).
+
+### Development gallery
+
+`src/devtools/gallery/` draws the foundations of the charter as the code has them: the colour roles of the current theme, the type roles (with a French sample each, and `face="display"`), and the scales (`spacing`, `radii`, `controlHeights`, `rowHeights`, `avatarSizes`, `iconSizes`) at their real size. It is reachable only when `config.devLogin` is true (same switch as the demo data): from the « Open the design gallery » button under the demo data on the sign-in screen, or at `uzu://gallery` (route `src/app/gallery.tsx`, outside the groups; without the switch the address answers like an unknown one). Its texts are developer texts, in English, outside `src/strings/fr.ts`. To add a section (a primitive from phase B), write a `XxxSection.tsx` drawn with `Section` and add one line to `src/devtools/gallery/sections.ts`.
+
 ## Prerequisites
 
 - Node.js 22.13 or newer (developed with Node 26 and npm 11, also used by CI).
@@ -601,6 +613,7 @@ mobile/
     │   ├── +native-intent.ts received links: an invitation link is kept pending until sign-in
     │   ├── (auth)/        screens available when signed out (sign-in)
     │   ├── (legal)/       terms of use and privacy, without a guard (ADR 0025)
+    │   ├── gallery.tsx    development gallery (only with config.devLogin, otherwise an unknown address)
     │   └── (app)/         stack: (tabs)/ (Carte `index`, Fil `feed`, Discussions `inbox`, Profil) and pushed screens (Agenda `agenda` among them)
     │       ├── edit-profile, home-area, carer-profile, friends, users/[id], dogs/new, dogs/[id]/{index,edit,invite}, invitation/[token]
     │       ├── walks/new, walks/[id]/{index,edit,messages}, notifications
@@ -616,10 +629,10 @@ mobile/
     ├── auth/              session (secure store, SessionProvider, useSession), signIn, providers/ (Apple, Google)
     ├── components/        base components (Screen, Text, Button, TextField…)
     ├── discover/          the two views of the Carte tab (panel, list), their filters and sheet, their preference and the profile setting, and the search in place (`MapSearch.tsx`, `useMapSearch.ts`)
-    ├── theme/             light and dark colors (« Uzu » palette), spacing, radii, typography, and the scales of the UI charter (control, row, avatar and icon sizes, borders, opacities, motion, shadows)
+    ├── theme/             light and dark colors (« Uzu » palette), spacing, radii, typography, the display font families and the state of their loading, and the scales of the UI charter (control, row, avatar and icon sizes, borders, opacities, motion, shadows)
     ├── strings/           all the French texts (fr.ts)
-    ├── lib/               configuration, providers, age, dates, geography, location, form validation, photo picker
-    ├── devtools/          development tools (demo data), loaded only if config.devLogin is true
+    ├── lib/               configuration, providers, display font loading (`displayFont.ts`), age, dates, geography, location, form validation, photo picker
+    ├── devtools/          development tools (demo data, `gallery/`), loaded only if config.devLogin is true
     └── test/              test utilities (no tests here)
 ```
 

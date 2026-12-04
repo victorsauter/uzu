@@ -9,8 +9,8 @@ The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (AD
 holds the rules that matter most and the checklist; the charter holds the detail.
 
 **The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example IconButton, SectionHeader, the coat block, the docked ActionBar, the
-display typeface and the dark values of `successSoft` and `warningSoft`). The scales of the charter
+in code yet » (for example IconButton, SectionHeader, the coat block, the docked ActionBar and the
+dark values of `successSoft` and `warningSoft`). The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but no component reads them until its own migration step. Until the migration of `docs/plan-ui-charter.md` adds them:
 
@@ -68,8 +68,9 @@ with its test, exactly as the charter describes it.
 11. Glass only on the floating navigation layer on iOS; never on content; never on Android.
 12. Never move a control whose place an ADR fixes (tab bar, create button, map search and chips)
     without a new ADR.
-13. Display typeface (Bricolage Grotesque, not installed yet) only for screen titles, coat
-    block titles and big numbers.
+13. Display typeface (Bricolage Grotesque, installed: ADR 0067) only for screen titles, coat
+    block titles and big numbers. `Text` is the only place that chooses it: the roles `display` and
+    `title` use it, `face="display"` is for a coat block title and a big number, nowhere else.
 14. Nothing outside the specification: product ideas seen in the mock-ups (« Ta prochaine balade »,
     weekly rhythm, memories, weekly recap) are not built. The feed greeting with a count (what is new
     since the member's last visit) is decided but waits for its specification line.
@@ -86,7 +87,7 @@ with its test, exactly as the charter describes it.
 | Icons | 16 · 20 · 24 · 32 | `iconSizes` |
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android); `minTouchSize = 48` stays until phase B |
 | Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52 | `Button`: primary, secondary, danger; one size |
-| Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (with `display` and `captionStrong`; system face for now), `buttonLabels` |
+| Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (with `display` and `captionStrong`), `fonts`, `displayLetterSpacing` (the display face is chosen by `Text`), `buttonLabels` |
 | Motion | press 0.96 · 140 selection · 220 menu, sheet · 320 success | `motion.durations` (`fast` 140 · `base` 220 · `slow` 320), `motion.springs` (`pop`, `sheet`) |
 | Haptics | selection tick · medium impact (paw) · success · error | `haptics`: `selection`, `impactLight`, `impactMedium`, `success`, `warning`, `error` |
 

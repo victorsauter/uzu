@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Uzu.Api.Tests.Photos;
 
 /// <summary>
-/// Spec V2 §4.1 and §4.16, ADR 0046: deleting a single photo (draft, avatar, cover, dog photo), the cover upload, and
-/// what account deletion erases.
+/// Spec V2 §4.1 and §4.16, ADR 0046: deleting a single photo (draft, avatar, dog photo), the removed profile cover (ADR 0069),
+/// and what account deletion erases.
 /// </summary>
 public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
 {
@@ -57,64 +57,39 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
     }
 
     [Fact]
-    public async Task Cover_is_uploaded_cleaned_and_shown_on_both_profiles()
+    public async Task Profile_cover_no_longer_exists()
     {
         var (client, session) = await SignedInAsync();
-        var (other, _) = await SignedInAsync("bob", "Bob");
 
-        var me = await PutAsync(client, "/api/v1/me/cover", TestImages.JpegWithMetadata());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsync("/api/v1/me/cover", PhotoDraftTests.PhotoContent(TestImages.Jpeg()), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync("/api/v1/me/cover", Ct)).StatusCode);
 
-        Assert.Matches("^/photos/[0-9a-f]{32}\\.jpg$", me.CoverUrl);
-        Assert.Null(me.PhotoUrl);
-        Assert.Equal(me.CoverUrl, (await client.GetFromJsonAsync<MeResponse>("/api/v1/me", Json, Ct))!.CoverUrl);
-        Assert.Equal(me.CoverUrl, (await other.GetFromJsonAsync<PublicUserResponse>($"/api/v1/users/{session.User.Id}", Json, Ct))!.CoverUrl);
-        var served = await (await CreateClient().GetAsync(me.CoverUrl, Ct)).Content.ReadAsByteArrayAsync(Ct);
-        Assert.False(TestImages.Contains(served, TestImages.GpsMarker));
-        Assert.Equal(0, await WithDbAsync(db => db.Photos.CountAsync(Ct))); // no Photo row, no thumbnail
-
-        // Replacing it erases the previous file and its variant.
-        var replaced = await PutAsync(client, "/api/v1/me/cover", TestImages.Png());
-        Assert.EndsWith(".png", replaced.CoverUrl, StringComparison.Ordinal);
-        Assert.False(File.Exists(StoredPath(me.CoverUrl!)));
-        Assert.False(File.Exists(StoredPath(me.CoverThumbnailUrl!)));
-        Assert.Equal(
-            new[] { StoredPath(replaced.CoverUrl!), StoredPath(replaced.CoverThumbnailUrl!) }.Order(),
-            Directory.GetFiles(Factory.PhotoPath).Order());
+        Assert.Empty(Directory.Exists(Factory.PhotoPath) ? Directory.GetFiles(Factory.PhotoPath) : []);
+        foreach (var json in new[] { await client.GetStringAsync("/api/v1/me", Ct), await client.GetStringAsync($"/api/v1/users/{session.User.Id}", Ct) })
+        {
+            Assert.DoesNotContain("cover", json, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]
-    public async Task Deleting_avatar_and_cover_removes_files()
+    public async Task Deleting_avatar_removes_files()
     {
         var (client, _) = await SignedInAsync();
-        await PutAsync(client, "/api/v1/me/photo");
-        var me = await PutAsync(client, "/api/v1/me/cover");
+        var me = await PutAsync(client, "/api/v1/me/photo");
         Assert.NotNull(me.PhotoUrl);
-        Assert.NotNull(me.CoverUrl);
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/me/photo", Ct)).StatusCode);
 
         var afterAvatar = (await client.GetFromJsonAsync<MeResponse>("/api/v1/me", Json, Ct))!;
         Assert.Null(afterAvatar.PhotoUrl);
-        Assert.Equal(me.CoverUrl, afterAvatar.CoverUrl);
         Assert.False(File.Exists(StoredPath(me.PhotoUrl!)));
         Assert.False(File.Exists(StoredPath(me.PhotoThumbnailUrl!)));
         Assert.Null(afterAvatar.PhotoThumbnailUrl);
         Assert.Null(afterAvatar.PhotoPlaceholder);
-        Assert.True(File.Exists(StoredPath(me.CoverUrl!)));
-        Assert.True(File.Exists(StoredPath(me.CoverThumbnailUrl!)));
-
-        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/me/cover", Ct)).StatusCode);
-
-        var afterCover = (await client.GetFromJsonAsync<MeResponse>("/api/v1/me", Json, Ct))!;
-        Assert.Null(afterCover.CoverUrl);
-        Assert.Null(afterCover.CoverThumbnailUrl);
-        Assert.Null(afterCover.CoverPlaceholder);
-        Assert.False(File.Exists(StoredPath(me.CoverUrl!)));
         Assert.Empty(Directory.GetFiles(Factory.PhotoPath));
 
         // Idempotent: nothing left to delete is a success too.
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/me/photo", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/me/cover", Ct)).StatusCode);
     }
 
     [Fact]
@@ -176,17 +151,18 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
     }
 
     [Fact]
-    public async Task Account_deletion_removes_cover_and_drafts()
+    public async Task Account_deletion_removes_avatar_and_drafts()
     {
         var (alice, _) = await SignedInAsync();
         var (bob, _) = await SignedInAsync("bob", "Bob");
-        var me = await PutAsync(alice, "/api/v1/me/cover");
+        var me = await PutAsync(alice, "/api/v1/me/photo");
         var drafts = new[] { await PhotoDraftTests.UploadDraftAsync(alice), await PhotoDraftTests.UploadDraftAsync(alice) };
         var bobsDraft = await PhotoDraftTests.UploadDraftAsync(bob);
 
         Assert.Equal(HttpStatusCode.NoContent, (await alice.DeleteAsync("/api/v1/me", Ct)).StatusCode);
 
-        Assert.False(File.Exists(StoredPath(me.CoverUrl!)));
+        Assert.False(File.Exists(StoredPath(me.PhotoUrl!)));
+        Assert.False(File.Exists(StoredPath(me.PhotoThumbnailUrl!)));
         foreach (var draft in drafts)
         {
             Assert.False(File.Exists(StoredPath(draft.Url)));
@@ -199,19 +175,19 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
     }
 
     [Fact]
-    public async Task Suspension_keeps_cover_and_drafts()
+    public async Task Suspension_keeps_avatar_and_drafts()
     {
         var (alice, session) = await SignedInAsync();
         var (admin, _) = await AdminAsync();
-        var me = await PutAsync(alice, "/api/v1/me/cover");
+        var me = await PutAsync(alice, "/api/v1/me/photo");
         var draft = await PhotoDraftTests.UploadDraftAsync(alice);
 
         var suspended = await admin.PostAsync($"/api/v1/admin/users/{session.User.Id}/suspend", null, Ct);
 
         Assert.True(suspended.IsSuccessStatusCode, await suspended.Content.ReadAsStringAsync(Ct));
-        Assert.True(File.Exists(StoredPath(me.CoverUrl!)));
+        Assert.True(File.Exists(StoredPath(me.PhotoUrl!)));
         Assert.True(File.Exists(StoredPath(draft.ThumbnailUrl)));
         Assert.Equal(1, await WithDbAsync(db => db.Photos.CountAsync(Ct)));
-        Assert.Equal(me.CoverUrl, (await admin.GetFromJsonAsync<PublicUserResponse>($"/api/v1/users/{session.User.Id}", Json, Ct))!.CoverUrl);
+        Assert.Equal(me.PhotoUrl, (await admin.GetFromJsonAsync<PublicUserResponse>($"/api/v1/users/{session.User.Id}", Json, Ct))!.PhotoUrl);
     }
 }

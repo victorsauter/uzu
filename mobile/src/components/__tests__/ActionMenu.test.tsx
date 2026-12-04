@@ -32,6 +32,24 @@ describe('ActionMenu', () => {
     });
   });
 
+  it('draws the circle on material over a map or a photo', async () => {
+    await renderWithTheme(
+      <ActionMenu
+        testID="menu"
+        variant="material"
+        label="Plus d’actions"
+        actions={actions}
+        onAction={() => {}}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Plus d’actions' });
+    // Material is drawn at 44 on iOS (the box is the touch target).
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({ width: 44, height: 44 });
+    expect(StyleSheet.flatten(screen.getByTestId('menu-face').props.style)).toMatchObject({
+      width: lightTheme.controlHeights.md,
+    });
+  });
+
   it('opens its menu, says it is expanded, and runs the chosen action', async () => {
     const onAction = jest.fn();
     await renderWithTheme(

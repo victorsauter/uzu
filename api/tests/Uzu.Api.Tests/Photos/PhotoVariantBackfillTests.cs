@@ -45,8 +45,7 @@ public sealed class PhotoVariantBackfillTests(ApiFixture fixture) : ApiTestBase(
     /// <summary>Makes every photo look stored before the variants: no variant column, no placeholder, no variant file.</summary>
     private async Task ForgetVariantsAsync()
     {
-        var variants = await WithDbAsync(async db => (await db.Users.Select(u => new[] { u.PhotoThumbnailFileName, u.CoverThumbnailFileName }).ToListAsync(Ct))
-            .SelectMany(n => n)
+        var variants = await WithDbAsync(async db => (await db.Users.Select(u => u.PhotoThumbnailFileName).ToListAsync(Ct))
             .Concat(await db.Dogs.Select(d => d.PhotoThumbnailFileName).ToListAsync(Ct))
             .Concat(await db.Photos.Select(p => p.SmallThumbnailFileName).ToListAsync(Ct))
             .OfType<string>()
@@ -59,8 +58,7 @@ public sealed class PhotoVariantBackfillTests(ApiFixture fixture) : ApiTestBase(
         await WithDbAsync(async db =>
         {
             await db.Users.ExecuteUpdateAsync(
-                s => s.SetProperty(u => u.PhotoThumbnailFileName, (string?)null).SetProperty(u => u.PhotoPlaceholder, (string?)null)
-                    .SetProperty(u => u.CoverThumbnailFileName, (string?)null).SetProperty(u => u.CoverPlaceholder, (string?)null),
+                s => s.SetProperty(u => u.PhotoThumbnailFileName, (string?)null).SetProperty(u => u.PhotoPlaceholder, (string?)null),
                 Ct);
             await db.Dogs.ExecuteUpdateAsync(s => s.SetProperty(d => d.PhotoThumbnailFileName, (string?)null).SetProperty(d => d.PhotoPlaceholder, (string?)null), Ct);
             await db.Photos.ExecuteUpdateAsync(s => s.SetProperty(p => p.SmallThumbnailFileName, (string?)null).SetProperty(p => p.Placeholder, (string?)null), Ct);
@@ -85,27 +83,25 @@ public sealed class PhotoVariantBackfillTests(ApiFixture fixture) : ApiTestBase(
     private List<string> FilesOnDisk() => Directory.GetFiles(Factory.PhotoPath).Select(f => Path.GetFileName(f)!).Order().ToList();
 
     [Fact]
-    public async Task Fills_avatars_covers_dog_photos_and_gallery_photos_then_finishes()
+    public async Task Fills_avatars_dog_photos_and_gallery_photos_then_finishes()
     {
         var (client, session) = await SignedInAsync();
         var dog = await CreateDogAsync(client);
         await PutAsync<MeResponse>(client, "/api/v1/me/photo");
-        await PutAsync<MeResponse>(client, "/api/v1/me/cover");
         await PutAsync<DogResponse>(client, $"/api/v1/dogs/{dog.Id}/photo");
         var draft = await PhotoDraftTests.UploadDraftAsync(client, TestImages.SolidJpeg(2048, 1536));
         await ForgetVariantsAsync();
 
         var result = await RunAsync();
 
-        Assert.Equal(new PhotoBackfillResult(4, 0, 0, Finished: false), result);
+        Assert.Equal(new PhotoBackfillResult(3, 0, 0, Finished: false), result);
         var user = await WithDbAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Id == session.User.Id, Ct));
         var storedDog = await WithDbAsync(db => db.Dogs.AsNoTracking().SingleAsync(d => d.Id == dog.Id, Ct));
         var photo = await WithDbAsync(db => db.Photos.AsNoTracking().SingleAsync(p => p.Id == draft.Id, Ct));
         Assert.Equal((341, 256), SizeOf(user.PhotoThumbnailFileName!));
-        Assert.Equal((828, 621), SizeOf(user.CoverThumbnailFileName!));
         Assert.Equal((341, 256), SizeOf(storedDog.PhotoThumbnailFileName!));
         Assert.Equal((512, 384), SizeOf(photo.SmallThumbnailFileName!)); // from the 640 px thumbnail
-        Assert.All(new[] { user.PhotoPlaceholder, user.CoverPlaceholder, storedDog.PhotoPlaceholder, photo.Placeholder }, p => Assert.InRange(Convert.FromBase64String(p!).Length, 5, 25));
+        Assert.All(new[] { user.PhotoPlaceholder, storedDog.PhotoPlaceholder, photo.Placeholder }, p => Assert.InRange(Convert.FromBase64String(p!).Length, 5, 25));
         Assert.Equal(await NamedFilesAsync(), FilesOnDisk());
 
         // Served through the API like a variant made at upload.

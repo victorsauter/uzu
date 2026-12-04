@@ -127,13 +127,11 @@ public sealed partial class DemoDataContentTests
     }
 
     [Fact]
-    public void The_set_has_at_least_35_visible_souvenirs_and_40_covers()
+    public void The_set_has_at_least_35_visible_souvenirs()
     {
         var set = Build(GenerationTimes().First());
 
         Assert.True(set.Souvenirs.Count(s => s.RemovedAt is null) >= 35);
-        Assert.Equal(40, DemoPeople.Covers.Count);
-        Assert.All(DemoPeople.Covers, key => Assert.Contains(set.Users, u => u.ProviderSubject == DemoDataBuilder.SubjectPrefix + key));
     }
 
     [Fact]

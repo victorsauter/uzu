@@ -1,21 +1,29 @@
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import type { Participant } from '@/api/types';
 import { enumLabel, format, t } from '@/strings';
-import { avatarSizes, dogTag, useLineLimit, useTheme, type ColorTokens } from '@/theme';
+import { useTheme } from '@/theme';
 
 import { ActionMenu } from './ActionMenu';
 import { Avatar } from './Avatar';
+import { Badge } from './Badge';
+import { IconButton } from './IconButton';
 import { LegalCategoryBadge } from './LegalCategoryBadge';
+import { ListRow } from './ListRow';
 import { Text } from './Text';
 
-const DOG_SIZE = avatarSizes.md;
-const OWNER_SIZE = dogTag.thumbnail;
-/** Ring of the owner's avatar, in the colour of the row: it cuts the dog's picture. */
-const OWNER_RING = 2;
 const SWIPE_ACTION_WIDTH = 88;
+
+/** The answer to a request to join (organiser only): the two round buttons at the end of the row. */
+export interface ParticipantRequest {
+  onAccept: () => void;
+  onDecline: () => void;
+  /** The acceptance is on its way. */
+  accepting?: boolean;
+  /** The refusal is on its way. */
+  declining?: boolean;
+}
 
 export interface ParticipantRowProps {
   participant: Participant;
@@ -30,18 +38,17 @@ export interface ParticipantRowProps {
   onRemove?: () => void;
   /** A removal is on its way: a spinner replaces the menu. */
   busy?: boolean;
-  /** At the end of the row (accept and decline buttons of a request). */
-  trailing?: ReactNode;
-  /** Background of the row (it must be opaque for the swipe), the surface by default. */
-  background?: keyof ColorTokens;
+  /** A request to join: accept and decline buttons at the end of the row. */
+  request?: ParticipantRequest;
 }
 
 /**
- * One line of the participants card: the dog's picture with its owner's small
- * picture on its corner (that is what binds them), the dog's name, then
- * « owner · size ». Touching the line opens the dog. For the organizer, a
- * « … » menu (see the dog, the owner, remove) and a swipe to the left that
- * reveals « Retirer ».
+ * One member row of a walk, a `ListRow` of a `ListGroup` (charter 6.2): the dog's picture, its
+ * name, its owner (« Toi », « y va avec Thomas ») under it and its size in a badge. Touching the
+ * row opens the dog; the owner's small picture at the end opens their profile. For the organizer,
+ * a « … » menu (see the dog, the owner, remove) and a swipe to the left that reveals « Retirer ».
+ * The row is one element for a screen reader: the owner, the removal and the answer to a request
+ * are its actions.
  */
 export function ParticipantRow({
   participant,
@@ -50,165 +57,69 @@ export function ParticipantRow({
   onOpenOwner,
   onRemove,
   busy = false,
-  trailing,
-  background = 'surface',
+  request,
 }: ParticipantRowProps) {
-  const { colors, radii, spacing, rowHeights } = useTheme();
-  const lines = useLineLimit(1);
+  const { colors, spacing } = useTheme();
   const { dog, owner } = participant;
-  // The avatars' fallback fill is `primarySoft`: on a row of that colour, they take the surface.
-  const avatarBackground = background === 'primarySoft' ? 'surface' : undefined;
   const size = enumLabel('DogSize', dog.size);
-  // The owner's picture and name open their profile (not for my own dog); the rest of the row opens the dog.
+  // The owner's picture opens their profile (not for my own dog); the rest of the row opens the dog.
   const openOwner = isMine ? undefined : () => onOpenOwner(owner.id);
   const ownerA11yLabel = format(t.walk.viewName, { name: owner.displayName });
-  // A carer brings the dog (`broughtAs` is not `Owner`): « y va avec Thomas » and the chip « En garde ».
+  // A carer brings the dog (`broughtAs` is not `Owner`): « y va avec Thomas » and the badge « En garde ».
   const inCare = participant.broughtAs !== 'Owner';
   const humanName = isMine ? t.dog.youInline : owner.displayName;
-  // The row is one element for a screen reader: what its inner buttons do is in its actions.
+  const names = { dog: dog.name, owner: owner.displayName };
+  const subtitle = inCare
+    ? format(t.walk.goesWith, { name: humanName })
+    : isMine
+      ? t.walk.you
+      : owner.displayName;
   const a11yActions = [
     ...(openOwner ? [{ name: 'owner', label: ownerA11yLabel }] : []),
     ...(onRemove ? [{ name: 'remove', label: t.walk.remove }] : []),
+    ...(request
+      ? [
+          { name: 'accept', label: format(t.walk.acceptA11y, names) },
+          { name: 'decline', label: format(t.walk.declineA11y, names) },
+        ]
+      : []),
   ];
 
-  const row = (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: colors[background],
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: colors.border,
-      }}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={format(inCare ? t.walk.goesWithA11y : t.walk.participantA11y, {
-          dog: dog.name,
-          size: size.toLocaleLowerCase('fr-FR'),
-          owner: owner.displayName,
-          name: owner.displayName,
-        })}
-        accessibilityActions={a11yActions.length > 0 ? a11yActions : undefined}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'owner') openOwner?.();
-          if (event.nativeEvent.actionName === 'remove') onRemove?.();
-        }}
-        onPress={() => onOpenDog(dog.id)}
-        style={({ pressed }) => ({
-          flex: 1,
-          minHeight: rowHeights.lg,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.md,
-          paddingVertical: spacing.sm,
-          paddingLeft: spacing.lg,
-          paddingRight: trailing || onRemove || busy ? spacing.xs : spacing.lg,
-          backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
-        })}
-      >
-        <View style={{ width: DOG_SIZE, height: DOG_SIZE, marginRight: spacing.xs }}>
-          <Avatar
-            name={dog.name}
-            photo={dog}
-            size="md"
-            kind="dog"
-            background={avatarBackground}
-            decorative
-          />
-          <Pressable
-            testID={`participant-owner-photo-${participant.registrationId}`}
-            disabled={!openOwner}
-            onPress={openOwner}
-            hitSlop={10}
-            style={{
-              position: 'absolute',
-              right: -spacing.xs - OWNER_RING,
-              bottom: -spacing.xs,
-              padding: OWNER_RING,
-              borderRadius: (OWNER_SIZE + OWNER_RING * 2) / 2,
-              backgroundColor: colors[background],
-            }}
-          >
-            <Avatar
-              name={owner.displayName}
-              photo={owner}
-              size="tag"
-              background={avatarBackground}
-            />
-          </Pressable>
-        </View>
-        <View style={{ flex: 1 }}>
-          {/* The size sits by the dog's name, as a pill: on the owner's line it read as the owner's. */}
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              columnGap: spacing.sm,
-            }}
-          >
-            <Text variant="subheading" numberOfLines={lines} style={{ flexShrink: 1 }}>
-              {dog.name}
-            </Text>
-            <View
-              testID={`participant-size-${participant.registrationId}`}
-              style={{
-                paddingHorizontal: spacing.sm,
-                paddingVertical: 1,
-                borderRadius: radii.pill,
-                backgroundColor: colors[avatarBackground ?? 'primarySoft'],
-              }}
-            >
-              <Text variant="caption" color="primary" style={{ fontWeight: '600' }}>
-                {size}
-              </Text>
-            </View>
-            {/* Category 1 or 2: the muzzle reminder is on the row, where the organizer decides. */}
-            <LegalCategoryBadge category={dog.legalCategory} />
-          </View>
-          <Pressable
-            testID={`participant-owner-name-${participant.registrationId}`}
-            disabled={!openOwner}
-            onPress={openOwner}
-            hitSlop={{ top: 6, bottom: 10, right: 16 }}
-            style={{ alignSelf: 'flex-start', maxWidth: '100%' }}
-          >
-            <Text variant="caption" color="textMuted" numberOfLines={lines}>
-              {inCare
-                ? format(t.walk.goesWith, { name: humanName })
-                : isMine
-                  ? t.walk.you
-                  : owner.displayName}
-            </Text>
-          </Pressable>
-          {inCare ? (
-            <View
-              testID={`participant-in-care-${participant.registrationId}`}
-              style={{
-                alignSelf: 'flex-start',
-                marginTop: 2,
-                paddingHorizontal: spacing.sm,
-                paddingVertical: 1,
-                borderRadius: radii.pill,
-                backgroundColor: colors[avatarBackground ?? 'primarySoft'],
-              }}
-            >
-              <Text variant="caption" color="primary" style={{ fontWeight: '600' }}>
-                {enumLabel('BroughtAs', participant.broughtAs)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </Pressable>
-      {busy ? (
-        <View
-          accessibilityState={{ busy: true }}
-          style={{ width: 48, alignItems: 'center', justifyContent: 'center' }}
+  const trailing = busy ? (
+    <View accessibilityState={{ busy: true }}>
+      <ActivityIndicator color={colors.textMuted} />
+    </View>
+  ) : request ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+      <IconButton
+        icon="close"
+        accessibilityLabel={format(t.walk.declineA11y, names)}
+        disabled={request.declining || request.accepting}
+        accessibilityState={{ busy: request.declining }}
+        onPress={request.onDecline}
+      />
+      <IconButton
+        icon="check"
+        accessibilityLabel={format(t.walk.acceptA11y, names)}
+        disabled={request.declining || request.accepting}
+        accessibilityState={{ busy: request.accepting }}
+        onPress={request.onAccept}
+      />
+    </View>
+  ) : openOwner || onRemove ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+      {openOwner ? (
+        <Pressable
+          testID={`participant-owner-${participant.registrationId}`}
+          accessibilityRole="button"
+          accessibilityLabel={ownerA11yLabel}
+          hitSlop={spacing.md}
+          onPress={openOwner}
         >
-          <ActivityIndicator color={colors.textMuted} />
-        </View>
-      ) : onRemove ? (
+          <Avatar name={owner.displayName} photo={owner} size="tag" />
+        </Pressable>
+      ) : null}
+      {onRemove ? (
         <ActionMenu
           label={format(t.walk.participantActionsA11y, { dog: dog.name })}
           actions={[
@@ -223,19 +134,47 @@ export function ParticipantRow({
           }}
         />
       ) : null}
-      {trailing ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.sm,
-            paddingRight: spacing.lg,
-          }}
-        >
-          {trailing}
-        </View>
-      ) : null}
     </View>
+  ) : undefined;
+
+  const row = (
+    <ListRow
+      testID={`participant-${participant.registrationId}`}
+      title={dog.name}
+      subtitle={subtitle}
+      subtitleLines={1}
+      avatar={<Avatar name={dog.name} photo={dog} size="md" kind="dog" decorative />}
+      below={
+        // The size sits by the dog's name, as a badge: on the owner's line it read as the owner's.
+        <View
+          testID={`participant-badges-${participant.registrationId}`}
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs }}
+        >
+          <Badge tone="primary" label={size} />
+          {/* Category 1 or 2: the muzzle reminder is on the row, where the organizer decides. */}
+          <LegalCategoryBadge category={dog.legalCategory} />
+          {inCare ? (
+            <Badge tone="info" label={enumLabel('BroughtAs', participant.broughtAs)} />
+          ) : null}
+        </View>
+      }
+      trailing={trailing}
+      accessibilityLabel={format(inCare ? t.walk.goesWithA11y : t.walk.participantA11y, {
+        dog: dog.name,
+        size: size.toLocaleLowerCase('fr-FR'),
+        owner: owner.displayName,
+        name: owner.displayName,
+      })}
+      accessibilityActions={a11yActions.length > 0 ? a11yActions : undefined}
+      onAccessibilityAction={(event) => {
+        const action = event.nativeEvent.actionName;
+        if (action === 'owner') openOwner?.();
+        else if (action === 'remove') onRemove?.();
+        else if (action === 'accept') request?.onAccept();
+        else if (action === 'decline') request?.onDecline();
+      }}
+      onPress={() => onOpenDog(dog.id)}
+    />
   );
 
   if (!onRemove || busy) return row;
@@ -268,7 +207,8 @@ export function ParticipantRow({
         </Pressable>
       )}
     >
-      {row}
+      {/* Opaque, so that the row hides the action while it is at rest. */}
+      <View style={{ backgroundColor: colors.surface }}>{row}</View>
     </ReanimatedSwipeable>
   );
 }

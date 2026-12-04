@@ -1,5 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Alert, Linking, Platform } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { mapUrls, openMapsAt } from '@/lib/linking';
@@ -42,9 +42,9 @@ describe('addresses of a place', () => {
   });
 });
 
-describe('« Ouvrir dans Plans » on a walk', () => {
+describe('« Itinéraire » on a walk', () => {
   const walk = walkDetail();
-  const label = Platform.OS === 'ios' ? t.walk.openInMaps : t.walk.openInMapsAndroid;
+  const label = t.walk.directions;
 
   async function openWalk() {
     mockApi({

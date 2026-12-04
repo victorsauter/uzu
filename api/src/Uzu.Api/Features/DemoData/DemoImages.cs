@@ -9,7 +9,7 @@ namespace Uzu.Api.Features.DemoData;
 /// The pictures the API draws itself: every picture of the demo set that was not fetched (photos not requested, no entry in
 /// the manifest, failed source: nobody is left without a picture). Each is a landscape drawn in code from its seed (sky, sun,
 /// two hills; a silhouette for a person, a paw print for a dog), always the same for the same seed, so that the demo set works
-/// offline and without any licence to respect. Souvenir and page photos and covers go through the same cleaning as an uploaded
+/// offline and without any licence to respect. Souvenir and page photos go through the same cleaning as an uploaded
 /// photo (<see cref="PhotoProcessor"/>), so that files and thumbnails are those of real photos (ADR 0046); the avatars and dog
 /// photos are stored as drawn (a JPEG written by the API itself, with no metadata and nothing to decode again).
 /// </summary>
@@ -17,8 +17,6 @@ internal static class DemoImages
 {
     private const int PhotoWidth = 960;
     private const int PhotoHeight = 640;
-    private const int CoverWidth = 1200;
-    private const int CoverHeight = 400;
     private const int AvatarSide = 320;
     private const int DogPhotoWidth = 480;
     private const int DogPhotoHeight = 360;
@@ -83,7 +81,6 @@ internal static class DemoImages
 
     private static (int Width, int Height) Size(DemoImageKind kind) => kind switch
     {
-        DemoImageKind.Cover => (CoverWidth, CoverHeight),
         DemoImageKind.Avatar => (AvatarSide, AvatarSide),
         DemoImageKind.DogPhoto => (DogPhotoWidth, DogPhotoHeight),
         _ => (PhotoWidth, PhotoHeight),

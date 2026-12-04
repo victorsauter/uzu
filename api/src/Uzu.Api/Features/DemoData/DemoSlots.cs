@@ -11,9 +11,6 @@ internal enum DemoSlotKind
     /// <summary>The avatar of a person who has a real photo: <c>member:{key}</c>.</summary>
     Member,
 
-    /// <summary>The cover of a profile: <c>cover:{key}</c>.</summary>
-    Cover,
-
     /// <summary>A photo of a souvenir, neither removed nor erased: <c>souvenir:{key}:{position}</c>.</summary>
     Souvenir,
 
@@ -37,14 +34,10 @@ internal sealed record DemoSlot(
 {
     public const string DogScene = "dog-portrait";
     public const string MemberScene = "person-portrait";
-    public const string CoverScene = "profile-cover";
 
     public static DemoSlot OfDog(string ownerKey, Dog dog) =>
         new($"dog:{ownerKey}/{dog.Name}", DemoSlotKind.Dog, DogScene, [dog.Breed!], dog.Name, dog.Description);
 
     public static DemoSlot OfMember(string key, User user) =>
         new($"member:{key}", DemoSlotKind.Member, MemberScene, [], user.DisplayName, user.Bio);
-
-    public static DemoSlot OfCover(string key, User user, IEnumerable<string> breeds) =>
-        new($"cover:{key}", DemoSlotKind.Cover, CoverScene, [.. breeds.Distinct()], user.DisplayName, user.Bio);
 }

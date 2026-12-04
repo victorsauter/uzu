@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Uzu.Api.Tests.Photos;
 
 /// <summary>
-/// The small variants and placeholders in the responses: every DTO that carries an avatar, a cover, a dog photo or a
+/// The small variants and placeholders in the responses: every DTO that carries an avatar, a dog photo or a
 /// gallery photo also carries its small variant (served as WebP) and its placeholder; photos stored before the variants
 /// answer null; account deletion erases the variants with the originals.
 /// </summary>
@@ -38,28 +38,25 @@ public sealed class PhotoVariantApiTests(ApiFixture fixture) : FeedTestBase(fixt
     }
 
     [Fact]
-    public async Task Avatar_cover_and_dog_photo_carry_their_variant_and_placeholder_everywhere()
+    public async Task Avatar_and_dog_photo_carry_their_variant_and_placeholder_everywhere()
     {
         var alice = await PersonInParisAsync("Alice");
         var bob = await PersonInParisAsync("Bob");
         var dogId = await DogOfAsync(alice, "Brioche");
 
         var avatar = await PutPhotoAsync<MeResponse>(alice.Client, "/api/v1/me/photo");
-        var cover = await PutPhotoAsync<MeResponse>(alice.Client, "/api/v1/me/cover");
         var dog = await PutPhotoAsync<DogResponse>(alice.Client, $"/api/v1/dogs/{dogId}/photo");
 
         await AssertVariantAsync(avatar.PhotoThumbnailUrl, avatar.PhotoPlaceholder);
-        await AssertVariantAsync(cover.CoverThumbnailUrl, cover.CoverPlaceholder);
         await AssertVariantAsync(dog.PhotoThumbnailUrl, dog.PhotoPlaceholder);
         var (photo, photoPlaceholder) = (avatar.PhotoThumbnailUrl, avatar.PhotoPlaceholder);
-        var (coverPhoto, coverPlaceholder) = (cover.CoverThumbnailUrl, cover.CoverPlaceholder);
         var (dogPhoto, dogPlaceholder) = (dog.PhotoThumbnailUrl, dog.PhotoPlaceholder);
 
         // Own profile and public profile.
         var me = (await alice.Client.GetFromJsonAsync<MeResponse>("/api/v1/me", Json, Ct))!;
-        Assert.Equal((photo, photoPlaceholder, coverPhoto, coverPlaceholder), (me.PhotoThumbnailUrl, me.PhotoPlaceholder, me.CoverThumbnailUrl, me.CoverPlaceholder));
+        Assert.Equal((photo, photoPlaceholder), (me.PhotoThumbnailUrl, me.PhotoPlaceholder));
         var profile = (await bob.Client.GetFromJsonAsync<PublicUserResponse>($"/api/v1/users/{alice.Id}", Json, Ct))!;
-        Assert.Equal((photo, photoPlaceholder, coverPhoto, coverPlaceholder), (profile.PhotoThumbnailUrl, profile.PhotoPlaceholder, profile.CoverThumbnailUrl, profile.CoverPlaceholder));
+        Assert.Equal((photo, photoPlaceholder), (profile.PhotoThumbnailUrl, profile.PhotoPlaceholder));
 
         // The dog, and its members (a user summary).
         var detail = (await bob.Client.GetFromJsonAsync<DogResponse>($"/api/v1/dogs/{dogId}", Json, Ct))!;
@@ -101,7 +98,7 @@ public sealed class PhotoVariantApiTests(ApiFixture fixture) : FeedTestBase(fixt
         await WithDbAsync(async db =>
         {
             await db.Users.Where(u => u.Id == alice.Id).ExecuteUpdateAsync(
-                s => s.SetProperty(u => u.PhotoFileName, "0123456789abcdef0123456789abcdef.jpg").SetProperty(u => u.CoverPhotoFileName, "1123456789abcdef0123456789abcdef.jpg"),
+                s => s.SetProperty(u => u.PhotoFileName, "0123456789abcdef0123456789abcdef.jpg"),
                 Ct);
             await db.Dogs.Where(d => d.Id == dogId).ExecuteUpdateAsync(s => s.SetProperty(d => d.PhotoFileName, "2123456789abcdef0123456789abcdef.jpg"), Ct);
             await db.Photos.ExecuteUpdateAsync(s => s.SetProperty(p => p.SmallThumbnailFileName, (string?)null).SetProperty(p => p.Placeholder, (string?)null), Ct);
@@ -109,10 +106,9 @@ public sealed class PhotoVariantApiTests(ApiFixture fixture) : FeedTestBase(fixt
 
         var me = (await alice.Client.GetFromJsonAsync<MeResponse>("/api/v1/me", Json, Ct))!;
         Assert.NotNull(me.PhotoUrl);
-        Assert.NotNull(me.CoverUrl);
-        Assert.Equal((null, null, null, null), (me.PhotoThumbnailUrl, me.PhotoPlaceholder, me.CoverThumbnailUrl, me.CoverPlaceholder));
+        Assert.Equal((null, null), (me.PhotoThumbnailUrl, me.PhotoPlaceholder));
         var profile = (await bob.Client.GetFromJsonAsync<PublicUserResponse>($"/api/v1/users/{alice.Id}", Json, Ct))!;
-        Assert.Equal((null, null, null, null), (profile.PhotoThumbnailUrl, profile.PhotoPlaceholder, profile.CoverThumbnailUrl, profile.CoverPlaceholder));
+        Assert.Equal((null, null), (profile.PhotoThumbnailUrl, profile.PhotoPlaceholder));
         var dog = (await bob.Client.GetFromJsonAsync<DogResponse>($"/api/v1/dogs/{dogId}", Json, Ct))!;
         Assert.NotNull(dog.PhotoUrl);
         Assert.Equal((null, null), (dog.PhotoThumbnailUrl, dog.PhotoPlaceholder));
@@ -131,13 +127,12 @@ public sealed class PhotoVariantApiTests(ApiFixture fixture) : FeedTestBase(fixt
         var alice = await PersonInParisAsync("Alice");
         var dogId = await DogOfAsync(alice, "Brioche");
         var avatar = await PutPhotoAsync<MeResponse>(alice.Client, "/api/v1/me/photo");
-        var cover = await PutPhotoAsync<MeResponse>(alice.Client, "/api/v1/me/cover");
         var dog = await PutPhotoAsync<DogResponse>(alice.Client, $"/api/v1/dogs/{dogId}/photo");
         var draft = await PhotoDraftTests.UploadDraftAsync(alice.Client);
         var souvenir = await SouvenirAsync(alice, photos: 1);
         var stored = new[]
         {
-            avatar.PhotoUrl!, avatar.PhotoThumbnailUrl!, cover.CoverUrl!, cover.CoverThumbnailUrl!, dog.PhotoUrl!, dog.PhotoThumbnailUrl!,
+            avatar.PhotoUrl!, avatar.PhotoThumbnailUrl!, dog.PhotoUrl!, dog.PhotoThumbnailUrl!,
             draft.Url, draft.ThumbnailUrl, draft.SmallThumbnailUrl!,
             souvenir.Photos[0].Url, souvenir.Photos[0].ThumbnailUrl, souvenir.Photos[0].SmallThumbnailUrl!,
         }.Select(u => Path.Combine(Factory.PhotoPath, u.Split('/')[^1])).ToList();

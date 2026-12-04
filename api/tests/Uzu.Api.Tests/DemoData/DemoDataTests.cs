@@ -219,36 +219,33 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
     }
 
     [Fact]
-    public async Task Removal_erases_the_files_of_souvenir_photos_covers_and_organisation_pages()
+    public async Task Removal_erases_the_files_of_souvenir_photos_and_organisation_pages()
     {
         await GenerateAsync();
-        var (souvenirFiles, pageFiles, coverFiles) = await WithDbAsync(async db => (
+        var (souvenirFiles, pageFiles) = await WithDbAsync(async db => (
             (await db.Photos.Where(p => p.SouvenirId != null && p.PurgedAt == null).ToListAsync(Ct)).SelectMany(p => p.FileNames()).ToList(),
-            (await db.Photos.Where(p => p.OrganizationId != null).ToListAsync(Ct)).SelectMany(p => p.FileNames()).ToList(),
-            (await db.Users.Where(u => u.CoverPhotoFileName != null).Select(u => new { u.CoverPhotoFileName, u.CoverThumbnailFileName }).ToListAsync(Ct))
-                .SelectMany(u => new[] { u.CoverPhotoFileName!, u.CoverThumbnailFileName! }).ToList()));
+            (await db.Photos.Where(p => p.OrganizationId != null).ToListAsync(Ct)).SelectMany(p => p.FileNames()).ToList()));
         Assert.NotEmpty(souvenirFiles);
         Assert.NotEmpty(pageFiles); // The rows of a page go with it by cascade: its files must go by the removal itself.
-        Assert.NotEmpty(coverFiles);
-        Assert.All(souvenirFiles.Concat(pageFiles).Concat(coverFiles), f => Assert.True(File.Exists(Path.Combine(Factory.PhotoPath, f)), f));
+        Assert.All(souvenirFiles.Concat(pageFiles), f => Assert.True(File.Exists(Path.Combine(Factory.PhotoPath, f)), f));
 
         await RemoveAsync();
 
-        Assert.All(souvenirFiles.Concat(pageFiles).Concat(coverFiles), f => Assert.False(File.Exists(Path.Combine(Factory.PhotoPath, f)), f));
+        Assert.All(souvenirFiles.Concat(pageFiles), f => Assert.False(File.Exists(Path.Combine(Factory.PhotoPath, f)), f));
         Assert.Empty(StoredPhotoFiles());
     }
 
     [Fact]
-    public async Task Removal_erases_the_cover_and_photo_drafts_of_a_demo_account()
+    public async Task Removal_erases_the_avatar_and_photo_drafts_of_a_demo_account()
     {
         await GenerateAsync();
         var generated = StoredPhotoFiles().Length;
-        Assert.True(generated > 0); // The V2 pictures: souvenir photos, covers, organisation pages.
+        Assert.True(generated > 0); // The V2 pictures: souvenir photos, organisation pages.
         var demo = await SignInAsDemoAsync("demo-marie-schmitt");
-        using var cover = Photos.PhotoDraftTests.PhotoContent(TestImages.Jpeg());
-        Assert.Equal(HttpStatusCode.OK, (await demo.PutAsync("/api/v1/me/cover", cover, Ct)).StatusCode);
+        using var avatar = Photos.PhotoDraftTests.PhotoContent(TestImages.Jpeg());
+        Assert.Equal(HttpStatusCode.OK, (await demo.PutAsync("/api/v1/me/photo", avatar, Ct)).StatusCode);
         await Photos.PhotoDraftTests.UploadDraftAsync(demo);
-        Assert.Equal(generated + 5 - 2, StoredPhotoFiles().Length); // Marie already had a cover: the upload replaced it and its variant.
+        Assert.Equal(generated + 5 - 2, StoredPhotoFiles().Length); // Marie already had an avatar: the upload replaced it and its variant.
 
         await RemoveAsync();
 

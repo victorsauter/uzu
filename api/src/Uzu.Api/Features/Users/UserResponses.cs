@@ -13,7 +13,6 @@ public sealed record MeResponse(
     string DisplayName,
     string Bio,
     string? PhotoUrl,
-    string? CoverUrl,
     IReadOnlyList<InterestTag> InterestTags,
     bool ShowLastActive,
     HomeAreaResponse? HomeArea,
@@ -22,16 +21,13 @@ public sealed record MeResponse(
     bool IsAdmin,
     DateTimeOffset CreatedAt,
     string? PhotoThumbnailUrl,
-    string? PhotoPlaceholder,
-    string? CoverThumbnailUrl,
-    string? CoverPlaceholder)
+    string? PhotoPlaceholder)
 {
     public static MeResponse From(User user, AdminOptions admin, HomeAreaGrid grid) => new(
         user.Id,
         user.DisplayName,
         user.Bio,
         PhotoUrls.For(user.PhotoFileName),
-        PhotoUrls.For(user.CoverPhotoFileName),
         user.InterestTags,
         user.ShowLastActive,
         HomeAreaResponse.From(user, grid),
@@ -42,9 +38,7 @@ public sealed record MeResponse(
         admin.IsAdmin(user.Provider, user.Status, user.Email),
         user.CreatedAt,
         PhotoUrls.For(user.PhotoThumbnailFileName),
-        user.PhotoPlaceholder,
-        PhotoUrls.For(user.CoverThumbnailFileName),
-        user.CoverPlaceholder);
+        user.PhotoPlaceholder);
 }
 
 /// <summary>
@@ -66,7 +60,6 @@ public sealed record PublicUserResponse(
     string DisplayName,
     string Bio,
     string? PhotoUrl,
-    string? CoverUrl,
     string? HomeAreaLabel,
     IReadOnlyList<InterestTag> InterestTags,
     DateOnly MemberSince,
@@ -81,9 +74,7 @@ public sealed record PublicUserResponse(
     SocialProofResponse? SocialProof,
     bool CanMessage,
     string? PhotoThumbnailUrl,
-    string? PhotoPlaceholder,
-    string? CoverThumbnailUrl,
-    string? CoverPlaceholder)
+    string? PhotoPlaceholder)
 {
     /// <summary>
     /// The humans hidden for the viewer (<paramref name="hiddenUserIds"/>) disappear from the dogs' <c>members</c>; each
@@ -107,7 +98,6 @@ public sealed record PublicUserResponse(
         user.DisplayName,
         user.Bio,
         PhotoUrls.For(user.PhotoFileName),
-        PhotoUrls.For(user.CoverPhotoFileName),
         user.HomeAreaLabel,
         user.InterestTags,
         ParisTime.DateOf(user.CreatedAt),
@@ -122,9 +112,7 @@ public sealed record PublicUserResponse(
         socialProof,
         canMessage,
         PhotoUrls.For(user.PhotoThumbnailFileName),
-        user.PhotoPlaceholder,
-        PhotoUrls.For(user.CoverThumbnailFileName),
-        user.CoverPlaceholder);
+        user.PhotoPlaceholder);
 }
 
 /// <summary>Walks done and walk buddies of a person (spec §4.5, <see cref="UserStats"/>).</summary>

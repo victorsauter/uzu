@@ -12,9 +12,6 @@ internal enum DemoImageKind
     /// <summary>A snapshot of a walk or a care (souvenir photo, 3:2).</summary>
     Souvenir,
 
-    /// <summary>The cover of a profile (wide).</summary>
-    Cover,
-
     /// <summary>A photo of an organisation's page (3:2).</summary>
     Showcase,
 
@@ -26,7 +23,7 @@ internal enum DemoImageKind
 }
 
 /// <summary>
-/// A picture to produce and store: the avatar or the cover of a <see cref="User"/>, the picture of a <see cref="Dog"/>, or
+/// A picture to produce and store: the avatar of a <see cref="User"/>, the picture of a <see cref="Dog"/>, or
 /// the files of a <see cref="Photo"/> row (<see cref="Target"/>). It is fetched when it has a source (<see cref="DemoPhotoFetcher"/>:
 /// the manifest entry of its <see cref="Slot"/>, or the drawn avatar of <see cref="AvatarSeed"/>), and drawn from
 /// <see cref="DrawSeed"/> otherwise (<see cref="DemoImages"/>).
@@ -52,7 +49,6 @@ internal sealed class DemoPicture(DemoImageKind kind, string drawSeed, object ta
     public PhotoUse Use => Target switch
     {
         Photo => PhotoUse.Gallery,
-        User when Kind == DemoImageKind.Cover => PhotoUse.Cover,
         _ => PhotoUse.Avatar,
     };
 
@@ -99,9 +95,6 @@ internal sealed class DemoPicture(DemoImageKind kind, string drawSeed, object ta
                 break;
             case Dog dog:
                 (dog.PhotoFileName, dog.PhotoThumbnailFileName, dog.PhotoPlaceholder) = (files[0], variant, picture.Placeholder);
-                break;
-            case User user when Kind == DemoImageKind.Cover:
-                (user.CoverPhotoFileName, user.CoverThumbnailFileName, user.CoverPlaceholder) = (files[0], variant, picture.Placeholder);
                 break;
             case User user:
                 (user.PhotoFileName, user.PhotoThumbnailFileName, user.PhotoPlaceholder) = (files[0], variant, picture.Placeholder);

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Alert, View } from 'react-native';
 
 import { useMyCares } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
@@ -13,18 +13,20 @@ import { offerNotifications } from '@/notifications';
 import { enumLabel, format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
+import type { ActionBarProps } from './ActionBar';
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
-import { Banner } from './Banner';
 import { Button } from './Button';
-import { Card } from './Card';
+import { DogSelector } from './DogSelector';
 import { ErrorState } from './ErrorState';
-import { Icon } from './Icon';
-import { LoadingState } from './LoadingState';
+import { ListGroup } from './ListGroup';
+import { ListRow } from './ListRow';
+import { InlineLoading } from './LoadingState';
+import { SectionHeader } from './SectionHeader';
 import { Text } from './Text';
 import { isWalkFull } from './WalkCard';
 
-export interface WalkRegistrationPanelProps {
+export interface WalkRegistrationOptions {
   walk: WalkDetail;
   /** Registrations are open: the walk is scheduled and has not started. */
   open: boolean;
@@ -33,6 +35,14 @@ export interface WalkRegistrationPanelProps {
   onOpenCarerProfile?: () => void;
   /** Opens the organisation page (professional walks reserved to members). */
   onOpenOrganization?: (organizationId: string) => void;
+}
+
+/** The registration of a walk, in the two places the screen puts it. */
+export interface WalkRegistration {
+  /** In the content: my registrations, and what replaces the bar (no dog, full, refusal). `null` when empty. */
+  section: ReactNode;
+  /** The docked bar (dog selector and the one primary button), or `undefined` when there is nothing to register. */
+  actionBar: ActionBarProps | undefined;
 }
 
 const isActive = (status: string) => status === 'Pending' || status === 'Accepted';
@@ -75,66 +85,23 @@ export function dogUnavailableReason(
   return null;
 }
 
-function DogChoice({
-  dog,
-  selected,
-  reason,
-  onToggle,
-}: {
-  dog: RegistrableDog;
-  selected: boolean;
-  reason: string | null;
-  onToggle: () => void;
-}) {
-  const { colors, radii, spacing } = useTheme();
-  const disabled = reason !== null;
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityLabel={reason ? `${dog.name}, ${reason}` : dog.name}
-      accessibilityState={{ checked: selected, disabled }}
-      disabled={disabled}
-      onPress={onToggle}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.md,
-        padding: spacing.md,
-        borderRadius: radii.md,
-        borderWidth: 1.5,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected
-          ? colors.primarySoft
-          : pressed
-            ? colors.surfaceMuted
-            : colors.surface,
-        opacity: disabled ? 0.55 : 1,
-      })}
-    >
-      <Avatar name={dog.name} photo={dog} size="md" kind="dog" />
-      <View style={{ flex: 1 }}>
-        <Text variant="subheading">{dog.name}</Text>
-        <Text variant="caption" color={reason ? 'warning' : 'textMuted'}>
-          {reason ?? enumLabel('DogSize', dog.size)}
-        </Text>
-      </View>
-      {selected ? <Icon name="paw" size="md" color="primary" /> : null}
-    </Pressable>
-  );
-}
-
 /**
- * Registration on a walk: my registrations with their status (cancellable),
- * and the choice of my dogs to register. Dogs whose size is not allowed or
- * that are already registered are shown disabled with the reason.
+ * Registration on a walk (charter 6.2): my registrations with their status (cancellable) in the
+ * content, and the docked bar with the dog selector and the primary button, « Inscrire Filou ».
+ * Dogs whose size is not allowed or that are already registered are shown disabled with the
+ * reason. The reason why the button is disabled shows above the bar; the confirmation and the
+ * refusals of the server take the same place.
+ *
+ * The state is shared by the two parts, so it is a hook: the screen puts `section` in its content
+ * and `actionBar` in its docked footer.
  */
-export function WalkRegistrationPanel({
+export function useWalkRegistration({
   walk,
   open,
   onAddDog,
   onOpenCarerProfile,
   onOpenOrganization,
-}: WalkRegistrationPanelProps) {
+}: WalkRegistrationOptions): WalkRegistration {
   const { spacing } = useTheme();
   const { user } = useSession();
   const dogs = useMyDogs();
@@ -154,12 +121,18 @@ export function WalkRegistrationPanel({
     (dog) => !(dogs.data ?? []).some((linked) => linked.id === dog.id),
   );
   const registrable: RegistrableDog[] = [...linkedDogs, ...careDogs];
+  const choices = registrable.map((dog) => ({
+    id: dog.id,
+    name: dog.name,
+    photo: dog,
+    unavailableReason: dogUnavailableReason(dog, walk, user?.id),
+  }));
+  const selectedDogs = registrable.filter((dog) => selected.includes(dog.id));
 
-  const dogName = (dogId: string | null) =>
-    dogs.data?.find((dog) => dog.id === dogId)?.name ??
-    careDogs.find((dog) => dog.id === dogId)?.name ??
-    walk.participants.find((p) => p.dog.id === dogId)?.dog.name ??
-    t.walk.deletedDog;
+  const dogOf = (dogId: string | null): Pick<RegistrableDog, 'name'> & Partial<RegistrableDog> =>
+    dogs.data?.find((dog) => dog.id === dogId) ??
+    careDogs.find((dog) => dog.id === dogId) ??
+    walk.participants.find((p) => p.dog.id === dogId)?.dog ?? { name: t.walk.deletedDog };
 
   function toggle(id: string) {
     setMessage(null);
@@ -222,29 +195,30 @@ export function WalkRegistrationPanel({
   const mayCancel = (registration: { dogId: string | null; madeBy: UserSummary | null }) =>
     registration.madeBy === null ||
     isOwnerRole(dogs.data?.find((dog) => dog.id === registration.dogId)?.myRole);
-  const errorText = error ? (
-    <Text color="danger" accessibilityLiveRegion="polite">
-      {error}
-    </Text>
-  ) : null;
-  return (
-    <View style={{ gap: spacing.md }}>
-      {mine.length > 0 ? (
-        <Card>
-          <Text variant="heading">{t.walk.myRegistrations}</Text>
+
+  const loading = open && (dogs.isPending || cares.isPending);
+  const canPick = choices.some((choice) => !choice.unavailableReason);
+  const barShown = open && !loading && !dogs.isError && !full && registrable.length > 0;
+
+  const registrations =
+    mine.length > 0 ? (
+      <View testID="my-registrations">
+        <SectionHeader title={t.walk.myRegistrations} />
+        <ListGroup>
           {mine.map((registration) => {
-            const name = dogName(registration.dogId);
+            const dog = dogOf(registration.dogId);
+            const name = dog.name;
             return (
-              <View key={registration.id} style={{ gap: spacing.xs }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="subheading">{name}</Text>
-                    {registration.madeBy ? (
-                      <Text variant="caption" color="textMuted">
-                        {format(t.walk.registeredBy, { name: registration.madeBy.displayName })}
-                      </Text>
-                    ) : null}
-                  </View>
+              <ListRow
+                key={registration.id}
+                title={name}
+                subtitle={
+                  registration.madeBy
+                    ? format(t.walk.registeredBy, { name: registration.madeBy.displayName })
+                    : undefined
+                }
+                avatar={<Avatar name={name} photo={dog} size="md" kind="dog" decorative />}
+                trailing={
                   <Badge
                     tone={
                       registration.status === 'Accepted'
@@ -255,94 +229,111 @@ export function WalkRegistrationPanel({
                     }
                     label={enumLabel('RegistrationStatus', registration.status)}
                   />
-                </View>
-                {open && isActive(registration.status) && mayCancel(registration) ? (
-                  <Button
-                    label={t.walk.cancelRegistration}
-                    accessibilityLabel={`${t.walk.cancelRegistration} : ${name}`}
-                    variant="tonal"
-                    loading={cancel.isPending && cancel.variables === registration.id}
-                    onPress={() => confirmCancel(registration.id, name, registration.madeBy)}
-                  />
-                ) : null}
-              </View>
+                }
+                below={
+                  open && isActive(registration.status) && mayCancel(registration) ? (
+                    <View style={{ alignSelf: 'flex-start', marginTop: spacing.xs }}>
+                      <Button
+                        size="sm"
+                        variant="dangerSoft"
+                        label={t.walk.cancelRegistration}
+                        accessibilityLabel={`${t.walk.cancelRegistration} : ${name}`}
+                        loading={cancel.isPending && cancel.variables === registration.id}
+                        onPress={() => confirmCancel(registration.id, name, registration.madeBy)}
+                      />
+                    </View>
+                  ) : undefined
+                }
+              />
             );
           })}
-        </Card>
-      ) : null}
+        </ListGroup>
+      </View>
+    ) : null;
 
-      {open ? (
-        <Card>
-          <Text variant="heading">{t.walk.registerTitle}</Text>
-          {dogs.isPending || cares.isPending ? (
-            <LoadingState />
-          ) : dogs.isError ? (
-            <ErrorState error={dogs.error} onRetry={() => dogs.refetch()} />
-          ) : registrable.length === 0 ? (
-            <View style={{ gap: spacing.sm }}>
-              <Text variant="subheading">{t.walk.noDogTitle}</Text>
-              <Text color="textMuted">{t.walk.noDogMessage}</Text>
-              <Button label={t.walk.addDog} variant="tonal" onPress={onAddDog} />
-              {onOpenCarerProfile ? (
-                <Button
-                  label={t.walk.openCarerProfile}
-                  variant="tonal"
-                  onPress={onOpenCarerProfile}
-                />
-              ) : null}
-            </View>
-          ) : full ? (
-            <Text color="textMuted">{t.walk.fullHint}</Text>
-          ) : (
-            <View style={{ gap: spacing.sm }}>
-              <Text color="textMuted">{t.walk.registerHint}</Text>
-              {registrable.map((dog) => (
-                <DogChoice
-                  key={dog.id}
-                  dog={dog}
-                  selected={selected.includes(dog.id)}
-                  reason={dogUnavailableReason(dog, walk, user?.id)}
-                  onToggle={() => toggle(dog.id)}
-                />
-              ))}
-              {hasLegalCategoryDog(registrable.filter((dog) => selected.includes(dog.id))) ? (
-                <Banner tone="warning" message={t.walk.legalRegisterReminder} />
-              ) : null}
-              <Button
-                label={
-                  selected.length === 0
-                    ? t.walk.registerPick
-                    : plural(t.walk.registerButton, selected.length)
-                }
-                disabled={selected.length === 0}
-                loading={register.isPending}
-                onPress={submit}
-              />
-            </View>
-          )}
-          {message ? (
-            <Text color="success" accessibilityLiveRegion="polite">
-              {message}
-            </Text>
-          ) : null}
-          {/* Right under the button: a refusal below the card was off screen. */}
-          {membersOnly ? (
-            <View style={{ gap: spacing.sm }}>
-              <Text variant="subheading">{t.walk.membersOnlyTitle}</Text>
-              <Text accessibilityLiveRegion="polite">{t.walk.membersOnlyMessage}</Text>
-              {walk.organization && onOpenOrganization ? (
-                <Button
-                  label={t.walk.membersOnlyAction}
-                  onPress={() => onOpenOrganization(walk.organization!.id)}
-                />
-              ) : null}
-            </View>
-          ) : null}
-          {errorText}
-        </Card>
-      ) : (
-        errorText
-      )}
+  // What stands in for the bar: loading, an error, no dog to register, or a full walk.
+  const instead = !open ? null : loading ? (
+    <InlineLoading />
+  ) : dogs.isError ? (
+    <ErrorState error={dogs.error} onRetry={() => dogs.refetch()} />
+  ) : registrable.length === 0 ? (
+    <View style={{ gap: spacing.sm }}>
+      <SectionHeader title={t.walk.noDogTitle} />
+      <Text color="textMuted">{t.walk.noDogMessage}</Text>
+      <Button label={t.walk.addDog} variant="tonal" onPress={onAddDog} />
+      {onOpenCarerProfile ? (
+        <Button label={t.walk.openCarerProfile} variant="tonal" onPress={onOpenCarerProfile} />
+      ) : null}
     </View>
-  );
+  ) : full ? (
+    <Text color="textMuted">{t.walk.fullHint}</Text>
+  ) : null;
+
+  // The refusal « réservée aux membres » stays in the content, with its way out.
+  const refusal = membersOnly ? (
+    <View style={{ gap: spacing.sm }}>
+      <SectionHeader title={t.walk.membersOnlyTitle} />
+      <Text accessibilityLiveRegion="polite">{t.walk.membersOnlyMessage}</Text>
+      {walk.organization && onOpenOrganization ? (
+        <Button
+          label={t.walk.membersOnlyAction}
+          variant="tonal"
+          onPress={() => onOpenOrganization(walk.organization!.id)}
+        />
+      ) : null}
+    </View>
+  ) : null;
+
+  // Without the bar there is no « above the bar »: the message and the error stay in the content.
+  const notice = (text: string | null, color: 'success' | 'danger') =>
+    text && !barShown ? (
+      <Text color={color} accessibilityLiveRegion="polite">
+        {text}
+      </Text>
+    ) : null;
+
+  const hasSection = registrations || instead || refusal || (!barShown && (message || error));
+  const section = hasSection ? (
+    <View testID="registration" style={{ gap: spacing.md }}>
+      {registrations}
+      {instead}
+      {refusal}
+      {notice(message, 'success')}
+      {notice(error, 'danger')}
+    </View>
+  ) : null;
+
+  const actionBar: ActionBarProps | undefined = barShown
+    ? {
+        testID: 'registration-bar',
+        leading: (
+          <DogSelector
+            testID="registration-dogs"
+            showNames={false}
+            dogs={choices}
+            selected={selected}
+            onToggle={toggle}
+          />
+        ),
+        primary: {
+          label:
+            selected.length === 0
+              ? t.walk.registerIdle
+              : selected.length === 1
+                ? format(t.walk.registerOne, { name: selectedDogs[0]?.name ?? '' })
+                : plural(t.walk.registerButton, selected.length),
+          disabled: selected.length === 0,
+          loading: register.isPending,
+          onPress: submit,
+        },
+        // The answer of the server takes the place of the reason, above the bar where the finger is.
+        reason: error || message ? undefined : canPick ? t.walk.registerPick : t.walk.registerNone,
+        summary:
+          error ??
+          message ??
+          (hasLegalCategoryDog(selectedDogs) ? t.walk.legalRegisterReminder : undefined),
+      }
+    : undefined;
+
+  return { section, actionBar };
 }

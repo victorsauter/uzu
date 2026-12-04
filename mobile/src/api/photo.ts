@@ -32,14 +32,6 @@ export interface AvatarPhotoFields {
   photoPlaceholder?: string | null;
 }
 
-/** What the API tells about the cover of a member. */
-export interface CoverPhotoFields {
-  coverUrl?: string | null;
-  /** WebP fitting 828 × 466. */
-  coverThumbnailUrl?: string | null;
-  coverPlaceholder?: string | null;
-}
-
 /** What the API tells about a `Photo` (souvenir, organisation, report). */
 export interface GalleryPhotoFields {
   /** The original. */
@@ -73,11 +65,6 @@ function source(
  */
 export function avatarSource(entity: AvatarPhotoFields | null | undefined): PhotoImage {
   return source(entity?.photoThumbnailUrl, entity?.photoUrl, entity?.photoPlaceholder);
-}
-
-/** Covers (full width of the screen): the 828 × 466 variant, else the original. */
-export function coverSource(entity: CoverPhotoFields | null | undefined): PhotoImage {
-  return source(entity?.coverThumbnailUrl, entity?.coverUrl, entity?.coverPlaceholder);
 }
 
 /** Grids of 2 or 3 columns: the 384 px variant, else the 640 px thumbnail. */

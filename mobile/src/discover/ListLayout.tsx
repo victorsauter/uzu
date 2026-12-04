@@ -326,7 +326,7 @@ function FullScreenMap({
   onOpenWalk: (id: string) => void;
   onOpenPlace: (place: PlaceResponse) => void;
 }) {
-  const { colors, radii, spacing, minTouchSize, controlHeight } = useTheme();
+  const { colors, radii, spacing, minTouchSize, controlHeights } = useTheme();
   const insets = useSafeAreaInsets();
   const largeText = useLargeText();
   const map = useRef<MapView>(null);
@@ -412,7 +412,7 @@ function FullScreenMap({
             location={location}
             map={map}
             // The button (not its larger touch area) keeps the screen's margin.
-            style={{ alignSelf: 'flex-end', marginRight: -(minTouchSize - controlHeight) / 2 }}
+            style={{ alignSelf: 'flex-end', marginRight: -(minTouchSize - controlHeights.md) / 2 }}
           />
           {/* A failed `GET /places` leaves the walks usable: said apart, with a retry. */}
           {area.placesFailed ? (

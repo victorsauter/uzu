@@ -8,7 +8,7 @@ export interface TextProps extends RNTextProps {
   align?: 'auto' | 'left' | 'center' | 'right';
 }
 
-/** Themed text. Headings (`title`, `heading`) are announced as headers by screen readers. */
+/** Themed text. Headings (`display`, `title`, `heading`) are announced as headers by screen readers. */
 export function Text({
   variant = 'body',
   color = 'text',
@@ -18,7 +18,7 @@ export function Text({
   ...props
 }: TextProps) {
   const theme = useTheme();
-  const isHeader = variant === 'title' || variant === 'heading';
+  const isHeader = variant === 'display' || variant === 'title' || variant === 'heading';
   return (
     <RNText
       accessibilityRole={accessibilityRole ?? (isHeader ? 'header' : undefined)}

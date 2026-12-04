@@ -25,9 +25,9 @@ export interface AgendaButtonProps {
 export function AgendaButton({ variant = 'header' }: AgendaButtonProps) {
   const router = useGuardedRouter();
   const soon = useOutingSoon();
-  const { colors, minTouchSize, controlHeight } = useTheme();
+  const { colors, minTouchSize, controlHeights } = useTheme();
   const floating = variant === 'floating';
-  const size = floating ? controlHeight : minTouchSize;
+  const size = floating ? controlHeights.md : minTouchSize;
   return (
     <PressableScale
       testID="agenda-button"

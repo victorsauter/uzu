@@ -1,4 +1,27 @@
-import { darkColors, lightColors, type ColorTokens } from '../tokens';
+import { StyleSheet } from 'react-native';
+
+import {
+  avatarSizes,
+  borderWidths,
+  buttonLabels,
+  controlHeights,
+  createButtonSize,
+  darkColors,
+  darkTheme,
+  iconSizes,
+  lightColors,
+  lightTheme,
+  minTouchSize,
+  motion,
+  opacity,
+  radii,
+  rowHeights,
+  shadows,
+  touchTarget,
+  touchTargets,
+  typography,
+  type ColorTokens,
+} from '../tokens';
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -35,8 +58,11 @@ const pairs: [keyof ColorTokens, keyof ColorTokens, number][] = [
   ['warning', 'surfaceMuted', 4.5],
   ['warning', 'surface', 4.5],
   ['info', 'infoSoft', 4.5],
+  ['text', 'infoSoft', 4.5], // sand banner and coat block
   ['success', 'surface', 4.5],
   ['success', 'background', 4.5],
+  ['success', 'successSoft', 4.5], // « Inscrit » capsule, success badge
+  ['warning', 'warningSoft', 4.5], // « Bientôt complet » badge, warning banner
   // Map markers by kind (ADR 0054): the glyph on its mark, the mark on the light or dark ground.
   ['onPinCarer', 'pinCarer', 4.5],
   ['onPinBusiness', 'pinBusiness', 4.5],
@@ -70,5 +96,111 @@ describe.each([
       colors.pinRequest,
     ];
     expect(new Set(marks).size).toBe(marks.length);
+  });
+});
+
+describe('scales of the UI charter (sections 3 and 7)', () => {
+  it('has the radii, with the 28 of coat blocks and sheets', () => {
+    expect(radii).toEqual({ sm: 8, md: 12, lg: 20, xl: 28, pill: 999 });
+  });
+
+  it('has three control heights, two row heights and the create button', () => {
+    expect(controlHeights).toEqual({ sm: 36, md: 44, lg: 52 });
+    expect(rowHeights).toEqual({ md: 56, lg: 68 });
+    expect(createButtonSize).toBe(56);
+  });
+
+  it('has the avatar and icon sizes', () => {
+    expect(avatarSizes).toEqual({ xs: 24, sm: 32, md: 44, lg: 64, xl: 96 });
+    expect(iconSizes).toEqual({ sm: 16, md: 20, lg: 24, xl: 32 });
+  });
+
+  it('has a touch target per platform and keeps minTouchSize', () => {
+    expect(touchTargets).toEqual({ ios: 44, android: 48 });
+    expect([44, 48]).toContain(touchTarget);
+    expect(minTouchSize).toBe(48);
+  });
+
+  it('has the border widths and the opacities', () => {
+    expect(borderWidths).toEqual({ hairline: StyleSheet.hairlineWidth, thin: 1, control: 1.5 });
+    expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, veil: 0.5 });
+  });
+
+  it('has the display and captionStrong roles, and the button label sizes apart', () => {
+    expect(typography.display).toEqual({ fontSize: 34, lineHeight: 40, fontWeight: '800' });
+    expect(typography.captionStrong).toEqual({ fontSize: 13, lineHeight: 18, fontWeight: '600' });
+    expect(buttonLabels).toEqual({
+      sm: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+      md: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+      lg: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+    });
+    expect(Object.keys(typography)).toEqual([
+      'display',
+      'title',
+      'heading',
+      'subheading',
+      'body',
+      'label',
+      'caption',
+      'captionStrong',
+    ]);
+  });
+
+  it('has the light soft colours of the charter', () => {
+    expect(lightColors.successSoft).toBe('#E4ECD3');
+    expect(lightColors.warningSoft).toBe('#F6E3B8');
+  });
+
+  it('gives the dark soft colours a provisional value, the surfaceMuted one (plan A2b)', () => {
+    expect(darkColors.successSoft).toBe(darkColors.surfaceMuted);
+    expect(darkColors.warningSoft).toBe(darkColors.surfaceMuted);
+  });
+
+  it('has the card shadow, with an Android elevation, in warm black', () => {
+    expect(shadows.card.shadowColor).toBe('#1F1A17');
+    expect(shadows.card.elevation).toBeGreaterThan(0);
+    expect(shadows.card.shadowOpacity).toBeLessThan(shadows.floating.shadowOpacity);
+  });
+
+  it('has the motion durations and the two new springs', () => {
+    expect(motion.durations).toEqual({ fast: 140, base: 220, slow: 320, menuOut: 140, fade: 180 });
+    // The paw bounces (underdamped); a sheet does not (damping ratio of about 1: critically damped).
+    const ratio = (s: { damping: number; stiffness: number; mass: number }) =>
+      s.damping / (2 * Math.sqrt(s.stiffness * s.mass));
+    expect(ratio(motion.springs.pop)).toBeLessThan(0.6);
+    expect(ratio(motion.springs.sheet)).toBeGreaterThanOrEqual(0.99);
+  });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('exposes every scale through the %s theme', (_name, theme) => {
+    expect(theme.controlHeights).toBe(controlHeights);
+    expect(theme.rowHeights).toBe(rowHeights);
+    expect(theme.createButtonSize).toBe(createButtonSize);
+    expect(theme.avatarSizes).toBe(avatarSizes);
+    expect(theme.iconSizes).toBe(iconSizes);
+    expect(theme.borderWidths).toBe(borderWidths);
+    expect(theme.opacity).toBe(opacity);
+    expect(theme.buttonLabels).toBe(buttonLabels);
+    expect(theme.touchTarget).toBe(touchTarget);
+    expect(theme.minTouchSize).toBe(minTouchSize);
+    expect(theme.radii.xl).toBe(28);
+  });
+});
+
+describe('touchTarget', () => {
+  it.each([
+    ['ios', 44],
+    ['android', 48],
+    ['web', 48],
+  ] as const)('on %s it is %p', (os, expected) => {
+    jest.isolateModules(() => {
+      const { Platform } = jest.requireActual<typeof import('react-native')>('react-native');
+      jest.replaceProperty(Platform, 'OS', os);
+      const tokens = jest.requireActual<typeof import('../tokens')>('../tokens');
+      expect(tokens.touchTarget).toBe(expected);
+    });
+    jest.restoreAllMocks();
   });
 });

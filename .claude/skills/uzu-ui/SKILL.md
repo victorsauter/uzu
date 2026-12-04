@@ -9,9 +9,10 @@ The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (AD
 holds the rules that matter most and the checklist; the charter holds the detail.
 
 **The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example `controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`,
-`typography.display`, `successSoft`, IconButton, SectionHeader, the coat block, the docked
-ActionBar). Until the migration of `docs/plan-ui-charter.md` adds them:
+in code yet » (for example IconButton, SectionHeader, the coat block, the docked ActionBar, the
+display typeface and the dark values of `successSoft` and `warningSoft`). The scales of the charter
+(`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
+in `tokens.ts` now, but no component reads them until its own migration step. Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -78,16 +79,16 @@ with its test, exactly as the charter describes it.
 | Scale | Values | Existing token today |
 |---|---|---|
 | Spacing | inset 16 · sections 24 · title to content 12 · cards 12 · card padding 16 · inside 8 | `spacing` |
-| Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii` (no 28 yet) |
-| Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeight = 44` only |
-| Rows | 56 one line · 68 avatar and two lines | none |
-| Avatars | 24 · 32 · 44 · 64 · 96 | none (`Avatar` defaults to 48) |
-| Icons | 16 · 20 · 24 · 32 | none |
-| Touch target | 44 iOS · 48 Android | `minTouchSize = 48` |
+| Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii.xl` (28) |
+| Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
+| Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
+| Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |
+| Icons | 16 · 20 · 24 · 32 | `iconSizes` |
+| Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android); `minTouchSize = 48` stays until phase B |
 | Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52 | `Button`: primary, secondary, danger; one size |
-| Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (no display, no captionStrong) |
-| Motion | press 0.96 · 140 selection · 220 menu, sheet · 320 success | `motion` (140 and 180 today) |
-| Haptics | selection tick · medium impact (paw) · success · error | `haptics.selection`, `haptics.lightImpact` |
+| Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (with `display` and `captionStrong`; system face for now), `buttonLabels` |
+| Motion | press 0.96 · 140 selection · 220 menu, sheet · 320 success | `motion.durations` (`fast` 140 · `base` 220 · `slow` 320), `motion.springs` (`pop`, `sheet`) |
+| Haptics | selection tick · medium impact (paw) · success · error | `haptics`: `selection`, `impactLight`, `impactMedium`, `success`, `warning`, `error` |
 
 Colour roles: `primary` fawn for the one action and active states; `primarySoft` for tonal;
 `text` warm black for selected chips; `infoSoft` sand for fallbacks and the sand coat block;

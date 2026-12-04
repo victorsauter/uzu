@@ -14,16 +14,13 @@ const { join, relative, sep } = require('node:path') as {
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 // Charter principle 7 « Tokens only »: colours live in src/theme/. This test fails on a colour literal
-// anywhere else in src/, unless the line is in ALLOWED. The list must be empty at the end of the
-// screen migration (phase D of docs/plan-ui-migration.md).
+// anywhere else in src/, unless the line is in ALLOWED. The list is empty: the migration is done
+// (phase D of docs/plan-ui-migration.md), so a new entry needs a reason.
 const SRC = join(__dirname, '..');
 const ROOT = join(SRC, '..');
 
 // Entries are matched by file and trimmed line content, not by line number.
-const ALLOWED: { file: string; line: string }[] = [
-  { file: 'src/components/PhotoViewer.tsx', line: "const VIEWER_BACKGROUND = '#000000';" },
-  { file: 'src/components/PhotoViewer.tsx', line: "const VIEWER_FOREGROUND = '#FFFFFF';" },
-];
+const ALLOWED: { file: string; line: string }[] = [];
 
 // A quoted string made only of a hex colour (#rgb, #rgba, #rrggbb, #rrggbbaa), or a colour function.
 const HEX_STRING = /(['"`])#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\1/;

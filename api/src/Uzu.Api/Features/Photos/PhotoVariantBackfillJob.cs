@@ -105,7 +105,7 @@ public sealed class PhotoBackfillState
 
 /// <summary>
 /// Produces the variant and the placeholder (<see cref="PhotoVariants"/>) of the photos stored before they existed: the
-/// avatars, covers and dog photos whose variant column is null, and the <see cref="Photo"/> rows (neither removed nor
+/// avatars and dog photos whose variant column is null, and the <see cref="Photo"/> rows (neither removed nor
 /// purged) without a small thumbnail. Called by <see cref="Infrastructure.Jobs.BackgroundJobsService"/> at every interval
 /// until a run finds nothing left; tests call it directly.
 /// </summary>
@@ -113,7 +113,7 @@ public sealed class PhotoBackfillState
 /// <para>
 /// <b>Gentle.</b> At most <see cref="PhotoBackfillOptions.PhotosPerRun"/> photos per run, one at a time, through the same
 /// one-at-a-time gate as uploads (<see cref="PhotoProcessor"/>), with <see cref="PhotoBackfillOptions.Pause"/> after each.
-/// An avatar, a cover or a dog photo is decoded from its original at the smallest size that covers the variant; a
+/// An avatar or a dog photo is decoded from its original at the smallest size that covers the variant; a
 /// <see cref="Photo"/> from its 640 px thumbnail.
 /// </para>
 /// <para>
@@ -143,11 +143,10 @@ public sealed partial class PhotoVariantBackfillJob(
     TimeProvider timeProvider,
     ILogger<PhotoVariantBackfillJob> logger)
 {
-    /// <summary>The four kinds of photo with a variant.</summary>
+    /// <summary>The three kinds of photo with a variant.</summary>
     internal enum Kind
     {
         Avatar,
-        Cover,
         DogPhoto,
         Gallery,
     }
@@ -221,7 +220,7 @@ public sealed partial class PhotoVariantBackfillJob(
     }
 
     /// <summary>
-    /// Up to <paramref name="limit"/> photos to do: avatars first, then covers, dog photos and <see cref="Photo"/> rows; those
+    /// Up to <paramref name="limit"/> photos to do: avatars first, then dog photos and <see cref="Photo"/> rows; those
     /// whose read failed in the current pass are left aside (<see cref="PhotoBackfillState"/>).
     /// </summary>
     private async Task<List<Candidate>> CandidatesAsync(int limit, CancellationToken cancellationToken)
@@ -237,18 +236,6 @@ public sealed partial class PhotoVariantBackfillJob(
                     .Take(limit - candidates.Count)
                     .ToListAsync(cancellationToken))
                 .Select(u => new Candidate(Kind.Avatar, u.Id, u.PhotoFileName!, u.PhotoFileName!)));
-        }
-
-        if (candidates.Count < limit)
-        {
-            var failed = state.FailedIds(Kind.Cover);
-            candidates.AddRange((await db.Users.AsNoTracking()
-                    .Where(u => u.CoverPhotoFileName != null && u.CoverThumbnailFileName == null && !failed.Contains(u.Id))
-                    .OrderBy(u => u.Id)
-                    .Select(u => new { u.Id, u.CoverPhotoFileName })
-                    .Take(limit - candidates.Count)
-                    .ToListAsync(cancellationToken))
-                .Select(u => new Candidate(Kind.Cover, u.Id, u.CoverPhotoFileName!, u.CoverPhotoFileName!)));
         }
 
         if (candidates.Count < limit)
@@ -307,7 +294,6 @@ public sealed partial class PhotoVariantBackfillJob(
         var use = candidate.Kind switch
         {
             Kind.Avatar or Kind.DogPhoto => PhotoUse.Avatar,
-            Kind.Cover => PhotoUse.Cover,
             _ => PhotoUse.Gallery,
         };
         var derived = content is null ? null : await processor.DeriveAsync(content, use, cancellationToken);
@@ -369,9 +355,6 @@ public sealed partial class PhotoVariantBackfillJob(
             Kind.Avatar => await db.Users
                 .Where(u => u.Id == id && u.PhotoFileName == original && u.PhotoThumbnailFileName == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(u => u.PhotoThumbnailFileName, variant).SetProperty(u => u.PhotoPlaceholder, placeholder), cancellationToken),
-            Kind.Cover => await db.Users
-                .Where(u => u.Id == id && u.CoverPhotoFileName == original && u.CoverThumbnailFileName == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(u => u.CoverThumbnailFileName, variant).SetProperty(u => u.CoverPlaceholder, placeholder), cancellationToken),
             Kind.DogPhoto => await db.Dogs
                 .Where(d => d.Id == id && d.PhotoFileName == original && d.PhotoThumbnailFileName == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(d => d.PhotoThumbnailFileName, variant).SetProperty(d => d.PhotoPlaceholder, placeholder), cancellationToken),

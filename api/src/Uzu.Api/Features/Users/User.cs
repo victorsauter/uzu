@@ -43,24 +43,15 @@ public sealed class User : IHasCreatedAt
     /// <summary>File name in <see cref="Infrastructure.Storage.IPhotoStorage"/>; exposed as <c>photoUrl</c>.</summary>
     public string? PhotoFileName { get; set; }
 
-    /// <summary>Cover photo, file name in <see cref="Infrastructure.Storage.IPhotoStorage"/>; exposed as <c>coverUrl</c> (ADR 0046).</summary>
-    public string? CoverPhotoFileName { get; set; }
-
     /// <summary>Small variant of the avatar (<see cref="Photos.PhotoVariants"/>); exposed as <c>photoThumbnailUrl</c>. Null until produced.</summary>
     public string? PhotoThumbnailFileName { get; set; }
 
     /// <summary>ThumbHash of the avatar, Base64; exposed as <c>photoPlaceholder</c>.</summary>
     public string? PhotoPlaceholder { get; set; }
 
-    /// <summary>Small variant of the cover (<see cref="Photos.PhotoVariants"/>); exposed as <c>coverThumbnailUrl</c>. Null until produced.</summary>
-    public string? CoverThumbnailFileName { get; set; }
-
-    /// <summary>ThumbHash of the cover, Base64; exposed as <c>coverPlaceholder</c>.</summary>
-    public string? CoverPlaceholder { get; set; }
-
-    /// <summary>Every photo file of the account (avatar, cover and their variants), to erase after the commit that drops them.</summary>
+    /// <summary>Every photo file of the account (the avatar and its variant), to erase after the commit that drops them.</summary>
     public IEnumerable<string> PhotoFileNames() =>
-        new[] { PhotoFileName, PhotoThumbnailFileName, CoverPhotoFileName, CoverThumbnailFileName }.OfType<string>();
+        new[] { PhotoFileName, PhotoThumbnailFileName }.OfType<string>();
 
     /// <summary>
     /// Centre of the grid cell of the person's area (X = longitude, Y = latitude), <c>geography(Point, 4326)</c>; never
@@ -118,11 +109,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.DisplayName).HasMaxLength(User.DisplayNameMaxLength);
         builder.Property(u => u.Bio).HasMaxLength(User.BioMaxLength);
         builder.Property(u => u.PhotoFileName).HasMaxLength(64);
-        builder.Property(u => u.CoverPhotoFileName).HasMaxLength(64);
         builder.Property(u => u.PhotoThumbnailFileName).HasMaxLength(64);
         builder.Property(u => u.PhotoPlaceholder).HasMaxLength(Photos.PhotoVariants.PlaceholderMaxLength);
-        builder.Property(u => u.CoverThumbnailFileName).HasMaxLength(64);
-        builder.Property(u => u.CoverPlaceholder).HasMaxLength(Photos.PhotoVariants.PlaceholderMaxLength);
         builder.Property(u => u.HomeArea).HasColumnType("geography(Point, 4326)");
         builder.Property(u => u.HomeAreaLabel).HasMaxLength(User.HomeAreaLabelMaxLength);
         builder.PrimitiveCollection(u => u.InterestTags).ElementType(e => e.HasConversion<string>());

@@ -20,8 +20,7 @@ const JPEG_QUALITY = 0.8;
 
 export interface PickPhotoOptions {
   /**
-   * Crop ratio asked for: square by default (avatar, dog photo), 16:9 for a
-   * cover. `null` skips the cropping step and keeps the photo as it is.
+   * Crop ratio asked for: square by default (avatar, dog photo). `null` skips the cropping step and keeps the photo as it is.
    * Android's system editor honours the ratio; on iOS its crop frame is always
    * square, so for any other ratio the photo is taken as picked and cropped
    * here, around its centre.

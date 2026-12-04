@@ -15,7 +15,7 @@ namespace Uzu.Api.Tests.Users;
 /// <summary>
 /// The table of V2 spec §4.16 for an account deletion, row by row, on the demo set: it holds a person of each kind (a carer without a
 /// dog, a primary owner whose dogs have carers, a co-owner, an owner of a page, someone who wrote and received reviews), with
-/// their covers, friendships, souvenirs and photo files, care and conversations. Nothing of the deleted person may remain, and what
+/// their avatars, friendships, souvenirs and photo files, care and conversations. Nothing of the deleted person may remain, and what
 /// the table says is kept stays, without them.
 /// </summary>
 public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBase(fixture)
@@ -96,12 +96,13 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
     {
         await GenerateAsync();
 
-        // Camille Aubry: a carer without a dog, with a cover, an area, interests, a souvenir with photos, paws and a comment,
+        // Camille Aubry: a carer without a dog, with an avatar, an area, interests, a souvenir with photos, paws and a comment,
         // friendships, requests, a regular carer of Filou, applications (one accepted, with a care to come) and conversations.
         var camilleId = await IdOfAsync("camille-aubry");
         var filouId = await WithDbAsync(db => db.Dogs.Where(d => d.Name == "Filou").Select(d => d.Id).SingleAsync(Ct));
-        var (cover, souvenirFiles, souvenirIds, pawCount, comment, pendingApplication, upcomingCare, acceptedApplication) = await WithDbAsync(async db => (
-            await db.Users.Where(u => u.Id == camilleId).Select(u => u.CoverPhotoFileName).SingleAsync(Ct),
+        var (avatar, souvenirFiles, souvenirIds, pawCount, comment, pendingApplication, upcomingCare, acceptedApplication) = await WithDbAsync(async db => (
+            (await db.Users.Where(u => u.Id == camilleId).Select(u => new[] { u.PhotoFileName, u.PhotoThumbnailFileName }).SingleAsync(Ct))
+                .OfType<string>().ToList(),
             (await db.Photos.Where(p => p.Souvenir!.AuthorId == camilleId).Select(p => new { p.FileName, p.ThumbnailFileName, p.SmallThumbnailFileName }).ToListAsync(Ct))
                 .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName, p.SmallThumbnailFileName! }).ToList(),
             await db.Souvenirs.Where(s => s.AuthorId == camilleId).Select(s => s.Id).ToListAsync(Ct),
@@ -110,10 +111,8 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
             await db.CareApplications.SingleAsync(a => a.CarerId == camilleId && a.Status == CareApplicationStatus.Pending, Ct),
             await db.Cares.SingleAsync(c => c.CarerId == camilleId && c.Status == CareStatus.Scheduled, Ct),
             await db.CareApplications.SingleAsync(a => a.CarerId == camilleId && a.Status == CareApplicationStatus.Accepted, Ct)));
-        Assert.NotNull(cover);
-        Assert.True(Exists(cover));
-        var coverVariant = await WithDbAsync(db => db.Users.Where(u => u.Id == camilleId).Select(u => u.CoverThumbnailFileName).SingleAsync(Ct));
-        Assert.True(Exists(coverVariant!));
+        Assert.NotEmpty(avatar);
+        Assert.All(avatar, f => Assert.True(Exists(f)));
         Assert.NotEmpty(souvenirFiles);
         Assert.All(souvenirFiles, f => Assert.True(Exists(f)));
         Assert.True(pawCount > 0);
@@ -130,8 +129,7 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
         await DeleteAsync("camille-aubry");
 
         await AssertNoReferenceToAsync(camilleId);
-        Assert.False(Exists(cover));
-        Assert.False(Exists(coverVariant!));
+        Assert.All(avatar, f => Assert.False(Exists(f)));
         Assert.All(souvenirFiles, f => Assert.False(Exists(f)));
         await WithDbAsync(async db =>
         {

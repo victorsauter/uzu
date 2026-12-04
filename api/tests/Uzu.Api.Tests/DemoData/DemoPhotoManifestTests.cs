@@ -36,13 +36,12 @@ public sealed class DemoPhotoManifestTests
         Assert.Equal(slots.Count, slots.Select(s => s.Id).Distinct().Count());
         Assert.Equal(set.Dogs.Count, slots.Count(s => s.Kind == DemoSlotKind.Dog));
         Assert.Equal(set.Users.Count - DemoPeople.DrawnAvatars.Count, slots.Count(s => s.Kind == DemoSlotKind.Member));
-        Assert.Equal(DemoPeople.Covers.Count, slots.Count(s => s.Kind == DemoSlotKind.Cover));
         Assert.Equal(set.PhotoRows.Count(p => p.SouvenirId is { } id && !removed.Contains(id)), slots.Count(s => s.Kind == DemoSlotKind.Souvenir));
         Assert.Equal(DemoProfessionals.Pages.Sum(p => p.Photos.Length), slots.Count(s => s.Kind == DemoSlotKind.Page));
 
         Assert.Contains(slots, s => s.Id == "dog:marie-schmitt/Filou" && s.Breeds.SequenceEqual(["Border collie"]));
         Assert.Contains(slots, s => s.Id == "member:marie-schmitt");
-        Assert.Contains(slots, s => s.Id == "cover:marie-schmitt");
+        Assert.DoesNotContain(slots, s => s.Id.StartsWith("cover:", StringComparison.Ordinal)); // no profile cover (ADR 0069)
         Assert.Contains(slots, s => s.Id == "souvenir:julie-snow:0" && s.Scene == "dog-snow" && s.Breeds.SequenceEqual(["Golden retriever"]));
         Assert.Contains(slots, s => s.Id == "page:pension-sundgau:5");
         Assert.DoesNotContain(slots, s => s.Id.StartsWith("souvenir:removed-kevin", StringComparison.Ordinal) || s.Id.StartsWith("souvenir:purged-joseph", StringComparison.Ordinal));

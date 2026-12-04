@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
 
 import { useUploadDogPhoto } from '@/api/dogs';
-import { useDeleteDogPhoto, useUploadMyCover } from '@/api/photos';
+import { useDeleteDogPhoto } from '@/api/photos';
 import { queryKeys, useUploadMyPhoto } from '@/api/profile';
 import type { Dog } from '@/api/types';
 import { SessionProvider } from '@/auth';
@@ -79,32 +79,18 @@ describe('a new photo shows at once, variants and preview included', () => {
     );
   });
 
-  it('my photo and my cover land in my profile and in the session, with their variants', async () => {
+  it('my photo lands in my profile and in the session, with its variants', async () => {
     const me = authResponse().user;
-    const updated = {
-      ...me,
-      ...withNewPhoto,
-      coverUrl: '/photos/cover.jpg',
-      coverThumbnailUrl: '/photos/cover-828.webp',
-      coverPlaceholder: 'COVERHASH',
-    };
-    mockApi({
-      'PUT /api/v1/me/photo': () => ok(updated),
-      'PUT /api/v1/me/cover': () => ok(updated),
-    });
+    const updated = { ...me, ...withNewPhoto };
+    mockApi({ 'PUT /api/v1/me/photo': () => ok(updated) });
     await sessionStore.set(authResponse());
     const { queryClient, wrapper } = setup();
     queryClient.setQueryData(queryKeys.me, me);
     const photo = await renderHook(() => useUploadMyPhoto(), { wrapper });
-    const cover = await renderHook(() => useUploadMyCover(), { wrapper });
 
     await act(() => photo.result.current.mutateAsync(picked));
+
     expect(queryClient.getQueryData(queryKeys.me)).toEqual(expect.objectContaining(withNewPhoto));
     expect(sessionStore.getSession()?.user).toEqual(expect.objectContaining(withNewPhoto));
-
-    await act(() => cover.result.current.mutateAsync(picked));
-    expect(sessionStore.getSession()?.user).toEqual(
-      expect.objectContaining({ coverThumbnailUrl: '/photos/cover-828.webp' }),
-    );
   });
 });

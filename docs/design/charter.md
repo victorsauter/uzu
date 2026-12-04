@@ -1182,8 +1182,7 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   - Discussions (step D2): inbox, conversation and walk thread.
   - Profile (step D3): own profile, another member's profile, edit profile, reviews; no cover photo,
     « Mes chiens » as the sand coat block, grouped lists, the « … » menu of another member's profile.
-    The API still carries the cover until step D4 (removal specified in V2 §4.1), and the leftovers
-    of the cover in `api/photo.ts`, `photos.ts` and the fixtures go with it.
+    The cover is gone from the API and the client (V2 §4.1, ADR 0069).
   - Map and discovery (step D5): the « Carte » tab: round « Agenda » and « Ma position » buttons on
     material (the native Google « my location » button is turned off), panel at radius 28 with the
     search field, the chip row and the count caption, the selected walk as the fawn coat block (the

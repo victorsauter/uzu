@@ -42,13 +42,13 @@ public sealed class DemoPhotoBucketPackTests(ApiFixture fixture) : DemoDataTestB
         var addressOnly = Entry(dogs[2].Id);
         var nowhere = Entry(dogs[3].Id, source: "pixabay");
         var member = Entry("member:marie-schmitt", source: "pixabay");
-        var cover = Entry("cover:marie-schmitt", source: "pixabay");
+        var page = Entry("page:club-sundgau:0", source: "pixabay");
         WriteFolder(everywhere, PictureOf("folder"));
         Put(everywhere, PictureOf("bucket-hidden"));
         Put(inBucket, PictureOf("bucket-dog"));
         Put(member, PictureOf("bucket-member"));
-        Put(cover, TestImages.SolidWebP(1200, 400), ".webp");
-        await using var host = await HostAsync([everywhere, inBucket, addressOnly, nowhere, member, cover]);
+        Put(page, TestImages.SolidWebP(1200, 800), ".webp");
+        await using var host = await HostAsync([everywhere, inBucket, addressOnly, nowhere, member, page]);
 
         var result = await host.GenerateAsync();
 
@@ -57,12 +57,12 @@ public sealed class DemoPhotoBucketPackTests(ApiFixture fixture) : DemoDataTestB
         Assert.Equal(ColorFor("bucket-dog"), await ColorAsync(inBucket, host));
         Assert.Equal(ColorFor("bucket-member"), await ColorAsync(member, host));
         Assert.Equal(ColorFor(addressOnly.Url!), await ColorAsync(addressOnly, host));
-        Assert.EndsWith(".webp", await FileOfAsync(cover.Slot), StringComparison.Ordinal);
+        Assert.EndsWith(".webp", await FileOfAsync(page.Slot), StringComparison.Ordinal);
         Assert.Equal([addressOnly.Url!], host.Factory.DemoPhotos.Requests.Where(r => r.RequestUri!.Host == "upload.wikimedia.org").Select(r => r.RequestUri!.ToString()));
 
         // One listing, and only the objects it showed are read: a missing picture costs nothing.
         Assert.Equal([(Prefix, null)], _bucket.Listings);
-        Assert.Equal(new[] { Key(inBucket), Key(member), Key(cover, ".webp") }.Order(), _bucket.Reads.Order());
+        Assert.Equal(new[] { Key(inBucket), Key(member), Key(page, ".webp") }.Order(), _bucket.Reads.Order());
     }
 
     [Fact]

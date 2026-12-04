@@ -636,7 +636,7 @@
         "tags": [
           "Users"
         ],
-        "summary": "Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, the summary of the published reviews received, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one.",
+        "summary": "Get a user's public profile: about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, the summary of the published reviews received, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one.",
         "operationId": "getUser",
         "parameters": [
           {
@@ -2177,134 +2177,6 @@
         ],
         "summary": "Delete the signed-in user's photo; does nothing when there is none.",
         "operationId": "deleteMyPhoto",
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      }
-    },
-    "/api/v1/me/cover": {
-      "put": {
-        "tags": [
-          "Photos"
-        ],
-        "summary": "Upload or replace the signed-in user's cover photo (JPEG, PNG or WebP, 5 MB max, metadata removed).",
-        "operationId": "uploadMyCover",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "file": {
-                    "$ref": "#/components/schemas/IFormFile"
-                  }
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MeResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Payload Too Large",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Unsupported Media Type",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": [ ]
-          }
-        ]
-      },
-      "delete": {
-        "tags": [
-          "Photos"
-        ],
-        "summary": "Delete the signed-in user's cover photo; does nothing when there is none.",
-        "operationId": "deleteMyCover",
         "responses": {
           "204": {
             "description": "No Content"
@@ -13295,7 +13167,6 @@
           "displayName",
           "bio",
           "photoUrl",
-          "coverUrl",
           "interestTags",
           "showLastActive",
           "homeArea",
@@ -13304,9 +13175,7 @@
           "isAdmin",
           "createdAt",
           "photoThumbnailUrl",
-          "photoPlaceholder",
-          "coverThumbnailUrl",
-          "coverPlaceholder"
+          "photoPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -13321,12 +13190,6 @@
             "type": "string"
           },
           "photoUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "coverUrl": {
             "type": [
               "null",
               "string"
@@ -13374,18 +13237,6 @@
             ]
           },
           "photoPlaceholder": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "coverThumbnailUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "coverPlaceholder": {
             "type": [
               "null",
               "string"
@@ -14157,7 +14008,6 @@
           "displayName",
           "bio",
           "photoUrl",
-          "coverUrl",
           "homeAreaLabel",
           "interestTags",
           "memberSince",
@@ -14172,9 +14022,7 @@
           "socialProof",
           "canMessage",
           "photoThumbnailUrl",
-          "photoPlaceholder",
-          "coverThumbnailUrl",
-          "coverPlaceholder"
+          "photoPlaceholder"
         ],
         "type": "object",
         "properties": {
@@ -14189,12 +14037,6 @@
             "type": "string"
           },
           "photoUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "coverUrl": {
             "type": [
               "null",
               "string"
@@ -14275,18 +14117,6 @@
             ]
           },
           "photoPlaceholder": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "coverThumbnailUrl": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "coverPlaceholder": {
             "type": [
               "null",
               "string"

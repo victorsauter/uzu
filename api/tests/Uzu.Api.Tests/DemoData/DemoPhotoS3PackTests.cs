@@ -23,7 +23,7 @@ public sealed class DemoPhotoS3PackTests(ApiFixture fixture, MinioFixture minio)
         using var bucket = MinioFixture.CreateClient(options);
         var entries = new[]
         {
-            Entry(DogSlots[0].Id, source: "pixabay"), Entry("member:marie-schmitt", source: "pixabay"), Entry("cover:marie-schmitt", source: "pixabay"),
+            Entry(DogSlots[0].Id, source: "pixabay"), Entry("member:marie-schmitt", source: "pixabay"), Entry("page:educanine-largue:0", source: "pixabay"),
             Entry("souvenir:julie-snow:0", source: "pixabay"), Entry("page:club-sundgau:0", source: "pixabay"),
         };
         var absent = Entry(DogSlots[1].Id, source: "pixabay");

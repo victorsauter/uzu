@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -8,17 +8,16 @@ import { useMe } from '@/api/profile';
 import type { GeoPoint, HomeArea } from '@/api/types';
 import { useSession } from '@/auth';
 import {
+  Banner,
   Button,
   Card,
-  ErrorState,
+  FormScreen,
   HomeAreaMap,
-  LoadingState,
   MeetingPointPicker,
-  Screen,
+  SectionHeader,
   Text,
   TextField,
-  useScrollToFirstError,
-  Banner,
+  useScrollToErrorsBridge,
 } from '@/components';
 import {
   homeAreaFields,
@@ -38,6 +37,9 @@ import { useTheme } from '@/theme';
  * « Ma zone »: where I live, roughly. The position is sent once, when I save;
  * the server rounds it to a grid cell and answers the cell centre, which is
  * all this screen (and the app) keeps and shows: a circle and a label.
+ * A settings-like form (charter 5.4): the form when there is no area (« Enregistrer ma zone » docked),
+ * the saved circle otherwise (« Modifier ma zone » docked, « Supprimer ma zone » as a soft danger
+ * button, still confirmed).
  */
 export default function HomeAreaScreen() {
   const { user } = useSession();
@@ -49,49 +51,66 @@ export default function HomeAreaScreen() {
   // `null`: follow the data (the form when there is no area, the circle when there is one).
   const [editing, setEditing] = useState<boolean | null>(null);
 
-  let body;
   if (!profile) {
-    body = me.isError ? (
-      <ErrorState error={me.error} onRetry={() => me.refetch()} />
+    return me.isError ? (
+      <FormScreen
+        title={t.homeArea.title}
+        onCancel={() => router.back()}
+        status="error"
+        error={{ error: me.error, onRetry: () => me.refetch() }}
+      />
     ) : (
-      <LoadingState />
+      <FormScreen title={t.homeArea.title} onCancel={() => router.back()} status="loading" />
     );
-  } else {
-    const area = profile.homeArea ?? null;
-    body =
-      (editing ?? area === null) ? (
-        <HomeAreaForm
-          area={area}
-          onSaved={() => (welcome ? router.back() : setEditing(false))}
-          onCancel={area ? () => setEditing(false) : undefined}
-          onSkip={welcome && !area ? () => router.back() : undefined}
-        />
-      ) : (
-        <SavedArea area={area!} onEdit={() => setEditing(true)} />
-      );
   }
+  const area = profile.homeArea ?? null;
+  const welcoming = Boolean(welcome);
+  return (editing ?? area === null) ? (
+    <HomeAreaForm
+      area={area}
+      welcome={welcoming}
+      onSaved={() => (welcoming ? router.back() : setEditing(false))}
+      onCancel={area ? () => setEditing(false) : undefined}
+      onSkip={welcoming && !area ? () => router.back() : undefined}
+    />
+  ) : (
+    <SavedArea area={area!} welcome={welcoming} onEdit={() => setEditing(true)} />
+  );
+}
 
+/** What the screen says first: the welcome step, the intro, and what is saved and shown. */
+function Intro({ welcome }: { welcome: boolean }) {
+  const { spacing } = useTheme();
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.homeArea.title }} />
-      {welcome ? <Text color="textMuted">{t.welcome.areaStep}</Text> : null}
-      <Text color="textMuted">{t.homeArea.intro}</Text>
+    <>
+      <View style={{ gap: spacing.sm }}>
+        {welcome ? <Text color="textMuted">{t.welcome.areaStep}</Text> : null}
+        <Text color="textMuted">{t.homeArea.intro}</Text>
+      </View>
+      <SectionHeader title={t.homeArea.privacyTitle} />
       <Card>
-        <Text variant="label">{t.homeArea.privacyTitle}</Text>
         {t.homeArea.privacy.map((line) => (
           <Text key={line} color="textMuted">
             {`• ${line}`}
           </Text>
         ))}
       </Card>
-      {body}
-    </Screen>
+    </>
   );
 }
 
 /** The saved area as the server returned it: its circle, its label, and what can be done with it. */
-function SavedArea({ area, onEdit }: { area: HomeArea; onEdit: () => void }) {
+function SavedArea({
+  area,
+  welcome,
+  onEdit,
+}: {
+  area: HomeArea;
+  welcome: boolean;
+  onEdit: () => void;
+}) {
   const { spacing } = useTheme();
+  const router = useGuardedRouter();
   const remove = useDeleteHomeArea();
   const [error, setError] = useState<string | null>(null);
 
@@ -108,47 +127,59 @@ function SavedArea({ area, onEdit }: { area: HomeArea; onEdit: () => void }) {
   }
 
   return (
-    <>
-      <Text variant="heading">{t.homeArea.savedTitle}</Text>
-      <HomeAreaMap area={area} />
-      <Text variant="subheading">{format(t.homeArea.savedLabel, { label: area.label })}</Text>
-      <Text color="textMuted">
-        {format(t.homeArea.circleNote, { radius: formatDistance(area.radiusMeters) })}
-      </Text>
-      {error ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+    <FormScreen
+      title={t.homeArea.title}
+      onCancel={() => router.back()}
+      actionBar={{ primary: { label: t.homeArea.edit, onPress: onEdit } }}
+    >
+      <Intro welcome={welcome} />
+      <SectionHeader title={t.homeArea.savedTitle} />
       <View style={{ gap: spacing.md }}>
-        <Button label={t.homeArea.edit} variant="tonal" onPress={onEdit} />
+        <HomeAreaMap area={area} />
+        <Text variant="subheading">{format(t.homeArea.savedLabel, { label: area.label })}</Text>
+        <Text color="textMuted">
+          {format(t.homeArea.circleNote, { radius: formatDistance(area.radiusMeters) })}
+        </Text>
+      </View>
+      {error ? (
+        <View style={{ marginTop: spacing.xl }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        </View>
+      ) : null}
+      <View style={{ marginTop: spacing.xl }}>
         <Button
           label={t.homeArea.remove}
-          variant="danger"
+          variant="dangerSoft"
           loading={remove.isPending}
           onPress={confirmRemove}
         />
       </View>
-    </>
+    </FormScreen>
   );
 }
 
 function HomeAreaForm({
   area,
+  welcome,
   onSaved,
   onCancel,
   onSkip,
 }: {
   area: HomeArea | null;
+  welcome: boolean;
   onSaved: () => void;
+  /** « Annuler »: back to the saved area, when there is one. */
   onCancel?: () => void;
   /** « Plus tard »: only from the welcome, where nothing is required. */
   onSkip?: () => void;
 }) {
   const { spacing } = useTheme();
+  const router = useGuardedRouter();
   const location = useUserLocation({ precise: true });
   const save = useSetHomeArea();
-  const scrollToFirstError = useScrollToFirstError();
+  const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
   // The point I chose on the map. Kept in memory only, until the form is left.
   const [pinned, setPinned] = useState<GeoPoint | null>(null);
   const [label, setLabel] = useState(area?.label ?? '');
@@ -216,55 +247,64 @@ function HomeAreaForm({
   }
 
   return (
-    <>
-      {location.status === 'denied' || location.status === 'unavailable' ? (
-        <Banner tone="info" message={t.homeArea.locationDenied} />
-      ) : null}
-      <MeetingPointPicker
-        name="point"
-        label={t.homeArea.pointLabel}
-        hint={t.homeArea.pointHint}
-        mapLabel={t.homeArea.mapA11y}
-        value={point}
-        recenterOn={pinned ? null : (known ?? location.coords)}
-        onChange={(next) => {
-          setPinned(next);
-          setErrors((current) => ({ ...current, point: undefined }));
-        }}
-        error={errors.point}
-      />
-      <TextField
-        name="label"
-        label={t.homeArea.label}
-        value={label}
-        onChangeText={(next) => {
-          labelEdited.current = true;
-          setLabel(next);
-          setErrors((current) => ({ ...current, label: undefined }));
-        }}
-        error={errors.label}
-        hint={
-          suggesting
-            ? t.homeArea.labelSuggesting
-            : suggestionFailed
-              ? t.homeArea.labelUnavailable
-              : t.homeArea.labelHint
-        }
-        maxLength={limits.homeAreaLabel}
-        autoCapitalize="words"
-      />
-      {formError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {formError}
-        </Text>
-      ) : null}
+    <FormScreen
+      title={t.homeArea.title}
+      // « Annuler » of the header goes back to the saved area when editing one, else leaves.
+      onCancel={onCancel ?? (() => router.back())}
+      actionBar={{
+        primary: { label: t.homeArea.save, loading: save.isPending, onPress: submit },
+        // « Plus tard »: only from the welcome, where nothing is required.
+        secondary: onSkip ? { label: t.welcome.skip, onPress: onSkip } : undefined,
+      }}
+    >
+      {bridge}
+      <Intro welcome={welcome} />
+      <SectionHeader title={t.homeArea.title} />
       <View style={{ gap: spacing.md }}>
-        <Button label={t.homeArea.save} loading={save.isPending} onPress={submit} />
-        {onCancel ? (
-          <Button label={t.homeArea.cancelEdit} variant="tonal" onPress={onCancel} />
+        {location.status === 'denied' || location.status === 'unavailable' ? (
+          <Banner tone="info" message={t.homeArea.locationDenied} />
         ) : null}
-        {onSkip ? <Button label={t.welcome.skip} variant="tonal" onPress={onSkip} /> : null}
+        <MeetingPointPicker
+          name="point"
+          label={t.homeArea.pointLabel}
+          hint={t.homeArea.pointHint}
+          mapLabel={t.homeArea.mapA11y}
+          value={point}
+          recenterOn={pinned ? null : (known ?? location.coords)}
+          onChange={(next) => {
+            setPinned(next);
+            setErrors((current) => ({ ...current, point: undefined }));
+          }}
+          error={errors.point}
+        />
+        <TextField
+          name="label"
+          label={t.homeArea.label}
+          value={label}
+          onChangeText={(next) => {
+            labelEdited.current = true;
+            setLabel(next);
+            setErrors((current) => ({ ...current, label: undefined }));
+          }}
+          error={errors.label}
+          hint={
+            suggesting
+              ? t.homeArea.labelSuggesting
+              : suggestionFailed
+                ? t.homeArea.labelUnavailable
+                : t.homeArea.labelHint
+          }
+          maxLength={limits.homeAreaLabel}
+          autoCapitalize="words"
+        />
       </View>
-    </>
+      {formError ? (
+        <View style={{ marginTop: spacing.xl }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {formError}
+          </Text>
+        </View>
+      ) : null}
+    </FormScreen>
   );
 }

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import type { PropsWithChildren } from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import { useDeleteHomeArea } from '@/api/homeArea';
 import { queryKeys } from '@/api/profile';
@@ -11,6 +11,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { format, t } from '@/strings';
 import { authResponse, carerProfile, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { lightTheme } from '@/theme';
 
 const APP_DIR = './src/app';
 const carerPath = '/api/v1/me/carer-profile';
@@ -199,6 +200,34 @@ describe('« Je peux garder des chiens »', () => {
 
     expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
     expect(screen.getByText(t.errors['validation.failed'])).toBeTruthy();
+  });
+
+  it('is cut into sections, with « Facultatif » on the optional fields and nowhere else', async () => {
+    await openCarer({ profile: savedProfile });
+
+    const headers = screen.getAllByRole('header').map((node) => node.props.children);
+    expect(headers).toEqual(
+      expect.arrayContaining([
+        t.carer.sectionCare,
+        t.carer.sectionHome,
+        t.carer.sectionWhen,
+        t.carer.sectionVisibility,
+      ]),
+    );
+    // places, housing, other animals, days, note
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(5);
+    expect(screen.queryByText(/facultatif/)).toBeNull();
+  });
+
+  it('docks « Enregistrer » as the only primary button, and draws the removal as a soft danger button', async () => {
+    await openCarer({ profile: savedProfile });
+
+    expect(screen.getByTestId('action-bar-primary')).toHaveTextContent(t.carer.save);
+    expect(screen.getAllByRole('button', { name: t.carer.save })).toHaveLength(1);
+    const remove = screen.getByRole('button', { name: t.carer.remove });
+    expect(StyleSheet.flatten(remove.props.style).backgroundColor).toBe(
+      lightTheme.colors.dangerSoft,
+    );
   });
 
   it('deletes the profile after a confirmation', async () => {

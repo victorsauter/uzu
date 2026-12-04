@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import MapView, { Circle } from 'react-native-maps';
 
 import type { HomeArea } from '@/api/types';
+import { withAlpha } from '@/lib/color';
 import { formatDistance, regionForRadius } from '@/lib/geo';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -16,18 +17,19 @@ export interface HomeAreaMapProps {
 /**
  * The area as the server returns it: a circle around the centre of its grid
  * cell. It shows the approximate zone only, no pin and no point, and the map
- * is fixed (nothing to pan: the area is not edited here).
+ * is fixed (nothing to pan: the area is not edited here). Drawn like a field of the charter (4.10),
+ * as the meeting point picker is: the field's radius and border, the `mapPicker` height.
  */
 export function HomeAreaMap({ area }: HomeAreaMapProps) {
-  const { colors, radii, dark } = useTheme();
+  const { colors, radii, borderWidths, mapPicker, dark } = useTheme();
   const center = { latitude: area.latitude, longitude: area.longitude };
   return (
     <View
       style={{
-        height: 240,
+        height: mapPicker.height,
         borderRadius: radii.md,
         overflow: 'hidden',
-        borderWidth: 1.5,
+        borderWidth: borderWidths.control,
         borderColor: colors.border,
       }}
     >
@@ -51,8 +53,8 @@ export function HomeAreaMap({ area }: HomeAreaMapProps) {
           center={center}
           radius={area.radiusMeters}
           strokeColor={colors.primary}
-          strokeWidth={2}
-          fillColor={`${colors.primary}33`}
+          strokeWidth={borderWidths.control}
+          fillColor={withAlpha(colors.primary, 0.2)}
         />
       </MapView>
     </View>

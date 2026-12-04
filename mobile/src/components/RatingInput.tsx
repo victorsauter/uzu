@@ -20,14 +20,16 @@ export interface RatingInputProps {
 
 /**
  * The rating of a review: five paws, a radio group. Each value is its own radio, announced « 4 sur
- * 5 »; the chosen one and those before it are filled (« 4 sur 5 » fills four paws).
+ * 5 »; the chosen one and those before it are filled (« 4 sur 5 » fills four paws). A filled paw
+ * differs from an empty one by its shape, not only by its colour, and each radio is a target of at
+ * least `touchTarget`.
  */
 export function RatingInput({
   value,
   onChange,
   accessibilityLabel = t.review.ratingLabel,
 }: RatingInputProps) {
-  const { spacing, minTouchSize } = useTheme();
+  const { spacing, touchTarget } = useTheme();
   return (
     <View
       accessibilityRole="radiogroup"
@@ -48,8 +50,8 @@ export function RatingInput({
               onChange(rating);
             }}
             style={{
-              minWidth: minTouchSize,
-              minHeight: minTouchSize,
+              minWidth: touchTarget,
+              minHeight: touchTarget,
               alignItems: 'center',
               justifyContent: 'center',
             }}

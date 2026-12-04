@@ -1222,6 +1222,16 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     `SectionHeader`, rows (`AgendaEntryRow`) with the mascot empty state, « Demander une garde » as
     a `TextLink` of 44. Not in code: the floating « … » of the navigation layer (the menu sits at
     the right of the title for now) and the compact header after scroll.
+  - Care forms (step D11): the care request form (`care-requests/new`), the review form
+    (`care-requests/[id]/review`), `report`, `carer-profile` and `home-area` on the form template: the
+    header per platform, sections with `SectionHeader`, fields from the primitives (« Facultatif » on the
+    optional ones, never in a label or a helper), the one `primary` button docked. « Envoyer la demande » is
+    disabled, with its reason above it, until a kind is chosen; every other form keeps its validation on
+    press. The kinds and the people of a care request are `ListRow` radios in a grouped card; « Plus
+    tard » is the `secondary` of the bar; « Supprimer ma zone » and « Supprimer ce bloc » are `dangerSoft`
+    buttons (the confirmations are unchanged). `RatingInput` keeps its five radios, at `touchTarget`;
+    `ReviewPrompt` is the tinted card with a tonal button; `HomeAreaMap` is drawn like `MeetingPointPicker`
+    (`mapPicker`). Not in code: a fawn block on the review and report forms (only the care request has one).
   - Dog, organisation and souvenir forms (step D10): `dogs/new`, `dogs/[id]/edit`, `organizations/new`,
     `organizations/[id]/edit`, `souvenirs/new` on the form template, like the walk form: sections with
     their headers, « Facultatif » on the optional fields (examples as placeholders), the submit button

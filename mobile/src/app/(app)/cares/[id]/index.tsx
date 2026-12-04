@@ -8,21 +8,24 @@ import { errorMessage } from '@/api/errors';
 import type { Care, UserSummary } from '@/api/types';
 import { useSession } from '@/auth';
 import {
+  ActionMenu,
   Avatar,
   Badge,
   Banner,
   Button,
-  Card,
+  CareFacts,
   CareJournal,
+  DetailScreen,
   ErrorState,
-  Icon,
   LegalCategoryBadge,
-  ListItem,
-  SkeletonList,
+  ListGroup,
+  ListRow,
   ReviewPrompt,
-  Screen,
+  SectionHeader,
+  SkeletonList,
   Text,
   TextField,
+  type ActionMenuAction,
   type BadgeTone,
 } from '@/components';
 import {
@@ -45,10 +48,12 @@ function statusTone(care: Care, now: Date): BadgeTone {
 }
 
 /**
- * A confirmed care: who looks after which dogs, when, where (never an address), and where it stands
- * (« À venir », « En cours », « Terminée », « Annulée »). Its carer, the request's creator and the
- * owners of its dogs may cancel it before its end, with an optional reason, after a confirmation
- * that says who is told.
+ * A confirmed care, on the detail template (charter 5.1): who looks after which dogs, when, where
+ * (never an address), and where it stands (« À venir », « En cours », « Terminée », « Annulée »).
+ * Its carer, the request's creator and the owners of its dogs may cancel it before its end, with an
+ * optional reason, after a confirmation that says who is told. « Annuler la garde » is in the « … »
+ * menu: it opens the reason field and the red confirmation. « Voir la demande » stays a `tonal`
+ * button in the content; the screen has no primary action.
  */
 export default function CareScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -64,16 +69,18 @@ export default function CareScreen() {
 
   if (care.isPending) {
     return (
-      <Screen scroll={false}>
-        <SkeletonList shape="detail" count={1} testID="care-skeleton" />
-      </Screen>
+      <DetailScreen
+        status="loading"
+        loading={<SkeletonList shape="detail" count={1} testID="care-skeleton" />}
+      />
     );
   }
   if (care.isError) {
     return (
-      <Screen scroll={false}>
-        <ErrorState error={care.error} onRetry={() => care.refetch()} />
-      </Screen>
+      <DetailScreen
+        status="error"
+        error={<ErrorState error={care.error} onRetry={() => care.refetch()} />}
+      />
     );
   }
 
@@ -93,15 +100,13 @@ export default function CareScreen() {
   const otherParty: UserSummary | null = iAmCarer ? data.createdBy : data.carer;
 
   function person(label: string, human: UserSummary) {
+    const itsMe = human.id === user?.id;
     return (
-      <ListItem
+      <ListRow
         title={label}
-        left={<Avatar name={human.displayName} photo={human} size="md" />}
-        right={
-          human.id === user?.id ? undefined : <Icon name="chevron" size="sm" color="textMuted" />
-        }
+        avatar={<Avatar name={human.displayName} photo={human} size="md" />}
         onPress={
-          human.id === user?.id
+          itsMe
             ? undefined
             : () => router.push({ pathname: '/users/[id]', params: { id: human.id } })
         }
@@ -131,92 +136,132 @@ export default function CareScreen() {
     );
   }
 
+  // Destructive actions go to the « … » menu (charter 5.1).
+  const menuActions: ActionMenuAction[] =
+    canCancel && !cancelling
+      ? [{ id: 'cancelCare', label: t.care.cancelCare, destructive: true }]
+      : [];
+  function onMenuAction(action: string) {
+    if (action !== 'cancelCare') return;
+    setActionError(null);
+    setCancelling(true);
+  }
+
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: enumLabel('CareKind', data.kind) }} />
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="title">{careTitle(data)}</Text>
-        <Text>{formatCarePeriod(data.startsAt, data.endsAt, now)}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Icon name="pin" size="sm" color="textMuted" />
-          <Text color="textMuted">
-            {data.kind === 'OneOffWalk' ? t.care.placeWalk : enumLabel('CarePlace', data.place)}
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          <Badge label={careStatusLabel(data, now)} tone={statusTone(data, now)} />
-        </View>
-      </Card>
-
-      <CareReview care={data} otherParty={iAmCarer ? data.createdBy : data.carer} />
-
-      {data.status === 'Cancelled' ? (
-        <Banner
-          tone="danger"
-          message={[
-            data.cancelledBy
-              ? format(t.care.cancelledBy, { name: data.cancelledBy.displayName })
-              : t.enums.CareStatus.Cancelled,
-            data.cancelReason ? format(t.care.cancelReason, { reason: data.cancelReason }) : null,
-          ]
-            .filter(Boolean)
-            .join('\n')}
-        />
-      ) : null}
-
-      <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-        {iAmCarer ? (
-          <ListItem title={t.care.carerMe} />
-        ) : data.carer ? (
-          person(format(t.care.carerLine, { name: data.carer.displayName }), data.carer)
-        ) : (
-          <ListItem title={format(t.care.carerLine, { name: t.care.deletedUser })} />
-        )}
-        {data.createdBy
-          ? person(format(t.care.ownerLine, { name: data.createdBy.displayName }), data.createdBy)
-          : null}
-      </Card>
-
-      <Text variant="heading">{t.care.dogsTitle}</Text>
-      {hasLegalCategoryDog(data.dogs) ? (
-        <Banner tone="warning" message={t.dog.legalReminder} />
-      ) : null}
-      <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-        {data.dogs.map((dog) => (
-          <ListItem
-            key={dog.id}
-            title={dog.name}
-            subtitle={enumLabel('DogSize', dog.size)}
-            left={<Avatar name={dog.name} photo={dog} size="md" kind="dog" />}
-            below={
-              dog.legalCategory !== 'None' ? (
-                <LegalCategoryBadge category={dog.legalCategory} />
-              ) : undefined
-            }
-            right={<Icon name="chevron" size="sm" color="textMuted" />}
-            onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
+    <DetailScreen
+      testID="care"
+      header={
+        <View style={{ gap: spacing.md }}>
+          <Stack.Screen options={{ title: enumLabel('CareKind', data.kind) }} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+            <Badge label={careStatusLabel(data, now)} tone={statusTone(data, now)} />
+          </View>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: spacing.md,
+            }}
+          >
+            <Text variant="title" accessibilityRole="header" style={{ flex: 1 }}>
+              {careTitle(data)}
+            </Text>
+            {menuActions.length > 0 ? (
+              <ActionMenu
+                testID="care-menu"
+                label={t.care.careActionsA11y}
+                actions={menuActions}
+                onAction={onMenuAction}
+              />
+            ) : null}
+          </View>
+          <Text color="textMuted">{formatCarePeriod(data.startsAt, data.endsAt, now)}</Text>
+          <CareFacts
+            facts={[
+              {
+                label: t.care.factPlace,
+                value:
+                  data.kind === 'OneOffWalk'
+                    ? t.care.placeWalk
+                    : enumLabel('CarePlace', data.place),
+              },
+            ]}
           />
-        ))}
-      </Card>
-
-      {data.place === 'OwnerHome' && data.status === 'Scheduled' ? (
-        <Text variant="caption" color="textMuted">
-          {t.care.addressLater}
-        </Text>
-      ) : null}
+          {data.status === 'Cancelled' ? (
+            <Banner
+              tone="danger"
+              message={[
+                data.cancelledBy
+                  ? format(t.care.cancelledBy, { name: data.cancelledBy.displayName })
+                  : t.enums.CareStatus.Cancelled,
+                data.cancelReason
+                  ? format(t.care.cancelReason, { reason: data.cancelReason })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join('\n')}
+            />
+          ) : null}
+          <ListGroup>
+            {iAmCarer ? (
+              <ListRow title={t.care.carerMe} />
+            ) : data.carer ? (
+              person(format(t.care.carerLine, { name: data.carer.displayName }), data.carer)
+            ) : (
+              <ListRow title={format(t.care.carerLine, { name: t.care.deletedUser })} />
+            )}
+            {data.createdBy
+              ? person(
+                  format(t.care.ownerLine, { name: data.createdBy.displayName }),
+                  data.createdBy,
+                )
+              : null}
+          </ListGroup>
+          <CareReview care={data} otherParty={iAmCarer ? data.createdBy : data.carer} />
+        </View>
+      }
+    >
+      <SectionHeader title={t.care.dogsTitle} />
+      <View style={{ gap: spacing.md }}>
+        {hasLegalCategoryDog(data.dogs) ? (
+          <Banner tone="warning" message={t.dog.legalReminder} />
+        ) : null}
+        <ListGroup>
+          {data.dogs.map((dog) => (
+            <ListRow
+              key={dog.id}
+              title={dog.name}
+              subtitle={enumLabel('DogSize', dog.size)}
+              avatar={<Avatar name={dog.name} photo={dog} size="md" kind="dog" />}
+              below={
+                dog.legalCategory !== 'None' ? (
+                  <LegalCategoryBadge category={dog.legalCategory} />
+                ) : undefined
+              }
+              onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
+            />
+          ))}
+        </ListGroup>
+        {data.place === 'OwnerHome' && data.status === 'Scheduled' ? (
+          <Text variant="caption" color="textMuted">
+            {t.care.addressLater}
+          </Text>
+        ) : null}
+      </View>
 
       <CareJournal care={data} canAdd={journal.canAdd} iAmCarer={journal.iAmCarer} preview />
 
-      <Button
-        label={t.care.seeRequest}
-        variant="tonal"
-        onPress={() =>
-          router.push({ pathname: '/care-requests/[id]', params: { id: data.careRequestId } })
-        }
-      />
-
-      {canCancel ? (
-        cancelling ? (
+      <View style={{ gap: spacing.md, paddingTop: spacing.xl }}>
+        <Button
+          label={t.care.seeRequest}
+          variant="tonal"
+          onPress={() =>
+            router.push({ pathname: '/care-requests/[id]', params: { id: data.careRequestId } })
+          }
+        />
+        {canCancel && cancelling ? (
+          // The confirmation step of the cancellation: the one place where red is filled.
           <View style={{ gap: spacing.md }}>
             <TextField
               label={t.care.cancelReasonLabel}
@@ -234,23 +279,10 @@ export default function CareScreen() {
             />
             <Button label={t.care.keep} variant="tonal" onPress={() => setCancelling(false)} />
           </View>
-        ) : (
-          <Button
-            label={t.care.cancelCare}
-            variant="danger"
-            onPress={() => {
-              setActionError(null);
-              setCancelling(true);
-            }}
-          />
-        )
-      ) : null}
-      {actionError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {actionError}
-        </Text>
-      ) : null}
-    </Screen>
+        ) : null}
+        {actionError ? <Banner tone="danger" message={actionError} /> : null}
+      </View>
+    </DetailScreen>
   );
 }
 

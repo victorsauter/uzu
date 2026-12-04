@@ -7,10 +7,12 @@ import { sessionStore } from '@/auth/sessionStore';
 import { dogRights } from '@/lib/dogMembers';
 import { t } from '@/strings';
 import { authResponse, dogMember, dogWith, testDog, testUser, walkDetail } from '@/test/fixtures';
+import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const dogPath = `/api/v1/dogs/${testDog.id}`;
+const dogMenu = 'Plus d’actions pour Biscotte';
 const camille = {
   id: 'h-camille',
   displayName: 'Camille',
@@ -185,7 +187,7 @@ describe('the rights matrix on the dog page, level by level', () => {
       offered: { primaryOwner: true, coOwner: false, carer: false },
       check: async (level) => {
         await openDog(dogAt(level));
-        return screen.queryByRole('button', { name: t.common.delete }) !== null;
+        return ((await openMenu(dogMenu)) ?? []).includes(t.common.delete);
       },
     },
     {
@@ -247,8 +249,7 @@ describe('a co-owner', () => {
   it('sees « Modifier », but no « Supprimer », and leaves instead', async () => {
     await openDog(dogWith(levels.coOwner));
     expect(screen.getByRole('button', { name: t.common.edit })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Ne plus m’occuper de Biscotte' })).toBeTruthy();
+    expect(await openMenu(dogMenu)).toEqual(['Ne plus m’occuper de Biscotte']);
   });
 
   it('may remove a carer, but has no menu on the other co-owner nor on the primary owner', async () => {
@@ -315,9 +316,13 @@ describe('the primary owner', () => {
   it('sees every action: edit, delete, invite, remove a co-owner, hand over', async () => {
     await openDog(dogWith(levels.primaryOwner));
     expect(screen.getByRole('button', { name: t.common.edit })).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.common.delete })).toBeTruthy();
     expect(screen.getByText(t.dog.addHuman)).toBeTruthy();
     expect(await menuOf('Zoé')).toEqual([HAND_OVER_TO_ZOE, t.dog.removeMember]);
+  });
+
+  it('has « Supprimer » and « Ne plus m’occuper de » in the menu of the dog', async () => {
+    await openDog(dogWith(levels.primaryOwner));
+    expect(await openMenu(dogMenu)).toEqual(['Ne plus m’occuper de Biscotte', t.common.delete]);
   });
 
   it('has no menu on a carer for the hand-over: the role goes to a co-owner only', async () => {
@@ -401,9 +406,10 @@ describe('the primary owner', () => {
     expect(calls.find((call) => call.method === 'POST')!.json).toEqual({ userId: zoe.id });
 
     // Now a co-owner: no more « Supprimer », and the pills changed.
-    await waitFor(() => expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull());
+    // The « … » menu of the dog no longer offers « Supprimer » (it is « Ne plus m’occuper de »).
+    expect(await screen.findByLabelText('Toi, Copropriétaire')).toBeTruthy();
     expect(screen.getByLabelText('Zoé, Propriétaire')).toBeTruthy();
-    expect(screen.getByLabelText('Toi, Copropriétaire')).toBeTruthy();
+    expect(await openMenu(dogMenu)).toEqual(['Ne plus m’occuper de Biscotte']);
   });
 
   it('explains dog.target_not_owner when the target is no longer a co-owner', async () => {
@@ -439,7 +445,7 @@ describe('the primary owner', () => {
   it('leaves with co-owners: the confirmation says the role passes to the oldest co-owner', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await openDog(dogWith(levels.primaryOwner));
-    await fireEvent.press(screen.getByRole('button', { name: 'Ne plus m’occuper de Biscotte' }));
+    await chooseFromMenu(dogMenu, 'Ne plus m’occuper de Biscotte');
     expect(alert).toHaveBeenCalledWith(
       'Ne plus t’occuper de Biscotte ?',
       'Biscotte restera avec Zoé. Le rôle de propriétaire passera au copropriétaire le plus ancien, qui sera prévenu. Tu ne pourras plus modifier Biscotte ni l’inscrire.',
@@ -453,7 +459,7 @@ describe('the primary owner', () => {
       [`DELETE ${dogPath}`]: noContent,
       'GET /api/v1/me/dogs': () => ok([]),
     });
-    await fireEvent.press(screen.getByRole('button', { name: t.common.delete }));
+    await chooseFromMenu(dogMenu, t.common.delete);
     await pressAlertButton(alert, t.common.delete);
     await waitFor(() =>
       expect(calls.some((call) => call.method === 'DELETE' && call.path === dogPath)).toBe(true),

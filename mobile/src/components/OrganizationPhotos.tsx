@@ -18,6 +18,7 @@ import { useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
@@ -240,7 +241,7 @@ interface Tile {
 
 /** Small squares: upload in progress, failure with « Réessayer », and a button to remove each. */
 function TileGrid({ tiles }: { tiles: readonly Tile[] }) {
-  const { colors, radii, spacing } = useTheme();
+  const { colors, radii, spacing, borderWidths } = useTheme();
   const gap = spacing.xs;
   return (
     <View
@@ -261,7 +262,7 @@ function TileGrid({ tiles }: { tiles: readonly Tile[] }) {
                 aspectRatio: 1,
                 borderRadius: radii.sm,
                 overflow: 'hidden',
-                borderWidth: tile.status === 'failed' ? 2 : 0,
+                borderWidth: tile.status === 'failed' ? borderWidths.control : 0,
                 borderColor: colors.danger,
                 backgroundColor: colors.surfaceMuted,
               }}
@@ -309,27 +310,13 @@ function TileGrid({ tiles }: { tiles: readonly Tile[] }) {
                 </Pressable>
               ) : null}
             </View>
-            <Pressable
-              accessibilityRole="button"
+            <IconButton
+              icon="close"
+              variant="material"
               accessibilityLabel={format(t.organization.photoRemoveA11y, { index: position })}
-              hitSlop={8}
               onPress={tile.onRemove}
-              style={{
-                position: 'absolute',
-                top: gap / 2 + 4,
-                right: gap / 2 + 4,
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.surface,
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <Icon name="close" size="sm" color="text" />
-            </Pressable>
+              style={{ position: 'absolute', top: gap / 2, right: gap / 2 }}
+            />
           </View>
         );
       })}

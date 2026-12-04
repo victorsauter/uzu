@@ -27,7 +27,9 @@ export {
 export { StickerBadge, type StickerBadgeProps, type StickerBadgeTone } from './StickerBadge';
 export { CreateMenu, type CreateMenuProps } from './CreateMenu';
 export { CandidateRow, type CandidateRowProps } from './CandidateRow';
+export { AgendaEntryRow, type AgendaEntryRowProps } from './AgendaEntryRow';
 export { CareCard, type CareCardProps } from './CareCard';
+export { CareFacts, type CareFact, type CareFactsProps } from './CareFacts';
 export { CareDisclaimer, type CareDisclaimerProps } from './CareDisclaimer';
 export { CareJournal, JOURNAL_PREVIEW, type CareJournalProps } from './CareJournal';
 export { CarerCard, type CarerCardProps } from './CarerCard';
@@ -55,6 +57,7 @@ export { DogCard, dogSummary } from './DogCard';
 export { DogTagPicker, type DogTagPickerProps } from './DogTagPicker';
 export { DogForm, type DogFormProps } from './DogForm';
 export { EmptyState, type EmptyStateProps, type StateAction } from './EmptyState';
+export { FactGrid, type Fact, type FactGridProps } from './FactGrid';
 export { FeedCard, type FeedCardProps } from './FeedCard';
 export { FeedFilterChips, type FeedFilterChipsProps } from './FeedFilterChips';
 export { ErrorState, isNotFoundError, leaveScreen, type ErrorStateProps } from './ErrorState';

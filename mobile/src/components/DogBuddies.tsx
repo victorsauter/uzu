@@ -1,13 +1,12 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { DogBuddy } from '@/api/types';
 import { format, plural, t } from '@/strings';
-import { avatarSizes, useLineLimit, useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
-import { Text } from './Text';
-
-const AVATAR = avatarSizes.lg;
+import { ListGroup } from './ListGroup';
+import { ListRow } from './ListRow';
+import { SectionHeader } from './SectionHeader';
 
 export interface DogBuddiesProps {
   /** Already ordered by the API (most shared walks first). */
@@ -17,42 +16,32 @@ export interface DogBuddiesProps {
 }
 
 /**
- * « Ses copains de balade »: round pictures of the other dogs met on walks, each with its name
- * and « 7 balades » (the walks done together). Touching one opens its page. The whole block is
- * absent when there is no buddy (or while they are not known yet).
+ * « Ses copains de balade »: a grouped list (charter 4.8) of the other dogs met on walks, a row of
+ * 68 each with its picture, its name and « 7 balades » (the walks done together). The whole row
+ * opens the page of that dog. The block is absent when there is no buddy (or while they are not
+ * known yet). Its title is the first of its block: the screen gives the 24 between sections.
  */
 export function DogBuddies({ buddies, onOpenDog }: DogBuddiesProps) {
-  const { spacing } = useTheme();
-  const lines = useLineLimit(1);
   if (!buddies || buddies.length === 0) return null;
 
   return (
-    <View testID="dog-buddies" style={{ gap: spacing.md }}>
-      <Text variant="heading">{t.dog.buddiesTitle}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+    <View testID="dog-buddies">
+      <SectionHeader first title={t.dog.buddiesTitle} />
+      <ListGroup>
         {buddies.map(({ dog, sharedWalks }) => {
           const walks = plural(t.dog.buddyWalks, sharedWalks);
           return (
-            <Pressable
+            <ListRow
               key={dog.id}
-              accessibilityRole="button"
+              title={dog.name}
+              subtitle={walks}
+              avatar={<Avatar name={dog.name} photo={dog} size="md" kind="dog" />}
               accessibilityLabel={format(t.dog.buddyA11y, { name: dog.name, walks })}
-              accessibilityHint={t.dog.buddyHint}
               onPress={() => onOpenDog(dog.id)}
-              hitSlop={4}
-              style={{ width: AVATAR + spacing.lg, alignItems: 'center', gap: spacing.xs }}
-            >
-              <Avatar name={dog.name} photo={dog} size="lg" kind="dog" />
-              <Text variant="label" align="center" numberOfLines={lines}>
-                {dog.name}
-              </Text>
-              <Text variant="caption" color="textMuted" align="center" numberOfLines={lines}>
-                {walks}
-              </Text>
-            </Pressable>
+            />
           );
         })}
-      </View>
+      </ListGroup>
     </View>
   );
 }

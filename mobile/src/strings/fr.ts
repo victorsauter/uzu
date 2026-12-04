@@ -324,7 +324,6 @@ export const fr = {
     partialError: 'Une partie de ton agenda n’a pas pu être chargée.',
     /** Row opening the « Calendrier » screen, and its status line once the feed is on. */
     addToCalendar: 'Ajouter à mon calendrier',
-    addToCalendarHint: 'Ouvre l’écran pour afficher ton agenda Uzu dans ton calendrier.',
     calendarSynced: 'Synchronisé avec ton calendrier',
   },
   /** Calendar subscription: the personal feed of the Agenda (ADR 0059, spec V2 §4.18). */
@@ -449,6 +448,13 @@ export const fr = {
     by: 'Demandé par {name}',
     byMe: 'Ta demande',
     targetLine: 'Demandé à {name}',
+    /** Fact cells of a request or a care. */
+    factPlace: 'Lieu',
+    factArea: 'Zone',
+    factRepeat: 'Répétition',
+    /** Accessible names of the « … » menu of a request and of a care. */
+    requestActionsA11y: 'Actions pour cette demande',
+    careActionsA11y: 'Actions pour cette garde',
     published: 'Publiée dans le fil',
     noteTitle: 'Son mot',
     dogsTitle: 'Les chiens',
@@ -1178,11 +1184,13 @@ export const fr = {
     commentFailed: 'Ton commentaire n’a pas pu être publié. Réessaie.',
     commentDeletedAccount: 'Compte supprimé',
     commentDelete: 'Supprimer',
-    commentDeleteA11y: 'Supprimer le commentaire de {name}',
     commentDeleteTitle: 'Supprimer ce commentaire ?',
     commentDeleteMessage: 'Il sera définitivement supprimé.',
     commentReport: 'Signaler',
-    commentReportA11y: 'Signaler le commentaire de {name}',
+    /** « … » menu of a comment (« Signaler », « Supprimer »). */
+    commentActionsA11y: 'Actions pour le commentaire de {name}',
+    /** « … » menu of the souvenir screen (« Modifier », « Supprimer » for the author, « Signaler » otherwise). */
+    actionsA11y: 'Actions pour le souvenir de {name}',
     /** Composer. */
     newTitle: 'Nouveau souvenir',
     photosTitle: 'Photos',
@@ -1300,7 +1308,6 @@ export const fr = {
     /** Myself, inside a sentence (« avec Camille et toi »), then as a line title. */
     youInline: 'toi',
     you: 'Toi',
-    characterTitle: 'Son caractère',
     descriptionTitle: 'Description',
     humansTitle: 'Ses humains',
     humansOf: 'Humains de {name} : {names}',
@@ -1309,7 +1316,10 @@ export const fr = {
     /** Last line of « Ses humains » for those who may invite: opens the invitation sheet. */
     addHuman: 'Ajouter un humain',
     addHumanA11y: 'Ajouter un humain à {name}',
-    pendingInvitation: 'Invitation en attente · {role} · expire le {date}',
+    pendingInvitation: 'Invitation en attente',
+    pendingInvitationDetail: '{role} · expire le {date}',
+    /** Name of the « … » menu of the dog page (« Ne plus m’occuper de… », « Supprimer »). */
+    actionsA11y: 'Plus d’actions pour {name}',
     /** « Garde en cours »: the pill of the one-off carer of a care in progress (not one of the dog's humans). */
     roleOneOffCarer: 'Garde en cours',
     /** « … » menu of a human of the dog. */
@@ -1373,7 +1383,6 @@ export const fr = {
     buddiesTitle: 'Ses copains de balade',
     buddyWalks: '{count} balade|{count} balades',
     buddyA11y: '{name}, {walks}',
-    buddyHint: 'Voir sa fiche',
     /** Birthday highlight: today, tomorrow, within the week. `{age}` is « 4 ans ». */
     birthdayToday: 'C’est son anniversaire aujourd’hui !',
     birthdayTomorrow: 'Son anniversaire, c’est demain !',
@@ -1592,6 +1601,8 @@ export const fr = {
       'Tu ne pourras plus inscrire ton chien à ses balades réservées aux membres. Tu pourras redemander à rejoindre plus tard.',
     leaveConfirm: 'Quitter',
     keep: 'Rester',
+    /** The « … » menu of the page: « Modifier l’organisation », « Quitter », « Retirer ma demande ». */
+    actionsA11y: 'Plus d’actions pour {name}',
     // Members screen
     openMembers: 'Membres',
     membersTitle: 'Membres',
@@ -1608,13 +1619,11 @@ export const fr = {
     acceptA11y: 'Accepter {name}',
     declineA11y: 'Refuser {name}',
     remove: 'Retirer',
-    removeA11y: 'Retirer {name}',
+    memberActionsA11y: 'Actions pour {name}',
     removeTitle: 'Retirer {name} ?',
     removeMessage: 'Cette personne ne fera plus partie de l’organisation.',
     promote: 'Nommer éducateur',
-    promoteA11y: 'Nommer {name} éducateur',
     demote: 'Retirer le rôle d’éducateur',
-    demoteA11y: 'Rendre {name} simple membre',
     membersForbidden: 'Seuls le responsable et les éducateurs voient la liste des membres.',
   },
   block: {

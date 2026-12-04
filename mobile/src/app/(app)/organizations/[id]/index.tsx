@@ -8,30 +8,35 @@ import { errorMessage } from '@/api/errors';
 import { useOrganization, useRemoveMembership, useRequestMembership } from '@/api/organizations';
 import type { OrganizationDetail, Photo } from '@/api/types';
 import {
+  ActionMenu,
   Avatar,
   Badge,
   Banner,
   Button,
   Card,
-  ErrorState,
-  Icon,
+  DetailScreen,
   InlineLoading,
-  ListItem,
-  SkeletonList,
+  ListGroup,
+  ListRow,
   PhotoGrid,
-  Screen,
+  SectionHeader,
+  SkeletonList,
   Text,
   WalkCard,
+  type ActionMenuAction,
 } from '@/components';
 import { regionAround } from '@/lib/geo';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { mailtoUrl, openExternal, openMapsAt, telUrl, websiteUrl } from '@/lib/linking';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, plural, t } from '@/strings';
-import { useTheme } from '@/theme';
+import { avatarSizes, useTheme } from '@/theme';
 
 /** The columns of the gallery: one photo large, two side by side, more in a grid of three. */
 const galleryColumns = (count: number) => (count === 1 ? 1 : count === 2 ? 2 : 3);
+
+/** The pin map of the address, as tall as two profile avatars (192). */
+const ADDRESS_MAP_HEIGHT = avatarSizes.xl * 2;
 
 /** An organisation: who runs it, its next walks, and my membership. */
 export default function OrganizationDetailScreen() {
@@ -42,30 +47,29 @@ export default function OrganizationDetailScreen() {
 
   if (organization.isPending) {
     return (
-      <Screen scroll={false}>
-        <SkeletonList shape="detail" count={1} testID="organization-skeleton" />
-      </Screen>
+      <DetailScreen
+        status="loading"
+        loading={<SkeletonList shape="detail" count={1} testID="organization-skeleton" />}
+      />
     );
   }
   if (organization.isError) {
     return (
-      <Screen scroll={false}>
-        <ErrorState
-          error={organization.error}
-          notFoundTitle={t.organization.notFoundTitle}
-          onRetry={() => organization.refetch()}
-        />
-      </Screen>
+      <DetailScreen
+        status="error"
+        error={{
+          error: organization.error,
+          notFoundTitle: t.organization.notFoundTitle,
+          onRetry: () => organization.refetch(),
+        }}
+      />
     );
   }
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.organization.detailTitle }} />
-      <OrganizationContent
-        organization={organization.data}
-        partial={organization.isPlaceholderData}
-      />
-    </Screen>
+    <OrganizationContent
+      organization={organization.data}
+      partial={organization.isPlaceholderData}
+    />
   );
 }
 
@@ -73,58 +77,62 @@ export default function OrganizationDetailScreen() {
  * The address: the exact pin on a small fixed map, the label the owner wrote, and « Ouvrir dans
  * Plans » (the phone's maps app). Nothing at all when the owner gave neither point nor label.
  */
-function AddressCard({ organization }: { organization: OrganizationDetail }) {
-  const { colors, radii, dark } = useTheme();
+function AddressSection({ organization }: { organization: OrganizationDetail }) {
+  const { colors, radii, spacing, dark } = useTheme();
   const { latitude, longitude, addressLabel } = organization;
   const point = latitude !== null && longitude !== null ? { latitude, longitude } : null;
   if (!point && !addressLabel) return null;
   const place = addressLabel ?? organization.name;
 
   return (
-    <Card>
-      <Text variant="heading">{t.organization.addressTitle}</Text>
-      {point ? (
-        <View style={{ height: 180, borderRadius: radii.md, overflow: 'hidden' }}>
-          <MapView
-            testID="organization-map"
-            userInterfaceStyle={dark ? 'dark' : 'light'}
-            accessibilityLabel={format(t.organization.addressMapA11y, { name: organization.name })}
-            style={{ flex: 1 }}
-            initialRegion={regionAround(point, 0.01)}
-            scrollEnabled={false}
-            zoomEnabled={false}
-            rotateEnabled={false}
-            pitchEnabled={false}
-            toolbarEnabled={false}
-          >
-            <Marker coordinate={point} title={place} pinColor={colors.primary} />
-          </MapView>
-        </View>
-      ) : null}
-      {addressLabel ? <Text>{addressLabel}</Text> : null}
-      {point ? (
-        <Button
-          label={
-            Platform.OS === 'ios' ? t.organization.openInMaps : t.organization.openInMapsAndroid
-          }
-          variant="tonal"
-          onPress={() => {
-            void openMapsAt(point, place).then((opened) => {
-              if (!opened) Alert.alert(t.organization.openInMapsFailed);
-            });
-          }}
-        />
-      ) : null}
-    </Card>
+    <View>
+      <SectionHeader first title={t.organization.addressTitle} />
+      <Card style={{ gap: spacing.md }}>
+        {point ? (
+          <View style={{ height: ADDRESS_MAP_HEIGHT, borderRadius: radii.md, overflow: 'hidden' }}>
+            <MapView
+              testID="organization-map"
+              userInterfaceStyle={dark ? 'dark' : 'light'}
+              accessibilityLabel={format(t.organization.addressMapA11y, {
+                name: organization.name,
+              })}
+              style={{ flex: 1 }}
+              initialRegion={regionAround(point, 0.01)}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              rotateEnabled={false}
+              pitchEnabled={false}
+              toolbarEnabled={false}
+            >
+              <Marker coordinate={point} title={place} pinColor={colors.primary} />
+            </MapView>
+          </View>
+        ) : null}
+        {addressLabel ? <Text>{addressLabel}</Text> : null}
+        {point ? (
+          <Button
+            label={
+              Platform.OS === 'ios' ? t.organization.openInMaps : t.organization.openInMapsAndroid
+            }
+            variant="tonal"
+            onPress={() => {
+              void openMapsAt(point, place).then((opened) => {
+                if (!opened) Alert.alert(t.organization.openInMapsFailed);
+              });
+            }}
+          />
+        ) : null}
+      </Card>
+    </View>
   );
 }
 
 /**
- * The contact actions: call, open the website, write an e-mail. Each one appears only when the
- * owner filled the field, and hands over to the system (phone, browser, mail app).
+ * The contact actions: call, open the website, write an e-mail, as the rows of one grouped list.
+ * Each one appears only when the owner filled the field, and hands over to the system (phone,
+ * browser, mail app).
  */
-function ContactCard({ organization }: { organization: OrganizationDetail }) {
-  const { colors, spacing } = useTheme();
+function ContactSection({ organization }: { organization: OrganizationDetail }) {
   const phone = organization.phone?.trim();
   const website = organization.website?.trim();
   const email = organization.publicEmail?.trim();
@@ -162,33 +170,33 @@ function ContactCard({ organization }: { organization: OrganizationDetail }) {
   if (actions.length === 0) return null;
 
   return (
-    <View style={{ gap: spacing.sm }}>
-      <Text variant="heading">{t.organization.contactTitle}</Text>
-      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-        {actions.map((action, index) => (
-          <View
+    <View>
+      <SectionHeader first title={t.organization.contactTitle} />
+      <ListGroup>
+        {actions.map((action) => (
+          <ListRow
             key={action.key}
-            style={index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined}
-          >
-            <ListItem
-              title={action.title}
-              subtitle={action.value}
-              accessibilityLabel={action.a11y}
-              right={<Icon name="chevron" size="sm" color="textMuted" />}
-              onPress={() => {
-                void openExternal(action.url).then((opened) => {
-                  if (!opened) Alert.alert(t.organization.contactOpenFailed);
-                });
-              }}
-            />
-          </View>
+            title={action.title}
+            subtitle={action.value}
+            accessibilityLabel={action.a11y}
+            onPress={() => {
+              void openExternal(action.url).then((opened) => {
+                if (!opened) Alert.alert(t.organization.contactOpenFailed);
+              });
+            }}
+          />
         ))}
-      </Card>
+      </ListGroup>
     </View>
   );
 }
 
 /**
+ * The organisation on the detail template (charter 5.1): the photos edge to edge at the top, the
+ * header (name, kind, city and members, description), then the sections. The docked primary action
+ * depends on my membership: « Demander à rejoindre » for a visitor, « Membres » for the owner and
+ * the educators; leaving, withdrawing a request and editing are in the « … » menu.
+ *
  * `partial`: the organisation is only what a list knew (`isPlaceholderData`): name, city,
  * description, status and member count. The kind, the photos, the address, the contact, the
  * educators, my membership (join, leave, edit…) and the walks wait for the page: a spinner stands
@@ -244,160 +252,177 @@ function OrganizationContent({
     );
   }
 
-  return (
-    <>
-      {organization.status !== 'Approved' ? (
-        <Banner
-          tone={organization.status === 'Pending' ? 'warning' : 'danger'}
-          message={t.organization.statusBanner[organization.status]}
-        />
-      ) : null}
-
-      {!partial && organization.photos.length > 0 ? (
-        <PhotoGrid
-          photos={organization.photos}
-          columns={galleryColumns(organization.photos.length)}
-          // The owner manages the photos in the edit form; anyone else may report one.
-          onReport={
-            owner
-              ? undefined
-              : (photo: Photo) => router.push(reportHref('photo', photo.id, organization.name))
+  // The primary action: join, or open the members; nothing while the page is only what a list knew.
+  const canJoin = !partial && !isMember && !requestPending && approved;
+  const actionBar = partial
+    ? undefined
+    : canJoin
+      ? {
+          primary: {
+            label: t.organization.join,
+            loading: request.isPending,
+            onPress: () => {
+              setError(null);
+              request.mutate(undefined, { onError });
+            },
+          },
+        }
+      : staff
+        ? {
+            primary: {
+              label: t.organization.openMembers,
+              onPress: () =>
+                router.push({
+                  pathname: '/organizations/[id]/members',
+                  params: { id: organization.id },
+                }),
+            },
           }
-        />
-      ) : null}
+        : undefined;
 
-      <View style={{ gap: spacing.xs }}>
-        <Text variant="title">{organization.name}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          {partial ? null : (
-            <Badge tone="primary" label={enumLabel('OrganizationKind', organization.kind)} />
-          )}
-        </View>
-        <Text color="textMuted">
-          {[organization.city, plural(t.organization.memberCount, organization.memberCount)]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-      </View>
+  // Secondary and destructive actions go to the « … » menu (charter 5.1).
+  const menuActions: ActionMenuAction[] = partial
+    ? []
+    : [
+        ...(owner ? [{ id: 'edit', label: t.organization.edit }] : []),
+        ...(isMember ? [{ id: 'leave', label: t.organization.leave, destructive: true }] : []),
+        ...(requestPending
+          ? [{ id: 'withdraw', label: t.organization.withdraw, destructive: true }]
+          : []),
+      ];
+  function onMenuAction(action: string) {
+    if (action === 'edit')
+      router.push({ pathname: '/organizations/[id]/edit', params: { id: organization.id } });
+    else if (action === 'leave') confirmLeave();
+    else if (action === 'withdraw') confirmWithdraw();
+  }
 
-      <Card>
-        <Text>{organization.description || t.organization.noDescription}</Text>
-      </Card>
-
-      {partial ? (
-        <InlineLoading />
-      ) : (
-        <>
-          <AddressCard organization={organization} />
-          <ContactCard organization={organization} />
-
-          <Text variant="heading">{t.organization.educators}</Text>
-          <Card style={{ padding: 0, overflow: 'hidden' }}>
-            {organization.educators.map(({ user, role }) => (
-              <ListItem
-                key={user.id}
-                title={user.displayName}
-                subtitle={enumLabel('MembershipRole', role)}
-                left={<Avatar name={user.displayName} photo={user} />}
-                accessibilityLabel={format(t.organization.educatorA11y, {
-                  name: user.displayName,
-                  role: enumLabel('MembershipRole', role),
-                })}
-                onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })}
-              />
-            ))}
-          </Card>
-
-          <Card>
-            {isMember ? (
-              <>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  <Text style={{ flex: 1 }}>{t.organization.joined}</Text>
-                  <Badge tone="primary" label={enumLabel('MembershipRole', membership.role)} />
-                </View>
-                {staff ? (
-                  <Button
-                    label={t.organization.openMembers}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/organizations/[id]/members',
-                        params: { id: organization.id },
-                      })
-                    }
-                  />
-                ) : null}
-                {owner ? (
-                  <Button
-                    label={t.organization.edit}
-                    variant="tonal"
-                    onPress={() =>
-                      router.push({
-                        pathname: '/organizations/[id]/edit',
-                        params: { id: organization.id },
-                      })
-                    }
-                  />
-                ) : null}
-                <Button
-                  label={t.organization.leave}
-                  variant="tonal"
-                  loading={remove.isPending}
-                  onPress={confirmLeave}
-                />
-              </>
-            ) : requestPending ? (
-              <>
-                <Badge tone="info" icon="clock" label={t.organization.requested} />
-                <Text color="textMuted">{t.organization.requestedHint}</Text>
-                <Button
-                  label={t.organization.withdraw}
-                  variant="tonal"
-                  loading={remove.isPending}
-                  onPress={confirmWithdraw}
-                />
-              </>
-            ) : approved ? (
-              <>
-                {requestDeclined ? (
-                  <Text color="textMuted">{t.organization.declinedHint}</Text>
-                ) : null}
-                <Button
-                  label={t.organization.join}
-                  loading={request.isPending}
-                  onPress={() => {
-                    setError(null);
-                    request.mutate(undefined, { onError });
-                  }}
-                />
-              </>
-            ) : null}
-            {error ? (
-              <Text color="danger" accessibilityLiveRegion="polite">
-                {error}
+  return (
+    <DetailScreen
+      actionBar={actionBar}
+      media={
+        !partial && organization.photos.length > 0 ? (
+          // Edge to edge: the container clips the outer hairline of the grid.
+          <View style={{ overflow: 'hidden' }}>
+            <PhotoGrid
+              photos={organization.photos}
+              columns={galleryColumns(organization.photos.length)}
+              flush
+              // The owner manages the photos in the edit form; anyone else may report one.
+              onReport={
+                owner
+                  ? undefined
+                  : (photo: Photo) => router.push(reportHref('photo', photo.id, organization.name))
+              }
+            />
+          </View>
+        ) : undefined
+      }
+      header={
+        <View style={{ gap: spacing.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <Text variant="title">{organization.name}</Text>
+              <Text color="textMuted">
+                {[organization.city, plural(t.organization.memberCount, organization.memberCount)]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                {partial ? null : (
+                  <Badge tone="primary" label={enumLabel('OrganizationKind', organization.kind)} />
+                )}
+                {isMember ? (
+                  <Badge tone="info" label={enumLabel('MembershipRole', membership.role)} />
+                ) : null}
+                {requestPending ? (
+                  <Badge tone="info" icon="clock" label={t.organization.requested} />
+                ) : null}
+              </View>
+            </View>
+            {menuActions.length > 0 ? (
+              <ActionMenu
+                testID="organization-menu"
+                label={format(t.organization.actionsA11y, { name: organization.name })}
+                actions={menuActions}
+                onAction={onMenuAction}
+              />
             ) : null}
-          </Card>
+          </View>
+
+          {organization.status !== 'Approved' ? (
+            <Banner
+              tone={organization.status === 'Pending' ? 'warning' : 'danger'}
+              message={t.organization.statusBanner[organization.status]}
+            />
+          ) : null}
+
+          <Text>{organization.description || t.organization.noDescription}</Text>
+
+          {isMember ? <Text color="textMuted">{t.organization.joined}</Text> : null}
+          {requestPending ? <Text color="textMuted">{t.organization.requestedHint}</Text> : null}
+          {requestDeclined && approved ? (
+            <Text color="textMuted">{t.organization.declinedHint}</Text>
+          ) : null}
+          {error ? (
+            <Text color="danger" accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          ) : null}
+        </View>
+      }
+    >
+      <Stack.Screen options={{ title: t.organization.detailTitle }} />
+      {partial ? (
+        <View style={{ marginTop: spacing.xl }}>
+          <InlineLoading />
+        </View>
+      ) : (
+        <View style={{ gap: spacing.xl, marginTop: spacing.xl }}>
+          <AddressSection organization={organization} />
+          <ContactSection organization={organization} />
+
+          <View>
+            <SectionHeader first title={t.organization.educators} />
+            <ListGroup>
+              {organization.educators.map(({ user, role }) => (
+                <ListRow
+                  key={user.id}
+                  title={user.displayName}
+                  subtitle={enumLabel('MembershipRole', role)}
+                  avatar={<Avatar name={user.displayName} photo={user} size="md" />}
+                  accessibilityLabel={format(t.organization.educatorA11y, {
+                    name: user.displayName,
+                    role: enumLabel('MembershipRole', role),
+                  })}
+                  onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })}
+                />
+              ))}
+            </ListGroup>
+          </View>
 
           {approved ? (
-            <View style={{ gap: spacing.md }}>
-              <Text variant="heading">{t.organization.upcomingWalks}</Text>
+            <View>
+              <SectionHeader first title={t.organization.upcomingWalks} />
               {organization.upcomingWalks.length === 0 ? (
                 <Text color="textMuted">{t.organization.noUpcomingWalks}</Text>
               ) : (
-                organization.upcomingWalks.map((walk) => (
-                  <WalkCard
-                    key={walk.id}
-                    walk={walk}
-                    onPress={() =>
-                      router.push({ pathname: '/walks/[id]', params: { id: walk.id } })
-                    }
-                  />
-                ))
+                <View style={{ gap: spacing.md }}>
+                  {organization.upcomingWalks.map((walk) => (
+                    <WalkCard
+                      key={walk.id}
+                      walk={walk}
+                      onPress={() =>
+                        router.push({ pathname: '/walks/[id]', params: { id: walk.id } })
+                      }
+                    />
+                  ))}
+                </View>
               )}
             </View>
           ) : null}
-        </>
+        </View>
       )}
-    </>
+    </DetailScreen>
   );
 }

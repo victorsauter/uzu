@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import {
   avatarSizes,
+  badgeSizes,
   borderWidths,
   buttonLabels,
   controlHeights,
@@ -18,6 +19,7 @@ import {
   radii,
   rowHeights,
   shadows,
+  stickerBadge,
   touchTarget,
   touchTargets,
   typography,
@@ -123,6 +125,11 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(minTouchSize).toBe(48);
   });
 
+  it('has the badge heights and the sticker badge drawing', () => {
+    expect(badgeSizes).toEqual({ badge: 24, count: 20, sticker: 28 });
+    expect(stickerBadge).toEqual({ rotation: '-2deg', shadowOffset: 2, darkShadowOpacity: 0.55 });
+  });
+
   it('has the border widths and the opacities', () => {
     expect(borderWidths).toEqual({ hairline: StyleSheet.hairlineWidth, thin: 1, control: 1.5 });
     expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, veil: 0.5 });
@@ -202,6 +209,8 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.createButtonSize).toBe(createButtonSize);
     expect(theme.avatarSizes).toBe(avatarSizes);
     expect(theme.iconSizes).toBe(iconSizes);
+    expect(theme.badgeSizes).toBe(badgeSizes);
+    expect(theme.stickerBadge).toBe(stickerBadge);
     expect(theme.borderWidths).toBe(borderWidths);
     expect(theme.opacity).toBe(opacity);
     expect(theme.buttonLabels).toBe(buttonLabels);

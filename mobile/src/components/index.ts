@@ -8,6 +8,13 @@ export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export {
+  CountBadge,
+  countBadgeText,
+  type CountBadgeProps,
+  type CountBadgeTone,
+} from './CountBadge';
+export { StickerBadge, type StickerBadgeProps, type StickerBadgeTone } from './StickerBadge';
 export { CreateMenu, type CreateMenuProps } from './CreateMenu';
 export { CandidateRow, type CandidateRowProps } from './CandidateRow';
 export { CareCard, type CareCardProps } from './CareCard';

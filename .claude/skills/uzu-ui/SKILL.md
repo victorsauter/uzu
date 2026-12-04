@@ -60,7 +60,7 @@ with its test, exactly as the charter describes it.
 5. A card that only navigates has no button: the whole card is the target.
 6. A list is one grouped card with inset hairlines, not one card per row.
 7. Section title: `heading`, 24 above, 12 below, outside the card.
-8. At most one coat block, two sticker badges and one mascot per screen.
+8. At most one coat block, two sticker badges (`StickerBadge`) and one mascot per screen. A count is a `CountBadge`.
 9. A walk never shows a cover photo: it shows its map and pin. The profile has no cover photo in new
    designs (its removal from the app, with the erasure of the photos already uploaded, needs a
    specification line first).

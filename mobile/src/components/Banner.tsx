@@ -3,8 +3,10 @@ import { View } from 'react-native';
 import { useTheme, type ColorTokens } from '@/theme';
 
 import { Button } from './Button';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
+/** `info` is the sand banner (charter 4.15). */
 export type BannerTone = 'danger' | 'warning' | 'info';
 
 export interface BannerProps {
@@ -15,34 +17,48 @@ export interface BannerProps {
   action?: { label: string; onPress: () => void };
 }
 
+const palette: Record<
+  BannerTone,
+  { background: keyof ColorTokens; text: keyof ColorTokens; icon: IconName }
+> = {
+  danger: { background: 'dangerSoft', text: 'danger', icon: 'warning' },
+  warning: { background: 'warningSoft', text: 'warning', icon: 'warning' },
+  info: { background: 'infoSoft', text: 'info', icon: 'info' },
+};
+
 /** A sentence (or two) that frames a whole screen: « Cette balade est annulée », « Compte suspendu »… */
 export function Banner({ message, title, tone = 'danger', action }: BannerProps) {
-  const { colors, radii, spacing } = useTheme();
-  const palette: Record<BannerTone, { background: keyof ColorTokens; text: keyof ColorTokens }> = {
-    danger: { background: 'dangerSoft', text: 'danger' },
-    warning: { background: 'surfaceMuted', text: 'warning' },
-    info: { background: 'infoSoft', text: 'info' },
-  };
-  const { background, text } = palette[tone];
+  const { colors, radii, spacing, iconSizes } = useTheme();
+  const { background, text, icon } = palette[tone];
   return (
     <View
       accessibilityRole={tone === 'info' ? undefined : 'alert'}
       style={{
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: spacing.sm,
         backgroundColor: colors[background],
         borderRadius: radii.md,
         padding: spacing.md,
-        gap: spacing.xs,
       }}
     >
-      {title ? (
-        <Text color={text} style={{ fontWeight: '700' }}>
-          {title}
+      {/* The icon sits on the first line of text (line height 20), so that it stays with it. */}
+      <View style={{ minHeight: iconSizes.md, justifyContent: 'center' }}>
+        <Icon name={icon} size={iconSizes.md} color={text} />
+      </View>
+      <View style={{ flex: 1, gap: spacing.xs }}>
+        {title ? (
+          <Text variant="subheading" color={text}>
+            {title}
+          </Text>
+        ) : null}
+        <Text variant={title ? 'body' : 'label'} color={text}>
+          {message}
         </Text>
-      ) : null}
-      <Text color={text} style={{ fontWeight: title ? '400' : '600' }}>
-        {message}
-      </Text>
-      {action ? <Button variant="secondary" label={action.label} onPress={action.onPress} /> : null}
+        {action ? (
+          <Button variant="secondary" label={action.label} onPress={action.onPress} />
+        ) : null}
+      </View>
     </View>
   );
 }

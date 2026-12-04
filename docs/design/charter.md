@@ -439,7 +439,7 @@ Rules:
 ### 4.5 Badge, sticker badge and CountBadge
 
 **Badge** (`Badge.tsx`, **In code** with tones `neutral`, `primary`, `pro`, `warning`, `danger`,
-`info`): **In code**: capsule, padding 8 × 2. **Proposed**: height 24 and `captionStrong`.
+`info`, `success`): **In code**: capsule, height 24 (a minimum, `badgeSizes.badge`), `captionStrong`, padding 8, icon at `iconSizes.sm`.
 
 | Tone | Fill | Text | Status |
 |---|---|---|---|
@@ -447,19 +447,19 @@ Rules:
 | Sand | `infoSoft` | `info` | In code (`info`) |
 | Fawn soft | `primarySoft` | `primary` | In code (`primary`) |
 | Pro | `pro` | `onPro` | In code |
-| Success | `successSoft` | `success` | Proposed |
-| Warning | `warningSoft` | `warning` | Proposed (today `surfaceMuted` fill) |
+| Success | `successSoft` | `success` | In code |
+| Warning | `warningSoft` | `warning` | In code |
 | Danger soft | `dangerSoft` | `danger` | In code |
 
-**Sticker badge** (new): the one badge with B's character. At most two per screen, for a small status
+**Sticker badge** (`StickerBadge.tsx`, **In code**, used nowhere yet but the gallery; tokens `badgeSizes.sticker`, `stickerBadge`): the one badge with B's character. At most two per screen, for a small status
 only (« Chaque semaine », « 8 places restantes »).
 
 - Sand (`infoSoft`) or off-white (`background`) fill, 1.5 px warm-black (`text`) outline, hard shadow
   2 × 2 with no blur in warm black, capsule, height 28, `captionStrong`, padding 12, rotated −2°.
-- **Dark (Decided, not in code yet):** `infoSoft` fill, `text` label, 1.5 px outline in `info`
+- **Dark (Decided, In code):** `infoSoft` fill, `text` label, 1.5 px outline in `info`
   (`#E9C9A0`), hard shadow 2 × 2 with no blur in `info` at 55 % opacity, same −2° rotation.
 
-**CountBadge** (new): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
+**CountBadge** (`CountBadge.tsx`, **In code**, not wired into the tab bar or the rows yet; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
 
 | Use | Fill |
 |---|---|
@@ -601,7 +601,7 @@ are `info`. The mascot keeps its own colours in dark.
 ### 4.15 Banner
 
 - **Maps to:** `Banner.tsx` (**In code**, tones `danger`, `warning`, `info`).
-- Information (sand), warning (`warningSoft`, **Proposed**), soft danger; each with an icon 20.
+- Information (sand), warning (`warningSoft`, **In code**), soft danger; each with an icon at `iconSizes.md` (20).
 
 ### 4.16 Toast
 
@@ -1034,7 +1034,7 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   reads them yet.
 - **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
   number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
-- **Components:** IconButton, TextLink, sticker badge, CountBadge, coat block, ListGroup,
+- **Components:** IconButton, TextLink, coat block, ListGroup,
   SectionHeader, segmented control, dog selector, Toast, docked ActionBar; Button variants
   and sizes; one Chip.
 - **Mascot:** the five drawings exist as SVG files in `mobile/assets/brand/` (section 4.21); the inline

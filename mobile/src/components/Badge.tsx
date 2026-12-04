@@ -5,7 +5,8 @@ import { useTheme, type ColorTokens } from '@/theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-export type BadgeTone = 'neutral' | 'primary' | 'pro' | 'warning' | 'danger' | 'info';
+/** `info` is the sand badge, `primary` the soft fawn one (charter 4.5). */
+export type BadgeTone = 'neutral' | 'primary' | 'pro' | 'success' | 'warning' | 'danger' | 'info';
 
 export interface BadgeProps {
   label: string;
@@ -15,17 +16,19 @@ export interface BadgeProps {
   accessibilityLabel?: string;
 }
 
-/** Small status pill: « Complet », « Sur approbation », « Pro », « Annulée »… */
+const palette: Record<BadgeTone, { background: keyof ColorTokens; text: keyof ColorTokens }> = {
+  neutral: { background: 'surfaceMuted', text: 'textMuted' },
+  primary: { background: 'primarySoft', text: 'primary' },
+  pro: { background: 'pro', text: 'onPro' },
+  success: { background: 'successSoft', text: 'success' },
+  warning: { background: 'warningSoft', text: 'warning' },
+  danger: { background: 'dangerSoft', text: 'danger' },
+  info: { background: 'infoSoft', text: 'info' },
+};
+
+/** Small status capsule, 24 high: « Complet », « Sur approbation », « Pro », « Annulée »… */
 export function Badge({ label, tone = 'neutral', icon, accessibilityLabel }: BadgeProps) {
-  const { colors, radii, spacing } = useTheme();
-  const palette: Record<BadgeTone, { background: keyof ColorTokens; text: keyof ColorTokens }> = {
-    neutral: { background: 'surfaceMuted', text: 'textMuted' },
-    primary: { background: 'primarySoft', text: 'primary' },
-    pro: { background: 'pro', text: 'onPro' },
-    warning: { background: 'surfaceMuted', text: 'warning' },
-    danger: { background: 'dangerSoft', text: 'danger' },
-    info: { background: 'infoSoft', text: 'info' },
-  };
+  const { colors, radii, spacing, badgeSizes, iconSizes } = useTheme();
   const { background, text } = palette[tone];
   return (
     <View
@@ -36,14 +39,14 @@ export function Badge({ label, tone = 'neutral', icon, accessibilityLabel }: Bad
         alignItems: 'center',
         gap: spacing.xs,
         alignSelf: 'flex-start',
+        minHeight: badgeSizes.badge,
         paddingHorizontal: spacing.sm,
-        paddingVertical: 2,
         borderRadius: radii.pill,
         backgroundColor: colors[background],
       }}
     >
-      {icon ? <Icon name={icon} size={14} color={text} /> : null}
-      <Text variant="caption" color={text} style={{ flexShrink: 1, fontWeight: '600' }}>
+      {icon ? <Icon name={icon} size={iconSizes.sm} color={text} /> : null}
+      <Text variant="captionStrong" color={text} style={{ flexShrink: 1 }}>
         {label}
       </Text>
     </View>

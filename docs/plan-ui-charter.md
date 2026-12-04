@@ -220,7 +220,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
       (`ActionMenu`, `AgendaButton`, `LocateButton`, `RoundButton`, remove-photo badges).
 - [ ] `Chip`: one component with `size` (36/44) and a `floating` variant on `Material`; selected is a
       filled warm black; `MapChip` and `FiltersPill` removed.
-- [ ] `Badge` tones (`success`, `warning` on their soft pair) and `CountBadge`.
+- [x] `Badge` tones (`success`, `warning` on their soft pair), `CountBadge`, `StickerBadge` and the `Banner` icons.
 - [ ] `Card` variants `plain`, `list`, `media`, `tinted`; `ListGroup` and `ListRow` draw the hairlines
       (replaces 22 `padding: 0` overrides and 9 hand-drawn separators).
 - [ ] `SectionHeader` (heading, 24 above, 12 below, optional action).

@@ -62,7 +62,6 @@ public static class RateLimiting
         "uploadMyPhoto",
         "uploadDogPhoto",
         "uploadDraftPhoto",
-        "uploadMyCover",
         "registerDevice",
         "createDogInvitation",
         "getDogInvitation",

@@ -106,14 +106,14 @@ public sealed class AccountSuspensionV2Tests(ApiFixture fixture) : DemoDataTestB
         Assert.Equal(UserStatus.Suspended, user.Status);
         Assert.NotNull(user.HomeArea);
         Assert.NotEmpty(user.InterestTags);
-        Assert.NotNull(user.CoverPhotoFileName);
-        Assert.True(Exists(user.CoverPhotoFileName));
+        Assert.NotNull(user.PhotoFileName);
+        Assert.True(Exists(user.PhotoFileName));
         Assert.All(await WithDbAsync(db => db.Photos.Where(p => p.Souvenir!.AuthorId == camilleId).ToListAsync(Ct)), p => Assert.True(Exists(p.FileName) && Exists(p.ThumbnailFileName)));
 
-        // The public profile stays visible as in V1 (cover and area included), without the carer profile; she leaves the map.
+        // The public profile stays visible as in V1 (avatar and area included), without the carer profile; she leaves the map.
         var profile = await GetAsync(marie, $"/api/v1/users/{camilleId}");
         Assert.Equal(user.HomeAreaLabel, profile.GetProperty("homeAreaLabel").GetString());
-        Assert.NotNull(profile.GetProperty("coverUrl").GetString());
+        Assert.NotNull(profile.GetProperty("photoUrl").GetString());
 
         // Everyone else no longer sees her: friends and their count, souvenirs (404, lists, galleries, feed), paws, comments.
         var after = await SeenByAsync(marie, camilleId, julieId, welcomeId, camilleSouvenirId);

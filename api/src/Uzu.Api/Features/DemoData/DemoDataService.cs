@@ -270,9 +270,9 @@ public sealed partial class DemoDataService(
         await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM dogs WHERE id = ANY({linkedDogIds}) ORDER BY id FOR UPDATE")
             .ToListAsync(cancellationToken);
 
-        // Avatars, covers and dog photos, with their variants.
+        // Avatars and dog photos, with their variants.
         var files = (await db.Users.Where(u => demoIds.Contains(u.Id))
-                .Select(u => new[] { u.PhotoFileName, u.PhotoThumbnailFileName, u.CoverPhotoFileName, u.CoverThumbnailFileName })
+                .Select(u => new[] { u.PhotoFileName, u.PhotoThumbnailFileName })
                 .ToListAsync(cancellationToken))
             .Concat(await demoDogs.Select(d => new[] { d.PhotoFileName, d.PhotoThumbnailFileName }).ToListAsync(cancellationToken))
             .SelectMany(names => names)

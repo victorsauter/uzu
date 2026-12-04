@@ -267,12 +267,11 @@ function ListItemShape() {
   );
 }
 
-/** Shape of `ProfileHeader` (cover, avatar `xl`, name, figures). */
+/** Shape of `ProfileHeader` (avatar `xl`, name, figures). */
 function ProfileHeaderShape() {
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.md }}>
-      <Skeleton height={140} radius="lg" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <SkeletonAvatar size="xl" />
         <View style={{ flex: 1 }}>

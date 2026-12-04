@@ -19,8 +19,8 @@ public sealed class BackgroundJobsOptions
 
     /// <summary>
     /// Time between two purges of stale refresh tokens (<see cref="RefreshTokenPurgeJob"/>), of expired photo
-    /// drafts (<see cref="DraftPhotoPurgeJob"/>) and of the files of removed content (<see cref="RemovedContentPurgeJob"/>),
-    /// at the first run then at most this often.
+    /// drafts (<see cref="DraftPhotoPurgeJob"/>), of the files of removed content (<see cref="RemovedContentPurgeJob"/>) and of
+    /// the files of former profile covers (<see cref="CoverFileErasureJob"/>), at the first run then at most this often.
     /// </summary>
     public TimeSpan PurgeInterval { get; set; } = TimeSpan.FromHours(1);
 
@@ -32,7 +32,8 @@ public sealed class BackgroundJobsOptions
 /// Thin periodic loop (ADR 0019): every <see cref="BackgroundJobsOptions.Interval"/>, runs the
 /// walk reminder and weekly series jobs and the care job (<see cref="CareJob"/>: end, next occurrence, reminder,
 /// expiry of requests), and every <see cref="BackgroundJobsOptions.PurgeInterval"/>
-/// the purges of refresh tokens, photo drafts and the files of removed content, each in its own scope. Last in each
+/// the purges of refresh tokens, photo drafts, the files of removed content and those of former profile covers, each in
+/// its own scope. Last in each
 /// interval, the backfill of photo variants (<see cref="PhotoVariantBackfillJob"/>), until one of its runs finds nothing
 /// left to do in this process. The logic lives in the jobs; an exception
 /// is logged and the loop goes on. Safe with several instances: each job coordinates through
@@ -69,6 +70,7 @@ public sealed partial class BackgroundJobsService(
                     await RunAsync<RefreshTokenPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                     await RunAsync<DraftPhotoPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                     await RunAsync<RemovedContentPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
+                    await RunAsync<CoverFileErasureJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                 }
 
                 // Older photos get their variant a few at a time; once nothing is left, the job is no longer called (a photo

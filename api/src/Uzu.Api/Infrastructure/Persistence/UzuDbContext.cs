@@ -60,6 +60,8 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
 
     public DbSet<Photo> Photos => Set<Photo>();
 
+    public DbSet<CoverFileErasure> CoverFileErasures => Set<CoverFileErasure>();
+
     public DbSet<CarerProfile> CarerProfiles => Set<CarerProfile>();
 
     public DbSet<Friendship> Friendships => Set<Friendship>();

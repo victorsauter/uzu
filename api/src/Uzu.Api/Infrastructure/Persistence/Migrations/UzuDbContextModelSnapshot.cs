@@ -1020,6 +1020,19 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("organizations", (string)null);
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Photos.CoverFileErasure", b =>
+                {
+                    b.Property<string>("FileName")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("file_name");
+
+                    b.HasKey("FileName")
+                        .HasName("pk_cover_file_erasures");
+
+                    b.ToTable("cover_file_erasures", (string)null);
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Photos.Photo", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1463,21 +1476,6 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CalendarFeedId")
                         .HasColumnType("uuid")
                         .HasColumnName("calendar_feed_id");
-
-                    b.Property<string>("CoverPhotoFileName")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("cover_photo_file_name");
-
-                    b.Property<string>("CoverPlaceholder")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("cover_placeholder");
-
-                    b.Property<string>("CoverThumbnailFileName")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("cover_thumbnail_file_name");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")

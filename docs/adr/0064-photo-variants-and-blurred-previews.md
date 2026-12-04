@@ -4,6 +4,7 @@
 - **Date:** 03/12/2026
 - **Note:** accepted by the orchestrator, by delegation, while the owner was away; to be confirmed. It adds fields to the contract of the specifications.
 - **Refines:** [ADR 0046](0046-multiple-photos-and-object-storage.md) (points 3 and 8).
+- **Partly superseded by:** [ADR 0069](0069-profile-cover-removal-and-file-erasure.md): the profile cover, and so its variant, is removed.
 
 ## Context
 

@@ -184,7 +184,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, the summary of the published reviews received, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one. */
+        /** Get a user's public profile: about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, the summary of the published reviews received, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one. */
         get: operations["getUser"];
         put?: never;
         post?: never;
@@ -451,24 +451,6 @@ export interface paths {
         post?: never;
         /** Delete the signed-in user's photo; does nothing when there is none. */
         delete: operations["deleteMyPhoto"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/me/cover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Upload or replace the signed-in user's cover photo (JPEG, PNG or WebP, 5 MB max, metadata removed). */
-        put: operations["uploadMyCover"];
-        post?: never;
-        /** Delete the signed-in user's cover photo; does nothing when there is none. */
-        delete: operations["deleteMyCover"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2651,7 +2633,6 @@ export interface components {
             displayName: string;
             bio: string;
             photoUrl: null | string;
-            coverUrl: null | string;
             interestTags: components["schemas"]["InterestTag"][];
             showLastActive: boolean;
             homeArea: null | components["schemas"]["HomeAreaResponse"];
@@ -2662,8 +2643,6 @@ export interface components {
             createdAt: string;
             photoThumbnailUrl: null | string;
             photoPlaceholder: null | string;
-            coverThumbnailUrl: null | string;
-            coverPlaceholder: null | string;
         };
         MembershipResponse: {
             /** Format: uuid */
@@ -2860,7 +2839,6 @@ export interface components {
             displayName: string;
             bio: string;
             photoUrl: null | string;
-            coverUrl: null | string;
             homeAreaLabel: null | string;
             interestTags: components["schemas"]["InterestTag"][];
             /** Format: date */
@@ -2879,8 +2857,6 @@ export interface components {
             canMessage: boolean;
             photoThumbnailUrl: null | string;
             photoPlaceholder: null | string;
-            coverThumbnailUrl: null | string;
-            coverPlaceholder: null | string;
         };
         /** @enum {string} */
         Reactivity: "None" | "Mild" | "Strong";
@@ -4963,113 +4939,6 @@ export interface operations {
         };
     };
     deleteMyPhoto: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    uploadMyCover: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    file?: components["schemas"]["IFormFile"];
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MeResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Payload Too Large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unsupported Media Type */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    deleteMyCover: {
         parameters: {
             query?: never;
             header?: never;

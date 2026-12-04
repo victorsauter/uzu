@@ -1,4 +1,11 @@
-import { useRef, useState, type PropsWithChildren, type ReactElement, type RefObject } from 'react';
+import {
+  useRef,
+  useState,
+  type PropsWithChildren,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -35,6 +42,26 @@ export interface ScreenProps {
    * surfaces deal with the keyboard themselves.
    */
   avoidKeyboard?: boolean;
+  /**
+   * Docked at the bottom, over the content: the `ActionBar` (charter 4.17). The screen lifts it
+   * with the keyboard, pads its content by its height (plus a section gap, so that the last title
+   * stays visible above it) and leaves the bottom safe area to it: the footer runs to the bottom
+   * edge and keeps its own content clear of the safe area, as `ActionBar` does.
+   */
+  footer?: ReactNode;
+}
+
+/**
+ * The bottom padding of a screen's content under a docked footer of `footerHeight`: the footer
+ * covers the content, so the content ends `gap` above it. Without a footer (0), `fallback`.
+ */
+export function paddingAboveFooter(footerHeight: number, gap: number, fallback: number): number {
+  return footerHeight > 0 ? footerHeight + gap : fallback;
+}
+
+/** The safe-area edges a screen pads itself: the bottom one goes to a docked footer when there is one. */
+export function screenEdges(edges: Edge[], hasFooter: boolean): Edge[] {
+  return hasFooter ? edges.filter((edge) => edge !== 'bottom') : edges;
 }
 
 /**
@@ -85,22 +112,56 @@ export function Screen({
   testID,
   scrollRef: externalScrollRef,
   avoidKeyboard = true,
+  footer,
 }: PropsWithChildren<ScreenProps>) {
   const { colors, spacing } = useTheme();
   const ownScrollRef = useRef<ScrollViewInstance>(null);
   const scrollRef = externalScrollRef ?? ownScrollRef;
   const rootRef = useRef<ViewInstance>(null);
   const [windowTop, setWindowTop] = useState(0);
-  const content: ViewStyle = {
+  const [footerHeight, setFooterHeight] = useState(0);
+  const hasFooter = footer !== undefined && footer !== null && footer !== false;
+  const baseContent: ViewStyle = {
     padding: padded ? spacing.lg : 0,
     gap: spacing.lg,
     ...contentStyle,
   };
+  const fallbackBottom =
+    baseContent.paddingBottom ?? baseContent.paddingVertical ?? baseContent.padding ?? 0;
+  const content: ViewStyle = hasFooter
+    ? {
+        ...baseContent,
+        paddingBottom: paddingAboveFooter(
+          footerHeight,
+          spacing.xl,
+          typeof fallbackBottom === 'number' ? fallbackBottom : 0,
+        ),
+      }
+    : baseContent;
+
+  const body = scroll ? (
+    <FormScrollProvider scrollRef={scrollRef}>
+      <ScrollView
+        ref={scrollRef}
+        testID={testID}
+        contentContainerStyle={[{ flexGrow: 1 }, content]}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
+        scrollIndicatorInsets={hasFooter ? { bottom: footerHeight } : undefined}
+      >
+        {children}
+      </ScrollView>
+    </FormScrollProvider>
+  ) : (
+    <View testID={testID} style={[{ flex: 1 }, content]}>
+      {children}
+    </View>
+  );
 
   return (
     <SafeAreaView
       ref={rootRef}
-      edges={edges}
+      edges={screenEdges(edges, hasFooter)}
       style={{ flex: 1, backgroundColor: colors.background }}
       onLayout={() =>
         measureScreenTop(rootRef.current, (y) => {
@@ -114,22 +175,20 @@ export function Screen({
         keyboardVerticalOffset={windowTop}
         enabled={avoidKeyboard}
       >
-        {scroll ? (
-          <FormScrollProvider scrollRef={scrollRef}>
-            <ScrollView
-              ref={scrollRef}
-              testID={testID}
-              contentContainerStyle={[{ flexGrow: 1 }, content]}
-              keyboardShouldPersistTaps="handled"
-              refreshControl={refreshControl}
+        {hasFooter ? (
+          // The footer is laid over the bottom of this view, which the keyboard padding shrinks.
+          <View style={{ flex: 1 }}>
+            {body}
+            <View
+              testID="screen-footer"
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
+              onLayout={(event) => setFooterHeight(Math.round(event.nativeEvent.layout.height))}
             >
-              {children}
-            </ScrollView>
-          </FormScrollProvider>
-        ) : (
-          <View testID={testID} style={[{ flex: 1 }, content]}>
-            {children}
+              {footer}
+            </View>
           </View>
+        ) : (
+          body
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>

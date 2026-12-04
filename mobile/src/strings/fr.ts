@@ -23,6 +23,8 @@ export const fr = {
     delete: 'Supprimer',
     edit: 'Modifier',
     back: 'Retour',
+    /** Close icon at the left of a form header on Android (charter 5.2). */
+    close: 'Fermer',
     openSettings: 'Ouvrir les réglages',
     fieldInvalid: 'Valeur invalide : vérifie ce champ.',
     tooLong: 'Maximum {max} caractères.',
@@ -1417,6 +1419,24 @@ export const fr = {
     notFoundTitle: 'Page introuvable',
     notFoundMessage: 'Ce lien ne mène à aucune page de l’application.',
     notFoundHome: 'Retour à l’accueil',
+    /** End of a list or a feed (charter 5.3). */
+    upToDate: 'Tu es à jour.',
+  },
+  /** Dog selector (charter 4.12): what a screen reader reads for each avatar toggle. */
+  dogSelector: {
+    withDetail: '{name}, {detail}',
+    selected: '{label}, choisi',
+    unavailable: '{label}, {reason}',
+  },
+  /** Slots summary of a walk (charter 4.13): read as one count, the slots are decorative. */
+  slotsSummary: {
+    countOfMax: '{count} chien sur {max}|{count} chiens sur {max}',
+    count: '{count} chien|{count} chiens',
+  },
+  /** Toast (charter 4.16). */
+  toast: {
+    /** The one action a toast may hold. */
+    undo: 'Annuler',
   },
   permissions: {
     // iOS and Android permission texts live in app.config.ts; this one is shown

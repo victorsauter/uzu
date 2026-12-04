@@ -229,7 +229,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [x] `TextField` at 52; `DateField` and a `SelectField` drawn as fields. `DateTimeField`, `Stepper` and `SwitchRow` aligned on 4.10 too (B5).
 - [x] `Avatar` takes a size name; `Skeleton` shapes use the same sizes. `Icon` takes a size name too, and `AvatarStack` is on the scale (B6).
 - [ ] `EmptyState`: mascot, one primary action (in code since B7); used for every empty list that is a muted line today (screens, phase D).
-- [ ] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware).
+- [x] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware); `DogSelector` and `SlotsSummary` (B8, gallery only until phase D).
 - [x] `Mascot`: the five expressions, built from the SVG files of `mobile/assets/brand/`. `react-native-svg` was added in B7
       (Expo SDK 58, included in Expo Go), because the charter requires an inline vector mascot,
       never a bitmap.
@@ -238,8 +238,9 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 
 ## Phase 4 — Screen templates and migration
 
-- [ ] Templates: `DetailScreen`, `FormScreen` (docked primary, blocker reason above it), `ListScreen`,
-      `SettingsScreen`. Loading, error and loaded states share the same edges.
+- [x] Templates: `DetailScreen`, `FormScreen` (docked primary, blocker reason above it), `ListScreen`,
+      `SettingsScreen`. Loading, error and loaded states share the same edges (B8, in
+      `mobile/src/components/templates/`; the screens adopt them in phase D).
 - [ ] 4a Tabs: feed (remove the header « Souvenir » button, spacing, one card pattern, full-bleed photos,
       whole card pressable), inbox (friend requests at the top, chips scroll to the edge, count aligned
       with the time), profile (avatar alignment, equal stat tiles, one agenda button placement),

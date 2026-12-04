@@ -13,7 +13,7 @@ in code yet » (for example SectionHeader, the coat block, the docked ActionBar)
 The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but a component reads them only from its own migration step (`Button`, `IconButton`,
-`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`). Until the migration of `docs/plan-ui-charter.md` adds them:
+`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`; `Avatar`, `AvatarStack`, `Skeleton` and `Icon` since B6: `size` is a name of the scale, never a number). Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -85,8 +85,8 @@ with its test, exactly as the charter describes it.
 | Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
 | Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
 | Fields | 52 at least, radius 12, border 1.5; label above, `optional` prop for « Facultatif », placeholder = an example, helper = a rule (replaced by the error); date, time, select with an icon at the right; stepper = field + two 44 buttons; switch row 56 | `TextField`, `DateField`, `DateTimeField` (`FieldRow` for side by side), `SelectField`, `Stepper`, `SwitchRow` |
-| Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |
-| Icons | 16 · 20 · 24 · 32 | `iconSizes` |
+| Avatars | 24 `xs` · 32 `sm` · 44 `md` (default) · 64 `lg` · 96 `xl`; person = initials on sand, dog = paw on sand (`kind="dog"`); `AvatarStack` `xs` by default; skeletons use the same names | `avatarSizes`, `Avatar` (`size="md"`), `AvatarStack`, `SkeletonAvatar`, `SkeletonText` |
+| Icons | 16 `sm` · 20 `md` · 24 `lg` (default) · 32 `xl` | `iconSizes`, `Icon` (`size="lg"`) |
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android), read by `Button`, `TextLink`, `IconButton` through `lib/touchTarget.ts`; `minTouchSize = 48` stays until the other components move |
 | Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52; `icon`; `IconButton` tonal, on material, compact; `TextLink` | `Button` (`variant`, `size`, `icon`), `IconButton`, `TextLink`, `buttonLabels`, `buttonPaddings` |
 | Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (with `display` and `captionStrong`), `fonts`, `displayLetterSpacing` (the display face is chosen by `Text`), `buttonLabels` |

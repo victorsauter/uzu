@@ -226,7 +226,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [ ] `SectionHeader` (heading, 24 above, 12 below, optional action).
 - [x] `TextLink` with a 44 pt target.
 - [x] `TextField` at 52; `DateField` and a `SelectField` drawn as fields. `DateTimeField`, `Stepper` and `SwitchRow` aligned on 4.10 too (B5).
-- [ ] `Avatar` takes a size name; `Skeleton` shapes use the same sizes.
+- [x] `Avatar` takes a size name; `Skeleton` shapes use the same sizes. `Icon` takes a size name too, and `AvatarStack` is on the scale (B6).
 - [ ] `EmptyState`: mascot, one primary action; used for every empty list that is a muted line today.
 - [ ] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware).
 - [ ] `Mascot`: the five expressions, built from the SVG files of `mobile/assets/brand/`. `react-native-svg` is not a dependency today and is to be added

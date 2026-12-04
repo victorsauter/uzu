@@ -282,8 +282,9 @@ Avatar sizes:
 | `avatarSizes.lg` | 64 | Dog card | In code |
 | `avatarSizes.xl` | 96 | Profile header | In code |
 
-Today `Avatar` defaults to 48 and at least nine sizes are in use (20 to 96, and 120 on the dog
-screen).
+`Avatar` and `AvatarStack` take the size as a name of `avatarSizes` (`md` by default, `xs` for a
+stack) and `Icon` takes a name of `iconSizes` (`lg` by default): no numeric size is passed any more
+(**In code**, B6). The sizes in use before (20 to 120) were moved to the nearest value of the scale.
 
 Icon sizes (stroke icons, 24 grid, stroke 1.8, round caps; never an emoji or an icon font):
 
@@ -578,16 +579,23 @@ consequence.
 
 ### 4.11 Avatar and its fallbacks
 
-- **Maps to:** `Avatar.tsx`, `AvatarStack.tsx`.
+- **Maps to:** `Avatar.tsx`, `AvatarStack.tsx`, `Skeleton.tsx`, `Icon.tsx` (**In code**, B6).
 - Sizes from section 3.5 only. Skeletons match the real size (the review found 44 vs 48, 40 vs 44,
-  56 vs 64).
+  56 vs 64): `SkeletonAvatar` takes the same size names, `SkeletonText` takes a type role, and the
+  row shapes use `rowHeights` (**In code**; shimmer off with « Réduire les animations », hidden from
+  screen readers behind one « Chargement en cours »).
+- **`AvatarStack`:** pictures of `xs` by default, overlapping by `avatarStack.overlap` (30 % of a
+  diameter), a ring of `avatarStack.ring` in the colour behind the stack (`ringColor`, `surface` by
+  default), then a « +N » bubble (`surfaceMuted`); one accessibility label for the whole group.
+- **Prop `kind`:** `Avatar` shows the paw for `kind="dog"` and the initials for a person; the initials
+  and glyph sizes come from `avatarInitials` and `avatarGlyphs`.
 
 | Subject | Without a photo |
 |---|---|
 | A person | Initials (one or two letters) in `text` on a sand (`infoSoft`) circle |
 | A dog | A paw glyph in `info` on a sand circle |
 
-**Dark (Decided, not in code yet):** the fallback circle is `infoSoft`, and the glyph or the initials
+**Dark (In code):** the fallback circle is `infoSoft`, and the glyph or the initials
 are `info`. The mascot keeps its own colours in dark.
 
 ### 4.12 Dog selector
@@ -1049,14 +1057,16 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Tokens:** the dark palette is in code (A2b), with `darkShadows.card`, the dark theme's card shadow
   (none). The coat block needs no colour role of its own (section 4.7 uses existing roles); the dark
   tonal `#3A291B` button on a warm-black block in light is still without a token. The scales of sections 3
-  and 7, the two type roles, the card shadow, the springs and the haptics map are in code; only `Button`,
-  `IconButton`, `TextLink` and `PressableScale` read them so far.
+  and 7, the two type roles, the card shadow, the springs and the haptics map are in code; `Button`,
+  `IconButton`, `TextLink`, `PressableScale`, the fields, `Avatar`, `AvatarStack`, `Skeleton` and `Icon`
+  read them so far.
 - **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
   number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
 - **Components:** coat block, ListGroup,
   SectionHeader, segmented control, dog selector, Toast, docked ActionBar; one Chip.
   (`Button` variants and sizes, `IconButton`, `TextLink` and the press feedback of `PressableScale`
-  are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D.)
+  are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D. `Avatar`,
+  `AvatarStack`, `Skeleton` and `Icon` take their size names since B6.)
 - **Mascot:** the five drawings exist as SVG files in `mobile/assets/brand/` (section 4.21); the inline
   vector component and the `react-native-svg` dependency do not.
 - **Navigation:** the create button is still in the centre (`CentreTabBar.tsx`); the Android tab bar

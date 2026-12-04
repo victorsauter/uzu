@@ -17,7 +17,7 @@ namespace Uzu.Api.Features.Users;
 /// Deletes an account exactly as spec §4.8 says, in one transaction (ADR 0023): the primary role on each of their dogs
 /// handed to the oldest co-owner, or the dog deleted when none remains (V2 spec §4.9, ADR 0050); upcoming walks
 /// cancelled, personal data deleted, organisations left without an owner closed, messages,
-/// reports and walks kept without their author; avatar, cover and photo drafts erased, souvenirs deleted with their
+/// reports and walks kept without their author; avatar and photo drafts erased, souvenirs deleted with their
 /// photos (files included), carer profile, friendships and friend requests deleted, and
 /// interests, area and last activity erased with the user row, conversation memberships deleted while direct and care
 /// conversations stay for the other person with sending closed (spec V2 §4.16). The reviews they wrote stay without author
@@ -181,7 +181,7 @@ public sealed partial class AccountDeletion(
         await accountStatus.InvalidateAsync(userId, cancellationToken);
         LogDeleted(userId, cancelledWalks.Count, closedCount);
 
-        // After the commit: photo files (dogs, avatar, cover, drafts, souvenirs), then the registrants of the cancelled walks (spec §4.8).
+        // After the commit: photo files (dogs, avatar, drafts, souvenirs), then the registrants of the cancelled walks (spec §4.8).
         var files = lastOwnedDogs.SelectMany(d => new[] { d.PhotoFileName, d.PhotoThumbnailFileName })
             .Concat(user.PhotoFileNames())
             .Concat(draftFiles)

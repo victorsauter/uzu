@@ -30,12 +30,12 @@ public abstract class DemoDataTestBase(ApiFixture fixture) : OrganizationTestBas
     protected static int TablePeopleCount => DemoPeople.Owners.Count + DemoPeople.Educators.Count + DemoPeople.Members.Count;
 
     /// <summary>
-    /// Files of the V2 pictures stored with the set (souvenir and page photos with their thumbnail and small thumbnail, covers
-    /// with their small variant); the files of the erased photos of removed content are gone, and the dogs' and people's
-    /// photos are counted by the generation itself.
+    /// Files of the V2 pictures stored with the set (souvenir and page photos with their thumbnail and small thumbnail); the
+    /// files of the erased photos of removed content are gone, and the dogs' and people's photos are counted by the
+    /// generation itself.
     /// </summary>
     protected Task<int> V2FileCountAsync() => WithDbAsync(async db =>
-        (3 * await db.Photos.CountAsync(p => p.PurgedAt == null, Ct)) + (2 * await db.Users.CountAsync(u => u.CoverPhotoFileName != null, Ct)));
+        3 * await db.Photos.CountAsync(p => p.PurgedAt == null, Ct));
 
     protected async Task<DemoDataGenerationResponse> GenerateAsync(bool photos = false)
     {
@@ -77,8 +77,6 @@ public abstract class DemoDataTestBase(ApiFixture fixture) : OrganizationTestBas
                     .Select(d => d.PhotoFileName!).SingleAsync(Ct);
             case DemoSlotKind.Member:
                 return await db.Users.Where(u => u.ProviderSubject == "demo-" + key).Select(u => u.PhotoFileName!).SingleAsync(Ct);
-            case DemoSlotKind.Cover:
-                return await db.Users.Where(u => u.ProviderSubject == "demo-" + key).Select(u => u.CoverPhotoFileName!).SingleAsync(Ct);
             default:
                 var position = int.Parse(key[(key.IndexOf(':') + 1)..], System.Globalization.CultureInfo.InvariantCulture);
                 var photos = slot.Kind == DemoSlotKind.Souvenir

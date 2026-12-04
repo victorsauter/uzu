@@ -24,9 +24,6 @@ public enum PhotoUse
     /// </summary>
     Avatar,
 
-    /// <summary>A profile cover, shown full width in 16:9: a variant covering <see cref="PhotoProcessingOptions.CoverVariantWidth"/> × 9/16 of it, and a placeholder.</summary>
-    Cover,
-
     /// <summary>
     /// A <see cref="Photo"/> row (souvenir, organisation page): the thumbnail (<see cref="PhotoProcessingOptions.ThumbnailSide"/>),
     /// a small thumbnail for grids (<see cref="PhotoProcessingOptions.SmallThumbnailSide"/>) and a placeholder.

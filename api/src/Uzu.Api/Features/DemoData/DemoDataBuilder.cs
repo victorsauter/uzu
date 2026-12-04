@@ -45,7 +45,7 @@ internal sealed class DemoDataSet
     /// <summary>Photo rows of souvenirs and organisation pages.</summary>
     public List<Photo> PhotoRows { get; } = [];
 
-    /// <summary>The pictures to produce: avatars, dogs, covers, and the files of <see cref="PhotoRows"/>.</summary>
+    /// <summary>The pictures to produce: avatars, dogs, and the files of <see cref="PhotoRows"/>.</summary>
     public List<DemoPicture> Pictures { get; } = [];
 
     /// <summary>Every place of the set a curated picture may fill (ADR 0061).</summary>
@@ -685,7 +685,7 @@ internal sealed partial class DemoDataBuilder
     /// <summary>
     /// The pictures of the profiles, once every dog has its humans. Everyone has a picture: a person of
     /// <see cref="DemoPeople.DrawnAvatars"/> a drawn avatar, the others a slot for a real photo (the drawing stands in for it),
-    /// every dog a slot for its portrait; 40 people have a cover too.
+    /// every dog a slot for its portrait.
     /// </summary>
     private void AddProfilePictures()
     {
@@ -698,11 +698,6 @@ internal sealed partial class DemoDataBuilder
                 AvatarSeed = seed ?? user.ProviderSubject,
                 Slot = drawn ? null : DemoSlot.OfMember(key, user),
             });
-            if (DemoPeople.Covers.Contains(key))
-            {
-                var breeds = _dogsByOwner[user.Id].Select(d => d.Breed!);
-                _set.Pictures.Add(new DemoPicture(DemoImageKind.Cover, user.ProviderSubject, user) { Slot = DemoSlot.OfCover(key, user, breeds) });
-            }
         }
 
         for (var i = 0; i < _set.Dogs.Count; i++)

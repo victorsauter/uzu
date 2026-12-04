@@ -23,16 +23,20 @@ import { useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
 import { Banner } from './Banner';
-import { Button } from './Button';
-import { Card } from './Card';
 import { ChoiceGroup } from './Chip';
+import { CoatBlock } from './CoatBlock';
 import { DateField } from './DateField';
 import { DateTimeField } from './DateTimeField';
-import { FieldAnchor, useScrollToFirstError } from './FormScroll';
+import { FieldMessage } from './FieldShell';
+import { FieldAnchor, useScrollToErrorsBridge } from './FormScroll';
 import { Icon } from './Icon';
-import { ListItem } from './ListItem';
+import { ListGroup } from './ListGroup';
+import { ListRow } from './ListRow';
+import { SectionHeader } from './SectionHeader';
+import { SegmentedControl } from './SegmentedControl';
 import { Stepper } from './Stepper';
 import { SwitchRow } from './SwitchRow';
+import { FormScreen } from './templates';
 import { Text } from './Text';
 import { TextField } from './TextField';
 
@@ -51,6 +55,8 @@ export interface CareRequestFormProps {
   /** My commune (`homeArea.label`), or `null` without an area: publishing then needs « Ma zone ». */
   homeAreaLabel: string | null;
   onOpenHomeArea: () => void;
+  /** « Annuler » (iOS) or the close icon (Android) at the left of the header. */
+  onCancel?: () => void;
   /** Sends the request. Throw an `ApiError` to show it on the form. */
   onSubmit: (values: CareRequestFormValues) => Promise<void>;
 }
@@ -72,29 +78,15 @@ const kindOptions: { kind: CareKind; hint: string }[] = [
   { kind: 'OvernightCare', hint: t.care.kindNightsHint },
 ];
 
-function GroupError({ message }: { message?: string }) {
-  return message ? (
-    <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-      {message}
-    </Text>
-  ) : null;
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ gap: spacing.md }}>
-      <Text variant="heading">{title}</Text>
-      {children}
-    </View>
-  );
-}
-
 /**
- * « Un coup de main pour {chien} »: what kind of help (three option cards), when (with a weekly
- * repeat), where, to whom (a friend or walk buddy, and/or the feed), a note, « Envoyer la demande ».
- * The fields follow the rules of each kind; the API stays the judge. Render it inside a scrolling
- * `Screen`.
+ * « Un coup de main pour {chien} »: what kind of help (three rows of one grouped card), when (with
+ * a weekly repeat), where, to whom (a friend or walk buddy, and/or the feed), a note.
+ * The fields follow the rules of each kind; the API stays the judge.
+ *
+ * It is a whole screen on the form template (charter 5.2): render it as the route's content. The
+ * fawn block at the top names the dogs and the kind; « Envoyer la demande » is docked. It is
+ * disabled, with its reason above it, until a kind is chosen; every other rule is checked when it
+ * is pressed (the screen scrolls to the first field in error).
  */
 export function CareRequestForm({
   initial,
@@ -102,6 +94,7 @@ export function CareRequestForm({
   people,
   homeAreaLabel,
   onOpenHomeArea,
+  onCancel,
   onSubmit,
 }: CareRequestFormProps) {
   const { spacing } = useTheme();
@@ -110,7 +103,7 @@ export function CareRequestForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [areaRefused, setAreaRefused] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const scrollToFirstError = useScrollToFirstError();
+  const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
 
   const set = <K extends keyof CareRequestFormValues>(key: K, value: CareRequestFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -170,60 +163,79 @@ export function CareRequestForm({
     { value: 'OwnerHome', label: t.care.placeOwnerHome },
     { value: 'CarerHome', label: t.care.placeCarerHome },
   ];
+  const section = { gap: spacing.md } as const;
+  const check = <Icon name="check" size="md" color="primary" />;
 
   return (
-    <>
-      <Text variant="title">{title}</Text>
-
+    <FormScreen
+      title={t.care.newTitle}
+      onCancel={onCancel}
+      preview={
+        <CoatBlock
+          coat="fawn"
+          kicker={t.care.newTitle}
+          title={title}
+          text={values.kind ? t.enums.CareKind[values.kind] : undefined}
+        />
+      }
+      actionBar={{
+        primary: {
+          label: t.care.send,
+          loading: submitting,
+          disabled: !values.kind,
+          onPress: submit,
+        },
+        reason: t.care.sendNeedsKind,
+      }}
+    >
+      {bridge}
       {dogs.length > 1 ? (
-        <FieldAnchor name="dogIds" style={{ gap: spacing.sm }}>
-          <Text variant="label">{t.care.dogs}</Text>
-          <ChoiceGroup
-            multiple
-            accessibilityLabel={t.care.dogs}
-            options={dogs.map((dog) => ({ value: dog.id, label: dog.name }))}
-            value={values.dogIds}
-            onChange={(ids) => set('dogIds', ids)}
-          />
-          {errors.dogIds ? (
-            <GroupError message={errors.dogIds} />
-          ) : (
-            <Text variant="caption" color="textMuted">
-              {t.care.dogsHint}
-            </Text>
-          )}
+        <>
+          <SectionHeader title={t.care.dogs} />
+          <FieldAnchor name="dogIds" style={{ gap: spacing.xs }}>
+            <ChoiceGroup
+              multiple
+              accessibilityLabel={t.care.dogs}
+              options={dogs.map((dog) => ({ value: dog.id, label: dog.name }))}
+              value={values.dogIds}
+              onChange={(ids) => set('dogIds', ids)}
+            />
+            <FieldMessage error={errors.dogIds} hint={t.care.dogsHint} />
+          </FieldAnchor>
+        </>
+      ) : errors.dogIds ? (
+        <FieldAnchor name="dogIds" style={{ marginTop: spacing.md }}>
+          <FieldMessage error={errors.dogIds} />
         </FieldAnchor>
-      ) : (
-        <FieldAnchor name="dogIds">
-          <GroupError message={errors.dogIds} />
-        </FieldAnchor>
-      )}
+      ) : null}
 
-      <FieldAnchor name="kind" style={{ gap: spacing.md }}>
-        <Text variant="heading">{t.care.kindTitle}</Text>
-        <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
-          {kindOptions.map(({ kind, hint }) => {
-            const selected = values.kind === kind;
-            return (
-              <Card key={kind} style={{ padding: 0, gap: 0 }}>
-                <ListItem
+      <SectionHeader title={t.care.kindTitle} />
+      <FieldAnchor name="kind" style={{ gap: spacing.xs }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t.care.kindTitle}>
+          <ListGroup>
+            {kindOptions.map(({ kind, hint }) => {
+              const selected = values.kind === kind;
+              return (
+                <ListRow
+                  key={kind}
                   role="radio"
                   selected={selected}
                   title={t.enums.CareKind[kind]}
                   subtitle={hint}
-                  right={selected ? <Icon name="check" size="md" color="primary" /> : undefined}
+                  trailing={selected ? check : undefined}
                   onPress={() => chooseKind(kind)}
                 />
-              </Card>
-            );
-          })}
+              );
+            })}
+          </ListGroup>
         </View>
-        <GroupError message={errors.kind} />
+        <FieldMessage error={errors.kind} />
       </FieldAnchor>
 
       {values.kind ? (
         <>
-          <Section title={t.care.whenTitle}>
+          <SectionHeader title={t.care.whenTitle} />
+          <View style={section}>
             <DateTimeField
               name="startsAt"
               label={t.care.startsAt}
@@ -299,9 +311,10 @@ export function CareRequestForm({
                 error={errors.repeatUntil}
               />
             ) : null}
-          </Section>
+          </View>
 
-          <Section title={t.care.whereTitle}>
+          <SectionHeader title={t.care.whereTitle} />
+          <View style={section}>
             {values.kind === 'OneOffWalk' ? (
               <View style={{ gap: spacing.xs }}>
                 <Text variant="label">{t.care.placeWalk}</Text>
@@ -310,7 +323,7 @@ export function CareRequestForm({
                 </Text>
               </View>
             ) : (
-              <ChoiceGroup
+              <SegmentedControl
                 accessibilityLabel={t.care.whereTitle}
                 options={placeOptions}
                 value={values.place}
@@ -320,43 +333,39 @@ export function CareRequestForm({
             <Text variant="caption" color="textMuted">
               {t.care.addressNote}
             </Text>
-          </Section>
+          </View>
 
+          <SectionHeader title={t.care.whoTitle} />
           <FieldAnchor name="audience" style={{ gap: spacing.md }}>
-            <Text variant="heading">{t.care.whoTitle}</Text>
             <Text variant="caption" color="textMuted">
               {t.care.whoHint}
             </Text>
-            <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-              <View accessibilityRole="radiogroup" accessibilityLabel={t.care.whoTitle}>
-                <ListItem
+            <View accessibilityRole="radiogroup" accessibilityLabel={t.care.whoTitle}>
+              <ListGroup>
+                <ListRow
                   role="radio"
                   selected={values.targetUserId === null}
                   title={t.care.nobody}
-                  right={
-                    values.targetUserId === null ? (
-                      <Icon name="check" size="md" color="primary" />
-                    ) : undefined
-                  }
+                  trailing={values.targetUserId === null ? check : undefined}
                   onPress={() => set('targetUserId', null)}
                 />
                 {people.map(({ user, subtitle }) => {
                   const selected = values.targetUserId === user.id;
                   return (
-                    <ListItem
+                    <ListRow
                       key={user.id}
                       role="radio"
                       selected={selected}
                       title={user.displayName}
                       subtitle={subtitle}
-                      left={<Avatar name={user.displayName} photo={user} size="sm" />}
-                      right={selected ? <Icon name="check" size="md" color="primary" /> : undefined}
+                      avatar={<Avatar name={user.displayName} photo={user} size="md" />}
+                      trailing={selected ? check : undefined}
                       onPress={() => set('targetUserId', user.id)}
                     />
                   );
                 })}
-              </View>
-            </Card>
+              </ListGroup>
+            </View>
             {people.length === 0 ? (
               <Text variant="caption" color="textMuted">
                 {t.care.whoEmpty}
@@ -379,9 +388,10 @@ export function CareRequestForm({
                 action={{ label: t.care.openHomeArea, onPress: onOpenHomeArea }}
               />
             ) : null}
-            <GroupError message={errors.audience} />
+            <FieldMessage error={errors.audience} />
           </FieldAnchor>
 
+          <SectionHeader title={t.care.noteSection} />
           <TextField
             name="note"
             label={t.care.note}
@@ -395,13 +405,14 @@ export function CareRequestForm({
           />
 
           {formError && !areaRefused ? (
-            <Text color="danger" accessibilityLiveRegion="polite">
-              {formError}
-            </Text>
+            <View style={{ marginTop: spacing.xl }}>
+              <Text color="danger" accessibilityLiveRegion="polite">
+                {formError}
+              </Text>
+            </View>
           ) : null}
-          <Button label={t.care.send} loading={submitting} onPress={submit} />
         </>
       ) : null}
-    </>
+    </FormScreen>
   );
 }

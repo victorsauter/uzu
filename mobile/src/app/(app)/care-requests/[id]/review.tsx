@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -9,17 +9,14 @@ import type { CareRequest, CareReview } from '@/api/types';
 import { useSession } from '@/auth';
 import {
   Banner,
-  Button,
-  EmptyState,
-  ErrorState,
-  FieldAnchor,
-  LoadingState,
+  FieldFrame,
+  FormScreen,
   RatingInput,
-  Screen,
+  SectionHeader,
   Text,
   TextField,
   firstName,
-  useScrollToFirstError,
+  useScrollToErrorsBridge,
 } from '@/components';
 import { formatDate } from '@/lib/dates';
 import { serverFieldErrors, type FieldErrors } from '@/lib/forms';
@@ -38,34 +35,33 @@ import { useTheme } from '@/theme';
 /**
  * « Laisser un avis » after a care: five paws, a text, « Publier mon avis ». The review stays
  * private until both parties wrote theirs or the 14 days are over, and nobody sees the other's
- * before (spec V2 §4.12): the screen says so, and never tries to show or guess it. The form is only
+ * before (spec V2 §4.12): the screen says so, and never tries to show or guess it. It is a form on
+ * the form template: « Publier mon avis » is docked, and the rating and the text are checked when
+ * it is pressed. The form is only
  * offered within the window and without a review of mine; a refusal that settles the matter
  * (already written, window closed…) replaces it with the reason.
  */
 export default function ReviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useGuardedRouter();
   const request = useCareRequest(id);
 
   if (request.isPending) {
     return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
+      <FormScreen title={t.review.promptTitle} onCancel={() => router.back()} status="loading" />
     );
   }
   if (request.isError) {
     return (
-      <Screen scroll={false}>
-        <ErrorState error={request.error} onRetry={() => request.refetch()} />
-      </Screen>
+      <FormScreen
+        title={t.review.promptTitle}
+        onCancel={() => router.back()}
+        status="error"
+        error={{ error: request.error, onRetry: () => request.refetch() }}
+      />
     );
   }
-  return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.review.promptTitle }} />
-      <ReviewForm request={request.data} />
-    </Screen>
-  );
+  return <ReviewForm request={request.data} />;
 }
 
 function ReviewForm({ request }: { request: CareRequest }) {
@@ -75,7 +71,7 @@ function ReviewForm({ request }: { request: CareRequest }) {
   const create = useCreateCareReview(request.id);
   const duplicateSeen = useReviewDuplicateSeen(request.id);
   const other = useReviewedPerson(request, user?.id);
-  const scrollToFirstError = useScrollToFirstError();
+  const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
   const [values, setValues] = useState<ReviewFormValues>({ rating: null, text: '' });
   const [errors, setErrors] = useState<FieldErrors<keyof ReviewFormValues>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -85,34 +81,28 @@ function ReviewForm({ request }: { request: CareRequest }) {
   const done = () => router.back();
   const name = other ? firstName(other.displayName) : null;
 
+  const closed = (props: { title: string; message: string }) => (
+    <FormScreen
+      title={t.review.promptTitle}
+      onCancel={done}
+      status="empty"
+      empty={{ ...props, action: { label: t.review.done, onPress: done } }}
+    />
+  );
+
   if (sent) {
-    return (
-      <EmptyState
-        icon="check"
-        title={t.review.doneTitle}
-        message={
-          sent.publishedAt
-            ? t.review.published
-            : format(t.review.pending, {
-                name: firstName(sent.subject.displayName),
-                date: request.reviewDeadline ? formatDate(request.reviewDeadline) : '',
-              })
-        }
-        action={{ label: t.review.done, onPress: done }}
-      />
-    );
+    return closed({
+      title: t.review.doneTitle,
+      message: sent.publishedAt
+        ? t.review.published
+        : format(t.review.pending, {
+            name: firstName(sent.subject.displayName),
+            date: request.reviewDeadline ? formatDate(request.reviewDeadline) : '',
+          }),
+    });
   }
 
-  if (refusal) {
-    return (
-      <EmptyState
-        icon="info"
-        title={t.review.unavailableTitle}
-        message={refusal}
-        action={{ label: t.review.done, onPress: done }}
-      />
-    );
-  }
+  if (refusal) return closed({ title: t.review.unavailableTitle, message: refusal });
 
   const state = reviewPromptState(request, { duplicateSeen });
   if (state !== 'invite' || request.reviewDeadline === null) {
@@ -124,14 +114,7 @@ function ReviewForm({ request }: { request: CareRequest }) {
           : duplicateSeen
             ? t.errors['review.duplicate']
             : t.review.unavailableClosed;
-    return (
-      <EmptyState
-        icon="info"
-        title={t.review.unavailableTitle}
-        message={message}
-        action={{ label: t.review.done, onPress: done }}
-      />
-    );
+    return closed({ title: t.review.unavailableTitle, message });
   }
 
   async function submit() {
@@ -157,57 +140,61 @@ function ReviewForm({ request }: { request: CareRequest }) {
   }
 
   return (
-    <>
-      <Text variant="heading">
-        {name ? format(t.review.formTitle, { name }) : t.review.formTitleNoName}
-      </Text>
-      <Banner
-        tone="info"
-        message={format(t.review.explanation, { date: formatDate(request.reviewDeadline) })}
+    <FormScreen
+      title={t.review.promptTitle}
+      onCancel={done}
+      actionBar={{
+        primary: { label: t.review.submit, loading: create.isPending, onPress: submit },
+      }}
+    >
+      {bridge}
+      <SectionHeader
+        first
+        title={name ? format(t.review.formTitle, { name }) : t.review.formTitleNoName}
       />
-      <FieldAnchor name="rating" style={{ gap: spacing.sm }}>
-        <Text variant="label">{t.review.ratingLabel}</Text>
-        <RatingInput
-          value={values.rating}
-          onChange={(rating) => {
-            setValues((current) => ({ ...current, rating }));
-            setErrors((current) => ({ ...current, rating: undefined }));
-          }}
+      <View style={{ gap: spacing.md }}>
+        <Banner
+          tone="info"
+          message={format(t.review.explanation, { date: formatDate(request.reviewDeadline) })}
         />
-        {errors.rating ? (
-          <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-            {errors.rating}
-          </Text>
-        ) : (
-          <Text variant="caption" color="textMuted">
-            {t.review.ratingHint}
-          </Text>
-        )}
-      </FieldAnchor>
-      <TextField
-        name="text"
-        label={t.review.textLabel}
-        hint={`${t.review.textHint} ${format(t.review.textLength, {
-          min: reviewLimits.textMin,
-          max: reviewLimits.textMax,
-        })}`}
-        value={values.text}
-        onChangeText={(text) => {
-          setValues((current) => ({ ...current, text }));
-          setErrors((current) => ({ ...current, text: undefined }));
-        }}
-        error={errors.text}
-        maxLength={reviewLimits.textMax}
-        multiline
-      />
-      {formError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {formError}
-        </Text>
-      ) : null}
-      <View>
-        <Button label={t.review.submit} loading={create.isPending} onPress={submit} />
+        <FieldFrame
+          name="rating"
+          label={t.review.ratingLabel}
+          error={errors.rating}
+          hint={t.review.ratingHint}
+        >
+          <RatingInput
+            value={values.rating}
+            onChange={(rating) => {
+              setValues((current) => ({ ...current, rating }));
+              setErrors((current) => ({ ...current, rating: undefined }));
+            }}
+          />
+        </FieldFrame>
+        <TextField
+          name="text"
+          label={t.review.textLabel}
+          hint={`${t.review.textHint} ${format(t.review.textLength, {
+            min: reviewLimits.textMin,
+            max: reviewLimits.textMax,
+          })}`}
+          value={values.text}
+          onChangeText={(text) => {
+            setValues((current) => ({ ...current, text }));
+            setErrors((current) => ({ ...current, text: undefined }));
+          }}
+          error={errors.text}
+          maxLength={reviewLimits.textMax}
+          multiline
+        />
       </View>
-    </>
+      {formError ? (
+        <View style={{ marginTop: spacing.xl }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {formError}
+          </Text>
+        </View>
+      ) : null}
+    </FormScreen>
   );
 }

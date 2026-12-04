@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -7,14 +7,13 @@ import { errorMessage } from '@/api/errors';
 import { useCreateReport } from '@/api/reports';
 import {
   Banner,
-  Button,
   ChoiceGroup,
-  EmptyState,
-  FieldAnchor,
-  Screen,
+  FieldFrame,
+  FormScreen,
+  SectionHeader,
   Text,
   TextField,
-  useScrollToFirstError,
+  useScrollToErrorsBridge,
 } from '@/components';
 import {
   limits,
@@ -47,23 +46,26 @@ const subjectText: Record<ReportKind, string> = {
   walk: t.report.subjectWalk,
 };
 
-/** One report screen for a message, a souvenir, a photo, a comment, a review, a care request, a friend request, a person, a dog or a walk, opened with the target already filled in. */
+/**
+ * One report screen for a message, a souvenir, a photo, a comment, a review, a care request, a friend request, a person, a dog or a walk, opened with the target already filled in.
+ * A form on the form template: « Envoyer le signalement » is docked, the type and the facts are
+ * checked when it is pressed.
+ */
 export default function ReportScreen() {
   const { kind, id, name } = useLocalSearchParams<{ kind: string; id: string; name: string }>();
+  const router = useGuardedRouter();
 
   if (!isReportKind(kind) || !id) {
     return (
-      <Screen scroll={false}>
-        <EmptyState icon="info" title={t.errors.notFound} />
-      </Screen>
+      <FormScreen
+        title={t.report.title}
+        onCancel={() => router.back()}
+        status="empty"
+        empty={{ title: t.errors.notFound }}
+      />
     );
   }
-  return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.report.title }} />
-      <ReportForm kind={kind} id={id} name={name ?? ''} />
-    </Screen>
-  );
+  return <ReportForm kind={kind} id={id} name={name ?? ''} />;
 }
 
 function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: string }) {
@@ -74,7 +76,7 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
   const [errors, setErrors] = useState<FieldErrors<keyof ReportFormValues>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const scrollToFirstError = useScrollToFirstError();
+  const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
 
   // A message gets the content categories, the others the incident categories.
   const typeOptions = reportTypesFor(kind).map((value) => ({
@@ -107,57 +109,63 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
 
   if (sent) {
     return (
-      <EmptyState
-        icon="info"
-        title={t.report.sentTitle}
-        message={t.report.sentMessage}
-        action={{ label: t.report.done, onPress: () => router.back() }}
+      <FormScreen
+        title={t.report.title}
+        onCancel={() => router.back()}
+        status="empty"
+        empty={{
+          title: t.report.sentTitle,
+          message: t.report.sentMessage,
+          action: { label: t.report.done, onPress: () => router.back() },
+        }}
       />
     );
   }
 
   return (
-    <>
-      <Text variant="heading">{format(subjectText[kind], { name })}</Text>
-      <Banner tone="info" message={t.report.explanation} />
-      <FieldAnchor name="type" style={{ gap: spacing.sm }}>
-        <Text variant="label">{t.report.type}</Text>
-        <ChoiceGroup
-          accessibilityLabel={t.report.type}
-          options={typeOptions}
-          value={values.type}
-          onChange={(type) => {
-            setValues((current) => ({ ...current, type }));
-            setErrors((current) => ({ ...current, type: undefined }));
+    <FormScreen
+      title={t.report.title}
+      onCancel={() => router.back()}
+      actionBar={{
+        primary: { label: t.report.submit, loading: create.isPending, onPress: submit },
+      }}
+    >
+      {bridge}
+      <SectionHeader first title={format(subjectText[kind], { name })} />
+      <View style={{ gap: spacing.md }}>
+        <Banner tone="info" message={t.report.explanation} />
+        <FieldFrame name="type" label={t.report.type} error={errors.type}>
+          <ChoiceGroup
+            accessibilityLabel={t.report.type}
+            options={typeOptions}
+            value={values.type}
+            onChange={(type) => {
+              setValues((current) => ({ ...current, type }));
+              setErrors((current) => ({ ...current, type: undefined }));
+            }}
+          />
+        </FieldFrame>
+        <TextField
+          name="facts"
+          label={t.report.facts}
+          value={values.facts}
+          onChangeText={(facts) => {
+            setValues((current) => ({ ...current, facts }));
+            setErrors((current) => ({ ...current, facts: undefined }));
           }}
+          error={errors.facts}
+          hint={isContentReportKind(kind) ? t.report.factsHintContent : t.report.factsHint}
+          maxLength={limits.reportFacts}
+          multiline
         />
-        {errors.type ? (
-          <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-            {errors.type}
-          </Text>
-        ) : null}
-      </FieldAnchor>
-      <TextField
-        name="facts"
-        label={t.report.facts}
-        value={values.facts}
-        onChangeText={(facts) => {
-          setValues((current) => ({ ...current, facts }));
-          setErrors((current) => ({ ...current, facts: undefined }));
-        }}
-        error={errors.facts}
-        hint={isContentReportKind(kind) ? t.report.factsHintContent : t.report.factsHint}
-        maxLength={limits.reportFacts}
-        multiline
-      />
-      {formError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {formError}
-        </Text>
-      ) : null}
-      <View>
-        <Button label={t.report.submit} loading={create.isPending} onPress={submit} />
       </View>
-    </>
+      {formError ? (
+        <View style={{ marginTop: spacing.xl }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {formError}
+          </Text>
+        </View>
+      ) : null}
+    </FormScreen>
   );
 }

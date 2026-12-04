@@ -72,10 +72,10 @@ describe.each(expressions)('Mascot %s', (expression) => {
     expect(view!.props).toMatchObject({
       bbWidth: lightTheme.mascotSizes.md,
       bbHeight: lightTheme.mascotSizes.md,
-      minX: 230,
-      minY: 215,
-      vbWidth: 600,
-      vbHeight: 610,
+      minX: 181,
+      minY: 162,
+      vbWidth: 656,
+      vbHeight: 656,
     });
   });
 });

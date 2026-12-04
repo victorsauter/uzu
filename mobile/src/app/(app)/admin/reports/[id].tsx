@@ -20,15 +20,15 @@ import {
   Banner,
   Button,
   Card,
-  ErrorState,
-  ListItem,
-  LoadingState,
+  DetailScreen,
+  ListGroup,
+  ListRow,
   PhotoGrid,
   ReportStatusBadge,
-  Screen,
+  SectionHeader,
+  SkeletonList,
   Text,
   TextField,
-  Icon,
 } from '@/components';
 import {
   REMOVAL_REASON_MAX,
@@ -61,56 +61,55 @@ export default function ReportScreen() {
 function ReportDetail({ id }: { id: string }) {
   const { spacing } = useTheme();
   const report = useAdminReport(id);
-
-  if (report.isPending) {
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
-  }
-  if (report.isError) {
-    return (
-      <Screen scroll={false}>
-        <ErrorState
-          error={report.error}
-          notFoundTitle={t.admin.notFoundTitle}
-          onRetry={() => report.refetch()}
-        />
-      </Screen>
-    );
-  }
   const data = report.data;
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="title">{enumLabel('ReportType', data.type)}</Text>
-        <Text color="textMuted">{reportSubject(data)}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          <ReportStatusBadge status={data.status} />
-          <Badge label={formatWalkStart(data.createdAt)} icon="clock" />
-        </View>
-      </View>
-      <FactsCard report={data} />
-      <ContentCard report={data} />
-      <PeopleCard report={data} />
-      <ActionsCard report={data} />
-    </Screen>
+    <DetailScreen
+      status={report.isPending ? 'loading' : report.isError ? 'error' : 'ready'}
+      loading={<SkeletonList shape="detail" count={1} />}
+      error={{
+        error: report.error,
+        notFoundTitle: t.admin.notFoundTitle,
+        onRetry: () => report.refetch(),
+      }}
+      header={
+        data ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text variant="title">{enumLabel('ReportType', data.type)}</Text>
+            <Text color="textMuted">{reportSubject(data)}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+              <ReportStatusBadge status={data.status} />
+              <Badge label={formatWalkStart(data.createdAt)} icon="clock" />
+            </View>
+          </View>
+        ) : undefined
+      }
+    >
+      {data ? (
+        <>
+          <FactsCard report={data} />
+          <ContentCard report={data} />
+          <PeopleCard report={data} />
+          <ActionsCard report={data} />
+        </>
+      ) : null}
+    </DetailScreen>
   );
 }
 
 function FactsCard({ report }: { report: AdminReport }) {
   return (
-    <Card>
-      <Text variant="heading">{t.admin.factsTitle}</Text>
-      <Text selectable>{report.facts}</Text>
-      {report.adminNote ? (
-        <>
-          <Text variant="label">{t.admin.noteTitle}</Text>
-          <Text selectable>{report.adminNote}</Text>
-        </>
-      ) : null}
-    </Card>
+    <>
+      <SectionHeader title={t.admin.factsTitle} />
+      <Card>
+        <Text selectable>{report.facts}</Text>
+        {report.adminNote ? (
+          <>
+            <Text variant="label">{t.admin.noteTitle}</Text>
+            <Text selectable>{report.adminNote}</Text>
+          </>
+        ) : null}
+      </Card>
+    </>
   );
 }
 
@@ -120,49 +119,50 @@ function ContentCard({ report }: { report: AdminReport }) {
   const { content, contentKind } = report;
   if (!contentKind || !content) return null;
   return (
-    <Card>
-      <Text variant="heading">{t.admin.contentTitle}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        <Badge label={enumLabel('ReportContentKind', contentKind)} tone="primary" />
-        {!content.exists ? (
-          <Badge label={t.admin.stateDeleted} tone="danger" />
-        ) : content.removedAt ? (
-          <Badge
-            label={format(t.admin.stateRemoved, { date: formatWalkStart(content.removedAt) })}
-            tone="danger"
-          />
-        ) : (
-          <Badge label={t.admin.stateVisible} />
-        )}
-        {content.purged ? <Badge label={t.admin.statePurged} tone="warning" /> : null}
-      </View>
-      {contentKind === 'Message' ? <Banner tone="info" message={t.admin.messagePrivacy} /> : null}
-      <Text variant="label">{t.admin.snapshotTitle}</Text>
-      <Text selectable color={report.contentSnapshot ? 'text' : 'textMuted'}>
-        {report.contentSnapshot || t.admin.noText}
-      </Text>
-      {content.exists ? (
-        <>
-          <Text variant="label">{t.admin.currentTitle}</Text>
-          <Text selectable color={content.currentText ? 'text' : 'textMuted'}>
-            {content.currentText || t.admin.noText}
-          </Text>
-          {content.photos.length > 0 ? <PhotoGrid photos={content.photos} /> : null}
-        </>
-      ) : null}
-    </Card>
+    <>
+      <SectionHeader title={t.admin.contentTitle} />
+      <Card>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          <Badge label={enumLabel('ReportContentKind', contentKind)} tone="primary" />
+          {!content.exists ? (
+            <Badge label={t.admin.stateDeleted} tone="danger" />
+          ) : content.removedAt ? (
+            <Badge
+              label={format(t.admin.stateRemoved, { date: formatWalkStart(content.removedAt) })}
+              tone="danger"
+            />
+          ) : (
+            <Badge label={t.admin.stateVisible} />
+          )}
+          {content.purged ? <Badge label={t.admin.statePurged} tone="warning" /> : null}
+        </View>
+        {contentKind === 'Message' ? <Banner tone="info" message={t.admin.messagePrivacy} /> : null}
+        <Text variant="label">{t.admin.snapshotTitle}</Text>
+        <Text selectable color={report.contentSnapshot ? 'text' : 'textMuted'}>
+          {report.contentSnapshot || t.admin.noText}
+        </Text>
+        {content.exists ? (
+          <>
+            <Text variant="label">{t.admin.currentTitle}</Text>
+            <Text selectable color={content.currentText ? 'text' : 'textMuted'}>
+              {content.currentText || t.admin.noText}
+            </Text>
+            {content.photos.length > 0 ? <PhotoGrid photos={content.photos} /> : null}
+          </>
+        ) : null}
+      </Card>
+    </>
   );
 }
 
 function PersonRow({ user, role }: { user: UserSummary; role: string }) {
   const router = useGuardedRouter();
   return (
-    <ListItem
+    <ListRow
       title={user.displayName}
       subtitle={role}
       accessibilityLabel={format(t.admin.openProfile, { name: user.displayName })}
-      left={<Avatar name={user.displayName} photo={user} size="md" />}
-      right={<Icon name="chevron" size="sm" color="textMuted" />}
+      avatar={<Avatar name={user.displayName} photo={user} size="md" />}
       onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })}
     />
   );
@@ -170,7 +170,7 @@ function PersonRow({ user, role }: { user: UserSummary; role: string }) {
 
 /** Everyone the report names, each with a link to their profile. */
 function PeopleCard({ report }: { report: AdminReport }) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const rows: ReactNode[] = [];
   if (report.reporter) {
     rows.push(<PersonRow key="reporter" user={report.reporter} role={t.admin.roleReporter} />);
@@ -197,24 +197,15 @@ function PeopleCard({ report }: { report: AdminReport }) {
     );
   }
   return (
-    <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-      <Text variant="heading" style={{ padding: spacing.lg, paddingBottom: spacing.sm }}>
-        {t.admin.peopleTitle}
-      </Text>
+    <>
+      <SectionHeader title={t.admin.peopleTitle} />
       {report.reporter ? null : (
-        <Text
-          color="textMuted"
-          style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}
-        >
+        <Text color="textMuted" style={{ marginBottom: spacing.md }}>
           {t.admin.reportedByUnknown}
         </Text>
       )}
-      {rows.map((row, index) => (
-        <View key={index} style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
-          {row}
-        </View>
-      ))}
-    </Card>
+      {rows.length > 0 ? <ListGroup>{rows}</ListGroup> : null}
+    </>
   );
 }
 
@@ -252,52 +243,54 @@ function ActionsCard({ report }: { report: AdminReport }) {
   }
 
   return (
-    <Card style={{ gap: spacing.md }}>
-      <Text variant="heading">{t.admin.actionsTitle}</Text>
-      {error ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+    <>
+      <SectionHeader title={t.admin.actionsTitle} />
+      <Card style={{ gap: spacing.md }}>
+        {error ? (
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
 
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="label">{t.admin.statusTitle}</Text>
-        {nextStatuses(report.status).map((next) => (
-          <Button
-            key={next}
-            label={statusLabel[next]}
-            variant="tonal"
-            loading={updateStatus.isPending && updateStatus.variables === next}
-            onPress={() => askStatus(next)}
-          />
-        ))}
-      </View>
-
-      {canRemoveContent(report) ? (
-        <RemoveContent reportId={report.id} onStart={start} onFail={fail} />
-      ) : null}
-      {canRestoreContent(report) ? (
         <View style={{ gap: spacing.sm }}>
-          <Text variant="label">{t.admin.restoreTitle}</Text>
-          <Button
-            label={t.admin.restoreButton}
-            variant="tonal"
-            loading={restore.isPending}
-            onPress={() => {
-              start();
-              restore.mutate(undefined, { onError: fail });
-            }}
-          />
+          <Text variant="label">{t.admin.statusTitle}</Text>
+          {nextStatuses(report.status).map((next) => (
+            <Button
+              key={next}
+              label={statusLabel[next]}
+              variant="tonal"
+              loading={updateStatus.isPending && updateStatus.variables === next}
+              onPress={() => askStatus(next)}
+            />
+          ))}
         </View>
-      ) : null}
-      {report.content?.removedAt && report.content.purged ? (
-        <Text color="textMuted">{t.admin.purgedNote}</Text>
-      ) : null}
 
-      {report.targetUser ? (
-        <AccountActions user={report.targetUser} onStart={start} onFail={fail} />
-      ) : null}
-    </Card>
+        {canRemoveContent(report) ? (
+          <RemoveContent reportId={report.id} onStart={start} onFail={fail} />
+        ) : null}
+        {canRestoreContent(report) ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text variant="label">{t.admin.restoreTitle}</Text>
+            <Button
+              label={t.admin.restoreButton}
+              variant="tonal"
+              loading={restore.isPending}
+              onPress={() => {
+                start();
+                restore.mutate(undefined, { onError: fail });
+              }}
+            />
+          </View>
+        ) : null}
+        {report.content?.removedAt && report.content.purged ? (
+          <Text color="textMuted">{t.admin.purgedNote}</Text>
+        ) : null}
+
+        {report.targetUser ? (
+          <AccountActions user={report.targetUser} onStart={start} onFail={fail} />
+        ) : null}
+      </Card>
+    </>
   );
 }
 
@@ -349,7 +342,7 @@ function RemoveContent({
       />
       <Button
         label={t.admin.removeButton}
-        variant="danger"
+        variant="dangerSoft"
         loading={remove.isPending}
         onPress={ask}
       />
@@ -413,7 +406,7 @@ function AccountActions({
       {known !== 'Suspended' ? (
         <Button
           label={t.admin.suspendButton}
-          variant="danger"
+          variant="dangerSoft"
           loading={busy(true)}
           onPress={() => ask(true)}
         />

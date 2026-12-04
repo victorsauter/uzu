@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useIntentPrefetch } from '@/api/prefetch';
 import type { UserSummary } from '@/api/types';
@@ -7,9 +7,9 @@ import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
-import { Icon } from './Icon';
-import { ListItem } from './ListItem';
+import { ListRow } from './ListRow';
 import { Text } from './Text';
+import { TextLink } from './TextLink';
 
 export interface FriendRowProps {
   user: UserSummary;
@@ -17,7 +17,10 @@ export interface FriendRowProps {
   subtitle?: string;
   /** Short message that came with a request, shown in full under the name. */
   message?: string | null;
-  /** Buttons under the row (« Accepter » and « Ignorer », « Ajouter »…). */
+  /**
+   * Buttons under the row (« Accepter » and « Ignorer », « Ajouter »…). The row is never the place
+   * of the screen's `primary`: callers pass `tonal` and `plain` buttons (charter 4.1).
+   */
   actions?: ReactNode;
   /** Opens the profile of this person. */
   onPress?: () => void;
@@ -26,46 +29,45 @@ export interface FriendRowProps {
 }
 
 /**
- * One person in a list of friends, requests or suggestions: avatar and name (a tap opens the
- * profile), what links us, the message of a request and the buttons that answer it.
+ * One person in a list of friends, requests or suggestions: a `ListRow` of 68 inside a `ListGroup`
+ * (avatar and name, a tap opens the profile), what links us, then under it the message of a request
+ * and the buttons that answer it (charter 4.8).
  */
 export function FriendRow({ user, subtitle, message, actions, onPress, onReport }: FriendRowProps) {
   const { spacing } = useTheme();
   const intent = useIntentPrefetch();
   return (
     <View>
-      <ListItem
+      <ListRow
         title={user.displayName}
         subtitle={subtitle}
-        left={<Avatar name={user.displayName} photo={user} />}
-        right={onPress ? <Icon name="chevron" size="sm" color="textMuted" /> : undefined}
+        avatar={<Avatar name={user.displayName} photo={user} />}
         onPress={onPress}
         onPressIn={onPress ? () => intent.user(user.id) : undefined}
       />
       {message || actions ? (
         <View
           style={{
-            gap: spacing.md,
+            gap: spacing.sm,
             paddingHorizontal: spacing.lg,
             paddingBottom: spacing.md,
           }}
         >
           {message ? <Text>{message}</Text> : null}
           {message && onReport ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={format(t.friends.reportA11y, { name: user.displayName })}
-              hitSlop={8}
-              onPress={onReport}
-              style={{ alignSelf: 'flex-start' }}
-            >
-              <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
-                {t.friends.report}
-              </Text>
-            </Pressable>
+            <View style={{ alignSelf: 'flex-start' }}>
+              <TextLink
+                label={t.friends.report}
+                accessibilityLabel={format(t.friends.reportA11y, { name: user.displayName })}
+                accessibilityRole="button"
+                onPress={onReport}
+              />
+            </View>
           ) : null}
           {actions ? (
-            <View style={{ flexDirection: 'row', gap: spacing.md }}>{actions}</View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              {actions}
+            </View>
           ) : null}
         </View>
       ) : null}

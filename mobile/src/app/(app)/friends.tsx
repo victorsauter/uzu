@@ -1,6 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Children, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useState } from 'react';
 
 import { errorMessage } from '@/api/errors';
 import { enumLabel, format, plural, t } from '@/strings';
@@ -17,38 +16,20 @@ import {
 import { usePublicUser } from '@/api/profile';
 import type { FriendSuggestion } from '@/api/types';
 import { useSession } from '@/auth';
-import { Button, Card, ErrorState, FriendRow, LoadingState, Screen, Text } from '@/components';
+import {
+  Button,
+  EmptyState,
+  FriendRow,
+  ListGroup,
+  ListScreen,
+  SectionHeader,
+  SkeletonList,
+  Text,
+  TextLink,
+} from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
-import { useTheme } from '@/theme';
-
-/** Rows of one list in a card, a line between them. */
-function RowList({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-      {Children.toArray(children).map((child, index) => (
-        <View
-          key={index}
-          style={index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined}
-        >
-          {child}
-        </View>
-      ))}
-    </Card>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const { spacing } = useTheme();
-  return (
-    <View style={{ gap: spacing.md }}>
-      <Text variant="heading">{title}</Text>
-      {children}
-    </View>
-  );
-}
 
 function MoreButton({
   visible,
@@ -60,7 +41,14 @@ function MoreButton({
   onPress: () => void;
 }) {
   if (!visible) return null;
-  return <Button label={t.friends.more} variant="tonal" loading={loading} onPress={onPress} />;
+  return (
+    <TextLink
+      label={t.friends.more}
+      accessibilityRole="button"
+      disabled={loading}
+      onPress={onPress}
+    />
+  );
 }
 
 /** The text under a suggestion: why this person is proposed. */
@@ -74,11 +62,6 @@ function suggestionReason(suggestion: FriendSuggestion): string {
     return mutual ? `${walked} · ${mutual}` : walked;
   }
   return mutual ?? enumLabel('FriendSuggestionReason', 'FriendsOfFriends');
-}
-
-/** Two buttons that share the width of the row. */
-function Half({ children }: { children: ReactNode }) {
-  return <View style={{ flex: 1 }}>{children}</View>;
 }
 
 /** My friends, the requests I received and sent, and the people I may want to add. */
@@ -110,29 +93,21 @@ function MyFriends() {
     run();
   };
 
-  if (friends.isPending) {
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
-  }
-  if (friends.isError) {
-    return (
-      <Screen scroll={false}>
-        <ErrorState error={friends.error} onRetry={() => friends.refetch()} />
-      </Screen>
-    );
-  }
-
+  const status = friends.isPending ? 'loading' : friends.isError ? 'error' : 'ready';
   const receivedItems = flattenPages(received.data);
   const sentItems = flattenPages(sent.data);
   const friendItems = flattenPages(friends.data);
   const suggestionItems = suggestions.data ?? [];
   const friendCount = publicMe.data?.friendCount ?? friendItems.length;
+  const answering = accept.isPending || ignore.isPending;
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <ListScreen
+      edges={['left', 'right', 'bottom']}
+      status={status}
+      loading={<SkeletonList shape="listItem" />}
+      error={{ error: friends.error, onRetry: () => friends.refetch() }}
+    >
       {actionError ? (
         <Text color="danger" accessibilityLiveRegion="polite">
           {actionError}
@@ -140,8 +115,9 @@ function MyFriends() {
       ) : null}
 
       {receivedItems.length > 0 ? (
-        <Section title={t.friends.receivedTitle}>
-          <RowList>
+        <>
+          <SectionHeader first title={t.friends.receivedTitle} />
+          <ListGroup>
             {receivedItems.map((request) => (
               <FriendRow
                 key={request.id}
@@ -153,43 +129,41 @@ function MyFriends() {
                 }
                 actions={
                   <>
-                    <Half>
-                      <Button
-                        label={t.friends.accept}
-                        accessibilityLabel={format(t.friends.acceptA11y, {
-                          name: request.user.displayName,
-                        })}
-                        disabled={accept.isPending || ignore.isPending}
-                        onPress={() => write(() => accept.mutate(request.id, options))}
-                      />
-                    </Half>
-                    <Half>
-                      <Button
-                        label={t.friends.ignore}
-                        accessibilityLabel={format(t.friends.ignoreA11y, {
-                          name: request.user.displayName,
-                        })}
-                        variant="tonal"
-                        disabled={accept.isPending || ignore.isPending}
-                        onPress={() => write(() => ignore.mutate(request.id, options))}
-                      />
-                    </Half>
+                    <Button
+                      label={t.friends.accept}
+                      accessibilityLabel={format(t.friends.acceptA11y, {
+                        name: request.user.displayName,
+                      })}
+                      variant="tonal"
+                      disabled={answering}
+                      onPress={() => write(() => accept.mutate(request.id, options))}
+                    />
+                    <Button
+                      label={t.friends.ignore}
+                      accessibilityLabel={format(t.friends.ignoreA11y, {
+                        name: request.user.displayName,
+                      })}
+                      variant="plain"
+                      disabled={answering}
+                      onPress={() => write(() => ignore.mutate(request.id, options))}
+                    />
                   </>
                 }
               />
             ))}
-          </RowList>
+          </ListGroup>
           <MoreButton
             visible={received.hasNextPage}
             loading={received.isFetchingNextPage}
             onPress={() => void received.fetchNextPage()}
           />
-        </Section>
+        </>
       ) : null}
 
       {suggestionItems.length > 0 ? (
-        <Section title={t.friends.suggestionsTitle}>
-          <RowList>
+        <>
+          <SectionHeader first={receivedItems.length === 0} title={t.friends.suggestionsTitle} />
+          <ListGroup>
             {suggestionItems.map((suggestion) => (
               <FriendRow
                 key={suggestion.user.id}
@@ -211,34 +185,37 @@ function MyFriends() {
                 }
               />
             ))}
-          </RowList>
-        </Section>
+          </ListGroup>
+        </>
       ) : null}
 
-      <Section title={format(t.friends.friendsCount, { count: friendCount })}>
-        {friendItems.length === 0 ? (
-          <Text color="textMuted">{t.friends.noFriends}</Text>
-        ) : (
-          <RowList>
-            {friendItems.map((friend) => (
-              <FriendRow
-                key={friend.friendshipId}
-                user={friend.user}
-                onPress={() => openProfile(friend.user.id)}
-              />
-            ))}
-          </RowList>
-        )}
-        <MoreButton
-          visible={friends.hasNextPage}
-          loading={friends.isFetchingNextPage}
-          onPress={() => void friends.fetchNextPage()}
-        />
-      </Section>
+      <SectionHeader
+        first={receivedItems.length === 0 && suggestionItems.length === 0}
+        title={format(t.friends.friendsCount, { count: friendCount })}
+      />
+      {friendItems.length === 0 ? (
+        <EmptyState compact message={t.friends.noFriends} />
+      ) : (
+        <ListGroup>
+          {friendItems.map((friend) => (
+            <FriendRow
+              key={friend.friendshipId}
+              user={friend.user}
+              onPress={() => openProfile(friend.user.id)}
+            />
+          ))}
+        </ListGroup>
+      )}
+      <MoreButton
+        visible={friends.hasNextPage}
+        loading={friends.isFetchingNextPage}
+        onPress={() => void friends.fetchNextPage()}
+      />
 
       {sentItems.length > 0 ? (
-        <Section title={t.friends.sentTitle}>
-          <RowList>
+        <>
+          <SectionHeader title={t.friends.sentTitle} />
+          <ListGroup>
             {sentItems.map((request) => (
               <FriendRow
                 key={request.id}
@@ -251,22 +228,22 @@ function MyFriends() {
                     accessibilityLabel={format(t.friends.cancelA11y, {
                       name: request.user.displayName,
                     })}
-                    variant="tonal"
+                    variant="plain"
                     disabled={cancel.isPending}
                     onPress={() => write(() => cancel.mutate(request.id, options))}
                   />
                 }
               />
             ))}
-          </RowList>
+          </ListGroup>
           <MoreButton
             visible={sent.hasNextPage}
             loading={sent.isFetchingNextPage}
             onPress={() => void sent.fetchNextPage()}
           />
-        </Section>
+        </>
       ) : null}
-    </Screen>
+    </ListScreen>
   );
 }
 
@@ -278,30 +255,26 @@ function FriendsOf({ userId }: { userId: string }) {
   const title = owner.data
     ? format(t.friends.titleOf, { name: owner.data.displayName })
     : t.friends.title;
-
-  if (friends.isPending) {
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
-  }
-  if (friends.isError) {
-    return (
-      <Screen scroll={false}>
-        <Stack.Screen options={{ title }} />
-        <ErrorState error={friends.error} onRetry={() => friends.refetch()} />
-      </Screen>
-    );
-  }
   const items = flattenPages(friends.data);
+  const status = friends.isPending
+    ? 'loading'
+    : friends.isError
+      ? 'error'
+      : items.length === 0
+        ? 'empty'
+        : 'ready';
+
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <>
       <Stack.Screen options={{ title }} />
-      {items.length === 0 ? (
-        <Text color="textMuted">{t.friends.noFriendsOf}</Text>
-      ) : (
-        <RowList>
+      <ListScreen
+        edges={['left', 'right', 'bottom']}
+        status={status}
+        loading={<SkeletonList shape="listItem" />}
+        error={{ error: friends.error, onRetry: () => friends.refetch() }}
+        empty={{ message: t.friends.noFriendsOf }}
+      >
+        <ListGroup>
           {items.map((friend) => (
             <FriendRow
               key={friend.friendshipId}
@@ -311,14 +284,14 @@ function FriendsOf({ userId }: { userId: string }) {
               }
             />
           ))}
-        </RowList>
-      )}
-      <MoreButton
-        visible={friends.hasNextPage}
-        loading={friends.isFetchingNextPage}
-        onPress={() => void friends.fetchNextPage()}
-      />
-    </Screen>
+        </ListGroup>
+        <MoreButton
+          visible={friends.hasNextPage}
+          loading={friends.isFetchingNextPage}
+          onPress={() => void friends.fetchNextPage()}
+        />
+      </ListScreen>
+    </>
   );
 }
 

@@ -15,6 +15,8 @@ export interface SettingsDestructiveAction {
   /** Opens the confirmation step, where the filled red button is. */
   onPress: () => void;
   accessibilityLabel?: string;
+  /** Read after the label: what the action does. */
+  accessibilityHint?: string;
 }
 
 export interface SettingsScreenProps extends ScreenStateProps {
@@ -53,6 +55,7 @@ export function SettingsScreen({
           <ListRow
             title={destructive.label}
             accessibilityLabel={destructive.accessibilityLabel}
+            accessibilityHint={destructive.accessibilityHint}
             onPress={destructive.onPress}
             chevron={false}
             danger

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, Platform, Share, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Share, View } from 'react-native';
 
 import {
   useCalendarFeed,
@@ -9,12 +9,46 @@ import {
 } from '@/api/calendarFeed';
 import { errorMessage } from '@/api/errors';
 import type { CalendarFeed } from '@/api/types';
-import { Banner, Button, Card, ErrorState, LoadingState, Screen, Text } from '@/components';
+import { Banner, Card, ListGroup, ListRow, SettingsScreen, SkeletonList, Text } from '@/components';
 import { googleCalendarAddUrl } from '@/lib/calendarFeed';
 import { formatDate } from '@/lib/dates';
 import { openExternal } from '@/lib/linking';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
+
+/** One action of the screen: a row of 56 (charter 4.8), a spinner at its end while it runs. */
+function ActionRow({
+  title,
+  hint,
+  running,
+  disabled,
+  onPress,
+}: {
+  title: string;
+  hint: string;
+  running: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <ListRow
+      title={title}
+      accessibilityLabel={title}
+      accessibilityHint={hint}
+      trailing={
+        running ? (
+          <View accessibilityState={{ busy: true }}>
+            <ActivityIndicator color={colors.textMuted} />
+          </View>
+        ) : undefined
+      }
+      chevron={!running}
+      disabled={disabled}
+      onPress={onPress}
+    />
+  );
+}
 
 /**
  * « Calendrier »: subscribes the phone's calendar to the personal feed of the Agenda (ADR 0059).
@@ -35,7 +69,7 @@ export default function CalendarSyncScreen() {
   // State updates are asynchronous: the ref refuses a second press that comes before the re-render.
   const lock = useRef(false);
 
-  const busy = working !== null || enable.isPending || reset.isPending || disable.isPending;
+  const busy = working !== null;
   const isApple = Platform.OS === 'ios';
 
   /** Runs one action at a time; a refusal becomes the message under the buttons. */
@@ -110,37 +144,38 @@ export default function CalendarSyncScreen() {
     ]);
   }
 
-  if (feed.isPending) {
-    return (
-      <Screen scroll={false} edges={['left', 'right', 'bottom']}>
-        <LoadingState />
-      </Screen>
-    );
-  }
-  if (feed.isError) {
-    return (
-      <Screen scroll={false} edges={['left', 'right', 'bottom']}>
-        <ErrorState error={feed.error} onRetry={() => void feed.refetch()} />
-      </Screen>
-    );
-  }
+  const status = feed.isPending ? 'loading' : feed.isError ? 'error' : 'ready';
+  const enabled = feed.data?.enabled ?? false;
 
-  const enabled = feed.data.enabled;
-  const googleButton = (variant: 'primary' | 'tonal') => (
-    <Button
-      label={t.calendarSync.addGoogle}
-      accessibilityHint={t.calendarSync.addGoogleHint}
-      variant={variant}
+  const googleRow = (
+    <ActionRow
+      key="google"
+      title={t.calendarSync.addGoogle}
+      hint={t.calendarSync.addGoogleHint}
+      running={working === 'google'}
       disabled={busy}
-      loading={working === 'google'}
       onPress={() => void addGoogle()}
     />
   );
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <SettingsScreen
+      status={status}
+      loading={<SkeletonList shape="listItem" />}
+      error={{ error: feed.error, onRetry: () => void feed.refetch() }}
+      destructive={
+        enabled
+          ? {
+              label: t.calendarSync.stop,
+              accessibilityLabel: t.calendarSync.stop,
+              accessibilityHint: t.calendarSync.stopHint,
+              onPress: confirmStop,
+            }
+          : undefined
+      }
+    >
       <Text>{t.calendarSync.intro}</Text>
-      <Card>
+      <Card style={{ marginTop: spacing.lg }}>
         {t.calendarSync.points.map((point) => (
           <View key={point} style={{ flexDirection: 'row', gap: spacing.sm }}>
             <Text>•</Text>
@@ -149,69 +184,65 @@ export default function CalendarSyncScreen() {
         ))}
       </Card>
 
-      {isApple ? (
-        <Button
-          label={t.calendarSync.subscribeApple}
-          accessibilityHint={t.calendarSync.subscribeAppleHint}
+      <ListGroup style={{ marginTop: spacing.xl }}>
+        {isApple ? (
+          <ActionRow
+            title={t.calendarSync.subscribeApple}
+            hint={t.calendarSync.subscribeAppleHint}
+            running={working === 'apple'}
+            disabled={busy}
+            onPress={() => void subscribeApple()}
+          />
+        ) : (
+          googleRow
+        )}
+        {isApple ? googleRow : null}
+        <ActionRow
+          title={t.calendarSync.share}
+          hint={t.calendarSync.shareHint}
+          running={working === 'share'}
           disabled={busy}
-          loading={working === 'apple'}
-          onPress={() => void subscribeApple()}
+          onPress={() => void share()}
         />
-      ) : (
-        googleButton('primary')
-      )}
-      {isApple ? googleButton('tonal') : null}
-      <Button
-        label={t.calendarSync.share}
-        accessibilityHint={t.calendarSync.shareHint}
-        variant="tonal"
-        disabled={busy}
-        loading={working === 'share'}
-        onPress={() => void share()}
-      />
+      </ListGroup>
 
       {openFailed ? (
-        <Banner
-          message={t.calendarSync.openFailed}
-          action={{ label: t.calendarSync.share, onPress: () => void share() }}
-        />
+        <View style={{ marginTop: spacing.lg }}>
+          <Banner
+            message={t.calendarSync.openFailed}
+            action={{ label: t.calendarSync.share, onPress: () => void share() }}
+          />
+        </View>
       ) : null}
       {error ? (
-        <View accessibilityLiveRegion="polite">
+        <View accessibilityLiveRegion="polite" style={{ marginTop: spacing.lg }}>
           <Text color="danger">{error}</Text>
         </View>
       ) : null}
 
-      <Card>
+      <Card style={{ marginTop: spacing.xl }}>
         <Text variant="subheading">{t.calendarSync.privacyTitle}</Text>
         <Text color="textMuted">{t.calendarSync.privacyNote}</Text>
       </Card>
 
-      {enabled ? (
-        <View style={{ gap: spacing.md }}>
+      {enabled && feed.data ? (
+        <View style={{ marginTop: spacing.xl, gap: spacing.md }}>
           {feed.data.createdAt ? (
             <Text color="textMuted">
               {format(t.calendarSync.enabledSince, { date: formatDate(feed.data.createdAt) })}
             </Text>
           ) : null}
-          <Button
-            label={t.calendarSync.reset}
-            accessibilityHint={t.calendarSync.resetHint}
-            variant="tonal"
-            disabled={busy}
-            loading={working === 'reset'}
-            onPress={confirmReset}
-          />
-          <Button
-            label={t.calendarSync.stop}
-            accessibilityHint={t.calendarSync.stopHint}
-            variant="danger"
-            disabled={busy}
-            loading={working === 'stop'}
-            onPress={confirmStop}
-          />
+          <ListGroup>
+            <ActionRow
+              title={t.calendarSync.reset}
+              hint={t.calendarSync.resetHint}
+              running={working === 'reset'}
+              disabled={busy}
+              onPress={confirmReset}
+            />
+          </ListGroup>
         </View>
       ) : null}
-    </Screen>
+    </SettingsScreen>
   );
 }

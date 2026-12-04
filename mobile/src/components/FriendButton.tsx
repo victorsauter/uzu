@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import type { FriendshipState } from '@/api/enums';
@@ -30,27 +30,41 @@ export interface FriendButtonProps {
   onIgnore: () => void;
   /** Called once the person confirmed. */
   onRemove: () => void;
+  /**
+   * `false` draws the button that would be the `primary` one as `tonal`: the screen already has one
+   * (the « Écrire » composer of a profile is open), and a screen has one `primary` at most (charter 4.1).
+   */
+  primary?: boolean;
+  /** Tells the screen when the message of the request is being written, so that it can yield its `primary`. */
+  onComposingChange?: (composing: boolean) => void;
 }
 
 interface AddFriendProps {
   name: string;
   busy: boolean;
   onSend: (message: string) => void;
+  primary: boolean;
+  onComposingChange?: (composing: boolean) => void;
 }
 
 /**
  * « Ajouter en ami », then the optional message and « Envoyer la demande ». It only exists while the
  * state is `None`: once the request is sent the whole thing is replaced and starts over next time.
  */
-function AddFriend({ name, busy, onSend }: AddFriendProps) {
+function AddFriend({ name, busy, onSend, primary, onComposingChange }: AddFriendProps) {
   const { spacing } = useTheme();
   const [composing, setComposing] = useState(false);
   const [message, setMessage] = useState('');
+  useEffect(() => {
+    onComposingChange?.(composing);
+    return () => onComposingChange?.(false);
+  }, [composing, onComposingChange]);
   if (!composing) {
     return (
       <Button
         label={enumLabel('FriendshipState', 'None')}
         accessibilityLabel={format(t.friends.addA11y, { name })}
+        variant={primary ? 'primary' : 'tonal'}
         disabled={busy}
         onPress={() => setComposing(true)}
       />
@@ -71,10 +85,15 @@ function AddFriend({ name, busy, onSend }: AddFriendProps) {
       <Text variant="caption" color="textMuted" align="right">
         {format(t.friends.messageCounter, { count: message.length, max: FRIEND_MESSAGE_MAX })}
       </Text>
-      <Button label={t.friends.send} loading={busy} onPress={() => onSend(message.trim())} />
+      <Button
+        label={t.friends.send}
+        variant={primary ? 'primary' : 'tonal'}
+        loading={busy}
+        onPress={() => onSend(message.trim())}
+      />
       <Button
         label={t.friends.cancelEdit}
-        variant="tonal"
+        variant="plain"
         disabled={busy}
         onPress={() => setComposing(false)}
       />
@@ -97,6 +116,8 @@ export function FriendButton({
   onAccept,
   onIgnore,
   onRemove,
+  primary = true,
+  onComposingChange,
 }: FriendButtonProps) {
   const { spacing } = useTheme();
 
@@ -113,7 +134,15 @@ export function FriendButton({
 
   let content;
   if (state === 'None') {
-    content = <AddFriend name={name} busy={busy} onSend={onSend} />;
+    content = (
+      <AddFriend
+        name={name}
+        busy={busy}
+        onSend={onSend}
+        primary={primary}
+        onComposingChange={onComposingChange}
+      />
+    );
   } else if (state === 'RequestSent') {
     content = (
       <Button
@@ -131,13 +160,14 @@ export function FriendButton({
         <Button
           label={t.friends.accept}
           accessibilityLabel={format(t.friends.acceptA11y, { name })}
+          variant={primary ? 'primary' : 'tonal'}
           loading={busy}
           onPress={onAccept}
         />
         <Button
           label={t.friends.ignore}
           accessibilityLabel={format(t.friends.ignoreA11y, { name })}
-          variant="tonal"
+          variant="plain"
           disabled={busy}
           onPress={onIgnore}
         />

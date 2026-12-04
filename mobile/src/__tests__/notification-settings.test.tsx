@@ -68,10 +68,10 @@ describe('notification settings', () => {
     ]) {
       expect(screen.getByText(hint)).toBeTruthy();
     }
-    expect(toggleOf(t.notifications.messages).props.value).toBe(false);
-    expect(toggleOf(t.notifications.reminders).props.value).toBe(true);
-    expect(toggleOf(t.notifications.social).props.value).toBe(false);
-    expect(toggleOf(t.notifications.care).props.value).toBe(false);
+    expect(toggleOf(t.notifications.messages).props.accessibilityState.checked).toBe(false);
+    expect(toggleOf(t.notifications.reminders).props.accessibilityState.checked).toBe(true);
+    expect(toggleOf(t.notifications.social).props.accessibilityState.checked).toBe(false);
+    expect(toggleOf(t.notifications.care).props.accessibilityState.checked).toBe(false);
   });
 
   it('saves the care preference (a carer registering my dog) with the others', async () => {
@@ -86,11 +86,13 @@ describe('notification settings', () => {
     await open();
     await screen.findByText(t.notifications.careHint);
 
-    await fireEvent(toggleOf(t.notifications.care), 'valueChange', false);
+    await fireEvent.press(toggleOf(t.notifications.care));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
     expect(calls.find((c) => c.method === 'PUT')!.json).toEqual({ ...prefs, care: false });
-    await waitFor(() => expect(toggleOf(t.notifications.care).props.value).toBe(false));
+    await waitFor(() =>
+      expect(toggleOf(t.notifications.care).props.accessibilityState.checked).toBe(false),
+    );
   });
 
   it('saves the social preference with the other four', async () => {
@@ -105,11 +107,13 @@ describe('notification settings', () => {
     await open();
     await screen.findByText(t.notifications.socialHint);
 
-    await fireEvent(toggleOf(t.notifications.social), 'valueChange', false);
+    await fireEvent.press(toggleOf(t.notifications.social));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
     expect(calls.find((c) => c.method === 'PUT')!.json).toEqual({ ...prefs, social: false });
-    await waitFor(() => expect(toggleOf(t.notifications.social).props.value).toBe(false));
+    await waitFor(() =>
+      expect(toggleOf(t.notifications.social).props.accessibilityState.checked).toBe(false),
+    );
   });
 
   it('saves at once, with the four values (all required)', async () => {
@@ -124,11 +128,13 @@ describe('notification settings', () => {
     await open();
     await screen.findByText(t.notifications.remindersHint);
 
-    await fireEvent(toggleOf(t.notifications.reminders), 'valueChange', false);
+    await fireEvent.press(toggleOf(t.notifications.reminders));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true));
     expect(calls.find((c) => c.method === 'PUT')!.json).toEqual({ ...prefs, reminders: false });
-    await waitFor(() => expect(toggleOf(t.notifications.reminders).props.value).toBe(false));
+    await waitFor(() =>
+      expect(toggleOf(t.notifications.reminders).props.accessibilityState.checked).toBe(false),
+    );
   });
 
   it('puts the switch back and says so when saving fails', async () => {
@@ -141,11 +147,15 @@ describe('notification settings', () => {
     await open();
     await screen.findByText(t.notifications.remindersHint);
 
-    await fireEvent(toggleOf(t.notifications.messages), 'valueChange', false);
-    await waitFor(() => expect(toggleOf(t.notifications.messages).props.value).toBe(false));
+    await fireEvent.press(toggleOf(t.notifications.messages));
+    await waitFor(() =>
+      expect(toggleOf(t.notifications.messages).props.accessibilityState.checked).toBe(false),
+    );
 
     await act(async () => release(problemResponse(500)));
-    await waitFor(() => expect(toggleOf(t.notifications.messages).props.value).toBe(true));
+    await waitFor(() =>
+      expect(toggleOf(t.notifications.messages).props.accessibilityState.checked).toBe(true),
+    );
     expect(screen.getByText(t.notifications.saveFailed)).toBeTruthy();
   });
 
@@ -160,26 +170,28 @@ describe('notification settings', () => {
     await screen.findByText(t.notifications.remindersHint);
     const puts = () => calls.filter((c) => c.method === 'PUT');
 
-    await fireEvent(toggleOf(t.notifications.messages), 'valueChange', false);
+    await fireEvent.press(toggleOf(t.notifications.messages));
     await waitFor(() => expect(puts()).toHaveLength(1));
-    await fireEvent(toggleOf(t.notifications.reminders), 'valueChange', false);
+    await fireEvent.press(toggleOf(t.notifications.reminders));
 
     // The second save waits for the first: they cannot reach the server out of order.
-    await waitFor(() => expect(toggleOf(t.notifications.reminders).props.value).toBe(false));
+    await waitFor(() =>
+      expect(toggleOf(t.notifications.reminders).props.accessibilityState.checked).toBe(false),
+    );
     expect(puts()).toHaveLength(1);
-    expect(toggleOf(t.notifications.reminders).props.value).toBe(false);
+    expect(toggleOf(t.notifications.reminders).props.accessibilityState.checked).toBe(false);
 
     // The first answer must not put the screen back to before the second toggle.
     await act(async () => releases[0]!(jsonResponse({ ...prefs, messages: false })));
-    expect(toggleOf(t.notifications.reminders).props.value).toBe(false);
+    expect(toggleOf(t.notifications.reminders).props.accessibilityState.checked).toBe(false);
     await waitFor(() => expect(puts()).toHaveLength(2));
     expect(puts()[1]!.json).toEqual({ ...prefs, messages: false, reminders: false });
 
     await act(async () =>
       releases[1]!(jsonResponse({ ...prefs, messages: false, reminders: false })),
     );
-    expect(toggleOf(t.notifications.messages).props.value).toBe(false);
-    expect(toggleOf(t.notifications.reminders).props.value).toBe(false);
+    expect(toggleOf(t.notifications.messages).props.accessibilityState.checked).toBe(false);
+    expect(toggleOf(t.notifications.reminders).props.accessibilityState.checked).toBe(false);
   });
 
   it('keeps its own value when the server answers differently', async () => {
@@ -190,8 +202,10 @@ describe('notification settings', () => {
     });
     await open();
     await screen.findByText(t.notifications.remindersHint);
-    await fireEvent(toggleOf(t.notifications.walkChanges), 'valueChange', false);
-    await waitFor(() => expect(toggleOf(t.notifications.walkChanges).props.value).toBe(false));
+    await fireEvent.press(toggleOf(t.notifications.walkChanges));
+    await waitFor(() =>
+      expect(toggleOf(t.notifications.walkChanges).props.accessibilityState.checked).toBe(false),
+    );
   });
 });
 

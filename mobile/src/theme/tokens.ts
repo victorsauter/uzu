@@ -397,6 +397,24 @@ export const coatBlock = {
   darkButtonOutlineOpacity: 0.4,
 } as const;
 
+/**
+ * The small red dot that says something is waiting on a round button (the « Agenda » button: a
+ * walk or a care within 24 hours). Drawn with a ring in the background colour (`borderWidths.control`).
+ */
+export const statusDot = {
+  size: 10,
+  /** From the top and right edges of the round button. */
+  inset: 6,
+} as const;
+
+/** The grabber at the top of a bottom panel, as on iOS sheets (charter 5.5). */
+export const grabber = {
+  width: 36,
+  height: 5,
+  /** How far its touch area stretches sideways (above and below it would reach the search field). */
+  sideSlop: 80,
+} as const;
+
 /** Border widths (charter 3.5). */
 export const borderWidths = {
   /** Hairline between rows and under a bar: one physical pixel. */
@@ -607,6 +625,8 @@ export interface Theme {
   mascotSizes: typeof mascotSizes;
   mascotColors: typeof mascotColors;
   coatBlock: typeof coatBlock;
+  statusDot: typeof statusDot;
+  grabber: typeof grabber;
   dogTag: typeof dogTag;
   avatarMarks: typeof avatarMarks;
   borderWidths: typeof borderWidths;
@@ -638,6 +658,8 @@ export const lightTheme: Theme = {
   mascotSizes,
   mascotColors,
   coatBlock,
+  statusDot,
+  grabber,
   dogTag,
   avatarMarks,
   borderWidths,

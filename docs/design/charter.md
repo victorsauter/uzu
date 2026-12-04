@@ -411,8 +411,9 @@ on 04/12/2026) or « new ».
 ### 4.2 IconButton
 
 - **Maps to:** `IconButton.tsx`. **In code** (migration step B1). Replaces the hand-built round
-  buttons in `ActionMenu.tsx`, `AgendaButton.tsx` (floating) and `discover/shared.tsx` (`LocateButton`);
-  the remove-photo badges and the header variant of `AgendaButton` (a bare icon) are not moved yet.
+  buttons in `ActionMenu.tsx`, `AgendaButton.tsx` (both variants, since D5: tonal in a header, on
+  material over a map) and `discover/shared.tsx` (`LocateButton`); the remove-photo badges are not
+  moved yet.
 
 | Variant | Size | Look |
 |---|---|---|
@@ -1161,7 +1162,12 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
   headers, sheets and Android back of phase F are not.
 - **Screens:** the feed (« Fil », step D1) is migrated: greeting row, coat block, `media` souvenir card,
-  end line. The other families are not. The profile still has its cover photo; the API still carries
+  end line. The map tab (« Carte », step D5) is migrated too: round « Agenda » and « Ma position »
+  buttons on material (the native Google « my location » button is turned off), panel at radius 28
+  with the search field, the chip row and the count caption, the selected walk as the fawn coat block
+  (the selected place as the tinted card), the « Position non disponible » notice as a warning
+  banner, the whole place card as one target, the « Liste » view on the same rules. The other
+  families are not. The profile still has its cover photo; the API still carries
   it until step D4 (removal specified in V2 §4.1). In the feed, not in code: the compact « … » menu of
   a souvenir header, the paw stamp on a double tap of a photo (4.22) and the asleep mascot at the end of
   the list (the greeting already holds the mascot of the screen); the other cards (new dog, birthday,

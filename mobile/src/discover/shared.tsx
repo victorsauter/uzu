@@ -22,6 +22,7 @@ import {
 import {
   Button,
   AgendaButton,
+  Banner,
   FiltersPill,
   Icon,
   IconButton,
@@ -282,14 +283,7 @@ export function DiscoverHeader({
         wrap={largeText}
       />
       <FilterBar radius={radius} wrap={largeText} />
-      {notice ? (
-        <Text variant="caption" color="textMuted">
-          {notice}
-        </Text>
-      ) : null}
-      {notice && noticeAction ? (
-        <Button variant="tonal" label={noticeAction.label} onPress={noticeAction.onPress} />
-      ) : null}
+      {notice ? <Banner tone="warning" message={notice} action={noticeAction} /> : null}
     </View>
   );
 }
@@ -348,23 +342,28 @@ export function MapTopControls({
           // Leaves the right edge to the « Ma position » button under the Agenda button.
           style={{ paddingLeft: spacing.lg, paddingRight: spacing.lg + minTouchSize }}
         >
-          <MapNotice message={notice} action={noticeAction} align="start" />
+          <Banner tone="warning" message={notice} action={noticeAction} />
         </View>
       ) : null}
     </View>
   );
 }
 
-/** Kept for screen readers, invisible on screen (transparent, one point, no layout). */
+/** Kept for screen readers, invisible on screen (transparent, out of the layout). */
 const visuallyHidden: TextStyle = {
   position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  color: 'transparent',
+  opacity: 0,
+  // Nothing under it (the map) may be caught by this text.
+  pointerEvents: 'none',
 };
 
+/**
+ * The position is not known, so the « Position non disponible » notice shows. Never when there is
+ * a position: a fix that comes after an « unavailable » (Android's first fix can be slow) is a
+ * position, and the notice goes with it.
+ */
 export function locationUnknown(location: UserLocation): boolean {
+  if (location.coords) return false;
   return location.status === 'denied' || location.status === 'unavailable';
 }
 
@@ -836,20 +835,14 @@ export function MapNotice({
   message,
   busy,
   action,
-  align = 'center',
 }: {
   message: string;
   busy?: boolean;
   action?: { label: string; onPress: () => void };
-  /** `start`: against the left margin, under the pills. */
-  align?: 'center' | 'start';
 }) {
   const { colors, radii, spacing } = useTheme();
   return (
-    <View
-      accessibilityLiveRegion="polite"
-      style={{ alignSelf: align === 'start' ? 'flex-start' : 'center', maxWidth: '100%' }}
-    >
+    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'center', maxWidth: '100%' }}>
       <Material
         style={{
           flexDirection: 'row',

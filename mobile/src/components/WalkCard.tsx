@@ -9,6 +9,8 @@ import { useLineLimit, useTheme } from '@/theme';
 
 import { Badge } from './Badge';
 import { Card } from './Card';
+import { CoatBlock } from './CoatBlock';
+import { StickerBadge } from './StickerBadge';
 import { Text } from './Text';
 
 export interface WalkCardProps {
@@ -49,7 +51,7 @@ export function sizesLabel(sizes: WalkSummary['allowedSizes']): string {
 
 /**
  * A walk in a list: title, day and time, distance, places, sizes, leash rule
- * and access. Professional walks get a border in the `pro` colour and the organisation's
+ * and access. Professional walks carry the « Pro » badge with the organisation's
  * name; walks with a participant I blocked get a discreet warning.
  */
 export function WalkCard({
@@ -61,7 +63,7 @@ export function WalkCard({
   compact = false,
   showKind = false,
 }: WalkCardProps) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const intent = useIntentPrefetch();
   const titleLines = useLineLimit(2);
   const whereLines = useLineLimit(1);
@@ -102,7 +104,6 @@ export function WalkCard({
 
   const topBadges = [
     showKind ? <Badge key="kind" icon="pawFilled" label={t.map.kindWalk} /> : null,
-    selected ? <Badge key="selected" tone="primary" icon="pin" label={t.walk.selected} /> : null,
     walk.isProfessional ? (
       <Badge
         key="pro"
@@ -132,16 +133,48 @@ export function WalkCard({
     ) : null,
   ].filter(Boolean);
 
+  if (selected) {
+    // The walk touched on the map is the strong element of the panel: the fawn coat block, with
+    // its states as the kicker. The whole block opens the walk.
+    const kicker = [
+      t.walk.selected,
+      walk.isProfessional ? t.walk.professional : null,
+      cancelled ? t.walk.cancelled : null,
+      registration === 'pending' ? t.walk.pending : null,
+      registration === 'registered' ? t.walk.registered : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return (
+      <CoatBlock
+        coat="fawn"
+        kicker={kicker}
+        title={walk.title}
+        text={`${when} · ${duration}`}
+        caption={where}
+        sticker={
+          <StickerBadge
+            label={
+              full
+                ? t.walk.full
+                : plural(t.walk.placesLeft, Math.max(walk.maxDogs - walk.acceptedDogsCount, 0))
+            }
+          />
+        }
+        button={onPress ? { label: t.map.openWalk, onPress } : undefined}
+        onPress={onPress}
+        onPressIn={onPress ? () => intent.walk(walk.id) : undefined}
+        accessibilityLabel={onPress ? `${summary}, ${t.map.openWalk}` : summary}
+      />
+    );
+  }
+
   return (
     <Card
       onPress={onPress}
       onPressIn={onPress ? () => intent.walk(walk.id) : undefined}
       accessibilityLabel={summary}
-      style={[
-        walk.isProfessional && { borderColor: colors.pro, borderLeftWidth: 6 },
-        cancelled && { opacity: 0.75 },
-        selected && { borderColor: colors.primary, borderWidth: 3 },
-      ]}
+      style={cancelled ? { opacity: 0.75 } : undefined}
     >
       {topBadges.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>{topBadges}</View>

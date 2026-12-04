@@ -17,6 +17,7 @@ import {
   darkShadows,
   darkTheme,
   dogTag,
+  grabber,
   iconSizes,
   lightColors,
   lightTheme,
@@ -28,6 +29,7 @@ import {
   radii,
   rowHeights,
   shadows,
+  statusDot,
   skeletonPulse,
   stickerBadge,
   tabBar,
@@ -166,6 +168,8 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
       tongue: '#D9705F',
     });
     expect(coatBlock).toEqual({ stripHeight: 96, darkButtonOutlineOpacity: 0.4 });
+    expect(statusDot).toEqual({ size: 10, inset: 6 });
+    expect(grabber).toEqual({ width: 36, height: 5, sideSlop: 80 });
   });
 
   it('has the coat block button colours of the charter, light and dark', () => {
@@ -289,6 +293,8 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.mascotSizes).toBe(mascotSizes);
     expect(theme.mascotColors).toBe(mascotColors);
     expect(theme.coatBlock).toBe(coatBlock);
+    expect(theme.statusDot).toBe(statusDot);
+    expect(theme.grabber).toBe(grabber);
     expect(theme.borderWidths).toBe(borderWidths);
     expect(theme.opacity).toBe(opacity);
     expect(theme.buttonLabels).toBe(buttonLabels);

@@ -95,6 +95,9 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
         }}
         onPanDrag={onUserMove}
         showsUserLocation={showsUserLocation}
+        // The app draws its own round « Ma position » button; the native one (Google Maps on
+        // Android, grey in dark mode) would sit behind it.
+        showsMyLocationButton={false}
         toolbarEnabled={false}
         mapPadding={
           bottomInset > 0 || topInset > 0

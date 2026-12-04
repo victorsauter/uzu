@@ -125,6 +125,24 @@ describe('useUserLocation, quick by default', () => {
     expect(result.current).toEqual({ status: 'unavailable', coords: null });
   });
 
+  it('replaces « unavailable » by the position when the fix arrives after the timeout', async () => {
+    jest.useFakeTimers();
+    lastKnown.mockResolvedValueOnce(null);
+    const fresh = deferred<Location.LocationObject>();
+    current.mockReturnValueOnce(fresh.promise);
+    const { result } = await renderLocation();
+
+    await act(() => jest.advanceTimersByTimeAsync(8000));
+    expect(result.current).toEqual({ status: 'unavailable', coords: null });
+
+    await act(async () => fresh.resolve(near));
+
+    expect(result.current).toEqual({
+      status: 'granted',
+      coords: { latitude: 47.501, longitude: 7.2 },
+    });
+  });
+
   it('keeps the last known position when the fresh one times out', async () => {
     jest.useFakeTimers();
     lastKnown.mockResolvedValueOnce(old);

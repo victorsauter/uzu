@@ -1,10 +1,9 @@
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { t } from '@/strings';
+import { plural, t } from '@/strings';
 import { walkResult } from '@/test/fixtures';
 import { renderWithTheme } from '@/test/render';
-import { lightColors } from '@/theme/tokens';
 
 import { WalkCard } from '../WalkCard';
 
@@ -15,6 +14,41 @@ describe('WalkCard', () => {
     await renderWithTheme(<WalkCard walk={walkResult()} selected onPress={() => {}} />);
     expect(screen.getByText(t.walk.selected)).toBeTruthy();
     expect(cardLabel().startsWith(t.walk.selected)).toBe(true);
+  });
+
+  it('draws the selected walk as the fawn coat block, with its places left as a sticker', async () => {
+    const onPress = jest.fn();
+    await renderWithTheme(
+      <WalkCard
+        walk={walkResult({ acceptedDogsCount: 2, maxDogs: 6 })}
+        selected
+        onPress={onPress}
+      />,
+    );
+    expect(screen.getByTestId('coat-block-fawn')).toBeTruthy();
+    expect(screen.getByText(plural(t.walk.placesLeft, 4))).toBeTruthy();
+    expect(screen.getByText('Tour du lac')).toBeTruthy();
+    // One target for the whole block, named with what it opens.
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(cardLabel().endsWith(t.map.openWalk)).toBe(true);
+    await fireEvent.press(screen.getByRole('button'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('says « Complet » on the sticker of a full selected walk', async () => {
+    await renderWithTheme(
+      <WalkCard
+        walk={walkResult({ acceptedDogsCount: 6, maxDogs: 6 })}
+        selected
+        onPress={() => {}}
+      />,
+    );
+    expect(screen.getByText(t.walk.full)).toBeTruthy();
+  });
+
+  it('draws the walks that are not selected as plain cards, never as a coat block', async () => {
+    await renderWithTheme(<WalkCard walk={walkResult()} onPress={() => {}} />);
+    expect(screen.queryByTestId('coat-block-fawn')).toBeNull();
   });
 
   it('keeps title, time, distance and places in its compact form, the rest in its label', async () => {
@@ -86,10 +120,10 @@ describe('WalkCard', () => {
     );
     expect(screen.getByText('Pro · Club canin du lac')).toBeTruthy();
     expect(cardLabel()).toContain('Club canin du lac');
-    // Edge in the strong colour of the coat (warm black), next to the « Pro » label.
-    expect(StyleSheet.flatten(screen.getByRole('button').props.style).borderColor).toBe(
-      lightColors.pro,
-    );
+    // The « Pro » badge says it; the card has no coloured edge (charter 4.6: no border).
+    const style = StyleSheet.flatten(screen.getByRole('button').props.style);
+    expect(style.borderColor).toBeUndefined();
+    expect(style.borderLeftWidth).toBeUndefined();
   });
 
   it('shows a discreet warning when a blocked person takes part', async () => {

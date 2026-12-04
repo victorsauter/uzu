@@ -226,7 +226,6 @@ export const fr = {
     approximate: 'Zone approximative, l’adresse reste privée.',
     distanceApprox: 'à environ {distance}',
     selected: 'Sélectionné sur la carte',
-    close: 'Fermer',
     closeA11y: 'Fermer la fiche sélectionnée',
     resultCount: '{count} résultat|{count} résultats',
     /** Caption of the map's panel when the area holds nothing. */
@@ -619,6 +618,8 @@ export const fr = {
     when: '{day} à {time}',
     duration: 'Durée',
     places: '{taken}/{max} chiens',
+    /** Sticker of the walk selected on the map (the fawn block). */
+    placesLeft: '{count} place restante|{count} places restantes',
     placesA11y: '{count} chien inscrit sur {max}|{count} chiens inscrits sur {max}',
     full: 'Complet',
     approval: 'Sur approbation',

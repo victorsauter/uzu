@@ -267,7 +267,7 @@ export default function NewSouvenirScreen() {
                       accessibilityLabel={`${walk.title}, ${formatWalkStart(walk.startsAt)}`}
                       role="radio"
                       selected={selected}
-                      right={selected ? <Icon name="check" size={18} color="primary" /> : undefined}
+                      right={selected ? <Icon name="check" size="md" color="primary" /> : undefined}
                       onPress={() => setWalkId(selected ? null : walk.id)}
                     />
                   </View>
@@ -383,7 +383,7 @@ function DraftGrid({ drafts, onRemove, onRetry }: DraftGridProps) {
                     backgroundColor: colors.dangerSoft,
                   }}
                 >
-                  <Icon name="refresh" size={20} color="danger" />
+                  <Icon name="refresh" size="md" color="danger" />
                   <Text variant="caption" color="danger" align="center">
                     {t.souvenir.photoRetry}
                   </Text>
@@ -409,7 +409,7 @@ function DraftGrid({ drafts, onRemove, onRetry }: DraftGridProps) {
                 borderColor: colors.border,
               }}
             >
-              <Icon name="close" size={14} color="text" />
+              <Icon name="close" size="sm" color="text" />
             </Pressable>
           </View>
         );

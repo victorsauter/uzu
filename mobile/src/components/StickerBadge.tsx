@@ -30,8 +30,7 @@ export function StickerBadge({
   icon,
   accessibilityLabel,
 }: StickerBadgeProps) {
-  const { dark, colors, radii, spacing, badgeSizes, borderWidths, iconSizes, stickerBadge } =
-    useTheme();
+  const { dark, colors, radii, spacing, badgeSizes, borderWidths, stickerBadge } = useTheme();
   const offset = stickerBadge.shadowOffset;
   // Dark (ADR 0066 decision 16): sand fill, outline in `info`, shadow in `info` at 55 %.
   const fill = dark || tone === 'sand' ? colors.infoSoft : colors.background;
@@ -76,7 +75,7 @@ export function StickerBadge({
           backgroundColor: fill,
         }}
       >
-        {icon ? <Icon name={icon} size={iconSizes.sm} color="text" /> : null}
+        {icon ? <Icon name={icon} size="sm" color="text" /> : null}
         <Text variant="captionStrong" style={{ flexShrink: 1 }}>
           {label}
         </Text>

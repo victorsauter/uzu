@@ -147,14 +147,14 @@ export function PhotoPicker({
               style={{ width: '100%', height: '100%' }}
             />
           ) : (
-            <Icon name={placeholderIcon ?? 'paw'} size={32} color="textMuted" />
+            <Icon name={placeholderIcon ?? 'paw'} size="xl" color="textMuted" />
           )}
         </View>
       ) : (
         <Avatar
           name={name}
           photo={picked ? { photoUrl: picked.uri } : photo}
-          size={112}
+          size="xl"
           placeholderIcon={placeholderIcon}
         />
       )}

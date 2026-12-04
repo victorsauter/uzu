@@ -96,9 +96,9 @@ export default function CareScreen() {
     return (
       <ListItem
         title={label}
-        left={<Avatar name={human.displayName} photo={human} size={40} />}
+        left={<Avatar name={human.displayName} photo={human} size="md" />}
         right={
-          human.id === user?.id ? undefined : <Icon name="chevron" size={16} color="textMuted" />
+          human.id === user?.id ? undefined : <Icon name="chevron" size="sm" color="textMuted" />
         }
         onPress={
           human.id === user?.id
@@ -138,7 +138,7 @@ export default function CareScreen() {
         <Text variant="title">{careTitle(data)}</Text>
         <Text>{formatCarePeriod(data.startsAt, data.endsAt, now)}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Icon name="pin" size={16} color="textMuted" />
+          <Icon name="pin" size="sm" color="textMuted" />
           <Text color="textMuted">
             {data.kind === 'OneOffWalk' ? t.care.placeWalk : enumLabel('CarePlace', data.place)}
           </Text>
@@ -187,13 +187,13 @@ export default function CareScreen() {
             key={dog.id}
             title={dog.name}
             subtitle={enumLabel('DogSize', dog.size)}
-            left={<Avatar name={dog.name} photo={dog} size={40} />}
+            left={<Avatar name={dog.name} photo={dog} size="md" kind="dog" />}
             below={
               dog.legalCategory !== 'None' ? (
                 <LegalCategoryBadge category={dog.legalCategory} />
               ) : undefined
             }
-            right={<Icon name="chevron" size={16} color="textMuted" />}
+            right={<Icon name="chevron" size="sm" color="textMuted" />}
             onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
           />
         ))}

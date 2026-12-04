@@ -1,23 +1,32 @@
 import { Pressable, View } from 'react-native';
 
 import type { UserSummary } from '@/api/types';
-import { useTheme } from '@/theme';
+import {
+  avatarInitials,
+  avatarSizes,
+  avatarStack,
+  touchTarget,
+  useTheme,
+  type AvatarSize,
+  type ColorTokens,
+} from '@/theme';
 
 import { Avatar } from './Avatar';
 import { Text } from './Text';
 
-/** Share of an avatar covered by the next one, in points (the 32 px default). */
-const OVERLAP = 10;
-/** Ring in the colour of the background: it cuts each picture from its neighbour. */
-const RING = 2;
 const MAX_VISIBLE = 3;
 
 export interface AvatarStackProps {
   users: UserSummary[];
-  /** Diameter of each picture, ring excluded. */
-  size?: number;
-  /** Pictures shown before the « +N » pill. */
+  /** A name of `avatarSizes` for each picture, ring excluded (charter 4.11): `xs` 24 by default. */
+  size?: AvatarSize;
+  /** Pictures shown before the « +N » bubble. */
   max?: number;
+  /**
+   * Colour of the ring that cuts each picture from its neighbour: the surface the stack sits on,
+   * `surface` (a card) by default; `background` when it sits on the screen itself.
+   */
+  ringColor?: keyof ColorTokens;
   /** Read by screen readers for the whole stack (its pictures are then hidden from them). */
   accessibilityLabel: string;
   accessibilityHint?: string;
@@ -28,49 +37,53 @@ export interface AvatarStackProps {
 
 /**
  * Overlapping pictures of people, the first one underneath: at most `max`, then a
- * « +N » pill for the rest. It reads as one element, with the label given.
+ * « +N » bubble for the rest. It reads as one element, with the label given.
  */
 export function AvatarStack({
   users,
-  size = 32,
+  size = 'xs',
   max = MAX_VISIBLE,
+  ringColor = 'surface',
   accessibilityLabel,
   accessibilityHint,
   onPress,
   testID,
 }: AvatarStackProps) {
   const { colors, radii } = useTheme();
+  const diameter = avatarSizes[size];
   const visible = users.slice(0, max);
   const hidden = users.length - visible.length;
-  const outer = size + RING * 2;
+  const overlap = Math.round(diameter * avatarStack.overlap);
+  const outer = diameter + avatarStack.ring * 2;
   const ring = {
-    padding: RING,
+    padding: avatarStack.ring,
     borderRadius: radii.pill,
-    backgroundColor: colors.background,
+    backgroundColor: colors[ringColor],
   };
 
   const content = (
     <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center' }}>
       {visible.map((user, index) => (
-        <View key={user.id} style={[ring, index > 0 && { marginLeft: -OVERLAP }]}>
-          <Avatar name={user.displayName} photo={user} size={size} />
+        <View key={user.id} style={[ring, index > 0 && { marginLeft: -overlap }]}>
+          <Avatar name={user.displayName} photo={user} size={size} decorative />
         </View>
       ))}
       {hidden > 0 ? (
-        <View style={[ring, { marginLeft: -OVERLAP }]}>
+        <View style={[ring, { marginLeft: -overlap }]}>
           <View
+            testID="avatar-stack-more"
             style={{
-              width: size,
-              height: size,
-              borderRadius: size / 2,
-              backgroundColor: colors.primarySoft,
+              width: diameter,
+              height: diameter,
+              borderRadius: radii.pill,
+              backgroundColor: colors.surfaceMuted,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
             <Text
               allowFontScaling={false}
-              style={{ color: colors.primary, fontSize: 12, fontWeight: '700' }}
+              style={{ color: colors.text, ...avatarInitials[size], includeFontPadding: false }}
             >
               {`+${hidden}`}
             </Text>
@@ -83,13 +96,16 @@ export function AvatarStack({
   return (
     <Pressable
       accessible
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={onPress ? 'button' : 'image'}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={onPress ? accessibilityHint : undefined}
       disabled={!onPress}
       onPress={onPress}
-      hitSlop={6}
-      style={{ minHeight: outer }}
+      // A stack that opens something has a touch target of the platform's minimum, centred on the pictures.
+      style={{
+        minHeight: onPress ? Math.max(outer, touchTarget) : outer,
+        justifyContent: 'center',
+      }}
     >
       {content}
     </Pressable>

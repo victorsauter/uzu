@@ -194,12 +194,12 @@ function CareRequestView({
         <Text>{formatCarePeriod(request.startsAt, request.endsAt)}</Text>
         {repeat ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <Icon name="repeat" size={16} color="textMuted" />
+            <Icon name="repeat" size="sm" color="textMuted" />
             <Text color="textMuted">{repeat}</Text>
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Icon name="pin" size={16} color="textMuted" />
+          <Icon name="pin" size="sm" color="textMuted" />
           <Text color="textMuted">
             {request.areaLabel
               ? `${placeText(request)} · ${format(t.care.areaLabel, { area: request.areaLabel })}`
@@ -228,8 +228,8 @@ function CareRequestView({
       ) : request.createdBy ? (
         <ListItem
           title={format(t.care.by, { name: request.createdBy.displayName })}
-          left={<Avatar name={request.createdBy.displayName} photo={request.createdBy} size={40} />}
-          right={<Icon name="chevron" size={16} color="textMuted" />}
+          left={<Avatar name={request.createdBy.displayName} photo={request.createdBy} size="md" />}
+          right={<Icon name="chevron" size="sm" color="textMuted" />}
           onPress={() =>
             router.push({ pathname: '/users/[id]', params: { id: request.createdBy!.id } })
           }
@@ -253,13 +253,13 @@ function CareRequestView({
             key={dog.id}
             title={dog.name}
             subtitle={enumLabel('DogSize', dog.size)}
-            left={<Avatar name={dog.name} photo={dog} size={40} />}
+            left={<Avatar name={dog.name} photo={dog} size="md" kind="dog" />}
             below={
               dog.legalCategory !== 'None' ? (
                 <LegalCategoryBadge category={dog.legalCategory} />
               ) : undefined
             }
-            right={<Icon name="chevron" size={16} color="textMuted" />}
+            right={<Icon name="chevron" size="sm" color="textMuted" />}
             onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
           />
         ))}

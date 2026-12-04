@@ -8,8 +8,6 @@ import { useTheme } from '@/theme';
 import { Avatar } from './Avatar';
 import { Text } from './Text';
 
-const AVATAR_SIZE = 36;
-
 export interface CommentRowProps {
   comment: Comment;
   /** Opens the profile of the author (never called for a deleted account). */
@@ -40,7 +38,7 @@ export function CommentRow({ comment, onOpenAuthor, onDelete, onReport }: Commen
         accessibilityRole={author ? 'button' : undefined}
         accessibilityLabel={openLabel}
       >
-        <Avatar name={author?.displayName ?? ''} photo={author} size={AVATAR_SIZE} />
+        <Avatar name={author?.displayName ?? ''} photo={author} size="sm" />
       </Pressable>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm }}>

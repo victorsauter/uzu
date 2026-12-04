@@ -185,7 +185,7 @@ export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
                   backgroundColor: colors.primarySoft,
                 }}
               >
-                <Icon name={action.icon} size={22} color="primary" />
+                <Icon name={action.icon} size="lg" color="primary" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="subheading">{action.label}</Text>

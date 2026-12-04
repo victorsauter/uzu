@@ -39,7 +39,7 @@ export function EmptyState({
         padding: spacing.xl,
       }}
     >
-      <Icon name={icon} size={56} color="primary" />
+      <Icon name={icon} size="xl" color="primary" />
       {title ? (
         <Text variant="heading" align="center">
           {title}

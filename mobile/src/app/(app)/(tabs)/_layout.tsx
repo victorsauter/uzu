@@ -10,8 +10,8 @@ import { plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 function tabIcon(name: IconName) {
-  return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <Icon name={name} color={color} size={size} />;
+  return function TabIcon({ color }: { color: ColorValue }) {
+    return <Icon name={name} color={color} size="lg" />;
   };
 }
 

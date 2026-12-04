@@ -10,7 +10,7 @@ import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { ApproxMarker } from './ApproxMarker';
-import { Icon } from './Icon';
+import { Icon, nearestIconSize } from './Icon';
 import { Material } from './Material';
 import { PlacePin } from './PlacePin';
 import { Text } from './Text';
@@ -226,7 +226,7 @@ export function WalkPin({
     >
       <Icon
         name="pawFilled"
-        size={Math.round(size * 0.5)}
+        size={nearestIconSize(size / 2)}
         color={professional ? 'onPro' : 'onPrimary'}
       />
     </View>

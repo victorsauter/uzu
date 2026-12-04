@@ -1,7 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
-import { useTheme, type ColorTokens } from '@/theme';
+import { iconSizes, useTheme, type ColorTokens, type IconSize } from '@/theme';
 
 /**
  * App icons, mapped to native symbols: SF Symbols on iOS, Material Symbols on
@@ -53,20 +53,29 @@ export type IconName = keyof typeof icons;
 
 export interface IconProps {
   name: IconName;
-  size?: number;
+  /** A name of `iconSizes` (charter 3.5): `sm` 16, `md` 20, `lg` 24 (default), `xl` 32. */
+  size?: IconSize;
   /** Theme color name, or any color (e.g. the tint given by the tab bar). */
   color?: keyof ColorTokens | ColorValue;
 }
 
+/** The size of `iconSizes` closest to `points` (the smaller one on a tie): for a glyph drawn in a box of any size. */
+export function nearestIconSize(points: number): IconSize {
+  const names = Object.keys(iconSizes) as IconSize[];
+  return names.reduce((best, name) =>
+    Math.abs(iconSizes[name] - points) < Math.abs(iconSizes[best] - points) ? name : best,
+  );
+}
+
 /** Decorative icon: hidden from screen readers, the surrounding text carries the meaning. */
-export function Icon({ name, size = 24, color = 'text' }: IconProps) {
+export function Icon({ name, size = 'lg', color = 'text' }: IconProps) {
   const { colors } = useTheme();
   const tint =
     typeof color === 'string' && color in colors ? colors[color as keyof ColorTokens] : color;
   return (
     <SymbolView
       name={icons[name]}
-      size={size}
+      size={iconSizes[size]}
       tintColor={tint}
       accessible={false}
       importantForAccessibility="no-hide-descendants"

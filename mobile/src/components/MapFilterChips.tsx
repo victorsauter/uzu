@@ -192,7 +192,7 @@ export function FiltersPill({ count, onPress, expanded = false }: FiltersPillPro
         },
       ]}
     >
-      <Icon name="sliders" size={16} color={active ? 'onPrimary' : 'text'} />
+      <Icon name="sliders" size="sm" color={active ? 'onPrimary' : 'text'} />
       <Text variant="label" style={{ color: active ? colors.onPrimary : colors.text }}>
         {t.filters.pill}
       </Text>

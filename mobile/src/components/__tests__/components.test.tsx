@@ -223,8 +223,8 @@ describe('Avatar', () => {
     expect(initials('  rex ')).toBe('R');
   });
 
-  it.each([48, 64, 112, 120])(
-    'gives the initials a line height that fits the font at size %i (defect D2)',
+  it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)(
+    'gives the initials a line height that fits the font at size %s (defect D2)',
     async (size) => {
       await renderWithTheme(<Avatar name="Rex" size={size} />);
       const style = StyleSheet.flatten(screen.getByText('R').props.style);
@@ -233,12 +233,12 @@ describe('Avatar', () => {
     },
   );
 
-  it('fills the circle with primarySoft by default, or with the colour asked for', async () => {
+  it('fills the circle with sand (infoSoft) by default, or with the colour asked for', async () => {
     const { lightColors } = jest.requireActual<typeof import('@/theme/tokens')>('@/theme/tokens');
     const fill = () =>
       StyleSheet.flatten(screen.getByLabelText('Photo de Rex').props.style).backgroundColor;
     await renderWithTheme(<Avatar name="Rex" />);
-    expect(fill()).toBe(lightColors.primarySoft);
+    expect(fill()).toBe(lightColors.infoSoft);
     await renderWithTheme(<Avatar name="Rex" background="surface" />);
     expect(fill()).toBe(lightColors.surface);
   });

@@ -62,7 +62,7 @@ export function IconButtonFace({
   faceRef,
   testID,
 }: IconButtonFaceProps) {
-  const { colors, motion, iconSizes } = useTheme();
+  const { colors, motion } = useTheme();
   const { drawn } = useIconButtonMetrics(variant);
   const shown = useSharedValue(hidden ? 0 : 1);
   useEffect(() => {
@@ -79,11 +79,7 @@ export function IconButtonFace({
   };
   const glyph = (
     <Animated.View style={iconStyle}>
-      <Icon
-        name={icon}
-        size={iconSizes.md}
-        color={variant === 'compact' ? colors.text : colors.primary}
-      />
+      <Icon name={icon} size="md" color={variant === 'compact' ? colors.text : colors.primary} />
     </Animated.View>
   );
 

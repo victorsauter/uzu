@@ -81,7 +81,7 @@ export function CentreTabBar({ onCreate, ...props }: CentreTabBarProps) {
             }),
           }}
         >
-          <Icon name="plus" size={26} color="onPrimary" />
+          <Icon name="plus" size="lg" color="onPrimary" />
         </PressableScale>
       </View>
     </View>

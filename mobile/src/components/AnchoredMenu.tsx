@@ -200,13 +200,13 @@ export function AnchoredMenu<T extends string>({
               >
                 {value !== undefined ? (
                   <View style={{ width: 18, alignItems: 'center' }}>
-                    {checked ? <Icon name="check" size={15} color="text" /> : null}
+                    {checked ? <Icon name="check" size="sm" color="text" /> : null}
                   </View>
                 ) : null}
                 {option.icon ? (
                   <Icon
                     name={option.icon}
-                    size={18}
+                    size="md"
                     color={option.destructive ? 'danger' : 'text'}
                   />
                 ) : null}

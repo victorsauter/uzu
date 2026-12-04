@@ -781,7 +781,7 @@ export function FloatingButton({
           borderRadius: FLOATING_BUTTON_HEIGHT / 2,
         }}
       >
-        <Icon name={icon} color="onPrimary" size={20} />
+        <Icon name={icon} color="onPrimary" size="md" />
         <Text
           variant="subheading"
           style={{ color: colors.onPrimary }}

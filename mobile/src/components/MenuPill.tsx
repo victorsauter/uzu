@@ -142,7 +142,7 @@ function PillFace({ text, active }: { text: string; active: boolean }) {
       >
         {text}
       </Text>
-      <Icon name="chevronDown" size={11} color={active ? 'onPrimary' : 'textMuted'} />
+      <Icon name="chevronDown" size="sm" color={active ? 'onPrimary' : 'textMuted'} />
     </Material>
   );
 }

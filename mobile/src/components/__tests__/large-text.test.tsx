@@ -5,7 +5,7 @@ import { t } from '@/strings';
 import { setFontScale, setFontScaleLive } from '@/test/fontScale';
 import { otherDog, participant, testDog, walkResult } from '@/test/fixtures';
 import { renderWithTheme } from '@/test/render';
-import { isLargeText, LARGE_TEXT_SCALE, scaledSize } from '@/theme';
+import { avatarSizes, isLargeText, LARGE_TEXT_SCALE, scaledSize } from '@/theme';
 
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
@@ -96,14 +96,14 @@ describe('participant row', () => {
 describe('avatar', () => {
   it('keeps its initials inside its circle: they do not follow the text size', async () => {
     setFontScale(LARGE);
-    await renderWithTheme(<Avatar name="Léa Martin" size={48} />);
+    await renderWithTheme(<Avatar name="Léa Martin" size="md" />);
     const letters = screen.getByText('LM');
     expect(letters.props.allowFontScaling).toBe(false);
     // And the picture is never squeezed by a row of enlarged text.
     const circle = screen.getByLabelText('Photo de Léa Martin');
     expect(StyleSheet.flatten(circle.props.style)).toMatchObject({
-      width: 48,
-      height: 48,
+      width: avatarSizes.md,
+      height: avatarSizes.md,
       flexShrink: 0,
     });
   });

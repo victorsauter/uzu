@@ -145,7 +145,7 @@ export function PickerBox({
   accessibilityLabel,
 }: PickerBoxProps) {
   const { theme, box } = useFieldBox();
-  const { colors, spacing, iconSizes, opacity } = theme;
+  const { colors, spacing, opacity } = theme;
   const shown = value ?? placeholder ?? '';
   return (
     <PressableScale
@@ -170,7 +170,7 @@ export function PickerBox({
       <Text variant="body" color={value === undefined ? 'textMuted' : 'text'} style={{ flex: 1 }}>
         {shown}
       </Text>
-      <Icon name={icon} size={iconSizes.md} color="textMuted" />
+      <Icon name={icon} size="md" color="textMuted" />
     </PressableScale>
   );
 }

@@ -234,7 +234,7 @@ function DemoAccountRow({
         opacity: disabled ? 0.6 : 1,
       })}
     >
-      <Avatar name={account.displayName} photo={account} size={44} />
+      <Avatar name={account.displayName} photo={account} size="md" />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Text variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { coverSource, type AvatarPhotoFields, type CoverPhotoFields } from '@/api/photo';
 import { formatMonthYear } from '@/lib/dates';
 import { format, t } from '@/strings';
-import { useTheme } from '@/theme';
+import { avatarSizes, useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
@@ -14,7 +14,7 @@ import { Text } from './Text';
 
 /** Wide cover, as the one `PhotoPicker` crops. */
 const COVER_ASPECT = 16 / 9;
-const AVATAR_SIZE = 96;
+const AVATAR_SIZE = avatarSizes.xl;
 /** Ring of the background colour that cuts the avatar out of the cover. */
 const AVATAR_RING = 4;
 
@@ -85,13 +85,13 @@ export function ProfileHeader({
           backgroundColor: colors.background,
         }}
       >
-        <Avatar name={name} photo={photo} size={AVATAR_SIZE} />
+        <Avatar name={name} photo={photo} size="xl" />
       </View>
       <View style={{ gap: spacing.xs }}>
         <Text variant="heading">{title ?? name}</Text>
         {areaLabel ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <Icon name="pin" size={16} color="textMuted" />
+            <Icon name="pin" size="sm" color="textMuted" />
             <Text color="textMuted" style={{ flexShrink: 1 }}>
               {areaLabel}
             </Text>

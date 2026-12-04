@@ -22,9 +22,9 @@ import { formatDate } from '@/lib/dates';
 import { invitedRoleLabel, isDogMember, listNames } from '@/lib/dogMembers';
 import { useFocusedRouter } from '@/lib/hooks';
 import { format, t } from '@/strings';
-import { useTheme } from '@/theme';
+import { avatarSizes, useTheme } from '@/theme';
 
-const DOG_AVATAR = 96;
+const DOG_AVATAR = avatarSizes.xl;
 
 interface Problem {
   title: string;
@@ -143,10 +143,11 @@ export default function DogInvitationScreen() {
       <View style={{ gap: spacing.lg }}>
         <View style={{ alignItems: 'center', gap: spacing.sm }}>
           <View style={{ width: DOG_AVATAR, height: DOG_AVATAR }}>
-            <Avatar name={dog.name} photo={dog} size={DOG_AVATAR} placeholderIcon="paw" />
+            <Avatar name={dog.name} photo={dog} size="xl" kind="dog" />
             {users.length > 0 ? (
               <View style={{ position: 'absolute', right: -spacing.sm, bottom: -spacing.xs }}>
                 <AvatarStack
+                  ringColor="background"
                   users={users}
                   accessibilityLabel={format(t.dogInvitation.humansOf, {
                     name: dog.name,

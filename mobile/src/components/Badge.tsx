@@ -28,7 +28,7 @@ const palette: Record<BadgeTone, { background: keyof ColorTokens; text: keyof Co
 
 /** Small status capsule, 24 high: « Complet », « Sur approbation », « Pro », « Annulée »… */
 export function Badge({ label, tone = 'neutral', icon, accessibilityLabel }: BadgeProps) {
-  const { colors, radii, spacing, badgeSizes, iconSizes } = useTheme();
+  const { colors, radii, spacing, badgeSizes } = useTheme();
   const { background, text } = palette[tone];
   return (
     <View
@@ -45,7 +45,7 @@ export function Badge({ label, tone = 'neutral', icon, accessibilityLabel }: Bad
         backgroundColor: colors[background],
       }}
     >
-      {icon ? <Icon name={icon} size={iconSizes.sm} color={text} /> : null}
+      {icon ? <Icon name={icon} size="sm" color={text} /> : null}
       <Text variant="captionStrong" color={text} style={{ flexShrink: 1 }}>
         {label}
       </Text>

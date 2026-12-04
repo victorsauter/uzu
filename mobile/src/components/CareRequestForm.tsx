@@ -211,7 +211,7 @@ export function CareRequestForm({
                   selected={selected}
                   title={t.enums.CareKind[kind]}
                   subtitle={hint}
-                  right={selected ? <Icon name="check" size={20} color="primary" /> : undefined}
+                  right={selected ? <Icon name="check" size="md" color="primary" /> : undefined}
                   onPress={() => chooseKind(kind)}
                 />
               </Card>
@@ -335,7 +335,7 @@ export function CareRequestForm({
                   title={t.care.nobody}
                   right={
                     values.targetUserId === null ? (
-                      <Icon name="check" size={20} color="primary" />
+                      <Icon name="check" size="md" color="primary" />
                     ) : undefined
                   }
                   onPress={() => set('targetUserId', null)}
@@ -349,8 +349,8 @@ export function CareRequestForm({
                       selected={selected}
                       title={user.displayName}
                       subtitle={subtitle}
-                      left={<Avatar name={user.displayName} photo={user} size={36} />}
-                      right={selected ? <Icon name="check" size={20} color="primary" /> : undefined}
+                      left={<Avatar name={user.displayName} photo={user} size="sm" />}
+                      right={selected ? <Icon name="check" size="md" color="primary" /> : undefined}
                       onPress={() => set('targetUserId', user.id)}
                     />
                   );

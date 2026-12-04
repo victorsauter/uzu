@@ -77,7 +77,7 @@ export function SocialProof({ proof, name }: SocialProofProps) {
         ) : null}
         {walksTogether > 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Icon name="paw" size={24} color="primary" />
+            <Icon name="paw" size="lg" color="primary" />
             <Text variant="subheading" style={{ flex: 1 }}>
               {plural(t.friends.walksTogether, walksTogether)}
             </Text>
@@ -88,7 +88,7 @@ export function SocialProof({ proof, name }: SocialProofProps) {
             key={friend.id}
             style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
           >
-            <Avatar name={friend.displayName} photo={friend} size={28} />
+            <Avatar name={friend.displayName} photo={friend} size="xs" />
             <Text style={{ flex: 1 }}>
               {format(t.friends.walkedWith, { friend: firstName(friend.displayName), name: first })}
             </Text>

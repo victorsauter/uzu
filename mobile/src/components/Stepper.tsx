@@ -40,7 +40,7 @@ export function Stepper({
   hint,
 }: StepperProps) {
   const { theme, box } = useFieldBox();
-  const { colors, radii, spacing, iconSizes, controlHeights, touchTarget } = theme;
+  const { colors, radii, spacing, controlHeights, touchTarget } = theme;
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   const display = formatValue(value);
   // The button is drawn at `controlHeights.md`; on Android its touch target is 48.
@@ -70,7 +70,7 @@ export function Stepper({
       >
         <Icon
           name={direction < 0 ? 'minus' : 'plus'}
-          size={iconSizes.md}
+          size="md"
           color={disabled ? 'textMuted' : 'primary'}
         />
       </PressableScale>

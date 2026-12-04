@@ -10,8 +10,6 @@ import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Text } from './Text';
 
-const AVATAR_SIZE = 32;
-
 export interface MessageBubbleProps {
   message: Message;
   /** Opens the profile of the author (never called for a deleted account). */
@@ -83,7 +81,7 @@ export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubble
         accessibilityRole={author ? 'link' : undefined}
         accessibilityLabel={author ? format(t.thread.authorA11y, { name }) : name}
       >
-        <Avatar name={author?.displayName ?? ''} photo={author} size={AVATAR_SIZE} />
+        <Avatar name={author?.displayName ?? ''} photo={author} size="sm" />
       </Pressable>
       <View style={{ gap: 2, flexShrink: 1 }}>
         <Pressable

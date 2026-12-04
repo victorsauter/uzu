@@ -100,7 +100,7 @@ function LayoutOption({
           backgroundColor: checked ? colors.primary : 'transparent',
         }}
       >
-        {checked ? <Icon name="check" size={16} color="onPrimary" /> : null}
+        {checked ? <Icon name="check" size="sm" color="onPrimary" /> : null}
       </View>
     </Pressable>
   );

@@ -4,15 +4,15 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 
 import type { Participant } from '@/api/types';
 import { enumLabel, format, t } from '@/strings';
-import { useLineLimit, useTheme, type ColorTokens } from '@/theme';
+import { avatarSizes, useLineLimit, useTheme, type ColorTokens } from '@/theme';
 
 import { ActionMenu } from './ActionMenu';
 import { Avatar } from './Avatar';
 import { LegalCategoryBadge } from './LegalCategoryBadge';
 import { Text } from './Text';
 
-const DOG_SIZE = 44;
-const OWNER_SIZE = 20;
+const DOG_SIZE = avatarSizes.md;
+const OWNER_SIZE = avatarSizes.xs;
 /** Ring of the owner's avatar, in the colour of the row: it cuts the dog's picture. */
 const OWNER_RING = 2;
 const SWIPE_ACTION_WIDTH = 88;
@@ -110,7 +110,7 @@ export function ParticipantRow({
           <Avatar
             name={dog.name}
             photo={dog}
-            size={DOG_SIZE}
+            size="md"
             placeholderIcon="paw"
             background={avatarBackground}
             decorative
@@ -132,7 +132,7 @@ export function ParticipantRow({
             <Avatar
               name={owner.displayName}
               photo={owner}
-              size={OWNER_SIZE}
+              size="xs"
               background={avatarBackground}
             />
           </Pressable>

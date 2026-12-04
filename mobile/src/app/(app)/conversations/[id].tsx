@@ -84,7 +84,7 @@ function ConversationThread({
           careRequestId ? (
             <ListItem
               title={t.conversation.seeCareRequest}
-              right={<Icon name="chevron" size={16} color="textMuted" />}
+              right={<Icon name="chevron" size="sm" color="textMuted" />}
               onPress={() =>
                 router.push({ pathname: '/care-requests/[id]', params: { id: careRequestId } })
               }

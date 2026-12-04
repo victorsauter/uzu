@@ -40,7 +40,12 @@ describe('the development gallery', () => {
     for (const { id } of gallerySections) {
       expect(screen.getByTestId(`gallery-section-${id}`)).toBeTruthy();
     }
-    expect(gallerySections.map(({ id }) => id)).toEqual(['colours', 'typography', 'scales']);
+    expect(gallerySections.map(({ id }) => id)).toEqual([
+      'colours',
+      'typography',
+      'scales',
+      'badges',
+    ]);
   });
 
   it('shows every colour role of the theme with its value', async () => {

@@ -236,6 +236,26 @@ export const iconSizes = {
   xl: 32,
 } as const;
 
+/** Heights of the badges (charter 4.5): minimums, they grow with the text. */
+export const badgeSizes = {
+  /** `Badge`: capsule with a `captionStrong` label. */
+  badge: 24,
+  /** `CountBadge`: a circle, grown into a capsule for two digits. */
+  count: 20,
+  /** `StickerBadge`. */
+  sticker: 28,
+} as const;
+
+/** The sticker badge's own drawing (charter 4.5, ADR 0066 decisions 15 and 16). */
+export const stickerBadge = {
+  /** Slant, in the string form `transform` takes. */
+  rotation: '-2deg',
+  /** Offset of the hard shadow, both ways, no blur. */
+  shadowOffset: 2,
+  /** Opacity of the hard shadow in dark, where it is drawn in `info`; in light it is solid `text`. */
+  darkShadowOpacity: 0.55,
+} as const;
+
 /** Border widths (charter 3.5). */
 export const borderWidths = {
   /** Hairline between rows and under a bar: one physical pixel. */
@@ -427,6 +447,8 @@ export interface Theme {
   createButtonSize: number;
   avatarSizes: typeof avatarSizes;
   iconSizes: typeof iconSizes;
+  badgeSizes: typeof badgeSizes;
+  stickerBadge: typeof stickerBadge;
   borderWidths: typeof borderWidths;
   opacity: typeof opacity;
   buttonLabels: typeof buttonLabels;
@@ -449,6 +471,8 @@ export const lightTheme: Theme = {
   createButtonSize,
   avatarSizes,
   iconSizes,
+  badgeSizes,
+  stickerBadge,
   borderWidths,
   opacity,
   buttonLabels,

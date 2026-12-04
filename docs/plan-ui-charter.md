@@ -104,8 +104,9 @@ Owner feedback and decisions of 2026-12-04:
   specification line before code.
 - **Slots beyond eight places: decided.** Eight slots, then a « +N » marker; one line. A walk without
   a place limit shows only the registered dogs.
-- Decisions 5 and 6 and the rest of decision 4 are not confirmed by the owner. Working defaults: body
-  text 16, the mascot kept, the other product proposals set aside.
+- **Mascot (decision 6): decided.** Five expressions, at most once per screen; it never scolds.
+- Decision 5 and the rest of decision 4 are not confirmed by the owner. Working defaults: body text
+  16, the other product proposals set aside.
 
 ## Cross-platform principle (iOS and Android)
 

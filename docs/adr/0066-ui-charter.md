@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 04/12/2026
-- **Note:** the visual direction, the Android tab bar, the place of the create button, the registration bar, the participants summary, the map panel, the removal of the profile cover, the voice, the display typeface, the count of the feed greeting and the slots beyond eight places are decisions of the project owner (04/12/2026).
+- **Note:** the visual direction, the Android tab bar, the place of the create button, the registration bar, the participants summary, the map panel, the removal of the profile cover, the voice, the display typeface, the count of the feed greeting, the slots beyond eight places and the mascot are decisions of the project owner (04/12/2026).
 - **Refines:** [ADR 0029](0029-anchored-menus-and-native-finish.md) (materials and haptics become part of the charter), [ADR 0030](0030-uzu-visual-identity.md) (the palette gets usage rules, a display typeface and soft pairs) and [ADR 0044](0044-uzu-logo-and-icon.md) (a mascot drawn from the logo); partly supersedes [ADR 0058](0058-tab-bar-with-central-create-button.md) (position of the create button).
 
 ## Context
@@ -36,11 +36,11 @@ Decisions of the owner, 04/12/2026:
 10. **Display typeface:** **Bricolage Grotesque**, shipped with the app (SIL Open Font License, `@expo-google-fonts/bricolage-grotesque`), only for screen titles, the title of a coat block and big numbers.
 11. **Feed greeting:** the caption under the greeting carries a count of what appeared in the member's feed since their last visit (« Deux nouvelles à renifler aujourd'hui. »); with nothing new it reads « Tu es à jour. ». It needs a specification line before code.
 12. **Slots beyond eight places:** the participants summary draws eight slots, then a « +N » marker for the places not drawn; it stays on one line. A walk without a place limit shows only the registered dogs.
+13. **Mascot:** drawn from the logo, with five expressions (neutral, happy, wink, curious, asleep), at most once per screen; it never scolds.
 
 Working defaults, proposed to the owner and not contradicted, open to change:
 
 - body text stays 16 / 22;
-- the mascot with five expressions (neutral, happy, wink, curious, asleep), which never scolds;
 - the product ideas seen in the mock-ups and absent from the specification are set aside, except the feed greeting with a count (decision 11).
 
 The scales of the charter: control heights 36 · 44 · 52; rows 56 · 68; avatars 24 · 32 · 44 · 64 · 96; icons 16 · 20 · 24 · 32; radii 8 · 12 · 20 · 28 · capsule; spacing 4 to 32 with fixed uses; eight type roles; button variants `primary`, `tonal`, `plain`, `dangerSoft`, `danger` in three sizes; motion durations 140 · 220 · 320 ms with one haptic per moment.

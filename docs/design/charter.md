@@ -557,7 +557,7 @@ consequence.
 ### 4.21 Mascot
 
 - **Maps to:** new. Drawn from the logo (ADR 0044), inline vector, never a bitmap.
-- **Default:** five expressions, and the rule that it never scolds.
+- **Decided:** five expressions, and the rule that it never scolds.
 
 | Expression | Where |
 |---|---|

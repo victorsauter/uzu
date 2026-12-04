@@ -64,40 +64,65 @@ without an ADR is a defect. A control whose place an ADR fixes is never moved by
 
 ### 3.1 Colour roles
 
-Existing roles, light and dark values copied from `tokens.ts`:
+Existing roles. Light values are copied from `tokens.ts`. The **dark values are the charter's**
+(**Decided**, 04/12/2026): the dark theme uses a warm dark grey instead of the near-black of today,
+because a deep black next to a vivid colour tires the eye. The whole dark surface scale moves together.
+The dark values marked ¹ are **not in code yet**: `tokens.ts` still holds the values of the table below.
 
 | Token | Light | Dark | Use | Status |
 |---|---|---|---|---|
-| `background` | `#FBF6EC` | `#14100D` | Screen background | In code |
-| `surface` | `#FFFDF9` | `#201914` | Cards, fields, sheets, opaque bars on Android | In code |
-| `surfaceMuted` | `#F3EADC` | `#2C231C` | Unselected filter chip, segmented track, disabled button fill, quiet cells | In code |
-| `border` | `#E3D3BC` | `#43372D` | Field border, hairlines inside a grouped card | In code |
-| `text` | `#1F1A17` | `#F6EEE2` | Body text, selected chip fill (warm black) | In code |
+| `background` | `#FBF6EC` | `#1E1A17` ¹ | Screen background | In code |
+| `surface` | `#FFFDF9` | `#2A2420` ¹ | Cards, fields, sheets, opaque bars on Android | In code |
+| `surfaceMuted` | `#F3EADC` | `#362F29` ¹ | Unselected filter chip, segmented track, disabled button fill, quiet cells | In code |
+| `border` | `#E3D3BC` | `#4D4239` ¹ | Field border, hairlines inside a grouped card | In code |
+| `text` | `#1F1A17` | `#F6EEE2` | Body text; selected chip fill in light (warm black) | In code |
 | `textMuted` | `#62564A` | `#BFAE9A` | Captions, labels of secondary information, disabled label | In code |
 | `primary` | `#9C5626` | `#E0A06C` | Fawn: the one primary button, links, active states, fawn coat block | In code |
 | `onPrimary` | `#FFFFFF` | `#24140A` | Text and icons on `primary` | In code |
-| `primarySoft` | `#F5E8D7` | `#3A291B` | Tonal button, tinted card, dog tag | In code |
-| `pro` | `#1F1A17` | `#F3EADB` | Warm-black coat block, « Pro » badge | In code |
+| `primarySoft` | `#F5E8D7` | `#453222` ¹ | Tonal button, tinted card, dog tag; in dark also the fawn coat block and the active tab pill | In code |
+| `pro` | `#1F1A17` | `#F3EADB` | Warm-black coat block, « Pro » badge; in dark also the selected chip fill | In code |
 | `onPro` | `#FBF6EC` | `#1F1A17` | Text on `pro` | In code |
 | `danger` | `#A8322A` | `#F2B3A8` | Destructive text, filled danger button (irreversible only), tab bar count badge | In code |
 | `onDanger` | `#FFFFFF` | `#5A1610` | Text on `danger` | In code |
-| `dangerSoft` | `#F8E0D9` | `#4A201A` | Soft danger button and banner | In code |
+| `dangerSoft` | `#F8E0D9` | `#542922` ¹ | Soft danger button and banner | In code |
 | `success` | `#4A6326` | `#B5CC8A` | Success text and icons | In code |
 | `warning` | `#7A4F00` | `#EEC36E` | Warning text and icons | In code |
 | `info` | `#5C3A1C` | `#E9C9A0` | Text on `infoSoft` | In code |
-| `infoSoft` | `#E9C9A0` | `#3B2E22` | Sand: information banner, sand coat block, avatar fallback, logo background | In code |
-| `materialTint`, `materialFallback`, `glassTint`, `glassEdge`, `separator` | see `tokens.ts` | see `tokens.ts` | Navigation layer only (section 3.7) | In code |
+| `infoSoft` | `#E9C9A0` | `#46382B` ¹ | Sand: information banner, sand coat block, avatar fallback, logo background; in dark also the sticker badge fill | In code |
+| `materialTint`, `materialFallback`, `glassTint`, `glassEdge`, `separator` | see `tokens.ts` | see `tokens.ts`; `materialTint`, `materialFallback` and `glassTint` change with the dark surfaces (table below) | Navigation layer only (section 3.7) | In code |
 | `pinCarer`, `pinBusiness`, `pinClub`, `pinRequest` and their `on*` | see `tokens.ts` | see `tokens.ts` | Map markers (ADR 0054) | In code |
 
 Proposed soft pairs:
 
 | Token | Light | Dark | Pair | Use | Status |
 |---|---|---|---|---|---|
-| `successSoft` | `#E4ECD3` | to choose | `success` on it | « Inscrit » capsule, success badge | Proposed |
-| `warningSoft` | `#F6E3B8` | to choose | `warning` on it | « Bientôt complet » badge, warning banner | Proposed |
+| `successSoft` | `#E4ECD3` | `#333D25` | `success` on it | « Inscrit » capsule, success badge | Proposed |
+| `warningSoft` | `#F6E3B8` | `#493A1E` | `warning` on it | « Bientôt complet » badge, warning banner | Proposed |
 
-The dark values of the two pairs are not chosen yet. Phase 2 picks them and adds their contrast checks
-to `src/theme/__tests__/theme.test.ts`.
+**Dark palette of the charter** (**Decided**, 04/12/2026; **not in code yet**). The owner looked at dark
+mock-ups and asked for a lighter background: a deep black next to a vivid colour tires the eye. Today's
+value of `tokens.ts` on the left, the charter's value on the right:
+
+| Token | Today in code | Charter (dark) |
+|---|---|---|
+| `background` | `#14100D` | `#1E1A17` |
+| `surface` | `#201914` | `#2A2420` |
+| `surfaceMuted` | `#2C231C` | `#362F29` |
+| `border` | `#43372D` | `#4D4239` |
+| `primarySoft` | `#3A291B` | `#453222` |
+| `infoSoft` | `#3B2E22` | `#46382B` |
+| `dangerSoft` | `#4A201A` | `#542922` |
+| `materialTint` | `#201914A6` | `#2A2420A6` |
+| `materialFallback` | `#201914F2` | `#2A2420F2` |
+| `glassTint` | `#14100D40` | `#1E1A1740` |
+| `successSoft` (new token) | none | `#333D25` |
+| `warningSoft` (new token) | none | `#493A1E` |
+
+Unchanged in dark: `text` `#F6EEE2`, `textMuted` `#BFAE9A`, `primary` `#E0A06C`, `onPrimary` `#24140A`,
+`pro` `#F3EADB`, `onPro` `#1F1A17`, `danger` `#F2B3A8`, `onDanger` `#5A1610`, `success` `#B5CC8A`,
+`warning` `#EEC36E`, `info` `#E9C9A0`, `separator`, `glassEdge`, the pin colours. The migration (phase 2
+of [plan-ui-charter.md](../plan-ui-charter.md)) changes the dark values of `tokens.ts` and the contrast
+checks of `src/theme/__tests__/theme.test.ts` with them.
 
 **Contrast rules.**
 
@@ -119,13 +144,39 @@ to `src/theme/__tests__/theme.test.ts`.
 | `success` on `successSoft` (proposed) | 5.55 |
 | `warning` on `warningSoft` (proposed) | 5.63 |
 
+Dark theme, with the dark values of the charter (WCAG formula; not yet in the test file). Every text
+pair meets 4.5:1:
+
+| Pair | Ratio |
+|---|---|
+| `text` on `background` | 15.0 |
+| `text` on `surface` | 13.3 |
+| `text` on `surfaceMuted` | 11.4 |
+| `textMuted` on `background` | 8.0 |
+| `textMuted` on `surface` | 7.1 |
+| `textMuted` on `surfaceMuted` | 6.1 |
+| `primary` on `background` | 7.8 |
+| `primary` on `surface` | 6.9 |
+| `primary` on `surfaceMuted` | 5.9 |
+| `primary` on `primarySoft` | 5.4 |
+| `text` on `primarySoft` | 10.5 |
+| `textMuted` on `primarySoft` | 5.6 |
+| `onPrimary` on `primary` | 8.0 |
+| `onPro` on `pro` | 14.5 |
+| `text` on `infoSoft` | 9.8 |
+| `info` on `infoSoft` | 7.2 |
+| `success` on `successSoft` | 6.5 |
+| `warning` on `warningSoft` | 6.6 |
+| `danger` on `dangerSoft` | 6.9 |
+| `onDanger` on `danger` | 7.6 |
+
 **Colour rules.**
 
 1. One filled fawn action per screen.
 2. Filled red is reserved for the irreversible (delete an account, a dog), and appears only in the
    confirmation step. The reversible uses soft danger or plain danger text.
-3. A selected chip is filled warm black (`text` fill, `background` label): it must not read as a
-   simple outline.
+3. A selected chip is filled warm black in light (`text` fill, `background` label) and `pro` in dark
+   (`pro` fill, `onPro` label): it must not read as a simple outline.
 4. Colour is never the only cue: a selected state also has a fill change or a check, a status has a
    label, a pin has a glyph.
 
@@ -262,12 +313,15 @@ Other proposed scales: `borderWidths = { hairline, thin: 1, control: 1.5 }` and
 
 Rules:
 
-- Content cards have no border and the soft `card` shadow. One React Native shadow approximates the two
-  layers; phase 2 sets the values and the Android elevation.
+- In light, content cards have no border and the soft `card` shadow. One React Native shadow
+  approximates the two layers; phase 2 sets the values and the Android elevation.
 - Hard shadows exist only on sticker badges (section 4.5). Nothing else gets a hard shadow or an
   outline.
-- Dark mode: cards rely on the `surface` against `background` step; whether the soft shadow stays
-  visible in dark mode is not verified.
+- **Dark mode (Decided):** the soft card shadow is a light-theme rule only. In dark a card has no
+  shadow and no border: it is read by its lighter `surface` on the `background`.
+- **Dark materials (Decided, not in code yet):** `materialTint` `#2A2420A6`, `materialFallback`
+  `#2A2420F2` and `glassTint` `#1E1A1740` follow the lifted dark surfaces (section 3.1). The navigation
+  layer in dark is described in section 4.18.
 
 ### 3.7 Materials
 
@@ -307,7 +361,7 @@ on 04/12/2026) or « new ».
 | `plain` | none | `primary` | Low-emphasis action, text link in a row; target 44 |
 | `dangerSoft` | `dangerSoft` | `danger` | Reversible destructive action (« Retirer ma zone ») |
 | `danger` | `danger` | `onDanger` | Irreversible action, in its confirmation only (« Supprimer mon compte ») |
-| On a coat block | `background` on fawn; on warm black a dark tonal `#3A291B` (needs a token, Proposed) | `text` on fawn; sand on warm black | The button inside a coat block (section 4.7) |
+| On a coat block | Light: `background` on fawn; on warm black a dark tonal `#3A291B` (needs a token, Proposed). Dark: `primary` on fawn; `tonal` with a 1 px `primary` outline at 40 % on warm black | Light: `text` on fawn; sand on warm black. Dark: as the `primary` and `tonal` variants | The button inside a coat block (section 4.7) |
 
 | Size | Height | Label | Horizontal padding |
 |---|---|---|---|
@@ -348,7 +402,7 @@ on 04/12/2026) or « new ».
 
 | Kind | Height | Unselected | Selected |
 |---|---|---|---|
-| Filter | 36 | `surfaceMuted` fill, `text` label, no border | `text` fill, `background` label |
+| Filter | 36 | `surfaceMuted` fill, `text` label, no border | Light: `text` fill, `background` label. Dark: `pro` fill, `onPro` label |
 | Form choice | 44 | same | same, plus a check icon 20 |
 | Floating (on the map material) | 44 | on `Material` | tinted |
 | Dog tag | 28, not a button | `primarySoft` fill, round thumbnail 20 (an exception to the avatar scale, inside the 28 tag) and the name | — |
@@ -359,6 +413,9 @@ Rules:
   It is never clipped.
 - Label 15 / 600; icon 20 when there is one.
 - Selection: state change in 140 ms and a selection tick.
+- **Dark (Decided):** the selected chip is the inverse of light: `pro` (`#F3EADB`) fill with an `onPro`
+  label. The unselected chip stays `surfaceMuted` with a `text` label and no border. The selected
+  segment of a segmented control (section 4.10) uses the same pair.
 
 ### 4.5 Badge, sticker badge and CountBadge
 
@@ -380,7 +437,8 @@ only (« Chaque semaine », « 8 places restantes »).
 
 - Sand (`infoSoft`) or off-white (`background`) fill, 1.5 px warm-black (`text`) outline, hard shadow
   2 × 2 with no blur in warm black, capsule, height 28, `captionStrong`, padding 12, rotated −2°.
-- Dark mode drawing is not decided (outline and shadow colour): to settle in phase 3.
+- **Dark (Decided, not in code yet):** `infoSoft` fill, `text` label, 1.5 px outline in `info`
+  (`#E9C9A0`), hard shadow 2 × 2 with no blur in `info` at 55 % opacity, same −2° rotation.
 
 **CountBadge** (new): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
 
@@ -395,7 +453,7 @@ only (« Chaque semaine », « 8 places restantes »).
 
 | Variant | Look | Use |
 |---|---|---|
-| `plain` | `surface`, radius 20, no border, soft shadow, padding 16, gap 8 | Default card; the whole card is the target when it navigates |
+| `plain` | `surface`, radius 20, no border, soft shadow in light and none in dark (section 3.6), padding 16, gap 8 | Default card; the whole card is the target when it navigates |
 | `list` | Same, padding 0 | Holds a `ListGroup` |
 | `media` | Photos edge to edge at the top, content padded 16 below | Souvenir |
 | `tinted` | `primarySoft`, no border, no shadow | Birthday, a highlight |
@@ -414,6 +472,15 @@ only (« Chaque semaine », « 8 places restantes »).
 | Sand | `infoSoft` | `text` | Tonal or plain |
 
 - Radius 28, padding 16, gap 8. Kicker in `captionStrong`; title in the display face (section 3.2).
+- **Dark (Decided, not in code yet):** coat blocks stay dark and quiet; the button and the small
+  accents carry the colour. The owner preferred this to blocks that turn light.
+
+| Coat | Fill | Text | Small accents | Button inside |
+|---|---|---|---|---|
+| Fawn | `primarySoft` | title `text`, secondary text `textMuted` | over-title and small accents `primary` | The `primary` button (in light the button on a fawn block is the light one) |
+| Warm black (the « Rendez-vous » block) | `surfaceMuted` | figures and text `text` | small label `primary` | `tonal` with a 1 px `primary` outline at 40 % opacity |
+| Sand | `surfaceMuted` | title `text` | none | Tonal or plain; cards inside it use `surface` |
+
 - A map strip inside it: height about 96, radius 12, with the pin.
 - **At most one per screen.** Never two blocks of the same weight.
 - When the block opens something, the whole block is the target; its light button repeats the same
@@ -463,7 +530,8 @@ buttons of 44 at the right (**Proposed**; today the value sits between two icon 
 
 **Segmented control** (new): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
-two segments of 36 sharing the width; the selected one is warm black with a `background` label.
+two segments of 36 sharing the width; the selected one is warm black with a `background` label (in dark:
+`pro` with an `onPro` label, as the chip of section 4.4).
 Screen readers get a radio group.
 
 **Switch row** (`SwitchRow.tsx`, **In code**): for a **true yes / no** (« Répéter chaque semaine »).
@@ -480,6 +548,9 @@ consequence.
 |---|---|
 | A person | Initials (one or two letters) in `text` on a sand (`infoSoft`) circle |
 | A dog | A paw glyph in `info` on a sand circle |
+
+**Dark (Decided, not in code yet):** the fallback circle is `infoSoft`, and the glyph or the initials
+are `info`. The mascot keeps its own colours in dark.
 
 ### 4.12 Dog selector
 
@@ -540,6 +611,9 @@ consequence.
 - Create button: 56, `primary` fill, `onPrimary` plus icon, label « Créer »; gap about 10 from the
   capsule. Pressing it opens the « Créer » sheet; the active tab does not change.
 - iOS: glass capsule. Android: opaque, 12 above the gesture zone, no blur.
+- **Dark (Decided, not in code yet):** iPhone glass tinted with `materialTint` (dark); Android opaque
+  `surface` with a 1 px `border`. Active tab: a `primarySoft` pill with a `primary` icon and label.
+  Create button: `primary` fill with an `onPrimary` plus.
 - Unread count on « Discussions » with a `danger` CountBadge.
 - How it is built (one app-drawn bar on both platforms, or native tabs on iOS and an app-drawn bar on
   Android) is open: see [open questions](../open-questions.md).
@@ -562,6 +636,13 @@ consequence.
 
 - **Maps to:** new. Drawn from the logo (ADR 0044), inline vector, never a bitmap.
 - **Decided:** five expressions, and the rule that it never scolds.
+- **Source drawings:** the five expressions exist as standalone SVG files in `mobile/assets/brand/`:
+  `mascot-neutral.svg`, `mascot-happy.svg`, `mascot-wink.svg`, `mascot-curious.svg` and
+  `mascot-asleep.svg`. They share one geometry, with the group ids `ears`, `head`, `markings`,
+  `features` and `eye-lights` (« curious » wraps them in a tilt group). They are the exact drawings of
+  the mock-ups. The app turns them into one inline vector component (no bitmap); the component does
+  not exist yet (section 13).
+- **Dark:** the mascot keeps its own colours in dark.
 
 | Expression | Where |
 |---|---|
@@ -807,6 +888,10 @@ do (« Impossible d'envoyer le souvenir. Réessaie. »).
 | Blur | System (Liquid Glass, blur on older iOS) | None |
 | Touch target | 44 | 48 |
 
+**Dark navigation layer (Decided, not in code yet):** iOS glass tinted with `materialTint` (dark);
+Android opaque `surface` with a 1 px `border`; active tab `primarySoft` pill with a `primary` icon and
+label; round create button `primary` with an `onPrimary` plus (section 4.18).
+
 **Identical on both:** colours, display typeface, cards, coat blocks, sticker badges, mascot, photos,
 buttons, chips, reactions, spacing, radii, copy. Android gains width (412 vs 390 in the mock-ups):
 keep the 16 inset, let cards stretch, do not scale type.
@@ -881,6 +966,18 @@ mix was chosen; their text is in French, like the app.
 | Inbox | [inbox-ios.png](mockups/inbox-ios.png) | [inbox-android.png](mockups/inbox-android.png) |
 | New walk form | [walk-form-ios.png](mockups/walk-form-ios.png) | [walk-form-android.png](mockups/walk-form-android.png) |
 
+The same screens in the dark theme, drawn with the dark values of the charter (section 3.1):
+
+| Screen | iOS dark | Android dark |
+|---|---|---|
+| Feed | [feed-ios-dark.png](mockups/feed-ios-dark.png) | [feed-android-dark.png](mockups/feed-android-dark.png) |
+| Walk detail | [walk-ios-dark.png](mockups/walk-ios-dark.png) | [walk-android-dark.png](mockups/walk-android-dark.png) |
+| Walk detail, registered | [walk-registered-ios-dark.png](mockups/walk-registered-ios-dark.png) | [walk-registered-android-dark.png](mockups/walk-registered-android-dark.png) |
+| Map | [map-ios-dark.png](mockups/map-ios-dark.png) | [map-android-dark.png](mockups/map-android-dark.png) |
+| Profile | [profile-ios-dark.png](mockups/profile-ios-dark.png) | [profile-android-dark.png](mockups/profile-android-dark.png) |
+| Inbox | [inbox-ios-dark.png](mockups/inbox-ios-dark.png) | [inbox-android-dark.png](mockups/inbox-android-dark.png) |
+| New walk form | [walk-form-ios-dark.png](mockups/walk-form-ios-dark.png) | [walk-form-android-dark.png](mockups/walk-form-android-dark.png) |
+
 | Board | File |
 |---|---|
 | Foundations | [charter-foundations.png](mockups/charter-foundations.png) |
@@ -902,7 +999,9 @@ Known differences between the mock-ups and this document (the document wins):
   of sections 4.4, 4.14 and 4.21 apply;
 - the moments board draws the weekly rhythm idea, which is set aside;
 - the map mock-ups write the count as « 21 résultats à flairer autour de toi »; the caption of
-  section 5.5 applies, and the dog word is optional there (section 8).
+  section 5.5 applies, and the dog word is optional there (section 8);
+- the four `charter-*` boards are drawn in the light theme only; the dark-mode panel of the foundations
+  board shows the dark values of today's code, not the charter's (section 3.1).
 
 ## 13. What is not in code yet
 
@@ -911,10 +1010,15 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Tokens:** `radii.xl`, `controlHeights`, `rowHeights`, `avatarSizes`, `iconSizes`, `borderWidths`,
   `opacity`, `typography.display`, `typography.captionStrong`, `successSoft`, `warningSoft`,
   `shadows.card`, `motion.durations.fast/base/slow`, `motion.springs.pop/sheet`, the haptics map.
+- **Dark palette of the charter:** lighter surfaces (`background` `#1E1A17`, `surface` `#2A2420`, and
+  the rest of the scale of section 3.1), `successSoft` and `warningSoft`. The dark values of
+  `tokens.ts` and the contrast test of `theme.test.ts` change with them.
 - **Font:** Bricolage Grotesque is not installed.
 - **Components:** IconButton, TextLink, sticker badge, CountBadge, coat block, ListGroup,
-  SectionHeader, segmented control, dog selector, Toast, docked ActionBar, mascot; Button variants
+  SectionHeader, segmented control, dog selector, Toast, docked ActionBar; Button variants
   and sizes; one Chip.
+- **Mascot:** the five drawings exist as SVG files in `mobile/assets/brand/` (section 4.21); the inline
+  vector component and the `react-native-svg` dependency do not.
 - **Navigation:** the create button is still in the centre (`CentreTabBar.tsx`); the Android tab bar
   is the library's.
 - **Screens:** none is migrated. The profile still has its cover photo.

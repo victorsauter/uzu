@@ -63,7 +63,7 @@ with its test, exactly as the charter describes it.
 9. A walk never shows a cover photo: it shows its map and pin. The profile has no cover photo in new
    designs (its removal from the app, with the erasure of the photos already uploaded, needs a
    specification line first).
-10. Selected chip: warm-black fill. Filter chip rows scroll with a fade at the edge, never clipped.
+10. Selected chip: warm-black fill in light, `pro` fill in dark. Filter chip rows scroll with a fade at the edge, never clipped.
 11. Glass only on the floating navigation layer on iOS; never on content; never on Android.
 12. Never move a control whose place an ADR fixes (tab bar, create button, map search and chips)
     without a new ADR.
@@ -92,6 +92,10 @@ with its test, exactly as the charter describes it.
 Colour roles: `primary` fawn for the one action and active states; `primarySoft` for tonal;
 `text` warm black for selected chips; `infoSoft` sand for fallbacks and the sand coat block;
 `danger` only as described above. White text only on `primary`, `danger` or a darkened photo.
+
+Dark theme: the background is a warm dark grey (not black). Coat blocks stay dark (`primarySoft` or
+`surfaceMuted`; the button and the accents carry the colour), cards have no shadow and no border, the
+selected chip is `pro`. The mascot drawings are in `mobile/assets/brand/` (`mascot-*.svg`).
 
 ## Checklist before reporting
 

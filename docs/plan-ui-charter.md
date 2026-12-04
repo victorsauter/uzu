@@ -104,6 +104,19 @@ Owner feedback and decisions of 2026-12-04:
 - **Feed greeting (part of question 4): decided.** The caption counts what appeared in the member's
   feed since their last visit; with nothing new it reads « Tu es à jour. ». It needs its
   specification line before code.
+- **Dark background (decision 16 of ADR 0066): decided.** The dark theme uses a warm dark grey instead
+  of the near-black of today (`background` `#1E1A17`, `surface` `#2A2420`, the whole surface scale
+  lifted), because a deep black next to a vivid colour tires the eye. The full table, with
+  `successSoft` and `warningSoft` in dark, is in section 3.1 of the charter. The dark values of
+  `tokens.ts` and `theme.test.ts` change in phase 2.
+- **Dark coat blocks and sticker badge (decision 15 of ADR 0066): decided.** Coat blocks stay dark and
+  quiet in dark mode; the button and the accents carry the colour (fawn block `primarySoft` with the
+  `primary` button, warm-black block `surfaceMuted` with an outlined `tonal` button). The sticker
+  badge is `infoSoft` with an `info` outline and shadow. Cards have no shadow in dark; the selected
+  chip is `pro`. Details in sections 3.6, 4.4, 4.5, 4.7 and 4.11 of the charter.
+- **Mascot drawings: done.** The five expressions exist as SVG files in `mobile/assets/brand/`
+  (`mascot-neutral.svg`, `-happy`, `-wink`, `-curious`, `-asleep`), the exact drawings of the mock-ups.
+  The inline vector component of phase 3 is built from them; no bitmap.
 - **Slots beyond eight places: decided.** Eight slots, then a « +N » marker; one line. A walk without
   a place limit shows only the registered dogs.
 - **Mascot (question 6): decided.** Five expressions, at most once per screen; it never scolds.
@@ -186,6 +199,9 @@ Consequences for the phases below:
 - [ ] `typography.display` (34/40, 800) and `typography.captionStrong` (13/18, 600); remove the 21 inline
       `fontWeight` overrides as the primitives move.
 - [ ] Colours: `successSoft`, `warningSoft` (light and dark) with their pairs in `theme.test.ts`.
+- [ ] Dark values of the charter (section 3.1 of the charter: lighter `background`, `surface`,
+      `surfaceMuted`, `border`, `primarySoft`, `infoSoft`, `dangerSoft`, `materialTint`,
+      `materialFallback`, `glassTint`) in `darkColors`; the contrast pairs of `theme.test.ts` updated.
 - [ ] `motion.springs.pop`, `motion.springs.sheet`; `motion.durations = { fast: 140, base: 220, slow: 320 }`.
 - [ ] `lib/haptics.ts`: `selection`, `impactLight`, `impactMedium`, `success`, `warning`, `error`.
 - **Tests:** `src/theme/__tests__/theme.test.ts` extended (contrast of the new pairs, scales exported).
@@ -211,7 +227,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [ ] `Avatar` takes a size name; `Skeleton` shapes use the same sizes.
 - [ ] `EmptyState`: mascot, one primary action; used for every empty list that is a muted line today.
 - [ ] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware).
-- [ ] `Mascot`: the five expressions. `react-native-svg` is not a dependency today and is to be added
+- [ ] `Mascot`: the five expressions, built from the SVG files of `mobile/assets/brand/`. `react-native-svg` is not a dependency today and is to be added
       (check the Expo SDK 58 documentation), because the charter requires an inline vector mascot,
       never a bitmap.
 - [ ] Every interactive primitive goes through `PressableScale`.

@@ -1,0 +1,29 @@
+import { screen } from '@testing-library/react-native';
+
+interface JsonNode {
+  type: string;
+  props: Record<string, unknown>;
+  children?: (JsonNode | string)[] | null;
+}
+
+/**
+ * Every rendered node of a given type, in order, as the test renderer prints it: for what has no
+ * role or text to query by (an icon is `ViewManagerAdapter_SymbolModule`, a spinner `ActivityIndicator`).
+ */
+export function nodesOfType(type: string): JsonNode[] {
+  const found: JsonNode[] = [];
+  const walk = (node: JsonNode | JsonNode[] | string | null) => {
+    if (!node || typeof node === 'string') return;
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (node.type === type) found.push(node);
+    node.children?.forEach(walk);
+  };
+  walk(screen.toJSON() as JsonNode | JsonNode[] | null);
+  return found;
+}
+
+/** The icons drawn on screen (`Icon`), in order. */
+export const iconNodes = () => nodesOfType('ViewManagerAdapter_SymbolModule');
+
+/** The spinners drawn on screen. */
+export const spinnerNodes = () => nodesOfType('ActivityIndicator');

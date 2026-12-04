@@ -23,7 +23,7 @@ export interface ColorTokens {
   primary: string;
   /** Text and icons drawn on `primary`. */
   onPrimary: string;
-  /** Low-emphasis primary tint (selected chip, secondary button). */
+  /** Low-emphasis primary tint (selected chip, tonal button). */
   primarySoft: string;
   /** Professional walks (« Pro » badge, edge of their card, their pin): the strong colour of the coat. */
   pro: string;
@@ -259,6 +259,8 @@ export const opacity = {
   pressed: 0.85,
   /** A veil laid over a surface to calm it (the background layer over the panel's glass). */
   veil: 0.5,
+  /** The tint of an Android ripple, laid over the control in its own foreground colour (Material: 12 %). */
+  ripple: 0.12,
 } as const;
 
 export const typography = {
@@ -300,6 +302,13 @@ export const buttonLabels = {
   sm: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
   md: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   lg: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+} as const;
+
+/** Horizontal padding of the three button sizes (charter 4.1), matching `controlHeights`. */
+export const buttonPaddings = {
+  sm: 14,
+  md: 18,
+  lg: 24,
 } as const;
 
 /** A Reanimated spring (`withSpring`): critically damped or close, short. */
@@ -405,6 +414,7 @@ export interface Theme {
   borderWidths: typeof borderWidths;
   opacity: typeof opacity;
   buttonLabels: typeof buttonLabels;
+  buttonPaddings: typeof buttonPaddings;
   motion: typeof motion;
   shadows: typeof shadows;
   material: (typeof materials)['light' | 'dark'];
@@ -427,6 +437,7 @@ export const lightTheme: Theme = {
   borderWidths,
   opacity,
   buttonLabels,
+  buttonPaddings,
   motion,
   shadows,
   material: materials.light,

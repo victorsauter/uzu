@@ -12,7 +12,7 @@ holds the rules that matter most and the checklist; the charter holds the detail
 in code yet » (for example IconButton, SectionHeader, the coat block, the docked ActionBar).
 The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
-in `tokens.ts` now, but no component reads them until its own migration step. Until the migration of `docs/plan-ui-charter.md` adds them:
+in `tokens.ts` now, but a component reads them only once its own migration step is done (`Chip`, `ChipRow` and `SegmentedControl` do; `Chip` has four kinds: filter 36, choice 44, floating 44, dog tag 28). Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -64,7 +64,7 @@ with its test, exactly as the charter describes it.
 9. A walk never shows a cover photo: it shows its map and pin. The profile has no cover photo in new
    designs (its removal from the app, with the erasure of the photos already uploaded, needs a
    specification line first).
-10. Selected chip: warm-black fill in light, `pro` fill in dark. Filter chip rows scroll with a fade at the edge, never clipped.
+10. Selected chip: warm-black fill in light, `pro` fill in dark (`Chip`; a row is a `ChipRow`, which scrolls with a fade at the edge, never clipped). A choice between two named options is a `SegmentedControl`.
 11. Glass only on the floating navigation layer on iOS; never on content; never on Android.
 12. Never move a control whose place an ADR fixes (tab bar, create button, map search and chips)
     without a new ADR.
@@ -77,19 +77,20 @@ with its test, exactly as the charter describes it.
 
 ## Quick reference
 
-| Scale | Values | Existing token today |
-|---|---|---|
-| Spacing | inset 16 · sections 24 · title to content 12 · cards 12 · card padding 16 · inside 8 | `spacing` |
-| Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii.xl` (28) |
-| Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
-| Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
-| Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |
-| Icons | 16 · 20 · 24 · 32 | `iconSizes` |
-| Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android); `minTouchSize = 48` stays until phase B |
-| Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52 | `Button`: primary, secondary, danger; one size |
-| Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (with `display` and `captionStrong`), `fonts`, `displayLetterSpacing` (the display face is chosen by `Text`), `buttonLabels` |
-| Motion | press 0.96 · 140 selection · 220 menu, sheet · 320 success | `motion.durations` (`fast` 140 · `base` 220 · `slow` 320), `motion.springs` (`pop`, `sheet`) |
-| Haptics | selection tick · medium impact (paw) · success · error | `haptics`: `selection`, `impactLight`, `impactMedium`, `success`, `warning`, `error` |
+| Scale           | Values                                                                                                                            | Existing token today                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Spacing         | inset 16 · sections 24 · title to content 12 · cards 12 · card padding 16 · inside 8                                              | `spacing`                                                                                                                                 |
+| Radii           | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule                                                  | `radii.xl` (28)                                                                                                                           |
+| Control heights | 36 compact · 44 standard · 52 primary and fields                                                                                  | `controlHeights` (36 · 44 · 52)                                                                                                           |
+| Chips           | filter 36 · form choice 44 with a check · floating 44 on `Material` · dog tag 28 (not a button) · segmented track 44, segments 36 | `Chip` `kind`, `ChipRow`, `SegmentedControl`, `dogTag`                                                                                    |
+| Rows            | 56 one line · 68 avatar and two lines                                                                                             | `rowHeights`                                                                                                                              |
+| Avatars         | 24 · 32 · 44 · 64 · 96                                                                                                            | `avatarSizes` (`Avatar` still defaults to 48)                                                                                             |
+| Icons           | 16 · 20 · 24 · 32                                                                                                                 | `iconSizes`                                                                                                                               |
+| Touch target    | 44 iOS · 48 Android                                                                                                               | `touchTarget` (44 iOS, 48 Android); `minTouchSize = 48` stays until phase B                                                               |
+| Buttons         | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52                                                                          | `Button`: primary, secondary, danger; one size                                                                                            |
+| Type            | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18   | `typography` (with `display` and `captionStrong`), `fonts`, `displayLetterSpacing` (the display face is chosen by `Text`), `buttonLabels` |
+| Motion          | press 0.96 · 140 selection · 220 menu, sheet · 320 success                                                                        | `motion.durations` (`fast` 140 · `base` 220 · `slow` 320), `motion.springs` (`pop`, `sheet`)                                              |
+| Haptics         | selection tick · medium impact (paw) · success · error                                                                            | `haptics`: `selection`, `impactLight`, `impactMedium`, `success`, `warning`, `error`                                                      |
 
 Colour roles: `primary` fawn for the one action and active states; `primarySoft` for tonal;
 `text` warm black for selected chips; `infoSoft` sand for fallbacks and the sand coat block;

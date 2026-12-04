@@ -32,12 +32,12 @@ without an ADR is a defect. A control whose place an ADR fixes is never moved by
 
 **Legend used in the tables.**
 
-| Mark | Meaning |
-|---|---|
-| **Decided** | Decision of the owner (04/12/2026) or of an accepted ADR. Changing it needs an ADR. |
-| **Default** | Working default proposed to the owner and not contradicted. Open to change; see [open questions](../open-questions.md). |
-| **In code** | Exists today in `tokens.ts` or `mobile/src/components/` (checked on 04/12/2026). |
-| **Proposed** | Part of the charter, **not in code yet**. Added by the migration plan. |
+| Mark         | Meaning                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| **Decided**  | Decision of the owner (04/12/2026) or of an accepted ADR. Changing it needs an ADR.                                     |
+| **Default**  | Working default proposed to the owner and not contradicted. Open to change; see [open questions](../open-questions.md). |
+| **In code**  | Exists today in `tokens.ts` or `mobile/src/components/` (checked on 04/12/2026).                                        |
+| **Proposed** | Part of the charter, **not in code yet**. Added by the migration plan.                                                  |
 
 ## 2. Principles
 
@@ -69,54 +69,54 @@ Existing roles. Light values are copied from `tokens.ts`. The **dark values are 
 because a deep black next to a vivid colour tires the eye. The whole dark surface scale moves together.
 These dark values are **in code** since the pull request A2b (`tokens.ts`, `darkColors`).
 
-| Token | Light | Dark | Use | Status |
-|---|---|---|---|---|
-| `background` | `#FBF6EC` | `#1E1A17` | Screen background | In code |
-| `surface` | `#FFFDF9` | `#2A2420` | Cards, fields, sheets, opaque bars on Android | In code |
-| `surfaceMuted` | `#F3EADC` | `#362F29` | Unselected filter chip, segmented track, disabled button fill, quiet cells | In code |
-| `border` | `#E3D3BC` | `#4D4239` | Field border, hairlines inside a grouped card | In code |
-| `text` | `#1F1A17` | `#F6EEE2` | Body text; selected chip fill in light (warm black) | In code |
-| `textMuted` | `#62564A` | `#BFAE9A` | Captions, labels of secondary information, disabled label | In code |
-| `primary` | `#9C5626` | `#E0A06C` | Fawn: the one primary button, links, active states, fawn coat block | In code |
-| `onPrimary` | `#FFFFFF` | `#24140A` | Text and icons on `primary` | In code |
-| `primarySoft` | `#F5E8D7` | `#453222` | Tonal button, tinted card, dog tag; in dark also the fawn coat block and the active tab pill | In code |
-| `pro` | `#1F1A17` | `#F3EADB` | Warm-black coat block, « Pro » badge; in dark also the selected chip fill | In code |
-| `onPro` | `#FBF6EC` | `#1F1A17` | Text on `pro` | In code |
-| `danger` | `#A8322A` | `#F2B3A8` | Destructive text, filled danger button (irreversible only), tab bar count badge | In code |
-| `onDanger` | `#FFFFFF` | `#5A1610` | Text on `danger` | In code |
-| `dangerSoft` | `#F8E0D9` | `#542922` | Soft danger button and banner | In code |
-| `success` | `#4A6326` | `#B5CC8A` | Success text and icons | In code |
-| `warning` | `#7A4F00` | `#EEC36E` | Warning text and icons | In code |
-| `info` | `#5C3A1C` | `#E9C9A0` | Text on `infoSoft` | In code |
-| `infoSoft` | `#E9C9A0` | `#46382B` | Sand: information banner, sand coat block, avatar fallback, logo background; in dark also the sticker badge fill | In code |
-| `materialTint`, `materialFallback`, `glassTint`, `glassEdge`, `separator` | see `tokens.ts` | see `tokens.ts`; `materialTint`, `materialFallback` and `glassTint` change with the dark surfaces (table below) | Navigation layer only (section 3.7) | In code |
-| `pinCarer`, `pinBusiness`, `pinClub`, `pinRequest` and their `on*` | see `tokens.ts` | see `tokens.ts` | Map markers (ADR 0054) | In code |
+| Token                                                                     | Light           | Dark                                                                                                            | Use                                                                                                              | Status  |
+| ------------------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------- |
+| `background`                                                              | `#FBF6EC`       | `#1E1A17`                                                                                                       | Screen background                                                                                                | In code |
+| `surface`                                                                 | `#FFFDF9`       | `#2A2420`                                                                                                       | Cards, fields, sheets, opaque bars on Android                                                                    | In code |
+| `surfaceMuted`                                                            | `#F3EADC`       | `#362F29`                                                                                                       | Unselected filter chip, segmented track, disabled button fill, quiet cells                                       | In code |
+| `border`                                                                  | `#E3D3BC`       | `#4D4239`                                                                                                       | Field border, hairlines inside a grouped card                                                                    | In code |
+| `text`                                                                    | `#1F1A17`       | `#F6EEE2`                                                                                                       | Body text; selected chip fill in light (warm black)                                                              | In code |
+| `textMuted`                                                               | `#62564A`       | `#BFAE9A`                                                                                                       | Captions, labels of secondary information, disabled label                                                        | In code |
+| `primary`                                                                 | `#9C5626`       | `#E0A06C`                                                                                                       | Fawn: the one primary button, links, active states, fawn coat block                                              | In code |
+| `onPrimary`                                                               | `#FFFFFF`       | `#24140A`                                                                                                       | Text and icons on `primary`                                                                                      | In code |
+| `primarySoft`                                                             | `#F5E8D7`       | `#453222`                                                                                                       | Tonal button, tinted card, dog tag; in dark also the fawn coat block and the active tab pill                     | In code |
+| `pro`                                                                     | `#1F1A17`       | `#F3EADB`                                                                                                       | Warm-black coat block, « Pro » badge; in dark also the selected chip fill                                        | In code |
+| `onPro`                                                                   | `#FBF6EC`       | `#1F1A17`                                                                                                       | Text on `pro`                                                                                                    | In code |
+| `danger`                                                                  | `#A8322A`       | `#F2B3A8`                                                                                                       | Destructive text, filled danger button (irreversible only), tab bar count badge                                  | In code |
+| `onDanger`                                                                | `#FFFFFF`       | `#5A1610`                                                                                                       | Text on `danger`                                                                                                 | In code |
+| `dangerSoft`                                                              | `#F8E0D9`       | `#542922`                                                                                                       | Soft danger button and banner                                                                                    | In code |
+| `success`                                                                 | `#4A6326`       | `#B5CC8A`                                                                                                       | Success text and icons                                                                                           | In code |
+| `warning`                                                                 | `#7A4F00`       | `#EEC36E`                                                                                                       | Warning text and icons                                                                                           | In code |
+| `info`                                                                    | `#5C3A1C`       | `#E9C9A0`                                                                                                       | Text on `infoSoft`                                                                                               | In code |
+| `infoSoft`                                                                | `#E9C9A0`       | `#46382B`                                                                                                       | Sand: information banner, sand coat block, avatar fallback, logo background; in dark also the sticker badge fill | In code |
+| `materialTint`, `materialFallback`, `glassTint`, `glassEdge`, `separator` | see `tokens.ts` | see `tokens.ts`; `materialTint`, `materialFallback` and `glassTint` change with the dark surfaces (table below) | Navigation layer only (section 3.7)                                                                              | In code |
+| `pinCarer`, `pinBusiness`, `pinClub`, `pinRequest` and their `on*`        | see `tokens.ts` | see `tokens.ts`                                                                                                 | Map markers (ADR 0054)                                                                                           | In code |
 
 Soft pairs:
 
-| Token | Light | Dark | Pair | Use | Status |
-|---|---|---|---|---|---|
-| `successSoft` | `#E4ECD3` (In code) | `#333D25` (Decided) | `success` on it | « Inscrit » capsule, success badge | In code (light and dark) |
+| Token         | Light               | Dark                | Pair            | Use                                       | Status                   |
+| ------------- | ------------------- | ------------------- | --------------- | ----------------------------------------- | ------------------------ |
+| `successSoft` | `#E4ECD3` (In code) | `#333D25` (Decided) | `success` on it | « Inscrit » capsule, success badge        | In code (light and dark) |
 | `warningSoft` | `#F6E3B8` (In code) | `#493A1E` (Decided) | `warning` on it | « Bientôt complet » badge, warning banner | In code (light and dark) |
 
 **Dark palette of the charter** (**Decided**, 04/12/2026; **in code** since A2b). The owner looked at dark
 mock-ups and asked for a lighter background: a deep black next to a vivid colour tires the eye. The value
 before A2b on the left, the charter's value (now in `tokens.ts`) on the right:
 
-| Token | Before A2b | Charter (dark), in code |
-|---|---|---|
-| `background` | `#14100D` | `#1E1A17` |
-| `surface` | `#201914` | `#2A2420` |
-| `surfaceMuted` | `#2C231C` | `#362F29` |
-| `border` | `#43372D` | `#4D4239` |
-| `primarySoft` | `#3A291B` | `#453222` |
-| `infoSoft` | `#3B2E22` | `#46382B` |
-| `dangerSoft` | `#4A201A` | `#542922` |
-| `materialTint` | `#201914A6` | `#2A2420A6` |
-| `materialFallback` | `#201914F2` | `#2A2420F2` |
-| `glassTint` | `#14100D40` | `#1E1A1740` |
-| `successSoft` | `#2C231C` (provisional) | `#333D25` |
-| `warningSoft` | `#2C231C` (provisional) | `#493A1E` |
+| Token              | Before A2b              | Charter (dark), in code |
+| ------------------ | ----------------------- | ----------------------- |
+| `background`       | `#14100D`               | `#1E1A17`               |
+| `surface`          | `#201914`               | `#2A2420`               |
+| `surfaceMuted`     | `#2C231C`               | `#362F29`               |
+| `border`           | `#43372D`               | `#4D4239`               |
+| `primarySoft`      | `#3A291B`               | `#453222`               |
+| `infoSoft`         | `#3B2E22`               | `#46382B`               |
+| `dangerSoft`       | `#4A201A`               | `#542922`               |
+| `materialTint`     | `#201914A6`             | `#2A2420A6`             |
+| `materialFallback` | `#201914F2`             | `#2A2420F2`             |
+| `glassTint`        | `#14100D40`             | `#1E1A1740`             |
+| `successSoft`      | `#2C231C` (provisional) | `#333D25`               |
+| `warningSoft`      | `#2C231C` (provisional) | `#493A1E`               |
 
 Unchanged in dark: `text` `#F6EEE2`, `textMuted` `#BFAE9A`, `primary` `#E0A06C`, `onPrimary` `#24140A`,
 `pro` `#F3EADB`, `onPro` `#1F1A17`, `danger` `#F2B3A8`, `onDanger` `#5A1610`, `success` `#B5CC8A`,
@@ -132,43 +132,43 @@ checks of `src/theme/__tests__/theme.test.ts` with them.
 - White text only on `primary`, `danger`, or a darkened photo; off-white only on `pro`.
 - Ratios computed while writing this charter (WCAG formula, light theme; all of them are now asserted in the test file, in light and dark):
 
-| Pair | Ratio |
-|---|---|
-| `onPrimary` on `primary` | 5.57 |
-| `primary` on `primarySoft` (tonal button) | 4.61 |
-| `textMuted` on `background` | 6.61 |
-| `textMuted` on `surfaceMuted` | 5.97 |
-| `onPro` on `pro` | 16.0 |
-| `text` on `infoSoft` | 10.94 |
-| `danger` on `dangerSoft` | 5.28 |
-| `success` on `successSoft` | 5.55 |
-| `warning` on `warningSoft` | 5.63 |
+| Pair                                      | Ratio |
+| ----------------------------------------- | ----- |
+| `onPrimary` on `primary`                  | 5.57  |
+| `primary` on `primarySoft` (tonal button) | 4.61  |
+| `textMuted` on `background`               | 6.61  |
+| `textMuted` on `surfaceMuted`             | 5.97  |
+| `onPro` on `pro`                          | 16.0  |
+| `text` on `infoSoft`                      | 10.94 |
+| `danger` on `dangerSoft`                  | 5.28  |
+| `success` on `successSoft`                | 5.55  |
+| `warning` on `warningSoft`                | 5.63  |
 
 Dark theme, with the dark values of the charter (WCAG formula; asserted in the test file since A2b). Every text
 pair meets 4.5:1:
 
-| Pair | Ratio |
-|---|---|
-| `text` on `background` | 15.0 |
-| `text` on `surface` | 13.3 |
-| `text` on `surfaceMuted` | 11.4 |
-| `textMuted` on `background` | 8.0 |
-| `textMuted` on `surface` | 7.1 |
-| `textMuted` on `surfaceMuted` | 6.1 |
-| `primary` on `background` | 7.8 |
-| `primary` on `surface` | 6.9 |
-| `primary` on `surfaceMuted` | 5.9 |
-| `primary` on `primarySoft` | 5.4 |
-| `text` on `primarySoft` | 10.5 |
-| `textMuted` on `primarySoft` | 5.6 |
-| `onPrimary` on `primary` | 8.0 |
-| `onPro` on `pro` | 14.5 |
-| `text` on `infoSoft` | 9.8 |
-| `info` on `infoSoft` | 7.2 |
-| `success` on `successSoft` | 6.5 |
-| `warning` on `warningSoft` | 6.6 |
-| `danger` on `dangerSoft` | 6.9 |
-| `onDanger` on `danger` | 7.6 |
+| Pair                          | Ratio |
+| ----------------------------- | ----- |
+| `text` on `background`        | 15.0  |
+| `text` on `surface`           | 13.3  |
+| `text` on `surfaceMuted`      | 11.4  |
+| `textMuted` on `background`   | 8.0   |
+| `textMuted` on `surface`      | 7.1   |
+| `textMuted` on `surfaceMuted` | 6.1   |
+| `primary` on `background`     | 7.8   |
+| `primary` on `surface`        | 6.9   |
+| `primary` on `surfaceMuted`   | 5.9   |
+| `primary` on `primarySoft`    | 5.4   |
+| `text` on `primarySoft`       | 10.5  |
+| `textMuted` on `primarySoft`  | 5.6   |
+| `onPrimary` on `primary`      | 8.0   |
+| `onPro` on `pro`              | 14.5  |
+| `text` on `infoSoft`          | 9.8   |
+| `info` on `infoSoft`          | 7.2   |
+| `success` on `successSoft`    | 6.5   |
+| `warning` on `warningSoft`    | 6.6   |
+| `danger` on `dangerSoft`      | 6.9   |
+| `onDanger` on `danger`        | 7.6   |
 
 **Colour rules.**
 
@@ -187,25 +187,25 @@ Body text uses the system font (San Francisco on iOS, Roboto on Android). The di
 `@expo-google-fonts/bricolage-grotesque`, weights 700 and 800). It is **in code**: loaded at run time
 with the splash screen held, and chosen in one place, `Text` ([ADR 0067](../adr/0067-display-typeface-loading.md)).
 
-| Role | Size / line height | Weight | Face | Use | Status |
-|---|---|---|---|---|---|
-| `display` | 34 / 40 | 800 | Display | Title of a tab screen (feed greeting, « Discussions »), big numbers | In code |
-| `title` | 28 / 34 | 700 (800 in the display face) | Display | Title of a detail screen (walk, dog, profile name) | In code |
-| `heading` | 22 / 28 | 700 | System | Section title | In code |
-| `subheading` | 17 / 24 | 600 | System | Card title, person or dog name, row title | In code |
-| `body` | 16 / 22 | 400 | System | Running text (**Decided**: 16, not 17) | In code |
-| `label` | 15 / 20 | 600 | System | Button label (44), field label | In code |
-| `caption` | 13 / 18 | 400 | System | Metadata, helper text, time | In code |
-| `captionStrong` | 13 / 18 | 600 | System | Badge, overline (kicker), « Facultatif » | In code |
+| Role            | Size / line height | Weight                        | Face    | Use                                                                 | Status  |
+| --------------- | ------------------ | ----------------------------- | ------- | ------------------------------------------------------------------- | ------- |
+| `display`       | 34 / 40            | 800                           | Display | Title of a tab screen (feed greeting, « Discussions »), big numbers | In code |
+| `title`         | 28 / 34            | 700 (800 in the display face) | Display | Title of a detail screen (walk, dog, profile name)                  | In code |
+| `heading`       | 22 / 28            | 700                           | System  | Section title                                                       | In code |
+| `subheading`    | 17 / 24            | 600                           | System  | Card title, person or dog name, row title                           | In code |
+| `body`          | 16 / 22            | 400                           | System  | Running text (**Decided**: 16, not 17)                              | In code |
+| `label`         | 15 / 20            | 600                           | System  | Button label (44), field label                                      | In code |
+| `caption`       | 13 / 18            | 400                           | System  | Metadata, helper text, time                                         | In code |
+| `captionStrong` | 13 / 18            | 600                           | System  | Badge, overline (kicker), « Facultatif »                            | In code |
 
 Where the display face is allowed, and nowhere else:
 
-| Place | Metrics | Weight |
-|---|---|---|
-| Screen title (tab) | `display` 34 / 40 | 800 |
-| Detail screen title | `title` 28 / 34 | 800 |
-| Title of a coat block | 22 / 28 (`heading` metrics) | 800 |
-| Big number (date and time in the rendez-vous block, a figure) | 28 / 34 (`title` metrics) | 800 |
+| Place                                                         | Metrics                     | Weight |
+| ------------------------------------------------------------- | --------------------------- | ------ |
+| Screen title (tab)                                            | `display` 34 / 40           | 800    |
+| Detail screen title                                           | `title` 28 / 34             | 800    |
+| Title of a coat block                                         | 22 / 28 (`heading` metrics) | 800    |
+| Big number (date and time in the rendez-vous block, a figure) | 28 / 34 (`title` metrics)   | 800    |
 
 Rules:
 
@@ -223,29 +223,29 @@ Rules:
 
 The scale is unchanged: `spacing` = 4 · 8 · 12 · 16 · 24 · 32 (**In code**). Usage is fixed:
 
-| Gap | Value | Token |
-|---|---|---|
-| Screen inset (left and right) | 16 | `spacing.lg` |
-| Between two sections | 24 | `spacing.xl` |
-| Section title to its content | 12 | `spacing.md` |
-| Between two cards | 12 | `spacing.md` |
-| Card padding | 16 | `spacing.lg` |
-| Between elements inside a card | 8 | `spacing.sm` |
-| Icon to text | 8 | `spacing.sm` |
-| 4 and 32 | no fixed use | `spacing.xs`, `spacing.xxl` |
+| Gap                            | Value        | Token                       |
+| ------------------------------ | ------------ | --------------------------- |
+| Screen inset (left and right)  | 16           | `spacing.lg`                |
+| Between two sections           | 24           | `spacing.xl`                |
+| Section title to its content   | 12           | `spacing.md`                |
+| Between two cards              | 12           | `spacing.md`                |
+| Card padding                   | 16           | `spacing.lg`                |
+| Between elements inside a card | 8            | `spacing.sm`                |
+| Icon to text                   | 8            | `spacing.sm`                |
+| 4 and 32                       | no fixed use | `spacing.xs`, `spacing.xxl` |
 
 Today the review measured 16 between sections, and 8, 12 or 16 between a title and its content
 depending on the screen.
 
 ### 3.4 Radii
 
-| Token | Value | Use | Status |
-|---|---|---|---|
-| `radii.sm` | 8 | Thumbnails, inner elements | In code |
-| `radii.md` | 12 | Fields, photos and map strips inside a card or block | In code |
-| `radii.lg` | 20 | Cards, grouped list cards | In code |
-| `radii.xl` | 28 | Coat blocks, sheets, the sheet rising over a map | In code |
-| `radii.pill` | 999 | Every button, chip, badge, segmented control, tab bar capsule | In code |
+| Token        | Value | Use                                                           | Status  |
+| ------------ | ----- | ------------------------------------------------------------- | ------- |
+| `radii.sm`   | 8     | Thumbnails, inner elements                                    | In code |
+| `radii.md`   | 12    | Fields, photos and map strips inside a card or block          | In code |
+| `radii.lg`   | 20    | Cards, grouped list cards                                     | In code |
+| `radii.xl`   | 28    | Coat blocks, sheets, the sheet rising over a map              | In code |
+| `radii.pill` | 999   | Every button, chip, badge, segmented control, tab bar capsule | In code |
 
 **Concentric rule:** inner radius = outer radius − inner padding. A card of 20 with an 8 padding holds
 an element of 12; a coat block of 28 with a 16 padding holds a map strip of 12.
@@ -254,11 +254,11 @@ an element of 12; a coat block of 28 with a 16 padding holds a map strip of 12.
 
 Control heights, three only:
 
-| Token | Value | Use | Status |
-|---|---|---|---|
-| `controlHeights.sm` | 36 | Filter chips, actions inside a row or a card, segments of a segmented control | In code |
-| `controlHeights.md` | 44 | Secondary buttons, icon buttons, floating controls, form choice chips, segmented track | In code |
-| `controlHeights.lg` | 52 | The primary action, fields | In code |
+| Token               | Value | Use                                                                                    | Status  |
+| ------------------- | ----- | -------------------------------------------------------------------------------------- | ------- |
+| `controlHeights.sm` | 36    | Filter chips, actions inside a row or a card, segments of a segmented control          | In code |
+| `controlHeights.md` | 44    | Secondary buttons, icon buttons, floating controls, form choice chips, segmented track | In code |
+| `controlHeights.lg` | 52    | The primary action, fields                                                             | In code |
 
 `controlHeights` replaces the former single `controlHeight = 44`: its callers now read
 `controlHeights.md`. The review measured 36, 40, 44, 48, 52, 56 and 64 for controls of the same family.
@@ -267,54 +267,55 @@ Exception: the round create button is 56 (section 4.18), the token `createButton
 
 Row heights:
 
-| Token | Value | Use | Status |
-|---|---|---|---|
-| `rowHeights.md` | 56 | One line of text (settings row, switch row) | In code |
-| `rowHeights.lg` | 68 | Avatar 44 and two lines (person, dog, conversation) | In code |
+| Token           | Value | Use                                                 | Status  |
+| --------------- | ----- | --------------------------------------------------- | ------- |
+| `rowHeights.md` | 56    | One line of text (settings row, switch row)         | In code |
+| `rowHeights.lg` | 68    | Avatar 44 and two lines (person, dog, conversation) | In code |
 
 Avatar sizes:
 
-| Token | Value | Use | Status |
-|---|---|---|---|
-| `avatarSizes.xs` | 24 | Stack, label | In code |
-| `avatarSizes.sm` | 32 | Message bubble, comment, participant slot | In code |
-| `avatarSizes.md` | 44 | List row, author of a souvenir, organiser, dog selector | In code |
-| `avatarSizes.lg` | 64 | Dog card | In code |
-| `avatarSizes.xl` | 96 | Profile header | In code |
+| Token            | Value | Use                                                     | Status  |
+| ---------------- | ----- | ------------------------------------------------------- | ------- |
+| `avatarSizes.xs` | 24    | Stack, label                                            | In code |
+| `avatarSizes.sm` | 32    | Message bubble, comment, participant slot               | In code |
+| `avatarSizes.md` | 44    | List row, author of a souvenir, organiser, dog selector | In code |
+| `avatarSizes.lg` | 64    | Dog card                                                | In code |
+| `avatarSizes.xl` | 96    | Profile header                                          | In code |
 
 Today `Avatar` defaults to 48 and at least nine sizes are in use (20 to 96, and 120 on the dog
 screen).
 
 Icon sizes (stroke icons, 24 grid, stroke 1.8, round caps; never an emoji or an icon font):
 
-| Token | Value | Use | Status |
-|---|---|---|---|
-| `iconSizes.sm` | 16 | In a caption or a badge | In code |
-| `iconSizes.md` | 20 | In a button or a chip | In code |
-| `iconSizes.lg` | 24 | Navigation, tabs, row icon | In code |
-| `iconSizes.xl` | 32 | Highlight | In code |
+| Token          | Value | Use                        | Status  |
+| -------------- | ----- | -------------------------- | ------- |
+| `iconSizes.sm` | 16    | In a caption or a badge    | In code |
+| `iconSizes.md` | 20    | In a button or a chip      | In code |
+| `iconSizes.lg` | 24    | Navigation, tabs, row icon | In code |
+| `iconSizes.xl` | 32    | Highlight                  | In code |
 
 Touch targets:
 
-| Platform | Minimum target | Note |
-|---|---|---|
-| iOS | 44 × 44 | Apple HIG |
-| Android | 48 × 48 | Material |
-| Tokens | `touchTargets = { ios: 44, android: 48 }` and `touchTarget` (the value of the running platform) | **In code**; no component reads them yet |
-| Token today | `minTouchSize = 48` | **In code**, applied on both platforms; `touchTarget` replaces it once its callers have moved (phase B) |
+| Platform    | Minimum target                                                                                  | Note                                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| iOS         | 44 × 44                                                                                         | Apple HIG                                                                                               |
+| Android     | 48 × 48                                                                                         | Material                                                                                                |
+| Tokens      | `touchTargets = { ios: 44, android: 48 }` and `touchTarget` (the value of the running platform) | **In code**; no component reads them yet                                                                |
+| Token today | `minTouchSize = 48`                                                                             | **In code**, applied on both platforms; `touchTarget` replaces it once its callers have moved (phase B) |
 
 A control drawn at 36 keeps a target of at least 44 (48 on Android) through `hitSlop` or padding.
 
-Other scales (**In code**; no component reads them yet):
+Other scales (**In code**; the dog tag chip is read by `Chip`, the rest by no component yet):
 
-| Token | Value | Use |
-|---|---|---|
-| `borderWidths.hairline` | `StyleSheet.hairlineWidth` | Hairline between rows, under a bar |
-| `borderWidths.thin` | 1 | Border of a card, a chip, an opaque Android capsule |
-| `borderWidths.control` | 1.5 | Border of a field or a control that must read as a control |
-| `opacity.disabled` | 0.5 | A disabled control that keeps its look |
-| `opacity.pressed` | 0.85 | A pressed row, card or image |
-| `opacity.veil` | 0.5 | A veil over a surface |
+| Token                               | Value                      | Use                                                        |
+| ----------------------------------- | -------------------------- | ---------------------------------------------------------- |
+| `dogTag.height`, `dogTag.thumbnail` | 28, 20                     | The dog tag chip (section 4.4) and its thumbnail           |
+| `borderWidths.hairline`             | `StyleSheet.hairlineWidth` | Hairline between rows, under a bar                         |
+| `borderWidths.thin`                 | 1                          | Border of a card, a chip, an opaque Android capsule        |
+| `borderWidths.control`              | 1.5                        | Border of a field or a control that must read as a control |
+| `opacity.disabled`                  | 0.5                        | A disabled control that keeps its look                     |
+| `opacity.pressed`                   | 0.85                       | A pressed row, card or image                               |
+| `opacity.veil`                      | 0.5                        | A veil over a surface                                      |
 
 The three opacities are the values the app already used most (disabled 0.5 in `Button` and `Chip`,
 pressed 0.85 in `Button` and `ParticipantsCard`, veil 0.5 for the panel's background layer), so that
@@ -323,12 +324,12 @@ photo-specific value yet.
 
 ### 3.6 Shadows
 
-| Token | Use | Status |
-|---|---|---|
-| `shadows.floating` | Floating control drawn without Liquid Glass | In code |
-| `shadows.menu` | Menu open under its pill | In code |
-| `shadows.panel` | Sliding panel, docked bar (casts upwards) | In code |
-| `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (no component uses it yet) |
+| Token              | Use                                                                                                                                                                                                                         | Status                             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `shadows.floating` | Floating control drawn without Liquid Glass                                                                                                                                                                                 | In code                            |
+| `shadows.menu`     | Menu open under its pill                                                                                                                                                                                                    | In code                            |
+| `shadows.panel`    | Sliding panel, docked bar (casts upwards)                                                                                                                                                                                   | In code                            |
+| `shadows.card`     | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (no component uses it yet) |
 
 Rules:
 
@@ -344,14 +345,14 @@ Rules:
 
 ### 3.7 Materials
 
-| Context | iOS | Android |
-|---|---|---|
-| Tab bar | Glass capsule (Liquid Glass on iOS 26 and later) | Opaque `surface` capsule, 1 px `border`, soft shadow; no blur |
-| Floating controls over the map or a photo | Glass circle 44 | Opaque `surface` circle 48 with shadow |
-| Compact header after scroll | Glass bar | Opaque small top app bar with a hairline |
-| Docked action bar | Glass bar | Opaque `surface`, 1 px top hairline, upward shadow |
-| Sheets | System sheet material | Opaque `surface`, drag handle |
-| Content (cards, blocks, lists) | Never glass | Never glass |
+| Context                                   | iOS                                              | Android                                                       |
+| ----------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------- |
+| Tab bar                                   | Glass capsule (Liquid Glass on iOS 26 and later) | Opaque `surface` capsule, 1 px `border`, soft shadow; no blur |
+| Floating controls over the map or a photo | Glass circle 44                                  | Opaque `surface` circle 48 with shadow                        |
+| Compact header after scroll               | Glass bar                                        | Opaque small top app bar with a hairline                      |
+| Docked action bar                         | Glass bar                                        | Opaque `surface`, 1 px top hairline, upward shadow            |
+| Sheets                                    | System sheet material                            | Opaque `surface`, drag handle                                 |
+| Content (cards, blocks, lists)            | Never glass                                      | Never glass                                                   |
 
 Rules:
 
@@ -373,20 +374,20 @@ on 04/12/2026) or « new ».
 - **Maps to:** `Button.tsx` (today: variants `primary`, `secondary`, `danger`; one size; radius 12).
   `secondary` becomes `tonal`.
 
-| Variant | Fill | Label | Use |
-|---|---|---|---|
-| `primary` | `primary` | `onPrimary` | The one primary action of the screen |
-| `tonal` | `primarySoft` | `primary` | Secondary action; replaces the outlined button |
-| `plain` | none | `primary` | Low-emphasis action, text link in a row; target 44 |
-| `dangerSoft` | `dangerSoft` | `danger` | Reversible destructive action (« Retirer ma zone ») |
-| `danger` | `danger` | `onDanger` | Irreversible action, in its confirmation only (« Supprimer mon compte ») |
-| On a coat block | Light: `background` on fawn; on warm black a dark tonal `#3A291B` (needs a token, Proposed). Dark: `primary` on fawn; `tonal` with a 1 px `primary` outline at 40 % on warm black | Light: `text` on fawn; sand on warm black. Dark: as the `primary` and `tonal` variants | The button inside a coat block (section 4.7) |
+| Variant         | Fill                                                                                                                                                                              | Label                                                                                  | Use                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `primary`       | `primary`                                                                                                                                                                         | `onPrimary`                                                                            | The one primary action of the screen                                     |
+| `tonal`         | `primarySoft`                                                                                                                                                                     | `primary`                                                                              | Secondary action; replaces the outlined button                           |
+| `plain`         | none                                                                                                                                                                              | `primary`                                                                              | Low-emphasis action, text link in a row; target 44                       |
+| `dangerSoft`    | `dangerSoft`                                                                                                                                                                      | `danger`                                                                               | Reversible destructive action (« Retirer ma zone »)                      |
+| `danger`        | `danger`                                                                                                                                                                          | `onDanger`                                                                             | Irreversible action, in its confirmation only (« Supprimer mon compte ») |
+| On a coat block | Light: `background` on fawn; on warm black a dark tonal `#3A291B` (needs a token, Proposed). Dark: `primary` on fawn; `tonal` with a 1 px `primary` outline at 40 % on warm black | Light: `text` on fawn; sand on warm black. Dark: as the `primary` and `tonal` variants | The button inside a coat block (section 4.7)                             |
 
-| Size | Height | Label | Horizontal padding |
-|---|---|---|---|
-| `sm` | 36 | 14 / 600 | 14 |
-| `md` | 44 | 15 / 600 | 18 |
-| `lg` | 52 | 17 / 600 | 24 |
+| Size | Height | Label    | Horizontal padding |
+| ---- | ------ | -------- | ------------------ |
+| `sm` | 36     | 14 / 600 | 14                 |
+| `md` | 44     | 15 / 600 | 18                 |
+| `lg` | 52     | 17 / 600 | 24                 |
 
 - **States:** normal; pressed (scale 0.96 on iOS, ripple on Android); disabled (`surfaceMuted` fill,
   `textMuted` label, no transparency); loading (spinner in place of the label, width unchanged).
@@ -400,11 +401,11 @@ on 04/12/2026) or « new ».
 - **Maps to:** new. Replaces the hand-built round buttons in `ActionMenu.tsx`, `AgendaButton.tsx`,
   `discover/shared.tsx` and the remove-photo badges.
 
-| Variant | Size | Look |
-|---|---|---|
-| Tonal | 44 | `primarySoft` circle, `primary` icon 20 |
+| Variant     | Size                     | Look                                                                                     |
+| ----------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| Tonal       | 44                       | `primarySoft` circle, `primary` icon 20                                                  |
 | On material | 44 on iOS, 48 on Android | Glass circle (iOS) or opaque `surface` circle with shadow (Android), over a map or photo |
-| Compact | 36, target 44 | Quiet circle inside a card header (« … ») |
+| Compact     | 36, target 44            | Quiet circle inside a card header (« … »)                                                |
 
 - Every icon button has an accessibility label in French (« Retour », « Plus d'actions », « Agenda »).
 
@@ -416,22 +417,33 @@ on 04/12/2026) or « new ».
 
 ### 4.4 Chip
 
-- **Maps to:** `Chip.tsx`, `MapFilterChips.tsx`, `MenuPill.tsx`, `FeedFilterChips.tsx`,
-  `InboxFilters.tsx` (to merge into one `Chip` with a size and a floating variant).
+- **Maps to:** `Chip.tsx` (**In code**: one `Chip` with `kind` `filter`, `choice`, `floating` or `tag`,
+  an optional `icon`, `leading` element, `trailingIcon` and `count`; `ChipFace` is the same drawing
+  without the touch, for a control that opens a menu of its own; `ChipRow` is the scrolling row with
+  its fade). `MapFilterChips.tsx`, `FeedFilterChips.tsx`, `InboxFilters.tsx`, `ChoiceGroup` and
+  `TagList.tsx` are built on it; `MenuPill.tsx` draws its pill with `ChipFace`.
 
-| Kind | Height | Unselected | Selected |
-|---|---|---|---|
-| Filter | 36 | `surfaceMuted` fill, `text` label, no border | Light: `text` fill, `background` label. Dark: `pro` fill, `onPro` label |
-| Form choice | 44 | same | same, plus a check icon 20 |
-| Floating (on the map material) | 44 | on `Material` | tinted |
-| Dog tag | 28, not a button | `primarySoft` fill, round thumbnail 20 (an exception to the avatar scale, inside the 28 tag) and the name | — |
+| Kind                           | Height           | Unselected                                                                                                | Selected                                                                |
+| ------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Filter                         | 36               | `surfaceMuted` fill, `text` label, no border                                                              | Light: `text` fill, `background` label. Dark: `pro` fill, `onPro` label |
+| Form choice                    | 44               | same                                                                                                      | same, plus a check icon 20                                              |
+| Floating (on the map material) | 44               | on `Material`                                                                                             | tinted                                                                  |
+| Dog tag                        | 28, not a button | `primarySoft` fill, round thumbnail 20 (an exception to the avatar scale, inside the 28 tag) and the name | —                                                                       |
 
 Rules:
 
 - A filter chip row scrolls horizontally to the screen edge and shows it with a fade at the edge.
   It is never clipped.
-- Label 15 / 600; icon 20 when there is one.
-- Selection: state change in 140 ms and a selection tick.
+- Label 15 / 600; icon 20 when there is one. Padding 16 (12 before an icon, 4 before a leading mark),
+  height a minimum so that large text grows it.
+- Selection: state change in 140 ms (the fill; none with Reduce Motion) and a selection tick (a chip
+  with a `selected` state; a chip that only opens something has none).
+- Disabled: `surfaceMuted` fill and `textMuted` label, never a lowered opacity (**In code**).
+- A 36 chip keeps a touch target of `touchTarget` through `hitSlop`.
+- Roles: `radio` in a single choice, `checkbox` in a multiple choice, `button` otherwise, with the
+  `selected` state; a dog tag is a label, not a button. The `choice` check is the second cue besides
+  the fill.
+- The dog tag's 28 and its thumbnail 20 are the token `dogTag` (**In code**).
 - **Dark (Decided):** the selected chip is the inverse of light: `pro` (`#F3EADB`) fill with an `onPro`
   label. The unselected chip stays `surfaceMuted` with a `text` label and no border. The selected
   segment of a segmented control (section 4.10) uses the same pair.
@@ -441,15 +453,15 @@ Rules:
 **Badge** (`Badge.tsx`, **In code** with tones `neutral`, `primary`, `pro`, `warning`, `danger`,
 `info`, `success`): **In code**: capsule, height 24 (a minimum, `badgeSizes.badge`), `captionStrong`, padding 8, icon at `iconSizes.sm`.
 
-| Tone | Fill | Text | Status |
-|---|---|---|---|
-| Neutral | `surfaceMuted` | `textMuted` | In code |
-| Sand | `infoSoft` | `info` | In code (`info`) |
-| Fawn soft | `primarySoft` | `primary` | In code (`primary`) |
-| Pro | `pro` | `onPro` | In code |
-| Success | `successSoft` | `success` | In code |
-| Warning | `warningSoft` | `warning` | In code |
-| Danger soft | `dangerSoft` | `danger` | In code |
+| Tone        | Fill           | Text        | Status              |
+| ----------- | -------------- | ----------- | ------------------- |
+| Neutral     | `surfaceMuted` | `textMuted` | In code             |
+| Sand        | `infoSoft`     | `info`      | In code (`info`)    |
+| Fawn soft   | `primarySoft`  | `primary`   | In code (`primary`) |
+| Pro         | `pro`          | `onPro`     | In code             |
+| Success     | `successSoft`  | `success`   | In code             |
+| Warning     | `warningSoft`  | `warning`   | In code             |
+| Danger soft | `dangerSoft`   | `danger`    | In code             |
 
 **Sticker badge** (`StickerBadge.tsx`, **In code**, used nowhere yet but the gallery; tokens `badgeSizes.sticker`, `stickerBadge`): the one badge with B's character. At most two per screen, for a small status
 only (« Chaque semaine », « 8 places restantes »).
@@ -461,21 +473,21 @@ only (« Chaque semaine », « 8 places restantes »).
 
 **CountBadge** (`CountBadge.tsx`, **In code**, not wired into the tab bar or the rows yet; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
 
-| Use | Fill |
-|---|---|
-| On a tab icon (« Discussions ») | `danger` |
-| Unread conversation row | `primary` (fawn) |
+| Use                             | Fill             |
+| ------------------------------- | ---------------- |
+| On a tab icon (« Discussions ») | `danger`         |
+| Unread conversation row         | `primary` (fawn) |
 
 ### 4.6 Card
 
 - **Maps to:** `Card.tsx`; media cards `SouvenirCard.tsx`, `WalkCard.tsx`, `FeedCard.tsx`.
 
-| Variant | Look | Use |
-|---|---|---|
-| `plain` | `surface`, radius 20, no border, soft shadow in light and none in dark (section 3.6), padding 16, gap 8 | Default card; the whole card is the target when it navigates |
-| `list` | Same, padding 0 | Holds a `ListGroup` |
-| `media` | Photos edge to edge at the top, content padded 16 below | Souvenir |
-| `tinted` | `primarySoft`, no border, no shadow | Birthday, a highlight |
+| Variant  | Look                                                                                                    | Use                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `plain`  | `surface`, radius 20, no border, soft shadow in light and none in dark (section 3.6), padding 16, gap 8 | Default card; the whole card is the target when it navigates |
+| `list`   | Same, padding 0                                                                                         | Holds a `ListGroup`                                          |
+| `media`  | Photos edge to edge at the top, content padded 16 below                                                 | Souvenir                                                     |
+| `tinted` | `primarySoft`, no border, no shadow                                                                     | Birthday, a highlight                                        |
 
 - Cards are 12 apart. A card that only navigates has no button inside it.
 
@@ -484,21 +496,21 @@ only (« Chaque semaine », « 8 places restantes »).
 - **Maps to:** new.
 - **Purpose:** the one strong element of a screen. A solid block in a colour of the dog's coat.
 
-| Coat | Fill | Text | Button inside |
-|---|---|---|---|
-| Fawn | `primary` | `onPrimary` | Light: `background` fill, `text` label, 44 |
-| Warm black | `pro` | `onPro` | Dark tonal: `#3A291B` fill (the dark theme's `primarySoft`), sand label; needs its own token (Proposed) |
-| Sand | `infoSoft` | `text` | Tonal or plain |
+| Coat       | Fill       | Text        | Button inside                                                                                           |
+| ---------- | ---------- | ----------- | ------------------------------------------------------------------------------------------------------- |
+| Fawn       | `primary`  | `onPrimary` | Light: `background` fill, `text` label, 44                                                              |
+| Warm black | `pro`      | `onPro`     | Dark tonal: `#3A291B` fill (the dark theme's `primarySoft`), sand label; needs its own token (Proposed) |
+| Sand       | `infoSoft` | `text`      | Tonal or plain                                                                                          |
 
 - Radius 28, padding 16, gap 8. Kicker in `captionStrong`; title in the display face (section 3.2).
 - **Dark (Decided, not in code yet):** coat blocks stay dark and quiet; the button and the small
   accents carry the colour. The owner preferred this to blocks that turn light.
 
-| Coat | Fill | Text | Small accents | Button inside |
-|---|---|---|---|---|
-| Fawn | `primarySoft` | title `text`, secondary text `textMuted` | over-title and small accents `primary` | The `primary` button (in light the button on a fawn block is the light one) |
-| Warm black (the « Rendez-vous » block) | `surfaceMuted` | figures and text `text` | small label `primary` | `tonal` with a 1 px `primary` outline at 40 % opacity |
-| Sand | `surfaceMuted` | title `text` | none | Tonal or plain; cards inside it use `surface` |
+| Coat                                   | Fill           | Text                                     | Small accents                          | Button inside                                                               |
+| -------------------------------------- | -------------- | ---------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------- |
+| Fawn                                   | `primarySoft`  | title `text`, secondary text `textMuted` | over-title and small accents `primary` | The `primary` button (in light the button on a fawn block is the light one) |
+| Warm black (the « Rendez-vous » block) | `surfaceMuted` | figures and text `text`                  | small label `primary`                  | `tonal` with a 1 px `primary` outline at 40 % opacity                       |
+| Sand                                   | `surfaceMuted` | title `text`                             | none                                   | Tonal or plain; cards inside it use `surface`                               |
 
 - A map strip inside it: height about 96, radius 12, with the pin.
 - **At most one per screen.** Never two blocks of the same weight.
@@ -512,12 +524,12 @@ only (« Chaque semaine », « 8 places restantes »).
 - **Rule:** a list is **one grouped card** (`list` card) with inset hairlines (`border`, inset 16 from
   the left, or past the leading icon or avatar). Not one card per row.
 
-| Row | Height | Content |
-|---|---|---|
-| Simple | 56 | Icon 24, title (`subheading`), optional value (`caption`), chevron |
-| Avatar | 68 | Avatar 44, title, caption, trailing element |
-| Conversation | 68 | Avatar 44, name, one-line preview, time and count aligned right |
-| Switch | 56 | Label (`body`), switch at the right |
+| Row          | Height | Content                                                            |
+| ------------ | ------ | ------------------------------------------------------------------ |
+| Simple       | 56     | Icon 24, title (`subheading`), optional value (`caption`), chevron |
+| Avatar       | 68     | Avatar 44, title, caption, trailing element                        |
+| Conversation | 68     | Avatar 44, name, one-line preview, time and count aligned right    |
+| Switch       | 56     | Label (`body`), switch at the right                                |
 
 - The whole row is the target. Pressed state: `surfaceMuted` on iOS, ripple on Android.
 - A destructive row is plain `danger` text, no icon fill.
@@ -547,11 +559,11 @@ Date and time may sit side by side on one line.
 buttons of 44 at the right (**Proposed**; today the value sits between two icon buttons of 48,
 `minTouchSize`, with no field around them). Each button has a label (« Diminuer Nombre maximum de chiens »).
 
-**Segmented control** (new): for a choice between **two named options** (« Laisse obligatoire » /
+**Segmented control** (`SegmentedControl.tsx`, **In code**, used in the gallery only until the form screens move): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
 two segments of 36 sharing the width; the selected one is warm black with a `background` label (in dark:
 `pro` with an `onPro` label, as the chip of section 4.4).
-Screen readers get a radio group.
+Screen readers get a radio group (radios with their `selected` state). Two to four segments; choosing one gives a selection tick, and the selected segment slides to its place in 140 ms (at once with Reduce Motion). No shadow, no border, in light and in dark.
 
 **Switch row** (`SwitchRow.tsx`, **In code**): for a **true yes / no** (« Répéter chaque semaine »).
 56 high, label `body`, the platform switch at the right; helper text under it when the choice has a
@@ -563,10 +575,10 @@ consequence.
 - Sizes from section 3.5 only. Skeletons match the real size (the review found 44 vs 48, 40 vs 44,
   56 vs 64).
 
-| Subject | Without a photo |
-|---|---|
+| Subject  | Without a photo                                                       |
+| -------- | --------------------------------------------------------------------- |
 | A person | Initials (one or two letters) in `text` on a sand (`infoSoft`) circle |
-| A dog | A paw glyph in `info` on a sand circle |
+| A dog    | A paw glyph in `info` on a sand circle                                |
 
 **Dark (Decided, not in code yet):** the fallback circle is `infoSoft`, and the glyph or the initials
 are `info`. The mascot keeps its own colours in dark.
@@ -663,13 +675,13 @@ are `info`. The mascot keeps its own colours in dark.
   not exist yet (section 13).
 - **Dark:** the mascot keeps its own colours in dark.
 
-| Expression | Where |
-|---|---|
-| Neutral | Logo, sign-in screen |
-| Happy | Success, registration confirmed, feed greeting |
-| Wink | Tip, welcome |
-| Curious | Empty state, search without result |
-| Asleep | Offline, nothing new, end of feed |
+| Expression | Where                                          |
+| ---------- | ---------------------------------------------- |
+| Neutral    | Logo, sign-in screen                           |
+| Happy      | Success, registration confirmed, feed greeting |
+| Wink       | Tip, welcome                                   |
+| Curious    | Empty state, search without result             |
+| Asleep     | Offline, nothing new, end of feed              |
 
 - Size: 40–56 next to a line of text; 96 in an empty state; at most once per screen.
 - Only in the moments of this table, never as decoration.
@@ -733,12 +745,12 @@ fields).
 
 Where actions go (all templates):
 
-| Action | Where it goes | Drawing |
-|---|---|---|
-| Primary | Docked bar at the bottom | `primary` 52 |
-| Secondary | `tonal` in the content, or the « … » menu | `tonal` |
-| Navigation from a card | The whole card | No button |
-| Reversible destructive | « … » menu or `dangerSoft` button | « Retirer ma zone » |
+| Action                   | Where it goes                                                                    | Drawing                  |
+| ------------------------ | -------------------------------------------------------------------------------- | ------------------------ |
+| Primary                  | Docked bar at the bottom                                                         | `primary` 52             |
+| Secondary                | `tonal` in the content, or the « … » menu                                        | `tonal`                  |
+| Navigation from a card   | The whole card                                                                   | No button                |
+| Reversible destructive   | « … » menu or `dangerSoft` button                                                | « Retirer ma zone »      |
 | Irreversible destructive | Bottom of settings as plain red text, then a confirmation with a `danger` button | « Supprimer mon compte » |
 
 ### 5.5 Map
@@ -847,26 +859,26 @@ The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outsid
 
 ## 7. Motion and haptics
 
-| Moment | Animation | Haptic |
-|---|---|---|
-| Press on a control | Short spring, scale 0.96 (0.98 for a card); ripple on Android | None |
-| Selection (chip, tab, menu item, segment) | State change in 140 ms | Selection tick |
-| Paw reaction | Spring with bounce, the paw stamps | Medium impact |
-| Success (registration, publication, friend accepted) | Animated confirmation, 320 ms | Success notification |
-| Error | Light shake of the field | Error notification |
-| Menu, sheet | Spring from its origin, 220 ms | None |
+| Moment                                               | Animation                                                     | Haptic               |
+| ---------------------------------------------------- | ------------------------------------------------------------- | -------------------- |
+| Press on a control                                   | Short spring, scale 0.96 (0.98 for a card); ripple on Android | None                 |
+| Selection (chip, tab, menu item, segment)            | State change in 140 ms                                        | Selection tick       |
+| Paw reaction                                         | Spring with bounce, the paw stamps                            | Medium impact        |
+| Success (registration, publication, friend accepted) | Animated confirmation, 320 ms                                 | Success notification |
+| Error                                                | Light shake of the field                                      | Error notification   |
+| Menu, sheet                                          | Spring from its origin, 220 ms                                | None                 |
 
-| Token | Value | Status |
-|---|---|---|
-| `motion.pressedScale` | 0.96 | In code |
-| `motion.pressedScaleLarge` | 0.98 | In code |
-| `motion.springs.press`, `motion.springs.menu` | see `tokens.ts` | In code |
-| `motion.durations.menuOut`, `motion.durations.fade` | 140, 180 | In code |
-| `motion.durations.fast`, `base`, `slow` | 140, 220, 320 | In code |
-| `motion.springs.pop` (paw) | damping 14, stiffness 300, mass 0.7 (damping ratio 0.48, about 18 % overshoot, settles in about 400 ms) | In code |
-| `motion.springs.sheet` | damping 37, stiffness 480, mass 0.7 (critically damped: no bounce, settles in about 220 ms) | In code |
-| `haptics.selection`, `haptics.impactLight` (renamed from `lightImpact`) | `lib/haptics.ts` | In code |
-| `haptics.impactMedium`, `success`, `warning`, `error` | `lib/haptics.ts` | In code |
+| Token                                                                   | Value                                                                                                   | Status  |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------- |
+| `motion.pressedScale`                                                   | 0.96                                                                                                    | In code |
+| `motion.pressedScaleLarge`                                              | 0.98                                                                                                    | In code |
+| `motion.springs.press`, `motion.springs.menu`                           | see `tokens.ts`                                                                                         | In code |
+| `motion.durations.menuOut`, `motion.durations.fade`                     | 140, 180                                                                                                | In code |
+| `motion.durations.fast`, `base`, `slow`                                 | 140, 220, 320                                                                                           | In code |
+| `motion.springs.pop` (paw)                                              | damping 14, stiffness 300, mass 0.7 (damping ratio 0.48, about 18 % overshoot, settles in about 400 ms) | In code |
+| `motion.springs.sheet`                                                  | damping 37, stiffness 480, mass 0.7 (critically damped: no bounce, settles in about 220 ms)             | In code |
+| `haptics.selection`, `haptics.impactLight` (renamed from `lightImpact`) | `lib/haptics.ts`                                                                                        | In code |
+| `haptics.impactMedium`, `success`, `warning`, `error`                   | `lib/haptics.ts`                                                                                        | In code |
 
 **Reduce Motion:** every animation honours it. Springs and shakes become a fade or an instant change;
 the state change itself (a count, a capsule) still happens. Haptics stay.
@@ -878,35 +890,35 @@ French, « tu », short sentences, no emoji. User-facing text lives in `src/stri
 **Dog vocabulary (Decided):** light (« renifler », « flairer », « truffe »), once per screen at most,
 only in a greeting, a caption or an empty state.
 
-| Do | Do not |
-|---|---|
-| « Deux nouvelles à renifler aujourd'hui. » (caption) | « Renifler la balade » (button label) |
-| « Trois discussions à renifler. » (caption) | « Oups, ta truffe s'est trompée » (error) |
-| « Pas encore de souvenir par ici » (empty state) | « Tu n'as encore rien publié » (scolds) |
-| « Inscrire Filou » (verb + object) | « Valider » (vague) |
-| « Choisis au moins un chien » (reason of a disabled button) | A disabled button with no reason |
-| « Par exemple : Tour du lac tranquille. » (placeholder) | A rule written as a placeholder |
+| Do                                                          | Do not                                    |
+| ----------------------------------------------------------- | ----------------------------------------- |
+| « Deux nouvelles à renifler aujourd'hui. » (caption)        | « Renifler la balade » (button label)     |
+| « Trois discussions à renifler. » (caption)                 | « Oups, ta truffe s'est trompée » (error) |
+| « Pas encore de souvenir par ici » (empty state)            | « Tu n'as encore rien publié » (scolds)   |
+| « Inscrire Filou » (verb + object)                          | « Valider » (vague)                       |
+| « Choisis au moins un chien » (reason of a disabled button) | A disabled button with no reason          |
+| « Par exemple : Tour du lac tranquille. » (placeholder)     | A rule written as a placeholder           |
 
 Never in a button label, an error, a form field or legal text. Errors say what happened and what to
 do (« Impossible d'envoyer le souvenir. Réessaie. »).
 
 ## 9. Platform rules
 
-| Element | iOS | Android |
-|---|---|---|
-| Tab bar | Floating glass capsule, four tabs, create « + » 56 at its right | Same shape, opaque, 12 above the gesture zone; no Material navigation bar |
-| Create button | Round 56, fawn, right of the capsule | Same (not the square Material floating action button) |
-| Header | Large title on tabs; compact glass header after scroll | Opaque small top app bar; hairline when scrolled |
-| Back | Chevron | Arrow with a shaft; predictive back (disabled in `app.config.ts` today) |
-| More | Horizontal « … » | Vertical three dots |
-| Floating controls | Glass circle 44 | Opaque circle 48 with shadow |
-| Sheets | System material | Opaque, drag handle 32 × 4 |
-| Docked action bar | Glass | Opaque, top hairline, upward shadow |
-| Form header | « Annuler » left, centred title | Close icon left, left-aligned title |
-| Press feedback | Scale 0.96 | Ripple |
-| Body font | San Francisco | Roboto |
-| Blur | System (Liquid Glass, blur on older iOS) | None |
-| Touch target | 44 | 48 |
+| Element           | iOS                                                             | Android                                                                   |
+| ----------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Tab bar           | Floating glass capsule, four tabs, create « + » 56 at its right | Same shape, opaque, 12 above the gesture zone; no Material navigation bar |
+| Create button     | Round 56, fawn, right of the capsule                            | Same (not the square Material floating action button)                     |
+| Header            | Large title on tabs; compact glass header after scroll          | Opaque small top app bar; hairline when scrolled                          |
+| Back              | Chevron                                                         | Arrow with a shaft; predictive back (disabled in `app.config.ts` today)   |
+| More              | Horizontal « … »                                                | Vertical three dots                                                       |
+| Floating controls | Glass circle 44                                                 | Opaque circle 48 with shadow                                              |
+| Sheets            | System material                                                 | Opaque, drag handle 32 × 4                                                |
+| Docked action bar | Glass                                                           | Opaque, top hairline, upward shadow                                       |
+| Form header       | « Annuler » left, centred title                                 | Close icon left, left-aligned title                                       |
+| Press feedback    | Scale 0.96                                                      | Ripple                                                                    |
+| Body font         | San Francisco                                                   | Roboto                                                                    |
+| Blur              | System (Liquid Glass, blur on older iOS)                        | None                                                                      |
+| Touch target      | 44                                                              | 48                                                                        |
 
 **Dark navigation layer (Decided, not in code yet):** iOS glass tinted with `materialTint` (dark);
 Android opaque `surface` with a 1 px `border`; active tab `primarySoft` pill with a `primary` icon and
@@ -976,34 +988,34 @@ replaced by placeholders because the demo pictures are not published (ADR 0061).
 this document disagree, **this document wins**. The four `charter-*` boards were redrawn after the
 mix was chosen; their text is in French, like the app.
 
-| Screen | iOS | Android |
-|---|---|---|
-| Feed | [feed-ios.png](mockups/feed-ios.png) | [feed-android.png](mockups/feed-android.png) |
-| Walk detail | [walk-ios.png](mockups/walk-ios.png) | [walk-android.png](mockups/walk-android.png) |
+| Screen                  | iOS                                                        | Android                                                            |
+| ----------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| Feed                    | [feed-ios.png](mockups/feed-ios.png)                       | [feed-android.png](mockups/feed-android.png)                       |
+| Walk detail             | [walk-ios.png](mockups/walk-ios.png)                       | [walk-android.png](mockups/walk-android.png)                       |
 | Walk detail, registered | [walk-registered-ios.png](mockups/walk-registered-ios.png) | [walk-registered-android.png](mockups/walk-registered-android.png) |
-| Map | [map-ios.png](mockups/map-ios.png) | [map-android.png](mockups/map-android.png) |
-| Profile | [profile-ios.png](mockups/profile-ios.png) | [profile-android.png](mockups/profile-android.png) |
-| Inbox | [inbox-ios.png](mockups/inbox-ios.png) | [inbox-android.png](mockups/inbox-android.png) |
-| New walk form | [walk-form-ios.png](mockups/walk-form-ios.png) | [walk-form-android.png](mockups/walk-form-android.png) |
+| Map                     | [map-ios.png](mockups/map-ios.png)                         | [map-android.png](mockups/map-android.png)                         |
+| Profile                 | [profile-ios.png](mockups/profile-ios.png)                 | [profile-android.png](mockups/profile-android.png)                 |
+| Inbox                   | [inbox-ios.png](mockups/inbox-ios.png)                     | [inbox-android.png](mockups/inbox-android.png)                     |
+| New walk form           | [walk-form-ios.png](mockups/walk-form-ios.png)             | [walk-form-android.png](mockups/walk-form-android.png)             |
 
 The same screens in the dark theme, drawn with the dark values of the charter (section 3.1):
 
-| Screen | iOS dark | Android dark |
-|---|---|---|
-| Feed | [feed-ios-dark.png](mockups/feed-ios-dark.png) | [feed-android-dark.png](mockups/feed-android-dark.png) |
-| Walk detail | [walk-ios-dark.png](mockups/walk-ios-dark.png) | [walk-android-dark.png](mockups/walk-android-dark.png) |
+| Screen                  | iOS dark                                                             | Android dark                                                                 |
+| ----------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Feed                    | [feed-ios-dark.png](mockups/feed-ios-dark.png)                       | [feed-android-dark.png](mockups/feed-android-dark.png)                       |
+| Walk detail             | [walk-ios-dark.png](mockups/walk-ios-dark.png)                       | [walk-android-dark.png](mockups/walk-android-dark.png)                       |
 | Walk detail, registered | [walk-registered-ios-dark.png](mockups/walk-registered-ios-dark.png) | [walk-registered-android-dark.png](mockups/walk-registered-android-dark.png) |
-| Map | [map-ios-dark.png](mockups/map-ios-dark.png) | [map-android-dark.png](mockups/map-android-dark.png) |
-| Profile | [profile-ios-dark.png](mockups/profile-ios-dark.png) | [profile-android-dark.png](mockups/profile-android-dark.png) |
-| Inbox | [inbox-ios-dark.png](mockups/inbox-ios-dark.png) | [inbox-android-dark.png](mockups/inbox-android-dark.png) |
-| New walk form | [walk-form-ios-dark.png](mockups/walk-form-ios-dark.png) | [walk-form-android-dark.png](mockups/walk-form-android-dark.png) |
+| Map                     | [map-ios-dark.png](mockups/map-ios-dark.png)                         | [map-android-dark.png](mockups/map-android-dark.png)                         |
+| Profile                 | [profile-ios-dark.png](mockups/profile-ios-dark.png)                 | [profile-android-dark.png](mockups/profile-android-dark.png)                 |
+| Inbox                   | [inbox-ios-dark.png](mockups/inbox-ios-dark.png)                     | [inbox-android-dark.png](mockups/inbox-android-dark.png)                     |
+| New walk form           | [walk-form-ios-dark.png](mockups/walk-form-ios-dark.png)             | [walk-form-android-dark.png](mockups/walk-form-android-dark.png)             |
 
-| Board | File |
-|---|---|
-| Foundations | [charter-foundations.png](mockups/charter-foundations.png) |
-| Components | [charter-components.png](mockups/charter-components.png) |
-| Screen templates | [charter-templates.png](mockups/charter-templates.png) |
-| Moments and mascot | [charter-moments.png](mockups/charter-moments.png) |
+| Board              | File                                                       |
+| ------------------ | ---------------------------------------------------------- |
+| Foundations        | [charter-foundations.png](mockups/charter-foundations.png) |
+| Components         | [charter-components.png](mockups/charter-components.png)   |
+| Screen templates   | [charter-templates.png](mockups/charter-templates.png)     |
+| Moments and mascot | [charter-moments.png](mockups/charter-moments.png)         |
 
 Known differences between the mock-ups and this document (the document wins):
 
@@ -1035,8 +1047,8 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
   number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
 - **Components:** IconButton, TextLink, coat block, ListGroup,
-  SectionHeader, segmented control, dog selector, Toast, docked ActionBar; Button variants
-  and sizes; one Chip.
+  SectionHeader, dog selector, Toast, docked ActionBar; Button variants
+  and sizes.
 - **Mascot:** the five drawings exist as SVG files in `mobile/assets/brand/` (section 4.21); the inline
   vector component and the `react-native-svg` dependency do not.
 - **Navigation:** the create button is still in the centre (`CentreTabBar.tsx`); the Android tab bar

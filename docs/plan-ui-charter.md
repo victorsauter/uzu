@@ -34,22 +34,22 @@ flowchart TD
 
 ## What the review found (the facts the plan answers)
 
-| Area | Finding | Where |
-|---|---|---|
-| Control heights | 36, 40, 44, 48, 52, 56 and 64 for controls of the same family; `Button` has one size and is used 166 times | `MapFilterChips.tsx:101`, `Chip.tsx:27`, `tokens.ts:165`, `Button.tsx:43`, `discover/shared.tsx`, `CentreTabBar.tsx`, `ConversationRow.tsx:69` |
-| Chips | three separate chip components; on the map a 36 px surface chip sits next to 44 px glass pills, against ADR 0029 | `Chip.tsx`, `MapFilterChips.tsx`, `MenuPill.tsx` |
-| Pressed feedback | 16 files use `PressableScale`, about 30 a plain `Pressable` (50 uses); `AvatarStack` has none | `components/` |
-| Avatars | at least nine sizes (20 to 96, and 120 on the dog screen); skeletons do not match the real sizes (44 vs 48, 40 vs 44, 56 vs 64) | `Skeleton.tsx:166,182,199` |
-| Icons | twelve literal sizes, no token | `components/`, `app/` |
-| Section titles | ten renderings, with 8, 12 or 16 below, inside or outside the card, sometimes on one screen | `dogs/[id]/index.tsx:358-414`, `walks/[id]/index.tsx:262-330` |
-| Primary action | never docked: last child of the scroll in every form (walk form: about 14 fields); the reason of a disabled button is under it | `WalkForm.tsx:313`, `souvenirs/new.tsx:304-316` |
-| Destructive actions | same filled red for a reversible « Retirer ma zone » and « Supprimer mon compte » | `home-area.tsx:125`, `delete-account.tsx:69` |
-| Text links | under 44 pt: « Annuler l'invitation », « Signaler », agenda « Demander une garde », sign-in legal links | `dogs/[id]/index.tsx:506`, `FriendRow.tsx:55`, `agenda.tsx:246`, `sign-in.tsx:173-195` |
-| Feed | 32 px between the chips and the first card against 12 between cards; three avatar sizes; a borderless birthday card among bordered cards; photos inset (about 324 pt wide); three entry points to create a souvenir | `feed.tsx:119-143`, `FeedCard.tsx`, `SouvenirCard.tsx` |
-| Profile | avatar at x=32 while the name is at x=16; stat tiles of different heights; agenda button placed three different ways across tabs | `ProfileHeader.tsx:75-81`, `ProfileStats.tsx`, `AgendaButton.tsx` |
-| Selection states | selected and unselected chips are hard to tell apart (sand fill and tan border only) | `Chip.tsx` |
-| Emotional moments | no logo in the app (only the icon); sign-in is text; joining a walk is confirmed by a green line; publishing a souvenir by nothing; one haptic type, never on a success | `sign-in.tsx:57`, `WalkRegistrationPanel.tsx:325`, `souvenirs/new.tsx:164`, `lib/haptics.ts` |
-| Colours | clean: every colour is a token (only the photo viewer and one shadow use a literal) | `tokens.ts` |
+| Area                | Finding                                                                                                                                                                                                             | Where                                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Control heights     | 36, 40, 44, 48, 52, 56 and 64 for controls of the same family; `Button` has one size and is used 166 times                                                                                                          | `MapFilterChips.tsx:101`, `Chip.tsx:27`, `tokens.ts:165`, `Button.tsx:43`, `discover/shared.tsx`, `CentreTabBar.tsx`, `ConversationRow.tsx:69` |
+| Chips               | three separate chip components; on the map a 36 px surface chip sits next to 44 px glass pills, against ADR 0029                                                                                                    | `Chip.tsx`, `MapFilterChips.tsx`, `MenuPill.tsx`                                                                                               |
+| Pressed feedback    | 16 files use `PressableScale`, about 30 a plain `Pressable` (50 uses); `AvatarStack` has none                                                                                                                       | `components/`                                                                                                                                  |
+| Avatars             | at least nine sizes (20 to 96, and 120 on the dog screen); skeletons do not match the real sizes (44 vs 48, 40 vs 44, 56 vs 64)                                                                                     | `Skeleton.tsx:166,182,199`                                                                                                                     |
+| Icons               | twelve literal sizes, no token                                                                                                                                                                                      | `components/`, `app/`                                                                                                                          |
+| Section titles      | ten renderings, with 8, 12 or 16 below, inside or outside the card, sometimes on one screen                                                                                                                         | `dogs/[id]/index.tsx:358-414`, `walks/[id]/index.tsx:262-330`                                                                                  |
+| Primary action      | never docked: last child of the scroll in every form (walk form: about 14 fields); the reason of a disabled button is under it                                                                                      | `WalkForm.tsx:313`, `souvenirs/new.tsx:304-316`                                                                                                |
+| Destructive actions | same filled red for a reversible « Retirer ma zone » and « Supprimer mon compte »                                                                                                                                   | `home-area.tsx:125`, `delete-account.tsx:69`                                                                                                   |
+| Text links          | under 44 pt: « Annuler l'invitation », « Signaler », agenda « Demander une garde », sign-in legal links                                                                                                             | `dogs/[id]/index.tsx:506`, `FriendRow.tsx:55`, `agenda.tsx:246`, `sign-in.tsx:173-195`                                                         |
+| Feed                | 32 px between the chips and the first card against 12 between cards; three avatar sizes; a borderless birthday card among bordered cards; photos inset (about 324 pt wide); three entry points to create a souvenir | `feed.tsx:119-143`, `FeedCard.tsx`, `SouvenirCard.tsx`                                                                                         |
+| Profile             | avatar at x=32 while the name is at x=16; stat tiles of different heights; agenda button placed three different ways across tabs                                                                                    | `ProfileHeader.tsx:75-81`, `ProfileStats.tsx`, `AgendaButton.tsx`                                                                              |
+| Selection states    | selected and unselected chips are hard to tell apart (sand fill and tan border only)                                                                                                                                | `Chip.tsx`                                                                                                                                     |
+| Emotional moments   | no logo in the app (only the icon); sign-in is text; joining a walk is confirmed by a green line; publishing a souvenir by nothing; one haptic type, never on a success                                             | `sign-in.tsx:57`, `WalkRegistrationPanel.tsx:325`, `souvenirs/new.tsx:164`, `lib/haptics.ts`                                                   |
+| Colours             | clean: every colour is a token (only the photo viewer and one shadow use a literal)                                                                                                                                 | `tokens.ts`                                                                                                                                    |
 
 Seen while capturing, to triage as bugs rather than design work (Expo Go on iOS 26.0, hosted demo):
 the map panel list drawing only its first card after a scroll or a tab change; the create sheet opening
@@ -135,10 +135,10 @@ platforms (glass material on iOS, as `CentreTabBar` does today, without the syst
 scroll), or the native tabs on iOS and the app-drawn bar on Android (two implementations to keep in
 step). The table and the facts below still describe what the system offers.
 
-| Layer | What it holds | iOS | Android |
-|---|---|---|---|
-| Content (the brand) | Colours, display typeface, cards, coat block, sticker badges, mascot, photos, buttons, chips, reactions, spacing | Identical | Identical |
-| Navigation (the system) | Tab bar, headers, back, floating controls, sheets, docked action bar | Liquid Glass through the native components | Opaque, tinted with the Uzu palette, system conventions; the tab bar keeps the iPhone shape (question 7) |
+| Layer                   | What it holds                                                                                                    | iOS                                        | Android                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Content (the brand)     | Colours, display typeface, cards, coat block, sticker badges, mascot, photos, buttons, chips, reactions, spacing | Identical                                  | Identical                                                                                                |
+| Navigation (the system) | Tab bar, headers, back, floating controls, sheets, docked action bar                                             | Liquid Glass through the native components | Opaque, tinted with the Uzu palette, system conventions; the tab bar keeps the iPhone shape (question 7) |
 
 Facts checked on 2026-12-04 (Expo SDK 58 documentation, Material components documentation):
 
@@ -218,8 +218,9 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
       The current `secondary` maps to `tonal`.
 - [ ] `IconButton` (44 tonal, 44 on material on iOS and 48 on Android, 36 compact) replacing the hand-built round buttons
       (`ActionMenu`, `AgendaButton`, `LocateButton`, `RoundButton`, remove-photo badges).
-- [ ] `Chip`: one component with `size` (36/44) and a `floating` variant on `Material`; selected is a
-      filled warm black; `MapChip` and `FiltersPill` removed.
+- [x] `Chip`: one component with `kind` (filter 36, choice 44, floating 44 on `Material`, dog tag 28);
+      selected is a filled warm black; `MapChip` removed, `FiltersPill` is now a thin `Chip`;
+      `ChipRow` fades at the edge; `SegmentedControl` (gallery only).
 - [x] `Badge` tones (`success`, `warning` on their soft pair), `CountBadge`, `StickerBadge` and the `Banner` icons.
 - [ ] `Card` variants `plain`, `list`, `media`, `tinted`; `ListGroup` and `ListRow` draw the hairlines
       (replaces 22 `padding: 0` overrides and 9 hand-drawn separators).

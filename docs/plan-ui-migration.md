@@ -32,15 +32,26 @@ flowchart TD
 | Tab bar on iOS | **One bar drawn by the app on both platforms** (glass on iOS, opaque on Android). No native tabs. Recorded in ADR 0068 (pull request C1). |
 | Feed greeting | The last visit is kept **on the account** (server side): the count is the same on every device. |
 | Merging | The orchestrator merges each pull request once its checks are green. At the end of each phase the owner gets the before and after captures and asks for corrections, done in a following pull request. |
+| Profile cover, API side | **Everything goes:** `coverUrl`, `coverThumbnailUrl`, `coverPlaceholder`, `PUT /me/cover`, `DELETE /me/cover`, the three columns, the `cover:*` slots of the demo data. Files already uploaded are erased by the API itself, on every environment where the new version starts. |
+| Feed greeting, wording | « Une nouvelle à renifler. », « Deux nouvelles à renifler. » (words up to nine, digits from 10), « Plus de 20 nouvelles à renifler. » beyond the cap, « Tu es à jour. » at zero. The word « aujourd'hui » is dropped, since the count covers more than the day. |
+| Feed greeting, what counts | The cards of kind `Souvenir` and `NewWalk` (charter 6.1) only. |
+| Dark mode of the new elements | **Not chosen yet.** The owner asked for mock-ups per theme first: the review session draws the dark versions of the mock-ups and writes the dark values in the charter, through its own pull request (asked on 04/12/2026). Until it is merged, the dark values of the coat blocks, of the sticker badge and of the soft pairs are not coded. |
+| Mascot drawings | The app uses **the exact drawings of the mock-ups**: the review session adds the five expressions as SVG files to the repository in the same pull request. They are not redrawn from the logo. |
+| Order of the navigation layer | The tab bar is rebuilt **right after the primitives** (phase C), before the tab screens, because the map panel and the docked bars are placed against it. The rest of the navigation layer (headers, sheets, Android back) stays last (phase F). |
 
-Working defaults, approved with this plan (each can be changed before its pull request starts):
+Details of the feed count that follow from these decisions (written in the specification line of C2): the count uses the filter `All`, leaves out the reader's own cards, and counts from the start (capped) for a member who never opened the feed; a visit is recorded when the « Fil » tab is opened, at most once every 30 minutes.
 
-1. **Profile cover, API side:** everything goes: `coverUrl`, `coverThumbnailUrl`, `coverPlaceholder`, `PUT /me/cover`, `DELETE /me/cover`, the three columns, the `cover:*` slots of the demo data. Files already uploaded are erased by the API itself, on every environment where the new version starts.
-2. **Feed greeting, wording:** « Une nouvelle à renifler. », « Deux nouvelles à renifler. » (words up to nine, digits from 10), « Plus de 20 nouvelles à renifler. » beyond the cap, « Tu es à jour. » at zero. The word « aujourd'hui » is dropped, since the count covers more than the day.
-3. **Feed greeting, what counts:** the cards of kind `Souvenir` and `NewWalk` (charter 6.1) of the filter `All`, not authored by the reader, that appeared after the last visit. A member who never opened the feed counts from the start (capped). A visit is recorded when the « Fil » tab is opened, at most once every 30 minutes.
-4. **Dark mode of the new elements:** coat blocks follow the colour roles of the theme (the fawn block becomes light fawn with dark text, the warm-black block becomes off-white with dark text, the sand block becomes dark sand). Keeping the light colours is not possible: the warm-black block on the dark background has a contrast of 1.1. Sticker badges take their outline and hard shadow from `text`. The owner sees real captures of both at the end of phase B and may ask for other values.
-5. **Mascot drawings:** the four missing expressions are redrawn from `mobile/assets/brand/uzu-head.svg` (the vector sources of the mock-ups are on the owner's private canvas, not in the repository). The owner validates them on a capture at the end of phase B.
-6. **Order of the navigation layer:** the tab bar is rebuilt right after the primitives (phase C), before the tab screens, because the map panel and the docked bars are placed against it. The rest of the navigation layer (headers, sheets, Android back) stays last (phase F).
+## Waiting on the review session (mock-ups per theme and mascot)
+
+A pull request of the review session (dark-theme mock-ups, dark values in the charter, the five mascot SVG files) blocks three steps only; everything else proceeds:
+
+| Step | What waits |
+|---|---|
+| A2 | The dark values of `successSoft`, `warningSoft` and of the coat block roles. A2 ships the light values; the dark ones land in a small follow-up (A2b) once the charter gives them. Until then the dark theme reuses the nearest existing role, and the gap is listed in the charter. |
+| B3 | `StickerBadge` (its dark drawing). The rest of B3 does not wait. |
+| B7 | `Mascot` (the SVG sources) and `CoatBlock` (dark values). `EmptyState` keeps its icon until the mascot lands. |
+
+Phase D does not start before these three have landed, since its screens use the coat block and the mascot.
 
 ## What stays out
 
@@ -106,7 +117,7 @@ Run by the orchestrator (or a dedicated agent) on the merged branch before the m
   - `touchTarget` per platform (44 on iOS, 48 on Android); `minTouchSize` stays until phase B has moved its callers;
   - `borderWidths = { hairline: StyleSheet.hairlineWidth, thin: 1, control: 1.5 }`; `opacity = { disabled, pressed, veil }` (values set here, documented in the charter);
   - `typography.display` (34 / 40, 800) and `typography.captionStrong` (13 / 18, 600); button label sizes of charter 4.1 as `buttonLabels` (not text roles);
-  - colours `successSoft`, `warningSoft` (light from the charter; dark proposed `#2A331C` and `#3F3116`, contrast 7.5 and 7.6 with `success` and `warning`), and the roles a coat block needs: `coatButton`, `onCoatButton` for the button on the warm-black block (light `#3A291B` with sand text);
+  - colours `successSoft`, `warningSoft` and the roles a coat block needs (`coatButton`, `onCoatButton` for the button on the warm-black block: light `#3A291B` with sand text). Light values from the charter; **dark values wait for the review session's pull request** (candidates sent to it: `#2A331C` and `#3F3116`, contrast 7.5 and 7.6 with `success` and `warning`) and land in A2b;
   - `shadows.card` (one shadow approximating the two layers of the charter, with its Android elevation);
   - `motion.durations.fast | base | slow = 140 | 220 | 320` (`menuOut` and `fade` kept), `motion.springs.pop`, `motion.springs.sheet`;
   - `lib/haptics.ts`: `selection`, `impactLight` (rename of `lightImpact`, callers updated), `impactMedium`, `success`, `warning`, `error`.
@@ -135,13 +146,13 @@ Each pull request: the component, its tests in `mobile/src/components/__tests__/
 | **B4** | `Card` variants `plain`, `list`, `media`, `tinted` with `shadows.card` and no border; `ListGroup` and `ListRow` (simple 56, avatar 68, conversation 68, switch 56) with inset hairlines; `SectionHeader` (4.6, 4.8, 4.9) | `Card.tsx`, `ListItem.tsx`, `ConversationRow.tsx`, `ParticipantRow.tsx`, `FriendRow.tsx`, new `ListGroup.tsx`, `SectionHeader.tsx` | Cards lose their border and get the soft shadow; rows get their two heights. Lists are regrouped screen by screen in phase D |
 | **B5** | `TextField` at 52 with border 1.5, « Facultatif », helper and error rules; `DateField`, `DateTimeField` and a new `SelectField` drawn as fields; `Stepper` as a field with two 44 buttons; `SwitchRow` at 56 (4.10) | `TextField.tsx`, `DateField.tsx`, `DateTimeField.tsx`, `Stepper.tsx`, `SwitchRow.tsx`, new `SelectField.tsx` | Fields are 52 high; date and time look like fields; the stepper sits in a field |
 | **B6** | `Avatar` takes a size name; fallbacks (initials on sand, paw on sand); `AvatarStack`; `Skeleton` shapes use the same sizes and row heights; `Icon` takes a size name; codemod of the literal `size={n}` to the nearest scale value (4.11, 3.5) | `Avatar.tsx`, `AvatarStack.tsx`, `Skeleton.tsx`, `Icon.tsx`, all callers | Avatars and icons snap to their scales (48 becomes 44, 120 becomes 96, and so on); skeletons match the real sizes |
-| **B7** | `Mascot` with five expressions as inline vector (`react-native-svg`, to add with `npx expo install` after checking the SDK 58 documentation); `EmptyState` with the mascot and at most one primary button; `CoatBlock` fawn, warm black, sand, with its inner button and map strip slot (4.21, 4.14, 4.7) | new `Mascot.tsx`, `CoatBlock.tsx`, `EmptyState.tsx`, `ErrorState.tsx`, `LoadingState.tsx` | Empty states show the curious mascot. The coat block is visible in the gallery only until phase D |
+| **B7** | `Mascot` with five expressions as inline vector, from the SVG files the review session adds (`react-native-svg`, to add with `npx expo install` after checking the SDK 58 documentation); `EmptyState` with the mascot and at most one primary button; `CoatBlock` fawn, warm black, sand, with its inner button and map strip slot (4.21, 4.14, 4.7) | new `Mascot.tsx`, `CoatBlock.tsx`, `EmptyState.tsx`, `ErrorState.tsx`, `LoadingState.tsx` | Empty states show the curious mascot. The coat block is visible in the gallery only until phase D |
 | **B8** | Docked `ActionBar` (glass on iOS, opaque on Android, keyboard aware, reason of a disabled button above it); `Toast`; `DogSelector`; `SlotsSummary`; the templates `DetailScreen`, `FormScreen`, `ListScreen`, `SettingsScreen` built on `Screen` and `FormScroll` (4.12, 4.13, 4.16, 4.17, section 5) | new `ActionBar.tsx`, `Toast.tsx`, `DogSelector.tsx`, `SlotsSummary.tsx`, `src/components/templates/*`, `Screen.tsx`, `FormScroll.tsx`, `Material.tsx` | Nothing outside the gallery: screens adopt the templates in phase D |
 
 - **Compatibility inside phase B:** a primitive keeps its old prop values as deprecated aliases only inside its own pull request when the rename is too wide to review (`Button` `secondary` maps to `tonal`); the alias is removed in the same pull request by a mechanical rename, or at the latest in the first pull request of phase D that touches the callers. No alias survives phase D.
 - **Tests per primitive:** each variant and size renders its tokens (height, fill, label role); disabled and loading states; accessibility role, label and state; minimum target (44 on iOS, 48 on Android) through `hitSlop` or padding; large text (stacking, no clipped label) in `large-text.test.tsx`; reduced motion.
 - **Checks (visible, B1 to B7):** the gallery and three real screens per pull request (feed, walk detail, one form), both platforms, light and dark, 130 %.
-- **End of phase B, shown to the owner:** captures of the gallery (all primitives, light and dark, both platforms), the coat blocks and sticker badges in dark mode (default 4), the five mascot expressions (default 5), and the seven baseline screens after the primitives.
+- **End of phase B, shown to the owner:** captures of the gallery (all primitives, light and dark, both platforms), the coat blocks and sticker badges in both themes, the five mascot expressions, and the seven baseline screens after the primitives.
 - **Done when:** every component of charter section 4 except the tab bar, the map controls and the sheets is « In code »; the gallery shows each one.
 
 ## Phase C — Tab bar, specification lines, feed count
@@ -157,9 +168,9 @@ Each pull request: the component, its tests in `mobile/src/components/__tests__/
 ### C2 — Specification lines (docs only)
 
 - **Files:** `docs/specification-v2.md`, `docs/open-questions.md` (section 8), `docs/design/charter.md` (6.1, 6.4, sections 11 and 13).
-- **Profile cover (default 1):** `User.coverPhotoFileName` and its variants removed from the data model; `coverUrl` and its variants removed from `MeResponse` and `PublicUserResponse`; `PUT /me/cover` and `DELETE /me/cover` removed (and `uploadMyCover` from `RateLimiting.SensitiveEndpoints`); the files already uploaded are erased when the version that removes the feature starts, with no action of the member; the lines of §4.1, the profile edit rule and the account deletion table are updated.
-- **Feed greeting (defaults 2 and 3):** `User.feedSeenAt` (timestamp, null); `POST /feed/visit { lat, lng }` answers `{ newCount, capped }` computed against the previous `feedSeenAt`, then sets it to now; the cap as a setting (`Feed:NewCountCap`, 20); what counts; the 30-minute rule on the app side; the copy.
-- **Done when:** the owner's approval of this plan covers the defaults; the two open questions of section 8 are ticked with the date.
+- **Profile cover:** `User.coverPhotoFileName` and its variants removed from the data model; `coverUrl` and its variants removed from `MeResponse` and `PublicUserResponse`; `PUT /me/cover` and `DELETE /me/cover` removed (and `uploadMyCover` from `RateLimiting.SensitiveEndpoints`); the files already uploaded are erased when the version that removes the feature starts, with no action of the member; the lines of §4.1, the profile edit rule and the account deletion table are updated.
+- **Feed greeting:** `User.feedSeenAt` (timestamp, null); `POST /feed/visit { lat, lng }` answers `{ newCount, capped }` computed against the previous `feedSeenAt`, then sets it to now; the cap as a setting (`Feed:NewCountCap`, 20); what counts; the 30-minute rule on the app side; the copy.
+- **Done when:** the two open questions of section 8 are ticked with the date of the owner's answers (04/12/2026).
 
 ### C3 — API: feed visit count
 

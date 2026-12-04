@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { useUpdateWalk, useWalk } from '@/api/walks';
 import { ErrorState, LoadingState, Screen, WalkForm } from '@/components';
@@ -41,18 +41,17 @@ export default function EditWalkScreen() {
     );
   }
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.walk.editTitle }} />
-      <WalkForm
-        key={walk.data.id}
-        initial={walkFormFrom(walk.data)}
-        pinPlaced
-        submitLabel={t.common.save}
-        onSubmit={async (values) => {
-          await updateWalk.mutateAsync(toUpdateWalkRequest(values));
-          router.back();
-        }}
-      />
-    </Screen>
+    <WalkForm
+      key={walk.data.id}
+      title={t.walk.editTitle}
+      onCancel={() => router.back()}
+      initial={walkFormFrom(walk.data)}
+      pinPlaced
+      submitLabel={t.common.save}
+      onSubmit={async (values) => {
+        await updateWalk.mutateAsync(toUpdateWalkRequest(values));
+        router.back();
+      }}
+    />
   );
 }

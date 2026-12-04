@@ -5,7 +5,7 @@ import * as Location from 'expo-location';
 import { useEffect, type ReactElement } from 'react';
 import { Text } from 'react-native';
 
-import { CareCard } from '@/components/CareCard';
+import { AgendaEntryRow } from '@/components/AgendaEntryRow';
 import { ConversationRow } from '@/components/ConversationRow';
 import { DogCard } from '@/components/DogCard';
 import { FriendRow } from '@/components/FriendRow';
@@ -403,12 +403,12 @@ describe('prefetch on press-in', () => {
     ],
     [
       'a care request',
-      <CareCard key="r" request={careRequestFixture()} role="Owner" onPress={() => {}} />,
+      <AgendaEntryRow key="r" request={careRequestFixture()} role="Owner" onPress={() => {}} />,
       `/api/v1/care-requests/${careRequestFixture().id}`,
     ],
     [
       'a care',
-      <CareCard key="c" care={careFixture()} role="Owner" onPress={() => {}} />,
+      <AgendaEntryRow key="c" care={careFixture()} role="Owner" onPress={() => {}} />,
       `/api/v1/cares/${careFixture().id}`,
     ],
   ];

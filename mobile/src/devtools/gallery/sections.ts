@@ -7,6 +7,7 @@ import { ButtonsSection } from './ButtonsSection';
 import { CardsListsSection } from './CardsListsSection';
 import { ChipsSection } from './ChipsSection';
 import { ColoursSection } from './ColoursSection';
+import { FactsSection } from './FactsSection';
 import { FieldsSection } from './FieldsSection';
 import { MascotSection } from './MascotSection';
 import { ScalesSection } from './ScalesSection';
@@ -33,6 +34,7 @@ export const gallerySections: GallerySection[] = [
   { id: 'fields', title: 'Fields', Component: FieldsSection },
   { id: 'chips', title: 'Chips and segmented control', Component: ChipsSection },
   { id: 'cards-lists', title: 'Cards and lists', Component: CardsListsSection },
+  { id: 'facts', title: 'Facts and agenda row', Component: FactsSection },
   { id: 'mascot', title: 'Mascot and coat block', Component: MascotSection },
   { id: 'avatars', title: 'Avatars and icons', Component: AvatarsSection },
   {

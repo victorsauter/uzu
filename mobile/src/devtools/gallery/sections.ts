@@ -6,6 +6,7 @@ import { CardsListsSection } from './CardsListsSection';
 import { ChipsSection } from './ChipsSection';
 import { ColoursSection } from './ColoursSection';
 import { FieldsSection } from './FieldsSection';
+import { MascotSection } from './MascotSection';
 import { ScalesSection } from './ScalesSection';
 import { TypographySection } from './TypographySection';
 
@@ -28,4 +29,5 @@ export const gallerySections: GallerySection[] = [
   { id: 'fields', Component: FieldsSection },
   { id: 'chips', Component: ChipsSection },
   { id: 'cards-lists', Component: CardsListsSection },
+  { id: 'mascot', Component: MascotSection },
 ];

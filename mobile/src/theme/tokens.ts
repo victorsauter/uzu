@@ -42,6 +42,13 @@ export interface ColorTokens {
   /** Background of information badges and banners (sand). */
   infoSoft: string;
   /**
+   * Fill of the button drawn inside a warm-black coat block (charter 4.7): in light the darker
+   * warm brown of the tonal button on `pro`, in dark the `primarySoft` fill of the quiet block.
+   */
+  coatButton: string;
+  /** Label and icon of the button inside a warm-black coat block; `coatButton` is behind it. */
+  onCoatButton: string;
+  /**
    * Translucent layer of a floating material (header over the map, menu): laid
    * over the system blur on iOS, alone (nearly opaque) where blur is not available.
    */
@@ -96,6 +103,8 @@ export const lightColors: ColorTokens = {
   warningSoft: '#F6E3B8',
   info: '#5C3A1C',
   infoSoft: '#E9C9A0',
+  coatButton: '#3A291B',
+  onCoatButton: '#E9C9A0',
   materialTint: '#FBF6EC99',
   materialFallback: '#FBF6ECF2',
   glassTint: '#FBF6EC99',
@@ -132,6 +141,8 @@ export const darkColors: ColorTokens = {
   warningSoft: '#493A1E',
   info: '#E9C9A0',
   infoSoft: '#46382B',
+  coatButton: '#453222',
+  onCoatButton: '#E0A06C',
   materialTint: '#2A2420A6',
   materialFallback: '#2A2420F2',
   glassTint: '#1E1A1740',
@@ -263,6 +274,46 @@ export const stickerBadge = {
   shadowOffset: 2,
   /** Opacity of the hard shadow in dark, where it is drawn in `info`; in light it is solid `text`. */
   darkShadowOpacity: 0.55,
+} as const;
+
+/**
+ * Sides of the mascot (charter 4.21): the drawing is square, whatever the expression. `sm` is the
+ * small form of a section (charter 4.14), `md` the one next to a line of text (40 to 56), `lg` the
+ * empty state.
+ */
+export const mascotSizes = {
+  sm: 44,
+  md: 56,
+  lg: 96,
+} as const;
+
+/**
+ * Colours of the mascot's drawing (the SVG files of `assets/brand/`, charter 4.21). The mascot keeps
+ * its own colours in dark: they are not theme roles. `fawn` and `brown` are the colours of `primary`
+ * and `info` in light, `cream` that of `surface`, `black` that of `text`, written out so that a theme
+ * change never moves the drawing.
+ */
+export const mascotColors = {
+  /** Cheeks and ears. */
+  fawn: '#9C5626',
+  /** Inner side of the ears. */
+  brown: '#5C3A1C',
+  /** Head, blaze, muzzle and the light in the eyes. */
+  cream: '#FFFDF9',
+  /** Cap. */
+  black: '#1F1A17',
+  /** Eyes, nose and mouth. */
+  ink: '#14100D',
+  /** Tongue of the « happy » expression. */
+  tongue: '#D9705F',
+} as const;
+
+/** The coat block's own measures (charter 4.7). */
+export const coatBlock = {
+  /** Height of the map strip slot (« about 96 »). */
+  stripHeight: 96,
+  /** Opacity of the `primary` outline of the button in the dark warm-black block (ADR 0066 decision 15). */
+  darkButtonOutlineOpacity: 0.4,
 } as const;
 
 /** Border widths (charter 3.5). */
@@ -467,6 +518,9 @@ export interface Theme {
   iconSizes: typeof iconSizes;
   badgeSizes: typeof badgeSizes;
   stickerBadge: typeof stickerBadge;
+  mascotSizes: typeof mascotSizes;
+  mascotColors: typeof mascotColors;
+  coatBlock: typeof coatBlock;
   dogTag: typeof dogTag;
   borderWidths: typeof borderWidths;
   opacity: typeof opacity;
@@ -493,6 +547,9 @@ export const lightTheme: Theme = {
   iconSizes,
   badgeSizes,
   stickerBadge,
+  mascotSizes,
+  mascotColors,
+  coatBlock,
   dogTag,
   borderWidths,
   opacity,

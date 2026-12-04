@@ -89,6 +89,7 @@ These dark values are **in code** since the pull request A2b (`tokens.ts`, `dark
 | `warning` | `#7A4F00` | `#EEC36E` | Warning text and icons | In code |
 | `info` | `#5C3A1C` | `#E9C9A0` | Text on `infoSoft` | In code |
 | `infoSoft` | `#E9C9A0` | `#46382B` | Sand: information banner, sand coat block, avatar fallback, logo background; in dark also the sticker badge fill | In code |
+| `coatButton`, `onCoatButton` | `#3A291B`, `#E9C9A0` (sand) | `#453222` (= `primarySoft`), `#E0A06C` (= `primary`) | Fill and label of the button inside a warm-black coat block (section 4.7); contrast 8.8 in light and 5.4 in dark, asserted in the test file | In code |
 | `materialTint`, `materialFallback`, `glassTint`, `glassEdge`, `separator` | see `tokens.ts` | see `tokens.ts`; `materialTint`, `materialFallback` and `glassTint` change with the dark surfaces (table below) | Navigation layer only (section 3.7) | In code |
 | `pinCarer`, `pinBusiness`, `pinClub`, `pinRequest` and their `on*` | see `tokens.ts` | see `tokens.ts` | Map markers (ADR 0054) | In code |
 
@@ -520,26 +521,33 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.7 Coat block
 
-- **Maps to:** new.
+- **Maps to:** `CoatBlock.tsx` (**In code** since B7; shown in the development gallery only, the screens
+  adopt it in phase D). Props: `coat` (`fawn`, `warmBlack`, `sand`), `kicker`, `title`, `text`,
+  `button`, `sticker` (a `StickerBadge`), `strip` (the map strip slot), `onPress` (the whole block is
+  the target; the inner button is then only drawn and hidden from the screen reader).
 - **Purpose:** the one strong element of a screen. A solid block in a colour of the dog's coat.
 
 | Coat | Fill | Text | Button inside |
 |---|---|---|---|
 | Fawn | `primary` | `onPrimary` | Light: `background` fill, `text` label, 44 |
-| Warm black | `pro` | `onPro` | Dark tonal: `#3A291B` fill (the dark theme's `primarySoft`), sand label; needs its own token (Proposed) |
+| Warm black | `pro` | `onPro` | Tonal: `coatButton` fill (`#3A291B`), `onCoatButton` label (sand). **In code** (the two colour roles of section 3.1) |
 | Sand | `infoSoft` | `text` | Tonal or plain |
 
 - Radius 28, padding 16, gap 8. Kicker in `captionStrong`; title in the display face (section 3.2).
-- **Dark (Decided, not in code yet):** coat blocks stay dark and quiet; the button and the small
+- **Dark (Decided, In code):** coat blocks stay dark and quiet; the button and the small
   accents carry the colour. The owner preferred this to blocks that turn light.
 
 | Coat | Fill | Text | Small accents | Button inside |
 |---|---|---|---|---|
 | Fawn | `primarySoft` | title `text`, secondary text `textMuted` | over-title and small accents `primary` | The `primary` button (in light the button on a fawn block is the light one) |
-| Warm black (the « Rendez-vous » block) | `surfaceMuted` | figures and text `text` | small label `primary` | `tonal` with a 1 px `primary` outline at 40 % opacity |
+| Warm black (the « Rendez-vous » block) | `surfaceMuted` | figures and text `text` | small label `primary` | `tonal` (`coatButton`, which is `primarySoft` in dark, `onCoatButton` label) with a 1 px `primary` outline at 40 % opacity (`coatBlock.darkButtonOutlineOpacity`) |
 | Sand | `surfaceMuted` | title `text` | none | Tonal or plain; cards inside it use `surface` |
 
-- A map strip inside it: height about 96, radius 12, with the pin.
+- A map strip inside it: height about 96 (`coatBlock.stripHeight`, **In code**), radius 12, with the pin.
+- The light button of the fawn block (light) and the tonal button of the warm-black block are drawn by
+  `CoatBlock` itself (no `Button` variant has these colours); the fawn block in dark and the sand block
+  use `Button` (`primary`, `tonal`). The kicker is `onPrimary` (fawn), sand `infoSoft` (warm black) or
+  `info` (sand) in light; `primary` or `textMuted` in dark.
 - **At most one per screen.** Never two blocks of the same weight.
 - When the block opens something, the whole block is the target; its light button repeats the same
   action and is read as one element by the screen reader.
@@ -646,11 +654,18 @@ are `info`. The mascot keeps its own colours in dark.
 
 ### 4.14 EmptyState
 
-- **Maps to:** `EmptyState.tsx` (**In code**); `ErrorState.tsx` and `LoadingState.tsx` beside it.
+- **Maps to:** `EmptyState.tsx` (**In code**, with the mascot since B7); `ErrorState.tsx` and
+  `LoadingState.tsx` beside it.
 - Mascot 96, expression « curieux »; title `heading`; one sentence `body`; at most ONE `primary` button.
+  **In code:** `EmptyState` takes `expression` (default `curious`) and `compact` (the small form below);
+  `icon` is still accepted and ignored until the screens are migrated. A second way forward
+  (`secondaryAction`) is a tonal button under the primary one. `ErrorState` draws an `EmptyState`: the
+  sleeping mascot (« asleep ») when the request did not reach the server, the curious one for any other
+  error; its one button is « Réessayer » or « Retour ». `LoadingState` keeps its spinner: loading is not
+  one of the moments of the mascot table (section 4.21).
 - Example: « Pas encore de souvenir par ici » / « Les photos de tes balades apparaîtront ici. » /
   « Publier un souvenir ».
-- Inside a section (participants), a small form: mascot 44 and one sentence.
+- Inside a section (participants), a small form: mascot 44 and one sentence (`compact`, **In code**).
 
 ### 4.15 Banner
 
@@ -707,15 +722,16 @@ are `info`. The mascot keeps its own colours in dark.
 
 ### 4.21 Mascot
 
-- **Maps to:** new. Drawn from the logo (ADR 0044), inline vector, never a bitmap.
+- **Maps to:** `Mascot.tsx` (**In code** since B7). Drawn from the logo (ADR 0044), inline vector, never a bitmap.
 - **Decided:** five expressions, and the rule that it never scolds.
 - **Source drawings:** the five expressions exist as standalone SVG files in `mobile/assets/brand/`:
   `mascot-neutral.svg`, `mascot-happy.svg`, `mascot-wink.svg`, `mascot-curious.svg` and
   `mascot-asleep.svg`. They share one geometry, with the group ids `ears`, `head`, `markings`,
   `features` and `eye-lights` (« curious » wraps them in a tilt group). They are the exact drawings of
-  the mock-ups. The app turns them into one inline vector component (no bitmap); the component does
-  not exist yet (section 13).
-- **Dark:** the mascot keeps its own colours in dark.
+  the mock-ups. `npm run mascot:generate` (`scripts/generate-mascot.mjs`) turns them into
+  `src/components/mascotDrawings.ts`, which `Mascot` draws with `react-native-svg` (included in Expo Go);
+  a test fails when the file and the SVG files drift apart.
+- **Dark:** the mascot keeps its own colours in dark (`mascotColors`, not theme roles).
 
 | Expression | Where |
 |---|---|
@@ -725,10 +741,14 @@ are `info`. The mascot keeps its own colours in dark.
 | Curious | Empty state, search without result |
 | Asleep | Offline, nothing new, end of feed |
 
-- Size: 40–56 next to a line of text; 96 in an empty state; at most once per screen.
+- Size: 40–56 next to a line of text; 96 in an empty state; at most once per screen. **In code:**
+  `size` `sm` 44 (small form), `md` 56 (next to a line of text), `lg` 96 (empty state, default;
+  `mascotSizes`); the drawing is square.
 - Only in the moments of this table, never as decoration.
 - It encourages: « Pas encore de souvenir par ici » rather than « Tu n'as encore rien publié ».
 - Accessibility: decorative when the sentence next to it says it all; otherwise labelled « Uzu ».
+  **In code:** hidden from screen readers by default; `accessibilityLabel` makes it an image with that
+  label (`t.a11y.mascot` is « Uzu »).
 
 ### 4.22 Reactions
 
@@ -1082,17 +1102,18 @@ Known differences between the mock-ups and this document (the document wins):
 On 04/12/2026, the app does not follow this charter. Not in code:
 
 - **Tokens:** the dark palette is in code (A2b), with `darkShadows.card`, the dark theme's card shadow
-  (none). The coat block needs no colour role of its own (section 4.7 uses existing roles); the dark
-  tonal `#3A291B` button on a warm-black block in light is still without a token. The scales of sections 3
+  (none). The roles `coatButton` and `onCoatButton` (the button inside a warm-black coat block) are in
+  code since B7, with `mascotSizes`, `mascotColors` and `coatBlock`. The scales of sections 3
   and 7, the two type roles, the card shadow, the springs and the haptics map are in code; only `Button`,
   `IconButton`, `TextLink` and `PressableScale` read them so far.
-- **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
-  number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
-- **Components:** coat block, dog selector, Toast, docked ActionBar.
+- **Font:** none: Bricolage Grotesque is installed (ADR 0067). The coat block title
+  (`face="display"`) is in code since B7; the big number waits for its component; the 700 weight is shipped and no role uses it.
+- **Components:** dog selector, Toast, docked ActionBar.
   (`Button` variants and sizes, `IconButton`, `TextLink` and the press feedback of `PressableScale`
   are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D.)
-- **Mascot:** the five drawings exist as SVG files in `mobile/assets/brand/` (section 4.21); the inline
-  vector component and the `react-native-svg` dependency do not.
+- **Mascot and coat block:** in code since B7 (`Mascot`, `CoatBlock`, `EmptyState` with the mascot,
+  `react-native-svg`). The screens do not use the coat block yet (phase D); no screen shows the mascot
+  outside the empty and error states.
 - **Navigation:** the create button is still in the centre (`CentreTabBar.tsx`); the Android tab bar
   is the library's.
 - **Screens:** none is migrated. The profile still has its cover photo.

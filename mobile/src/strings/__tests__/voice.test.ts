@@ -90,7 +90,6 @@ describe('typography', () => {
       'inbox.noMessage',
       'dog.humansScrollHint',
       'dog.legalReminder',
-      'dog.buddyHint',
       'dogInvitation.shareMessage',
       'organization.websiteHint',
       'report.subjectMessage',

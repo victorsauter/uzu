@@ -5,6 +5,7 @@ import { formatRelative } from '@/lib/dates';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
+import { ActionMenu, type ActionMenuAction } from './ActionMenu';
 import { Avatar } from './Avatar';
 import { Text } from './Text';
 
@@ -20,8 +21,8 @@ export interface CommentRowProps {
 
 /**
  * A comment of a souvenir: the author's avatar and name (which open the profile), how long ago, the
- * text, and « Signaler » or « Supprimer » when they are allowed. A comment whose author deleted
- * their account shows « Compte supprimé » and stays.
+ * text, and a « … » menu (charter 5.1) with « Signaler » or « Supprimer » when they are allowed. A
+ * comment whose author deleted their account shows « Compte supprimé » and stays.
  */
 export function CommentRow({ comment, onOpenAuthor, onDelete, onReport }: CommentRowProps) {
   const { spacing } = useTheme();
@@ -29,6 +30,10 @@ export function CommentRow({ comment, onOpenAuthor, onDelete, onReport }: Commen
   const name = author?.displayName ?? t.souvenir.commentDeletedAccount;
   const open = () => author && onOpenAuthor(author.id);
   const openLabel = author ? format(t.souvenir.authorA11y, { name }) : name;
+  const actions: ActionMenuAction[] = [
+    ...(onReport ? [{ id: 'report', label: t.souvenir.commentReport }] : []),
+    ...(onDelete ? [{ id: 'delete', label: t.souvenir.commentDelete, destructive: true }] : []),
+  ];
 
   return (
     <View style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -40,7 +45,7 @@ export function CommentRow({ comment, onOpenAuthor, onDelete, onReport }: Commen
       >
         <Avatar name={author?.displayName ?? ''} photo={author} size="sm" />
       </Pressable>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: spacing.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm }}>
           <Pressable
             disabled={!author}
@@ -62,35 +67,14 @@ export function CommentRow({ comment, onOpenAuthor, onDelete, onReport }: Commen
           </Text>
         </View>
         <Text selectable>{comment.text}</Text>
-        {onReport || onDelete ? (
-          <View style={{ flexDirection: 'row', gap: spacing.lg }}>
-            {onReport ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={format(t.souvenir.commentReportA11y, { name })}
-                hitSlop={8}
-                onPress={() => onReport(comment)}
-              >
-                <Text variant="caption" color="textMuted" style={{ fontWeight: '600' }}>
-                  {t.souvenir.commentReport}
-                </Text>
-              </Pressable>
-            ) : null}
-            {onDelete ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={format(t.souvenir.commentDeleteA11y, { name })}
-                hitSlop={8}
-                onPress={() => onDelete(comment)}
-              >
-                <Text variant="caption" color="danger" style={{ fontWeight: '600' }}>
-                  {t.souvenir.commentDelete}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
       </View>
+      {actions.length > 0 ? (
+        <ActionMenu
+          label={format(t.souvenir.commentActionsA11y, { name })}
+          actions={actions}
+          onAction={(id) => (id === 'delete' ? onDelete?.(comment) : onReport?.(comment))}
+        />
+      ) : null}
     </View>
   );
 }

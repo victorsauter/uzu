@@ -1189,6 +1189,13 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     search field, the chip row and the count caption, the selected walk as the fawn coat block (the
     selected place as the tinted card), the « Position non disponible » notice as a warning banner,
     the whole place card as one target, the « Liste » view on the same rules.
+  - Detail screens (step D7): dog page (facts as quiet cells in `FactGrid`, « Ses humains » and
+    « Ses copains de balade » as grouped lists, « Modifier » docked, « Ne plus m'occuper de »,
+    « Supprimer » and « Signaler » in the « … » menu), the dog invitation (landing screen with the
+    docked pair, role sheet as a grouped list), the organisation page, its members and its search
+    (list template), the souvenir page (the « … » menu of the author, comments with their own menu,
+    the composer docked like the message composer). Not in code: the floating back and « … » of 5.1
+    (the « … » sits in the content header) and the compact header after scroll.
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of

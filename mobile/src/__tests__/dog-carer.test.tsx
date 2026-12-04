@@ -16,6 +16,7 @@ import {
   testUser,
   walkDetail,
 } from '@/test/fixtures';
+import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
 import { renderWithTheme } from '@/test/render';
 
@@ -76,6 +77,8 @@ describe('the dog page of a regular carer', () => {
   it('offers neither « Modifier », nor « Ajouter un humain », nor « Supprimer »', async () => {
     const { calls } = await open();
     expect(screen.queryByRole('button', { name: t.common.edit })).toBeNull();
+    // No primary action to dock: nothing is docked at the bottom.
+    expect(screen.queryByTestId('screen-footer')).toBeNull();
     expect(screen.queryByText(t.dog.addHuman)).toBeNull();
     expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull();
     // Nobody can be removed or handed the role by a carer: no « … » menu on any row.
@@ -93,9 +96,7 @@ describe('the dog page of a regular carer', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Ne plus m’occuper de Biscotte' }),
-    );
+    await chooseFromMenu('Plus d’actions pour Biscotte', 'Ne plus m’occuper de Biscotte');
     expect(alert).toHaveBeenCalledWith(
       'Ne plus t’occuper de Biscotte ?',
       'Biscotte restera avec Camille. Tu ne pourras plus l’inscrire à des balades ni l’identifier dans un souvenir.',

@@ -1,11 +1,19 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Share, View } from 'react-native';
 
 import { useCreateDogInvitation, useDog } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import type { DogMemberRole } from '@/api/types';
-import { Badge, Button, ErrorState, Icon, LoadingState, Screen, Text } from '@/components';
+import {
+  Badge,
+  DetailScreen,
+  Icon,
+  ListGroup,
+  ListRow,
+  SectionHeader,
+  Text,
+} from '@/components';
 import { dogRights } from '@/lib/dogMembers';
 import { useFocusedRouter } from '@/lib/hooks';
 import { SigningExpiryFrame } from '@/signing';
@@ -21,54 +29,6 @@ interface RoleOption {
   soon: boolean;
 }
 
-function RoleCard({
-  option,
-  selected,
-  onSelect,
-}: {
-  option: RoleOption;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const { colors, radii, spacing } = useTheme();
-  const disabled = option.soon;
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={
-        option.soon
-          ? `${option.title}, ${t.dogInvitation.soon}. ${option.hint}`
-          : `${option.title}. ${option.hint}`
-      }
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      onPress={onSelect}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.md,
-        padding: spacing.md,
-        borderRadius: radii.md,
-        borderWidth: 1.5,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primarySoft : colors.surface,
-        opacity: disabled ? 0.55 : 1,
-      }}
-    >
-      <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Text variant="subheading">{option.title}</Text>
-          {option.soon ? <Badge label={t.dogInvitation.soon} /> : null}
-        </View>
-        <Text variant="caption" color="textMuted">
-          {option.hint}
-        </Text>
-      </View>
-      {selected ? <Icon name="check" size="md" color="primary" /> : null}
-    </Pressable>
-  );
-}
-
 /** A modal sheet covers the banner of the root layout: it brings its own. */
 export default function InviteHumanRoute() {
   return (
@@ -80,13 +40,13 @@ export default function InviteHumanRoute() {
 
 /**
  * « Ajouter un humain à {nom} » (the title is the navigation bar's, as on
- * `edit-profile`, not repeated in the content): choose the role among those my own role allows
- * (rights matrix, ADR 0050: « Copropriétaire » for the primary owner only, « Gardien régulier »
- * for the primary owner and the co-owners; « Éducateur » is « Bientôt »), then create the
- * invitation and hand its link to the system share sheet. « Gardien régulier » is selected at
- * first: the role with the fewest rights is never chosen by accident. The link is created once
- * per role: sharing again after the share sheet was dismissed reuses it instead of piling up
- * invitations.
+ * `edit-profile`, not repeated in the content), on the detail template: choose the role among
+ * those my own role allows (rights matrix, ADR 0050: « Copropriétaire » for the primary owner only,
+ * « Gardien régulier » for the primary owner and the co-owners; « Éducateur » is « Bientôt »), as
+ * the rows of one grouped list, then create the invitation with the docked primary action and
+ * hand its link to the system share sheet. « Gardien régulier » is selected at first: the role
+ * with the fewest rights is never chosen by accident. The link is created once per role: sharing
+ * again after the share sheet was dismissed reuses it instead of piling up invitations.
  */
 function InviteHumanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -100,21 +60,17 @@ function InviteHumanScreen() {
   const [error, setError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
 
-  if (dog.isPending)
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
+  if (dog.isPending) return <DetailScreen status="loading" />;
   if (dog.isError) {
     return (
-      <Screen scroll={false}>
-        <ErrorState
-          error={dog.error}
-          notFoundTitle={t.dog.notFoundTitle}
-          onRetry={() => dog.refetch()}
-        />
-      </Screen>
+      <DetailScreen
+        status="error"
+        error={{
+          error: dog.error,
+          notFoundTitle: t.dog.notFoundTitle,
+          onRetry: () => dog.refetch(),
+        }}
+      />
     );
   }
 
@@ -122,11 +78,7 @@ function InviteHumanScreen() {
   const rights = dogRights(dog.data.myRole);
   if (!rights.canManageCarers) {
     // Reached without the right to invite (a regular carer, or someone not linked): nothing to offer.
-    return (
-      <Screen scroll={false}>
-        <ErrorState message={t.errors['dog.forbidden']} />
-      </Screen>
-    );
+    return <DetailScreen status="error" error={{ message: t.errors['dog.forbidden'] }} />;
   }
   const options: RoleOption[] = [
     ...(rights.canInviteOwner
@@ -175,30 +127,73 @@ function InviteHumanScreen() {
   }
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <DetailScreen
+      actionBar={{
+        primary: { label: t.dogInvitation.share, loading: sharing, onPress: () => void share() },
+      }}
+    >
       <Stack.Screen options={{ title: format(t.dogInvitation.sheetTitle, { name }) }} />
-      <Text variant="heading">{t.dogInvitation.roleTitle}</Text>
-      <View accessibilityRole="radiogroup" style={{ gap: spacing.sm }}>
-        {options.map((option) => (
-          <RoleCard
-            key={option.key}
-            option={option}
-            selected={option.key === role}
-            onSelect={() => {
-              if (option.key !== 'educator') setRole(option.key);
-            }}
-          />
-        ))}
+      <SectionHeader first title={t.dogInvitation.roleTitle} />
+      <View accessibilityRole="radiogroup">
+        <ListGroup>
+          {options.map((option) => {
+            const label = option.soon
+              ? `${option.title}, ${t.dogInvitation.soon}. ${option.hint}`
+              : `${option.title}. ${option.hint}`;
+            const hint = (
+              <Text variant="caption" color="textMuted">
+                {option.hint}
+              </Text>
+            );
+            if (option.soon) {
+              // Shown, not selectable: a radio that is disabled, with its « Bientôt » badge.
+              return (
+                <View
+                  key={option.key}
+                  accessible
+                  accessibilityRole="radio"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected: false, disabled: true }}
+                >
+                  <ListRow
+                    title={option.title}
+                    below={hint}
+                    trailing={<Badge label={t.dogInvitation.soon} />}
+                  />
+                </View>
+              );
+            }
+            const selected = option.key === role;
+            return (
+              <ListRow
+                key={option.key}
+                role="radio"
+                selected={selected}
+                title={option.title}
+                below={hint}
+                accessibilityLabel={label}
+                chevron={false}
+                trailing={selected ? <Icon name="check" size="md" color="primary" /> : undefined}
+                onPress={() => {
+                  if (option.key !== 'educator') setRole(option.key);
+                }}
+              />
+            );
+          })}
+        </ListGroup>
       </View>
-      <Button label={t.dogInvitation.share} loading={sharing} onPress={() => void share()} />
       {error ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
+        <View style={{ marginTop: spacing.md }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        </View>
       ) : null}
-      <Text variant="caption" color="textMuted" align="center">
-        {t.dogInvitation.help}
-      </Text>
-    </Screen>
+      <View style={{ marginTop: spacing.md }}>
+        <Text variant="caption" color="textMuted">
+          {t.dogInvitation.help}
+        </Text>
+      </View>
+    </DetailScreen>
   );
 }

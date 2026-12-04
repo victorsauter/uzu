@@ -63,7 +63,7 @@ describe('« Il adore »', () => {
 
   it('is absent when the three are empty (null or blank)', async () => {
     await openDog({ ...testDog, favoriteToy: null, favoriteTreat: '  ', favoriteTerrain: null });
-    expect(screen.getByText(t.dog.characterTitle)).toBeTruthy();
+    expect(screen.getByTestId('dog-facts')).toBeTruthy();
     expect(screen.queryByText(t.dog.favoritesTitle)).toBeNull();
     expect(screen.queryByTestId('dog-favorites')).toBeNull();
   });

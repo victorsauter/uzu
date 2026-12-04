@@ -118,7 +118,7 @@ export function MenuPill<T extends string>({
  * chevron. Active, it is tinted with the primary colour and its text is bold.
  */
 function PillFace({ text, active }: { text: string; active: boolean }) {
-  const { colors, spacing, controlHeight } = useTheme();
+  const { colors, spacing, controlHeights } = useTheme();
   return (
     <Material
       tinted={active}
@@ -126,10 +126,10 @@ function PillFace({ text, active }: { text: string; active: boolean }) {
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.xs,
-        minHeight: controlHeight,
+        minHeight: controlHeights.md,
         paddingLeft: spacing.lg,
         paddingRight: spacing.md + 2,
-        borderRadius: controlHeight / 2,
+        borderRadius: controlHeights.md / 2,
       }}
     >
       <Text

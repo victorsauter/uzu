@@ -8,6 +8,8 @@
  * icons 3:1 (checked in `__tests__/theme.test.ts`). See ADR 0030.
  */
 
+import { Platform, StyleSheet } from 'react-native';
+
 export interface ColorTokens {
   /** Screen background. */
   background: string;
@@ -31,7 +33,11 @@ export interface ColorTokens {
   onDanger: string;
   dangerSoft: string;
   success: string;
+  /** Background of success badges (« Inscrit » capsule); `success` is drawn on it. */
+  successSoft: string;
   warning: string;
+  /** Background of warning badges and banners (« Bientôt complet »); `warning` is drawn on it. */
+  warningSoft: string;
   info: string;
   /** Background of information badges and banners (sand). */
   infoSoft: string;
@@ -85,7 +91,9 @@ export const lightColors: ColorTokens = {
   onDanger: '#FFFFFF',
   dangerSoft: '#F8E0D9',
   success: '#4A6326',
+  successSoft: '#E4ECD3',
   warning: '#7A4F00',
+  warningSoft: '#F6E3B8',
   info: '#5C3A1C',
   infoSoft: '#E9C9A0',
   materialTint: '#FBF6EC99',
@@ -119,7 +127,11 @@ export const darkColors: ColorTokens = {
   onDanger: '#5A1610',
   dangerSoft: '#4A201A',
   success: '#B5CC8A',
+  // Provisional: the dark value comes from the charter once the dark mock-ups are approved (plan A2b).
+  successSoft: '#2C231C',
   warning: '#EEC36E',
+  // Provisional: the dark value comes from the charter once the dark mock-ups are approved (plan A2b).
+  warningSoft: '#2C231C',
   info: '#E9C9A0',
   infoSoft: '#3B2E22',
   materialTint: '#201914A6',
@@ -148,32 +160,131 @@ export const spacing = {
 } as const;
 
 export const radii = {
+  /** Thumbnails, inner elements. */
   sm: 8,
+  /** Fields, photos and map strips inside a card or a block. */
   md: 12,
+  /** Cards, grouped list cards. */
   lg: 20,
+  /** Coat blocks, sheets, the sheet rising over a map (charter 3.4). */
+  xl: 28,
+  /** Every button, chip, badge, segmented control, tab bar capsule. */
   pill: 999,
 } as const;
 
-/** Minimum touch target (Apple HIG 44 pt, Material 48 dp). */
+/**
+ * Minimum touch target (Apple HIG 44 pt, Material 48 dp), 48 on both platforms.
+ * `touchTarget` replaces it (44 on iOS, 48 on Android); it stays until the
+ * components that read it have moved.
+ */
 export const minTouchSize = 48;
 
+/** Minimum touch target by platform: Apple HIG 44 pt on iOS, Material 48 dp on Android (charter 3.5). */
+export const touchTargets = { ios: 44, android: 48 } as const;
+
+/** Touch target of the running platform: 44 on iOS, 48 on anything else. */
+export const touchTarget: number = Platform.OS === 'ios' ? touchTargets.ios : touchTargets.android;
+
 /**
- * Visible height of a floating control on its material (filter pill, « Créer »,
- * « Ma position »), centred in a `minTouchSize` touch area. They are capsules:
- * their corner radius is half of it.
+ * Visible height of a control, three only (charter 3.5). A control drawn at
+ * `sm` keeps a touch target of `touchTarget` through `hitSlop` or padding.
+ * Floating controls on their material (filter pill, « Créer », « Ma position »)
+ * use `md`, centred in a `minTouchSize` touch area; they are capsules: their
+ * corner radius is half of it.
  */
-export const controlHeight = 44;
+export const controlHeights = {
+  /** Filter chips, actions inside a row or a card, segments of a segmented control. */
+  sm: 36,
+  /** Secondary buttons, icon buttons, floating controls, form choice chips, segmented track. */
+  md: 44,
+  /** The primary action, fields. */
+  lg: 52,
+} as const;
+
+/** Row heights (charter 3.5). */
+export const rowHeights = {
+  /** One line of text (settings row, switch row). */
+  md: 56,
+  /** Avatar 44 and two lines (person, dog, conversation). */
+  lg: 68,
+} as const;
+
+/** Diameter of the round create button of the tab bar (charter 4.18). */
+export const createButtonSize = 56;
+
+/** Avatar diameters (charter 3.5). */
+export const avatarSizes = {
+  /** Stack, label. */
+  xs: 24,
+  /** Message bubble, comment, participant slot. */
+  sm: 32,
+  /** List row, author of a souvenir, organiser, dog selector. */
+  md: 44,
+  /** Dog card. */
+  lg: 64,
+  /** Profile header. */
+  xl: 96,
+} as const;
+
+/** Icon sizes, stroke icons on a 24 grid (charter 3.5). */
+export const iconSizes = {
+  /** In a caption or a badge. */
+  sm: 16,
+  /** In a button or a chip. */
+  md: 20,
+  /** Navigation, tabs, row icon. */
+  lg: 24,
+  /** Highlight. */
+  xl: 32,
+} as const;
+
+/** Border widths (charter 3.5). */
+export const borderWidths = {
+  /** Hairline between rows and under a bar: one physical pixel. */
+  hairline: StyleSheet.hairlineWidth,
+  /** Border of a card, a chip or an opaque Android capsule. */
+  thin: 1,
+  /** Border of a field or a control that needs to read as a control. */
+  control: 1.5,
+} as const;
+
+/**
+ * Opacities (charter 3.5). The values are the ones most used by the app before
+ * the tokens existed, so that adopting them changes nothing.
+ */
+export const opacity = {
+  /** A disabled control that keeps its look (Button, Chip). */
+  disabled: 0.5,
+  /** A pressed row, card or image (Button, ParticipantsCard). */
+  pressed: 0.85,
+  /** A veil laid over a surface to calm it (the background layer over the panel's glass). */
+  veil: 0.5,
+} as const;
 
 export const typography = {
+  /** Title of a tab screen (feed greeting, « Discussions »), big numbers. */
+  display: { fontSize: 34, lineHeight: 40, fontWeight: '800' },
   title: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
   heading: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
   subheading: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
   body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
   label: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  /** Badge, overline (kicker), « Facultatif ». */
+  captionStrong: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
+
+/**
+ * Label sizes of the three button sizes (charter 4.1), matching
+ * `controlHeights`. They are not text roles: `Text` does not take them.
+ */
+export const buttonLabels = {
+  sm: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  md: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  lg: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+} as const;
 
 /** A Reanimated spring (`withSpring`): critically damped or close, short. */
 export interface SpringConfig {
@@ -196,8 +307,18 @@ export const motion = {
     press: { damping: 20, stiffness: 420, mass: 0.6 },
     /** A menu growing from its pill (~200 ms). */
     menu: { damping: 24, stiffness: 380, mass: 0.7 },
+    /** The paw reaction: a visible bounce, settling in about 400 ms. */
+    pop: { damping: 14, stiffness: 300, mass: 0.7 },
+    /** A sheet rising or going away: critically damped, no bounce, about 220 ms. */
+    sheet: { damping: 37, stiffness: 480, mass: 0.7 },
   } satisfies Record<string, SpringConfig>,
   durations: {
+    /** State change of a selection (chip, tab, segment). */
+    fast: 140,
+    /** Menu or sheet. */
+    base: 220,
+    /** Animated confirmation (success). */
+    slow: 320,
     /** A menu fading away. */
     menuOut: 140,
     /** Plain fade (reduced motion, appearing controls). */
@@ -223,6 +344,18 @@ export const shadows = {
     shadowOffset: { width: 0, height: 8 },
     elevation: 12,
   },
+  /**
+   * Content card: very soft, one React Native shadow approximating the two
+   * layers of charter 3.6 (`0 1px 2px` at 6 % and `0 6px 16px` at 5 %, warm
+   * black `#1F1A17`). Not used by a component yet.
+   */
+  card: {
+    shadowColor: '#1F1A17',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
   /** Sliding panel, casting upwards. */
   panel: {
     shadowColor: '#000',
@@ -246,7 +379,15 @@ export interface Theme {
   radii: typeof radii;
   typography: typeof typography;
   minTouchSize: number;
-  controlHeight: number;
+  touchTarget: number;
+  controlHeights: typeof controlHeights;
+  rowHeights: typeof rowHeights;
+  createButtonSize: number;
+  avatarSizes: typeof avatarSizes;
+  iconSizes: typeof iconSizes;
+  borderWidths: typeof borderWidths;
+  opacity: typeof opacity;
+  buttonLabels: typeof buttonLabels;
   motion: typeof motion;
   shadows: typeof shadows;
   material: (typeof materials)['light' | 'dark'];
@@ -259,7 +400,15 @@ export const lightTheme: Theme = {
   radii,
   typography,
   minTouchSize,
-  controlHeight,
+  touchTarget,
+  controlHeights,
+  rowHeights,
+  createButtonSize,
+  avatarSizes,
+  iconSizes,
+  borderWidths,
+  opacity,
+  buttonLabels,
   motion,
   shadows,
   material: materials.light,

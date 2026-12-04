@@ -6,7 +6,7 @@ import { Banner, Button, Card, Screen, Text, TextField } from '@/components';
 import { isAppleSignInAvailable } from '@/auth/providers/apple';
 import { isGoogleSignInAvailable } from '@/auth/providers/google';
 import { signInErrorMessage, useAppleSignIn, useDevSignIn, useGoogleSignIn } from '@/auth/signIn';
-import { loadDemoDataSection } from '@/devtools';
+import { loadDemoDataSection, loadGalleryLink } from '@/devtools';
 import { config } from '@/lib/config';
 import { formatExactMoment } from '@/lib/dates';
 import { setSignInNotice, useSignInNotice } from '@/lib/signInNotice';
@@ -17,6 +17,7 @@ import { useTheme } from '@/theme';
 // Null (and never loaded) unless the test sign-in is on (`config.devLogin`: development build with
 // EXPO_PUBLIC_DEV_LOGIN=true, or demo build).
 const DemoDataSection = loadDemoDataSection();
+const GalleryLink = loadGalleryLink();
 
 export default function SignInScreen() {
   const { spacing } = useTheme();
@@ -156,6 +157,8 @@ export default function SignInScreen() {
           }}
         />
       ) : null}
+
+      {devTools && GalleryLink ? <GalleryLink /> : null}
 
       {!hasMethod ? (
         <Card>

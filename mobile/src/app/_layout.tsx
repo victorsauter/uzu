@@ -89,6 +89,7 @@ function RootNavigator() {
             <Stack.Screen name="(auth)" />
           </Stack.Protected>
           <Stack.Screen name="(legal)" />
+          <Stack.Screen name="gallery" />
         </Stack>
       </SigningExpiryFrame>
     </>

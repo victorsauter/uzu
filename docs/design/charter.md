@@ -782,6 +782,12 @@ are `info`. The mascot keeps its own colours in dark.
 - Size: 40–56 next to a line of text; 96 in an empty state; at most once per screen. **In code:**
   `size` `sm` 44 (small form), `md` 56 (next to a line of text), `lg` 96 (empty state, default;
   `mascotSizes`); the drawing is square.
+- **In code (E3), by place:** neutral at sign-in; happy in the feed greeting; wink on the welcome
+  screen; curious in `EmptyState` (default) and for a search without result (map search, panel and list
+  layouts); asleep in `ErrorState` for a request that did not reach the server (offline) and in
+  `ListEnd` (end of the feed and of `ListScreen`). The offline moment is the failed request on the
+  screen that needed it: there is no global offline banner. The « Success » and « Tip » places belong to
+  the registration moment (E2) and to no screen yet.
 - Only in the moments of this table, never as decoration.
 - It encourages: « Pas encore de souvenir par ici » rather than « Tu n'as encore rien publié ».
 - Accessibility: decorative when the sentence next to it says it all; otherwise labelled « Uzu ».
@@ -898,7 +904,8 @@ The mock-ups of section 12 show each pattern on iOS and Android.
    « Voir la balade ».
 4. Souvenir card (`media`): header (avatar 44, name, « Il y a 2 jours », compact « … »), photos edge to
    edge across the card width, text, dog tag, reaction row (paw, comments).
-5. End of feed: « Tu es à jour. »
+5. End of feed: the asleep mascot on its sand disc and « Tu es à jour. » (`ListEnd`, **In code**, as 5.3).
+   The greeting's happy mascot is far above: at most one in view.
 
 ### 6.2 Walk detail
 
@@ -1003,6 +1010,45 @@ The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outsid
 
 **Reduce Motion:** every animation honours it. Springs and shakes become a fade or an instant change;
 the state change itself (a count, a capsule) still happens. Haptics stay.
+
+### 7.1 Zoom transition from a feed photo to the souvenir
+
+**Status: not done.** Evaluated on paper against the Expo documentation for SDK 58 (« Zoom transition »,
+`docs.expo.dev/router/advanced/zoom-transition/`) on 05/12/2026. No code was added, not even behind a
+flag: nothing could be tried on a device, and the constraints below touch the default path.
+
+What `Link.AppleZoom` needs:
+
+- **Status and versions:** an alpha API, iOS only, Expo SDK 55 and later (the app is on SDK 58, so no
+  new dependency), and iOS 18 or later for the animation. On iOS 17 and Android it renders as the
+  normal push, so the default path stays valid. The documentation says the API may break.
+- **Wiring:** `Link.AppleZoom` wraps the single child that is the source (the photo), inside a
+  `Link asChild`; `Link.AppleZoomTarget` marks the element that lands on the destination; the size of
+  the image is passed in the route params so the target can be measured on its first render. No
+  config flag is needed.
+- **Stack only:** it works within the router's own Stack navigator. `souvenirs/[id]` is a screen of the
+  `(app)` Stack, so this holds.
+
+Why it is not adopted:
+
+- **Header:** the documentation recommends avoiding it between screens that have a header, because of
+  known visual glitches. `souvenirs/[id]` shows the navigation header (`t.souvenir.detailTitle`) until
+  phase F replaces the headers.
+- **Navigation today:** a feed card is a `Pressable` that calls `router.push`, not a `Link`. Using the
+  component means turning it into `Link asChild`, which changes the card's accessibility and press
+  behaviour (`SouvenirCard.tsx`, a file of line E1).
+- **Double tap of line E1:** the photo takes a single tap (open the souvenir, or the viewer) and a
+  double tap (the paw stamps). A zoom source wraps the same view: the single-tap delay and the
+  gesture race between the two are untested together, and the photo viewer of E1 is another
+  full-screen transition from the same photo.
+- **Known latency:** about one second when opening or dismissing, worse on quick open and close,
+  caused upstream in `react-native-screens` (expo/expo issue 42797).
+- **Reduce Motion:** the documentation says nothing about it; the system zoom transition follows the
+  system setting, which was not checked.
+
+Not tried on a device: stability, the delay, the interactive swipe to dismiss against the feed's
+scroll, `usePreventZoomTransitionDismissal`, the double tap and the zoom together. Revisit once phase F
+has settled the headers, once the API leaves alpha, and once E1 is merged and can be tried on a device.
 
 ## 8. Voice and copy
 
@@ -1177,10 +1223,10 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
   headers, sheets and Android back of phase F are not.
 - **Screens:** migrated family by family (phase D); the families not listed here are not migrated.
-  - Feed (« Fil », step D1): greeting row, coat block, `media` souvenir card, end line. Not in code:
+  - Feed (« Fil », step D1): greeting row, coat block, `media` souvenir card, end of the feed with the
+    asleep mascot (E3, `ListEnd`). Not in code:
     the compact « … » menu of a souvenir header, the paw stamp on a double tap of a photo (4.22) and
-    the asleep mascot at the end of the list (the greeting already holds the mascot of the screen);
-    the other cards (new dog, birthday, care request) keep their buttons for now.
+    the zoom transition from a photo to the souvenir (7.1, not done); the other cards (new dog, birthday, care request) keep their buttons for now.
   - Discussions (step D2): inbox, conversation and walk thread.
   - Profile (step D3): own profile, another member's profile, edit profile, reviews; no cover photo,
     « Mes chiens » as the sand coat block, grouped lists, the « … » menu of another member's profile.

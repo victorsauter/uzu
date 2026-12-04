@@ -90,6 +90,7 @@ export { ListGroup, type ListGroupProps } from './ListGroup';
 export { ListRow, type ListRowProps, type ListRowToggle } from './ListRow';
 export { SectionHeader, type SectionHeaderAction, type SectionHeaderProps } from './SectionHeader';
 export { InlineLoading, LoadingState } from './LoadingState';
+export { ListEnd, type ListEndProps } from './ListEnd';
 export { Mascot, type MascotExpression, type MascotProps, type MascotSize } from './Mascot';
 export {
   Skeleton,

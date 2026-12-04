@@ -28,9 +28,10 @@ import { useTheme } from '@/theme';
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
-import { LoadingState } from './LoadingState';
 import { MessageBubble, PendingBubble } from './MessageBubble';
-import { MessageComposer } from './MessageComposer';
+import { MessageComposer, ThreadDock } from './MessageComposer';
+import { Screen } from './Screen';
+import { SkeletonList } from './Skeleton';
 import { Text } from './Text';
 
 export interface MessageThreadProps {
@@ -154,8 +155,9 @@ export function MessageThread({
   }
 
   let body;
-  if (latest.isPending) body = <LoadingState />;
-  else if (latest.isError) {
+  if (latest.isPending) {
+    body = <SkeletonList shape="thread" count={3} gap={0} testID="thread-skeleton" />;
+  } else if (latest.isError) {
     const refused =
       refusal !== undefined &&
       latest.error instanceof ApiError &&
@@ -223,7 +225,12 @@ export function MessageThread({
         renderItem={({ item }) => {
           if (item.kind === 'day') {
             return (
-              <Text variant="caption" color="textMuted" align="center" accessibilityRole="header">
+              <Text
+                variant="captionStrong"
+                color="textMuted"
+                align="center"
+                accessibilityRole="header"
+              >
                 {item.label}
               </Text>
             );
@@ -251,29 +258,34 @@ export function MessageThread({
     );
   }
 
+  // The bottom of the screen holds one bar: the composer, or the reason why sending is closed.
+  const footer = notice ? (
+    <ThreadDock>
+      <View accessibilityRole="alert">
+        <Text color={notice.tone === 'danger' ? 'danger' : 'text'} variant="label">
+          {notice.text}
+        </Text>
+      </View>
+    </ThreadDock>
+  ) : holdComposer ? undefined : (
+    <MessageComposer
+      onSend={(text) => {
+        stickToBottom.current = true;
+        send(text);
+      }}
+    />
+  );
+
   return (
-    <>
+    <Screen
+      scroll={false}
+      edges={['left', 'right', 'bottom']}
+      padded={false}
+      contentStyle={{ gap: 0 }}
+      footer={footer}
+      footerGap="none"
+    >
       <View style={{ flex: 1 }}>{body}</View>
-      {notice ? (
-        <View
-          accessibilityRole="alert"
-          style={{
-            backgroundColor: notice.tone === 'danger' ? colors.dangerSoft : colors.surfaceMuted,
-            padding: spacing.md,
-          }}
-        >
-          <Text color={notice.tone === 'danger' ? 'danger' : 'text'} style={{ fontWeight: '600' }}>
-            {notice.text}
-          </Text>
-        </View>
-      ) : holdComposer ? null : (
-        <MessageComposer
-          onSend={(text) => {
-            stickToBottom.current = true;
-            send(text);
-          }}
-        />
-      )}
-    </>
+    </Screen>
   );
 }

@@ -191,6 +191,32 @@ describe('ListRow', () => {
     }
   });
 
+  it('keeps the subtitle to the lines asked for, and to none at all at large text', async () => {
+    await renderWithTheme(
+      <>
+        <ListRow title="Julie" subtitle="Un aperçu" subtitleLines={1} />
+        <ListRow title="Marie" subtitle="Un autre aperçu" />
+      </>,
+    );
+    expect(screen.getByText('Un aperçu').props.numberOfLines).toBe(1);
+    expect(screen.getByText('Un autre aperçu').props.numberOfLines).toBe(2);
+  });
+
+  it('reads the subtitle of an emphasized row in text and in captionStrong, not muted', async () => {
+    await renderWithTheme(
+      <>
+        <ListRow title="Julie" subtitle="Non lu" emphasized />
+        <ListRow title="Marie" subtitle="Lu" />
+      </>,
+    );
+    expect(style(screen.getByText('Non lu'))).toMatchObject({
+      color: lightColors.text,
+      fontWeight: typography.captionStrong.fontWeight,
+    });
+    expect(style(screen.getByText('Lu')).color).toBe(lightColors.textMuted);
+    expect(style(screen.getByText('Lu')).fontWeight).toBe(typography.caption.fontWeight);
+  });
+
   it('is one button for the whole row, labelled with what it shows', async () => {
     const onPress = jest.fn();
     const onPressIn = jest.fn();

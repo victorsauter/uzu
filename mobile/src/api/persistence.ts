@@ -109,6 +109,8 @@ const EXCLUDED_KEY_ROOTS: readonly string[] = [
   'search',
   // Keyed by the secret token of an invitation link (`useDogInvitationPreview`).
   'dog-invitations',
+  // When the last feed visit was posted (`src/api/feedVisit.ts`): the 30-minute rule is per app launch.
+  'feed-visit',
 ];
 
 /** Queries whose key starts with one of these are never saved. */

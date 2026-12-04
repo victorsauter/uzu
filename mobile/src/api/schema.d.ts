@@ -1440,6 +1440,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/feed/visit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a visit to the feed: answers the number of Souvenir and NewWalk cards that appeared in your feed (filter All, the reader's point as in GET /feed) since your previous visit, your own items left out, then sets the visit to now. Above Feed:NewCountCap (20), newCount is the cap and capped is true. The first visit answers 0. lat and lng: both or neither, never stored. */
+        post: operations["visitFeed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/places": {
         parameters: {
             query?: never;
@@ -2495,6 +2512,17 @@ export interface components {
         FeedPageResponse: {
             items: components["schemas"]["FeedItemResponse"][];
             next: null | string;
+        };
+        FeedVisitRequest: {
+            /** Format: double */
+            lat?: null | number;
+            /** Format: double */
+            lng?: null | number;
+        };
+        FeedVisitResponse: {
+            /** Format: int32 */
+            newCount: number;
+            capped: boolean;
         };
         FriendPageResponse: {
             items: components["schemas"]["FriendResponse"][];
@@ -8750,6 +8778,57 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    visitFeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedVisitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedVisitResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

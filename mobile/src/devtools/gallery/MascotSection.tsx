@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import {
+  Card,
   CoatBlock,
   EmptyState,
   ErrorState,
@@ -153,6 +154,17 @@ export function MascotSection() {
               button={{ label: 'Voir la balade', onPress: () => {} }}
               onPress={() => {}}
             />
+            <CoatBlock
+              coat={coat}
+              kicker={kicker}
+              title={title}
+              button={{ label: 'Ajouter un chien', onPress: () => {} }}
+            >
+              <Card>
+                <Text variant="subheading">Filou</Text>
+                <Text color="textMuted">Border collie</Text>
+              </Card>
+            </CoatBlock>
           </View>
         ))}
       </Group>

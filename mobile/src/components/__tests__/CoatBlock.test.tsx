@@ -7,6 +7,7 @@ import { darkTheme, lightTheme } from '@/theme';
 
 import { CoatBlock, type CoatBlockCoat } from '../CoatBlock';
 import { StickerBadge } from '../StickerBadge';
+import { Text } from '../Text';
 
 afterEach(() => {
   Platform.OS = 'ios';
@@ -286,5 +287,20 @@ describe('CoatBlock as one target', () => {
     );
     await fireEvent(screen.getByRole('button', { name: 'Petit tour' }), 'pressIn');
     expect(onPressIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds the content it is given between its text and its button', async () => {
+    await renderWithTheme(
+      <CoatBlock
+        coat="sand"
+        title="Mes chiens"
+        text="Deux chiens"
+        button={{ label: 'Ajouter un chien', onPress: () => {} }}
+      >
+        <Text>Filou</Text>
+      </CoatBlock>,
+    );
+    expect(screen.getByText('Filou')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ajouter un chien' })).toBeTruthy();
   });
 });

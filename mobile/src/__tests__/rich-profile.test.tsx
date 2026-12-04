@@ -48,9 +48,10 @@ const headings = () =>
   screen.getAllByRole('header').map((node) => String(node.props.children ?? '').trim());
 
 describe('rich public profile', () => {
-  it('shows the cover, the commune, member since and the recently active chip', async () => {
+  it('shows no cover, the commune, member since and the recently active chip', async () => {
     await openPublicProfile(
       publicUser({
+        // The API still sends the cover until step D4: the screen ignores it.
         coverUrl: '/photos/cover.jpg',
         coverThumbnailUrl: null,
         coverPlaceholder: null,
@@ -61,7 +62,7 @@ describe('rich public profile', () => {
     );
 
     expect(await screen.findByText(otherUser.displayName)).toBeTruthy();
-    expect(screen.getByLabelText(`Photo de couverture de ${otherUser.displayName}`)).toBeTruthy();
+    expect(screen.queryByLabelText(/Photo de couverture/)).toBeNull();
     expect(screen.getByText('Seppois-le-Haut')).toBeTruthy();
     expect(screen.getByText('Membre depuis septembre 2026')).toBeTruthy();
     expect(screen.getByText(t.profile.activeRecently)).toBeTruthy();
@@ -222,8 +223,12 @@ describe('my profile tab', () => {
     expect(await screen.findByText(t.profile.activeRecently)).toBeTruthy();
     expect(screen.getByText('Nature')).toBeTruthy();
     expect(screen.getByText('Photo')).toBeTruthy();
-    expect(screen.getByLabelText('3 balades faites')).toBeTruthy();
-    expect(screen.getByLabelText('2 compagnons de balade')).toBeTruthy();
+    // « Mon activité »: the figures are rows of one grouped list, title and value.
+    expect(screen.getByText(t.profile.activityTitle)).toBeTruthy();
+    expect(screen.getByText(t.profile.activityWalks)).toBeTruthy();
+    expect(screen.getByText('3')).toBeTruthy();
+    expect(screen.getByText(t.profile.activityBuddies)).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
   });
 
   it('opens « Je peux garder des chiens » and says whether it is visible', async () => {

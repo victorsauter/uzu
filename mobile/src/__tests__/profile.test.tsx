@@ -231,9 +231,6 @@ describe('photos of my profile', () => {
     photoUrl: '/photos/me.jpg',
     photoThumbnailUrl: null,
     photoPlaceholder: null,
-    coverUrl: '/photos/cover.jpg',
-    coverThumbnailUrl: null,
-    coverPlaceholder: null,
   };
 
   /** Presses the button of the last `Alert.alert` that has the given style. */
@@ -257,10 +254,9 @@ describe('photos of my profile', () => {
     return calls;
   }
 
-  it('offers to delete the photo and the cover only while they exist', async () => {
+  it('offers to delete the photo only while it exists', async () => {
     await openEdit(() => testUser);
     expect(screen.queryByRole('button', { name: t.photo.remove })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.photo.removeCover })).toBeNull();
   });
 
   it('deletes my profile photo after a confirmation, then reads my profile again', async () => {
@@ -283,8 +279,6 @@ describe('photos of my profile', () => {
       '/api/v1/me/photo',
     ]);
     expect(screen.queryByRole('button', { name: t.photo.remove })).toBeNull();
-    // The cover is untouched.
-    expect(sessionStore.getSession()?.user.coverUrl).toBe('/photos/cover.jpg');
     alert.mockRestore();
   });
 
@@ -292,34 +286,12 @@ describe('photos of my profile', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const calls = await openEdit(() => withPhotos);
 
-    await fireEvent.press(screen.getByRole('button', { name: t.photo.removeCover }));
-    expect(alert.mock.calls.at(-1)![0]).toBe(t.photo.removeCoverConfirmTitle);
+    await fireEvent.press(screen.getByRole('button', { name: t.photo.remove }));
+    expect(alert.mock.calls.at(-1)![0]).toBe(t.photo.removeConfirmTitle);
     await pressAlertButton(alert, 'cancel');
 
     expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
-    expect(screen.getByRole('button', { name: t.photo.removeCover })).toBeTruthy();
-    alert.mockRestore();
-  });
-
-  it('deletes my cover after a confirmation, then reads my profile again', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    let me = withPhotos;
-    const calls = await openEdit(() => me, {
-      'DELETE /api/v1/me/cover': () => {
-        me = { ...me, coverUrl: null as never };
-        return new Response(null, { status: 204 });
-      },
-    });
-
-    await fireEvent.press(screen.getByRole('button', { name: t.photo.removeCover }));
-    await pressAlertButton(alert, 'destructive');
-
-    await waitFor(() => expect(sessionStore.getSession()?.user.coverUrl).toBeNull());
-    expect(calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([
-      '/api/v1/me/cover',
-    ]);
-    expect(screen.queryByRole('button', { name: t.photo.removeCover })).toBeNull();
-    expect(sessionStore.getSession()?.user.photoUrl).toBe('/photos/me.jpg');
+    expect(screen.getByRole('button', { name: t.photo.remove })).toBeTruthy();
     alert.mockRestore();
   });
 
@@ -338,48 +310,22 @@ describe('photos of my profile', () => {
     alert.mockRestore();
   });
 
-  it('crops the cover to 16:9 and uploads it as multipart after saving the profile', async () => {
+  it('has no cover to choose, show or send: only the profile photo', async () => {
     jest.mocked(pickPhoto).mockResolvedValue(photo);
-    const calls = await openEdit(() => testUser, {
-      'PATCH /api/v1/me': () => ok(testUser),
-      'PUT /api/v1/me/cover': () =>
-        ok({
-          ...testUser,
-          coverUrl: '/photos/new-cover.jpg',
-          coverThumbnailUrl: null,
-          coverPlaceholder: null,
-        }),
+    const calls = await openEdit(() => withPhotos, {
+      'PATCH /api/v1/me': () => ok(withPhotos),
+      'PUT /api/v1/me/photo': () => ok(withPhotos),
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: t.photo.coverFromLibrary }));
-    expect(pickPhoto).toHaveBeenCalledWith('library', { aspect: [16, 9] });
+    expect(screen.queryByText(/couverture/i)).toBeNull();
+    expect(screen.getAllByRole('button', { name: t.photo.fromLibrary })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: t.photo.fromLibrary }));
+    expect(pickPhoto).toHaveBeenCalledWith('library');
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
 
-    await waitFor(() =>
-      expect(sessionStore.getSession()?.user.coverUrl).toBe('/photos/new-cover.jpg'),
-    );
-    const upload = calls.find((c) => c.method === 'PUT');
-    expect(upload?.path).toBe('/api/v1/me/cover');
-    expect(upload?.contentType).toMatch(/^multipart\/form-data; boundary=/);
-    expect((upload?.form?.get('file') as File).name).toBe('photo.jpg');
-    // No avatar was chosen: nothing is sent for it.
-    expect(calls.some((c) => c.path === '/api/v1/me/photo')).toBe(false);
-    expect(screen).toHavePathname('/profile');
-  });
-
-  it('explains a refused cover in French and stays on the form', async () => {
-    jest.mocked(pickPhoto).mockResolvedValue(photo);
-    await openEdit(() => testUser, {
-      'PATCH /api/v1/me': () => ok(testUser),
-      'PUT /api/v1/me/cover': () => problemResponse(413, 'photo.too_large'),
-    });
-
-    await fireEvent.press(screen.getByRole('button', { name: t.photo.coverFromLibrary }));
-    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
-
-    expect(await screen.findByText(t.errors['photo.too_large'])).toBeTruthy();
-    expect(screen.getByText(t.profile.coverSaveFailed)).toBeTruthy();
-    expect(screen).toHavePathname('/edit-profile');
+    await waitFor(() => expect(screen).toHavePathname('/profile'));
+    expect(calls.some((c) => c.path.includes('/cover'))).toBe(false);
+    expect(calls.find((c) => c.method === 'PUT')?.path).toBe('/api/v1/me/photo');
   });
 });
 

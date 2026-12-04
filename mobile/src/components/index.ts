@@ -27,7 +27,9 @@ export {
 export { StickerBadge, type StickerBadgeProps, type StickerBadgeTone } from './StickerBadge';
 export { CreateMenu, type CreateMenuProps } from './CreateMenu';
 export { CandidateRow, type CandidateRowProps } from './CandidateRow';
+export { AgendaEntryRow, type AgendaEntryRowProps } from './AgendaEntryRow';
 export { CareCard, type CareCardProps } from './CareCard';
+export { CareFacts, type CareFact, type CareFactsProps } from './CareFacts';
 export { CareDisclaimer, type CareDisclaimerProps } from './CareDisclaimer';
 export { CareJournal, JOURNAL_PREVIEW, type CareJournalProps } from './CareJournal';
 export { CarerCard, type CarerCardProps } from './CarerCard';

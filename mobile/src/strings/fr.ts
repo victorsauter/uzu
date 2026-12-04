@@ -324,7 +324,6 @@ export const fr = {
     partialError: 'Une partie de ton agenda n’a pas pu être chargée.',
     /** Row opening the « Calendrier » screen, and its status line once the feed is on. */
     addToCalendar: 'Ajouter à mon calendrier',
-    addToCalendarHint: 'Ouvre l’écran pour afficher ton agenda Uzu dans ton calendrier.',
     calendarSynced: 'Synchronisé avec ton calendrier',
   },
   /** Calendar subscription: the personal feed of the Agenda (ADR 0059, spec V2 §4.18). */
@@ -449,6 +448,13 @@ export const fr = {
     by: 'Demandé par {name}',
     byMe: 'Ta demande',
     targetLine: 'Demandé à {name}',
+    /** Fact cells of a request or a care. */
+    factPlace: 'Lieu',
+    factArea: 'Zone',
+    factRepeat: 'Répétition',
+    /** Accessible names of the « … » menu of a request and of a care. */
+    requestActionsA11y: 'Actions pour cette demande',
+    careActionsA11y: 'Actions pour cette garde',
     published: 'Publiée dans le fil',
     noteTitle: 'Son mot',
     dogsTitle: 'Les chiens',

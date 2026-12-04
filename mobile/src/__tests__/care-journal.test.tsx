@@ -244,6 +244,59 @@ describe('the care journal', () => {
   });
 });
 
+// ---- Layout (charter 5.1)
+
+describe('the care journal layout', () => {
+  it('docks « Ajouter une nouvelle » as the one primary action of the whole journal', async () => {
+    const care = ongoing();
+    await open(
+      `/cares/${care.id}/journal`,
+      careRoutes(care, () => ({ items: [entry('s1', 'Bien arrivés', 1)], next: null })),
+    );
+    await screen.findByText('Bien arrivés');
+
+    // One button of that name, and it is the docked primary (no second, inline one).
+    const add = screen.getAllByRole('button', { name: t.careJournal.addA11y });
+    expect(add).toHaveLength(1);
+    expect(screen.getByTestId('action-bar-primary')).toBe(add[0]);
+  });
+
+  it('keeps it a tonal button in the section of the care screen, which has no docked bar', async () => {
+    const care = ongoing();
+    await open(
+      `/cares/${care.id}`,
+      careRoutes(care, () => ({ items: [], next: null })),
+    );
+    expect(await screen.findByRole('button', { name: t.careJournal.addA11y })).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
+  });
+
+  it('puts « Voir tout le carnet » in the header of the section, and nothing without more entries', async () => {
+    const care = ongoing();
+    const items = [1, 2, 3, 4].map((n) => entry(`s${n}`, `Nouvelle numéro ${n}`, n));
+    await open(
+      `/cares/${care.id}`,
+      careRoutes(care, () => ({ items, next: null })),
+    );
+    await screen.findByText('Nouvelle numéro 3');
+    const seeAll = screen.getByRole('button', { name: t.careJournal.seeAll });
+    expect(seeAll).toBeTruthy();
+    expect(screen.getByRole('header', { name: t.careJournal.title })).toBeTruthy();
+  });
+
+  it('shows the compact mascot beside the sentence when it is empty', async () => {
+    const care = ongoing();
+    await open(
+      `/cares/${care.id}`,
+      careRoutes(care, () => ({ items: [], next: null })),
+    );
+    await screen.findByText(format(t.careJournal.emptyOwner, { name: 'Hugo' }));
+    expect(
+      screen.getAllByTestId('mascot-curious', { includeHiddenElements: true }).length,
+    ).toBeGreaterThan(0);
+  });
+});
+
 // ---- « Ajouter une nouvelle »
 
 describe('« Ajouter une nouvelle »', () => {

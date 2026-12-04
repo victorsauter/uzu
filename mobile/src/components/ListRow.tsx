@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { Platform, Pressable, Switch, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  Switch,
+  View,
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
+} from 'react-native';
 
 import { withAlpha } from '@/lib/color';
 import { useLineLimit, useTheme } from '@/theme';
@@ -50,6 +57,12 @@ export interface ListRowProps {
   onPressIn?: () => void;
   /** Read instead of « title, subtitle, value ». */
   accessibilityLabel?: string;
+  /**
+   * What a screen reader can do on the row besides pressing it (« Voir Marie », « Retirer »). A row
+   * is one element: the buttons it holds in `trailing` are reached through these actions.
+   */
+  accessibilityActions?: readonly AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
   /** A destructive entry: the title (and the icon) in `danger`, nothing filled. */
   danger?: boolean;
   /**
@@ -85,6 +98,8 @@ export function ListRow({
   onPress,
   onPressIn,
   accessibilityLabel,
+  accessibilityActions,
+  onAccessibilityAction,
   danger = false,
   role = 'button',
   selected,
@@ -198,6 +213,8 @@ export function ListRow({
       accessibilityRole={a11yRole}
       accessibilityState={a11yState}
       accessibilityLabel={label}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
       // The ripple of `PressableScale` (same tint, drawn over the content). A row does not
       // scale: its press feedback is a fill on iOS and this ripple on Android (charter 4.8), so
       // it is a `Pressable` and not a `PressableScale`.

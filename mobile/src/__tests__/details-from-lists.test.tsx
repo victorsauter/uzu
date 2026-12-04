@@ -1,4 +1,4 @@
-import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { cacheBuster, CACHE_STORAGE_KEY } from '@/api/persistence';
 import { photoUri } from '@/api/photo';
@@ -112,16 +112,18 @@ describe('walk', () => {
     // Nothing that needs the detail: no description, participants, registration or organiser tools.
     expect(screen.queryByText(t.walk.description)).toBeNull();
     expect(screen.queryByText(t.walk.participants)).toBeNull();
-    expect(screen.queryByText(t.walk.registerTitle)).toBeNull();
+    expect(screen.queryByTestId('registration-bar')).toBeNull();
     expect(screen.queryByRole('button', { name: t.walk.editWalk })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.report.action })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.walk.moreA11y })).toBeNull();
 
     await detail.answer();
 
     expect(await screen.findByText('Une boucle tranquille.')).toBeTruthy();
     expect(screen.getByText(t.walk.participants)).toBeTruthy();
     expect(screen.queryByTestId('inline-loading')).toBeNull();
-    expect(screen.getByRole('button', { name: t.report.action })).toBeTruthy();
+    // The report action is in the « … » menu once the detail is there.
+    await fireEvent.press(screen.getByRole('button', { name: t.walk.moreA11y }));
+    expect(screen.getByRole('menuitem', { name: t.report.action })).toBeTruthy();
     expect(detailReads(calls, path)).toBe(1);
   });
 
@@ -184,7 +186,7 @@ describe('dog', () => {
     expect(screen.queryByRole('button', { name: t.common.edit })).toBeNull();
     expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull();
     expect(screen.queryByRole('button', { name: t.care.askCare })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.report.action })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.walk.moreA11y })).toBeNull();
 
     await detail.answer();
 

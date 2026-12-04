@@ -172,12 +172,17 @@ export {
 export { PlaceCard, type PlaceCardProps } from './PlaceCard';
 export { KindMark, PlacePin, type KindMarkProps } from './PlacePin';
 export { ActionMenu, type ActionMenuAction, type ActionMenuProps } from './ActionMenu';
-export { ParticipantRow, type ParticipantRowProps } from './ParticipantRow';
+export {
+  ParticipantRow,
+  type ParticipantRequest,
+  type ParticipantRowProps,
+} from './ParticipantRow';
 export { ParticipantsCard, type ParticipantsCardProps } from './ParticipantsCard';
 export {
   dogUnavailableReason,
-  WalkRegistrationPanel,
-  type WalkRegistrationPanelProps,
+  useWalkRegistration,
+  type WalkRegistration,
+  type WalkRegistrationOptions,
 } from './WalkRegistrationPanel';
 export {
   DogSelector,

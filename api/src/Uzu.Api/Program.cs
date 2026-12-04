@@ -104,6 +104,7 @@ builder.Services.AddScoped<WalkSeriesJob>();
 builder.Services.AddScoped<RefreshTokenPurgeJob>();
 builder.Services.AddScoped<DraftPhotoPurgeJob>();
 builder.Services.AddScoped<RemovedContentPurgeJob>();
+builder.Services.AddScoped<CoverFileErasureJob>();
 builder.Services.AddScoped<CareJob>();
 builder.Services.AddScoped<PhotoVariantBackfillJob>();
 builder.Services.AddSingleton<PhotoBackfillState>();

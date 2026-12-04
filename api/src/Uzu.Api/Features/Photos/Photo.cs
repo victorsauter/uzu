@@ -10,8 +10,8 @@ namespace Uzu.Api.Features.Photos;
 /// <summary>
 /// A souvenir or organisation photo with its thumbnail (spec §3.2, ADR 0046). Without an attachment it is a
 /// <b>draft</b>: uploaded ahead of the content it will belong to, visible and deletable by its uploader only, and
-/// purged after <see cref="PhotoProcessingOptions.DraftLifetime"/> by <see cref="DraftPhotoPurgeJob"/>. The avatar,
-/// the cover and a dog's photo are not <see cref="Photo"/> rows: they stay file names on their own row.
+/// purged after <see cref="PhotoProcessingOptions.DraftLifetime"/> by <see cref="DraftPhotoPurgeJob"/>. The avatar
+/// and a dog's photo are not <see cref="Photo"/> rows: they stay file names on their own row.
 /// </summary>
 /// <remarks>
 /// The attachments (<see cref="SouvenirId"/>, task 44; <see cref="OrganizationId"/>, task 58; at most one of the two) each

@@ -747,7 +747,7 @@ describe('professional walks', () => {
       await openAt(`/walks/${pro.id}`);
 
       await fireEvent.press(await screen.findByRole('checkbox', { name: 'Biscotte' }));
-      await fireEvent.press(screen.getByRole('button', { name: /Inscrire 1 chien/ }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Inscrire Biscotte' }));
 
       expect(await screen.findByText(t.walk.membersOnlyTitle)).toBeTruthy();
       expect(screen.getByText(t.walk.membersOnlyMessage)).toBeTruthy();

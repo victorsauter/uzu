@@ -174,6 +174,24 @@ describe('ActionBar', () => {
     expect(buttonsStyle().flexDirection).toBe('row');
   });
 
+  it('keeps the label of the primary on one line beside a leading element: the leading one gives way', async () => {
+    await renderBar(
+      <ActionBar
+        primary={{ label: 'Inscrire', onPress: () => {} }}
+        leading={<Text>chiens</Text>}
+      />,
+    );
+    // The primary never shrinks below its label (no « Inscri / re »); the selector shrinks instead.
+    expect(StyleSheet.flatten(screen.getByTestId('action-bar-primary-slot').props.style)).toEqual({
+      flexGrow: 1,
+      flexShrink: 0,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('action-bar-leading').props.style)).toMatchObject({
+      flexShrink: 1,
+      minWidth: 0,
+    });
+  });
+
   it('keeps clear of the home indicator, and drops it when the keyboard comes up (iOS: will show)', async () => {
     const listeners = captureKeyboard();
     await renderBar(<ActionBar primary={{ label: 'Enregistrer', onPress: () => {} }} />);

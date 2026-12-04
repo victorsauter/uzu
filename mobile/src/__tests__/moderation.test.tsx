@@ -310,7 +310,8 @@ describe('reporting', () => {
   it('is reachable from a walk and sends the walk as the target', async () => {
     const { calls } = mockApi(routes());
     await openAt(`/walks/${walk.id}`);
-    await fireEvent.press(await screen.findByRole('button', { name: t.report.action }));
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.moreA11y }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.report.action }));
 
     expect(
       await screen.findByText(format(t.report.subjectWalk, { name: 'Tour du lac' })),
@@ -379,8 +380,9 @@ describe('reporting', () => {
       [`GET /api/v1/walks/${walk.id}`]: () => ok({ ...walk, isOrganizer: true }),
     });
     await openAt(`/walks/${walk.id}`);
-    await screen.findByText(t.walk.editWalk);
-    expect(screen.queryByRole('button', { name: t.report.action })).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.moreA11y }));
+    expect(screen.getByRole('menuitem', { name: t.walk.editWalk })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: t.report.action })).toBeNull();
   });
 });
 

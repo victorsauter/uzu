@@ -56,31 +56,28 @@ const walkWith = (walk: Partial<ParticipantsCardProps['walk']>) => ({
   ...walk,
 });
 
-describe('seats gauge', () => {
-  it('says how many dogs are in and how many places are left, for everyone', async () => {
+describe('participants section', () => {
+  it('says how many dogs are in and the places, for everyone: the figure and the slots', async () => {
     const { render } = setup({ walk: walkWith({ acceptedDogsCount: 3 }) });
     await render();
-    expect(screen.getByText('3 chiens sur 6')).toBeTruthy();
-    expect(screen.getByText('3 places')).toBeTruthy();
-    const gauge = screen.getByRole('progressbar');
-    expect(gauge).toHaveProp('accessibilityValue', { min: 0, max: 6, now: 3 });
-    expect(screen.getByTestId('seats-bar')).toHaveStyle({ width: '50%' });
+    expect(screen.getByRole('header', { name: t.walk.participants })).toBeTruthy();
+    expect(screen.getByText('3 / 6')).toBeTruthy();
+    // One filled slot (Pixel) and five empty ones.
+    expect(screen.getByLabelText('1 chien sur 6')).toBeTruthy();
+    expect(screen.getAllByTestId('slot-filled')).toHaveLength(1);
+    expect(screen.getAllByTestId('slot-empty')).toHaveLength(5);
   });
 
-  it('says « Complet » when every place is taken', async () => {
-    const { render } = setup({ walk: walkWith({ acceptedDogsCount: 6 }) });
+  it('rings my own dog in the slots', async () => {
+    const { render } = setup({ walk: walkWith({ participants: [pixel, mine] }) });
     await render();
-    expect(screen.getByText('6 chiens sur 6')).toBeTruthy();
-    expect(screen.getByText(t.walk.full)).toBeTruthy();
-    expect(screen.queryByText(/place/)).toBeNull();
-    expect(screen.getByTestId('seats-bar')).toHaveStyle({ width: '100%' });
+    expect(screen.getAllByTestId('slot-mine')).toHaveLength(1);
   });
 
-  it('uses the singular: one dog, one place', async () => {
-    const { render } = setup({ walk: walkWith({ acceptedDogsCount: 1, maxDogs: 2 }) });
+  it('lists the members as rows of one grouped card', async () => {
+    const { render } = setup({ walk: walkWith({ participants: [pixel, mine] }) });
     await render();
-    expect(screen.getByText('1 chien sur 2')).toBeTruthy();
-    expect(screen.getByText('1 place')).toBeTruthy();
+    expect(screen.getAllByTestId('list-row-separator')).toHaveLength(1);
   });
 });
 
@@ -89,7 +86,7 @@ describe('a participant row', () => {
     const { props, render } = setup();
     await render();
     expect(screen.getByText('Pixel')).toBeTruthy();
-    expect(within(screen.getByTestId('participant-size-reg-1')).getByText('Petit')).toBeTruthy();
+    expect(within(screen.getByTestId('participant-badges-reg-1')).getByText('Petit')).toBeTruthy();
     expect(screen.getByText(otherUser.displayName)).toBeTruthy();
     expect(screen.queryByText(/ · Petit/)).toBeNull();
 
@@ -106,13 +103,12 @@ describe('a participant row', () => {
     expect(screen.getByText(otherUser.displayName)).toBeTruthy();
   });
 
-  it('opens the owner’s profile from their picture or name, for any visitor', async () => {
+  it('opens the owner’s profile from their picture, for any visitor', async () => {
     const { props, render } = setup();
     await render();
 
-    await fireEvent.press(screen.getByTestId('participant-owner-photo-reg-1'));
-    await fireEvent.press(screen.getByTestId('participant-owner-name-reg-1'));
-    expect(props.onOpenUser).toHaveBeenCalledTimes(2);
+    await fireEvent.press(screen.getByTestId('participant-owner-reg-1'));
+    expect(props.onOpenUser).toHaveBeenCalledTimes(1);
     expect(props.onOpenUser).toHaveBeenCalledWith(otherUser.id);
     expect(props.onOpenDog).not.toHaveBeenCalled();
 
@@ -121,22 +117,23 @@ describe('a participant row', () => {
       { name: 'owner', label: `Voir ${otherUser.displayName}` },
     ]);
     await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'owner' } });
-    expect(props.onOpenUser).toHaveBeenCalledTimes(3);
+    expect(props.onOpenUser).toHaveBeenCalledTimes(2);
   });
 
   it('does not open my own profile from my dog’s row', async () => {
     const { props, render } = setup({ walk: walkWith({ participants: [mine] }) });
     await render();
 
-    await fireEvent.press(screen.getByTestId('participant-owner-photo-reg-me'));
-    await fireEvent.press(screen.getByTestId('participant-owner-name-reg-me'));
+    expect(screen.queryByTestId('participant-owner-reg-me')).toBeNull();
     expect(props.onOpenUser).not.toHaveBeenCalled();
   });
 
-  it('says so when no dog is registered', async () => {
+  it('says so, with the curious mascot, when no dog is registered', async () => {
     const { render } = setup({ walk: walkWith({ acceptedDogsCount: 0, participants: [] }) });
     await render();
     expect(screen.getByText(t.walk.noParticipants)).toBeTruthy();
+    expect(screen.getAllByTestId('slot-empty')).toHaveLength(6);
+    expect(screen.queryByTestId('slot-filled')).toBeNull();
   });
 });
 
@@ -218,17 +215,31 @@ describe('requests to validate', () => {
   const accept = `Accepter Moka de ${otherUser.displayName}`;
   const decline = `Refuser Moka de ${otherUser.displayName}`;
 
-  it('lists them for the organizer, with a round accept and a round decline button', async () => {
+  it('lists them for the organizer, with a round accept and a round decline button on each', async () => {
     const { props, render } = setup({ organizer: true, walk: pending });
     await render();
     expect(screen.getByText('1 demande à valider')).toBeTruthy();
-    expect(screen.getByText(t.walk.registeredTitle)).toBeTruthy();
     expect(screen.getAllByText(otherUser.displayName).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Grand').length).toBeGreaterThan(0);
 
     await fireEvent.press(screen.getByRole('button', { name: accept }));
     expect(props.onAccept).toHaveBeenCalledWith('reg-2');
     await fireEvent.press(screen.getByRole('button', { name: decline }));
+    expect(props.onDecline).toHaveBeenCalledWith('reg-2');
+  });
+
+  it('answers from the screen reader actions of the row', async () => {
+    const { props, render } = setup({ organizer: true, walk: pending });
+    await render();
+    const row = screen.getByTestId('participant-reg-2');
+    expect(row).toHaveProp('accessibilityActions', [
+      { name: 'owner', label: `Voir ${otherUser.displayName}` },
+      { name: 'accept', label: accept },
+      { name: 'decline', label: decline },
+    ]);
+    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'accept' } });
+    expect(props.onAccept).toHaveBeenCalledWith('reg-2');
+    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'decline' } });
     expect(props.onDecline).toHaveBeenCalledWith('reg-2');
   });
 
@@ -250,12 +261,11 @@ describe('requests to validate', () => {
     expect(screen.getByRole('button', { name: decline })).not.toBeBusy();
   });
 
-  it('shows nothing when there is no request, and no heading for the registered dogs', async () => {
+  it('shows nothing when there is no request', async () => {
     const { render } = setup({ organizer: true });
     await render();
     expect(screen.queryByTestId('pending-requests')).toBeNull();
     expect(screen.queryByText(/à valider/)).toBeNull();
-    expect(screen.queryByText(t.walk.registeredTitle)).toBeNull();
     expect(screen.queryByText('Aucune demande en attente.')).toBeNull();
   });
 

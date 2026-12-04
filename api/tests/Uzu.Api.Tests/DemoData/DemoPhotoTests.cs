@@ -74,7 +74,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         var multi = Slots.Values.First(s => s.Id == "souvenir:julie-snow:1");
         var entries = new[]
         {
-            Entry("dog:marie-schmitt/Filou"), Entry("member:marie-schmitt"), Entry("cover:marie-schmitt"), Entry(multi.Id), Entry("page:poil-doux:1"),
+            Entry("dog:marie-schmitt/Filou"), Entry("member:marie-schmitt"), Entry("page:club-sundgau:0"), Entry(multi.Id), Entry("page:poil-doux:1"),
         };
         Factory.DemoPhotos.Manifest.AddRange(entries);
         Factory.DemoPhotos.Respond = Sources();
@@ -103,11 +103,11 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
     {
         var dog = Entry(DogSlots[0].Id);
         var member = Entry("member:marie-schmitt", source: "pixabay");
-        var cover = Entry("cover:marie-schmitt");
+        var page = Entry("page:club-sundgau:0");
         WritePack(dog, ".webp", TestImages.SolidWebP(80, 60));
         WritePack(member, ".png", PictureOf("pack-member"));
-        WritePack(cover, ".jpeg", TestImages.SolidJpeg(1200, 400));
-        await using var host = await HostAsync(dog, member, cover);
+        WritePack(page, ".jpeg", TestImages.SolidJpeg(1200, 800));
+        await using var host = await HostAsync(dog, member, page);
 
         var result = await host.GenerateAsync();
 
@@ -500,7 +500,7 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         // Fetched pictures of every kind, and some that failed and are drawn.
         var entries = new[]
         {
-            Entry(DogSlots[0].Id), Entry(DogSlots[1].Id), Entry("member:marie-schmitt"), Entry("cover:marie-schmitt"),
+            Entry(DogSlots[0].Id), Entry(DogSlots[1].Id), Entry("member:marie-schmitt"), Entry("page:educanine-largue:0"),
             Entry("souvenir:julie-snow:0"), Entry("page:club-sundgau:0"),
         };
         Factory.DemoPhotos.Manifest.AddRange(entries);
@@ -595,11 +595,10 @@ public sealed class DemoPhotoTests(ApiFixture fixture) : DemoDataTestBase(fixtur
         Assert.Equal(files.Count, files.Distinct().Count());
     }
 
-    /// <summary>The files of every picture of the set (avatars, dogs, covers, photos of souvenirs and pages) all differ.</summary>
+    /// <summary>The files of every picture of the set (avatars, dogs, photos of souvenirs and pages) all differ.</summary>
     private async Task AssertNoPictureIsUsedTwiceAsync()
     {
         var files = await WithDbAsync(async db => (await db.Users.Where(u => u.ProviderSubject.StartsWith("demo-")).Select(u => u.PhotoFileName!).ToListAsync(Ct))
-            .Concat(await db.Users.Where(u => u.CoverPhotoFileName != null).Select(u => u.CoverPhotoFileName!).ToListAsync(Ct))
             .Concat(await db.Dogs.Select(d => d.PhotoFileName!).ToListAsync(Ct))
             .Concat(await db.Photos.Where(p => p.PurgedAt == null).Select(p => p.FileName).ToListAsync(Ct))
             .ToList());

@@ -36,7 +36,7 @@ public static class UserEndpoints
 
         group.MapGet("/users/{id:guid}", GetUser)
             .WithName("getUser")
-            .WithSummary("Get a user's public profile: cover, about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, the summary of the published reviews received, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one.")
+            .WithSummary("Get a user's public profile: about, interests, commune, member since, active recently, walks done and walk buddies, available carer profile, dogs, the summary of the published reviews received, friend count, the signed-in user's friendship state with them and, on another member's profile, the social proof. A hidden person answers like an unknown one.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return routes;

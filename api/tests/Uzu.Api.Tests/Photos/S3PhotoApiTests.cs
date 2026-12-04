@@ -144,16 +144,16 @@ public sealed class S3PhotoApiTests(ApiFixture fixture, MinioFixture minio) : Ap
     }
 
     [Fact]
-    public async Task Cover_is_stored_in_the_bucket_and_its_deletion_removes_the_object()
+    public async Task Avatar_deletion_removes_its_objects_from_the_bucket()
     {
         var (host, client, bucket, name) = await S3HostAsync();
         await using var _ = host;
         using var __ = bucket;
 
-        var me = (await (await client.PutAsync("/api/v1/me/cover", PhotoContent(TestImages.Jpeg()), Ct)).Content.ReadFromJsonAsync<MeResponse>(Json, Ct))!;
+        var me = (await (await client.PutAsync("/api/v1/me/photo", PhotoContent(TestImages.Jpeg()), Ct)).Content.ReadFromJsonAsync<MeResponse>(Json, Ct))!;
 
-        Assert.Equal(new[] { me.CoverUrl!, me.CoverThumbnailUrl! }.Select(u => u.Split('/')[^1]).Order().ToList(), await KeysAsync(bucket, name));
-        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/me/cover", Ct)).StatusCode);
+        Assert.Equal(new[] { me.PhotoUrl!, me.PhotoThumbnailUrl! }.Select(u => u.Split('/')[^1]).Order().ToList(), await KeysAsync(bucket, name));
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/me/photo", Ct)).StatusCode);
         Assert.Empty(await KeysAsync(bucket, name));
     }
 

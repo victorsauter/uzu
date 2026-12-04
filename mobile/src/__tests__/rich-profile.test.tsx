@@ -48,13 +48,9 @@ const headings = () =>
   screen.getAllByRole('header').map((node) => String(node.props.children ?? '').trim());
 
 describe('rich public profile', () => {
-  it('shows no cover, the commune, member since and the recently active chip', async () => {
+  it('shows the commune, member since and the recently active chip', async () => {
     await openPublicProfile(
       publicUser({
-        // The API still sends the cover until step D4: the screen ignores it.
-        coverUrl: '/photos/cover.jpg',
-        coverThumbnailUrl: null,
-        coverPlaceholder: null,
         homeAreaLabel: 'Seppois-le-Haut',
         memberSince: '2026-09-14',
         activeRecently: true,
@@ -62,7 +58,6 @@ describe('rich public profile', () => {
     );
 
     expect(await screen.findByText(otherUser.displayName)).toBeTruthy();
-    expect(screen.queryByLabelText(/Photo de couverture/)).toBeNull();
     expect(screen.getByText('Seppois-le-Haut')).toBeTruthy();
     expect(screen.getByText('Membre depuis septembre 2026')).toBeTruthy();
     expect(screen.getByText(t.profile.activeRecently)).toBeTruthy();
@@ -73,7 +68,6 @@ describe('rich public profile', () => {
 
     expect(await screen.findByText(otherUser.displayName)).toBeTruthy();
     expect(screen.queryByText(t.profile.activeRecently)).toBeNull();
-    expect(screen.queryByLabelText(/Photo de couverture/)).toBeNull();
     expect(screen.getByText('Membre depuis septembre 2026')).toBeTruthy();
   });
 

@@ -286,9 +286,6 @@ describe('plural forms for 0, 1 and many', () => {
     expect(read(0)).toBe('0 chien inscrit sur 6');
     expect(read(1)).toBe('1 chien inscrit sur 6');
     expect(read(2)).toBe('2 chiens inscrits sur 6');
-    const gauge = (count: number) => plural(t.walk.gaugeA11y, count, { max: 6, left: '3 places' });
-    expect(gauge(1)).toBe('1 chien inscrit sur 6, 3 places');
-    expect(gauge(4)).toBe('4 chiens inscrits sur 6, 3 places');
   });
 
   it('reads the short counts of the map caption: « 1 balade », « 12 résultats », « 100+ balades »', () => {

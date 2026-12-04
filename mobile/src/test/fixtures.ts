@@ -34,9 +34,6 @@ export const testUser: SessionUser = {
   photoUrl: null,
   photoThumbnailUrl: null,
   photoPlaceholder: null,
-  coverUrl: null,
-  coverThumbnailUrl: null,
-  coverPlaceholder: null,
   interestTags: [],
   showLastActive: true,
   homeArea: null,
@@ -111,14 +108,11 @@ export const otherUser = {
   photoPlaceholder: null,
 };
 
-/** The public profile of `otherUser`: no dog, no cover, no carer block, no figure. */
+/** The public profile of `otherUser`: no dog, no carer block, no figure. */
 export function publicUser(overrides: Partial<PublicUser> = {}): PublicUser {
   return {
     ...otherUser,
     bio: '',
-    coverUrl: null,
-    coverThumbnailUrl: null,
-    coverPlaceholder: null,
     homeAreaLabel: null,
     interestTags: [],
     memberSince: '2026-09-14',

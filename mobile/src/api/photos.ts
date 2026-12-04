@@ -83,33 +83,6 @@ export function useDraftPhotoCleanup() {
   return handle;
 }
 
-/** Sets my cover photo (`PUT /me/cover`, multipart) and refreshes my profile. */
-export function useUploadMyCover() {
-  const onUpdated = useProfileUpdated();
-  return useMutation({
-    mutationFn: (photo: PickedPhoto) =>
-      unwrap(api.PUT('/api/v1/me/cover', { body: {}, bodySerializer: () => photoForm(photo) })),
-    meta: { invalidates: [queryKeys.me] },
-    onSuccess: onUpdated,
-  });
-}
-
-/**
- * Deletes my cover (`DELETE /me/cover`, idempotent: 204 even without a cover),
- * then reads my profile again: the response carries nothing.
- */
-export function useDeleteMyCover() {
-  const onUpdated = useProfileUpdated();
-  return useMutation({
-    mutationFn: async () => {
-      await unwrap(api.DELETE('/api/v1/me/cover'));
-      return fetchMe();
-    },
-    meta: { invalidates: [queryKeys.me] },
-    onSuccess: onUpdated,
-  });
-}
-
 /** Deletes my profile photo (`DELETE /me/photo`, idempotent), then reads my profile again. */
 export function useDeleteMyPhoto() {
   const onUpdated = useProfileUpdated();

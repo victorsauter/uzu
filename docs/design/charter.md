@@ -207,6 +207,8 @@ Control heights, three only:
 Today: `controlHeight = 44` exists (**In code**) and is replaced by `controlHeights`. The review
 measured 36, 40, 44, 48, 52, 56 and 64 for controls of the same family.
 
+Exception: the round create button is 56 (section 4.18).
+
 Row heights:
 
 | Token | Value | Use | Status |
@@ -218,13 +220,14 @@ Avatar sizes:
 
 | Token | Value | Use | Status |
 |---|---|---|---|
-| `avatarSizes.xs` | 24 | Stack, dog tag thumbnail area | Proposed |
+| `avatarSizes.xs` | 24 | Stack, label | Proposed |
 | `avatarSizes.sm` | 32 | Message bubble, comment, participant slot | Proposed |
 | `avatarSizes.md` | 44 | List row, author of a souvenir, organiser, dog selector | Proposed |
 | `avatarSizes.lg` | 64 | Dog card | Proposed |
 | `avatarSizes.xl` | 96 | Profile header | Proposed |
 
-Today `Avatar` defaults to 48 and nine sizes are in use (20 to 64).
+Today `Avatar` defaults to 48 and at least nine sizes are in use (20 to 96, and 120 on the dog
+screen).
 
 Icon sizes (stroke icons, 24 grid, stroke 1.8, round caps; never an emoji or an icon font):
 
@@ -348,7 +351,7 @@ on 04/12/2026) or « new ».
 | Filter | 36 | `surfaceMuted` fill, `text` label, no border | `text` fill, `background` label |
 | Form choice | 44 | same | same, plus a check icon 20 |
 | Floating (on the map material) | 44 | on `Material` | tinted |
-| Dog tag | 28, not a button | `primarySoft` fill, round thumbnail 20 and the name | — |
+| Dog tag | 28, not a button | `primarySoft` fill, round thumbnail 20 (an exception to the avatar scale, inside the 28 tag) and the name | — |
 
 Rules:
 
@@ -360,7 +363,7 @@ Rules:
 ### 4.5 Badge, sticker badge and CountBadge
 
 **Badge** (`Badge.tsx`, **In code** with tones `neutral`, `primary`, `pro`, `warning`, `danger`,
-`info`): height 24, `captionStrong`, padding 8, capsule.
+`info`): **In code**: capsule, padding 8 × 2. **Proposed**: height 24 and `captionStrong`.
 
 | Tone | Fill | Text | Status |
 |---|---|---|---|
@@ -444,7 +447,7 @@ only (« Chaque semaine », « 8 places restantes »).
 
 **Text field** (`TextField.tsx`, **In code**, to align):
 
-- Height 52, radius 12, border 1.5 px `border` (`primary` on focus, `danger` on error), `surface` fill.
+- Height 52 (**Proposed**; today a minimum height of 48, `minTouchSize`), radius 12, border 1.5 px `border` (`primary` on focus, `danger` on error), `surface` fill.
 - Label above (`label`). « Facultatif » at the right of the label line, `caption` in `textMuted`.
 - **Placeholder = an example** (« Par exemple : Tour du lac tranquille. »).
 - **Helper text under the field = a rule** (`caption`). The error replaces the helper, in `danger`.
@@ -455,7 +458,8 @@ today): drawn exactly like a text field, 52 high, with a calendar, clock or chev
 Date and time may sit side by side on one line.
 
 **Stepper** (`Stepper.tsx`, **In code**): a 52 field holding the value, with « − » and « + » icon
-buttons of 44 at the right. Each button has a label (« Diminuer Nombre maximum de chiens »).
+buttons of 44 at the right (**Proposed**; today the value sits between two icon buttons of 48,
+`minTouchSize`, with no field around them). Each button has a label (« Diminuer Nombre maximum de chiens »).
 
 **Segmented control** (new): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
@@ -627,6 +631,8 @@ fields).
 3. Destructive action at the bottom as plain `danger` text. Filled red appears only in the
    confirmation step of an irreversible action.
 
+Where actions go (all templates):
+
 | Action | Where it goes | Drawing |
 |---|---|---|
 | Primary | Docked bar at the bottom | `primary` 52 |
@@ -662,8 +668,9 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 1. Greeting row: mascot « happy » (48) and « Bonjour Marie » (`display`), a caption under it in
    `textMuted`. The caption carries a count (« Deux nouvelles à renifler aujourd'hui. »).
    **Decided:** the figure counts what appeared in the member's feed since their last visit
-   (souvenirs and walks); with nothing new the caption is « Tu es à jour. ». Its specification line
-   (where the last visit is kept) is still to write before code; see section 13.
+   (souvenirs and walks); with nothing new the caption is « Tu es à jour. ». The word « aujourd'hui » in the example is to
+   review when the specification line is written, since the count covers more than the day. Its
+   specification line (where the last visit is kept) is still to write before code; see section 13.
 2. Filter chips « Autour de moi », « Mes amis ».
 3. A new walk near you as the fawn coat block: kicker « Nouvelle balade près de toi », title, date
    line, map strip with the pin, sticker badge « 8 places restantes », place line, light button
@@ -684,7 +691,8 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 5. Participants: SectionHeader with « 0 / 8 »; slots summary; one row per member (« Toi », « avec
    Filou · Moyen »). Empty: mascot « curious » 44 and « Aucun chien inscrit pour l'instant. »
 6. Registration bar, docked, **one line**: the dog selector (44 avatars) and the `primary` button
-   next to it. With no dog chosen the button is disabled and reads « Choisis au moins un chien »; then
+   next to it. With no dog chosen the button is disabled and its reason « Choisis au moins un chien »
+   shows just above the bar (`caption`), as section 4.17 requires; with a dog chosen the button reads
    « Inscrire Filou ».
 
 **Registered state:**
@@ -719,7 +727,7 @@ left), other results as quiet cards (title, date and distance line).
 1. Title « Discussions » (`display`) and, optionally, a caption with the light dog vocabulary.
 2. Chips « Toutes », « Balades », « Privées », « Gardes ».
 3. One grouped card of conversation rows (68): avatar 44 (initials on sand without a photo), name,
-   one-line preview, time at the right.
+   one-line preview, time at the right; a walk conversation shows a paw on a fawn circle as its avatar.
 4. Unread: stronger text (name and preview in `text`, weight 600), time in fawn, fawn CountBadge.
 
 The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outside the specification
@@ -887,7 +895,14 @@ Known differences between the mock-ups and this document (the document wins):
 - some mock-ups use 40 or 34 avatars, 20 section titles and 13 field labels; the scales of section 3
   apply;
 - the inbox mock-up shows « Ta prochaine balade » and the feed mock-up a greeting with a count; both
-  are outside the specification (the owner wants the feed greeting, see 6.1).
+  are outside the specification (the owner wants the feed greeting, see 6.1);
+- the registered-state mock-ups draw the participants summary on a sand block; the charter has only
+  one coat block there, the rendez-vous (6.2);
+- the boards draw the form choice chip at 36 with a 16 check, and the mascot at 56 or 32; the scales
+  of sections 4.4, 4.14 and 4.21 apply;
+- the moments board draws the weekly rhythm idea, which is set aside;
+- the map mock-ups write the count as « 21 résultats à flairer autour de toi »; the caption of
+  section 5.5 applies, and the dog word is optional there (section 8).
 
 ## 13. What is not in code yet
 

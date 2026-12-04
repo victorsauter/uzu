@@ -475,7 +475,7 @@ Behaviours and gaps found while building and reviewing V2, checked against the c
 
 ---
 
-## 8. UI charter: points to settle
+## 🎨 8. UI charter: points to settle
 
 Points the UI charter of 04/12/2026 leaves open ([charter](design/charter.md), [ADR 0066](adr/0066-ui-charter.md), [UI charter plan](plan-ui-charter.md)). Each blocks the matching step of the migration, not the rest.
 
@@ -484,14 +484,14 @@ Points the UI charter of 04/12/2026 leaves open ([charter](design/charter.md), [
   - Sources: [V2 specification](specification-v2.md) (data model and profile endpoints), [charter §6.4](design/charter.md), [UI charter plan](plan-ui-charter.md) (owner decisions).
   - Decision: partly settled (owner, 04/12/2026): the cover photos already uploaded are erased. Still open: the API fields and endpoints, to settle in the specification line.
 
-- [x] **Working defaults of the charter** — Confirm or change: display typeface Bricolage Grotesque shipped with the app (SIL Open Font License), body text 16 / 22 (or the iOS default 17 / 22), the mascot with five expressions that never scolds?
-  - Context: proposed to the owner on 04/12/2026 and not contradicted; the charter marks them « Default ». The typeface is not installed; confirming it adds a dependency and a font loaded before the first screen.
-  - Sources: [charter §3.2 and §4.21](design/charter.md), [ADR 0066](adr/0066-ui-charter.md), [UI charter plan](plan-ui-charter.md) (phase 0, decisions 2, 5 and 6).
+- [x] **Display typeface, body text and mascot of the charter** — Which typeface, body text size and mascot rules does the charter use?
+  - Context: the owner confirmed on 04/12/2026 Bricolage Grotesque shipped with the app (SIL Open Font License; a new dependency and a font loaded before the first screen), body text 16 / 22, and the mascot with five expressions that never scolds; the charter marks them « Decided ».
+  - Sources: [charter §3.2 and §4.21](design/charter.md), [ADR 0066](adr/0066-ui-charter.md), [UI charter plan](plan-ui-charter.md) (phase 0, questions 2, 5 and 6).
   - Decision: settled (owner, 04/12/2026): Bricolage Grotesque, the mascot with five expressions and body text 16 / 22 are confirmed (ADR 0066).
 
 - [ ] **Product ideas seen in the mock-ups** — Specify, or leave out: the « Ta prochaine balade » block at the top of the inbox; the feed greeting with a count (« Deux nouvelles à renifler aujourd'hui. »); the weekly walk rhythm; « one year ago » memories; a weekly recap card?
   - Context: drawn in the mock-ups of the review, absent from the specification; set aside by default, except the feed greeting, which the owner said he wants (04/12/2026) and which still has to be specified. Each needs a line in the specification before any code (data, rules, what the count counts).
-  - Sources: [charter §6 and §13](design/charter.md), [UI charter plan](plan-ui-charter.md) (phase 0, decision 4).
+  - Sources: [charter §6 and §13](design/charter.md), [UI charter plan](plan-ui-charter.md) (phase 0, question 4).
   - Decision: partly settled (owner, 04/12/2026): the feed greeting counts what appeared in the member's feed since their last visit; its specification line is still to write. Still open: the other four ideas.
 
 - [ ] **How to build the tab bar on iOS** — One app-drawn bar on both platforms (glass material on iOS, as `CentreTabBar` does today, without the system's minimise on scroll), or the native tabs on iOS and the app-drawn bar on Android (two implementations to keep in step)?

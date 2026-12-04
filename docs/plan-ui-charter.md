@@ -1,13 +1,13 @@
 # Plan — UI charter and interface polish
 
-- **Status:** draft, waiting for the owner's decisions listed in phase 0. Nothing here is implemented.
+- **Status:** owner decisions of 04/12/2026 recorded in phase 0; only the product ideas outside the specification stay open (working default: set aside). Nothing here is implemented.
 - **Date:** 04/12/2026
 - **Source:** UI/UX review of 04/12/2026 (three code audits, a capture of 43 screens in the simulator
   against the hosted demo, research on Liquid Glass and on comparable apps).
 - **Mock-ups:** the screens of the chosen direction and the four charter boards are images in
   [`docs/design/mockups/`](design/mockups/). The owner's private design canvas « Uzu — Revue UI/UX et
-  directions visuelles » also holds the app as it was, the three directions that were compared, and
-  the mock-ups with the demo photos (not published, ADR 0061).
+  directions visuelles » (not published, ADR 0061) also holds the earlier directions and the sources
+  of the mock-ups.
 
 ## Summary
 
@@ -38,8 +38,8 @@ flowchart TD
 |---|---|---|
 | Control heights | 36, 40, 44, 48, 52, 56 and 64 for controls of the same family; `Button` has one size and is used 166 times | `MapFilterChips.tsx:101`, `Chip.tsx:27`, `tokens.ts:165`, `Button.tsx:43`, `discover/shared.tsx`, `CentreTabBar.tsx`, `ConversationRow.tsx:69` |
 | Chips | three separate chip components; on the map a 36 px surface chip sits next to 44 px glass pills, against ADR 0029 | `Chip.tsx`, `MapFilterChips.tsx`, `MenuPill.tsx` |
-| Pressed feedback | 16 files use `PressableScale`, 46 a plain `Pressable`; `AvatarStack` has none | `components/` |
-| Avatars | nine sizes (20 to 64); skeletons do not match the real sizes (44 vs 48, 40 vs 44, 56 vs 64) | `Skeleton.tsx:166,182,199` |
+| Pressed feedback | 16 files use `PressableScale`, about 30 a plain `Pressable` (50 uses); `AvatarStack` has none | `components/` |
+| Avatars | at least nine sizes (20 to 96, and 120 on the dog screen); skeletons do not match the real sizes (44 vs 48, 40 vs 44, 56 vs 64) | `Skeleton.tsx:166,182,199` |
 | Icons | twelve literal sizes, no token | `components/`, `app/` |
 | Section titles | ten renderings, with 8, 12 or 16 below, inside or outside the card, sometimes on one screen | `dogs/[id]/index.tsx:358-414`, `walks/[id]/index.tsx:262-330` |
 | Primary action | never docked: last child of the scroll in every form (walk form: about 14 fields); the reason of a disabled button is under it | `WalkForm.tsx:313`, `souvenirs/new.tsx:304-316` |
@@ -56,7 +56,7 @@ the map panel list drawing only its first card after a scroll or a tab change; t
 over a focused map search with the keyboard up; the « Position non disponible » notice, three lines
 tall, never dismissed; filter chips clipped at the right edge on the map and in the inbox.
 
-## Phase 0 — Decisions for the owner (blocking)
+## Phase 0 — Questions for the owner (asked on 04/12/2026; answers below)
 
 1. **Visual direction:** A « Verre clair », B « Pelage », C « Grand air », or a mix (which parts of which).
 2. **Display typeface** for the `display` and `title` roles: the system rounded face (no font to ship),
@@ -71,12 +71,14 @@ tall, never dismissed; filter chips clipped at the right edge on the map and in 
 7. **Android navigation:** the system's Material 3 navigation (recommended, see « Cross-platform
    principle »), or one bar drawn by the app with the same shape on both platforms.
 
+The seven questions above keep the review's numbering, which is not the numbering of the decisions in ADR 0066.
+
 Owner feedback and decisions of 2026-12-04:
 
-- **Direction (decision 1):** the mix « M — Verre et pelage » is liked and is the working direction:
+- **Direction (question 1):** the mix « M — Verre et pelage » is liked and is the working direction:
   A's frame, B's character, one strong element per screen. C's cover photo on a walk is not wanted
   (members will not add one): a walk always shows its map and pin.
-- **Android tab bar (decision 7): decided.** The owner chose the bar that looks like the iPhone one on
+- **Android tab bar (question 7, decision 3 of ADR 0066): decided.** The owner chose the bar that looks like the iPhone one on
   Android: the floating capsule with the four tabs and the separate round create button, drawn opaque
   (mock-up « Android — Fil, barre comme sur iPhone »). The Material navigation bar is set aside.
 - **Registration bar of a walk:** one line — the member's dogs as round avatars to select, the
@@ -90,31 +92,31 @@ Owner feedback and decisions of 2026-12-04:
   top of the map keeps only the small round buttons (ADR 0054). A first mock-up moved them to the top
   by mistake; the owner had it corrected. The charter must not move a control whose place an ADR
   fixes without saying so.
-- **Create button (decision 3): decided.** The « + » sits at the right of the tab bar, apart from it,
+- **Create button (question 3, decision 4 of ADR 0066): decided.** The « + » sits at the right of the tab bar, apart from it,
   on both platforms, as in the mock-ups of the mix. ADR 0058 put it in the centre: ADR 0066
   supersedes that position.
 - **Profile cover photo: decided, removed.** The profile header has no cover photo any more, as in the
   mock-up of the mix (avatar and text on one row). It is a feature of the app today: the removal needs
   its line in `docs/specification-v2.md` (or `docs/open-questions.md`) before any code, and says what
   happens to the cover photos already uploaded.
-- **Display typeface (decision 2): decided.** Bricolage Grotesque, shipped with the app.
+- **Display typeface (question 2): decided.** Bricolage Grotesque, shipped with the app.
 - **Cover photos already uploaded: decided, erased** when the profile cover is removed.
-- **Feed greeting (part of decision 4): decided.** The caption counts what appeared in the member's
+- **Feed greeting (part of question 4): decided.** The caption counts what appeared in the member's
   feed since their last visit; with nothing new it reads « Tu es à jour. ». It needs its
   specification line before code.
 - **Slots beyond eight places: decided.** Eight slots, then a « +N » marker; one line. A walk without
   a place limit shows only the registered dogs.
-- **Mascot (decision 6): decided.** Five expressions, at most once per screen; it never scolds.
-- **Body text (decision 5): decided.** It stays 16 / 22.
-- The rest of decision 4 is not confirmed by the owner. Working default: the other product proposals
+- **Mascot (question 6): decided.** Five expressions, at most once per screen; it never scolds.
+- **Body text (question 5): decided.** It stays 16 / 22.
+- The rest of question 4 is not confirmed by the owner. Working default: the other product proposals
   are set aside.
 
 ## Cross-platform principle (iOS and Android)
 
 Rule: **the brand lives in the content layer and is identical on both platforms; the navigation layer
-follows each system, except the tab bar, which keeps one shape on both (decision 7).**
+follows each system, except the tab bar, which keeps one shape on both (question 7).**
 
-Consequence of decision 7: the Android tab bar is drawn by the app (opaque capsule and round create
+Consequence of question 7: the Android tab bar is drawn by the app (opaque capsule and round create
 button), not by the native tabs. To settle in phase 6, in code: either one app-drawn bar on both
 platforms (glass material on iOS, as `CentreTabBar` does today, without the system's minimise on
 scroll), or the native tabs on iOS and the app-drawn bar on Android (two implementations to keep in
@@ -123,7 +125,7 @@ step). The table and the facts below still describe what the system offers.
 | Layer | What it holds | iOS | Android |
 |---|---|---|---|
 | Content (the brand) | Colours, display typeface, cards, coat block, sticker badges, mascot, photos, buttons, chips, reactions, spacing | Identical | Identical |
-| Navigation (the system) | Tab bar, headers, back, floating controls, sheets, docked action bar | Liquid Glass through the native components | Opaque, tinted with the Uzu palette, system conventions; the tab bar keeps the iPhone shape (decision 7) |
+| Navigation (the system) | Tab bar, headers, back, floating controls, sheets, docked action bar | Liquid Glass through the native components | Opaque, tinted with the Uzu palette, system conventions; the tab bar keeps the iPhone shape (question 7) |
 
 Facts checked on 2026-12-04 (Expo SDK 58 documentation, Material components documentation):
 
@@ -161,9 +163,9 @@ Consequences for the phases below:
 
 - [x] `docs/adr/0066-ui-charter.md` (template `0000-template.md`) and its line in `docs/adr/README.md`:
       the decision to have one charter, the scales, the rule « a new screen picks a template ».
-      Refines ADR 0029, 0030, 0058.
+      Refines ADR 0029, 0030 and 0044; partly supersedes ADR 0058.
 - [x] `docs/design/charter.md`: foundations, components, screen templates, action placement, moments,
-      do and do not, with the numbers of the charter boards; link to the canvas.
+      do and do not, with the numbers of the charter boards.
 - [x] `.claude/skills/uzu-ui/SKILL.md` (project skill, committed): the checklist an agent follows before
       writing or changing a screen or component — pick one of the five templates; tokens only; the three
       control heights; one primary action; the states (loading skeleton of the real size, empty with the
@@ -196,7 +198,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [ ] `Button`: variants `primary`, `tonal`, `plain`, `dangerSoft`, `danger`; sizes `sm`/`md`/`lg`;
       `icon` slot; capsule; disabled as a muted fill instead of an opacity; loading keeps the width.
       The current `secondary` maps to `tonal`.
-- [ ] `IconButton` (44 tonal, 44 on material, 36 compact) replacing the hand-built round buttons
+- [ ] `IconButton` (44 tonal, 44 on material on iOS and 48 on Android, 36 compact) replacing the hand-built round buttons
       (`ActionMenu`, `AgendaButton`, `LocateButton`, `RoundButton`, remove-photo badges).
 - [ ] `Chip`: one component with `size` (36/44) and a `floating` variant on `Material`; selected is a
       filled warm black; `MapChip` and `FiltersPill` removed.
@@ -209,8 +211,9 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [ ] `Avatar` takes a size name; `Skeleton` shapes use the same sizes.
 - [ ] `EmptyState`: mascot, one primary action; used for every empty list that is a muted line today.
 - [ ] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware).
-- [ ] `Mascot`: the five expressions. `react-native-svg` is not a dependency today: decide between adding
-      it (check the Expo SDK 58 documentation) and exporting images with `npm run brand:export`.
+- [ ] `Mascot`: the five expressions. `react-native-svg` is not a dependency today and is to be added
+      (check the Expo SDK 58 documentation), because the charter requires an inline vector mascot,
+      never a bitmap.
 - [ ] Every interactive primitive goes through `PressableScale`.
 - **Done when:** the primitives render in a development-only gallery screen, tests green.
 
@@ -251,7 +254,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
       `@gorhom/bottom-sheet`.
 - [ ] No custom background behind bars; no glass on glass; one tinted control per view.
 - [ ] Fallbacks: Reduce Transparency and iOS before 26 (solid surface).
-- [ ] Android: the app-drawn opaque tab bar (capsule and round create button, decision 7), opaque
+- [ ] Android: the app-drawn opaque tab bar (capsule and round create button, question 7), opaque
       sheets and docked bars, the back arrow and predictive back; no blur.
 - Check each API in the Expo SDK 58 documentation before use; several are marked alpha.
 

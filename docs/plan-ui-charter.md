@@ -184,8 +184,8 @@ Consequences for the phases below:
 - [x] `controlHeights = { sm: 36, md: 44, lg: 52 }` (replaces `controlHeight`); `rowHeights = { md: 56, lg: 68 }`.
 - [x] `avatarSizes = { xs: 24, sm: 32, md: 44, lg: 64, xl: 96 }`; `iconSizes = { sm: 16, md: 20, lg: 24, xl: 32 }`.
 - [x] `borderWidths = { hairline, thin: 1, control: 1.5 }`; `opacity = { disabled, pressed, veil }`.
-- [x] `typography.display` (34/40, 800) and `typography.captionStrong` (13/18, 600); remove the 21 inline
-      `fontWeight` overrides as the primitives move.
+- [x] `typography.display` (34/40, 800) and `typography.captionStrong` (13/18, 600).
+- [ ] Remove the 21 inline `fontWeight` overrides as the primitives move (phases B and D of the migration plan).
 - [ ] Colours: `successSoft`, `warningSoft` (light and dark) with their pairs in `theme.test.ts`.
       Light values and the contrast tests are done; the dark values are provisional (`surfaceMuted`)
       and wait for the approved dark mock-ups (plan A2b).

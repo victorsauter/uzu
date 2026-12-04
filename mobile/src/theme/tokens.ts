@@ -530,6 +530,14 @@ export const motion = {
   pressedScale: 0.96,
   /** A larger surface (a card) moves less. */
   pressedScaleLarge: 0.98,
+  /**
+   * The paw stamped on a photo by a double tap (charter 4.22, 7): tilted by `tilt`, it lands from
+   * `startScale` of its resting size with the `pop` spring, stays `hold` ms, then fades out. It is
+   * an icon of the `xl` size drawn `restScale` times larger.
+   */
+  pawStamp: { tilt: '-12deg', startScale: 0.3, restScale: 3, hold: 500 },
+  /** Two taps on a photo count as a double tap when the second comes within this many ms. */
+  doubleTapWindow: 250,
   springs: {
     /** Press in and out. */
     press: { damping: 20, stiffness: 420, mass: 0.6 },
@@ -557,6 +565,9 @@ export const motion = {
     toastWithAction: 7000,
   },
 } as const;
+
+/** Zoom of the photo viewer (charter 4.22): the most a pinch reaches, and the level of a double tap. */
+export const photoZoom = { max: 4, doubleTap: 2.5 } as const;
 
 /** Soft shadows of floating elements (iOS shadow props, Android elevation). */
 export const shadows = {

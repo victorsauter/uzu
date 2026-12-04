@@ -2,7 +2,7 @@ import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testin
 
 import { sessionStore } from '@/auth/sessionStore';
 import { config } from '@/lib/config';
-import { t } from '@/strings';
+import { format, t } from '@/strings';
 import { mockApi, ok } from '@/test/mockApi';
 import { lightTheme } from '@/theme';
 
@@ -55,6 +55,7 @@ describe('the development gallery', () => {
       'cards-lists',
       'facts',
       'mascot',
+      'paw',
       'avatars',
       'actions',
     ]);
@@ -83,6 +84,20 @@ describe('the development gallery', () => {
       expect(screen.queryByTestId('gallery-index')).toBeNull();
     },
   );
+
+  it('draws the paw moment: a double tap on the photo stamps it and changes the count', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=paw' });
+    await screen.findByText('Design gallery');
+    const photo = screen.getByRole('button', { name: 'Photo of the gallery' });
+
+    await fireEvent.press(photo);
+    await fireEvent.press(photo);
+
+    expect(
+      screen.getByRole('button', { name: format(t.souvenir.pawedA11y, { count: 9 }) }),
+    ).toBeTruthy();
+    expect(screen.getAllByTestId('paw-stamp', { includeHiddenElements: true })).toHaveLength(1);
+  });
 
   it('shows the index for an unknown section', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/gallery?section=nope' });

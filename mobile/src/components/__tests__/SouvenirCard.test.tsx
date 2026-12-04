@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import type { ReactElement } from 'react';
 import { StyleSheet, Text } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { photoUri } from '@/api/photo';
@@ -9,7 +10,7 @@ import type { Souvenir } from '@/api/types';
 import { SessionProvider } from '@/auth';
 import { sessionStore } from '@/auth/sessionStore';
 import { format, plural, t } from '@/strings';
-import { ThemeProvider } from '@/theme';
+import { ThemeProvider, motion } from '@/theme';
 import {
   authResponse,
   dogSummary,
@@ -270,6 +271,124 @@ describe('SouvenirCard', () => {
 
       expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1);
       expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(0);
+    });
+
+    describe('on a photo', () => {
+      const openLabel = (index: number, total: number) =>
+        format(t.photo.openPhoto, { index, total });
+      const doubleTap = async (name: string) => {
+        const photo = screen.getByRole('button', { name });
+        await fireEvent.press(photo);
+        await fireEvent.press(photo);
+      };
+      // Decoration for a screen reader: hidden from it, but there.
+      const stamps = () => screen.queryAllByTestId('paw-stamp', { includeHiddenElements: true });
+      const given = () =>
+        jest.mocked(Haptics.impactAsync).mock.calls.filter(([k]) => k === 'medium');
+
+      beforeEach(() => {
+        jest.mocked(Haptics.impactAsync).mockClear();
+        jest.mocked(Haptics.selectionAsync).mockClear();
+      });
+
+      it('gives the paw with a double tap: stamp, count at once, request, medium impact', async () => {
+        const { calls } = mockApi({ [`PUT ${path}`]: () => new Response(null, { status: 204 }) });
+        await renderCard(souvenir({ pawCount: 2, photos: [photoFixture(1)] }));
+
+        await doubleTap(openLabel(1, 1));
+
+        expect(stamps()).toHaveLength(1);
+        expect(screen.getByRole('button', { name: pawedLabel(3) })).toBeTruthy();
+        expect(given()).toHaveLength(1);
+        await waitFor(() => expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1));
+        // A double tap is not a tap: the viewer stays closed.
+        const start = Date.now();
+        await waitFor(() =>
+          expect(Date.now() - start).toBeGreaterThanOrEqual(motion.doubleTapWindow + 50),
+        );
+        expect(screen.queryByLabelText(t.photo.viewerLabel)).toBeNull();
+      });
+
+      it('works on a photo of a grid, and stamps that photo only', async () => {
+        mockApi({ [`PUT ${path}`]: () => new Response(null, { status: 204 }) });
+        await renderCard(souvenir({ pawCount: 0, photos: [photoFixture(1), photoFixture(2)] }));
+
+        await doubleTap(openLabel(2, 2));
+
+        expect(stamps()).toHaveLength(1);
+        expect(screen.getByRole('button', { name: pawedLabel(1) })).toBeTruthy();
+      });
+
+      it('stamps again on a photo already pawed, without taking the paw back', async () => {
+        const { calls } = mockApi({});
+        await renderCard(souvenir({ pawCount: 3, pawedByMe: true, photos: [photoFixture(1)] }));
+
+        await doubleTap(openLabel(1, 1));
+
+        expect(stamps()).toHaveLength(1);
+        expect(screen.getByRole('button', { name: pawedLabel(3) })).toBeTruthy();
+        expect(given()).toHaveLength(1);
+        expect(calls).toHaveLength(0);
+      });
+
+      it('takes the stamp off after a moment', async () => {
+        mockApi({ [`PUT ${path}`]: () => new Response(null, { status: 204 }) });
+        await renderCard(souvenir({ photos: [photoFixture(1)] }));
+        await doubleTap(openLabel(1, 1));
+        expect(stamps()).toHaveLength(1);
+
+        await waitFor(() => expect(stamps()).toHaveLength(0), {
+          timeout: motion.pawStamp.hold + motion.durations.fade + 1500,
+        });
+      });
+
+      it('keeps a single tap opening the viewer, with no paw', async () => {
+        const { calls } = mockApi({});
+        await renderCard(souvenir({ photos: [photoFixture(1)] }));
+
+        await fireEvent.press(screen.getByRole('button', { name: openLabel(1, 1) }));
+
+        expect(await screen.findByLabelText(t.photo.viewerLabel)).toBeTruthy();
+        expect(stamps()).toHaveLength(0);
+        expect(calls).toHaveLength(0);
+        expect(given()).toHaveLength(0);
+      });
+
+      it('shows the failure of the request next to the paw button, as for a tap on it', async () => {
+        mockApi({ [`PUT ${path}`]: () => problemResponse(500, 'server.error') });
+        await renderCard(souvenir({ pawCount: 2, photos: [photoFixture(1)] }));
+
+        await doubleTap(openLabel(1, 1));
+
+        expect(await screen.findByText(t.errors.server)).toBeTruthy();
+        expect(screen.getByRole('button', { name: pawLabel(2) })).toBeTruthy();
+      });
+    });
+
+    it('asks for a medium impact when the button gives the paw, a selection when it takes it back', async () => {
+      mockApi({
+        [`PUT ${path}`]: () => new Response(null, { status: 204 }),
+        [`DELETE ${path}`]: () => new Response(null, { status: 204 }),
+      });
+      jest.mocked(Haptics.impactAsync).mockClear();
+      jest.mocked(Haptics.selectionAsync).mockClear();
+      await renderCard(souvenir({ pawCount: 0 }));
+
+      await fireEvent.press(screen.getByRole('button', { name: pawLabel(0) }));
+      expect(Haptics.impactAsync).toHaveBeenLastCalledWith('medium');
+      expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+
+      // Once the request is answered the button takes the next tap.
+      await fireEvent.press(
+        await screen.findByRole('button', { name: pawedLabel(1), busy: false }),
+      );
+      await waitFor(() => expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1));
+    });
+
+    it('draws the count in tabular digits, so that it does not shift when it changes', async () => {
+      await renderCard(souvenir({ pawCount: 8 }));
+      const count = screen.getByText('8');
+      expect(StyleSheet.flatten(count.props.style as never).fontVariant).toEqual(['tabular-nums']);
     });
   });
 });

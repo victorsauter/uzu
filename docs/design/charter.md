@@ -310,6 +310,7 @@ Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opa
 | Token | Value | Use |
 |---|---|---|
 | `dogTag.height`, `dogTag.thumbnail` | 28, 20 | The dog tag chip (section 4.4) and its thumbnail |
+| `avatarMarks.ring`, `avatarMarks.check` | 2, 20 | Fawn ring of a chosen dog (dog selector) or of the member's own dog (slots summary); check disc of a chosen dog. **In code** (B8) |
 | `borderWidths.hairline` | `StyleSheet.hairlineWidth` | Hairline between rows, under a bar |
 | `borderWidths.thin` | 1 | Border of a card, a chip, an opaque Android capsule |
 | `borderWidths.control` | 1.5 | Border of a field or a control that must read as a control |
@@ -627,14 +628,18 @@ are `info`. The mascot keeps its own colours in dark.
 
 ### 4.12 Dog selector
 
-- **Maps to:** new; today the choice lives in `WalkRegistrationPanel.tsx`.
+- **Maps to:** `DogSelector.tsx` (**In code**, B8: controlled `selected` and `onToggle`, an
+  unavailable dog is a disabled toggle that reads its reason, names under the avatars or hidden in
+  the action bar; ring and check from `avatarMarks`); the walk registration panel
+  (`WalkRegistrationPanel.tsx`) moves onto it in phase D.
 - The member's dogs as round avatars of 44, in one line.
 - Selected: a fawn ring and a check. A dog without a photo: the paw on sand.
 - Each avatar is a toggle with a label (« Filou, Moyen, choisi »).
 
 ### 4.13 Slots summary
 
-- **Maps to:** `ParticipantsCard.tsx` (to redraw).
+- **Maps to:** `SlotsSummary.tsx` (**In code**, B8: slots of `avatarSizes.sm`, the rule of eight
+  in `slotsLayout`); `ParticipantsCard.tsx` is redrawn on it in phase D.
 - One slot per place of the walk (eight for an eight-place walk), in one line, sharing the width.
 - **More than eight places (Decided):** eight slots, then a « +N » marker for the places not drawn
   (« +4 » for a twelve-place walk); the summary never wraps to a second line. A walk without a place
@@ -659,14 +664,20 @@ are `info`. The mascot keeps its own colours in dark.
 
 ### 4.16 Toast
 
-- **Maps to:** new.
+- **Maps to:** `Toast.tsx` (**In code**, B8: `ToastProvider` mounted once in the root layout,
+  `useToast().show({ message, kind, action })`; one at a time; it stays `motion.durations.toast`
+  (4 s), `toastWithAction` (7 s) with its single action « Annuler »; it rises in `slow` (320 ms),
+  fades only under Reduce Motion; above the docked bar through `useToastClearance`).
 - A floating capsule (glass on iOS, opaque on Android) with a check and a short message
   (« Souvenir publié »). Appears in 320 ms with the success haptic and leaves by itself. No close
   button. It is announced to the screen reader.
 
 ### 4.17 Docked ActionBar
 
-- **Maps to:** new (`FormScroll.tsx` holds today's form scroll).
+- **Maps to:** `ActionBar.tsx` (**In code**, B8: on `Material` `dock`; placed with `Screen`'s
+  `footer`, which pads the scroll by its height plus 24 and leaves it the bottom safe area; it rides
+  on the keyboard through the screen's keyboard padding; a `summary` line may replace the reason;
+  two buttons stack at 130 % text).
 - Docked at the bottom of a form or detail screen, over the content, inside the safe area.
 - Holds the primary button (52) or one line: dog selector + primary button.
 - When the primary button is disabled, its reason shows just above it (`caption`), never under it.
@@ -740,6 +751,12 @@ are `info`. The mascot keeps its own colours in dark.
 ## 5. Screen templates
 
 A new screen picks one template. It invents nothing.
+
+**In code (B8):** `DetailScreen`, `FormScreen`, `ListScreen` and `SettingsScreen` in
+`mobile/src/components/templates/`, built on `Screen` (and its `footer` for the `ActionBar`), with
+`status` and the `loading`, `empty` and `error` slots and pull to refresh. The compact header after
+scroll, the floating back and « … » of 5.1 and the end-of-list mascot of 5.3 are not in them yet
+(navigation layer, phase 6; mascot, B7). The screens adopt the templates in phase D.
 
 ### 5.1 Detail
 
@@ -917,6 +934,7 @@ The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outsid
 | `motion.springs.press`, `motion.springs.menu` | see `tokens.ts` | In code |
 | `motion.durations.menuOut`, `motion.durations.fade` | 140, 180 | In code |
 | `motion.durations.fast`, `base`, `slow` | 140, 220, 320 | In code |
+| `motion.durations.toast`, `toastWithAction` | 4000, 7000 | In code (B8): how long a toast stays, longer with its action |
 | `motion.springs.pop` (paw) | damping 14, stiffness 300, mass 0.7 (damping ratio 0.48, about 18 % overshoot, settles in about 400 ms) | In code |
 | `motion.springs.sheet` | damping 37, stiffness 480, mass 0.7 (critically damped: no bounce, settles in about 220 ms) | In code |
 | `haptics.selection`, `haptics.impactLight` (renamed from `lightImpact`) | `lib/haptics.ts` | In code |
@@ -1088,7 +1106,8 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   `IconButton`, `TextLink` and `PressableScale` read them so far.
 - **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
   number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
-- **Components:** coat block, dog selector, Toast, docked ActionBar.
+- **Components:** coat block. (The dog selector, Toast, docked ActionBar, slots summary and the
+  four screen templates are in code since B8, in the gallery only until phase D.)
   (`Button` variants and sizes, `IconButton`, `TextLink` and the press feedback of `PressableScale`
   are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D.)
 - **Mascot:** the five drawings exist as SVG files in `mobile/assets/brand/` (section 4.21); the inline

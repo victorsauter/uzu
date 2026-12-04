@@ -9,11 +9,11 @@ The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (AD
 holds the rules that matter most and the checklist; the charter holds the detail.
 
 **The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example the coat block, the docked ActionBar).
+in code yet » (for example the coat block).
 The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but a component reads them only from its own migration step (`Button`, `IconButton`,
-`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`; `Chip`, `ChipRow` and `SegmentedControl` since B2, `Chip` has four kinds: filter 36, choice 44, floating 44, dog tag 28). Until the migration of `docs/plan-ui-charter.md` adds them:
+`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`; `Chip`, `ChipRow` and `SegmentedControl` since B2, `Chip` has four kinds: filter 36, choice 44, floating 44, dog tag 28; since B8 the docked `ActionBar`, `Toast` (`useToast`, provider in the root layout), `DogSelector`, `SlotsSummary` and the templates `DetailScreen`, `FormScreen`, `ListScreen`, `SettingsScreen`, which the screens adopt in phase D). Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -91,6 +91,7 @@ with its test, exactly as the charter describes it.
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android), read by `Button`, `TextLink`, `IconButton` through `lib/touchTarget.ts`; `minTouchSize = 48` stays until the other components move |
 | Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52; `icon`; `IconButton` tonal, on material, compact; `TextLink` | `Button` (`variant`, `size`, `icon`), `IconButton`, `TextLink`, `buttonLabels`, `buttonPaddings` |
 | Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (with `display` and `captionStrong`), `fonts`, `displayLetterSpacing` (the display face is chosen by `Text`), `buttonLabels` |
+| Docked bar and templates | primary 52 docked, reason above it (`caption`), tonal + primary, stacks at 130 %; toast 4 s (7 s with « Annuler »); dog selector avatars 44 with ring 2 and check 20; slots 32, at most 8 then « +N » | `ActionBar` (through `Screen` `footer` or a template's `actionBar`), `Toast`, `DogSelector`, `SlotsSummary`, `avatarMarks`, `templates/*` |
 | Motion | press 0.96 · 140 selection · 220 menu, sheet · 320 success | `motion.durations` (`fast` 140 · `base` 220 · `slow` 320), `motion.springs` (`pop`, `sheet`) |
 | Haptics | selection tick · medium impact (paw) · success · error | `haptics`: `selection`, `impactLight`, `impactMedium`, `success`, `warning`, `error` |
 

@@ -229,7 +229,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [x] `TextField` at 52; `DateField` and a `SelectField` drawn as fields. `DateTimeField`, `Stepper` and `SwitchRow` aligned on 4.10 too (B5).
 - [ ] `Avatar` takes a size name; `Skeleton` shapes use the same sizes.
 - [ ] `EmptyState`: mascot, one primary action; used for every empty list that is a muted line today.
-- [ ] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware).
+- [x] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware); `DogSelector` and `SlotsSummary` (B8, gallery only until phase D).
 - [ ] `Mascot`: the five expressions, built from the SVG files of `mobile/assets/brand/`. `react-native-svg` is not a dependency today and is to be added
       (check the Expo SDK 58 documentation), because the charter requires an inline vector mascot,
       never a bitmap.
@@ -238,8 +238,9 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 
 ## Phase 4 — Screen templates and migration
 
-- [ ] Templates: `DetailScreen`, `FormScreen` (docked primary, blocker reason above it), `ListScreen`,
-      `SettingsScreen`. Loading, error and loaded states share the same edges.
+- [x] Templates: `DetailScreen`, `FormScreen` (docked primary, blocker reason above it), `ListScreen`,
+      `SettingsScreen`. Loading, error and loaded states share the same edges (B8, in
+      `mobile/src/components/templates/`; the screens adopt them in phase D).
 - [ ] 4a Tabs: feed (remove the header « Souvenir » button, spacing, one card pattern, full-bleed photos,
       whole card pressable), inbox (friend requests at the top, chips scroll to the edge, count aligned
       with the time), profile (avatar alignment, equal stat tiles, one agenda button placement),

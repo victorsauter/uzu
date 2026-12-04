@@ -171,10 +171,11 @@ Consequences for the phases below:
       control heights; one primary action; the states (loading skeleton of the real size, empty with the
       mascot, error); haptic from the table; large text and reduced motion; screenshots light and dark.
 - [x] `CLAUDE.md` « Read before coding »: add the charter. `mobile/README.md`: a « UI » section.
-- [ ] Lint guards in `mobile/eslint.config.js` (`no-restricted-syntax`): numeric literals for
+- [x] Lint guards in `mobile/eslint.config.js` (`no-restricted-syntax`): numeric literals for
       `padding*`, `margin*`, `gap`, `fontSize`, `fontWeight`, `borderRadius`, `minHeight` in style
       objects outside `src/theme/` and the primitives; a test that fails on a hex colour outside
-      `src/theme/`. Start as warnings, switch to errors at the end of phase 4.
+      `src/theme/`. Start as warnings, switch to errors at the end of phase 4. Done as warnings;
+      errors at the end of phase 4.
 - **Done when:** the three documents exist, lint runs with the new rules as warnings, nothing else changes.
 
 ## Phase 2 — Tokens (`mobile/src/theme/tokens.ts`, `lib/haptics.ts`)

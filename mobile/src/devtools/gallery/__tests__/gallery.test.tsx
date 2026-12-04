@@ -45,6 +45,7 @@ describe('the development gallery', () => {
       'typography',
       'scales',
       'badges',
+      'cards-lists',
     ]);
   });
 

@@ -41,7 +41,7 @@ export function ListItem({
   role = 'button',
   selected,
 }: ListItemProps) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, rowHeights } = useTheme();
   const titleLines = useLineLimit(1);
   const subtitleLines = useLineLimit(2);
   return (
@@ -57,7 +57,7 @@ export function ListItem({
       }
       accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
       style={({ pressed }) => ({
-        minHeight: 56,
+        minHeight: rowHeights.md,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.md,

@@ -7,7 +7,7 @@ export { Banner, type BannerProps, type BannerTone } from './Banner';
 export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
-export { Card, type CardProps } from './Card';
+export { Card, type CardProps, type CardVariant } from './Card';
 export {
   CountBadge,
   countBadgeText,
@@ -58,6 +58,9 @@ export { Icon, type IconName, type IconProps } from './Icon';
 export { LegalCategoryBadge, type LegalCategoryBadgeProps } from './LegalCategoryBadge';
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
+export { ListGroup, type ListGroupProps } from './ListGroup';
+export { ListRow, type ListRowProps, type ListRowToggle } from './ListRow';
+export { SectionHeader, type SectionHeaderAction, type SectionHeaderProps } from './SectionHeader';
 export { InlineLoading, LoadingState } from './LoadingState';
 export {
   Skeleton,

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 18/11/2026
+- **Refined by:** [ADR 0066](0066-ui-charter.md) (UI charter: materials and haptics become part of the charter).
 
 ## Context
 

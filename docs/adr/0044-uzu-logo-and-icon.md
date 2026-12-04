@@ -4,6 +4,7 @@
 - **Date:** 22/11/2026
 - **Note:** decision of the project owner, from sketches.
 - **Refines:** [ADR 0030](0030-uzu-visual-identity.md) (the logo was postponed there).
+- **Refined by:** [ADR 0066](0066-ui-charter.md) (UI charter: a mascot drawn from the logo).
 
 ## Context
 

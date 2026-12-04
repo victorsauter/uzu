@@ -8,6 +8,7 @@ Uzu is a mobile app for finding and organising walks between dogs. The repositor
 2. `docs/plan.md` (V1, done) and `docs/plan-v2.md`: the task you are doing and where it fits.
 3. `docs/adr/`: the technical decisions already made.
 4. The `README.md` of the folder you work in (`api/` or `mobile/`), if there is one: local commands and conventions.
+5. For any work on the mobile UI: `docs/design/charter.md`, and follow the `uzu-ui` skill (`.claude/skills/uzu-ui/SKILL.md`).
 
 ## Rules
 
@@ -18,6 +19,7 @@ Uzu is a mobile app for finding and organising walks between dogs. The repositor
 - **Dependencies.** Stable, recent versions. Check the official documentation instead of relying on memory, especially for Expo and .NET 10.
 - **Tests.** Every business rule of the specification has at least one test. A change without a test for what it adds is not finished.
 - **Decisions.** A structural technical decision is written in a new ADR (`docs/adr/`, template `0000-template.md`), with the matching line in the index.
+- **UI.** Screens and components follow the UI charter (`docs/design/charter.md`). A deviation is flagged in the report; a change of rule needs an ADR.
 - **Commits.** Messages in English, in the Conventional Commits format `type: summary` (`feat`, `fix`, `docs`, `test`, `chore`). Do not push and do not open a pull request: the orchestrator does it.
 
 ## Done means

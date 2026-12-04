@@ -20,7 +20,8 @@
 | 5. Technical work remaining | 9 | Medium: device tests, Android, Walks |
 | 6. Infrastructure and going online | 7 | High for the production host, low for the rest |
 | 7. V2 implementation: points to validate | 11 | Medium: behaviours built but not decided by the product |
-| **Total** | **86** | |
+| 8. UI charter: points to settle | 4 | Medium: block parts of the UI migration, not the publication |
+| **Total** | **90** | |
 
 ---
 
@@ -470,6 +471,32 @@ Behaviours and gaps found while building and reviewing V2, checked against the c
 - [ ] **Suspended accounts on the public profile.** `GET /users/{id}` still answers for a suspended account (its `carerProfile` is null), while search, places and friend lists exclude suspended accounts.
   - Decision:
 - [ ] **Never run or verified.** Android (builds, rendering, reverse geocoding); real push notifications (Expo, on a device); Apple and Google sign-in on a real device.
+  - Decision:
+
+---
+
+## 🎨 8. UI charter: points to settle
+
+Points the UI charter of 04/12/2026 leaves open ([charter](design/charter.md), [ADR 0066](adr/0066-ui-charter.md), [UI charter plan](plan-ui-charter.md)). Each blocks the matching step of the migration, not the rest.
+
+- [ ] **Removal of the profile cover photo** — The owner decided that the profile header has no cover photo any more. What happens to the cover photos already uploaded (erased, kept unused, erased after a delay), and do `PUT /me/cover`, `DELETE /me/cover` and `coverUrl` disappear from the API?
+  - Context: the cover is a feature of the app today (`User.coverPhotoFileName`, `coverUrl` in `MeResponse` and `PublicUserResponse`, `ProfileHeader.tsx`). The charter draws the profile without it; the removal needs its line in the specification before any code.
+  - Sources: [V2 specification](specification-v2.md) (data model and profile endpoints), [charter §6.4](design/charter.md), [UI charter plan](plan-ui-charter.md) (owner decisions).
+  - Decision: partly settled (owner, 04/12/2026): the cover photos already uploaded are erased. Still open: the API fields and endpoints, to settle in the specification line.
+
+- [x] **Display typeface, body text and mascot of the charter** — Which typeface, body text size and mascot rules does the charter use?
+  - Context: the owner confirmed on 04/12/2026 Bricolage Grotesque shipped with the app (SIL Open Font License; a new dependency and a font loaded before the first screen), body text 16 / 22, and the mascot with five expressions that never scolds; the charter marks them « Decided ».
+  - Sources: [charter §3.2 and §4.21](design/charter.md), [ADR 0066](adr/0066-ui-charter.md), [UI charter plan](plan-ui-charter.md) (phase 0, questions 2, 5 and 6).
+  - Decision: settled (owner, 04/12/2026): Bricolage Grotesque, the mascot with five expressions and body text 16 / 22 are confirmed (ADR 0066).
+
+- [ ] **Product ideas seen in the mock-ups** — Specify, or leave out: the « Ta prochaine balade » block at the top of the inbox; the feed greeting with a count (« Deux nouvelles à renifler aujourd'hui. »); the weekly walk rhythm; « one year ago » memories; a weekly recap card?
+  - Context: drawn in the mock-ups of the review, absent from the specification; set aside by default, except the feed greeting, which the owner said he wants (04/12/2026) and which still has to be specified. Each needs a line in the specification before any code (data, rules, what the count counts).
+  - Sources: [charter §6 and §13](design/charter.md), [UI charter plan](plan-ui-charter.md) (phase 0, question 4).
+  - Decision: partly settled (owner, 04/12/2026): the feed greeting counts what appeared in the member's feed since their last visit; its specification line is still to write. Still open: the other four ideas.
+
+- [ ] **How to build the tab bar on iOS** — One app-drawn bar on both platforms (glass material on iOS, as `CentreTabBar` does today, without the system's minimise on scroll), or the native tabs on iOS and the app-drawn bar on Android (two implementations to keep in step)?
+  - Context: the owner decided one shape on both platforms (capsule with four tabs, round « + » at its right); the native tabs on Android give the Material bar with no slot for a create button, so Android is app-drawn either way. To try in code in phase 6 and record in an ADR.
+  - Sources: [UI charter plan](plan-ui-charter.md) (cross-platform principle, phase 6), [ADR 0058](adr/0058-tab-bar-with-central-create-button.md), [ADR 0066](adr/0066-ui-charter.md).
   - Decision:
 
 ---

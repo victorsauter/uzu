@@ -24,6 +24,14 @@ Other screens are pushed above the tabs: walk, dog, member profile, souvenir, ca
 - **Agenda** (`src/app/(app)/agenda.tsx`): a stack screen with a header and back button. `AgendaButton` (`src/components/AgendaButton.tsx`, `header` or `floating` variant) is on Fil, Discussions, Profil (floating on the cover) and Carte (floating, replacing the old « + »). Its dot comes from `useOutingSoon` (`src/api/agenda.ts`: the Agenda's own queries, so no extra request) and `startsWithin24Hours` (`src/lib/agendaSoon.ts`).
 - **Route order** (ADR 0026): the tab files are `index`, `feed`, `inbox`, `profile`; `agenda` is declared right after `(tabs)` in the `(app)` layout, and there is no `search` route any more (the map searches in place, ADR 0054). `navigation-order.test.ts` checks the tab order, the position of `agenda` and that no `search` route or `Stack.Screen` exists.
 
+## UI charter
+
+Every screen, component, style, animation and piece of copy follows the UI charter: [`docs/design/charter.md`](../docs/design/charter.md) (ADR 0066). It gives the scales (control heights, rows, avatars, icons, radii, type roles), the components, the five screen templates, motion and haptics, the voice and the iOS and Android rules.
+
+- **Ahead of the code:** the charter marks what is « proposed, not in code yet ». Until the migration ([`docs/plan-ui-charter.md`](../docs/plan-ui-charter.md)) adds it, use the existing tokens of `src/theme/tokens.ts` and the components of `src/components/`, and flag the gap; do not invent local values.
+- **Mock-ups:** drawn images of the key screens on iOS and Android in [`docs/design/mockups/`](../docs/design/mockups/); where they disagree with the charter, the charter wins.
+- **Agents:** the `uzu-ui` skill ([`.claude/skills/uzu-ui/SKILL.md`](../.claude/skills/uzu-ui/SKILL.md)) holds the hard rules and the checklist to run before reporting.
+
 ## Prerequisites
 
 - Node.js 22.13 or newer (developed with Node 26 and npm 11, also used by CI).

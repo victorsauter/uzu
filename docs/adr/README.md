@@ -67,6 +67,7 @@ Each file records one technical decision: its context, what is decided, what fol
 | [0063](0063-persisted-query-cache-on-the-device.md) | Query cache saved on the device: restored at launch, kept in `expo-sqlite/kv-store`, 7 days, erased at sign-out and on account change, discarded after an incompatible update; refines ADRs 0013 and 0014 | Accepted |
 | [0064](0064-photo-variants-and-blurred-previews.md) | Small photo variants and blurred previews: WebP variants at upload (256 px avatars, 828×466 covers, 384 px grid thumbnails), ThumbHash previews, additive nullable fields, completion of old photos in the background, one-year immutable cache; refines ADR 0046 | Accepted |
 | [0065](0065-server-side-cache.md) | Server-side cache in the API process: `HybridCache` in memory only, account status kept 60 s and removed on change, nothing that decides visibility between two people is kept across requests, Redis when there are several instances | Accepted |
+| [0066](0066-ui-charter.md) | UI charter « M — Verre et pelage »: `docs/design/charter.md` is the reference for every screen and component (scales, components, five templates, motion and haptics, voice, platform rules); Android tab bar with the iPhone shape, opaque; create button at the right of the tab bar; a UI change that departs from it needs an ADR; refines ADRs 0029, 0030 and 0044, partly supersedes ADR 0058 | Accepted |
 
 Numbers 0016 and 0024 were never assigned: there is no missing ADR.
 

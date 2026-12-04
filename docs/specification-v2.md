@@ -130,7 +130,7 @@ Conventions: `Guid` for identifiers, UTC `DateTimeOffset` for instants, `geograp
 
 | Entity | Added or changed fields | Task |
 | --- | --- | --- |
-| `User` | `bio` raised to 1,000 characters; `coverPhotoFileName` (≤ 64, null); `homeArea` (point, null: cell center, never the received point); `homeAreaLabel` (2 to 80, null; set if and only if `homeArea` is set); `interestTags` (list of `InterestTag`, 8 at most, no duplicates); `lastActiveOn` (date, null); `showLastActive` (boolean, true by default) | 34, 35, 40 |
+| `User` | `bio` raised to 1,000 characters; `coverPhotoFileName` (≤ 64, null); `homeArea` (point, null: cell center, never the received point); `homeAreaLabel` (2 to 80, null; set if and only if `homeArea` is set); `interestTags` (list of `InterestTag`, 8 at most, no duplicates); `lastActiveOn` (date, null); `showLastActive` (boolean, true by default); `feedSeenAt` (instant, null: the last feed visit, §4.8) | 34, 35, 40, C3 |
 | `Dog` | `favoriteToy`, `favoriteTreat`, `favoriteTerrain` (60 characters at most each, null); `legalCategory` (`DogLegalCategory`, `None` by default) | 41 |
 | `DogMember` | `role` accepts `Carer`; `isPrimary` (boolean); partial unique index on (`dogId`) where `isPrimary`: one primary per dog. Migration `AddDogCarerRole` marks as primary the oldest `Owner` link of each dog | 49 |
 | `DogInvitation` | `role` accepts `Owner` (co-owner) and `Carer` | 49 |
@@ -300,6 +300,7 @@ Fields added to V1 responses, and new responses. The camelCase names are those e
 | `CommentResponse` | `id`, `author` (null if account deleted), `text`, `createdAt`, `isMine` |
 | `FeedItemResponse` | `kind`, `occurredAt`, `souvenir`, `walk` (same shape as an item of `GET /walks`), `dog` (`DogSummaryResponse`), `areaLabel` (commune, for `NewDog`), `careRequest` (`CareRequestSummaryResponse`); only the field of the `kind` is set |
 | `FeedPageResponse` | `items`, `next` |
+| `FeedVisitResponse` | `newCount`, `capped` |
 | `CareRequestSummaryResponse` | `id`, `createdBy`, `kind`, `place`, `startsAt`, `endsAt`, `repeatWeekly`, `dogs[]`, `areaLabel`, `status` |
 | `CareRequestResponse` | Summary + `note`, `repeatUntil`, `seriesStopped`, `isPublished`, `target` (null), `myApplication` (null), `currentCareId` (upcoming or ongoing care, null), `myReview` (null), `reviewDeadline` (null), `createdAt` |
 | `CareApplicationResponse` | `id`, `carer`, `origin`, `message`, `status`, `createdAt`, `conversationId` |
@@ -328,6 +329,7 @@ Fields added to V1 responses, and new responses. The camelCase names are those e
 | `Feed:RadiusKm` | 15 | Feed radius |
 | `Feed:NewWalkDays` | 7 | Maximum age of a "new walk" card |
 | `Feed:NewDogDays` | 14 | Maximum age of a "new dog" card |
+| `Feed:NewCountCap` | 20 | Highest count of the feed greeting (`POST /feed/visit`) |
 | `Map:DefaultLatitude`, `Map:DefaultLongitude` | Seppois-le-Haut | Reader's point without position or area (feed, map) |
 | `Storage:Provider`, `Storage:S3:*` | `Local` | `S3` in production (ADR 0043, 0046) |
 
@@ -530,6 +532,8 @@ New (ADR 0051). The feed is computed on read, with no copy per subscriber.
 | `CareRequest` | Published request, `Open`, upcoming, cell within the radius (task 51) | Request creation |
 
 - A dog is "within the radius" when one of its humans has an area within the radius. A dog all of whose humans are hidden, removed content, and a hidden or suspended author are excluded from every card.
+
+- **Visit count** (feed greeting): `POST /feed/visit { lat, lng }` returns `{ newCount, capped }` and sets `User.feedSeenAt` to now. `lat` and `lng` as in `GET /feed` (both or neither, never stored). `newCount` counts the `Souvenir` and `NewWalk` cards of the reader's `All` feed (same rules as the feed itself) created after the previous `feedSeenAt`, the reader's own souvenirs and walks excluded. Above `Feed:NewCountCap` (20), `newCount` is the cap and `capped` is true. On the first visit (`feedSeenAt` null), `newCount` is 0. Two visits at once are serialised: the second counts from the first.
 
 | Rule | Code |
 | --- | --- |
@@ -948,6 +952,7 @@ All under `/api/v1`. V1 endpoints remain (V1 §5), except as stated here. Lists 
 | `GET /souvenirs/{id}/comments` (cursor), `POST /souvenirs/{id}/comments { text }` | Read, comment |
 | `DELETE /souvenirs/{id}/comments/{commentId}` | Delete a comment |
 | `GET /feed?lat&lng&filter` (cursor) | Feed (`FeedPageResponse`) |
+| `POST /feed/visit { lat, lng }` | Feed greeting: new items since the last visit (`FeedVisitResponse`) |
 
 ### Lot 4 — Care and regular carers
 

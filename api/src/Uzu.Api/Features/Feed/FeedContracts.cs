@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Souvenirs;
@@ -58,3 +59,24 @@ public sealed record FeedItemResponse(
 
 /// <summary>A page of the feed, newest first; <c>next</c> is null on the last page (send it back as <c>before</c>).</summary>
 public sealed record FeedPageResponse(IReadOnlyList<FeedItemResponse> Items, string? Next);
+
+/// <summary>
+/// Body of <c>POST /feed/visit</c>: the reader's point, with the same meaning as the <c>lat</c> and <c>lng</c> of
+/// <c>GET /feed</c> (both or neither; without them, the centre of the reader's area, otherwise the default point). The
+/// point is used for this request only, never stored.
+/// </summary>
+public sealed record FeedVisitRequest
+{
+    [Range(-90d, 90d, ErrorMessage = "The latitude must be between -90 and 90.")]
+    public double? Lat { get; init; }
+
+    [Range(-180d, 180d, ErrorMessage = "The longitude must be between -180 and 180.")]
+    public double? Lng { get; init; }
+}
+
+/// <summary>
+/// Answer of <c>POST /feed/visit</c>: the number of <c>Souvenir</c> and <c>NewWalk</c> cards that appeared in the
+/// reader's feed since their previous visit, their own items left out. Above <c>Feed:NewCountCap</c> (20),
+/// <c>newCount</c> is the cap and <c>capped</c> is true. On the first visit, <c>newCount</c> is 0.
+/// </summary>
+public sealed record FeedVisitResponse(int NewCount, bool Capped);

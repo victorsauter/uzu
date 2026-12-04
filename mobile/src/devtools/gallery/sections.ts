@@ -2,6 +2,8 @@ import type { ComponentType } from 'react';
 
 import { BadgesSection } from './BadgesSection';
 import { ButtonsSection } from './ButtonsSection';
+import { CardsListsSection } from './CardsListsSection';
+import { ChipsSection } from './ChipsSection';
 import { ColoursSection } from './ColoursSection';
 import { FieldsSection } from './FieldsSection';
 import { MascotSection } from './MascotSection';
@@ -25,5 +27,7 @@ export const gallerySections: GallerySection[] = [
   { id: 'buttons', Component: ButtonsSection },
   { id: 'badges', Component: BadgesSection },
   { id: 'fields', Component: FieldsSection },
+  { id: 'chips', Component: ChipsSection },
+  { id: 'cards-lists', Component: CardsListsSection },
   { id: 'mascot', Component: MascotSection },
 ];

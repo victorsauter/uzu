@@ -47,6 +47,8 @@ describe('the development gallery', () => {
       'buttons',
       'badges',
       'fields',
+      'chips',
+      'cards-lists',
       'mascot',
     ]);
   });

@@ -11,12 +11,14 @@ import { Avatar } from '../Avatar';
 import { Button } from '../Button';
 import { CoatBlock } from '../CoatBlock';
 import { DateTimeField } from '../DateTimeField';
+import { Chip, ChipRow } from '../Chip';
 import { DogCard } from '../DogCard';
 import { EmptyState } from '../EmptyState';
 import { IconButton } from '../IconButton';
 import { ListItem } from '../ListItem';
 import { MessageComposer } from '../MessageComposer';
 import { ParticipantRow } from '../ParticipantRow';
+import { SegmentedControl } from '../SegmentedControl';
 import { StickerBadge } from '../StickerBadge';
 import { TextField } from '../TextField';
 import { TextLink } from '../TextLink';
@@ -184,6 +186,64 @@ describe('text fields', () => {
     await setFontScaleLive(LARGE);
     expect(heights().min).toBeGreaterThan(48);
     expect(heights().max).toBeGreaterThan(120);
+  });
+});
+
+describe('chips and segmented control', () => {
+  const longLabel = 'Un libellé de puce assez long pour passer à la ligne';
+
+  it('keeps chip heights as minimums and shows the whole label at 130 %', async () => {
+    setFontScale(LARGE_TEXT_SCALE);
+    await renderWithTheme(
+      <>
+        <Chip label={longLabel} selected={false} testID="filter" />
+        <Chip kind="choice" label="Choix" selected testID="choice" />
+        <Chip kind="tag" label="Filou" testID="tag" />
+      </>,
+    );
+    for (const id of ['face-filter', 'face-choice', 'face-tag']) {
+      const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(style).not.toHaveProperty('height');
+      expect(style.minHeight).toBeGreaterThan(0);
+    }
+    expect(screen.getByText(longLabel).props.numberOfLines).toBeUndefined();
+  });
+
+  it('wraps a row of chips instead of scrolling when asked, at any text size', async () => {
+    setFontScale(LARGE_TEXT_SCALE);
+    await renderWithTheme(
+      <ChipRow wrap testID="row">
+        <Chip label="Tout" selected />
+        <Chip label="Balades" selected={false} />
+      </ChipRow>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('row').props.style)).toMatchObject({
+      flexWrap: 'wrap',
+    });
+  });
+
+  it('lets a segment grow with its label at 130 %: heights are minimums', async () => {
+    setFontScale(LARGE_TEXT_SCALE);
+    await renderWithTheme(
+      <SegmentedControl
+        testID="seg"
+        accessibilityLabel="Laisse"
+        options={[
+          { value: 'a', label: 'Laisse obligatoire pour toutes les balades' },
+          { value: 'b', label: 'Liberté possible' },
+        ]}
+        value="a"
+        onChange={() => {}}
+      />,
+    );
+    for (const id of ['seg', 'seg-a', 'seg-b']) {
+      const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(style).not.toHaveProperty('height');
+      expect(style.minHeight).toBeGreaterThan(0);
+    }
+    expect(
+      screen.getByText('Laisse obligatoire pour toutes les balades').props.numberOfLines,
+    ).toBeUndefined();
   });
 });
 

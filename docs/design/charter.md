@@ -306,10 +306,11 @@ Touch targets:
 
 A control drawn at 36 keeps a target of at least 44 (48 on Android) through `hitSlop` or padding.
 
-Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opacity` and `buttonPaddings`, nothing else reads them yet):
+Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opacity` and `buttonPaddings`, `Chip` reads `dogTag`, nothing else reads them yet):
 
 | Token | Value | Use |
 |---|---|---|
+| `dogTag.height`, `dogTag.thumbnail` | 28, 20 | The dog tag chip (section 4.4) and its thumbnail |
 | `borderWidths.hairline` | `StyleSheet.hairlineWidth` | Hairline between rows, under a bar |
 | `borderWidths.thin` | 1 | Border of a card, a chip, an opaque Android capsule |
 | `borderWidths.control` | 1.5 | Border of a field or a control that must read as a control |
@@ -331,7 +332,7 @@ photo-specific value yet.
 | `shadows.floating` | Floating control drawn without Liquid Glass | In code |
 | `shadows.menu` | Menu open under its pill | In code |
 | `shadows.panel` | Sliding panel, docked bar (casts upwards) | In code |
-| `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (no component uses it yet) |
+| `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (`Card` reads it; `darkShadows.card` is none) |
 
 Rules:
 
@@ -432,8 +433,11 @@ on 04/12/2026) or « new ».
 
 ### 4.4 Chip
 
-- **Maps to:** `Chip.tsx`, `MapFilterChips.tsx`, `MenuPill.tsx`, `FeedFilterChips.tsx`,
-  `InboxFilters.tsx` (to merge into one `Chip` with a size and a floating variant).
+- **Maps to:** `Chip.tsx` (**In code**: one `Chip` with `kind` `filter`, `choice`, `floating` or `tag`,
+  an optional `icon`, `leading` element, `trailingIcon` and `count`; `ChipFace` is the same drawing
+  without the touch, for a control that opens a menu of its own; `ChipRow` is the scrolling row with
+  its fade). `MapFilterChips.tsx`, `FeedFilterChips.tsx`, `InboxFilters.tsx`, `ChoiceGroup` and
+  `TagList.tsx` are built on it; `MenuPill.tsx` draws its pill with `ChipFace`.
 
 | Kind | Height | Unselected | Selected |
 |---|---|---|---|
@@ -446,8 +450,19 @@ Rules:
 
 - A filter chip row scrolls horizontally to the screen edge and shows it with a fade at the edge.
   It is never clipped.
-- Label 15 / 600; icon 20 when there is one.
-- Selection: state change in 140 ms and a selection tick.
+- Label 15 / 600; icon 20 when there is one. Padding 16 (12 before an icon, 4 before a leading mark),
+  height a minimum so that large text grows it.
+- Selection: state change in 140 ms (the fill; none with Reduce Motion) and a selection tick (a chip
+  with a `selected` state; a chip that only opens something has none).
+- Disabled: `surfaceMuted` fill and `textMuted` label, never a lowered opacity (**In code**).
+- A 36 chip keeps a touch target of `touchTarget` through `hitSlop`.
+- Press feedback is `PressableScale`'s: a scale on iOS, on Android a ripple in the label colour,
+  clipped to the capsule (a floating chip is not clipped, so as not to cut the shadow of its
+  material). A dog tag has none: it is not pressable.
+- Roles: `radio` in a single choice, `checkbox` in a multiple choice, `button` otherwise, with the
+  `selected` state; a dog tag is a label, not a button. The `choice` check is the second cue besides
+  the fill.
+- The dog tag's 28 and its thumbnail 20 are the token `dogTag` (**In code**).
 - **Dark (Decided):** the selected chip is the inverse of light: `pro` (`#F3EADB`) fill with an `onPro`
   label. The unselected chip stays `surfaceMuted` with a `text` label and no border. The selected
   segment of a segmented control (section 4.10) uses the same pair.
@@ -484,7 +499,8 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.6 Card
 
-- **Maps to:** `Card.tsx`; media cards `SouvenirCard.tsx`, `WalkCard.tsx`, `FeedCard.tsx`.
+- **Maps to:** `Card.tsx` (**In code**: `variant` `plain`, `list`, `media`, `tinted`); media cards
+  `SouvenirCard.tsx`, `WalkCard.tsx`, `FeedCard.tsx`.
 
 | Variant | Look | Use |
 |---|---|---|
@@ -494,6 +510,14 @@ only (« Chaque semaine », « 8 places restantes »).
 | `tinted` | `primarySoft`, no border, no shadow | Birthday, a highlight |
 
 - Cards are 12 apart. A card that only navigates has no button inside it.
+- **In code:** fill, radius, padding, gap and `shadows.card` come from the tokens (`darkShadows.card`
+  in dark: none, no border). `list` and `media` clip their content to the corners in an inner view,
+  so that the outer view keeps its iOS shadow (`overflow: 'hidden'` on it would cut the shadow). A
+  pressable card is one `button` through `PressableScale` (scale 0.98 on iOS, ripple clipped to
+  the radius on Android) and takes `accessibilityLabel`; on iOS its fill also goes to `surfaceMuted`
+  while pressed, except `tinted`.
+- **No nested cards.** A card never holds another card: inside a card, a group is a plain `View`
+  or a `tinted` block (no second shadow, no border).
 
 ### 4.7 Coat block
 
@@ -530,8 +554,9 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.8 ListGroup and ListRow
 
-- **Maps to:** `ListItem.tsx`, `ConversationRow.tsx`, `ParticipantRow.tsx`, `FriendRow.tsx`.
-  `ListGroup` is new.
+- **Maps to:** `ListGroup.tsx` and `ListRow.tsx` (**In code**). `ListItem.tsx`,
+  `ConversationRow.tsx`, `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
+  (phase D); until then they only take their row height from `rowHeights`.
 - **Rule:** a list is **one grouped card** (`list` card) with inset hairlines (`border`, inset 16 from
   the left, or past the leading icon or avatar). Not one card per row.
 
@@ -544,13 +569,23 @@ only (« Chaque semaine », « 8 places restantes »).
 
 - The whole row is the target. Pressed state: `surfaceMuted` on iOS, ripple on Android.
 - A destructive row is plain `danger` text, no icon fill.
+- **In code:** `ListRow` takes `icon` or `avatar`, `title`, `subtitle`, `value`, then a trailing
+  chevron (the default on a pressable row), `toggle` (a switch: the row is the `switch`) or a
+  `trailing` slot. Heights are `rowHeights.md` and `rowHeights.lg` as minimums (the row grows at
+  large text). The hairline sits above each row but the first, drawn by the row, inset 16 plus
+  the width of its icon (24) or avatar (44) plus 12; `ListGroup` only tells the row whether it is
+  the first.
 
 ### 4.9 SectionHeader
 
-- **Maps to:** new. The review found ten renderings.
+- **Maps to:** `SectionHeader.tsx` (**In code**). The review found ten renderings.
 - `heading` 22 / 28, 24 above, 12 below, always outside the card.
 - Optional trailing action: `plain` button (« Tout voir ») with a 44 target, or a quiet figure
   (« 3 / 8 »).
+- **In code:** `title`, `action` (`label`, `onPress`, optional `accessibilityLabel`) or `figure`,
+  `first` for the first section of a screen (no 24 above). The title has the role `header`. The
+  action is a `TextLink` (4.3, role `button`), pulled back so that the row keeps the height of its
+  title.
 
 ### 4.10 Fields
 
@@ -574,11 +609,11 @@ buttons of 44 at the right (touch target `touchTarget`), disabled at the bounds.
 label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
 locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
 
-**Segmented control** (new): for a choice between **two named options** (« Laisse obligatoire » /
+**Segmented control** (`SegmentedControl.tsx`, **In code**, used in the gallery only until the form screens move): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
 two segments of 36 sharing the width; the selected one is warm black with a `background` label (in dark:
 `pro` with an `onPro` label, as the chip of section 4.4).
-Screen readers get a radio group.
+Screen readers get a radio group (radios with their `selected` state). Two to four segments; choosing one gives a selection tick, and the selected segment slides to its place in 140 ms (at once with Reduce Motion). No shadow, no border, in light and in dark. On Android each segment has its own ripple, in its label colour, clipped to the segment's capsule.
 
 **Switch row** (`SwitchRow.tsx`, **In code**): for a **true yes / no** (« Répéter chaque semaine »).
 At least 56 high (`rowHeights.md`), the whole row toggles, label `body`, the platform switch at the right; helper text under it when the choice has a
@@ -1073,8 +1108,7 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   `IconButton`, `TextLink` and `PressableScale` read them so far.
 - **Font:** none: Bricolage Grotesque is installed (ADR 0067). The coat block title
   (`face="display"`) is in code since B7; the big number waits for its component; the 700 weight is shipped and no role uses it.
-- **Components:** ListGroup,
-  SectionHeader, segmented control, dog selector, Toast, docked ActionBar; one Chip.
+- **Components:** dog selector, Toast, docked ActionBar.
   (`Button` variants and sizes, `IconButton`, `TextLink` and the press feedback of `PressableScale`
   are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D.)
 - **Mascot and coat block:** in code since B7 (`Mascot`, `CoatBlock`, `EmptyState` with the mascot,

@@ -12,6 +12,7 @@ import {
   darkColors,
   darkShadows,
   darkTheme,
+  dogTag,
   iconSizes,
   lightColors,
   lightTheme,
@@ -159,6 +160,12 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
 
   it('reads the kicker of the light warm-black coat block, sand on warm black, at 4.5:1', () => {
     expect(contrast(lightColors.infoSoft, lightColors.pro)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('has the dog tag chip sizes (28 high, thumbnail 20)', () => {
+    expect(dogTag).toEqual({ height: 28, thumbnail: 20 });
+    expect(lightTheme.dogTag).toBe(dogTag);
+    expect(darkTheme.dogTag).toBe(dogTag);
   });
 
   it('has the border widths and the opacities', () => {

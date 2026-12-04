@@ -9,7 +9,7 @@ The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (AD
 holds the rules that matter most and the checklist; the charter holds the detail.
 
 **The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example SectionHeader, the coat block, the docked ActionBar).
+in code yet » (for example the coat block, the docked ActionBar).
 The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but a component reads them only from its own migration step (`Button`, `IconButton`,
@@ -83,7 +83,7 @@ with its test, exactly as the charter describes it.
 | Spacing | inset 16 · sections 24 · title to content 12 · cards 12 · card padding 16 · inside 8 | `spacing` |
 | Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii.xl` (28) |
 | Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
-| Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
+| Rows | 56 one line · 68 avatar and two lines | `rowHeights`; `ListGroup` and `ListRow` draw them, `SectionHeader` the titles, `Card` has the variants `plain`, `list`, `media`, `tinted` |
 | Fields | 52 at least, radius 12, border 1.5; label above, `optional` prop for « Facultatif », placeholder = an example, helper = a rule (replaced by the error); date, time, select with an icon at the right; stepper = field + two 44 buttons; switch row 56 | `TextField`, `DateField`, `DateTimeField` (`FieldRow` for side by side), `SelectField`, `Stepper`, `SwitchRow` |
 | Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |
 | Icons | 16 · 20 · 24 · 32 | `iconSizes` |

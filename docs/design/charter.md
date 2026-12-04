@@ -330,7 +330,7 @@ photo-specific value yet.
 | `shadows.floating` | Floating control drawn without Liquid Glass | In code |
 | `shadows.menu` | Menu open under its pill | In code |
 | `shadows.panel` | Sliding panel, docked bar (casts upwards) | In code |
-| `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (no component uses it yet) |
+| `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (`Card` reads it; `darkShadows.card` is none) |
 
 Rules:
 
@@ -483,7 +483,8 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.6 Card
 
-- **Maps to:** `Card.tsx`; media cards `SouvenirCard.tsx`, `WalkCard.tsx`, `FeedCard.tsx`.
+- **Maps to:** `Card.tsx` (**In code**: `variant` `plain`, `list`, `media`, `tinted`); media cards
+  `SouvenirCard.tsx`, `WalkCard.tsx`, `FeedCard.tsx`.
 
 | Variant | Look | Use |
 |---|---|---|
@@ -493,6 +494,14 @@ only (« Chaque semaine », « 8 places restantes »).
 | `tinted` | `primarySoft`, no border, no shadow | Birthday, a highlight |
 
 - Cards are 12 apart. A card that only navigates has no button inside it.
+- **In code:** fill, radius, padding, gap and `shadows.card` come from the tokens (`darkShadows.card`
+  in dark: none, no border). `list` and `media` clip their content to the corners in an inner view,
+  so that the outer view keeps its iOS shadow (`overflow: 'hidden'` on it would cut the shadow). A
+  pressable card is one `button` through `PressableScale` (scale 0.98 on iOS, ripple clipped to
+  the radius on Android) and takes `accessibilityLabel`; on iOS its fill also goes to `surfaceMuted`
+  while pressed, except `tinted`.
+- **No nested cards.** A card never holds another card: inside a card, a group is a plain `View`
+  or a `tinted` block (no second shadow, no border).
 
 ### 4.7 Coat block
 
@@ -522,8 +531,9 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.8 ListGroup and ListRow
 
-- **Maps to:** `ListItem.tsx`, `ConversationRow.tsx`, `ParticipantRow.tsx`, `FriendRow.tsx`.
-  `ListGroup` is new.
+- **Maps to:** `ListGroup.tsx` and `ListRow.tsx` (**In code**). `ListItem.tsx`,
+  `ConversationRow.tsx`, `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
+  (phase D); until then they only take their row height from `rowHeights`.
 - **Rule:** a list is **one grouped card** (`list` card) with inset hairlines (`border`, inset 16 from
   the left, or past the leading icon or avatar). Not one card per row.
 
@@ -536,13 +546,23 @@ only (« Chaque semaine », « 8 places restantes »).
 
 - The whole row is the target. Pressed state: `surfaceMuted` on iOS, ripple on Android.
 - A destructive row is plain `danger` text, no icon fill.
+- **In code:** `ListRow` takes `icon` or `avatar`, `title`, `subtitle`, `value`, then a trailing
+  chevron (the default on a pressable row), `toggle` (a switch: the row is the `switch`) or a
+  `trailing` slot. Heights are `rowHeights.md` and `rowHeights.lg` as minimums (the row grows at
+  large text). The hairline sits above each row but the first, drawn by the row, inset 16 plus
+  the width of its icon (24) or avatar (44) plus 12; `ListGroup` only tells the row whether it is
+  the first.
 
 ### 4.9 SectionHeader
 
-- **Maps to:** new. The review found ten renderings.
+- **Maps to:** `SectionHeader.tsx` (**In code**). The review found ten renderings.
 - `heading` 22 / 28, 24 above, 12 below, always outside the card.
 - Optional trailing action: `plain` button (« Tout voir ») with a 44 target, or a quiet figure
   (« 3 / 8 »).
+- **In code:** `title`, `action` (`label`, `onPress`, optional `accessibilityLabel`) or `figure`,
+  `first` for the first section of a screen (no 24 above). The title has the role `header`. The
+  action is a `TextLink` (4.3, role `button`), pulled back so that the row keeps the height of its
+  title.
 
 ### 4.10 Fields
 
@@ -1053,8 +1073,7 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   `IconButton`, `TextLink` and `PressableScale` read them so far.
 - **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
   number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
-- **Components:** coat block, ListGroup,
-  SectionHeader, segmented control, dog selector, Toast, docked ActionBar; one Chip.
+- **Components:** coat block, segmented control, dog selector, Toast, docked ActionBar; one Chip.
   (`Button` variants and sizes, `IconButton`, `TextLink` and the press feedback of `PressableScale`
   are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D.)
 - **Mascot:** the five drawings exist as SVG files in `mobile/assets/brand/` (section 4.21); the inline

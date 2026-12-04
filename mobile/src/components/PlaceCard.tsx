@@ -7,8 +7,8 @@ import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { Badge } from './Badge';
-import { Button } from './Button';
 import { Card } from './Card';
+import { Icon } from './Icon';
 import { KindMark } from './PlacePin';
 import { Text } from './Text';
 
@@ -25,11 +25,12 @@ export interface PlaceCardProps {
 /**
  * A place of the map (carer, kennel, professional, club or educator, care
  * request): what it is with its glyph, the title and subtitle as the API
- * writes them, the distance, and one button that opens it. A carer or a care
- * request says its zone is approximate (ADR 0047).
+ * writes them and the distance; the whole card opens it. A carer or a care
+ * request says its zone is approximate (ADR 0047). Touched on the map it turns into the soft fawn
+ * `tinted` card with its « Sélectionné » badge (the fawn coat block is for the selected walk).
  */
 export function PlaceCard({ place, onOpen, origin, selected = false }: PlaceCardProps) {
-  const { colors, spacing } = useTheme();
+  const { spacing, avatarSizes } = useTheme();
   const kind = PLACE_STYLES[place.kind];
   const approximate = isApproximate(place);
   const distance = origin
@@ -39,37 +40,47 @@ export function PlaceCard({ place, onOpen, origin, selected = false }: PlaceCard
         ),
       })
     : null;
+  const summary = [
+    selected ? t.map.selected : null,
+    kind.label,
+    place.title,
+    place.subtitle,
+    distance,
+    approximate ? t.map.approximate : null,
+    kind.action,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
-    <Card style={selected && { borderColor: colors.primary, borderWidth: 3 }}>
-      <View testID={`place-card-${place.id}`} style={{ gap: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <KindMark kind={kind} size={28} />
-          <Text variant="caption" color="textMuted" style={{ flexShrink: 1 }}>
-            {kind.label}
-          </Text>
-        </View>
-        {selected ? <Badge tone="primary" icon="pin" label={t.map.selected} /> : null}
-        <Text variant="subheading" numberOfLines={2}>
-          {place.title}
+    // The whole card opens the place (charter 4.1: no button in a card that only navigates).
+    <Card
+      testID={`place-card-${place.id}`}
+      variant={selected ? 'tinted' : 'plain'}
+      onPress={onOpen}
+      accessibilityLabel={summary}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <KindMark kind={kind} size={avatarSizes.sm} />
+        <Text variant="caption" color="textMuted" style={{ flex: 1 }}>
+          {kind.label}
         </Text>
-        {place.subtitle ? <Text color="textMuted">{place.subtitle}</Text> : null}
-        {distance ? (
-          <Text variant="caption" color="textMuted">
-            {distance}
-          </Text>
-        ) : null}
-        {approximate ? (
-          <Text variant="caption" color="textMuted">
-            {t.map.approximate}
-          </Text>
-        ) : null}
-        <Button
-          variant="tonal"
-          label={kind.action}
-          accessibilityHint={place.title}
-          onPress={onOpen}
-        />
+        <Icon name="chevron" size="sm" color="textMuted" />
       </View>
+      {selected ? <Badge tone="primary" icon="pin" label={t.map.selected} /> : null}
+      <Text variant="subheading" numberOfLines={2}>
+        {place.title}
+      </Text>
+      {place.subtitle ? <Text color="textMuted">{place.subtitle}</Text> : null}
+      {distance ? (
+        <Text variant="caption" color="textMuted">
+          {distance}
+        </Text>
+      ) : null}
+      {approximate ? (
+        <Text variant="caption" color="textMuted">
+          {t.map.approximate}
+        </Text>
+      ) : null}
     </Card>
   );
 }

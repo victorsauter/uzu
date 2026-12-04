@@ -318,6 +318,8 @@ Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opa
 | `borderWidths.hairline` | `StyleSheet.hairlineWidth` | Hairline between rows, under a bar |
 | `borderWidths.thin` | 1 | Border of a card, a chip, an opaque Android capsule |
 | `borderWidths.control` | 1.5 | Border of a field or a control that must read as a control |
+| `statusDot.size`, `statusDot.inset` | 10, 6 | The red dot on the round « Agenda » button (a walk or a care within 24 hours), drawn with a `borderWidths.control` ring in `background`. **In code** (D5) |
+| `grabber.width`, `grabber.height`, `grabber.sideSlop` | 36, 5, 80 | The grabber of a bottom panel (section 5.5) and how far its touch area stretches sideways. **In code** (D5) |
 | `opacity.disabled` | 0.5 | A disabled control that keeps its look |
 | `opacity.pressed` | 0.85 | A pressed row, card or image |
 | `opacity.veil` | 0.5 | A veil over a surface |
@@ -411,8 +413,9 @@ on 04/12/2026) or « new ».
 ### 4.2 IconButton
 
 - **Maps to:** `IconButton.tsx`. **In code** (migration step B1). Replaces the hand-built round
-  buttons in `ActionMenu.tsx`, `AgendaButton.tsx` (floating) and `discover/shared.tsx` (`LocateButton`);
-  the remove-photo badges and the header variant of `AgendaButton` (a bare icon) are not moved yet.
+  buttons in `ActionMenu.tsx`, `AgendaButton.tsx` (both variants, since D5: tonal in a header, on
+  material over a map) and `discover/shared.tsx` (`LocateButton`); the remove-photo badges are not
+  moved yet.
 
 | Variant | Size | Look |
 |---|---|---|
@@ -1181,6 +1184,11 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     « Mes chiens » as the sand coat block, grouped lists, the « … » menu of another member's profile.
     The API still carries the cover until step D4 (removal specified in V2 §4.1), and the leftovers
     of the cover in `api/photo.ts`, `photos.ts` and the fixtures go with it.
+  - Map and discovery (step D5): the « Carte » tab: round « Agenda » and « Ma position » buttons on
+    material (the native Google « my location » button is turned off), panel at radius 28 with the
+    search field, the chip row and the count caption, the selected walk as the fawn coat block (the
+    selected place as the tinted card), the « Position non disponible » notice as a warning banner,
+    the whole place card as one target, the « Liste » view on the same rules.
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of

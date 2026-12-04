@@ -291,14 +291,14 @@ export function MapSearchResults({
 
 /** Round mark of a locality row (a map pin on the soft primary colour). */
 function PlaceMark() {
-  const { colors, radii } = useTheme();
+  const { colors, radii, avatarSizes } = useTheme();
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: 32,
-        height: 32,
+        width: avatarSizes.sm,
+        height: avatarSizes.sm,
         borderRadius: radii.pill,
         alignItems: 'center',
         justifyContent: 'center',
@@ -315,6 +315,7 @@ function PlaceMark() {
  * links them to me and their dogs (privacy: the API gives them no position).
  */
 function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void }) {
+  const { avatarSizes } = useTheme();
   const chevron = <Icon name="chevron" size="sm" color="textMuted" />;
   switch (row.kind) {
     case 'category': {
@@ -323,7 +324,7 @@ function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void
         <ListItem
           title={category.label}
           accessibilityLabel={`${category.label}. ${t.search.categoryHint}`}
-          left={<KindMark kind={FAMILY_CHIPS[category.family].style} size={32} />}
+          left={<KindMark kind={FAMILY_CHIPS[category.family].style} size={avatarSizes.sm} />}
           right={chevron}
           onPress={onPress}
         />

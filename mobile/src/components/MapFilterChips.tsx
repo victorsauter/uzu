@@ -10,6 +10,7 @@ import {
   type MapSelection,
 } from '@/lib/mapKinds';
 import { plural, t } from '@/strings';
+import { iconSizes } from '@/theme';
 
 import { Chip, ChipRow } from './Chip';
 import { KindMark } from './PlacePin';
@@ -94,7 +95,9 @@ function MapChip({
       label={label}
       selected={selected}
       onPress={onPress}
-      leading={family ? <KindMark kind={FAMILY_CHIPS[family].style} size={26} /> : undefined}
+      leading={
+        family ? <KindMark kind={FAMILY_CHIPS[family].style} size={iconSizes.lg} /> : undefined
+      }
     />
   );
 }

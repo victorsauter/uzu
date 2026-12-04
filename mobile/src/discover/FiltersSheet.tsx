@@ -3,7 +3,7 @@ import BottomSheet, {
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -49,6 +49,8 @@ export function FiltersSheet({
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const sheet = useRef<BottomSheet>(null);
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
   const active = activeFilterCount(filters);
   // The sheet covers the whole screen, the floating tab bar included.
   useHideTabBar(open);
@@ -81,10 +83,15 @@ export function FiltersSheet({
     [],
   );
 
+  // Mounted the first time it opens, then kept: a `@gorhom/bottom-sheet` mounted closed does not
+  // follow a later resize of its container on Android edge-to-edge, and peeked under the tab bar
+  // (same pattern as `CreateMenu`).
+  if (!mounted) return null;
+
   return (
     <BottomSheet
       ref={sheet}
-      index={-1}
+      index={0}
       enableDynamicSizing
       maxDynamicContentSize={Math.round(window.height * 0.9)}
       enablePanDownToClose

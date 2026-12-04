@@ -128,6 +128,8 @@ jest.mock('react-native-maps', () => {
           onPress: props.onPress,
           mapPadding: props.mapPadding,
           userInterfaceStyle: props.userInterfaceStyle,
+          showsUserLocation: props.showsUserLocation,
+          showsMyLocationButton: props.showsMyLocationButton,
         } as object),
       },
       props.children,

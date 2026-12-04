@@ -918,7 +918,8 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Navigation:** the create button is still in the centre (`CentreTabBar.tsx`); the Android tab bar
   is the library's.
 - **Screens:** none is migrated. The profile still has its cover photo.
-- **Lint guards** against literal values: not written.
+- **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
+  `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** decided (« Deux nouvelles à renifler aujourd'hui. », counting what
   is new since the member's last visit); its specification line is not written yet.
 - **Product ideas set aside (Default):** « Ta prochaine balade » in the inbox, weekly rhythm, « one

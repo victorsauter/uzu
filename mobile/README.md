@@ -635,6 +635,10 @@ Tests live in `__tests__/` folders next to the tested code, never in `src/app/` 
 4. Use `Text`, `Button`, `TextField`, `Card`, `ListItem`, `Avatar`, `ChoiceGroup` and the tokens of `useTheme()`; no hard-coded color or size.
 5. Add a rendering or behavior test in a `__tests__/` outside `src/app/`.
 
+### Lint guards (tokens only)
+
+`npm run lint` reports, as warnings, the literal values the [UI charter](../docs/design/charter.md) (principle 7, « Tokens only ») wants as tokens: a number other than `0` as the value of a spacing, size, radius, border width, offset or font key in a style object (`padding*`, `margin*`, `gap`, `fontSize`, `borderRadius`, `minHeight`, `width`, `top`…), a literal `fontWeight`, and a literal `size={18}` on an icon or an avatar. Each message names the token group to use (`spacing`, `radii`, `typography`, `controlHeights`, `rowHeights`, `avatarSizes`, `iconSizes`, `borderWidths`). The guards are in `eslint.config.js` (`no-restricted-syntax`); they do not apply to `src/theme/`, tests, `src/test/`, `src/devtools/`, the generated API types and the charter's primitives listed in `CHARTER_PRIMITIVES`. A literal inside a conditional or a computed expression (`cond ? 8 : 12`, `spacing.sm + 2`) is not caught. `src/__tests__/no-literal-colours.test.ts` fails on a colour literal outside `src/theme/` unless it is in its allow list. The warnings become errors, and the allow list empty, at the end of the screen migration ([plan](../docs/plan-ui-migration.md)).
+
 ### Colors (« Uzu » palette)
 
 The palette is that of a Jack Russell's coat (see [ADR 0030](../docs/adr/0030-uzu-visual-identity.md)); the values live in `src/theme/tokens.ts`, in light and dark:

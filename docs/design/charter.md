@@ -621,7 +621,7 @@ buttons of 44 at the right (touch target `touchTarget`), disabled at the bounds.
 label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
 locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
 
-**Segmented control** (`SegmentedControl.tsx`, **In code**, used in the gallery only until the form screens move): for a choice between **two named options** (« Laisse obligatoire » /
+**Segmented control** (`SegmentedControl.tsx`, **In code**, used by the walk form and the audience of a souvenir): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
 two segments of 36 sharing the width; the selected one is warm black with a `background` label (in dark:
 `pro` with an `onPro` label, as the chip of section 4.4).
@@ -1190,6 +1190,13 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     search field, the chip row and the count caption, the selected walk as the fawn coat block (the
     selected place as the tinted card), the « Position non disponible » notice as a warning banner,
     the whole place card as one target, the « Liste » view on the same rules.
+  - Detail screens (step D7): dog page (facts as quiet cells in `FactGrid`, « Ses humains » and
+    « Ses copains de balade » as grouped lists, « Modifier » docked, « Ne plus m'occuper de »,
+    « Supprimer » and « Signaler » in the « … » menu), the dog invitation (landing screen with the
+    docked pair, role sheet as a grouped list), the organisation page, its members and its search
+    (list template), the souvenir page (the « … » menu of the author, comments with their own menu,
+    the composer docked like the message composer). Not in code: the floating back and « … » of 5.1
+    (the « … » sits in the content header) and the compact header after scroll.
   - Walk detail (step D6): the map edge to edge with the floating « Retour » and « … » buttons (no
     navigation header), the sheet at radius 28 with the sticker badge, title and organiser row, the
     rendez-vous as the one warm-black coat block (date and time in one line, « Itinéraire »), the facts
@@ -1200,6 +1207,41 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     and the « Modifier mon inscription » bar (step E2: the registered state stays static, the dogs
     already registered shown disabled in the bar), and the date and the time on two sides of the coat
     block (one line of the display face).
+  - Walk form (step D9): `walks/new`, `walks/[id]/edit` on the form template: the fawn « Aperçu »
+    block (title, date and duration, place, as typed), three sections, « Chiens et règles » with the
+    stepper, the size chips and two segmented controls (« Laisse », « Accès », and the audience of a
+    souvenir), « Facultatif » on the optional fields, the map in the style of a field, the submit button
+    docked. Gap: the duration stays a stepper on its own line (15 minutes to 8 h, by 15), not a select
+    on the line of the date and time, because the app's menu cannot hold its 32 values and there is no
+    sheet to choose from yet. The placeholder of a multiline field is drawn by the field so that it wraps.
+  - Care details and agenda (step D8): the care request, the care and its journal on the detail
+    template (header block, `CareFacts` cells, section headers, secondary and destructive actions
+    in the « … » menu, the one primary action docked with `ActionBar`), `CareDisclaimer` as a
+    `tinted` card, the journal with its entries as souvenir cards under a section header and its
+    compact empty state, and the Agenda on the list template: one `ListGroup` per day under a
+    `SectionHeader`, rows (`AgendaEntryRow`) with the mascot empty state, « Demander une garde » as
+    a `TextLink` of 44. Not in code: the floating « … » of the navigation layer (the menu sits at
+    the right of the title for now) and the compact header after scroll.
+  - Care forms (step D11): the care request form (`care-requests/new`), the review form
+    (`care-requests/[id]/review`), `report`, `carer-profile` and `home-area` on the form template: the
+    header per platform, sections with `SectionHeader`, fields from the primitives (« Facultatif » on the
+    optional ones, never in a label or a helper), the one `primary` button docked. « Envoyer la demande » is
+    disabled, with its reason above it, until a kind is chosen; every other form keeps its validation on
+    press. The kinds and the people of a care request are `ListRow` radios in a grouped card; « Plus
+    tard » is the `secondary` of the bar; « Supprimer ma zone » and « Supprimer ce bloc » are `dangerSoft`
+    buttons (the confirmations are unchanged). `RatingInput` keeps its five radios, at `touchTarget`;
+    `ReviewPrompt` is the tinted card with a tonal button; `HomeAreaMap` is drawn like `MeetingPointPicker`
+    (`mapPicker`). Not in code: a fawn block on the review and report forms (only the care request has one).
+  - Dog, organisation and souvenir forms (step D10): `dogs/new`, `dogs/[id]/edit`, `organizations/new`,
+    `organizations/[id]/edit`, `souvenirs/new` on the form template, like the walk form: sections with
+    their headers, « Facultatif » on the optional fields (examples as placeholders), the submit button
+    docked as the only `primary`. The dog and organisation forms check the required fields when the
+    button is pressed (it is never disabled for that), as before; the organisation form (photos on
+    their way) and the souvenir composer (no photo yet, upload under way) disable it with the reason
+    above. `PhotoPicker` has two variants: `avatar` (person or dog; « Supprimer la photo » is a soft red
+    button) and `gallery` (the souvenir's grid of up to six photos); there is no cover variant. The
+    welcome's « Plus tard » on the first dog is the `tonal` secondary of the bar. Gap: the photo grid
+    of the organisation form (`OrganizationPhotos`) keeps its own tiles; it can move to the gallery variant.
   - Lists and settings (step D12): « Mes amis » (and the friends of another member), « Personnes
     bloquées » and the moderation list on the list template, « Notifications », « Calendrier » and
     « Supprimer mon compte » on the settings template; one grouped card per list, `FriendRow` and

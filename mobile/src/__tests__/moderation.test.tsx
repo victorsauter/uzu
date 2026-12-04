@@ -14,6 +14,7 @@ import {
   walkDetail,
   walkResult,
 } from '@/test/fixtures';
+import { chooseFromMenu } from '@/test/menu';
 import { jsonResponse, mockApi, ok, problemResponse } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
@@ -291,7 +292,7 @@ describe('reporting', () => {
   it('is reachable from a dog and sends the dog as the target', async () => {
     const { calls } = mockApi(routes());
     await openAt(`/dogs/${otherDog.id}`);
-    await fireEvent.press(await screen.findByRole('button', { name: t.report.action }));
+    await chooseFromMenu(format(t.dog.actionsA11y, { name: otherDog.name }), t.report.action);
 
     expect(
       await screen.findByText(format(t.report.subjectDog, { name: otherDog.name })),
@@ -336,6 +337,18 @@ describe('reporting', () => {
     ]) {
       expect(await screen.findByRole('radio', { name: label })).toBeTruthy();
     }
+  });
+
+  it('docks « Envoyer le signalement » as the only primary button, under the subject of the report', async () => {
+    mockApi(routes());
+    await openAt(`/report?kind=user&id=${otherUser.id}&name=Hugo`);
+    await screen.findByText(t.report.explanation);
+
+    expect(screen.getByTestId('action-bar-primary')).toHaveTextContent(t.report.submit);
+    expect(screen.getAllByRole('button', { name: t.report.submit })).toHaveLength(1);
+    const headers = screen.getAllByRole('header').map((node) => node.props.children);
+    expect(headers).toContain(format(t.report.subjectUser, { name: 'Hugo' }));
+    expect(screen.queryByText(t.common.optional)).toBeNull();
   });
 
   it('validates the type and the facts (10 to 4 000 characters) before sending', async () => {

@@ -10,10 +10,9 @@ import { useSession } from '@/auth';
 import {
   CareDisclaimer,
   CareRequestForm,
-  EmptyState,
-  ErrorState,
-  LoadingState,
+  FormScreen,
   Screen,
+  formHeaderOptions,
   type CarePerson,
 } from '@/components';
 import { emptyCareRequestForm, toCreateCareRequest } from '@/lib/care';
@@ -65,32 +64,37 @@ export default function NewCareRequestScreen() {
   const myDogs = useMyDogs();
   const disclaimer = useCareDisclaimer();
 
+  const router = useFocusedRouter();
+  const cancel = () => router.back();
+
   if (myDogs.isPending || disclaimer.accepted === null) {
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
+    return <FormScreen title={t.care.newTitle} onCancel={cancel} status="loading" />;
   }
   if (myDogs.isError) {
     return (
-      <Screen scroll={false}>
-        <ErrorState error={myDogs.error} onRetry={() => myDogs.refetch()} />
-      </Screen>
+      <FormScreen
+        title={t.care.newTitle}
+        onCancel={cancel}
+        status="error"
+        error={{ error: myDogs.error, onRetry: () => myDogs.refetch() }}
+      />
     );
   }
   const owned = dogsICanRequestCareFor(myDogs.data);
   if (owned.length === 0) {
     return (
-      <Screen scroll={false}>
-        <EmptyState icon="paw" title={t.care.noOwnedDogTitle} message={t.care.noOwnedDogMessage} />
-      </Screen>
+      <FormScreen
+        title={t.care.newTitle}
+        onCancel={cancel}
+        status="empty"
+        empty={{ title: t.care.noOwnedDogTitle, message: t.care.noOwnedDogMessage }}
+      />
     );
   }
   if (!disclaimer.accepted) {
     return (
       <Screen edges={['left', 'right', 'bottom']}>
-        <Stack.Screen options={{ title: t.care.newTitle }} />
+        <Stack.Screen options={formHeaderOptions({ title: t.care.newTitle, onCancel: cancel })} />
         <CareDisclaimer onAccept={disclaimer.accept} />
       </Screen>
     );
@@ -158,19 +162,17 @@ function NewCareRequestForm({
   );
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.care.newTitle }} />
-      <CareRequestForm
-        initial={initial}
-        dogs={dogs}
-        people={people}
-        homeAreaLabel={user?.homeArea?.label ?? null}
-        onOpenHomeArea={() => navigate.push('/home-area')}
-        onSubmit={async (values) => {
-          const request = await create.mutateAsync(toCreateCareRequest(values));
-          router.replace({ pathname: '/care-requests/[id]', params: { id: request.id } });
-        }}
-      />
-    </Screen>
+    <CareRequestForm
+      initial={initial}
+      dogs={dogs}
+      people={people}
+      homeAreaLabel={user?.homeArea?.label ?? null}
+      onOpenHomeArea={() => navigate.push('/home-area')}
+      onCancel={() => router.back()}
+      onSubmit={async (values) => {
+        const request = await create.mutateAsync(toCreateCareRequest(values));
+        router.replace({ pathname: '/care-requests/[id]', params: { id: request.id } });
+      }}
+    />
   );
 }

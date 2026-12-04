@@ -1,5 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert, ScrollView } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 
 import type { Dog, DogMember } from '@/api/types';
 
@@ -7,6 +7,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { pickPhoto } from '@/lib/photoPicker';
 import { t } from '@/strings';
 import { authResponse, dogMember, dogWith, testDog, testUser } from '@/test/fixtures';
+import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -35,6 +36,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 
 const APP_DIR = './src/app';
+const dogMenu = 'Plus d’actions pour Biscotte';
 const dogPath = `/api/v1/dogs/${testDog.id}`;
 const camille = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c1',
@@ -75,7 +77,32 @@ describe('dog detail', () => {
     expect(screen.getByText(/^\d+ ans$/)).toBeTruthy();
     expect(screen.getByText('Adore les balades en forêt.')).toBeTruthy();
     expect(screen.getByRole('button', { name: t.common.edit })).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.common.delete })).toBeTruthy();
+    // Delete is in the « … » menu, not a button of the content.
+    expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull();
+    expect(await openMenu(dogMenu)).toEqual([t.common.delete]);
+  });
+
+  it('docks « Modifier » as the one primary, with the facts as quiet cells under the header', async () => {
+    mockApi({ [`GET ${dogPath}`]: () => ok(testDog) });
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
+    await screen.findByText('Biscotte');
+
+    expect(
+      within(screen.getByTestId('screen-footer')).getByRole('button', { name: t.common.edit }),
+    ).toBe(screen.getByTestId('action-bar-primary'));
+    expect(screen.getAllByTestId('action-bar-primary')).toHaveLength(1);
+    // The five facts are cells of one grid, each one element for a screen reader.
+    const facts = within(screen.getByTestId('dog-facts'));
+    expect(facts.getAllByLabelText(/ : /)).toHaveLength(5);
+  });
+
+  it('shows the dog skeleton while it loads', async () => {
+    mockApi({ [`GET ${dogPath}`]: () => new Promise<Response>(() => {}) as never });
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
+    expect(await screen.findByTestId('dog-skeleton')).toBeTruthy();
+    expect(screen.queryByTestId('screen-footer')).toBeNull();
   });
 
   it('is read-only for someone else’s dog: report, no edit or delete', async () => {
@@ -89,19 +116,18 @@ describe('dog detail', () => {
     expect(await screen.findByText(t.dog.noBreed)).toBeTruthy();
     expect(screen.getByText(t.dog.noBirthDate)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.common.edit })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull();
-    expect(screen.getByRole('button', { name: t.report.action })).toBeTruthy();
+    expect(await openMenu(dogMenu)).toEqual([t.report.action]);
     // The owner is reached through « Ses humains », not through a button of its own.
     expect(screen.queryByText('Voir le propriétaire')).toBeNull();
   });
 
-  it('sets the sections in order: character, description, humans', async () => {
+  it('sets the sections in order: description, humans, after the facts', async () => {
     mockApi({ [`GET ${dogPath}`]: () => ok(testDog) });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
     await screen.findByText('Biscotte');
 
-    const sections: string[] = [t.dog.characterTitle, t.dog.descriptionTitle, t.dog.humansTitle];
+    const sections: string[] = [t.dog.descriptionTitle, t.dog.humansTitle];
     const titles = screen
       .getAllByRole('header')
       .map((node) => node.props.children as string)
@@ -182,11 +208,17 @@ describe('dog detail', () => {
     it('scrolls to « Ses humains » when the line is touched', async () => {
       await open([member(camille), member(victor)]);
       const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+      // The section is measured against the scroll content when asked for (no layout in tests).
+      jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReturnValue({} as never);
+      jest
+        .spyOn(View.prototype, 'measureLayout')
+        .mockImplementation(((_relativeTo: unknown, onSuccess: (...layout: number[]) => void) =>
+          onSuccess(0, 480, 390, 200)) as never);
       await fireEvent.press(screen.getByText('avec Camille et Victor'));
-      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ animated: true }));
+      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 464, animated: true }));
       await fireEvent.press(screen.getByLabelText('Humains de Biscotte : Camille et Victor'));
       expect(scrollTo).toHaveBeenCalledTimes(2);
-      scrollTo.mockRestore();
+      jest.restoreAllMocks();
     });
   });
 
@@ -198,9 +230,7 @@ describe('dog detail', () => {
       await signIn();
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
       expect(await screen.findByRole('button', { name: t.common.edit })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Ne plus m’occuper de Biscotte' })).toBeTruthy();
-      expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull();
-      expect(screen.queryByRole('button', { name: t.report.action })).toBeNull();
+      expect(await openMenu(dogMenu)).toEqual(['Ne plus m’occuper de Biscotte']);
     });
 
     it('offers only to report when I am not a member', async () => {
@@ -209,7 +239,8 @@ describe('dog detail', () => {
       });
       await signIn();
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-      expect(await screen.findByRole('button', { name: t.report.action })).toBeTruthy();
+      await screen.findByText('Biscotte');
+      expect(await openMenu(dogMenu)).toEqual([t.report.action]);
       expect(screen.queryByRole('button', { name: t.common.edit })).toBeNull();
     });
   });
@@ -299,7 +330,7 @@ describe('delete a dog', () => {
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: '/profile' });
     await fireEvent.press(await screen.findByText('Biscotte'));
-    await fireEvent.press(await screen.findByRole('button', { name: t.common.delete }));
+    await chooseFromMenu(dogMenu, t.common.delete);
 
     expect(alert).toHaveBeenCalledWith(
       'Supprimer Biscotte ?',
@@ -322,7 +353,7 @@ describe('delete a dog', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-    await fireEvent.press(await screen.findByRole('button', { name: t.common.delete }));
+    await chooseFromMenu(dogMenu, t.common.delete);
     await confirm();
     expect(await screen.findByText(t.errors['dog.forbidden'])).toBeTruthy();
   });
@@ -357,6 +388,23 @@ describe('dog form', () => {
     expect(screen.getAllByText(t.common.required)).toHaveLength(5);
     // Nothing is sent (the screen only reads the list of dogs, for the limit of 20).
     expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(0);
+  });
+
+  it('draws the form on the template: sections, optional fields, one docked primary, cancel', async () => {
+    mockApi({});
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: '/dogs/new' });
+
+    const submit = await screen.findByRole('button', { name: t.dog.add });
+    expect(submit).toBeEnabled();
+    // Only one button of the screen is the submit; the other actions are not `primary`.
+    expect(screen.getAllByRole('button', { name: t.dog.add })).toHaveLength(1);
+    for (const title of [t.dog.sectionIdentity, t.dog.characterTitle, t.dog.favoritesTitle]) {
+      expect(screen.getByText(title)).toBeTruthy();
+    }
+    // Birth date, breed, description, three « Il adore » fields and the category.
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(7);
+    expect(screen.queryByText(/\(facultatif\)|Facultatif\./i)).toBeNull();
   });
 
   it('creates the dog, then uploads its photo, then opens it', async () => {

@@ -27,7 +27,9 @@ export {
 export { StickerBadge, type StickerBadgeProps, type StickerBadgeTone } from './StickerBadge';
 export { CreateMenu, type CreateMenuProps } from './CreateMenu';
 export { CandidateRow, type CandidateRowProps } from './CandidateRow';
+export { AgendaEntryRow, type AgendaEntryRowProps } from './AgendaEntryRow';
 export { CareCard, type CareCardProps } from './CareCard';
+export { CareFacts, type CareFact, type CareFactsProps } from './CareFacts';
 export { CareDisclaimer, type CareDisclaimerProps } from './CareDisclaimer';
 export { CareJournal, JOURNAL_PREVIEW, type CareJournalProps } from './CareJournal';
 export { CarerCard, type CarerCardProps } from './CarerCard';
@@ -49,12 +51,13 @@ export { CommentComposer, type CommentComposerProps } from './CommentComposer';
 export { CommentRow, type CommentRowProps } from './CommentRow';
 export { DateField, type DateFieldProps } from './DateField';
 export { DateTimeField, type DateTimeFieldProps } from './DateTimeField';
-export { FieldRow } from './FieldShell';
+export { FieldFrame, FieldMessage, FieldRow } from './FieldShell';
 export { DogBuddies, type DogBuddiesProps } from './DogBuddies';
 export { DogCard, dogSummary } from './DogCard';
 export { DogTagPicker, type DogTagPickerProps } from './DogTagPicker';
 export { DogForm, type DogFormProps } from './DogForm';
 export { EmptyState, type EmptyStateProps, type StateAction } from './EmptyState';
+export { FactGrid, type Fact, type FactGridProps } from './FactGrid';
 export { FeedCard, type FeedCardProps } from './FeedCard';
 export { FeedFilterChips, type FeedFilterChipsProps } from './FeedFilterChips';
 export { ErrorState, isNotFoundError, leaveScreen, type ErrorStateProps } from './ErrorState';
@@ -62,6 +65,7 @@ export {
   createFieldRegistry,
   FieldAnchor,
   FormScrollProvider,
+  useScrollToErrorsBridge,
   useScrollToFirstError,
   type FieldAnchorProps,
 } from './FormScroll';
@@ -122,7 +126,12 @@ export { InboxFilters, type InboxFiltersProps } from './InboxFilters';
 export { MeetingPointPicker, type MeetingPointPickerProps } from './MeetingPointPicker';
 export { PawButton, type PawButtonProps } from './PawButton';
 export { PhotoGrid, type PhotoGridProps } from './PhotoGrid';
-export { PhotoPicker, type PhotoPickerProps } from './PhotoPicker';
+export {
+  PhotoPicker,
+  type GalleryPhotoLabels,
+  type GalleryPhotoTile,
+  type PhotoPickerProps,
+} from './PhotoPicker';
 export { PhotoViewer, type PhotoViewerProps } from './PhotoViewer';
 export { ProfileHeader, type ProfileHeaderProps } from './ProfileHeader';
 export { ProfileStats, type ProfileStatsProps } from './ProfileStats';

@@ -7,8 +7,8 @@ import { regionAround } from '@/lib/geo';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
+import { FieldLabel, FieldMessage } from './FieldShell';
 import { FieldAnchor } from './FormScroll';
-import { Text } from './Text';
 
 export interface MeetingPointPickerProps {
   value: GeoPoint;
@@ -25,7 +25,10 @@ export interface MeetingPointPickerProps {
 
 const PICKER_DELTA = 0.01;
 
-/** Map to place the meeting point: tap anywhere or drag the pin. */
+/**
+ * Map to place the meeting point: tap anywhere or drag the pin. Drawn like a field of the charter
+ * (4.10): label above, box with the field's radius and border, helper replaced by the error.
+ */
 export function MeetingPointPicker({
   value,
   onChange,
@@ -36,7 +39,7 @@ export function MeetingPointPicker({
   hint = t.walk.meetingPointHint,
   mapLabel = t.walk.meetingPointMap,
 }: MeetingPointPickerProps) {
-  const { colors, radii, spacing, dark } = useTheme();
+  const { colors, radii, spacing, borderWidths, mapPicker, dark } = useTheme();
   const map = useRef<MapView>(null);
 
   useEffect(() => {
@@ -45,13 +48,13 @@ export function MeetingPointPicker({
 
   return (
     <FieldAnchor name={name} style={{ gap: spacing.xs }}>
-      <Text variant="label">{label}</Text>
+      <FieldLabel label={label} />
       <View
         style={{
-          height: 240,
+          height: mapPicker.height,
           borderRadius: radii.md,
           overflow: 'hidden',
-          borderWidth: 1.5,
+          borderWidth: borderWidths.control,
           borderColor: error ? colors.danger : colors.border,
         }}
       >
@@ -74,15 +77,7 @@ export function MeetingPointPicker({
           />
         </MapView>
       </View>
-      {error ? (
-        <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : (
-        <Text variant="caption" color="textMuted">
-          {hint}
-        </Text>
-      )}
+      <FieldMessage error={error} hint={hint} />
     </FieldAnchor>
   );
 }

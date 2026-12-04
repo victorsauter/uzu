@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
@@ -16,12 +16,16 @@ import {
   walkDetail,
   walkResult,
 } from '@/test/fixtures';
+import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const orgPath = `/api/v1/organizations/${orgId}`;
 const membersPath = `${orgPath}/memberships`;
 const mine = myMembership();
+const orgMenu = format(t.organization.actionsA11y, { name: 'Club canin du lac' });
+/** The « … » menu of a member's row on the members screen. */
+const memberMenu = (name: string) => format(t.organization.memberActionsA11y, { name });
 
 afterEach(async () => {
   await act(() => sessionStore.clear());
@@ -116,6 +120,14 @@ describe('search', () => {
     expect(screen).toHavePathname(`/organizations/${orgId}`);
   });
 
+  it('shows an error state with « Réessayer » when the search fails', async () => {
+    mockApi({ 'GET /api/v1/organizations': () => problemResponse(429, 'rate_limit.exceeded') });
+    await openAt('/organizations');
+    expect(await screen.findByRole('button', { name: t.common.retry })).toBeTruthy();
+    // The search field stays: the filters are not part of the state.
+    expect(screen.getByLabelText(t.organization.searchLabel)).toBeTruthy();
+  });
+
   it('shows an empty state when nothing matches', async () => {
     mockApi({ 'GET /api/v1/organizations': () => ok([]) });
     await openAt('/organizations');
@@ -135,6 +147,24 @@ describe('create', () => {
 
     expect(screen.getByText(format(t.organization.nameLength, { min: 3, max: 80 }))).toBeTruthy();
     expect(screenCalls(calls)).toHaveLength(0);
+  });
+
+  it('marks the optional fields and groups the form in sections', async () => {
+    mockApi({});
+    await openAt('/organizations/new');
+    expect(await screen.findByText(t.organization.createExplanation)).toBeTruthy();
+
+    for (const title of [
+      t.organization.sectionPage,
+      t.organization.sectionPlace,
+      t.organization.contactTitle,
+      t.organization.photosTitle,
+    ]) {
+      expect(screen.getByText(title)).toBeTruthy();
+    }
+    // City, description, point, address, phone, website and public e-mail.
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(7);
+    expect(screen.getByRole('button', { name: t.organization.createSubmit })).toBeEnabled();
   });
 
   it('sends the request, then shows the pending organisation', async () => {
@@ -271,11 +301,24 @@ describe('detail', () => {
       });
       await openAt(`/organizations/${orgId}`);
 
-      await fireEvent.press(await screen.findByRole('button', { name: t.organization.withdraw }));
+      await screen.findByText(t.organization.requested);
+      await chooseFromMenu(orgMenu, t.organization.withdraw);
       await confirmAlert(alert);
 
       expect(await screen.findByRole('button', { name: t.organization.join })).toBeTruthy();
       expect(calls.some((c) => c.method === 'DELETE')).toBe(true);
+    });
+
+    it('docks « Demander à rejoindre » as the one primary, with no menu for a visitor', async () => {
+      mockApi({ [`GET ${orgPath}`]: () => ok(organizationDetail()) });
+      await openAt(`/organizations/${orgId}`);
+      expect(
+        within(await screen.findByTestId('screen-footer')).getByRole('button', {
+          name: t.organization.join,
+        }),
+      ).toBe(screen.getByTestId('action-bar-primary'));
+      // No menu either: a visitor has nothing secondary to do.
+      expect(screen.queryByRole('button', { name: orgMenu })).toBeNull();
     });
 
     it('a declined request can be made again', async () => {
@@ -302,9 +345,8 @@ describe('detail', () => {
 
       expect(await screen.findByText(t.organization.joined)).toBeTruthy();
       expect(screen.queryByRole('button', { name: t.organization.openMembers })).toBeNull();
-      expect(screen.queryByRole('button', { name: t.organization.edit })).toBeNull();
-
-      await fireEvent.press(screen.getByRole('button', { name: t.organization.leave }));
+      expect(await openMenu(orgMenu)).toEqual([t.organization.leave]);
+      await fireEvent.press(await screen.findByRole('menuitem', { name: t.organization.leave }));
       expect(alert.mock.calls.at(-1)![0]).toBe(
         format(t.organization.leaveTitle, { name: 'Club canin du lac' }),
       );
@@ -314,6 +356,18 @@ describe('detail', () => {
       expect(await screen.findByRole('button', { name: t.organization.join })).toBeTruthy();
     });
 
+    it('docks « Membres » as the primary of the staff', async () => {
+      mockApi({
+        [`GET ${orgPath}`]: () => ok(organizationDetail({ myMembership: myMembership('Owner') })),
+      });
+      await openAt(`/organizations/${orgId}`);
+      expect(
+        within(await screen.findByTestId('screen-footer')).getByRole('button', {
+          name: t.organization.openMembers,
+        }),
+      ).toBe(screen.getByTestId('action-bar-primary'));
+    });
+
     it('educator: reaches the members, cannot edit the organisation', async () => {
       mockApi({
         [`GET ${orgPath}`]: () =>
@@ -321,7 +375,7 @@ describe('detail', () => {
       });
       await openAt(`/organizations/${orgId}`);
       expect(await screen.findByRole('button', { name: t.organization.openMembers })).toBeTruthy();
-      expect(screen.queryByRole('button', { name: t.organization.edit })).toBeNull();
+      expect(await openMenu(orgMenu)).toEqual([t.organization.leave]);
     });
 
     it('owner: reaches the members and the edit screen', async () => {
@@ -330,7 +384,7 @@ describe('detail', () => {
       });
       await openAt(`/organizations/${orgId}`);
       expect(await screen.findByRole('button', { name: t.organization.openMembers })).toBeTruthy();
-      expect(screen.getByRole('button', { name: t.organization.edit })).toBeTruthy();
+      expect(await openMenu(orgMenu)).toEqual([t.organization.edit, t.organization.leave]);
     });
 
     it('the sole owner cannot leave: the API refusal is explained', async () => {
@@ -340,7 +394,8 @@ describe('detail', () => {
         [`DELETE ${membersPath}/${mine.id}`]: () => problemResponse(409, 'membership.sole_owner'),
       });
       await openAt(`/organizations/${orgId}`);
-      await fireEvent.press(await screen.findByRole('button', { name: t.organization.leave }));
+      await screen.findByText(t.organization.joined);
+      await chooseFromMenu(orgMenu, t.organization.leave);
       await confirmAlert(alert);
       expect(await screen.findByText(t.errors['membership.sole_owner'])).toBeTruthy();
     });
@@ -363,7 +418,8 @@ describe('detail', () => {
       [`PATCH ${orgPath}`]: () => ok(organizationSummary()),
     });
     await openAt(`/organizations/${orgId}`);
-    await fireEvent.press(await screen.findByRole('button', { name: t.organization.edit }));
+    await screen.findByText(t.organization.openMembers);
+    await chooseFromMenu(orgMenu, t.organization.edit);
     await fireEvent.changeText(await screen.findByDisplayValue('Annecy'), '');
     await fireEvent.changeText(screen.getByDisplayValue('Club canin du lac'), 'Club canin');
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
@@ -428,27 +484,9 @@ describe('members screen', () => {
 
     expect(await screen.findByText('Paul Petit')).toBeTruthy();
     expect(screen.getByText('Léo Vidal')).toBeTruthy();
-    // No role change for an educator; no « Retirer » for the owner or another educator.
-    expect(
-      screen.queryByRole('button', {
-        name: format(t.organization.promoteA11y, { name: 'Léo Vidal' }),
-      }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole('button', {
-        name: format(t.organization.demoteA11y, { name: 'Inès Roux' }),
-      }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole('button', {
-        name: format(t.organization.removeA11y, { name: 'Inès Roux' }),
-      }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole('button', {
-        name: format(t.organization.removeA11y, { name: otherUser.displayName }),
-      }),
-    ).toBeNull();
+    // No role change for an educator; no menu for the owner or another educator.
+    expect(screen.queryByRole('button', { name: memberMenu('Inès Roux') })).toBeNull();
+    expect(screen.queryByRole('button', { name: memberMenu(otherUser.displayName) })).toBeNull();
 
     await fireEvent.press(
       screen.getByRole('button', {
@@ -457,16 +495,23 @@ describe('members screen', () => {
     );
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/req-1/accept'))).toBe(true));
 
-    await fireEvent.press(
-      screen.getByRole('button', {
-        name: format(t.organization.removeA11y, { name: 'Léo Vidal' }),
-      }),
-    );
+    expect(await openMenu(memberMenu('Léo Vidal'))).toEqual([t.organization.remove]);
+    await fireEvent.press(await screen.findByRole('menuitem', { name: t.organization.remove }));
     expect(alert.mock.calls.at(-1)![0]).toBe(
       format(t.organization.removeTitle, { name: 'Léo Vidal' }),
     );
     await confirmAlert(alert);
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
+  });
+
+  it('has no docked primary: each request carries its own two buttons, and the lists are grouped', async () => {
+    open('Owner');
+    await openAt(`/organizations/${orgId}/members`);
+    await screen.findByText('Paul Petit');
+    expect(screen.queryByTestId('screen-footer')).toBeNull();
+    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
+    // Requests (1 row) and members (3 rows): a hairline above each row but the first of its group.
+    expect(screen.getAllByTestId('list-row-separator')).toHaveLength(2);
   });
 
   it('educator: declines a request', async () => {
@@ -491,35 +536,24 @@ describe('members screen', () => {
     } as never);
     await openAt(`/organizations/${orgId}/members`);
 
-    await fireEvent.press(
-      await screen.findByRole('button', {
-        name: format(t.organization.promoteA11y, { name: 'Léo Vidal' }),
-      }),
-    );
+    await screen.findByText('Paul Petit');
+    expect(await openMenu(memberMenu('Léo Vidal'))).toEqual([
+      t.organization.promote,
+      t.organization.remove,
+    ]);
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.organization.promote }));
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/mem-1'))).toBe(true));
     expect(calls.find((c) => c.path.endsWith('/mem-1'))!.json).toEqual({ role: 'Educator' });
 
-    await fireEvent.press(
-      screen.getByRole('button', {
-        name: format(t.organization.demoteA11y, { name: 'Inès Roux' }),
-      }),
-    );
+    await chooseFromMenu(memberMenu('Inès Roux'), t.organization.demote);
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/edu-1'))).toBe(true));
     expect(calls.find((c) => c.path.endsWith('/edu-1'))!.json).toEqual({ role: 'Member' });
 
-    await fireEvent.press(
-      screen.getByRole('button', {
-        name: format(t.organization.removeA11y, { name: 'Inès Roux' }),
-      }),
-    );
+    await chooseFromMenu(memberMenu('Inès Roux'), t.organization.remove);
     await confirmAlert(alert);
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
     // The owner has no action on their own row.
-    expect(
-      screen.queryByRole('button', {
-        name: format(t.organization.removeA11y, { name: otherUser.displayName }),
-      }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: memberMenu(otherUser.displayName) })).toBeNull();
   });
 
   it('asks for 100 people per list, not the default 50', async () => {
@@ -582,11 +616,8 @@ describe('members screen', () => {
       [`PATCH ${membersPath}/mem-1`]: () => problemResponse(409, 'membership.not_accepted'),
     } as never);
     await openAt(`/organizations/${orgId}/members`);
-    await fireEvent.press(
-      await screen.findByRole('button', {
-        name: format(t.organization.promoteA11y, { name: 'Léo Vidal' }),
-      }),
-    );
+    await screen.findByText('Paul Petit');
+    await chooseFromMenu(memberMenu('Léo Vidal'), t.organization.promote);
     expect(await screen.findByText(t.errors['membership.not_accepted'])).toBeTruthy();
   });
 });

@@ -88,6 +88,12 @@ async function pressAlertButton(alert: jest.SpyInstance, text: string) {
   await act(async () => buttons.find((b) => b.text === text)!.onPress?.());
 }
 
+/** Opens the « … » menu of a request or a care on screen and chooses an action in it. */
+async function chooseFromMenu(menu: string, action: string) {
+  await fireEvent.press(await screen.findByRole('button', { name: menu }));
+  await fireEvent.press(await screen.findByRole('menuitem', { name: action }));
+}
+
 const kind = (label: string) => screen.getByRole('radio', { name: new RegExp(`^${label}`) });
 
 /** Routes of the form: my dogs, a friend (Camille) and a walk buddy (Thomas). */
@@ -126,6 +132,30 @@ describe('the care request form', () => {
     expect(screen.queryByText(t.care.disclaimer)).toBeNull();
   });
 
+  it('is a form on the template: sections, « Facultatif » on the optional fields only, one docked button', async () => {
+    disclaimerAccepted();
+    await open(`/care-requests/new?dogId=${testDog.id}`, formRoutes());
+    await screen.findByText(t.care.kindTitle);
+    await fireEvent.press(kind('Promenade'));
+    await fireEvent.press(screen.getByText(t.care.repeatHint));
+
+    const headers = screen.getAllByRole('header').map((node) => node.props.children);
+    expect(headers).toEqual(
+      expect.arrayContaining([
+        t.care.kindTitle,
+        t.care.whenTitle,
+        t.care.whereTitle,
+        t.care.whoTitle,
+        t.care.noteSection,
+      ]),
+    );
+    // « Jusqu’au » and the note.
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(2);
+    expect(screen.queryByText(/facultatif/)).toBeNull();
+    expect(screen.getAllByRole('button', { name: t.care.send })).toHaveLength(1);
+    expect(screen.queryByText(t.care.sendNeedsKind)).toBeNull();
+  });
+
   it('offers the three kinds, then the fields of the chosen one', async () => {
     disclaimerAccepted();
     await open(`/care-requests/new?dogId=${testDog.id}`, formRoutes());
@@ -134,8 +164,10 @@ describe('the care request form', () => {
     expect(screen.getByText(t.care.kindWalkHint)).toBeTruthy();
     expect(screen.getByText(t.care.kindDayHint)).toBeTruthy();
     expect(screen.getByText(t.care.kindNightsHint)).toBeTruthy();
-    // Nothing else until a kind is chosen.
-    expect(screen.queryByText(t.care.send)).toBeNull();
+    // Nothing else until a kind is chosen: the docked button is disabled, with its reason above it.
+    expect(screen.queryByText(t.care.startsAt)).toBeNull();
+    expect(screen.getByRole('button', { name: t.care.send })).toBeDisabled();
+    expect(screen.getByText(t.care.sendNeedsKind)).toBeTruthy();
 
     // A walk: 1 h by default, 3 h at most, always from my home.
     await fireEvent.press(kind('Promenade'));
@@ -380,7 +412,9 @@ describe('a request seen by its creator', () => {
   it('offers no « Signaler » to the creator of the request', async () => {
     await open(`/care-requests/${request.id}`, routes());
     await screen.findByText(t.care.candidatesTitle);
-    expect(screen.queryByRole('button', { name: t.report.action })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t.care.requestActionsA11y }));
+    expect(await screen.findByRole('menuitem', { name: t.care.cancelRequest })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: t.report.action })).toBeNull();
   });
 
   it('lists the ranked candidates with what links us and their carer profile', async () => {
@@ -417,7 +451,7 @@ describe('a request seen by its creator', () => {
   it('cancels the request after a confirmation', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     const { calls } = await open(`/care-requests/${request.id}`, routes());
-    await fireEvent.press(await screen.findByRole('button', { name: t.care.cancelRequest }));
+    await chooseFromMenu(t.care.requestActionsA11y, t.care.cancelRequest);
     await pressAlertButton(alert, t.care.cancelRequest);
     await waitFor(() => expect(calls.some((call) => call.path === `${path}/cancel`)).toBe(true));
   });
@@ -489,7 +523,9 @@ describe('a request seen by someone else', () => {
     const { calls } = await open(`/care-requests/${state.request.id}`, routes(state));
 
     expect(await screen.findByText('Garde à la journée · Pixel')).toBeTruthy();
-    expect(screen.getByText(`${t.enums.CarePlace.CarerHome} · Vers Altkirch`)).toBeTruthy();
+    // Where it happens and which commune: two fact cells, never an address.
+    expect(screen.getByText(t.enums.CarePlace.CarerHome)).toBeTruthy();
+    expect(screen.getByText('Vers Altkirch')).toBeTruthy();
     expect(screen.getByText(t.dog.legalReminder)).toBeTruthy();
     expect(screen.getByText('Catégorie 1 · muselière')).toBeTruthy();
     expect(screen.getByText('Il adore la balle.')).toBeTruthy();
@@ -502,7 +538,7 @@ describe('a request seen by someone else', () => {
     const state = { request: careRequestFixture({ note: 'Il adore la balle.' }) };
     await open(`/care-requests/${state.request.id}`, routes(state));
 
-    await fireEvent.press(await screen.findByRole('button', { name: t.report.action }));
+    await chooseFromMenu(t.care.requestActionsA11y, t.report.action);
 
     await waitFor(() => expect(screen).toHavePathname('/report'));
     expect(screen).toHaveSearchParams({
@@ -542,12 +578,14 @@ describe('a request seen by someone else', () => {
       'Je connais bien les border collies.',
     );
     await fireEvent.press(screen.getByRole('button', { name: t.care.help }));
-    expect(await screen.findByRole('button', { name: t.care.withdraw })).toBeTruthy();
+    expect(
+      await screen.findByText(format(t.care.myApplication, { status: 'En attente' })),
+    ).toBeTruthy();
     expect(calls.find((call) => call.path === `${path}/applications`)?.json).toEqual({
       message: 'Je connais bien les border collies.',
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: t.care.withdraw }));
+    await chooseFromMenu(t.care.requestActionsA11y, t.care.withdraw);
     await pressAlertButton(alert, t.care.withdrawConfirm);
     expect(
       await screen.findByText(format(t.care.myApplication, { status: 'Retirée' })),
@@ -619,7 +657,7 @@ describe('a care', () => {
     ).toBeTruthy();
     expect(screen.getByText(testDog.name)).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: t.care.cancelCare }));
+    await chooseFromMenu(t.care.careActionsA11y, t.care.cancelCare);
     await fireEvent.changeText(screen.getByLabelText(t.care.cancelReasonLabel), 'Imprévu');
     await fireEvent.press(screen.getByRole('button', { name: t.care.cancelConfirm }));
     await waitFor(() => expect(alert).toHaveBeenCalled());
@@ -643,7 +681,83 @@ describe('a care', () => {
       [`GET ${path}`]: () => ok({ ...ongoing, status: 'Completed' }),
     });
     expect(await screen.findByText(t.enums.CareStatus.Completed)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t.care.cancelCare })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.care.careActionsA11y })).toBeNull();
+  });
+});
+
+// ---- Layout (charter 5.1)
+
+describe('the care detail layout', () => {
+  const path = `/api/v1/care-requests/${careRequestFixture().id}`;
+
+  it('docks « Proposer mon aide » as the one primary action, with the disclaimer not yet in the way', async () => {
+    disclaimerAccepted();
+    const request = careRequestFixture();
+    await open(`/care-requests/${request.id}`, {
+      'GET /api/v1/me/dogs': () => ok([]),
+      [`GET ${path}`]: () => ok(request),
+    });
+    await screen.findByLabelText(t.care.helpMessage);
+    const primary = screen.getByTestId('action-bar-primary');
+    expect(primary).toBe(screen.getByRole('button', { name: t.care.help }));
+  });
+
+  it('has no docked bar for the creator, nor while the disclaimer is shown', async () => {
+    const request = careRequestFixture({ createdBy: me, dogs: [dogSummary(testDog)] });
+    await open(`/care-requests/${request.id}`, {
+      'GET /api/v1/me/dogs': () => ok([testDog]),
+      [`GET ${path}`]: () => ok(request),
+      [`GET ${path}/applications`]: () => ok([]),
+    });
+    await screen.findByText(t.care.candidatesTitle);
+    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
+  });
+
+  it('shows the disclaimer as the one primary of the screen, before the docked bar', async () => {
+    const request = careRequestFixture();
+    await open(`/care-requests/${request.id}`, {
+      'GET /api/v1/me/dogs': () => ok([]),
+      [`GET ${path}`]: () => ok(request),
+    });
+    expect(await screen.findByText(t.care.disclaimer)).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
+    expect(screen.getAllByRole('button', { name: t.care.disclaimerAccept })).toHaveLength(1);
+  });
+
+  it('puts the other actions of the request in the « … » menu: report, withdraw, decline', async () => {
+    disclaimerAccepted();
+    const invitation = careApplicationFixture(me, { origin: 'Invited' });
+    const request = careRequestFixture({
+      isPublished: false,
+      target: me,
+      myApplication: invitation,
+    });
+    await open(`/care-requests/${request.id}`, {
+      'GET /api/v1/me/dogs': () => ok([]),
+      [`GET ${path}`]: () => ok(request),
+    });
+    await screen.findByText(format(t.care.myInvitation, { name: 'Hugo' }));
+    // The accept is the docked primary; refusing is in the menu, with « Signaler ».
+    expect(screen.getByTestId('action-bar-primary')).toBe(
+      screen.getByRole('button', { name: t.care.acceptInvitation }),
+    );
+    expect(screen.queryByRole('button', { name: t.care.declineInvitation })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t.care.requestActionsA11y }));
+    expect(await screen.findByRole('menuitem', { name: t.care.declineInvitation })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: t.report.action })).toBeTruthy();
+  });
+
+  it('draws the facts of a care as quiet cells and has no primary action', async () => {
+    const ongoing = careFixture({
+      startsAt: new Date(Date.now() - 3_600_000).toISOString(),
+      endsAt: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+    await open(`/cares/${ongoing.id}`, {
+      'GET /api/v1/me/dogs': () => ok([testDog]),
+      [`GET /api/v1/cares/${ongoing.id}`]: () => ok(ongoing),
+    });
+    expect(await screen.findByLabelText(new RegExp(`^${t.care.factPlace}, `))).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
   });
 });
 

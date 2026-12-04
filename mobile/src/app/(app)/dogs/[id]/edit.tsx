@@ -1,11 +1,11 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { useDog, useUpdateDog, useUploadDogPhoto } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import { useDeleteDogPhoto } from '@/api/photos';
 import type { PickedPhoto } from '@/api/photoUpload';
-import { DogForm, ErrorState, LoadingState, Screen } from '@/components';
+import { DogForm, FormScreen } from '@/components';
 import { dogRights } from '@/lib/dogMembers';
 import { dogFormFrom, toUpdateDogRequest } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
@@ -35,39 +35,38 @@ export default function EditDogScreen() {
     }
   }
 
-  if (dog.isPending)
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
+  if (dog.isPending) {
+    return <FormScreen title={t.dog.editTitle} onCancel={() => router.back()} status="loading" />;
+  }
   if (dog.isError || !dogRights(dog.data.myRole).canEdit) {
     return (
-      <Screen scroll={false}>
-        <ErrorState
-          error={dog.error}
-          notFoundTitle={t.dog.notFoundTitle}
-          message={dog.isError ? undefined : t.errors['dog.forbidden']}
-          onRetry={dog.isError ? () => dog.refetch() : undefined}
-        />
-      </Screen>
+      <FormScreen
+        title={t.dog.editTitle}
+        onCancel={() => router.back()}
+        status="error"
+        error={{
+          error: dog.error,
+          notFoundTitle: t.dog.notFoundTitle,
+          message: dog.isError ? undefined : t.errors['dog.forbidden'],
+          onRetry: dog.isError ? () => dog.refetch() : undefined,
+        }}
+      />
     );
   }
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.dog.editTitle }} />
-      <DogForm
-        key={dog.data.id}
-        initial={dogFormFrom(dog.data)}
-        dog={dog.data}
-        onRemovePhoto={() => deletePhoto.mutateAsync(id)}
-        submitLabel={t.common.save}
-        onSubmit={async (values, photo) => {
-          await updateDog.mutateAsync(toUpdateDogRequest(values));
-          if (photo) await sendPhoto(photo);
-          else router.back();
-        }}
-      />
-    </Screen>
+    <DogForm
+      key={dog.data.id}
+      title={t.dog.editTitle}
+      onCancel={() => router.back()}
+      initial={dogFormFrom(dog.data)}
+      dog={dog.data}
+      onRemovePhoto={() => deletePhoto.mutateAsync(id)}
+      submitLabel={t.common.save}
+      onSubmit={async (values, photo) => {
+        await updateDog.mutateAsync(toUpdateDogRequest(values));
+        if (photo) await sendPhoto(photo);
+        else router.back();
+      }}
+    />
   );
 }

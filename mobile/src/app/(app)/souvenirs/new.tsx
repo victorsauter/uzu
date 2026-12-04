@@ -1,6 +1,6 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCare } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
@@ -15,11 +15,14 @@ import {
   AudiencePicker,
   Banner,
   Button,
-  Card,
   DogTagPicker,
+  FieldFrame,
+  FormScreen,
   Icon,
-  ListItem,
-  Screen,
+  ListGroup,
+  ListRow,
+  PhotoPicker,
+  SectionHeader,
   SwitchRow,
   Text,
   TextField,
@@ -34,7 +37,6 @@ import { useTheme } from '@/theme';
 
 /** The most recent walks offered for linking: older ones are rarely the subject of a new souvenir. */
 const WALK_CHOICES = 10;
-const GRID_COLUMNS = 3;
 
 /**
  * « Nouveau souvenir »: 1 to 6 photos (each uploaded as a draft as soon as it is chosen, with its
@@ -57,7 +59,7 @@ export default function NewSouvenirScreen() {
     careId?: string;
   }>();
   const { user } = useSession();
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const router = useFocusedRouter();
   const create = useCreateSouvenir();
   const myDogs = useMyDogs();
@@ -142,8 +144,6 @@ export default function NewSouvenirScreen() {
   const dogIds = chosenDogIds ?? careDogs?.map((dog) => dog.id) ?? [];
   const careLoading = !!careParam && care.isPending;
   const blocker = careLoading ? t.careJournal.careLoading : publishBlocker(drafts);
-  const uploaded = drafts.filter((draft) => draft.status === 'done').length;
-  const uploading = drafts.some((draft) => draft.status === 'uploading');
 
   async function publish() {
     if (blocker) return;
@@ -171,13 +171,22 @@ export default function NewSouvenirScreen() {
   const walks = attendedWalks(organized.data, joined.data).slice(0, WALK_CHOICES);
   const walksLoading = organized.isPending || joined.isPending;
   const walksFailed = organized.isError || joined.isError;
-  const room = SOUVENIR_MAX_PHOTOS - drafts.length;
+  const section = { gap: spacing.md } as const;
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen
-        options={{ title: careParam ? t.careJournal.composerTitle : t.souvenir.newTitle }}
-      />
+    <FormScreen
+      title={careParam ? t.careJournal.composerTitle : t.souvenir.newTitle}
+      onCancel={() => router.back()}
+      actionBar={{
+        primary: {
+          label: t.souvenir.publish,
+          disabled: blocker !== null,
+          loading: create.isPending,
+          onPress: () => void publish(),
+        },
+        reason: blocker ?? undefined,
+      }}
+    >
       {careParam ? <Banner tone="info" message={t.careJournal.composerNote} /> : null}
       {careParam && care.isError ? (
         <Text color="danger" accessibilityLiveRegion="polite">
@@ -185,104 +194,98 @@ export default function NewSouvenirScreen() {
         </Text>
       ) : null}
 
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="heading">{t.souvenir.photosTitle}</Text>
-        <Text color="textMuted">{format(t.souvenir.photosHint, { max: SOUVENIR_MAX_PHOTOS })}</Text>
-        <Text variant="caption" color="textMuted">
-          {t.souvenir.photosPeopleNotice}
-        </Text>
-        {drafts.length > 0 ? (
-          <DraftGrid drafts={drafts} onRemove={removeDraft} onRetry={uploadDraft} />
-        ) : null}
-        {uploading ? (
-          <Text
-            variant="caption"
-            color="textMuted"
-            accessibilityRole="progressbar"
-            accessibilityLiveRegion="polite"
-          >
-            {format(t.souvenir.photoUploadingCount, { done: uploaded, total: drafts.length })}
+      <SectionHeader title={t.souvenir.photosTitle} first={!careParam} />
+      <View style={section}>
+        <View style={{ gap: spacing.xs }}>
+          <Text color="textMuted">
+            {format(t.souvenir.photosHint, { max: SOUVENIR_MAX_PHOTOS })}
           </Text>
-        ) : null}
-        {room > 0 ? (
-          <Button
-            label={drafts.length === 0 ? t.souvenir.addPhotos : t.souvenir.addMorePhotos}
-            variant="tonal"
-            onPress={() => void addPhotos()}
-          />
-        ) : (
           <Text variant="caption" color="textMuted">
-            {format(t.souvenir.photosFull, { max: SOUVENIR_MAX_PHOTOS })}
+            {t.souvenir.photosPeopleNotice}
           </Text>
-        )}
-        {pickError ? (
-          <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-            {pickError}
-          </Text>
-        ) : null}
+        </View>
+        <PhotoPicker
+          variant="gallery"
+          max={SOUVENIR_MAX_PHOTOS}
+          tiles={drafts.map((draft) => ({
+            key: draft.localId,
+            uri: draft.picked.uri,
+            status: draft.status,
+            onRemove: () => removeDraft(draft),
+            onRetry: () => void uploadDraft(draft.localId, draft.picked),
+          }))}
+          onAdd={() => void addPhotos()}
+          error={pickError}
+          labels={{
+            group: t.souvenir.photosTitle,
+            add: t.souvenir.addPhotos,
+            addMore: t.souvenir.addMorePhotos,
+            full: format(t.souvenir.photosFull, { max: SOUVENIR_MAX_PHOTOS }),
+            uploadingCount: (done, total) =>
+              format(t.souvenir.photoUploadingCount, { done, total }),
+            uploading: t.souvenir.photoUploading,
+            failed: t.souvenir.photoFailed,
+            retry: t.souvenir.photoRetry,
+            remove: (index) => format(t.souvenir.photoRemoveA11y, { index }),
+            preview: (index, total) => format(t.souvenir.photoPreviewA11y, { index, total }),
+          }}
+        />
       </View>
 
-      <TextField
-        label={t.souvenir.textLabel}
-        hint={t.souvenir.textHint}
-        placeholder={t.souvenir.textPlaceholder}
-        value={text}
-        onChangeText={setText}
-        maxLength={SOUVENIR_TEXT_MAX}
-        multiline
-      />
-
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="heading">{t.souvenir.dogsTitle}</Text>
-        <Text color="textMuted">{t.souvenir.dogsHint}</Text>
-        <DogTagPicker dogs={taggableDogs} value={dogIds} onChange={setDogIds} />
-      </View>
-
-      {careParam ? null : (
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="heading">{t.souvenir.walkTitle}</Text>
-          <Text color="textMuted">{t.souvenir.walkHint}</Text>
-          {walksLoading ? (
-            <Text color="textMuted">{t.souvenir.walkLoading}</Text>
-          ) : walksFailed ? (
-            <Text color="danger" accessibilityLiveRegion="polite">
-              {t.souvenir.walkFailed}
-            </Text>
-          ) : walks.length === 0 ? (
-            <Text color="textMuted">{t.souvenir.walkNoneYet}</Text>
-          ) : (
-            <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-              {walks.map((walk, index) => {
-                const selected = walk.id === walkId;
-                return (
-                  <View
-                    key={walk.id}
-                    style={
-                      index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined
-                    }
-                  >
-                    <ListItem
+      <SectionHeader title={t.souvenir.sectionSouvenir} />
+      <View style={section}>
+        <TextField
+          label={t.souvenir.textLabel}
+          optional
+          placeholder={t.souvenir.textPlaceholder}
+          value={text}
+          onChangeText={setText}
+          maxLength={SOUVENIR_TEXT_MAX}
+          multiline
+        />
+        <FieldFrame label={t.souvenir.dogsTitle} optional hint={t.souvenir.dogsHint}>
+          <DogTagPicker dogs={taggableDogs} value={dogIds} onChange={setDogIds} />
+        </FieldFrame>
+        {careParam ? null : (
+          <FieldFrame label={t.souvenir.walkTitle} optional hint={t.souvenir.walkHint}>
+            {walksLoading ? (
+              <Text color="textMuted">{t.souvenir.walkLoading}</Text>
+            ) : walksFailed ? (
+              <Text color="danger" accessibilityLiveRegion="polite">
+                {t.souvenir.walkFailed}
+              </Text>
+            ) : walks.length === 0 ? (
+              <Text color="textMuted">{t.souvenir.walkNoneYet}</Text>
+            ) : (
+              <ListGroup>
+                {walks.map((walk) => {
+                  const selected = walk.id === walkId;
+                  return (
+                    <ListRow
+                      key={walk.id}
                       title={walk.title}
                       subtitle={formatWalkStart(walk.startsAt)}
                       accessibilityLabel={`${walk.title}, ${formatWalkStart(walk.startsAt)}`}
                       role="radio"
                       selected={selected}
-                      right={selected ? <Icon name="check" size="md" color="primary" /> : undefined}
+                      trailing={
+                        selected ? <Icon name="check" size="md" color="primary" /> : undefined
+                      }
                       onPress={() => setWalkId(selected ? null : walk.id)}
                     />
-                  </View>
-                );
-              })}
-            </Card>
-          )}
-          {walkId ? (
-            <Button label={t.souvenir.walkNone} variant="tonal" onPress={() => setWalkId(null)} />
-          ) : null}
-        </View>
-      )}
+                  );
+                })}
+              </ListGroup>
+            )}
+            {walkId ? (
+              <Button label={t.souvenir.walkNone} variant="tonal" onPress={() => setWalkId(null)} />
+            ) : null}
+          </FieldFrame>
+        )}
+      </View>
 
-      <View style={{ gap: spacing.sm }}>
-        <Text variant="heading">{t.souvenir.audienceTitle}</Text>
+      <SectionHeader title={t.souvenir.audienceTitle} />
+      <View style={section}>
         <AudiencePicker value={audience} onChange={setAudience} />
         <SwitchRow
           label={t.souvenir.showInFeed}
@@ -293,129 +296,12 @@ export default function NewSouvenirScreen() {
       </View>
 
       {formError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {formError}
-        </Text>
-      ) : null}
-      <View style={{ gap: spacing.sm }}>
-        <Button
-          label={t.souvenir.publish}
-          disabled={blocker !== null}
-          loading={create.isPending}
-          onPress={() => void publish()}
-        />
-        {blocker ? (
-          <Text variant="caption" color="textMuted" align="center">
-            {blocker}
+        <View style={{ marginTop: spacing.xl }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {formError}
           </Text>
-        ) : null}
-      </View>
-    </Screen>
+        </View>
+      ) : null}
+    </FormScreen>
   );
 }
-
-interface DraftGridProps {
-  drafts: readonly PhotoDraft[];
-  onRemove: (draft: PhotoDraft) => void;
-  onRetry: (localId: string, picked: PickedPhoto) => void;
-}
-
-/** The chosen photos as small squares: upload in progress, failure with « Réessayer », and a button to remove each. */
-function DraftGrid({ drafts, onRemove, onRetry }: DraftGridProps) {
-  const { colors, radii, spacing } = useTheme();
-  const gap = spacing.xs;
-  return (
-    <View
-      accessibilityLabel={t.souvenir.photosTitle}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -gap / 2 }}
-    >
-      {drafts.map((draft, index) => {
-        const position = index + 1;
-        return (
-          <View key={draft.localId} style={{ width: `${100 / GRID_COLUMNS}%`, padding: gap / 2 }}>
-            <View
-              accessible
-              accessibilityLabel={format(t.souvenir.photoPreviewA11y, {
-                index: position,
-                total: drafts.length,
-              })}
-              style={{
-                aspectRatio: 1,
-                borderRadius: radii.sm,
-                overflow: 'hidden',
-                borderWidth: draft.status === 'failed' ? 2 : 0,
-                borderColor: colors.danger,
-                backgroundColor: colors.surfaceMuted,
-              }}
-            >
-              <Image
-                source={{ uri: draft.picked.uri }}
-                resizeMode="cover"
-                accessibilityIgnoresInvertColors
-                // Decorative: the parent carries the accessible name.
-                accessible={false}
-                style={{ width: '100%', height: '100%' }}
-              />
-              {draft.status === 'uploading' ? (
-                <View
-                  accessibilityLabel={t.souvenir.photoUploading}
-                  style={{
-                    ...fill,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: colors.materialFallback,
-                  }}
-                >
-                  <ActivityIndicator color={colors.primary} />
-                </View>
-              ) : null}
-              {draft.status === 'failed' ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t.souvenir.photoFailed} ${t.souvenir.photoRetry}`}
-                  onPress={() => onRetry(draft.localId, draft.picked)}
-                  style={{
-                    ...fill,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: spacing.xs,
-                    padding: spacing.xs,
-                    backgroundColor: colors.dangerSoft,
-                  }}
-                >
-                  <Icon name="refresh" size="md" color="danger" />
-                  <Text variant="caption" color="danger" align="center">
-                    {t.souvenir.photoRetry}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={format(t.souvenir.photoRemoveA11y, { index: position })}
-              hitSlop={8}
-              onPress={() => onRemove(draft)}
-              style={{
-                position: 'absolute',
-                top: gap / 2 + 4,
-                right: gap / 2 + 4,
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.surface,
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <Icon name="close" size="sm" color="text" />
-            </Pressable>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;

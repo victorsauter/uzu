@@ -1,12 +1,13 @@
 import * as Location from 'expo-location';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { formatDistance } from '@/lib/geo';
 import { format, t } from '@/strings';
 import { authResponse, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { lightTheme } from '@/theme';
 
 const APP_DIR = './src/app';
 const areaPath = '/api/v1/me/home-area';
@@ -267,7 +268,7 @@ describe('my saved area', () => {
 
     expect(screen.getByLabelText(t.homeArea.label).props.value).toBe(cell.label);
     expect(screen.getByLabelText(t.homeArea.mapA11y)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: t.homeArea.cancelEdit }));
+    await fireEvent.press(screen.getByRole('button', { name: t.common.cancel }));
     expect(await screen.findByTestId('map-circle')).toBeTruthy();
   });
 
@@ -322,6 +323,36 @@ describe('my saved area', () => {
       const stored = [...secureStore().values()].join('\n');
       expect(stored).not.toContain('radiusMeters');
     });
+  });
+});
+
+describe('the form template', () => {
+  it('docks « Enregistrer ma zone » as the only primary button, under the sections', async () => {
+    mockApi(meRoute(null));
+    await openArea();
+
+    expect(await screen.findByTestId('action-bar-primary')).toHaveTextContent(t.homeArea.save);
+    expect(screen.getAllByRole('button', { name: t.homeArea.save })).toHaveLength(1);
+    const headers = screen.getAllByRole('header').map((node) => node.props.children);
+    expect(headers).toEqual(expect.arrayContaining([t.homeArea.privacyTitle, t.homeArea.title]));
+  });
+
+  it('docks « Modifier ma zone » and draws « Supprimer ma zone » as a soft danger button', async () => {
+    mockApi(meRoute(cell));
+    await openArea(cell);
+
+    expect(await screen.findByTestId('action-bar-primary')).toHaveTextContent(t.homeArea.edit);
+    const remove = screen.getByRole('button', { name: t.homeArea.remove });
+    const style = StyleSheet.flatten(remove.props.style);
+    expect(style.backgroundColor).toBe(lightTheme.colors.dangerSoft);
+  });
+
+  it('brings « Plus tard » beside the primary button from the welcome', async () => {
+    mockApi(meRoute(null));
+    await sessionStore.set(authResponse({ user: { homeArea: null } }));
+    await renderRouter(APP_DIR, { initialUrl: '/home-area?welcome=1' });
+
+    expect(await screen.findByTestId('action-bar-secondary')).toHaveTextContent(t.welcome.skip);
   });
 });
 

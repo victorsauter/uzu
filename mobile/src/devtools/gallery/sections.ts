@@ -15,23 +15,29 @@ import { TypographySection } from './TypographySection';
 export interface GallerySection {
   /** Stable identifier, also the test ID suffix of the section (`gallery-section-<id>`). */
   id: string;
+  /** Row title of the index (developer text, English). */
+  title: string;
   Component: ComponentType;
 }
 
 /**
- * The sections of the gallery, in the order they are drawn. A later pull request that adds a
+ * The sections of the gallery, in the order of the index. A later pull request that adds a
  * primitive adds one file in this folder (`ButtonSection.tsx`, drawn with `Section`) and one line here.
  */
 export const gallerySections: GallerySection[] = [
-  { id: 'colours', Component: ColoursSection },
-  { id: 'typography', Component: TypographySection },
-  { id: 'scales', Component: ScalesSection },
-  { id: 'buttons', Component: ButtonsSection },
-  { id: 'badges', Component: BadgesSection },
-  { id: 'fields', Component: FieldsSection },
-  { id: 'chips', Component: ChipsSection },
-  { id: 'cards-lists', Component: CardsListsSection },
-  { id: 'mascot', Component: MascotSection },
-  { id: 'avatars', Component: AvatarsSection },
-  { id: 'actions', Component: ActionsSection },
+  { id: 'colours', title: 'Colours', Component: ColoursSection },
+  { id: 'typography', title: 'Type roles', Component: TypographySection },
+  { id: 'scales', title: 'Scales', Component: ScalesSection },
+  { id: 'buttons', title: 'Buttons', Component: ButtonsSection },
+  { id: 'badges', title: 'Badges and banners', Component: BadgesSection },
+  { id: 'fields', title: 'Fields', Component: FieldsSection },
+  { id: 'chips', title: 'Chips and segmented control', Component: ChipsSection },
+  { id: 'cards-lists', title: 'Cards and lists', Component: CardsListsSection },
+  { id: 'mascot', title: 'Mascot and coat block', Component: MascotSection },
+  { id: 'avatars', title: 'Avatars and icons', Component: AvatarsSection },
+  {
+    id: 'actions',
+    title: 'Action bar, toast, selector, slots, templates',
+    Component: ActionsSection,
+  },
 ];

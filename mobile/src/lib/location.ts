@@ -78,15 +78,21 @@ async function readPositionInSteps(
       published = toPoint(last);
       publish({ status: 'granted', coords: published });
     }
-    const fresh = await withTimeout(
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-      POSITION_TIMEOUT_MS,
-    );
-    if (cancelled()) return;
-    if (!fresh) {
-      if (!published) publish({ status: 'unavailable', coords: null });
-      return;
+    // The fresh reading is not abandoned at the timeout: « unavailable » is published then (the
+    // screen can say so), but a fix that arrives later still replaces it. Android's first fix can
+    // take longer than the timeout, and dropping it left the « position unavailable » notice on
+    // screen next to a working position.
+    const reading = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    const timer = setTimeout(() => {
+      if (!published && !cancelled()) publish({ status: 'unavailable', coords: null });
+    }, POSITION_TIMEOUT_MS);
+    let fresh: Location.LocationObject;
+    try {
+      fresh = await reading;
+    } finally {
+      clearTimeout(timer);
     }
+    if (cancelled()) return;
     const point = toPoint(fresh);
     if (!published || distanceMeters(published, point) > POSITION_REFRESH_DISTANCE_M) {
       publish({ status: 'granted', coords: point });

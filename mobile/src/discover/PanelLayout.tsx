@@ -26,7 +26,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isSearchCapped } from '@/api/walks';
 import {
-  Button,
   EmptyState,
   ErrorState,
   Material,
@@ -81,9 +80,6 @@ const GRABBER_ACTION: Record<PanelPosition, string> = {
   1: t.discover.panelExpand,
   2: t.discover.panelShowMap,
 };
-
-/** Size of the grabber at the top of the panel (as on iOS sheets). */
-const GRABBER = { width: 36, height: 5 };
 
 /**
  * The panel's three heights. The panel runs down behind the floating tab bar, which covers
@@ -150,7 +146,7 @@ export function PanelLayout({
   location: UserLocation;
   filterState: DiscoverFilterState;
 }) {
-  const { colors, radii, spacing, shadows, minTouchSize, controlHeights } = useTheme();
+  const { colors, radii, spacing, shadows, minTouchSize, controlHeights, grabber } = useTheme();
   const insets = useSafeAreaInsets();
   const largeText = useLargeText();
   const { openWalk, createWalk, openPlace, openOrganization, openMember } = useDiscoverNavigation();
@@ -412,11 +408,16 @@ export function PanelLayout({
             accessibilityHint={t.discover.panelA11yHint}
             accessibilityValue={{ min: 0, max: 2, now: position }}
             onPress={() => moveTo(NEXT_POSITION[position])}
-            hitSlop={{ top: 8, bottom: 8, left: 80, right: 80 }}
+            hitSlop={{
+              top: spacing.sm,
+              bottom: spacing.sm,
+              left: grabber.sideSlop,
+              right: grabber.sideSlop,
+            }}
             style={{
               alignSelf: 'center',
-              width: GRABBER.width,
-              height: GRABBER.height,
+              width: grabber.width,
+              height: grabber.height,
               borderRadius: radii.pill,
               backgroundColor: colors.border,
             }}
@@ -511,22 +512,15 @@ export function PanelLayout({
               renderItem={({ item }: { item: MapItem }) =>
                 item.type === 'walk' ? (
                   item.key === selectedKey ? (
-                    // Touched on the map: its card, highlighted, with the button that opens it.
-                    <View style={{ gap: spacing.sm }}>
-                      <WalkCard
-                        walk={item.walk}
-                        origin={location.coords}
-                        selected
-                        showKind={mixed}
-                        onPress={() => openWalk(item.walk.id)}
-                      />
-                      <Button
-                        variant="tonal"
-                        label={t.map.openWalk}
-                        accessibilityHint={item.walk.title}
-                        onPress={() => openWalk(item.walk.id)}
-                      />
-                    </View>
+                    // Touched on the map: the fawn coat block (the one strong element), the
+                    // whole block opens the walk.
+                    <WalkCard
+                      walk={item.walk}
+                      origin={location.coords}
+                      selected
+                      showKind={mixed}
+                      onPress={() => openWalk(item.walk.id)}
+                    />
                   ) : (
                     <WalkCard
                       walk={item.walk}
@@ -588,9 +582,9 @@ export function PanelLayout({
 /** Opacity of the background layer over the panel's glass at the low and middle positions. */
 const PANEL_VEIL = 0.5;
 
-function PanelBackground({ style, animatedIndex }: BottomSheetBackgroundProps) {
+export function PanelBackground({ style, animatedIndex }: BottomSheetBackgroundProps) {
   const { colors, radii } = useTheme();
-  const corners = { borderTopLeftRadius: radii.lg, borderTopRightRadius: radii.lg };
+  const corners = { borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl };
   const opaqueStyle = useAnimatedStyle(() => ({
     opacity: interpolate(animatedIndex.value, [1, 2], [PANEL_VEIL, 1], Extrapolation.CLAMP),
   }));

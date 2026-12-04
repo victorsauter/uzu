@@ -1,9 +1,12 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
+import type { ReactTestInstance } from 'react-test-renderer';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { t } from '@/strings';
 import { authResponse, carerProfile, careFixture, testUser, walkResult } from '@/test/fixtures';
 import { mockApi, ok, type MockHandler } from '@/test/mockApi';
+import { borderWidths, lightColors, radii, statusDot } from '@/theme/tokens';
 
 const APP_DIR = './src/app';
 const HOUR = 60 * 60 * 1000;
@@ -106,5 +109,36 @@ describe('the dot of the calendar button', () => {
     const asked = (path: string) => calls.filter((call) => call.path.startsWith(path)).length;
     expect(asked('/api/v1/me/walks')).toBe(2);
     expect(asked('/api/v1/me/cares')).toBe(2);
+  });
+});
+
+describe('the look of the calendar button', () => {
+  it('is a round tonal button in a header (feed), on the primarySoft circle', async () => {
+    await openAt('/feed');
+    const face = await screen.findByTestId('agenda-button-face');
+
+    const circle = StyleSheet.flatten(
+      (face.children[0] as unknown as ReactTestInstance).props.style,
+    );
+    expect(circle.backgroundColor).toBe(lightColors.primarySoft);
+    expect(circle.borderRadius).toBe(circle.width / 2);
+    expect(circle.width).toBeGreaterThanOrEqual(44);
+  });
+
+  it('keeps the dot on the tokens: size, ring and corner', async () => {
+    await openAt('/feed', {
+      'GET /api/v1/me/walks': (call) =>
+        ok(roleOf(call) === 'Organizer' ? [walkResult({ startsAt: inHours(5) })] : []),
+    });
+    const dot = StyleSheet.flatten((await screen.findByTestId('agenda-dot')).props.style);
+
+    expect(dot).toMatchObject({
+      width: statusDot.size,
+      height: statusDot.size,
+      top: statusDot.inset,
+      right: statusDot.inset,
+      borderWidth: borderWidths.control,
+      borderRadius: radii.pill,
+    });
   });
 });

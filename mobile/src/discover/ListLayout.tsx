@@ -15,6 +15,7 @@ import type { PlaceResponse, WalkSearchResult } from '@/api/types';
 import { isSearchCapped, searchParamsAround } from '@/api/walks';
 import {
   Button,
+  IconButton,
   EmptyState,
   ErrorState,
   Material,
@@ -430,66 +431,55 @@ function FullScreenMap({
           ) : null}
           {notice}
           {selected ? (
-            <View>
+            <View testID="selected-walk" style={{ gap: spacing.sm }}>
               <Material
-                testID="selected-walk"
-                style={{ gap: spacing.xs, padding: spacing.sm, borderRadius: radii.lg }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: spacing.sm,
+                  minHeight: minTouchSize,
+                  paddingLeft: spacing.md,
+                  paddingRight: spacing.xs,
+                  borderRadius: radii.pill,
+                }}
               >
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: spacing.sm,
-                    minHeight: minTouchSize,
-                    paddingLeft: spacing.sm,
-                  }}
-                >
-                  <Text variant="caption" color="textMuted" style={{ flexShrink: 1 }}>
-                    {t.discover.openWalkHint}
-                  </Text>
-                  <Button
-                    variant="tonal"
-                    label={t.discover.closeWalk}
-                    accessibilityLabel={t.discover.closeWalkA11y}
-                    onPress={() => setSelected(null)}
-                  />
-                </View>
-                <WalkCard
-                  compact
-                  walk={selected}
-                  origin={location.coords}
-                  onPress={() => onOpenWalk(selected.id)}
-                />
+                <Text variant="caption" color="textMuted" style={{ flexShrink: 1 }}>
+                  {t.discover.openWalkHint}
+                </Text>
                 <Button
                   variant="tonal"
-                  label={t.map.openWalk}
-                  accessibilityHint={selected.title}
-                  onPress={() => onOpenWalk(selected.id)}
+                  label={t.discover.closeWalk}
+                  accessibilityLabel={t.discover.closeWalkA11y}
+                  onPress={() => setSelected(null)}
                 />
               </Material>
+              {/* The fawn coat block, the one strong element; the whole block opens the walk. */}
+              <WalkCard
+                compact
+                selected
+                walk={selected}
+                origin={location.coords}
+                onPress={() => onOpenWalk(selected.id)}
+              />
             </View>
           ) : null}
           {selectedPlace ? (
-            <View>
-              <Material
-                testID="selected-place"
-                style={{ gap: spacing.xs, padding: spacing.sm, borderRadius: radii.lg }}
-              >
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Button
-                    variant="tonal"
-                    label={t.map.close}
-                    accessibilityLabel={t.map.closeA11y}
-                    onPress={() => setSelectedPlace(null)}
-                  />
-                </View>
-                <PlaceCard
-                  place={selectedPlace}
-                  origin={location.coords}
-                  onOpen={() => onOpenPlace(selectedPlace)}
+            <View testID="selected-place" style={{ gap: spacing.sm }}>
+              <View style={{ alignItems: 'flex-end' }}>
+                <IconButton
+                  icon="close"
+                  variant="material"
+                  accessibilityLabel={t.map.closeA11y}
+                  onPress={() => setSelectedPlace(null)}
                 />
-              </Material>
+              </View>
+              <PlaceCard
+                place={selectedPlace}
+                origin={location.coords}
+                selected
+                onOpen={() => onOpenPlace(selectedPlace)}
+              />
             </View>
           ) : null}
           <SearchAndFilters

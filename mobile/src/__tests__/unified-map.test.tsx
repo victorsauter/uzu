@@ -46,6 +46,9 @@ async function open(layout: 'panel' | 'list' = 'panel') {
   await renderRouter(APP_DIR, { initialUrl: '/' });
 }
 
+/** The walk selected on the map: the fawn coat block, one target, ending with « Voir la balade ». */
+const selectedBlock = () =>
+  screen.findByRole('button', { name: new RegExp(`${t.walk.selected}.*${t.map.openWalk}$`) });
 const chip = (id: string) => screen.getAllByTestId(`map-chip-${id}`).at(-1)!;
 const isLit = (id: string) => chip(id).props.accessibilityState?.selected === true;
 
@@ -291,9 +294,10 @@ describe('the card of a touched marker', () => {
     expect(within(card).getByText(t.map.kindCarer)).toBeTruthy();
     expect(within(card).getByText(t.map.selected)).toBeTruthy();
     expect(within(card).getByText('Zone approximative, l’adresse reste privée.')).toBeTruthy();
-    expect(within(card).getAllByRole('button')).toHaveLength(1);
+    // The whole card is the one target, named with what it opens.
+    expect(card).toHaveAccessibleName(new RegExp(`${t.map.openProfile}$`));
 
-    await fireEvent.press(within(card).getByRole('button', { name: t.map.openProfile }));
+    await fireEvent.press(card);
     await waitFor(() => expect(screen).toHavePathname(`/users/${carer.userId}`));
   });
 
@@ -309,7 +313,8 @@ describe('the card of a touched marker', () => {
     const card = await screen.findByTestId(`place-card-${kennel.id}`);
     expect(within(card).getByText(t.map.kindKennel)).toBeTruthy();
     expect(within(card).queryByText(t.map.approximate)).toBeNull();
-    await fireEvent.press(within(card).getByRole('button', { name: t.map.openShowcase }));
+    expect(card).toHaveAccessibleName(new RegExp(`${t.map.openShowcase}$`));
+    await fireEvent.press(card);
     await waitFor(() => expect(screen).toHavePathname(`/organizations/${kennel.organizationId}`));
   });
 
@@ -324,7 +329,7 @@ describe('the card of a touched marker', () => {
     await fireEvent.press(screen.getByTestId('zone-marker'));
     const card = await screen.findByTestId(`place-card-${request.id}`);
     expect(within(card).getByText(t.map.approximate)).toBeTruthy();
-    await fireEvent.press(within(card).getByRole('button', { name: t.map.openRequest }));
+    await fireEvent.press(card);
     await waitFor(() => expect(screen).toHavePathname(`/care-requests/${request.careRequestId}`));
   });
 
@@ -337,7 +342,8 @@ describe('the card of a touched marker', () => {
     await screen.findByText(lake.title);
 
     await fireEvent.press(screen.getByTestId('map-marker'));
-    await fireEvent.press(await screen.findByRole('button', { name: t.map.openWalk }));
+    // The selected walk is the fawn coat block: the whole block opens the walk.
+    await fireEvent.press(await selectedBlock());
     await waitFor(() => expect(screen).toHavePathname(`/walks/${lake.id}`));
   });
 
@@ -376,7 +382,7 @@ describe('when GET /places fails', () => {
 
     // A touched walk still opens.
     await fireEvent.press(screen.getByTestId('map-marker'));
-    expect(await screen.findByRole('button', { name: t.map.openWalk })).toBeTruthy();
+    expect(await selectedBlock()).toBeTruthy();
 
     fail = false;
     const before = placesCalls(calls).length;

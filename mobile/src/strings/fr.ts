@@ -1293,8 +1293,9 @@ export const fr = {
     breedPlaceholder: 'Par exemple : border collie.',
     description: 'Description',
     descriptionPlaceholder: 'Caractère, habitudes, ce qu’il faut savoir.',
-    /** Sections of the dog form (the character and « Il adore » reuse their titles below). */
+    /** Sections of the dog form (« Il adore » reuses its title below). */
     sectionIdentity: 'Identité',
+    characterTitle: 'Son caractère',
     sectionLegal: 'Réglementation',
     noBreed: 'Race non renseignée',
     noDescription: 'Pas de description.',

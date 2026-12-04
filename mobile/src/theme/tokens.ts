@@ -397,6 +397,11 @@ export const coatBlock = {
   darkButtonOutlineOpacity: 0.4,
 } as const;
 
+/** The map that places a point in a form (the meeting point of a walk, the area of a profile). */
+export const mapPicker = {
+  height: 240,
+} as const;
+
 /** The map at the top of the walk page, under the status bar, edge to edge (charter 6.2: about 250). */
 export const detailMap = {
   height: 250,
@@ -630,6 +635,7 @@ export interface Theme {
   mascotSizes: typeof mascotSizes;
   mascotColors: typeof mascotColors;
   coatBlock: typeof coatBlock;
+  mapPicker: typeof mapPicker;
   detailMap: typeof detailMap;
   statusDot: typeof statusDot;
   grabber: typeof grabber;
@@ -664,6 +670,7 @@ export const lightTheme: Theme = {
   mascotSizes,
   mascotColors,
   coatBlock,
+  mapPicker,
   detailMap,
   statusDot,
   grabber,

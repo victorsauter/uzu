@@ -269,3 +269,75 @@ describe('edit a walk', () => {
     expect(await screen.findByText(t.walk.notOrganizer)).toBeTruthy();
   });
 });
+
+describe('walk form on the form template (charter 6.6)', () => {
+  it('shows the fawn preview block, which follows the title and the place as they are typed', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    expect(screen.getAllByTestId(/^coat-block-/)).toHaveLength(1);
+    expect(screen.getByTestId('coat-block-fawn')).toBeTruthy();
+    expect(screen.getByText(t.walk.previewKicker)).toBeTruthy();
+    expect(screen.getByText(t.walk.previewTitleEmpty)).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText(t.walk.title), 'Tour du lac');
+    await fireEvent.changeText(screen.getByLabelText(t.walk.locationLabel), 'Fontaine');
+    expect(screen.queryByText(t.walk.previewTitleEmpty)).toBeNull();
+    // Title in the block (the field holds it as its value, not as text), then the place in its caption.
+    expect(screen.getByText('Tour du lac')).toBeTruthy();
+    expect(screen.getByText('Fontaine')).toBeTruthy();
+  });
+
+  it('is cut into sections, with « Facultatif » on the two optional fields and nowhere else', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    const headers = screen.getAllByRole('header').map((node) => node.props.children);
+    expect(headers).toEqual(
+      expect.arrayContaining([
+        t.walk.sectionWalk,
+        t.walk.meetingPoint,
+        t.walk.sectionDogs,
+        t.walk.sectionRepeat,
+      ]),
+    );
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(2); // description, rules
+    expect(screen.queryByText(/facultatif/)).toBeNull();
+  });
+
+  it('chooses the leash and the access with two segmented controls, the sizes with chips', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    const radios = screen.getAllByRole('radio').map((node) => node.props.accessibilityLabel);
+    expect(radios).toEqual([
+      'Laisse obligatoire',
+      'Liberté possible',
+      'Ouverte',
+      'Sur approbation',
+    ]);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3); // the sizes
+    await fireEvent.press(screen.getByRole('radio', { name: 'Liberté possible' }));
+    expect(screen.getByRole('radio', { name: 'Liberté possible' })).toBeSelected();
+  });
+
+  it('docks « Créer la balade » as the one primary button, with no reason line while it can be pressed', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    expect(screen.getByTestId('action-bar-primary')).toHaveTextContent(t.walk.create);
+    expect(screen.getAllByRole('button', { name: t.walk.create })).toHaveLength(1);
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
+  });
+
+  it('docks « Enregistrer » on edit, without the weekly switch', async () => {
+    mockApi({ [`GET /api/v1/walks/${created.id}`]: () => ok(created) });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/walks/${created.id}/edit` });
+    await screen.findByDisplayValue(created.title);
+
+    expect(screen.getByTestId('action-bar-primary')).toHaveTextContent(t.common.save);
+    expect(screen.queryByText(t.walk.repeatWeekly)).toBeNull();
+    expect(screen.queryByText(t.walk.sectionRepeat)).toBeNull();
+  });
+});

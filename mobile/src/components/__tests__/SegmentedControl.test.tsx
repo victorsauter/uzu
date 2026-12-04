@@ -1,11 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, processColor, StyleSheet } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
+import { withAlpha } from '@/lib/color';
 import { haptics } from '@/lib/haptics';
 import { renderWithTheme } from '@/test/render';
-import { controlHeights, darkColors, lightColors, touchTarget } from '@/theme';
+import { controlHeights, darkColors, lightColors, lightTheme } from '@/theme';
 
 import { SegmentedControl } from '..';
 
@@ -16,6 +17,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 afterEach(() => {
+  Platform.OS = 'ios';
   jest.mocked(Reanimated.useReducedMotion).mockReturnValue(false);
 });
 
@@ -166,12 +168,38 @@ describe('SegmentedControl', () => {
     });
   });
 
-  it('keeps a touch target of at least the platform minimum on each segment', async () => {
+  it.each([
+    ['ios', 44],
+    ['android', 48],
+  ] as const)(
+    'keeps a touch target of at least %s minimum on each segment',
+    async (os, minimum) => {
+      Platform.OS = os;
+      await renderWithTheme(<Controlled />);
+      const slop = screen.getByTestId('seg-required').props.hitSlop as
+        { top: number; bottom: number } | undefined;
+      expect(controlHeights.sm + (slop?.top ?? 0) + (slop?.bottom ?? 0)).toBeGreaterThanOrEqual(
+        minimum,
+      );
+    },
+  );
+
+  it('has no ripple on iOS', async () => {
     await renderWithTheme(<Controlled />);
-    const { top, bottom } = screen.getByTestId('seg-required').props.hitSlop as {
-      top: number;
-      bottom: number;
-    };
-    expect(controlHeights.sm + top + bottom).toBeGreaterThanOrEqual(touchTarget);
+    expect(screen.getByTestId('seg-free').props.nativeForegroundAndroid).toBeUndefined();
+  });
+
+  it('has a ripple inside each segment on Android, in its label colour, clipped to its capsule', async () => {
+    Platform.OS = 'android';
+    await renderWithTheme(<Controlled />);
+    const selected = screen.getByTestId('seg-required');
+    const other = screen.getByTestId('seg-free');
+    expect(other.props.nativeForegroundAndroid.color).toBe(
+      processColor(withAlpha(lightTheme.colors.text, lightTheme.opacity.ripple)),
+    );
+    expect(selected.props.nativeForegroundAndroid.color).toBe(
+      processColor(withAlpha(lightTheme.colors.onPro, lightTheme.opacity.ripple)),
+    );
+    expect(style(other)).toMatchObject({ overflow: 'hidden', borderRadius: 999 });
   });
 });

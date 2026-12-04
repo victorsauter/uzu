@@ -1,10 +1,11 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Platform, processColor, StyleSheet } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
+import { withAlpha } from '@/lib/color';
 import { haptics } from '@/lib/haptics';
 import { renderWithTheme } from '@/test/render';
-import { controlHeights, darkColors, lightColors, touchTarget, typography } from '@/theme';
+import { controlHeights, darkColors, lightColors, lightTheme, typography } from '@/theme';
 
 import { Chip, ChipRow, ChoiceGroup, type ChipKind } from '..';
 
@@ -24,6 +25,7 @@ jest.mock('react-native-reanimated', () => {
 });
 
 afterEach(() => {
+  Platform.OS = 'ios';
   jest.mocked(Reanimated.useReducedMotion).mockReturnValue(false);
 });
 
@@ -165,7 +167,11 @@ describe('Chip accessibility and touch', () => {
     expect(chip.props.accessibilityState).toMatchObject({ expanded: true });
   });
 
-  it('keeps a touch target of at least the platform minimum on every kind', async () => {
+  it.each([
+    ['ios', 44],
+    ['android', 48],
+  ] as const)('keeps a touch target of at least %s minimum on every kind', async (os, minimum) => {
+    Platform.OS = os;
     await renderWithTheme(
       <>
         <Chip kind="filter" label="A" testID="filter" />
@@ -178,11 +184,9 @@ describe('Chip accessibility and touch', () => {
       ['choice', controlHeights.md],
       ['floating', controlHeights.md],
     ] as const) {
-      const { top, bottom } = screen.getByTestId(id).props.hitSlop as {
-        top: number;
-        bottom: number;
-      };
-      expect(height + top + bottom).toBeGreaterThanOrEqual(touchTarget);
+      const slop = screen.getByTestId(id).props.hitSlop as
+        { top: number; bottom: number } | undefined;
+      expect(height + (slop?.top ?? 0) + (slop?.bottom ?? 0)).toBeGreaterThanOrEqual(minimum);
     }
   });
 
@@ -312,5 +316,54 @@ describe('ChipRow', () => {
       flexDirection: 'row',
       flexWrap: 'wrap',
     });
+  });
+});
+
+describe('Chip press feedback', () => {
+  const ripple = (id: string) => screen.getByTestId(id).props.nativeForegroundAndroid;
+
+  it('has no ripple on iOS', async () => {
+    await renderWithTheme(<Chip label="Amis" selected={false} testID="chip" />);
+    expect(ripple('chip')).toBeUndefined();
+  });
+
+  it('has a ripple on Android in the label colour, clipped to the capsule', async () => {
+    Platform.OS = 'android';
+    await renderWithTheme(
+      <>
+        <Chip label="Amis" selected={false} testID="off" />
+        <Chip label="Amis" selected testID="on" />
+        <Chip kind="choice" label="Choix" testID="choice" />
+      </>,
+    );
+    expect(ripple('off').borderless).toBe(false);
+    expect(ripple('off').color).toBe(
+      processColor(withAlpha(lightTheme.colors.text, lightTheme.opacity.ripple)),
+    );
+    expect(ripple('on').color).toBe(
+      processColor(withAlpha(lightTheme.colors.onPro, lightTheme.opacity.ripple)),
+    );
+    for (const id of ['off', 'on', 'choice']) {
+      expect(style(screen.getByTestId(id))).toMatchObject({
+        overflow: 'hidden',
+        borderRadius: 999,
+      });
+    }
+  });
+
+  it('does not clip a floating chip, which would cut the shadow of its material', async () => {
+    Platform.OS = 'android';
+    await renderWithTheme(<Chip kind="floating" label="Taille" testID="chip" />);
+    expect(ripple('chip')).toBeTruthy();
+    expect(style(screen.getByTestId('chip'))).toMatchObject({
+      overflow: 'visible',
+      borderRadius: controlHeights.md / 2,
+    });
+  });
+
+  it('has no ripple on a dog tag, which is not pressable', async () => {
+    Platform.OS = 'android';
+    await renderWithTheme(<Chip kind="tag" label="Filou" testID="chip" />);
+    expect(ripple('chip')).toBeUndefined();
   });
 });

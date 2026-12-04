@@ -280,7 +280,7 @@ function WalkDetailContent({ walk, partial }: { walk: WalkDetail; partial: boole
         <Text>{walk.locationLabel}</Text>
         <Button
           label={Platform.OS === 'ios' ? t.walk.openInMaps : t.walk.openInMapsAndroid}
-          variant="secondary"
+          variant="tonal"
           onPress={() => void openInMaps(walk)}
         />
       </Card>
@@ -303,7 +303,7 @@ function WalkDetailContent({ walk, partial }: { walk: WalkDetail; partial: boole
                 <Text color="textMuted">{t.thread.entryHint}</Text>
                 <Button
                   label={t.thread.open}
-                  variant="secondary"
+                  variant="tonal"
                   onPress={() =>
                     router.push({ pathname: '/walks/[id]/messages', params: { id: walk.id } })
                   }
@@ -365,7 +365,7 @@ function WalkDetailContent({ walk, partial }: { walk: WalkDetail; partial: boole
           {organizer && walk.repeatsWeekly ? (
             <Button
               label={t.walk.stopSeries}
-              variant="secondary"
+              variant="tonal"
               loading={stopSeries.isPending}
               onPress={confirmStopSeries}
             />
@@ -374,7 +374,7 @@ function WalkDetailContent({ walk, partial }: { walk: WalkDetail; partial: boole
           {!organizer ? (
             <Button
               label={t.report.action}
-              variant="secondary"
+              variant="tonal"
               onPress={() => router.push(reportHref('walk', walk.id, walk.title))}
             />
           ) : null}

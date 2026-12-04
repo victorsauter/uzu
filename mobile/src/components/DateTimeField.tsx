@@ -3,17 +3,16 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform } from 'react-native';
 
 import { formatDay, formatTime } from '@/lib/dates';
-import { useLargeText, useTheme } from '@/theme';
 
-import { Button } from './Button';
-import { FieldAnchor } from './FormScroll';
-import { Text } from './Text';
+import { FieldFrame, FieldRow, PickerBox } from './FieldShell';
 
 export interface DateTimeFieldProps {
   label: string;
+  /** Shows « Facultatif » at the right of the label line. */
+  optional?: boolean;
   value: Date;
   onChange: (value: Date) => void;
   /** Earliest selectable day (a walk starts in the future). */
@@ -39,11 +38,13 @@ function merge(base: Date, picked: Date, mode: Mode): Date {
 }
 
 /**
- * Day and time of an event, in the device's time zone. Android opens the
- * system dialogs; iOS shows the inline calendar or the time wheel.
+ * Day and time of an event, in the device's time zone: two fields side by side (each takes half,
+ * they stack at 130 % text), drawn like text fields with a calendar and a clock icon (charter 4.10).
+ * Android opens the system dialogs; iOS shows the inline calendar or the time wheel.
  */
 export function DateTimeField({
   label,
+  optional,
   value,
   onChange,
   minimumDate,
@@ -54,9 +55,6 @@ export function DateTimeField({
   hint,
   name,
 }: DateTimeFieldProps) {
-  const { spacing } = useTheme();
-  // With enlarged text the two buttons no longer fit side by side (« 10:0 » cut short): stack them.
-  const stacked = useLargeText();
   const [open, setOpen] = useState<Mode | null>(null);
   const day = formatDay(value);
   const time = formatTime(value);
@@ -84,26 +82,25 @@ export function DateTimeField({
   }
 
   return (
-    <FieldAnchor name={name} style={{ gap: spacing.xs }}>
-      <Text variant="label">{label}</Text>
-      <View style={{ flexDirection: stacked ? 'column' : 'row', gap: spacing.sm }}>
-        <View style={{ flex: stacked ? undefined : 3 }}>
-          <Button
-            label={day}
-            variant="secondary"
-            accessibilityLabel={`${dateA11yLabel} : ${day}`}
-            onPress={() => openPicker('date')}
-          />
-        </View>
-        <View style={{ flex: stacked ? undefined : 2 }}>
-          <Button
-            label={time}
-            variant="secondary"
-            accessibilityLabel={`${timeA11yLabel} : ${time}`}
-            onPress={() => openPicker('time')}
-          />
-        </View>
-      </View>
+    <FieldFrame name={name} label={label} optional={optional} error={error} hint={hint}>
+      <FieldRow testID="date-time-row">
+        <PickerBox
+          label={dateA11yLabel}
+          value={day}
+          icon="calendar"
+          error={error}
+          accessibilityLabel={`${dateA11yLabel} : ${day}`}
+          onPress={() => openPicker('date')}
+        />
+        <PickerBox
+          label={timeA11yLabel}
+          value={time}
+          icon="clock"
+          error={error}
+          accessibilityLabel={`${timeA11yLabel} : ${time}`}
+          onPress={() => openPicker('time')}
+        />
+      </FieldRow>
       {open && Platform.OS === 'ios' ? (
         <DateTimePicker
           value={value}
@@ -116,15 +113,6 @@ export function DateTimeField({
           onChange={handleChange(open)}
         />
       ) : null}
-      {error ? (
-        <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : hint ? (
-        <Text variant="caption" color="textMuted">
-          {hint}
-        </Text>
-      ) : null}
-    </FieldAnchor>
+    </FieldFrame>
   );
 }

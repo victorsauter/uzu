@@ -166,7 +166,7 @@ export default function MembersScreen() {
                   <Button
                     label={t.organization.decline}
                     accessibilityLabel={format(t.organization.declineA11y, { name })}
-                    variant="secondary"
+                    variant="tonal"
                     loading={
                       decide.isPending &&
                       decide.variables?.membershipId === request.id &&
@@ -216,7 +216,7 @@ export default function MembersScreen() {
                       : t.organization.promoteA11y,
                     { name },
                   )}
-                  variant="secondary"
+                  variant="tonal"
                   loading={changeRole.isPending && changeRole.variables?.membershipId === member.id}
                   onPress={() => {
                     setError(null);
@@ -234,7 +234,7 @@ export default function MembersScreen() {
                 <Button
                   label={t.organization.remove}
                   accessibilityLabel={format(t.organization.removeA11y, { name })}
-                  variant="secondary"
+                  variant="tonal"
                   loading={remove.isPending && remove.variables === member.id}
                   onPress={() => confirmRemove(member)}
                 />

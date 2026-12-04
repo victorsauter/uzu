@@ -99,14 +99,14 @@ export default function NotificationSettingsScreen() {
         {permission === 'denied' ? (
           <Button
             label={t.notifications.openSettings}
-            variant="secondary"
+            variant="tonal"
             onPress={() => void openAppSettings()}
           />
         ) : null}
         {permission === 'undetermined' ? (
           <Button
             label={t.notifications.enable}
-            variant="secondary"
+            variant="tonal"
             onPress={() => void enableNotifications().then(setPermission)}
           />
         ) : null}

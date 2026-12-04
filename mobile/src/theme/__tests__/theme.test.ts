@@ -5,6 +5,7 @@ import {
   badgeSizes,
   borderWidths,
   buttonLabels,
+  buttonPaddings,
   controlHeights,
   createButtonSize,
   darkColors,
@@ -48,7 +49,7 @@ const pairs: [keyof ColorTokens, keyof ColorTokens, number][] = [
   ['textMuted', 'surface', 4.5],
   ['textMuted', 'surfaceMuted', 4.5], // neutral badges
   ['textMuted', 'primarySoft', 4.5], // description of a selected card
-  ['primary', 'surface', 4.5], // links, secondary buttons
+  ['primary', 'surface', 4.5], // links
   ['primary', 'background', 4.5],
   ['primary', 'surfaceMuted', 4.5], // accents on a warm-black or sand coat block
   ['primary', 'primarySoft', 4.5], // selected chip, « 3/4 chiens »
@@ -139,7 +140,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
 
   it('has the border widths and the opacities', () => {
     expect(borderWidths).toEqual({ hairline: StyleSheet.hairlineWidth, thin: 1, control: 1.5 });
-    expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, veil: 0.5 });
+    expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, veil: 0.5, ripple: 0.12 });
   });
 
   it('has the display and captionStrong roles, and the button label sizes apart', () => {
@@ -150,6 +151,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
       md: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
       lg: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
     });
+    expect(buttonPaddings).toEqual({ sm: 14, md: 18, lg: 24 });
     expect(Object.keys(typography)).toEqual([
       'display',
       'title',
@@ -221,6 +223,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.borderWidths).toBe(borderWidths);
     expect(theme.opacity).toBe(opacity);
     expect(theme.buttonLabels).toBe(buttonLabels);
+    expect(theme.buttonPaddings).toBe(buttonPaddings);
     expect(theme.touchTarget).toBe(touchTarget);
     expect(theme.minTouchSize).toBe(minTouchSize);
     expect(theme.radii.xl).toBe(28);

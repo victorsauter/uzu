@@ -564,7 +564,7 @@ export default function DogDetailScreen() {
         <View style={{ gap: spacing.md }}>
           <Button
             label={t.report.action}
-            variant="secondary"
+            variant="tonal"
             onPress={() => router.push(reportHref('dog', data.id, data.name))}
           />
         </View>
@@ -574,7 +574,7 @@ export default function DogDetailScreen() {
           {rights.canRequestCare ? (
             <Button
               label={t.care.askCare}
-              variant="secondary"
+              variant="tonal"
               onPress={() =>
                 router.push({ pathname: '/care-requests/new', params: { dogId: data.id } })
               }
@@ -589,7 +589,7 @@ export default function DogDetailScreen() {
           {canLeave ? (
             <Button
               label={format(t.dog.leave, { name: data.name })}
-              variant="secondary"
+              variant="tonal"
               loading={leaveDog.isPending}
               onPress={confirmLeave}
             />

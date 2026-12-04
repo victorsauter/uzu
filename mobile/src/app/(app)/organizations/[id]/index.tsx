@@ -107,7 +107,7 @@ function AddressCard({ organization }: { organization: OrganizationDetail }) {
           label={
             Platform.OS === 'ios' ? t.organization.openInMaps : t.organization.openInMapsAndroid
           }
-          variant="secondary"
+          variant="tonal"
           onPress={() => {
             void openMapsAt(point, place).then((opened) => {
               if (!opened) Alert.alert(t.organization.openInMapsFailed);
@@ -329,7 +329,7 @@ function OrganizationContent({
                 {owner ? (
                   <Button
                     label={t.organization.edit}
-                    variant="secondary"
+                    variant="tonal"
                     onPress={() =>
                       router.push({
                         pathname: '/organizations/[id]/edit',
@@ -340,7 +340,7 @@ function OrganizationContent({
                 ) : null}
                 <Button
                   label={t.organization.leave}
-                  variant="secondary"
+                  variant="tonal"
                   loading={remove.isPending}
                   onPress={confirmLeave}
                 />
@@ -351,7 +351,7 @@ function OrganizationContent({
                 <Text color="textMuted">{t.organization.requestedHint}</Text>
                 <Button
                   label={t.organization.withdraw}
-                  variant="secondary"
+                  variant="tonal"
                   loading={remove.isPending}
                   onPress={confirmWithdraw}
                 />

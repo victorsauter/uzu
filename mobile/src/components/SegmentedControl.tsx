@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { haptics } from '@/lib/haptics';
+import { hitSlopFor } from '@/lib/touchTarget';
 import { useTheme } from '@/theme';
 
 import type { ChoiceOption } from './Chip';
@@ -33,7 +34,7 @@ export function SegmentedControl<T extends string>({
   accessibilityLabel,
   testID,
 }: SegmentedControlProps<T>) {
-  const { colors, radii, spacing, controlHeights, touchTarget, motion } = useTheme();
+  const { colors, radii, spacing, controlHeights, motion } = useTheme();
   const reducedMotion = useReducedMotion();
   const [trackWidth, setTrackWidth] = useState(0);
   const selectedIndex = Math.max(
@@ -41,7 +42,6 @@ export function SegmentedControl<T extends string>({
     options.findIndex((option) => option.value === value),
   );
   const segmentWidth = (trackWidth - 2 * spacing.xs) / options.length;
-  const slop = Math.max(0, (touchTarget - controlHeights.sm) / 2);
 
   return (
     <View
@@ -90,7 +90,9 @@ export function SegmentedControl<T extends string>({
               haptics.selection();
               onChange(option.value);
             }}
-            hitSlop={{ top: slop, bottom: slop }}
+            hitSlop={hitSlopFor(controlHeights.sm)}
+            // Android: the ripple stays inside the segment, a capsule, in its label colour.
+            ripple={{ color: selected ? colors.onPro : colors.text }}
             style={{
               flex: 1,
               alignItems: 'center',
@@ -98,6 +100,7 @@ export function SegmentedControl<T extends string>({
               minHeight: controlHeights.sm,
               paddingHorizontal: spacing.sm,
               borderRadius: radii.pill,
+              overflow: 'hidden',
             }}
           >
             <Text variant="label" color={selected ? 'onPro' : 'text'} align="center">

@@ -10,6 +10,7 @@ import {
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { haptics } from '@/lib/haptics';
+import { hitSlopFor } from '@/lib/touchTarget';
 import { useTheme, type ColorTokens } from '@/theme';
 
 import { CountBadge } from './CountBadge';
@@ -59,6 +60,12 @@ function chipColors(
   return { background: 'surfaceMuted', label: 'text' };
 }
 
+/** The colour of the label and icons, also the tint of the Android ripple. */
+function chipLabelColor(kind: ChipKind, selected: boolean, disabled: boolean): keyof ColorTokens {
+  if (kind === 'floating') return disabled ? 'textMuted' : selected ? 'onPrimary' : 'text';
+  return chipColors(kind, selected, disabled).label;
+}
+
 /**
  * What a chip looks like, without the touch: `Chip` wraps it in a press target, and a control that
  * opens a menu of its own (`MenuPill`) draws it inside its own target.
@@ -79,13 +86,7 @@ export function ChipFace({
   const reducedMotion = useReducedMotion();
   const floating = kind === 'floating';
   const palette = chipColors(kind, selected, disabled);
-  const labelColor: keyof ColorTokens = floating
-    ? disabled
-      ? 'textMuted'
-      : selected
-        ? 'onPrimary'
-        : 'text'
-    : palette.label;
+  const labelColor = chipLabelColor(kind, selected, disabled);
   const height =
     kind === 'filter' ? controlHeights.sm : kind === 'tag' ? dogTag.height : controlHeights.md;
   const showsCheck = kind === 'choice' && selected;
@@ -184,7 +185,7 @@ export function Chip({
   testID,
   ...face
 }: ChipProps) {
-  const { controlHeights, touchTarget } = useTheme();
+  const { colors, radii, controlHeights } = useTheme();
   const faceTestID = testID ? `face-${testID}` : undefined;
 
   if (kind === 'tag') {
@@ -196,7 +197,6 @@ export function Chip({
   }
 
   const height = kind === 'filter' ? controlHeights.sm : controlHeights.md;
-  const slop = Math.max(0, (touchTarget - height) / 2);
   const ticks = haptic ?? selected !== undefined;
   return (
     <PressableScale
@@ -215,7 +215,14 @@ export function Chip({
         if (ticks) haptics.selection();
         onPress?.();
       }}
-      hitSlop={{ top: slop, bottom: slop }}
+      hitSlop={hitSlopFor(height)}
+      // Android: a ripple in the label colour, clipped to the capsule. A floating chip is not
+      // clipped (it would cut the shadow of its material), the ripple follows its corner radius.
+      ripple={{ color: colors[chipLabelColor(kind, selected ?? false, disabled ?? false)] }}
+      style={{
+        borderRadius: kind === 'floating' ? controlHeights.md / 2 : radii.pill,
+        overflow: kind === 'floating' ? 'visible' : 'hidden',
+      }}
     >
       <ChipFace {...face} kind={kind} selected={selected} disabled={disabled} testID={faceTestID} />
     </PressableScale>

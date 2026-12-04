@@ -294,7 +294,7 @@ function CareRequestView({
           {canStopSeries ? (
             <Button
               label={t.care.stopSeries}
-              variant="secondary"
+              variant="tonal"
               loading={stopSeries.isPending}
               onPress={confirmStopSeries}
             />
@@ -312,7 +312,7 @@ function CareRequestView({
       {!isCreator ? (
         <Button
           label={t.report.action}
-          variant="secondary"
+          variant="tonal"
           onPress={() =>
             router.push(
               reportHref(
@@ -460,7 +460,7 @@ function CarerActions({
       accessibilityLabel={format(t.conversation.discussA11y, {
         name: request.createdBy?.displayName ?? t.care.deletedUser,
       })}
-      variant="secondary"
+      variant="tonal"
       onPress={() =>
         router.push({ pathname: '/conversations/[id]', params: { id: conversationId } })
       }
@@ -496,7 +496,7 @@ function CarerActions({
           />
           <Button
             label={t.care.declineInvitation}
-            variant="secondary"
+            variant="tonal"
             loading={decline.isPending}
             disabled={busy}
             onPress={() => {
@@ -526,7 +526,7 @@ function CarerActions({
         {mine.status === 'Pending' && mine.origin === 'Applied' ? (
           <Button
             label={t.care.withdraw}
-            variant="secondary"
+            variant="tonal"
             loading={withdraw.isPending}
             disabled={busy}
             onPress={() => {
@@ -555,6 +555,7 @@ function CarerActions({
       {addressLater}
       <TextField
         label={t.care.helpMessage}
+        optional
         hint={t.care.helpMessageHint}
         value={message}
         onChangeText={setMessage}

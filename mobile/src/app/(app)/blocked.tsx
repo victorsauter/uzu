@@ -77,7 +77,7 @@ export default function BlockedUsersScreen() {
             <Button
               label={t.block.unblock}
               accessibilityLabel={format(t.block.unblockA11y, { name: item.user.displayName })}
-              variant="secondary"
+              variant="tonal"
               loading={unblock.isPending && unblock.variables === item.user.id}
               onPress={() => {
                 setError(null);

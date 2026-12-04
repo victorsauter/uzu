@@ -69,11 +69,7 @@ export function DemoDataSection({ busy, onSignInAs }: DemoDataSectionProps) {
         ) : status.isError ? (
           <>
             <Text color="danger">{status.error.message}</Text>
-            <Button
-              label={t.common.retry}
-              variant="secondary"
-              onPress={() => void status.refetch()}
-            />
+            <Button label={t.common.retry} variant="tonal" onPress={() => void status.refetch()} />
           </>
         ) : (
           <>
@@ -102,7 +98,7 @@ export function DemoDataSection({ busy, onSignInAs }: DemoDataSectionProps) {
             />
             <Button
               label={t.demoData.generate}
-              variant="secondary"
+              variant="tonal"
               loading={generate.isPending}
               disabled={working}
               onPress={startGeneration}

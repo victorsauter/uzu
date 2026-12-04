@@ -68,7 +68,7 @@ export default function NewDogScreen() {
       {welcome ? (
         <Button
           label={t.welcome.skip}
-          variant="secondary"
+          variant="tonal"
           onPress={() => {
             if (alsoCarer) router.replace({ pathname: '/carer-profile', params: { welcome: '1' } });
             else router.back();

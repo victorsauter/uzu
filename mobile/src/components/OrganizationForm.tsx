@@ -184,7 +184,7 @@ export function OrganizationForm({
           {pointSaved ? null : (
             <Button
               label={t.organization.pointRemove}
-              variant="secondary"
+              variant="tonal"
               onPress={() => set('point', null)}
             />
           )}
@@ -197,7 +197,7 @@ export function OrganizationForm({
           </Text>
           <Button
             label={t.organization.pointAdd}
-            variant="secondary"
+            variant="tonal"
             loading={locating}
             onPress={() => void placePoint()}
           />

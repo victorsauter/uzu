@@ -62,7 +62,7 @@ export function ReviewRow({ review, onOpenAuthor, onReport }: ReviewRowProps) {
         <Button
           label={t.review.report}
           accessibilityLabel={format(t.review.reportA11y, { name })}
-          variant="secondary"
+          variant="tonal"
           onPress={onReport}
         />
       ) : null}

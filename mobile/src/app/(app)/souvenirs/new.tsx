@@ -207,7 +207,7 @@ export default function NewSouvenirScreen() {
         {room > 0 ? (
           <Button
             label={drafts.length === 0 ? t.souvenir.addPhotos : t.souvenir.addMorePhotos}
-            variant="secondary"
+            variant="tonal"
             onPress={() => void addPhotos()}
           />
         ) : (
@@ -276,11 +276,7 @@ export default function NewSouvenirScreen() {
             </Card>
           )}
           {walkId ? (
-            <Button
-              label={t.souvenir.walkNone}
-              variant="secondary"
-              onPress={() => setWalkId(null)}
-            />
+            <Button label={t.souvenir.walkNone} variant="tonal" onPress={() => setWalkId(null)} />
           ) : null}
         </View>
       )}

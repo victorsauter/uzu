@@ -4,6 +4,7 @@
 - **Date:** 18/11/2026
 - **Refined by:** [ADR 0044](0044-uzu-logo-and-icon.md) (logo, icon and splash screen).
 - **Refined by:** [ADR 0054](0054-unified-map-and-typed-organizations.md) (one color token per map pin type).
+- **Refined by:** [ADR 0066](0066-ui-charter.md) (UI charter: usage rules of the palette, soft pairs, display typeface).
 
 ## Context
 

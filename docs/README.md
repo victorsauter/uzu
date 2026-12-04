@@ -15,6 +15,8 @@ Uzu is a mobile application for finding and organizing walks between dogs, knowi
 | [Hosted demo](hosted-demo.md) | Putting the demonstration API online for free (Render, Supabase, cron-job.org) to show it from an iPhone with the Mac switched off; step-by-step guide |
 | [Before production](before-production.md) | Everything that exists only for development or for the hosted demo and must be removed, disabled or reconsidered before publication |
 | [V1 review](review-v1.md) | Findings of the general review of the code and the documentation, and the follow-up |
+| [UI charter](design/charter.md) | The reference for every screen and component of the mobile app: foundations, components, screen templates, patterns, motion and haptics, voice, iOS and Android rules, mock-ups (ADR 0066); ahead of the code, the migration is not done |
+| [Plan: UI charter](plan-ui-charter.md) | The UI/UX review of 04/12/2026, the owner's decisions and the migration to the charter in phases (tokens, primitives, templates, screens, moments, navigation layer) |
 | [Open questions](open-questions.md) | Points still to settle, with their context and the sources to read |
 | [Architecture decisions](adr/README.md) | One file per technical decision, with its context and its alternatives |
 

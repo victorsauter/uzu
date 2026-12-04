@@ -33,12 +33,16 @@ afterEach(async () => {
 });
 
 describe('the development gallery', () => {
-  it('renders its sections when the test sign-in is on', async () => {
+  it('lists its sections in an index', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/gallery' });
 
     expect(await screen.findByText('Design gallery')).toBeTruthy();
-    for (const { id } of gallerySections) {
-      expect(screen.getByTestId(`gallery-section-${id}`)).toBeTruthy();
+    const index = within(screen.getByTestId('gallery-index'));
+    expect(index.getAllByRole('button')).toHaveLength(gallerySections.length);
+    for (const { id, title } of gallerySections) {
+      expect(index.getByRole('button', { name: title })).toBeTruthy();
+      // Nothing of a section is drawn until its row is opened.
+      expect(screen.queryByTestId(`gallery-section-${id}`)).toBeNull();
     }
     expect(gallerySections.map(({ id }) => id)).toEqual([
       'colours',
@@ -55,8 +59,38 @@ describe('the development gallery', () => {
     ]);
   });
 
-  it('shows every colour role of the theme with its value', async () => {
+  it('opens a section alone from the index and comes back to the index', async () => {
     await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+
+    await fireEvent.press(screen.getByTestId('gallery-index-buttons'));
+    expect(screen.getByTestId('gallery-section-buttons')).toBeTruthy();
+    expect(screen.queryByTestId('gallery-section-colours')).toBeNull();
+    expect(screen.queryByTestId('gallery-index')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'All sections' }));
+    expect(screen.getByTestId('gallery-index')).toBeTruthy();
+    expect(screen.queryByTestId('gallery-section-buttons')).toBeNull();
+  });
+
+  it.each(gallerySections.map(({ id }) => id))(
+    'draws the %s section at /gallery?section=%s',
+    async (id) => {
+      await renderRouter(APP_DIR, { initialUrl: `/gallery?section=${id}` });
+
+      expect(await screen.findByTestId(`gallery-section-${id}`)).toBeTruthy();
+      expect(screen.queryByTestId('gallery-index')).toBeNull();
+    },
+  );
+
+  it('shows the index for an unknown section', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=nope' });
+
+    expect(await screen.findByTestId('gallery-index')).toBeTruthy();
+  });
+
+  it('shows every colour role of the theme with its value', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=colours' });
     await screen.findByText('Design gallery');
     for (const [name, value] of Object.entries(lightTheme.colors)) {
       expect(screen.getByTestId(`gallery-swatch-${name}`)).toBeTruthy();
@@ -65,7 +99,7 @@ describe('the development gallery', () => {
   });
 
   it('shows every type role with its metrics, and the display face on a heading', async () => {
-    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=typography' });
     await screen.findByText('Design gallery');
     expect(screen.getByText('display · 34 / 40 · 800')).toBeTruthy();
     expect(screen.getByText('title · 28 / 34 · 700')).toBeTruthy();
@@ -74,7 +108,7 @@ describe('the development gallery', () => {
   });
 
   it('draws every scale with its token names', async () => {
-    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=scales' });
     await screen.findByText('Design gallery');
     for (const id of [
       'spacing',
@@ -91,7 +125,7 @@ describe('the development gallery', () => {
   });
 
   it('shows every button variant at every size, with its states, the text link and the icon buttons', async () => {
-    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=buttons' });
     await screen.findByText('Design gallery');
     for (const size of ['sm', 'md', 'lg']) {
       const group = within(screen.getByTestId(`gallery-buttons-size-${size}`));
@@ -112,7 +146,7 @@ describe('the development gallery', () => {
   });
 
   it('draws every field with its states', async () => {
-    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=fields' });
     await screen.findByText('Design gallery');
     expect(screen.getByTestId('gallery-section-fields')).toBeTruthy();
     expect(screen.getAllByText(t.common.optional).length).toBeGreaterThan(1);
@@ -124,7 +158,7 @@ describe('the development gallery', () => {
   });
 
   it('shows the action bar in its states, the toast trigger, the dog selector and the slots', async () => {
-    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=actions' });
     await screen.findByText('Design gallery');
     const enabled = within(screen.getByTestId('gallery-actionbar-enabled'));
     expect(enabled.getByRole('button', { name: 'Inscrire Filou' })).toBeEnabled();
@@ -147,7 +181,7 @@ describe('the development gallery', () => {
   it.each(['Detail', 'Form', 'List', 'Settings'])(
     'opens the %s template demo and comes back',
     async (name) => {
-      await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+      await renderRouter(APP_DIR, { initialUrl: '/gallery?section=actions' });
       await screen.findByText('Design gallery');
       await fireEvent.press(screen.getByRole('button', { name: `${name} template` }));
       expect(screen.getByTestId(`gallery-demo-${name.toLowerCase()}`)).toBeTruthy();
@@ -158,7 +192,7 @@ describe('the development gallery', () => {
   );
 
   it('docks the form demo’s primary button with its reason until the form is filled', async () => {
-    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=actions' });
     await screen.findByText('Design gallery');
     await fireEvent.press(screen.getByRole('button', { name: 'Form template' }));
     expect(screen.getByRole('button', { name: 'Créer la balade' })).toBeDisabled();
@@ -166,7 +200,7 @@ describe('the development gallery', () => {
   });
 
   it('draws every avatar and icon size, the fallbacks, the stack and the skeletons', async () => {
-    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=avatars' });
     await screen.findByText('Design gallery');
     for (const scheme of ['light', 'dark']) {
       for (const id of ['avatar-person', 'avatar-dog', 'avatar-nameless', 'avatar-stack']) {
@@ -187,7 +221,7 @@ describe('the development gallery', () => {
   });
 
   it('shows the five mascot expressions at each size, the three coat blocks and the three states', async () => {
-    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await renderRouter(APP_DIR, { initialUrl: '/gallery?section=mascot' });
     await screen.findByText('Design gallery');
     for (const size of ['sm', 'md', 'lg']) {
       const group = within(screen.getByTestId(`gallery-mascot-size-${size}`));

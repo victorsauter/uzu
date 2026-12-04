@@ -68,7 +68,7 @@ function InboxSkeleton() {
 export default function InboxScreen() {
   const router = useGuardedRouter();
   const queryClient = useQueryClient();
-  const { colors, spacing, borderWidths } = useTheme();
+  const { colors, spacing } = useTheme();
   const tabBarInset = useTabBarInset();
   const [filter, setFilter] = useState<ConversationFilter>('All');
   const [refreshing, setRefreshing] = useState(false);
@@ -148,55 +148,44 @@ export default function InboxScreen() {
       <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
         <SectionHeader first title={t.inbox.requestsTitle} />
         <ListGroup>
-          {requestItems.map((request, index) => (
-            <View
+          {requestItems.map((request) => (
+            <FriendRow
               key={request.id}
-              style={
-                index > 0
-                  ? { borderTopWidth: borderWidths.hairline, borderTopColor: colors.border }
-                  : undefined
+              user={request.user}
+              subtitle={format(t.inbox.requestCaption, { name: request.user.displayName })}
+              message={request.message}
+              onPress={() =>
+                router.push({ pathname: '/users/[id]', params: { id: request.user.id } })
               }
-            >
-              <FriendRow
-                user={request.user}
-                subtitle={format(t.inbox.requestCaption, { name: request.user.displayName })}
-                message={request.message}
-                onPress={() =>
-                  router.push({ pathname: '/users/[id]', params: { id: request.user.id } })
-                }
-                onReport={() =>
-                  router.push(reportHref('friendRequest', request.id, request.user.displayName))
-                }
-                actions={
-                  <>
-                    <View style={{ flex: 1 }}>
-                      <Button
-                        label={t.friends.accept}
-                        accessibilityLabel={format(t.friends.acceptA11y, {
-                          name: request.user.displayName,
-                        })}
-                        disabled={accept.isPending || ignore.isPending}
-                        onPress={() => acceptRequest(request)}
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Button
-                        label={t.friends.ignore}
-                        accessibilityLabel={format(t.friends.ignoreA11y, {
-                          name: request.user.displayName,
-                        })}
-                        variant="tonal"
-                        disabled={accept.isPending || ignore.isPending}
-                        onPress={() => {
-                          setActionError(null);
-                          ignore.mutate(request.id, { onError });
-                        }}
-                      />
-                    </View>
-                  </>
-                }
-              />
-            </View>
+              onReport={() =>
+                router.push(reportHref('friendRequest', request.id, request.user.displayName))
+              }
+              actions={
+                <>
+                  <Button
+                    label={t.friends.accept}
+                    accessibilityLabel={format(t.friends.acceptA11y, {
+                      name: request.user.displayName,
+                    })}
+                    variant="tonal"
+                    disabled={accept.isPending || ignore.isPending}
+                    onPress={() => acceptRequest(request)}
+                  />
+                  <Button
+                    label={t.friends.ignore}
+                    accessibilityLabel={format(t.friends.ignoreA11y, {
+                      name: request.user.displayName,
+                    })}
+                    variant="plain"
+                    disabled={accept.isPending || ignore.isPending}
+                    onPress={() => {
+                      setActionError(null);
+                      ignore.mutate(request.id, { onError });
+                    }}
+                  />
+                </>
+              }
+            />
           ))}
         </ListGroup>
       </View>

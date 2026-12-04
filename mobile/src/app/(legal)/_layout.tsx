@@ -18,7 +18,7 @@ function BackButton() {
       style={{ minHeight: minTouchSize, justifyContent: 'center' }}
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
     >
-      <Text color="primary" style={{ fontWeight: '600' }}>
+      <Text variant="label" color="primary">
         {t.common.back}
       </Text>
     </Pressable>

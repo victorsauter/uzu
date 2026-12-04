@@ -7,10 +7,18 @@ import {
   useUpdateNotificationPreferences,
   type PreferenceName,
 } from '@/api/notifications';
-import { Button, Card, ErrorState, LoadingState, Screen, SwitchRow, Text } from '@/components';
+import {
+  ListGroup,
+  ListRow,
+  SectionHeader,
+  SettingsScreen,
+  SkeletonList,
+  Text,
+} from '@/components';
 import { openAppSettings } from '@/lib/linking';
 import { enableNotifications, getPermissionState, type PermissionState } from '@/notifications';
 import { t } from '@/strings';
+import { useTheme } from '@/theme';
 
 const labels: Record<PreferenceName, { label: string; hint: string }> = {
   registrations: { label: t.notifications.registrations, hint: t.notifications.registrationsHint },
@@ -48,25 +56,13 @@ function usePermissionState() {
 
 /** Which notifications I receive (saved at once), and the permission of this phone. */
 export default function NotificationSettingsScreen() {
+  const { spacing } = useTheme();
   const preferences = useNotificationPreferences();
   const update = useUpdateNotificationPreferences();
   const [permission, setPermission] = usePermissionState();
   const [error, setError] = useState<string | null>(null);
 
-  if (preferences.isPending) {
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
-  }
-  if (preferences.isError) {
-    return (
-      <Screen scroll={false}>
-        <ErrorState error={preferences.error} onRetry={() => preferences.refetch()} />
-      </Screen>
-    );
-  }
+  const status = preferences.isPending ? 'loading' : preferences.isError ? 'error' : 'ready';
   const values = preferences.data;
 
   function toggle(name: PreferenceName, value: boolean) {
@@ -75,42 +71,46 @@ export default function NotificationSettingsScreen() {
   }
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Card>
-        {preferenceNames.map((name) => (
-          <SwitchRow
-            key={name}
-            label={labels[name].label}
-            description={labels[name].hint}
-            value={values[name]}
-            onValueChange={(value) => toggle(name, value)}
-          />
-        ))}
-        {error ? (
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
-      </Card>
+    <SettingsScreen
+      status={status}
+      loading={<SkeletonList shape="listItem" />}
+      error={{ error: preferences.error, onRetry: () => preferences.refetch() }}
+    >
+      <ListGroup>
+        {values
+          ? preferenceNames.map((name) => (
+              <ListRow
+                key={name}
+                title={labels[name].label}
+                subtitle={labels[name].hint}
+                accessibilityLabel={labels[name].label}
+                accessibilityHint={labels[name].hint}
+                toggle={{ value: values[name], onValueChange: (value) => toggle(name, value) }}
+              />
+            ))
+          : null}
+      </ListGroup>
+      {error ? (
+        <Text color="danger" accessibilityLiveRegion="polite" style={{ marginTop: spacing.md }}>
+          {error}
+        </Text>
+      ) : null}
 
-      <Card>
-        <Text variant="heading">{t.notifications.systemTitle}</Text>
-        {permission ? <Text color="textMuted">{permissionText[permission]}</Text> : null}
-        {permission === 'denied' ? (
-          <Button
-            label={t.notifications.openSettings}
-            variant="tonal"
-            onPress={() => void openAppSettings()}
-          />
-        ) : null}
-        {permission === 'undetermined' ? (
-          <Button
-            label={t.notifications.enable}
-            variant="tonal"
+      <SectionHeader title={t.notifications.systemTitle} />
+      {permission ? <Text color="textMuted">{permissionText[permission]}</Text> : null}
+      {permission === 'denied' ? (
+        <ListGroup style={{ marginTop: spacing.md }}>
+          <ListRow title={t.notifications.openSettings} onPress={() => void openAppSettings()} />
+        </ListGroup>
+      ) : null}
+      {permission === 'undetermined' ? (
+        <ListGroup style={{ marginTop: spacing.md }}>
+          <ListRow
+            title={t.notifications.enable}
             onPress={() => void enableNotifications().then(setPermission)}
           />
-        ) : null}
-      </Card>
-    </Screen>
+        </ListGroup>
+      ) : null}
+    </SettingsScreen>
   );
 }

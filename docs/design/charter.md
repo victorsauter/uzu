@@ -1200,6 +1200,16 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     and the « Modifier mon inscription » bar (step E2: the registered state stays static, the dogs
     already registered shown disabled in the bar), and the date and the time on two sides of the coat
     block (one line of the display face).
+  - Lists and settings (step D12): « Mes amis » (and the friends of another member), « Personnes
+    bloquées » and the moderation list on the list template, « Notifications », « Calendrier » and
+    « Supprimer mon compte » on the settings template; one grouped card per list, `FriendRow` and
+    `AdminReportRow` on `ListRow` (68), switch rows of 56, text links with a 44 target. Friend requests
+    answer with a tonal « Accepter » and a plain « Ignorer » (the Discussions tab too); a profile holds
+    one `primary` at a time, whether the friend message or the « Écrire » message is being written
+    (both open: none). Filled red is only the button of the account deletion; « Arrêter la
+    synchronisation » is a red text row, the moderation actions are `dangerSoft`. Legal texts keep a
+    reading width of 640 (`readingWidth`, not a charter number). Not in code: the row « Supprimer mon
+    compte » at the bottom of the settings (that screen is in the profile family).
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of

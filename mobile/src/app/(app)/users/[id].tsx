@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
@@ -49,7 +49,18 @@ import { useTheme } from '@/theme';
  * is written here, and sending it opens the conversation (`POST /conversations/direct`). Anyone else
  * only gets « Ajouter en ami », whose message starts the conversation once accepted.
  */
-function WriteButton({ userId, name }: { userId: string; name: string }) {
+function WriteButton({
+  userId,
+  name,
+  primary = true,
+  onComposingChange,
+}: {
+  userId: string;
+  name: string;
+  /** `false`: the friend request is being written and holds the screen's `primary` button. */
+  primary?: boolean;
+  onComposingChange?: (composing: boolean) => void;
+}) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
   const start = useStartDirectConversation();
@@ -57,6 +68,10 @@ function WriteButton({ userId, name }: { userId: string; name: string }) {
   const [composing, setComposing] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    onComposingChange?.(composing);
+    return () => onComposingChange?.(false);
+  }, [composing, onComposingChange]);
   const openConversation = (conversationId: string) =>
     router.push({ pathname: '/conversations/[id]', params: { id: conversationId } });
 
@@ -98,6 +113,7 @@ function WriteButton({ userId, name }: { userId: string; name: string }) {
       />
       <Button
         label={t.conversation.send}
+        variant={primary ? 'primary' : 'tonal'}
         loading={start.isPending}
         disabled={!text.trim()}
         onPress={() => {
@@ -117,7 +133,7 @@ function WriteButton({ userId, name }: { userId: string; name: string }) {
       />
       <Button
         label={t.conversation.cancel}
-        variant="tonal"
+        variant="plain"
         disabled={start.isPending}
         onPress={() => setComposing(false)}
       />
@@ -156,6 +172,10 @@ export default function PublicProfileScreen() {
   const myDogs = useMyDogs();
   const [actionError, setActionError] = useState<string | null>(null);
   const [friendError, setFriendError] = useState<string | null>(null);
+  // The friend request and the first message are both written in place: whichever is open holds the
+  // screen's `primary` button, and the other one stays `tonal` (charter 4.1).
+  const [friendComposing, setFriendComposing] = useState(false);
+  const [writing, setWriting] = useState(false);
 
   if (user.isPending)
     return (
@@ -313,6 +333,8 @@ export default function PublicProfileScreen() {
             name={displayName}
             busy={friendBusy}
             error={friendError}
+            primary={!writing}
+            onComposingChange={setFriendComposing}
             onSend={(message) => {
               setFriendError(null);
               sendRequest.mutate({ userId: id, message }, friendOptions);
@@ -329,7 +351,14 @@ export default function PublicProfileScreen() {
             onRemove={friendWrite(() => removeFriend.mutate(id, friendOptions))}
           />
         ) : null}
-        {!itsMe && !blocked && canMessage ? <WriteButton userId={id} name={displayName} /> : null}
+        {!itsMe && !blocked && canMessage ? (
+          <WriteButton
+            userId={id}
+            name={displayName}
+            primary={!friendComposing}
+            onComposingChange={setWriting}
+          />
+        ) : null}
         {!itsMe && blocked ? (
           <Button
             label={t.block.unblock}

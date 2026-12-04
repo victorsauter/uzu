@@ -53,6 +53,7 @@ describe('the development gallery', () => {
       'fields',
       'chips',
       'cards-lists',
+      'facts',
       'mascot',
       'avatars',
       'actions',

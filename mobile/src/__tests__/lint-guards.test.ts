@@ -60,9 +60,9 @@ describe('charter lint guards', () => {
     { filePath: 'src/theme/sample.tsx', code: LITERALS },
   ]).map((messages) => messages.filter((m) => m.ruleId === 'no-restricted-syntax'));
 
-  it('warn on literal sizes, font weights and icon sizes', () => {
+  it('report as errors literal sizes, font weights and icon sizes', () => {
     expect(literals).toHaveLength(4);
-    expect(literals.every((m) => m.severity === 1)).toBe(true);
+    expect(literals.every((m) => m.severity === 2)).toBe(true);
     expect(literals.map((m) => m.message).join('\n')).toContain('docs/design/charter.md');
   });
 

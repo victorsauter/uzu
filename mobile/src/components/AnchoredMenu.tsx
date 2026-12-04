@@ -90,7 +90,7 @@ export function AnchoredMenu<T extends string>({
   onChoose: (value: T) => void;
   onClose: () => void;
 }) {
-  const { colors, radii, spacing, motion, shadows, minTouchSize } = useTheme();
+  const { colors, radii, spacing, motion, shadows, minTouchSize, iconSizes } = useTheme();
   const window = useWindowDimensions();
   const insets = useWindowInsets();
   const reducedMotion = useReducedMotion();
@@ -199,7 +199,7 @@ export function AnchoredMenu<T extends string>({
                 })}
               >
                 {value !== undefined ? (
-                  <View style={{ width: 18, alignItems: 'center' }}>
+                  <View style={{ width: iconSizes.sm, alignItems: 'center' }}>
                     {checked ? <Icon name="check" size="sm" color="text" /> : null}
                   </View>
                 ) : null}

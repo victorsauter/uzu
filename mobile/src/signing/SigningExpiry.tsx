@@ -7,10 +7,10 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { Icon, Text } from '@/components';
+import { Icon, IconButton, Text } from '@/components';
 import { formatExactMoment } from '@/lib/dates';
 import { useWindowInsets, WindowInsetsContext } from '@/lib/windowInsets';
 import { scheduleExpiryReminder } from '@/notifications/expiryReminder';
@@ -101,7 +101,7 @@ export function SigningExpiryProvider({ children }: PropsWithChildren) {
 export function SigningExpiryFrame({ children }: PropsWithChildren) {
   const { applies, expiry, bannerVisible, dismiss } = useSigningExpiry();
   const windowInsets = useWindowInsets();
-  const { colors, spacing, minTouchSize } = useTheme();
+  const { colors, spacing } = useTheme();
   if (!applies) return <>{children}</>;
   const shown = bannerVisible && expiry !== null;
   return (
@@ -135,19 +135,12 @@ export function SigningExpiryFrame({ children }: PropsWithChildren) {
               {format(t.signingExpiry.bannerMessage, { when: formatExactMoment(expiry) })}
             </Text>
           </View>
-          <Pressable
+          <IconButton
+            icon="close"
+            variant="compact"
             onPress={dismiss}
-            accessibilityRole="button"
             accessibilityLabel={t.signingExpiry.dismiss}
-            style={{
-              width: minTouchSize,
-              height: minTouchSize,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="close" size="sm" color="textMuted" />
-          </Pressable>
+          />
         </View>
       ) : null}
     </View>

@@ -108,7 +108,7 @@ selected chip is `pro`. The mascot drawings are in `mobile/assets/brand/` (`masc
 ## Checklist before reporting
 
 - [ ] The screen follows one template; the components come from `src/components/` or the charter.
-- [ ] No literal colour, size, radius, weight or duration added outside `src/theme/` and primitives.
+- [ ] No literal colour, size, radius, weight or duration added outside `src/theme/`: the lint guards are errors and no file is exempt (the allow list of the colour test is empty).
 - [ ] One primary button, docked when the template says so; destructive actions as in rule 3.
 - [ ] Heights, rows, avatars and icons on their scales (or the gap flagged).
 - [ ] Loading, empty, error and disabled states present.

@@ -2,7 +2,7 @@ import { Stack, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { Card, Icon, type IconName, ListItem, Screen, Text } from '@/components';
+import { ListGroup, ListRow, Mascot, Screen, Text, type IconName } from '@/components';
 import { useGuardedRouter } from '@/lib/navigation';
 import { beginWelcome, endWelcome } from '@/lib/welcomeNudge';
 import { t } from '@/strings';
@@ -58,7 +58,7 @@ const choices: Choice[] = [
  */
 export default function WelcomeScreen() {
   const router = useGuardedRouter();
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
 
   useEffect(() => {
     beginWelcome('choice');
@@ -74,27 +74,25 @@ export default function WelcomeScreen() {
   return (
     <Screen edges={['left', 'right', 'bottom']}>
       <Stack.Screen options={{ title: t.welcome.title }} />
-      <Text color="textMuted">{t.welcome.intro}</Text>
+      <View style={{ gap: spacing.sm }}>
+        <Mascot expression="wink" size="md" />
+        <Text color="textMuted">{t.welcome.intro}</Text>
+      </View>
       <Text variant="heading" accessibilityRole="header">
         {t.welcome.question}
       </Text>
-      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-        {choices.map((choice, index) => (
-          <View
+      <ListGroup>
+        {choices.map((choice) => (
+          <ListRow
             key={choice.key}
-            style={index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined}
-          >
-            <ListItem
-              title={choice.title}
-              subtitle={choice.hint}
-              left={<Icon name={choice.icon} size="lg" color="primary" />}
-              right={<Icon name="chevron" size="sm" color="textMuted" />}
-              onPress={() => choose(choice)}
-            />
-          </View>
+            icon={choice.icon}
+            title={choice.title}
+            subtitle={choice.hint}
+            onPress={() => choose(choice)}
+          />
         ))}
-      </Card>
-      <Text variant="caption" color="textMuted" style={{ marginTop: spacing.sm }}>
+      </ListGroup>
+      <Text variant="caption" color="textMuted">
         {t.welcome.findLater}
       </Text>
     </Screen>

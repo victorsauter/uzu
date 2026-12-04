@@ -396,6 +396,15 @@ export const mascotColors = {
   tongue: '#D9705F',
 } as const;
 
+/**
+ * A photo is looked at on black, in both themes, as in the system's own viewers (`PhotoViewer`): the
+ * viewer's own colours, not theme roles.
+ */
+export const viewerColors = {
+  background: '#000000',
+  foreground: '#FFFFFF',
+} as const;
+
 /** The coat block's own measures (charter 4.7). */
 export const coatBlock = {
   /** Height of the map strip slot (« about 96 »). */

@@ -14,17 +14,12 @@ import { fullPhotoSource } from '@/api/photo';
 import type { Photo } from '@/api/types';
 import { useWindowInsets } from '@/lib/windowInsets';
 import { format, t } from '@/strings';
-import { useTheme } from '@/theme';
+import { useTheme, viewerColors } from '@/theme';
 
 import { Button } from './Button';
-import { Icon } from './Icon';
-import { PressableScale } from './PressableScale';
+import { IconButton, useIconButtonMetrics } from './IconButton';
 import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
-
-/** A photo is looked at on black, in both themes, as in the system's own viewers. */
-const VIEWER_BACKGROUND = '#000000';
-const VIEWER_FOREGROUND = '#FFFFFF';
 
 export interface PhotoViewerProps {
   /** The photos to page through; the original (`url`) is shown, not the thumbnail, behind the blurred preview of the photo while it loads. */
@@ -77,7 +72,8 @@ function ViewerBody({
   canDelete,
   canReport,
 }: Omit<PhotoViewerProps, 'visible'>) {
-  const { spacing, minTouchSize } = useTheme();
+  const { spacing } = useTheme();
+  const closeBox = useIconButtonMetrics('material').box;
   const window = useWindowDimensions();
   const insets = useWindowInsets();
   const [index, setIndex] = useState(initialIndex);
@@ -119,7 +115,7 @@ function ViewerBody({
     <View
       accessibilityViewIsModal
       accessibilityLabel={t.photo.viewerLabel}
-      style={{ flex: 1, backgroundColor: VIEWER_BACKGROUND }}
+      style={{ flex: 1, backgroundColor: viewerColors.background }}
     >
       <FlatList
         testID="photo-pager"
@@ -163,28 +159,21 @@ function ViewerBody({
           justifyContent: 'space-between',
         }}
       >
-        <PressableScale
-          accessibilityRole="button"
+        <IconButton
+          icon="close"
+          variant="material"
           accessibilityLabel={t.photo.viewerClose}
           onPress={onClose}
-          style={{
-            width: minTouchSize,
-            height: minTouchSize,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="close" size="lg" color={VIEWER_FOREGROUND} />
-        </PressableScale>
+        />
         <Text
           accessibilityLabel={counter}
-          style={{ color: VIEWER_FOREGROUND }}
+          style={{ color: viewerColors.foreground }}
           allowFontScaling={false}
         >
           {`${current + 1} / ${photos.length}`}
         </Text>
         {/* Same width as the close button: keeps the counter centred. */}
-        <View style={{ width: minTouchSize }} />
+        <View style={{ width: closeBox }} />
       </View>
       {showDelete || showReport || error ? (
         <View
@@ -203,7 +192,7 @@ function ViewerBody({
               variant="caption"
               align="center"
               accessibilityLiveRegion="polite"
-              style={{ color: VIEWER_FOREGROUND }}
+              style={{ color: viewerColors.foreground }}
             >
               {error}
             </Text>

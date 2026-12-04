@@ -62,38 +62,6 @@ const CHARTER_GUARDS = [
   },
 ];
 
-// Files of src/components/ that are, or will be, the charter's primitives. They may hold the numbers
-// of the charter until phase B moves them to tokens.
-const CHARTER_PRIMITIVES = [
-  'Text',
-  'Button',
-  'Chip',
-  'Card',
-  'Badge',
-  'Banner',
-  'TextField',
-  'DateField',
-  'DateTimeField',
-  'Stepper',
-  'SwitchRow',
-  'ListItem',
-  'Screen',
-  'FormScroll',
-  'Icon',
-  'Avatar',
-  'AvatarStack',
-  'PressableScale',
-  'Material',
-  'EmptyState',
-  'ErrorState',
-  'LoadingState',
-  'Skeleton',
-  'ActionMenu',
-  'AnchoredMenu',
-  'MenuPill',
-  'CentreTabBar',
-].map((name) => `src/components/${name}.tsx`);
-
 module.exports = defineConfig([
   globalIgnores(['dist/*', '.expo/*', 'coverage/*', 'src/api/schema.d.ts']),
   expoConfig,
@@ -119,7 +87,7 @@ module.exports = defineConfig([
     },
   },
   {
-    // Charter guards: warnings for now, errors at the end of the screen migration (docs/plan-ui-migration.md).
+    // Charter guards (errors): no file of src/ is exempt, apart from the token files, tests, the test helpers and the development tools.
     files: ['src/**/*.{ts,tsx}'],
     ignores: [
       'src/theme/**',
@@ -127,10 +95,9 @@ module.exports = defineConfig([
       'src/test/**',
       'src/devtools/**',
       'src/api/schema.d.ts',
-      ...CHARTER_PRIMITIVES,
     ],
     rules: {
-      'no-restricted-syntax': ['warn', ...CHARTER_GUARDS],
+      'no-restricted-syntax': ['error', ...CHARTER_GUARDS],
     },
   },
   {

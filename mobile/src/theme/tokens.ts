@@ -218,6 +218,13 @@ export const rowHeights = {
   lg: 68,
 } as const;
 
+/**
+ * The widest a running text is read at, in points (about 70 characters of `body`): a legal text on a
+ * wide screen (tablet, large Android) keeps this column, centred. Not a charter number: the charter
+ * says nothing of a reading width.
+ */
+export const readingWidth = 640;
+
 /** Diameter of the round create button of the tab bar (charter 4.18). */
 export const createButtonSize = 56;
 
@@ -621,6 +628,7 @@ export interface Theme {
   touchTarget: number;
   controlHeights: typeof controlHeights;
   rowHeights: typeof rowHeights;
+  readingWidth: number;
   createButtonSize: number;
   tabBar: typeof tabBar;
   avatarSizes: typeof avatarSizes;
@@ -655,6 +663,7 @@ export const lightTheme: Theme = {
   touchTarget,
   controlHeights,
   rowHeights,
+  readingWidth,
   createButtonSize,
   tabBar,
   avatarSizes,

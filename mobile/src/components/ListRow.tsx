@@ -57,12 +57,16 @@ export interface ListRowProps {
   onPressIn?: () => void;
   /** Read instead of « title, subtitle, value ». */
   accessibilityLabel?: string;
+  /** What the row does, read after its label (« Active la synchronisation, puis ouvre Calendrier »). */
+  accessibilityHint?: string;
   /**
    * What a screen reader can do on the row besides pressing it (« Voir Marie », « Retirer »). A row
    * is one element: the buttons it holds in `trailing` are reached through these actions.
    */
   accessibilityActions?: readonly AccessibilityActionInfo[];
   onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
+  /** A pressable row that cannot be pressed for now (an action is running): muted title, state `disabled`. */
+  disabled?: boolean;
   /** A destructive entry: the title (and the icon) in `danger`, nothing filled. */
   danger?: boolean;
   /**
@@ -98,8 +102,10 @@ export function ListRow({
   onPress,
   onPressIn,
   accessibilityLabel,
+  accessibilityHint,
   accessibilityActions,
   onAccessibilityAction,
+  disabled,
   danger = false,
   role = 'button',
   selected,
@@ -121,9 +127,9 @@ export function ListRow({
   const a11yRole = toggle ? 'switch' : onPress ? role : undefined;
   const a11yState = toggle
     ? { checked: toggle.value, disabled: toggle.disabled }
-    : selected === undefined
+    : selected === undefined && disabled === undefined
       ? undefined
-      : { selected, checked: role === 'radio' ? selected : undefined };
+      : { selected, disabled, checked: role === 'radio' ? selected : undefined };
   const label =
     accessibilityLabel ?? [title, subtitle, value].filter((part) => Boolean(part)).join(', ');
 
@@ -158,7 +164,7 @@ export function ListRow({
         <Text
           variant={toggle ? 'body' : 'subheading'}
           numberOfLines={titleLines}
-          color={danger ? 'danger' : 'text'}
+          color={danger ? 'danger' : disabled ? 'textMuted' : 'text'}
         >
           {title}
         </Text>
@@ -207,12 +213,13 @@ export function ListRow({
   return (
     <Pressable
       testID={testID}
-      disabled={Boolean(toggle?.disabled)}
+      disabled={Boolean(toggle?.disabled || disabled)}
       onPress={press}
       onPressIn={onPressIn}
       accessibilityRole={a11yRole}
       accessibilityState={a11yState}
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
       // The ripple of `PressableScale` (same tint, drawn over the content). A row does not

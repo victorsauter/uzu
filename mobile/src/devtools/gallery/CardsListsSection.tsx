@@ -114,6 +114,7 @@ export function CardsListsSection() {
             icon="info"
             title="Notifications"
             subtitle="Une ligne d’explication, sur deux lignes au plus."
+            accessibilityHint="Ouvre les réglages des notifications."
             onPress={noop}
           />
           <ListRow

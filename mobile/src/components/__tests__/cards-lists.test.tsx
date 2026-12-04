@@ -243,6 +243,15 @@ describe('ListRow', () => {
     expect(screen.getByRole('button', { name: 'Julie, 2 messages non lus' })).toBeTruthy();
   });
 
+  it('gives a screen reader the hint of the caller after the label', async () => {
+    await renderWithTheme(
+      <ListRow title="Partager le lien" accessibilityHint="Ouvre le partage." onPress={() => {}} />,
+    );
+    expect(screen.getByRole('button', { name: 'Partager le lien' }).props.accessibilityHint).toBe(
+      'Ouvre le partage.',
+    );
+  });
+
   it('is not a button without onPress', async () => {
     await renderWithTheme(<ListRow title="Version" value="1.0.0" />);
     expect(screen.queryByRole('button')).toBeNull();

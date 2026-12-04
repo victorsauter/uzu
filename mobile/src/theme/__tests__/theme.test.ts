@@ -28,6 +28,7 @@ import {
   motion,
   opacity,
   radii,
+  readingWidth,
   rowHeights,
   shadows,
   statusDot,
@@ -127,6 +128,10 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(controlHeights).toEqual({ sm: 36, md: 44, lg: 52 });
     expect(rowHeights).toEqual({ md: 56, lg: 68 });
     expect(createButtonSize).toBe(56);
+  });
+
+  it('has a reading width for running text', () => {
+    expect(readingWidth).toBe(640);
   });
 
   it('has the measures of the floating tab bar (charter 4.18)', () => {
@@ -286,6 +291,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
   ])('exposes every scale through the %s theme', (_name, theme) => {
     expect(theme.controlHeights).toBe(controlHeights);
     expect(theme.rowHeights).toBe(rowHeights);
+    expect(theme.readingWidth).toBe(readingWidth);
     expect(theme.createButtonSize).toBe(createButtonSize);
     expect(theme.tabBar).toBe(tabBar);
     expect(theme.avatarSizes).toBe(avatarSizes);

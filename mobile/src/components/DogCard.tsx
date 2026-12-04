@@ -35,8 +35,9 @@ export interface DogCardProps {
 }
 
 /**
- * Dog as a card: photo, name, size and sociability on one line, breed when known,
- * and « aussi avec … » when the dog has other humans than the profile's.
+ * Dog as a card (charter 6.4): avatar 64, name, breed when known, then size and sociability on one
+ * line, and « aussi avec … » when the dog has other humans than the profile's. On a profile it sits
+ * in the sand coat block (« Mes chiens ») or on the page, as a plain card.
  */
 export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: DogCardProps) {
   const { spacing } = useTheme();
@@ -58,20 +59,25 @@ export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: Dog
           <Text variant="subheading" numberOfLines={lines}>
             {dog.name}
           </Text>
-          <Text color="textMuted" numberOfLines={lines}>
+          {dog.breed ? (
+            <Text color="textMuted" numberOfLines={lines}>
+              {dog.breed}
+            </Text>
+          ) : null}
+          <Text variant="caption" color="textMuted" numberOfLines={lines}>
             {summary}
           </Text>
           {carerLabel ? <Badge label={carerLabel} tone="primary" /> : null}
           <LegalCategoryBadge category={dog.legalCategory} />
-          {dog.breed ? (
-            <Text variant="caption" color="textMuted" numberOfLines={lines}>
-              {dog.breed}
-            </Text>
-          ) : null}
           {also && firstOther ? (
             <View
               testID="dog-also-with"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2 }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.sm,
+                marginTop: spacing.xs,
+              }}
             >
               <Avatar name={firstOther.displayName} photo={firstOther} size="tag" />
               <Text

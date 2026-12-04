@@ -233,7 +233,8 @@ describe('the development gallery', () => {
     }
     for (const coat of ['fawn', 'warmBlack', 'sand']) {
       const group = within(screen.getByTestId(`gallery-coat-${coat}`));
-      expect(group.getAllByTestId(`coat-block-${coat}`)).toHaveLength(4);
+      // Title only, with a button, with a strip, a target, and holding cards (the profile's block).
+      expect(group.getAllByTestId(`coat-block-${coat}`)).toHaveLength(5);
       expect(group.getAllByTestId('coat-block-strip')).toHaveLength(1);
     }
     for (const state of [

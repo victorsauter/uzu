@@ -19,6 +19,13 @@ export interface CardProps {
   /** The finger goes down on a pressable card: the moment to start what `onPress` will need. */
   onPressIn?: () => void;
   accessibilityLabel?: string;
+  /**
+   * `false` on a pressable card that holds controls of its own (a souvenir with its paw and its
+   * dogs): the card is then a touch target only, and a screen reader reaches the controls inside,
+   * which a grouped button would hide on iOS. The card opens through one of them. Default: one
+   * button for the whole card.
+   */
+  accessible?: boolean;
   testID?: string;
   /**
    * For what is outside the card (margins, `alignSelf`, a `flex`) and, until the screens move to
@@ -43,6 +50,7 @@ export function Card({
   onPress,
   onPressIn,
   accessibilityLabel,
+  accessible,
   testID,
   style,
 }: PropsWithChildren<CardProps>) {
@@ -71,7 +79,8 @@ export function Card({
     <PressableScale
       testID={testID}
       size="large"
-      accessibilityRole="button"
+      accessible={accessible}
+      accessibilityRole={accessible === false ? undefined : 'button'}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       onPressIn={onPressIn}

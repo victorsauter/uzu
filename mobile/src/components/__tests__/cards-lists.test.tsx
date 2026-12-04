@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Platform, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text as NativeText, View } from 'react-native';
 
 import { setFontScale, setFontScaleLive } from '@/test/fontScale';
 import { renderWithTheme } from '@/test/render';
@@ -125,6 +125,20 @@ describe('Card', () => {
     await renderWithTheme(<Card testID="card" />);
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('stays a touch target but not a button when accessible is false, so the controls inside are reachable', async () => {
+    const onPress = jest.fn();
+    await renderWithTheme(
+      <Card onPress={onPress} accessible={false} testID="card">
+        <NativeText>Contenu</NativeText>
+        <Pressable accessibilityRole="button" accessibilityLabel="Patte" />
+      </Card>,
+    );
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Patte' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('card'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('Card on Android', () => {
@@ -175,6 +189,32 @@ describe('ListRow', () => {
         color: lightColors.textMuted,
       });
     }
+  });
+
+  it('keeps the subtitle to the lines asked for, and to none at all at large text', async () => {
+    await renderWithTheme(
+      <>
+        <ListRow title="Julie" subtitle="Un aperçu" subtitleLines={1} />
+        <ListRow title="Marie" subtitle="Un autre aperçu" />
+      </>,
+    );
+    expect(screen.getByText('Un aperçu').props.numberOfLines).toBe(1);
+    expect(screen.getByText('Un autre aperçu').props.numberOfLines).toBe(2);
+  });
+
+  it('reads the subtitle of an emphasized row in text and in captionStrong, not muted', async () => {
+    await renderWithTheme(
+      <>
+        <ListRow title="Julie" subtitle="Non lu" emphasized />
+        <ListRow title="Marie" subtitle="Lu" />
+      </>,
+    );
+    expect(style(screen.getByText('Non lu'))).toMatchObject({
+      color: lightColors.text,
+      fontWeight: typography.captionStrong.fontWeight,
+    });
+    expect(style(screen.getByText('Lu')).color).toBe(lightColors.textMuted);
+    expect(style(screen.getByText('Lu')).fontWeight).toBe(typography.caption.fontWeight);
   });
 
   it('is one button for the whole row, labelled with what it shows', async () => {

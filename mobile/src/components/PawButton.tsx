@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { errorMessage } from '@/api/errors';
 import { useSetPaw } from '@/api/souvenirs';
 import { haptics } from '@/lib/haptics';
+import { currentTouchTarget } from '@/lib/touchTarget';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -33,7 +34,7 @@ interface Overlay {
  * they take over from what was shown.
  */
 export function PawButton({ souvenirId, pawed, count }: PawButtonProps) {
-  const { colors, radii, spacing, minTouchSize } = useTheme();
+  const { colors, radii, spacing } = useTheme();
   const setPaw = useSetPaw(souvenirId);
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +74,7 @@ export function PawButton({ souvenirId, pawed, count }: PawButtonProps) {
         onPress={toggle}
         hitSlop={4}
         style={{
-          minHeight: minTouchSize,
+          minHeight: currentTouchTarget(),
           flexDirection: 'row',
           alignItems: 'center',
           alignSelf: 'flex-start',

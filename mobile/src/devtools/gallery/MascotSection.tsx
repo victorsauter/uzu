@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import {
+  Card,
   CoatBlock,
   EmptyState,
   ErrorState,
@@ -139,8 +140,9 @@ export function MascotSection() {
               coat={coat}
               kicker={kicker}
               title={title}
-              text="Parking de la mairie, Seppois-le-Haut"
+              text="jeudi 10 décembre à 18:30 · 1 h"
               strip={<StripStandIn />}
+              caption="Parking de la mairie, Seppois-le-Haut"
               button={{ label: 'Itinéraire', onPress: () => {} }}
               sticker={<StickerBadge label="8 places restantes" />}
             />
@@ -152,6 +154,17 @@ export function MascotSection() {
               button={{ label: 'Voir la balade', onPress: () => {} }}
               onPress={() => {}}
             />
+            <CoatBlock
+              coat={coat}
+              kicker={kicker}
+              title={title}
+              button={{ label: 'Ajouter un chien', onPress: () => {} }}
+            >
+              <Card>
+                <Text variant="subheading">Filou</Text>
+                <Text color="textMuted">Border collie</Text>
+              </Card>
+            </CoatBlock>
           </View>
         ))}
       </Group>

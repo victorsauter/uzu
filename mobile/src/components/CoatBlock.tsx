@@ -31,8 +31,17 @@ export interface CoatBlockProps {
    * is not called.
    */
   onPress?: () => void;
+  /** The finger goes down on a block that is a target: the moment to start what `onPress` will need. */
+  onPressIn?: () => void;
   /** What a screen reader says for a block that is a target; by default the kicker, title and text. */
   accessibilityLabel?: string;
+  /** A line under the strip (the place of a walk), in `caption`, in the colour of `text`. */
+  caption?: string;
+  /**
+   * Content drawn between the text and the strip: the cards of « Mes chiens » in the sand block
+   * (charter 6.4). Cards inside use `surface`; the block keeps its own gap between them.
+   */
+  children?: ReactNode;
 }
 
 interface Palette {
@@ -110,7 +119,7 @@ function CoatButton({ label, fill, labelColor, outline, onPress }: CoatButtonPro
  * and a line with its button and a sticker badge. At most one per screen. In dark the blocks stay dark
  * and quiet: the button and the small accents carry the colour.
  *
- * Not used by a screen yet: the screens adopt it in phase D of `docs/plan-ui-migration.md`.
+ * Used by the feed (the new walk, phase D1); the other screens adopt it in the rest of phase D.
  */
 export function CoatBlock({
   coat = 'fawn',
@@ -121,7 +130,10 @@ export function CoatBlock({
   sticker,
   strip,
   onPress,
+  onPressIn,
   accessibilityLabel,
+  caption,
+  children,
 }: CoatBlockProps) {
   const { dark, colors, radii, spacing, coatBlock } = useTheme();
   const palette = palettes[dark ? 'dark' : 'light'][coat];
@@ -164,6 +176,7 @@ export function CoatBlock({
         {title}
       </Text>
       {text ? <Text color={palette.text}>{text}</Text> : null}
+      {children}
       {strip ? (
         <View
           testID="coat-block-strip"
@@ -175,6 +188,11 @@ export function CoatBlock({
         >
           {strip}
         </View>
+      ) : null}
+      {caption ? (
+        <Text variant="caption" color={palette.text}>
+          {caption}
+        </Text>
       ) : null}
       {button || sticker ? (
         <View
@@ -227,6 +245,7 @@ export function CoatBlock({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? [kicker, title, text].filter(Boolean).join('. ')}
       onPress={onPress}
+      onPressIn={onPressIn}
       ripple={{ color: colors[palette.title] }}
       // Clips the Android ripple to the radius of the block.
       style={[frame, { overflow: 'hidden' }]}

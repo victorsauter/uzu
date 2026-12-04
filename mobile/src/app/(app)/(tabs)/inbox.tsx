@@ -24,7 +24,9 @@ import {
   ErrorState,
   FriendRow,
   InboxFilters,
+  ListGroup,
   Screen,
+  SectionHeader,
   SkeletonList,
   Text,
   useTabBarInset,
@@ -49,28 +51,24 @@ const showsRequests = (filter: ConversationFilter) => filter === 'All' || filter
 function InboxSkeleton() {
   const { spacing } = useTheme();
   return (
-    <SkeletonList
-      shape="conversation"
-      count={6}
-      gap={0}
-      testID="inbox-skeleton"
-      style={{ paddingVertical: spacing.md }}
-    />
+    <ListGroup style={{ marginHorizontal: spacing.lg, marginTop: spacing.md }}>
+      <SkeletonList shape="conversation" count={6} gap={0} testID="inbox-skeleton" />
+    </ListGroup>
   );
 }
 
 /**
  * « Discussions » tab (ADR 0052): one inbox for the walk discussions, the private conversations and
- * the care conversations, newest activity first, narrowed by « Toutes », « Balades », « Privées »
+ * the care conversations, newest activity first (one grouped card of rows of 68, charter 6.5), narrowed by « Toutes », « Balades », « Privées »
  * and « Gardes ». A walk discussion opens the walk's « Discussion de la balade », any other
- * conversation its own screen. Under the list, « Demandes »: the friend requests I received, with
- * their message; accepting one opens the conversation it starts. No real time (ADR 0008): read
+ * conversation its own screen. At the top of the list, « Demandes d’ami »: the friend requests I
+ * received, with their message; accepting one opens the conversation it starts. No real time (ADR 0008): read
  * again when the tab comes back in front and on pull to refresh.
  */
 export default function InboxScreen() {
   const router = useGuardedRouter();
   const queryClient = useQueryClient();
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, borderWidths } = useTheme();
   const tabBarInset = useTabBarInset();
   const [filter, setFilter] = useState<ConversationFilter>('All');
   const [refreshing, setRefreshing] = useState(false);
@@ -147,56 +145,60 @@ export default function InboxScreen() {
 
   const requestsSection =
     showsRequests(filter) && requestItems.length > 0 ? (
-      <View style={{ gap: spacing.sm, paddingTop: spacing.lg }}>
-        <Text
-          variant="heading"
-          accessibilityRole="header"
-          style={{ paddingHorizontal: spacing.lg }}
-        >
-          {t.inbox.requestsTitle}
-        </Text>
-        {requestItems.map((request) => (
-          <FriendRow
-            key={request.id}
-            user={request.user}
-            subtitle={format(t.inbox.requestCaption, { name: request.user.displayName })}
-            message={request.message}
-            onPress={() =>
-              router.push({ pathname: '/users/[id]', params: { id: request.user.id } })
-            }
-            onReport={() =>
-              router.push(reportHref('friendRequest', request.id, request.user.displayName))
-            }
-            actions={
-              <>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={t.friends.accept}
-                    accessibilityLabel={format(t.friends.acceptA11y, {
-                      name: request.user.displayName,
-                    })}
-                    disabled={accept.isPending || ignore.isPending}
-                    onPress={() => acceptRequest(request)}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={t.friends.ignore}
-                    accessibilityLabel={format(t.friends.ignoreA11y, {
-                      name: request.user.displayName,
-                    })}
-                    variant="tonal"
-                    disabled={accept.isPending || ignore.isPending}
-                    onPress={() => {
-                      setActionError(null);
-                      ignore.mutate(request.id, { onError });
-                    }}
-                  />
-                </View>
-              </>
-            }
-          />
-        ))}
+      <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
+        <SectionHeader first title={t.inbox.requestsTitle} />
+        <ListGroup>
+          {requestItems.map((request, index) => (
+            <View
+              key={request.id}
+              style={
+                index > 0
+                  ? { borderTopWidth: borderWidths.hairline, borderTopColor: colors.border }
+                  : undefined
+              }
+            >
+              <FriendRow
+                user={request.user}
+                subtitle={format(t.inbox.requestCaption, { name: request.user.displayName })}
+                message={request.message}
+                onPress={() =>
+                  router.push({ pathname: '/users/[id]', params: { id: request.user.id } })
+                }
+                onReport={() =>
+                  router.push(reportHref('friendRequest', request.id, request.user.displayName))
+                }
+                actions={
+                  <>
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        label={t.friends.accept}
+                        accessibilityLabel={format(t.friends.acceptA11y, {
+                          name: request.user.displayName,
+                        })}
+                        disabled={accept.isPending || ignore.isPending}
+                        onPress={() => acceptRequest(request)}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        label={t.friends.ignore}
+                        accessibilityLabel={format(t.friends.ignoreA11y, {
+                          name: request.user.displayName,
+                        })}
+                        variant="tonal"
+                        disabled={accept.isPending || ignore.isPending}
+                        onPress={() => {
+                          setActionError(null);
+                          ignore.mutate(request.id, { onError });
+                        }}
+                      />
+                    </View>
+                  </>
+                }
+              />
+            </View>
+          ))}
+        </ListGroup>
       </View>
     ) : null;
 
@@ -221,7 +223,7 @@ export default function InboxScreen() {
     <Screen scroll={false} padded={false} edges={['top', 'left', 'right']}>
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Text variant="title" accessibilityRole="header" style={{ flex: 1 }}>
+          <Text variant="display" accessibilityRole="header" style={{ flex: 1 }}>
             {t.inbox.title}
           </Text>
           <AgendaButton />
@@ -243,11 +245,13 @@ export default function InboxScreen() {
           )}
         </View>
       ) : (
-        <FlatList<ConversationSummary>
+        // One grouped card holds every row (charter 4.8), so the list has a single cell: the
+        // conversations load a page at a time, which keeps the group small.
+        <FlatList<ConversationSummary[]>
           testID="inbox-list"
           style={{ flex: 1 }}
-          data={items}
-          keyExtractor={(item) => item.id}
+          data={items.length > 0 ? [items] : []}
+          keyExtractor={() => 'conversations'}
           contentContainerStyle={{
             paddingTop: spacing.md,
             // The last row scrolls clear of the floating tab bar.
@@ -255,8 +259,17 @@ export default function InboxScreen() {
             flexGrow: 1,
           }}
           scrollIndicatorInsets={{ bottom: tabBarInset }}
-          renderItem={({ item }) => (
-            <ConversationRow conversation={item} onPress={() => open(item)} />
+          ListHeaderComponent={requestsSection ?? undefined}
+          renderItem={({ item: group }) => (
+            <ListGroup style={{ marginHorizontal: spacing.lg }}>
+              {group.map((conversation) => (
+                <ConversationRow
+                  key={conversation.id}
+                  conversation={conversation}
+                  onPress={() => open(conversation)}
+                />
+              ))}
+            </ListGroup>
           )}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
@@ -281,7 +294,6 @@ export default function InboxScreen() {
                   />
                 </View>
               ) : null}
-              {requestsSection}
             </View>
           }
           refreshControl={

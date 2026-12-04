@@ -1,7 +1,10 @@
 import { StyleSheet } from 'react-native';
 
 import {
+  avatarGlyphs,
+  avatarInitials,
   avatarSizes,
+  avatarStack,
   badgeSizes,
   borderWidths,
   buttonLabels,
@@ -20,6 +23,7 @@ import {
   radii,
   rowHeights,
   shadows,
+  skeletonPulse,
   stickerBadge,
   touchTarget,
   touchTargets,
@@ -236,5 +240,22 @@ describe('touchTarget', () => {
       expect(tokens.touchTarget).toBe(expected);
     });
     jest.restoreAllMocks();
+  });
+});
+
+describe('the avatar tokens', () => {
+  it('has one initials style and one glyph size per avatar size', () => {
+    expect(Object.keys(avatarInitials)).toEqual(Object.keys(avatarSizes));
+    expect(Object.keys(avatarGlyphs)).toEqual(Object.keys(avatarSizes));
+    for (const size of Object.keys(avatarSizes) as (keyof typeof avatarSizes)[]) {
+      // The letters stay inside the circle, the glyph is smaller than the circle.
+      expect(avatarInitials[size].lineHeight).toBeLessThan(avatarSizes[size]);
+      expect(iconSizes[avatarGlyphs[size]]).toBeLessThan(avatarSizes[size]);
+    }
+  });
+
+  it('has the stack ring, its overlap and the skeleton pulse', () => {
+    expect(avatarStack).toEqual({ ring: 2, overlap: 0.3 });
+    expect(skeletonPulse).toEqual({ low: 0.45, duration: 800 });
   });
 });

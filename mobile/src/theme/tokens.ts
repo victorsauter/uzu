@@ -530,6 +530,12 @@ export const motion = {
   pressedScale: 0.96,
   /** A larger surface (a card) moves less. */
   pressedScaleLarge: 0.98,
+  /**
+   * The shake of a field in error (charter 7, « light shake »): `distance` points each side, over
+   * `duration` ms in four moves (left, right, back halfway, at rest). Not an animation of a
+   * spring: a short, even swing.
+   */
+  shake: { distance: 6, duration: 240 },
   springs: {
     /** Press in and out. */
     press: { damping: 20, stiffness: 420, mass: 0.6 },

@@ -1,12 +1,14 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { Participant, WalkDetail } from '@/api/types';
-import { format, plural, t } from '@/strings';
+import { plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
-import { Card } from './Card';
-import { Icon } from './Icon';
+import { ListGroup } from './ListGroup';
+import { Mascot } from './Mascot';
 import { ParticipantRow } from './ParticipantRow';
+import { SectionHeader } from './SectionHeader';
+import { SlotsSummary } from './SlotsSummary';
 import { Text } from './Text';
 
 export interface ParticipantsCardProps {
@@ -28,7 +30,11 @@ export interface ParticipantsCardProps {
   decliningId?: string;
 }
 
-/** The whole participants block in one card: seats gauge, requests to validate, registered dogs. */
+/**
+ * The participants of a walk (charter 6.2): the requests to validate (organiser only), then the
+ * section « Participants » with its figure (« 3 / 8 »), the slots summary and one `ListRow` per
+ * member in a `ListGroup`. Without a dog, the curious mascot and one sentence.
+ */
 export function ParticipantsCard({
   walk,
   currentUserId,
@@ -42,203 +48,80 @@ export function ParticipantsCard({
   acceptingId,
   decliningId,
 }: ParticipantsCardProps) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const requests = organizer ? walk.pendingRegistrations : [];
-  const hasRequests = requests.length > 0;
 
   return (
-    <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-      <SeatsGauge taken={walk.acceptedDogsCount} max={walk.maxDogs} />
-
-      {hasRequests ? (
+    <View testID="participants">
+      {requests.length > 0 ? (
         <View testID="pending-requests">
-          <View
-            style={{
-              backgroundColor: colors.primarySoft,
-              borderTopWidth: StyleSheet.hairlineWidth,
-              borderTopColor: colors.border,
-              paddingHorizontal: spacing.lg,
-              paddingVertical: spacing.sm,
-            }}
-          >
-            <Text variant="caption" color="primary" style={{ fontWeight: '700' }}>
-              {plural(t.walk.pendingCount, requests.length)}
-            </Text>
-          </View>
-          {requests.map((request) => {
-            const names = { dog: request.dog.name, owner: request.owner.displayName };
-            return (
+          <SectionHeader title={plural(t.walk.pendingCount, requests.length)} />
+          <ListGroup>
+            {requests.map((request) => (
               <ParticipantRow
                 key={request.registrationId}
                 participant={request}
                 isMine={request.owner.id === currentUserId}
                 onOpenDog={onOpenDog}
                 onOpenOwner={onOpenUser}
-                background="primarySoft"
-                trailing={
-                  open ? (
-                    <>
-                      <RoundButton
-                        icon="close"
-                        label={format(t.walk.declineA11y, names)}
-                        loading={decliningId === request.registrationId}
-                        onPress={() => onDecline(request.registrationId)}
-                      />
-                      <RoundButton
-                        icon="check"
-                        filled
-                        label={format(t.walk.acceptA11y, names)}
-                        loading={acceptingId === request.registrationId}
-                        onPress={() => onAccept(request.registrationId)}
-                      />
-                    </>
-                  ) : undefined
+                request={
+                  open
+                    ? {
+                        onAccept: () => onAccept(request.registrationId),
+                        onDecline: () => onDecline(request.registrationId),
+                        accepting: acceptingId === request.registrationId,
+                        declining: decliningId === request.registrationId,
+                      }
+                    : undefined
                 }
               />
-            );
-          })}
+            ))}
+          </ListGroup>
         </View>
       ) : null}
 
-      {hasRequests ? (
-        <View
-          style={{
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderTopColor: colors.border,
-            paddingHorizontal: spacing.lg,
-            paddingVertical: spacing.sm,
-          }}
-        >
-          <Text variant="caption" color="textMuted" style={{ fontWeight: '700' }}>
-            {t.walk.registeredTitle}
-          </Text>
-        </View>
-      ) : null}
-
-      {walk.participants.length === 0 ? (
-        <View
-          style={{
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderTopColor: colors.border,
-            padding: spacing.lg,
-          }}
-        >
-          <Text color="textMuted">{t.walk.noParticipants}</Text>
-        </View>
-      ) : (
-        walk.participants.map((participant) => {
-          const mine = participant.owner.id === currentUserId;
-          return (
-            <ParticipantRow
-              key={participant.registrationId}
-              participant={participant}
-              isMine={mine}
-              onOpenDog={onOpenDog}
-              onOpenOwner={onOpenUser}
-              onRemove={organizer && open && !mine ? () => onRemove(participant) : undefined}
-              busy={decliningId === participant.registrationId}
-            />
-          );
-        })
-      )}
-    </Card>
-  );
-}
-
-/** « 3 chiens sur 6 », « 3 places » (or « Complet »), and a thin bar of the same ratio. */
-function SeatsGauge({ taken, max }: { taken: number; max: number }) {
-  const { colors, radii, spacing } = useTheme();
-  const left = Math.max(max - taken, 0);
-  const takenText = plural(t.walk.gaugeTaken, taken, { max });
-  const leftText = left === 0 ? t.walk.full : plural(t.walk.gaugeLeft, left);
-  const ratio = max > 0 ? Math.min(taken / max, 1) : 0;
-  return (
-    <View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={`${takenText}, ${leftText}`}
-      accessibilityValue={{ min: 0, max, now: Math.min(taken, max) }}
-      style={{ padding: spacing.lg, gap: spacing.sm }}
-    >
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          gap: spacing.md,
-        }}
-      >
-        <Text variant="subheading" style={{ flexShrink: 1 }}>
-          {takenText}
-        </Text>
-        <Text color={left === 0 ? 'danger' : 'textMuted'} style={{ flexShrink: 0 }}>
-          {leftText}
-        </Text>
-      </View>
-      <View
-        style={{
-          height: 6,
-          borderRadius: radii.pill,
-          backgroundColor: colors.surfaceMuted,
-          overflow: 'hidden',
-        }}
-      >
-        <View
-          testID="seats-bar"
-          style={{
-            width: `${Math.round(ratio * 100)}%`,
-            height: '100%',
-            borderRadius: radii.pill,
-            backgroundColor: colors.primary,
-          }}
+      <SectionHeader
+        title={t.walk.participants}
+        figure={`${walk.acceptedDogsCount} / ${walk.maxDogs}`}
+        first={requests.length === 0}
+      />
+      <View style={{ gap: spacing.md }}>
+        <SlotsSummary
+          testID="slots-summary"
+          dogs={walk.participants.map((participant) => ({
+            id: participant.registrationId,
+            name: participant.dog.name,
+            photo: participant.dog,
+            mine: participant.owner.id === currentUserId,
+          }))}
+          capacity={walk.maxDogs}
         />
+        {walk.participants.length === 0 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Mascot expression="curious" size="sm" />
+            <Text color="textMuted" style={{ flexShrink: 1 }}>
+              {t.walk.noParticipants}
+            </Text>
+          </View>
+        ) : (
+          <ListGroup>
+            {walk.participants.map((participant) => {
+              const mine = participant.owner.id === currentUserId;
+              return (
+                <ParticipantRow
+                  key={participant.registrationId}
+                  participant={participant}
+                  isMine={mine}
+                  onOpenDog={onOpenDog}
+                  onOpenOwner={onOpenUser}
+                  onRemove={organizer && open && !mine ? () => onRemove(participant) : undefined}
+                  busy={decliningId === participant.registrationId}
+                />
+              );
+            })}
+          </ListGroup>
+        )}
       </View>
     </View>
-  );
-}
-
-const ROUND_SIZE = 40;
-
-/** Round, icon-only button: the outline refuses, the filled one accepts. */
-function RoundButton({
-  icon,
-  label,
-  filled = false,
-  loading = false,
-  onPress,
-}: {
-  icon: 'check' | 'close';
-  label: string;
-  filled?: boolean;
-  loading?: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: loading, busy: loading }}
-      disabled={loading}
-      hitSlop={4}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: ROUND_SIZE,
-        height: ROUND_SIZE,
-        borderRadius: ROUND_SIZE / 2,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1.5,
-        borderColor: colors.primary,
-        backgroundColor: filled ? colors.primary : colors.surface,
-        opacity: pressed ? 0.85 : 1,
-      })}
-    >
-      {loading ? (
-        <ActivityIndicator color={filled ? colors.onPrimary : colors.primary} />
-      ) : (
-        <Icon name={icon} size="sm" color={filled ? 'onPrimary' : 'primary'} />
-      )}
-    </Pressable>
   );
 }

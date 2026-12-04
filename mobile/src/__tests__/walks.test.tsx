@@ -134,10 +134,10 @@ describe('walk detail and registration', () => {
     expect(screen.getByText(walk.locationLabel)).toBeTruthy();
     expect(screen.getByText(walk.description)).toBeTruthy();
     expect(screen.getByText(walk.rules)).toBeTruthy();
-    // The number of dogs appears once, in the participants card's gauge, not in the details card.
-    expect(
-      screen.getByText(new RegExp(`^${walk.acceptedDogsCount} chiens? sur ${walk.maxDogs}$`)),
-    ).toBeTruthy();
+    // The number of dogs appears in the participants section: its figure and its slots summary.
+    expect(screen.getByText(`${walk.acceptedDogsCount} / ${walk.maxDogs}`)).toBeTruthy();
+    // The slots draw the registered dogs (one here).
+    expect(screen.getByLabelText(`1 chien sur ${walk.maxDogs}`)).toBeTruthy();
     expect(screen.queryByText(`${walk.acceptedDogsCount}/${walk.maxDogs} chiens`)).toBeNull();
     // The organizer's card, then the dog's row: its owner (here the organizer too) under its name.
     expect(screen.getAllByText(otherUser.displayName)).toHaveLength(2);
@@ -176,15 +176,18 @@ describe('walk detail and registration', () => {
     await openWalk();
 
     await fireEvent.press(await screen.findByRole('checkbox', { name: testDog.name }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Inscrire 1 chien' }));
+    await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${testDog.name}` }));
 
     expect(await screen.findByText(t.walk.registeredOpen)).toBeTruthy();
     expect(calls.find((c) => c.method === 'POST')!.json).toEqual({ dogIds: [testDog.id] });
     expect(await screen.findByText(t.walk.myRegistrations)).toBeTruthy();
     expect(screen.getByText('Acceptée')).toBeTruthy();
+    // Static registered state (the animated one is E2): the dog stays in the bar, disabled, and the
+    // button says why it is off.
     expect(
       screen.getByRole('checkbox', { name: `${testDog.name}, ${t.walk.alreadyRegistered}` }),
     ).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.walk.registerIdle })).toBeDisabled();
   });
 
   it('registers on an approval walk: « En attente de validation »', async () => {
@@ -204,7 +207,7 @@ describe('walk detail and registration', () => {
     });
     await openWalk();
     await fireEvent.press(await screen.findByRole('checkbox', { name: testDog.name }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Inscrire 1 chien' }));
+    await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${testDog.name}` }));
     expect(await screen.findByText(t.walk.registeredApproval)).toBeTruthy();
   });
 
@@ -237,7 +240,8 @@ describe('walk detail and registration', () => {
       name: `${testDog.name}, Gabarit non admis (Moyen)`,
     });
     expect(choice).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.walk.registerPick })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.walk.registerIdle })).toBeDisabled();
+    expect(screen.getByText(t.walk.registerNone)).toBeTruthy();
   });
 
   it('says the walk is full instead of offering to register', async () => {
@@ -259,7 +263,7 @@ describe('walk detail and registration', () => {
     });
     await openWalk();
     await fireEvent.press(await screen.findByRole('checkbox', { name: testDog.name }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Inscrire 1 chien' }));
+    await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${testDog.name}` }));
     expect(await screen.findByText(t.errors[code as 'walk.full'])).toBeTruthy();
   });
 
@@ -270,7 +274,7 @@ describe('walk detail and registration', () => {
     });
     await openWalk();
     await fireEvent.press(await screen.findByRole('checkbox', { name: testDog.name }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Inscrire 1 chien' }));
+    await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${testDog.name}` }));
     expect(await screen.findByText(t.errors['walk.not_open'])).toBeTruthy();
     await waitFor(() =>
       expect(calls.filter((c) => c.method === 'GET' && c.path === walkPath)).toHaveLength(2),
@@ -284,7 +288,7 @@ describe('walk detail and registration', () => {
     });
     await openWalk();
     await fireEvent.press(await screen.findByRole('checkbox', { name: testDog.name }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Inscrire 1 chien' }));
+    await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${testDog.name}` }));
     expect(await screen.findByText('Cette balade est complète.')).toBeTruthy();
   });
 
@@ -319,7 +323,77 @@ describe('walk detail and registration', () => {
     mockApi(routes(walkDetail({ status: 'Cancelled' })));
     await openWalk();
     expect(screen.getByText(t.walk.cancelledBanner)).toBeTruthy();
-    expect(screen.queryByText(t.walk.registerTitle)).toBeNull();
+    expect(screen.queryByTestId('registration-bar')).toBeNull();
+  });
+});
+
+describe('walk detail layout (charter 6.2)', () => {
+  const weekly = walkDetail({
+    repeatsWeekly: true,
+    participants: [participant(otherDog, 'reg-1')],
+  });
+
+  async function open(detail = weekly) {
+    mockApi({
+      [`GET ${walkPath}`]: () => ok(detail),
+      'GET /api/v1/me/dogs': () => ok([testDog]),
+    });
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: `/walks/${walk.id}` });
+    await screen.findByText(detail.title);
+  }
+
+  it('floats « Retour » over the map, with no navigation header', async () => {
+    await open();
+    expect(screen.getByTestId('walk-map')).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.walk.backA11y })).toBeTruthy();
+    expect(screen.getByTestId('walk-sheet-top')).toBeTruthy();
+  });
+
+  it('has one coat block, the warm-black rendez-vous, with its « Itinéraire » button', async () => {
+    await open();
+    expect(screen.getAllByTestId(/^coat-block-/)).toHaveLength(1);
+    const block = screen.getByTestId('coat-block-warmBlack');
+    expect(within(block).getByText(t.walk.meetingPointKicker)).toBeTruthy();
+    expect(within(block).getByText(weekly.locationLabel)).toBeTruthy();
+    expect(within(block).getByRole('button', { name: t.walk.directions })).toBeTruthy();
+  });
+
+  it('shows « Chaque semaine » as the sticker badge, and the facts as four cells', async () => {
+    await open();
+    expect(screen.getByTestId('sticker-badge-face')).toBeTruthy();
+    const facts = within(screen.getByTestId('walk-facts'));
+    for (const label of [t.walk.factSizes, t.walk.leash, t.walk.access, t.walk.duration]) {
+      expect(facts.getByText(label)).toBeTruthy();
+    }
+  });
+
+  it('docks the registration on one line: the dog selector and the one primary button', async () => {
+    await open();
+    const bar = within(await screen.findByTestId('registration-bar'));
+    expect(bar.getByTestId(`dog-selector-${testDog.id}`)).toBeTruthy();
+    // No dog chosen: the button is disabled and its reason sits above it.
+    expect(bar.getByRole('button', { name: t.walk.registerIdle })).toBeDisabled();
+    expect(bar.getByText(t.walk.registerPick)).toBeTruthy();
+
+    await fireEvent.press(bar.getByRole('checkbox', { name: testDog.name }));
+    expect(bar.getByRole('button', { name: `Inscrire ${testDog.name}` })).toBeEnabled();
+    expect(bar.queryByText(t.walk.registerPick)).toBeNull();
+    expect(screen.getAllByTestId('action-bar-primary')).toHaveLength(1);
+  });
+
+  it('holds the report action in the « … » menu of a visitor', async () => {
+    await open();
+    await fireEvent.press(screen.getByRole('button', { name: t.walk.moreA11y }));
+    expect(screen.queryByRole('menuitem', { name: t.walk.editWalk })).toBeNull();
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.report.action }));
+    expect(screen).toHavePathname('/report');
+  });
+
+  it('draws the participants as the slots summary and member rows', async () => {
+    await open();
+    expect(screen.getByTestId('slots-summary')).toBeTruthy();
+    expect(screen.getByTestId('participant-reg-1')).toBeTruthy();
   });
 });
 
@@ -440,7 +514,10 @@ describe('organizer tools', () => {
       },
     });
     expect(await screen.findByRole('checkbox', { name: testDog.name })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: t.walk.cancelWalk }));
+    // Edit and cancel are in the « … » menu; cancelling still asks first.
+    await fireEvent.press(screen.getByRole('button', { name: t.walk.moreA11y }));
+    expect(screen.getByRole('menuitem', { name: t.walk.editWalk })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.walk.cancelWalk }));
     expect(alert.mock.calls[0]![1]).toBe(t.walk.cancelWalkMessage);
     await confirmAlert(alert);
     expect(await screen.findByText(t.walk.cancelledBanner)).toBeTruthy();

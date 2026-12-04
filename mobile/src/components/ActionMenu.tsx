@@ -20,6 +20,8 @@ export interface ActionMenuProps {
   label: string;
   actions: readonly ActionMenuAction[];
   onAction: (id: string) => void;
+  /** `compact` (default): a quiet circle in a card header. `material`: over a map or a photo. */
+  variant?: 'compact' | 'material';
   testID?: string;
 }
 
@@ -28,8 +30,14 @@ export interface ActionMenuProps {
  * menu on iOS, elsewhere the app's own menu anchored to the button (the same
  * as `MenuPill`). Choosing an action runs it and closes the menu.
  */
-export function ActionMenu({ label, actions, onAction, testID }: ActionMenuProps) {
-  const { box: size } = useIconButtonMetrics('compact');
+export function ActionMenu({
+  label,
+  actions,
+  onAction,
+  variant = 'compact',
+  testID,
+}: ActionMenuProps) {
+  const { box: size } = useIconButtonMetrics(variant);
   const anchorRef = useRef<ViewInstance>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -59,7 +67,7 @@ export function ActionMenu({ label, actions, onAction, testID }: ActionMenuProps
         onPressAction={({ nativeEvent }) => choose(nativeEvent.event)}
       >
         <View accessible accessibilityRole="button" accessibilityLabel={label} style={box}>
-          <IconButtonFace icon="more" variant="compact" />
+          <IconButtonFace icon="more" variant={variant} />
         </View>
       </NativeMenuView>
     );
@@ -70,7 +78,7 @@ export function ActionMenu({ label, actions, onAction, testID }: ActionMenuProps
       <IconButton
         testID={testID}
         icon="more"
-        variant="compact"
+        variant={variant}
         faceRef={anchorRef}
         accessibilityLabel={label}
         accessibilityHint={t.common.menuPillHint}

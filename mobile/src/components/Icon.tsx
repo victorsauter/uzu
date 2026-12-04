@@ -28,6 +28,7 @@ const icons = {
   repeat: { ios: 'repeat', android: 'repeat', web: 'repeat' },
   info: { ios: 'info.circle', android: 'info', web: 'info' },
   chevron: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
   chevronUp: { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' },
   chevronDown: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
   list: { ios: 'list.bullet', android: 'list', web: 'list' },

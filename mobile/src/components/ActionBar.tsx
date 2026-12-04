@@ -138,8 +138,13 @@ export function ActionBar({
     onHeightChange?.(next);
   }
 
+  // Beside a leading element the primary button keeps the width of its label (it never shrinks
+  // below it, so the label stays on one line); the leading element gives way and scrolls instead.
   const primaryButton = (
-    <View style={stacked ? null : { flex: 1 }}>
+    <View
+      testID="action-bar-primary-slot"
+      style={stacked ? null : leading ? { flexGrow: 1, flexShrink: 0 } : { flex: 1 }}
+    >
       <Button
         size="lg"
         variant="primary"
@@ -169,7 +174,9 @@ export function ActionBar({
     </View>
   ) : null;
   const leadingElement = leading ? (
-    <View style={stacked ? null : { flexShrink: 1 }}>{leading}</View>
+    <View testID="action-bar-leading" style={stacked ? null : { flexShrink: 1, minWidth: 0 }}>
+      {leading}
+    </View>
   ) : null;
 
   const noteText = note ? (

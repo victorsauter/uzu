@@ -397,6 +397,11 @@ export const coatBlock = {
   darkButtonOutlineOpacity: 0.4,
 } as const;
 
+/** The map at the top of the walk page, under the status bar, edge to edge (charter 6.2: about 250). */
+export const detailMap = {
+  height: 250,
+} as const;
+
 /**
  * The small red dot that says something is waiting on a round button (the « Agenda » button: a
  * walk or a care within 24 hours). Drawn with a ring in the background colour (`borderWidths.control`).
@@ -625,6 +630,7 @@ export interface Theme {
   mascotSizes: typeof mascotSizes;
   mascotColors: typeof mascotColors;
   coatBlock: typeof coatBlock;
+  detailMap: typeof detailMap;
   statusDot: typeof statusDot;
   grabber: typeof grabber;
   dogTag: typeof dogTag;
@@ -658,6 +664,7 @@ export const lightTheme: Theme = {
   mascotSizes,
   mascotColors,
   coatBlock,
+  detailMap,
   statusDot,
   grabber,
   dogTag,

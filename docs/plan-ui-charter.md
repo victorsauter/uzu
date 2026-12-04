@@ -267,7 +267,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 
 ## Phase 6 — Navigation layer per platform (Liquid Glass on iOS 26 and later, opaque on Android)
 
-- [ ] Tab bar per the decision of phase 0.
+- [x] Tab bar per the decision of phase 0 (one app-drawn bar on both platforms, ADR 0068, step C1).
 - [ ] Stack headers: transparent with the scroll edge effect; header actions through the toolbar API.
 - [ ] Sheets: form sheet with detents for the create menu and the filters, to compare with the current
       `@gorhom/bottom-sheet`.

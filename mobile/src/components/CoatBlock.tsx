@@ -37,6 +37,11 @@ export interface CoatBlockProps {
   accessibilityLabel?: string;
   /** A line under the strip (the place of a walk), in `caption`, in the colour of `text`. */
   caption?: string;
+  /**
+   * Content drawn between the text and the strip: the cards of « Mes chiens » in the sand block
+   * (charter 6.4). Cards inside use `surface`; the block keeps its own gap between them.
+   */
+  children?: ReactNode;
 }
 
 interface Palette {
@@ -128,6 +133,7 @@ export function CoatBlock({
   onPressIn,
   accessibilityLabel,
   caption,
+  children,
 }: CoatBlockProps) {
   const { dark, colors, radii, spacing, coatBlock } = useTheme();
   const palette = palettes[dark ? 'dark' : 'light'][coat];
@@ -170,6 +176,7 @@ export function CoatBlock({
         {title}
       </Text>
       {text ? <Text color={palette.text}>{text}</Text> : null}
+      {children}
       {strip ? (
         <View
           testID="coat-block-strip"

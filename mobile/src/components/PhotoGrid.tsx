@@ -17,6 +17,11 @@ export interface PhotoGridProps extends Pick<
   photos: readonly Photo[];
   /** Photos per row (3 by default). */
   columns?: number;
+  /**
+   * Edge to edge, as in a `media` card: square corners and a hairline of `borderWidths.thin`
+   * between the photos. The caller's container clips the outer edge.
+   */
+  flush?: boolean;
 }
 
 /**
@@ -24,10 +29,10 @@ export interface PhotoGridProps extends Pick<
  * original photo, from that one on; `onDelete` and `onReport` (and the rights
  * `canDelete`, `canReport`) are those of the viewer.
  */
-export function PhotoGrid({ photos, columns = 3, ...actions }: PhotoGridProps) {
-  const { colors, radii, spacing } = useTheme();
+export function PhotoGrid({ photos, columns = 3, flush = false, ...actions }: PhotoGridProps) {
+  const { colors, radii, spacing, borderWidths } = useTheme();
   const [opened, setOpened] = useState<number | null>(null);
-  const gap = spacing.xs;
+  const gap = flush ? borderWidths.thin : spacing.xs;
 
   return (
     <>
@@ -47,7 +52,7 @@ export function PhotoGrid({ photos, columns = 3, ...actions }: PhotoGridProps) {
               onPress={() => setOpened(index)}
               style={{
                 aspectRatio: 1,
-                borderRadius: radii.sm,
+                borderRadius: flush ? 0 : radii.sm,
                 overflow: 'hidden',
                 backgroundColor: colors.surfaceMuted,
               }}

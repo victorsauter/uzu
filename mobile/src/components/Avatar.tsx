@@ -41,6 +41,11 @@ export interface AvatarProps {
    * On a background that is already sand, pass `surface` so the circle shows.
    */
   background?: keyof ColorTokens;
+  /**
+   * Colour of the initials or the glyph when there is no photo (default: `text` for initials and
+   * `info` for the glyph, charter 4.11). A fawn circle (a walk) passes `onPrimary`.
+   */
+  foreground?: keyof ColorTokens;
   /** The picture sits in a parent that already carries the accessible name: it is skipped by screen readers. */
   decorative?: boolean;
 }
@@ -61,6 +66,7 @@ export function Avatar({
   kind = 'person',
   placeholderIcon = 'person',
   background = 'infoSoft',
+  foreground,
   decorative = false,
 }: AvatarProps) {
   const { colors, dark } = useTheme();
@@ -74,7 +80,7 @@ export function Avatar({
   const letters = initials(name);
   const label = letters ? format(t.a11y.avatarOf, { name: name.trim() }) : t.a11y.photo;
   // Light: initials in warm black, the glyph in `info`; dark: both in `info` (charter 4.11).
-  const lettersColor = dark ? colors.info : colors.text;
+  const lettersColor = foreground ? colors[foreground] : dark ? colors.info : colors.text;
 
   if (uri) {
     return (
@@ -116,7 +122,7 @@ export function Avatar({
         <Icon
           name={kind === 'dog' ? 'paw' : placeholderIcon}
           size={avatarGlyphs[size]}
-          color="info"
+          color={foreground ?? 'info'}
         />
       )}
     </View>

@@ -121,6 +121,24 @@ describe('a docked footer (the ActionBar)', () => {
     expect(screen.getByTestId('form').props.scrollIndicatorInsets).toEqual({ bottom: 100 });
   });
 
+  it('lets the content end right on the footer when asked (a thread)', async () => {
+    await renderWithTheme(
+      <Screen
+        testID="thread"
+        scroll={false}
+        padded={false}
+        footer={<Text>barre</Text>}
+        footerGap="none"
+      >
+        <Text>contenu</Text>
+      </Screen>,
+    );
+    await fireEvent(screen.getByTestId('screen-footer'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 700, width: 390, height: 100 } },
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('thread').props.style).paddingBottom).toBe(100);
+  });
+
   it('still avoids the keyboard with a footer: the footer rides on the padded view', async () => {
     await renderWithTheme(
       <Screen footer={<Text>barre</Text>}>

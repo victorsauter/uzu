@@ -37,6 +37,16 @@ async function confirmAlert(alert: jest.SpyInstance) {
   await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
 }
 
+/** Opens the « … » menu of the profile on screen and chooses an action in it. */
+async function chooseFromProfileMenu(action: string) {
+  await fireEvent.press(
+    await screen.findByRole('button', {
+      name: format(t.profile.actionsA11y, { name: otherUser.displayName }),
+    }),
+  );
+  await fireEvent.press(await screen.findByRole('menuitem', { name: action }));
+}
+
 describe('blocking', () => {
   function blockRoutes() {
     let blocked = false;
@@ -60,11 +70,7 @@ describe('blocking', () => {
     const { calls } = blockRoutes();
     await openAt(`/users/${otherUser.id}`);
 
-    await fireEvent.press(
-      await screen.findByRole('button', {
-        name: format(t.block.actionA11y, { name: otherUser.displayName }),
-      }),
-    );
+    await chooseFromProfileMenu(t.block.action);
 
     const [title, message] = alert.mock.calls.at(-1)!;
     expect(title).toBe(format(t.block.confirmTitle, { name: otherUser.displayName }));
@@ -119,7 +125,7 @@ describe('blocking', () => {
       'POST /api/v1/blocks': () => problemResponse(400, 'block.self'),
     });
     await openAt(`/users/${otherUser.id}`);
-    await fireEvent.press(await screen.findByRole('button', { name: /Bloquer/ }));
+    await chooseFromProfileMenu(t.block.action);
     await confirmAlert(alert);
     expect(await screen.findByText(t.errors['block.self'])).toBeTruthy();
   });
@@ -181,7 +187,7 @@ describe('blocking', () => {
     });
     await openAt(`/walks/${walk.id}`);
     await fireEvent.press(await screen.findByText(otherUser.displayName));
-    await fireEvent.press(await screen.findByRole('button', { name: /Bloquer/ }));
+    await chooseFromProfileMenu(t.block.action);
     await confirmAlert(alert);
     await screen.findByRole('button', { name: new RegExp(t.block.unblock) });
 
@@ -220,7 +226,7 @@ describe('blocking', () => {
       calls.filter((c) => c.method === 'GET' && c.path === userPath).length;
     const readsBefore = profileReads();
 
-    await fireEvent.press(await screen.findByRole('button', { name: /Bloquer/ }));
+    await chooseFromProfileMenu(t.block.action);
     await confirmAlert(alert);
     await fireEvent.press(await screen.findByRole('button', { name: new RegExp(t.block.unblock) }));
 
@@ -265,7 +271,7 @@ describe('reporting', () => {
   it('is reachable from a public profile and sends the person as the target', async () => {
     const { calls } = mockApi(routes());
     await openAt(`/users/${otherUser.id}`);
-    await fireEvent.press(await screen.findByRole('button', { name: t.report.action }));
+    await chooseFromProfileMenu(t.report.action);
 
     expect(
       await screen.findByText(format(t.report.subjectUser, { name: otherUser.displayName })),

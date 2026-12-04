@@ -337,6 +337,9 @@ describe('plural forms for 0, 1 and many', () => {
       'walk.places',
       // Always 2 or more by construction (`listNames`: past the maximum of names).
       'dog.listOthers',
+      // The feed caption: `newCountCaption` writes the one case with `feed.newOne`; these two are for 2 or more.
+      'feed.newMany',
+      'feed.newCapped',
     ]);
     // `{min}` and `{max}` are bounds, not counts: « Entre 3 et 80 caractères », « De 1 à 6 photos ».
     const counted = /\{(count|taken|left|days|minutes|hours|nights|done|total)\}\s+\p{L}+s\b/u;

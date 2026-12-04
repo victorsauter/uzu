@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import type { WalkDetail } from '@/api/types';
 import { useWalk } from '@/api/walks';
-import { EmptyState, ErrorState, LoadingState, MessageThread, Screen } from '@/components';
+import { EmptyState, ErrorState, MessageThread, Screen, SkeletonList } from '@/components';
 import { canUseThread } from '@/lib/thread';
 import { t } from '@/strings';
 
@@ -15,7 +15,7 @@ export default function WalkThreadScreen() {
   if (walk.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="thread" count={3} gap={0} testID="thread-skeleton" />
       </Screen>
     );
   }
@@ -48,12 +48,7 @@ export default function WalkThreadScreen() {
 function Thread({ walk }: { walk: WalkDetail }) {
   const source = useMemo(() => ({ kind: 'walk' as const, id: walk.id }), [walk.id]);
   return (
-    <Screen
-      scroll={false}
-      edges={['left', 'right', 'bottom']}
-      padded={false}
-      contentStyle={{ gap: 0 }}
-    >
+    <>
       <Stack.Screen options={{ title: t.thread.title }} />
       <MessageThread
         source={source}
@@ -67,6 +62,6 @@ function Thread({ walk }: { walk: WalkDetail }) {
           message: t.thread.hiddenReason,
         }}
       />
-    </Screen>
+    </>
   );
 }

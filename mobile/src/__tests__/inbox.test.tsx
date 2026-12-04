@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import type { ConversationSummary, FriendRequest, UnreadCount } from '@/api/types';
@@ -6,6 +7,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { lastMessagePreview } from '@/components/ConversationRow';
 import { BADGE_MAX, pageWithRead, tabBadge, unreadFor, withoutUnread } from '@/lib/unread';
 import { enumLabel, format, plural, t } from '@/strings';
+import { lightColors, lightTheme } from '@/theme';
 import { authResponse, otherUser, walkDetail } from '@/test/fixtures';
 import { mockApi, ok, type MockHandler, type MockRequest } from '@/test/mockApi';
 
@@ -175,6 +177,67 @@ describe('the inbox', () => {
       await screen.findByRole('button', { name: new RegExp(`^${otherUser.displayName}`) }),
     );
     await waitFor(() => expect(screen).toHavePathname(`/conversations/${directId}`));
+  });
+});
+
+describe('charter 6.5: the Discussions tab', () => {
+  const style = (node: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(node.props.style as StyleProp<TextStyle>) as TextStyle;
+
+  it('has its title in the display role', async () => {
+    await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    expect(style(screen.getByRole('header', { name: t.inbox.title })).fontSize).toBe(
+      lightTheme.typography.display.fontSize,
+    );
+  });
+
+  it('draws the conversations as one grouped card of rows, with one hairline between two rows', async () => {
+    await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    expect(screen.getAllByTestId('list-row-separator')).toHaveLength(2);
+    const rows = screen.getAllByRole('button', { name: /Tour du lac|Hugo|Promenade/ });
+    for (const row of rows) {
+      expect(style(row).minHeight).toBe(lightTheme.rowHeights.lg);
+    }
+  });
+
+  it('marks an unread conversation in fawn with a count, and in text weight, not by colour alone', async () => {
+    await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    const unreadLabel = plural(t.inbox.unread, 2);
+    expect(screen.getByLabelText(unreadLabel)).toBeTruthy();
+    expect(style(screen.getByText('2')).color).toBe(lightColors.onPrimary);
+    // The row says it too, to a screen reader.
+    expect(screen.getByRole('button', { name: new RegExp(unreadLabel) })).toBeTruthy();
+    // Unread: the preview is read in text and in the strong caption; read: muted, regular.
+    expect(style(screen.getByText('Hugo : on se gare où ?'))).toMatchObject({
+      color: lightColors.text,
+      fontWeight: lightTheme.typography.captionStrong.fontWeight,
+    });
+    expect(style(screen.getByText(t.inbox.lastMessageUnavailable))).toMatchObject({
+      color: lightColors.textMuted,
+      fontWeight: lightTheme.typography.caption.fontWeight,
+    });
+    // A read conversation has no count.
+    expect(screen.queryByLabelText(plural(t.inbox.unread, 0))).toBeNull();
+  });
+
+  it('puts the friend requests at the top of the list, above the conversations', async () => {
+    await openInbox(inboxRoutes({}, [nadiaRequest]));
+    await screen.findByText(t.inbox.requestsTitle);
+    await screen.findByText('Tour du lac');
+    // Host nodes come back in tree order.
+    const order = screen
+      .getAllByText(new RegExp(`^(${t.inbox.requestsTitle}|Tour du lac)$`))
+      .map((node) => node.props.children);
+    expect(order).toEqual([t.inbox.requestsTitle, 'Tour du lac']);
+  });
+
+  it('docks nothing on the inbox tab: the tab bar stays the only bar', async () => {
+    await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    expect(screen.queryByTestId('screen-footer')).toBeNull();
   });
 });
 

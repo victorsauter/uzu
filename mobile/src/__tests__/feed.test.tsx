@@ -593,14 +593,160 @@ describe('empty and failed feed', () => {
   });
 });
 
-describe('« + Souvenir »', () => {
-  it('opens the composer from the tab header', async () => {
+describe('the header', () => {
+  it('has no « + Souvenir » button: a souvenir is created from the tab bar', async () => {
     await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
     await screen.findByText(t.feed.newWalk);
 
-    await fireEvent.press(screen.getByRole('button', { name: t.souvenir.addA11y }));
+    expect(screen.queryByRole('button', { name: t.souvenir.addA11y })).toBeNull();
+    expect(screen.queryByText(t.souvenir.add)).toBeNull();
+  });
+});
 
-    expect(screen).toHavePathname('/souvenirs/new');
+describe('the greeting', () => {
+  const visitRoute = (newCount: number, capped = false) => ({
+    'POST /api/v1/feed/visit': () => ok({ newCount, capped }),
+  });
+  const visitCalls = (calls: MockRequest[]) =>
+    calls.filter((call) => call.method === 'POST' && call.path === '/api/v1/feed/visit');
+
+  it('greets the member by first name, with the happy mascot', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])), ...visitRoute(0) });
+
+    expect(await screen.findByText(format(t.feed.greetingNamed, { name: 'Léa' }))).toBeTruthy();
+    expect(screen.getByTestId('mascot-happy', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole('header', { name: /Bonjour/ })).toBeTruthy();
+  });
+
+  it('says what is new since the last visit, in words up to nine', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])), ...visitRoute(2) });
+
+    expect(await screen.findByText('Deux nouvelles à renifler.')).toBeTruthy();
+  });
+
+  it('writes 12 in digits, and says « Plus de 20 » when capped', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])), ...visitRoute(12) });
+    expect(await screen.findByText('12 nouvelles à renifler.')).toBeTruthy();
+    screen.unmount();
+
+    await openFeed({
+      'GET /api/v1/feed': () => ok(page([walkItem()])),
+      ...visitRoute(20, true),
+    });
+    expect(await screen.findByText('Plus de 20 nouvelles à renifler.')).toBeTruthy();
+  });
+
+  it('says « Tu es à jour. » when nothing is new, and when the API has no such route', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([])), ...visitRoute(0) });
+    expect(await screen.findAllByText(t.states.upToDate)).toHaveLength(1);
+    screen.unmount();
+
+    // No route for the visit: 404, no count.
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([])) });
+    expect(await screen.findAllByText(t.states.upToDate)).toHaveLength(1);
+  });
+
+  it('records the visit once the tab is shown, with the position the feed reads with', async () => {
+    const { calls } = await openFeed({
+      'GET /api/v1/feed': () => ok(page([walkItem()])),
+      ...visitRoute(1),
+    });
+
+    expect(await screen.findByText('Une nouvelle à renifler.')).toBeTruthy();
+    expect(visitCalls(calls)).toHaveLength(1);
+    expect(visitCalls(calls)[0]!.json).toEqual({ lat: 47.6234, lng: 7.2376 });
+  });
+
+  it('records the visit without a position when there is none', async () => {
+    jest
+      .mocked(Location.requestForegroundPermissionsAsync)
+      .mockResolvedValueOnce({ granted: false } as never);
+    const { calls } = await openFeed({
+      'GET /api/v1/feed': () => ok(page([walkItem()])),
+      ...visitRoute(1),
+    });
+
+    expect(await screen.findByText('Une nouvelle à renifler.')).toBeTruthy();
+    expect(visitCalls(calls)[0]!.json).toEqual({});
+  });
+
+  it('does not change the count when a filter is lit', async () => {
+    const { calls } = await openFeed({
+      'GET /api/v1/feed': () => ok(page([walkItem()])),
+      ...visitRoute(3),
+    });
+    await screen.findByText('Trois nouvelles à renifler.');
+
+    await fireEvent.press(chip(t.feed.nearby));
+
+    expect(await screen.findByText('Trois nouvelles à renifler.')).toBeTruthy();
+    expect(visitCalls(calls)).toHaveLength(1);
+  });
+});
+
+describe('the new walk as a coat block', () => {
+  it('is the fawn coat block, with its map strip, its sticker badge and its place line', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () =>
+        ok(page([walkItem({ title: 'Tour du lac', acceptedDogsCount: 2, maxDogs: 6 })])),
+    });
+
+    expect(await screen.findByTestId('coat-block-fawn')).toBeTruthy();
+    expect(screen.getByTestId('walk-map-strip', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('sticker-badge-face')).toBeTruthy();
+    expect(screen.getByText(plural(t.feed.placesLeft, 4))).toBeTruthy();
+    expect(screen.getByText(/Entrée du parc/)).toBeTruthy();
+  });
+
+  it('opens the walk from anywhere on the block', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
+
+    await fireEvent.press(await screen.findByTestId('coat-block-fawn'));
+
+    expect(screen).toHavePathname(`/walks/${walkResult().id}`);
+  });
+
+  it('is one coat block per screen: the next new walks are plain cards, as whole targets', async () => {
+    const second = walkItem({ id: 'walk-second', title: 'Balade du soir' });
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem(), second])) });
+
+    await screen.findByTestId('coat-block-fawn');
+    expect(screen.getAllByTestId('coat-block-fawn')).toHaveLength(1);
+    expect(screen.getAllByText(t.feed.newWalk)).toHaveLength(2);
+
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: new RegExp(format(t.feed.openWalkA11y, { title: 'Balade du soir' })),
+      }),
+    );
+    expect(screen).toHavePathname('/walks/walk-second');
+  });
+});
+
+describe('the end of the feed', () => {
+  it('ends on « Tu es à jour. » once everything is loaded', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([souvenirItem()])) });
+
+    expect(await screen.findByTestId('feed-end')).toHaveTextContent(t.states.upToDate);
+  });
+
+  it('does not say it while the next page is still to come', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([souvenirItem()], 'cursor-2')) });
+
+    await screen.findByText('Belle balade au bord du lac.');
+    expect(screen.queryByTestId('feed-end')).toBeNull();
+  });
+});
+
+describe('a souvenir card of the feed', () => {
+  it('opens the souvenir from anywhere on the card', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () => ok(page([souvenirItem({ id: 'souvenir-card-open' })])),
+    });
+
+    await fireEvent.press(await screen.findByTestId('souvenir-card'));
+
+    expect(screen).toHavePathname('/souvenirs/souvenir-card-open');
   });
 });
 

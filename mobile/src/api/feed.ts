@@ -1,8 +1,9 @@
-import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
+import { infiniteQueryOptions, useInfiniteQuery, type InfiniteData } from '@tanstack/react-query';
 
 import { roundCoordinate } from '@/lib/geo';
 
 import { api, unwrap } from './client';
+import { avatarSource, cardPhotoSource, gridPhotoSource } from './photo';
 import { souvenirKeys } from './souvenirs';
 import type { FeedFilter, FeedItem, FeedPage, GeoPoint } from './types';
 
@@ -27,15 +28,13 @@ export const feedKeys = {
  * is what the key says about the position (it follows `position` by default): a position that
  * arrives after the first read goes into the next requests without making the list load again.
  */
-export function useFeed(
+export const feedOptions = (
   filter: FeedFilter,
   position: GeoPoint | null,
-  enabled = true,
   keyedWithPosition = position !== null,
-) {
-  return useInfiniteQuery({
+) =>
+  infiniteQueryOptions({
     queryKey: feedKeys.list(filter, keyedWithPosition),
-    enabled,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       unwrap(
@@ -57,6 +56,14 @@ export function useFeed(
       ),
     getNextPageParam: (page) => page?.next ?? undefined,
   });
+
+export function useFeed(
+  filter: FeedFilter,
+  position: GeoPoint | null,
+  enabled = true,
+  keyedWithPosition = position !== null,
+) {
+  return useInfiniteQuery({ ...feedOptions(filter, position, keyedWithPosition), enabled });
 }
 
 /**
@@ -102,4 +109,33 @@ export function feedItems(data: InfiniteData<FeedPage, unknown> | undefined): Fe
     }
   }
   return items;
+}
+
+/**
+ * The photos a page of cards draws, in the order of the cards: the author's avatar and the
+ * thumbnails of a souvenir, the photo of a new or birthday dog, the photo of the first dog of a
+ * care request (walks draw none). Missing photos are left out; the originals are not listed: the
+ * viewer asks for them when a photo is opened.
+ */
+export function feedPhotoUrls(page: FeedPage | undefined): string[] {
+  const urls: string[] = [];
+  for (const item of page?.items ?? []) {
+    if (!isShowableFeedItem(item)) continue;
+    const add = (url: string | undefined) => {
+      if (url) urls.push(url);
+    };
+    if (item.souvenir) {
+      add(avatarSource(item.souvenir.author).uri);
+      // One photo is a full-width card (640 px), several are a grid (384 px): as `SouvenirCard` draws them.
+      const photos = item.souvenir.photos;
+      for (const photo of photos) {
+        add((photos.length === 1 ? cardPhotoSource(photo) : gridPhotoSource(photo)).uri);
+      }
+    } else if (item.dog) {
+      add(avatarSource(item.dog).uri);
+    } else if (item.careRequest) {
+      add(avatarSource(item.careRequest.dogs[0]).uri);
+    }
+  }
+  return urls;
 }

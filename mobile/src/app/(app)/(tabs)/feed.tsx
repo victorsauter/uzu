@@ -10,8 +10,8 @@ import {
   ErrorState,
   FeedCard,
   FeedFilterChips,
-  LoadingState,
   Screen,
+  SkeletonList,
   Text,
 } from '@/components';
 import { useUserLocation } from '@/lib/location';
@@ -25,6 +25,14 @@ import { useTheme } from '@/theme';
  * (it falls back to my area), so a slow position must not keep « Chargement… » on screen.
  */
 export const FEED_POSITION_WAIT_MS = 1500;
+
+/** Placeholders shaped like the feed cards, while there is nothing to show yet. */
+function FeedSkeleton() {
+  const { spacing } = useTheme();
+  return (
+    <SkeletonList shape="feed" count={3} testID="feed-skeleton" style={{ padding: spacing.lg }} />
+  );
+}
 
 /**
  * « Fil » tab: the news around me, newest first (`GET /feed`): souvenirs, walks that were just
@@ -83,7 +91,7 @@ export default function FeedScreen() {
   }
 
   function empty() {
-    if (hasNextPage) return <LoadingState />;
+    if (hasNextPage) return <FeedSkeleton />;
     if (filter === 'Friends') {
       return (
         <EmptyState
@@ -123,7 +131,7 @@ export default function FeedScreen() {
         <FeedFilterChips value={filter} onChange={setFilter} />
       </View>
       {feed.isPending ? (
-        <LoadingState />
+        <FeedSkeleton />
       ) : feed.isError && !feed.data ? (
         <ErrorState error={feed.error} onRetry={() => feed.refetch()} />
       ) : (

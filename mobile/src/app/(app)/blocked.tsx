@@ -63,7 +63,7 @@ export default function BlockedUsersScreen() {
         renderItem={({ item }) => (
           <Card>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <Avatar name={item.user.displayName} photoUrl={item.user.photoUrl} />
+              <Avatar name={item.user.displayName} photo={item.user} />
               <Pressable
                 accessibilityRole="button"
                 onPress={() =>

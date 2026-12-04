@@ -24,15 +24,23 @@ public sealed partial class LocalPhotoStorage(IOptions<LocalStorageOptions> opti
         return fileName;
     }
 
-    public Task<Stream?> OpenReadAsync(string fileName, CancellationToken cancellationToken)
+    public Task<PhotoContent?> OpenReadAsync(string fileName, CancellationToken cancellationToken)
     {
-        if (!PhotoFileNames.IsValid(fileName) || !File.Exists(FullPath(fileName)))
+        if (!PhotoFileNames.IsValid(fileName))
         {
-            return Task.FromResult<Stream?>(null);
+            return Task.FromResult<PhotoContent?>(null);
         }
 
-        Stream stream = new FileStream(FullPath(fileName), FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
-        return Task.FromResult<Stream?>(stream);
+        try
+        {
+            // Opened straight away rather than after File.Exists: a file deleted in between is the same "not found".
+            var stream = new FileStream(FullPath(fileName), FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+            return Task.FromResult<PhotoContent?>(new PhotoContent(stream, stream.Length));
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return Task.FromResult<PhotoContent?>(null);
+        }
     }
 
     public Task DeleteAsync(string fileName, CancellationToken cancellationToken)

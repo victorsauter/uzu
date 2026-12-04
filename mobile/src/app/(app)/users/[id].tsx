@@ -24,7 +24,8 @@ import {
   ErrorState,
   FriendButton,
   GallerySection,
-  LoadingState,
+  InlineLoading,
+  SkeletonList,
   ProfileHeader,
   ProfileStats,
   Screen,
@@ -136,7 +137,8 @@ export default function PublicProfileScreen() {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
   const { user: me } = useSession();
-  const user = usePublicUser(id);
+  // Opened from a list: name and photo at once (`isPlaceholderData`), the rest when the profile is read.
+  const user = usePublicUser(id, true, { fromLists: true });
   const blocks = useBlockedUsers();
   const block = useBlockUser();
   const unblock = useUnblockUser();
@@ -152,7 +154,7 @@ export default function PublicProfileScreen() {
   if (user.isPending)
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="profileDetail" count={1} testID="user-skeleton" />
       </Screen>
     );
   if (user.isError) {
@@ -166,11 +168,19 @@ export default function PublicProfileScreen() {
       </Screen>
     );
   }
+  if (user.isPlaceholderData) {
+    // A list only knows the name and the photo: no figure, no friend, message, block or report
+    // button until the profile itself is read.
+    return (
+      <Screen edges={['left', 'right', 'bottom']}>
+        <ProfileHeader name={user.data.displayName} photo={user.data} />
+        <InlineLoading />
+      </Screen>
+    );
+  }
   const {
     displayName,
     bio,
-    photoUrl,
-    coverUrl,
     homeAreaLabel,
     interestTags,
     memberSince,
@@ -257,8 +267,8 @@ export default function PublicProfileScreen() {
     <Screen edges={['left', 'right', 'bottom']}>
       <ProfileHeader
         name={displayName}
-        photoUrl={photoUrl}
-        coverUrl={coverUrl}
+        photo={user.data}
+        cover={user.data}
         areaLabel={homeAreaLabel}
         memberSince={memberSince}
         activeRecently={activeRecently}

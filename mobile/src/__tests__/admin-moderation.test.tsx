@@ -15,7 +15,7 @@ import {
   testDog,
   testUser,
 } from '@/test/fixtures';
-import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { mockApi, ok, problemResponse, screenCalls, type MockHandler } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const reportId = 'a0a0a0a0-0000-4000-8000-000000000001';
@@ -25,8 +25,16 @@ const reporter = {
   id: '6f1d3c1e-0000-4000-8000-000000000003',
   displayName: 'Camille Roux',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
-const author = { id: otherUser.id, displayName: otherUser.displayName, photoUrl: null };
+const author = {
+  id: otherUser.id,
+  displayName: otherUser.displayName,
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
 
 const reportPath = `/api/v1/admin/reports/${reportId}`;
 const removePath = `${reportPath}/remove-content`;
@@ -391,7 +399,7 @@ describe('a report about a content', () => {
     expect(screen.getByText(t.admin.messagePrivacy)).toBeTruthy();
     // No way to open the conversation, and the app never asks for it.
     expect(screen.queryByRole('button', { name: /conversation|discussion/i })).toBeNull();
-    expect(calls.some((call) => /conversations|messages/.test(call.path))).toBe(false);
+    expect(screenCalls(calls).some((call) => /conversations|messages/.test(call.path))).toBe(false);
   });
 
   describe('removal', () => {
@@ -596,7 +604,13 @@ describe('the account of the person', () => {
   it('never offers an administrator to suspend their own account', async () => {
     serveReport(
       personReport({
-        targetUser: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+        targetUser: {
+          id: testUser.id,
+          displayName: testUser.displayName,
+          photoUrl: null,
+          photoThumbnailUrl: null,
+          photoPlaceholder: null,
+        },
       }),
     );
     await openAt(`/admin/reports/${reportId}`);

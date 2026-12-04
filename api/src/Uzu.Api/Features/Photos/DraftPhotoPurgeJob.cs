@@ -43,30 +43,28 @@ public sealed partial class DraftPhotoPurgeJob(
                 break;
             }
 
-            List<(string FileName, string ThumbnailFileName)> files;
+            List<string> files;
+            int count;
             await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
             {
                 var locked = await db.Database
                     .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = ANY({candidates}) FOR UPDATE SKIP LOCKED")
                     .ToArrayAsync(cancellationToken);
                 var expired = db.Photos.Drafts().Where(p => locked.Contains(p.Id) && p.CreatedAt < before);
-                files = (await expired.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken))
-                    .Select(p => (p.FileName, p.ThumbnailFileName))
-                    .ToList();
-                await expired.ExecuteDeleteAsync(cancellationToken);
+                files = await expired.FileNamesAsync(cancellationToken);
+                count = await expired.ExecuteDeleteAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
 
-            foreach (var (fileName, thumbnailFileName) in files)
+            foreach (var fileName in files)
             {
                 await storage.DeleteAsync(fileName, cancellationToken);
-                await storage.DeleteAsync(thumbnailFileName, cancellationToken);
             }
 
-            deleted += files.Count;
+            deleted += count;
 
             // Every candidate was locked by someone else (another run, an uploader): leave them to that run.
-            if (files.Count == 0 || candidates.Length < BatchSize)
+            if (count == 0 || candidates.Length < BatchSize)
             {
                 break;
             }

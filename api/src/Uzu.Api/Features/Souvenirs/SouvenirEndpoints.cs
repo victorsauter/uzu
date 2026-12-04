@@ -307,7 +307,7 @@ public static class SouvenirEndpoints
                 return problem;
             }
 
-            files = await PhotoFilesAsync(db.Photos.Where(p => p.SouvenirId == id), cancellationToken);
+            files = await db.Photos.Where(p => p.SouvenirId == id).LockFileNamesAsync(db, cancellationToken);
             await db.Souvenirs.Where(s => s.Id == id).ExecuteDeleteAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -334,6 +334,11 @@ public static class SouvenirEndpoints
                 return problem;
             }
 
+            // The photo rows are locked before they are read, so that a variant the backfill commits meanwhile is read and
+            // erased with the photo (PhotoQueries.LockFileNamesAsync).
+            await db.Database
+                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE souvenir_id = {id} AND removed_at IS NULL ORDER BY id FOR UPDATE")
+                .ToListAsync(cancellationToken);
             var photos = await db.Photos.Where(p => p.SouvenirId == id && p.RemovedAt == null).ToListAsync(cancellationToken);
             photo = photos.SingleOrDefault(p => p.Id == photoId);
             if (photo is null)
@@ -351,7 +356,7 @@ public static class SouvenirEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await PhotoEndpoints.DeleteFilesAsync(storage, [photo.FileName, photo.ThumbnailFileName], cancellationToken);
+        await PhotoEndpoints.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -570,17 +575,39 @@ public static class SouvenirEndpoints
     }
 
     private static SouvenirResponse ToResponse(
-        Souvenir souvenir, IReadOnlySet<Guid> hidden, int pawCount, bool pawedByMe, int commentCount) => new(
-        souvenir.Id,
-        UserSummaryResponse.From(souvenir.Author),
-        souvenir.Text,
-        souvenir.Photos.OrderBy(p => p.Position).Select(PhotoResponse.From).ToList(),
-        souvenir.Dogs
-            .Where(d => !d.Dog.IsHidden(hidden))
-            .OrderBy(d => d.CreatedAt).ThenBy(d => d.Dog.Name, StringComparer.Ordinal).ThenBy(d => d.DogId)
-            .Select(d => DogSummaryResponse.From(d.Dog))
-            .ToList(),
+        Souvenir souvenir, IReadOnlySet<Guid> hidden, int pawCount, bool pawedByMe, int commentCount) => ToResponse(
+        souvenir,
+        souvenir.Author,
         souvenir.Walk is { } walk ? new SouvenirWalkResponse(walk.Id, walk.Title, walk.StartsAt) : null,
+        souvenir.Photos,
+        souvenir.Dogs.Where(d => !d.Dog.IsHidden(hidden)).Select(d => (d.CreatedAt, d.Dog)),
+        pawCount,
+        pawedByMe,
+        commentCount);
+
+    /// <summary>
+    /// Builds a response from its parts, for readers that load them in their own query (the feed): the photos not
+    /// removed, and the tags whose dog is not hidden for the reader (<see cref="DogQueries.IsHidden"/>), with
+    /// the instant of the tag. The order of photos and dogs is applied here, the same for every reader of souvenirs.
+    /// </summary>
+    internal static SouvenirResponse ToResponse(
+        Souvenir souvenir,
+        User author,
+        SouvenirWalkResponse? walk,
+        IEnumerable<Photo> photos,
+        IEnumerable<(DateTimeOffset TaggedAt, Dog Dog)> visibleTags,
+        int pawCount,
+        bool pawedByMe,
+        int commentCount) => new(
+        souvenir.Id,
+        UserSummaryResponse.From(author),
+        souvenir.Text,
+        photos.OrderBy(p => p.Position).Select(PhotoResponse.From).ToList(),
+        visibleTags
+            .OrderBy(t => t.TaggedAt).ThenBy(t => t.Dog.Name, StringComparer.Ordinal).ThenBy(t => t.Dog.Id)
+            .Select(t => DogSummaryResponse.From(t.Dog))
+            .ToList(),
+        walk,
         souvenir.CareId,
         souvenir.CreatedAt,
         souvenir.EditedAt,
@@ -608,11 +635,6 @@ public static class SouvenirEndpoints
         return authorId == userId ? null : Forbidden();
     }
 
-    /// <summary>The original and thumbnail file names of these photos.</summary>
-    internal static async Task<List<string>> PhotoFilesAsync(IQueryable<Photo> photos, CancellationToken cancellationToken) =>
-        (await photos.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken))
-            .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName })
-            .ToList();
 
     /// <summary>Same answer as the profile: unknown, deleted or hidden person (a suspended one exists, with no visible souvenir).</summary>
     private static Task<bool> UserIsVisibleAsync(UzuDbContext db, Guid id, Guid viewerId, CancellationToken cancellationToken) =>

@@ -126,7 +126,7 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var preview = (await response.Content.ReadFromJsonAsync<DogInvitationPreviewResponse>(Json, Ct))!;
         AssertSameDog(dog, preview.Dog);
-        Assert.Equal(new UserSummaryResponse(victorId, "victor", null), preview.InvitedBy);
+        Assert.Equal(new UserSummaryResponse(victorId, "victor", null, null, null), preview.InvitedBy);
         Assert.Equal((DogMemberRole.Owner, invitation.ExpiresAt), (preview.Role, preview.ExpiresAt));
         Assert.Empty(await MyDogsAsync(camille));
         await AssertProblemAsync(await camille.PatchAsJsonAsync($"/api/v1/dogs/{dog.Id}", new { name = "Mine" }, Ct), HttpStatusCode.Forbidden, "dog.forbidden");
@@ -148,8 +148,8 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
         var shared = (await response.Content.ReadFromJsonAsync<DogResponse>(Json, Ct))!;
         Assert.Equal(
             [
-                new DogMemberResponse(new UserSummaryResponse(victorId, "victor", null), DogMemberRole.Owner, true),
-                new DogMemberResponse(new UserSummaryResponse(camilleSession.User.Id, "Camille", null), DogMemberRole.Owner, false),
+                new DogMemberResponse(new UserSummaryResponse(victorId, "victor", null, null, null), DogMemberRole.Owner, true),
+                new DogMemberResponse(new UserSummaryResponse(camilleSession.User.Id, "Camille", null, null, null), DogMemberRole.Owner, false),
             ],
             shared.Members);
         AssertSameDog(shared, Assert.Single(await MyDogsAsync(camille)));

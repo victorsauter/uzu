@@ -23,6 +23,33 @@ public sealed class PhotoProcessingOptions
     /// <summary>Longest side of the thumbnail of a <see cref="Photo"/>, in pixels (ADR 0046). A smaller image is not enlarged.</summary>
     public int ThumbnailSide { get; set; } = 640;
 
+    /// <summary>
+    /// Short side of the variant of an avatar or a dog's photo, in pixels (<see cref="PhotoVariants"/>): a 64 pt circle at 3x
+    /// is 192 px, the largest avatar (112 pt) 336 px. The long side follows the proportions, capped at twice this.
+    /// </summary>
+    public int AvatarVariantSide { get; set; } = 256;
+
+    /// <summary>WebP quality of the avatar variant, 1 to 99 (100 would be lossless).</summary>
+    public int AvatarVariantQuality { get; set; } = 75;
+
+    /// <summary>
+    /// Width of the box (16:9) the cover variant covers, in pixels (<see cref="PhotoVariants"/>): 828 px is a full-width cover at
+    /// 2x on a 414 pt screen, the size that keeps typical covers near 80 KB.
+    /// </summary>
+    public int CoverVariantWidth { get; set; } = 828;
+
+    /// <summary>WebP quality of the cover variant, 1 to 99.</summary>
+    public int CoverVariantQuality { get; set; } = 65;
+
+    /// <summary>
+    /// Short side of the small thumbnail of a <see cref="Photo"/>, for the grids that show three photos a row (about 130 pt,
+    /// 390 px at 3x); its long side is capped at <see cref="ThumbnailSide"/>.
+    /// </summary>
+    public int SmallThumbnailSide { get; set; } = 384;
+
+    /// <summary>WebP quality of the small thumbnail, 1 to 99.</summary>
+    public int SmallThumbnailQuality { get; set; } = 75;
+
     /// <summary>Age past which a draft (a photo with no attachment) is deleted, row and files, by <see cref="DraftPhotoPurgeJob"/>.</summary>
     public TimeSpan DraftLifetime { get; set; } = TimeSpan.FromHours(24);
 
@@ -54,6 +81,12 @@ public static class PhotoProcessingOptionsExtensions
                 options.JpegQuality = Math.Clamp(options.JpegQuality, 1, 100);
                 options.WebpQuality = Math.Clamp(options.WebpQuality, 1, 100);
                 options.ThumbnailSide = Math.Clamp(options.ThumbnailSide, 16, options.MaxSide);
+                options.AvatarVariantSide = Math.Clamp(options.AvatarVariantSide, 16, options.MaxSide);
+                options.AvatarVariantQuality = Math.Clamp(options.AvatarVariantQuality, 1, 99);
+                options.CoverVariantWidth = Math.Clamp(options.CoverVariantWidth, 16, options.MaxSide);
+                options.CoverVariantQuality = Math.Clamp(options.CoverVariantQuality, 1, 99);
+                options.SmallThumbnailSide = Math.Clamp(options.SmallThumbnailSide, 16, options.ThumbnailSide);
+                options.SmallThumbnailQuality = Math.Clamp(options.SmallThumbnailQuality, 1, 99);
                 options.DraftLifetime = options.DraftLifetime < TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1) : options.DraftLifetime;
                 options.MaxDraftsPerUser = Math.Max(1, options.MaxDraftsPerUser);
                 options.RemovedRetention = options.RemovedRetention < TimeSpan.Zero ? TimeSpan.Zero : options.RemovedRetention;

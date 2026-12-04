@@ -56,6 +56,10 @@ public sealed class SuspendedAccountTests(ApiFixture fixture) : ApiTestBase(fixt
         Assert.Equal("Suspended", (await ReadJsonAsync(response)).GetProperty("status").GetString());
     }
 
-    private Task SuspendAsync(Guid userId) => WithDbAsync(db =>
-        db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.Status, UserStatus.Suspended), Ct));
+    private async Task SuspendAsync(Guid userId)
+    {
+        await WithDbAsync(db =>
+            db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.Status, UserStatus.Suspended), Ct));
+        await ForgetAccountsAsync();
+    }
 }

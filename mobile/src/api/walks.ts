@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -10,8 +11,11 @@ import { endOfDay, toApiDateTime } from '@/lib/dates';
 import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion } from '@/lib/geo';
 
 import { api, unwrap } from './client';
-import type { CareKind, DogSize, MyWalksPeriod, MyWalksRole } from './enums';
-import type { CreateWalkRequest, GeoPoint, UpdateWalkRequest, WalkDetail } from './types';
+import type { CareKind, DogSize, MyWalksPeriod, MyWalksRole, RegistrationStatus } from './enums';
+import { writeOptimistically } from './optimistic';
+import { SEARCH_GC_TIME_MS } from './persistence';
+import { walkPlaceholder } from './placeholders';
+import type { CreateWalkRequest, GeoPoint, MyWalk, UpdateWalkRequest, WalkDetail } from './types';
 
 export const walkKeys = {
   all: ['walks'] as const,
@@ -148,6 +152,7 @@ export function useWalkSearch(params: WalkSearchParams | null, options?: SearchR
     queryKey: params ? walkKeys.search(params) : ['walks', 'search', 'idle'],
     queryFn: () => unwrap(api.GET('/api/v1/walks', { params: { query: params! } })),
     enabled: params !== null,
+    gcTime: SEARCH_GC_TIME_MS,
     placeholderData: keepPreviousData,
     refetchInterval: (query) => searchRefetchInterval(query.state, autoRefreshMs),
   });
@@ -155,37 +160,150 @@ export function useWalkSearch(params: WalkSearchParams | null, options?: SearchR
 
 // ---- Detail and my walks
 
-export function useWalk(id: string) {
-  return useQuery({
+/** Key and function of `GET /walks/{id}`, shared by the hook and the prefetch on press. */
+export const walkOptions = (id: string) =>
+  queryOptions({
     queryKey: walkKeys.detail(id),
     queryFn: () => unwrap(api.GET('/api/v1/walks/{id}', { params: { path: { id } } })),
   });
-}
 
-export function useMyWalks(role: MyWalksRole, when: MyWalksPeriod, enabled = true) {
+/**
+ * The walk. With `fromLists` (the detail screen, which holds back what a list does not know), a
+ * walk that a list holds (search, my walks, the feed, an organisation) answers with its header at
+ * once (`isPlaceholderData` true) while the detail is read. Without it, nothing is shown before
+ * the detail itself (the edit form, the thread).
+ */
+export function useWalk(id: string, { fromLists = false }: { fromLists?: boolean } = {}) {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: walkKeys.mine(role, when),
-    queryFn: () => unwrap(api.GET('/api/v1/me/walks', { params: { query: { role, when } } })),
-    enabled,
+    ...walkOptions(id),
+    placeholderData: fromLists ? () => walkPlaceholder(queryClient, id) : undefined,
   });
 }
 
+/** Key and function of `GET /me/walks`, shared by the hook and the launch prefetch. */
+export const myWalksOptions = (role: MyWalksRole, when: MyWalksPeriod) =>
+  queryOptions({
+    queryKey: walkKeys.mine(role, when),
+    queryFn: () => unwrap(api.GET('/api/v1/me/walks', { params: { query: { role, when } } })),
+  });
+
+export function useMyWalks(role: MyWalksRole, when: MyWalksPeriod, enabled = true) {
+  return useQuery({ ...myWalksOptions(role, when), enabled });
+}
+
+/** True when a list query (an array of items with an `id`) holds the item `id`. */
+export function listHolds(data: unknown, id: string): boolean {
+  return (
+    Array.isArray(data) &&
+    data.some((item) => typeof item === 'object' && item !== null && item.id === id)
+  );
+}
+
 /**
- * Keeps every view of walks consistent after a change: the detail (set from
- * the response when there is one), the search results, « Mes balades » and the
- * organisation pages (their upcoming walks, with their places left). Also what
- * to call when something a walk displays changes: a participant's name or
- * photo, a dog, the name of the organisation.
- * The refetches start but are not awaited: the write has succeeded, and a
- * mutation that waited for them would keep its button spinning (and invite a
- * second tap, so a second walk) for as long as a slow network takes.
+ * Every view of walks is stale: what to call when something a walk displays changes while the
+ * walks that show it are not known (a participant's name or photo, a dog, the name of an
+ * organisation, a block): every walk and its thread, the searches, « Mes balades » and the
+ * organisation pages (their upcoming walks, their members). The refetches start but are not
+ * awaited: the write has succeeded, and a mutation that waited for them would keep its button
+ * spinning (and invite a second tap) for as long as a slow network takes (ADR 0034).
  */
-export function walksChanged(queryClient: QueryClient, detail?: WalkDetail): void {
-  if (detail) queryClient.setQueryData(walkKeys.detail(detail.id), detail);
+export function walksChanged(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: walkKeys.all });
   void queryClient.invalidateQueries({ queryKey: ['me', 'walks'] });
   void queryClient.invalidateQueries({ queryKey: ['organizations'] });
 }
+
+/** True when a walk, or a list of walks, shows the organisation `id`. */
+function showsOrganization(data: unknown, id: string): boolean {
+  const walks = Array.isArray(data) ? (data as unknown[]) : [data];
+  return walks.some(
+    (walk) =>
+      typeof walk === 'object' &&
+      walk !== null &&
+      (walk as { organization?: { id?: string } | null }).organization?.id === id,
+  );
+}
+
+/**
+ * The walks of an organisation are stale (its name changed, or who may join them): the details,
+ * searches and « Mes balades » lists that show one of them. Not awaited, like `walksChanged`.
+ */
+export function organizationWalksChanged(queryClient: QueryClient, organizationId: string): void {
+  void queryClient.invalidateQueries({
+    queryKey: walkKeys.all,
+    predicate: (query) => showsOrganization(query.state.data, organizationId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: ['me', 'walks'],
+    predicate: (query) => showsOrganization(query.state.data, organizationId),
+  });
+}
+
+/** What changed about one walk, for `walkChanged`. */
+export interface WalkChange {
+  walkId: string;
+  /** The walk as the API answered it: set as its detail, which is then not read again. */
+  detail?: WalkDetail;
+  /**
+   * The walk may have entered searches that did not hold it (created, or its place, time or sizes
+   * edited): every search is read again. Otherwise only the searches that hold it are.
+   */
+  everySearch?: boolean;
+  /**
+   * The « Mes balades » lists of this role may now hold the walk (`Organizer` after a creation,
+   * `Participant` after a registration; `all` when unknown). The lists that already hold it are
+   * read again in every case.
+   */
+  myWalksRole?: MyWalksRole | 'all';
+}
+
+/**
+ * Keeps the views of one walk consistent after a change, and only those: its detail (from the
+ * answer when there is one, otherwise read again with its thread, whose access follows the
+ * registrations), the searches and « Mes balades » lists that hold it (plus those it may join, see
+ * `WalkChange`), and the page of its organisation (upcoming walks with their places left; every
+ * organisation page when the walk is not known). Not awaited, like `walksChanged`.
+ *
+ * `invalidateQueries` only refetches what a screen shows; the other matching queries are marked
+ * stale, a mark the saved cache keeps, and are read again when a screen next shows them.
+ */
+export function walkChanged(queryClient: QueryClient, change: WalkChange): void {
+  const { walkId, detail, everySearch = false, myWalksRole } = change;
+  const before = queryClient.getQueryData<WalkDetail>(walkKeys.detail(walkId));
+  if (detail) queryClient.setQueryData(walkKeys.detail(walkId), detail);
+  else void queryClient.invalidateQueries({ queryKey: walkKeys.detail(walkId) });
+  void queryClient.invalidateQueries({
+    queryKey: ['walks', 'search'],
+    predicate: everySearch ? undefined : (query) => listHolds(query.state.data, walkId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: ['me', 'walks'],
+    predicate: (query) =>
+      myWalksRole === 'all' ||
+      (myWalksRole !== undefined && query.queryKey[2] === myWalksRole) ||
+      listHolds(query.state.data, walkId),
+  });
+  const known = [before, detail].filter(
+    (walk): walk is WalkDetail => walk !== undefined && walk.organization !== undefined,
+  );
+  if (known.length === 0) {
+    // The walk is not known here: any organisation page may list it.
+    void queryClient.invalidateQueries({
+      queryKey: ['organizations'],
+      predicate: (query) => query.queryKey.length === 2 && query.queryKey[1] !== 'search',
+    });
+    return;
+  }
+  const organizationIds = new Set(known.flatMap((walk) => walk.organization?.id ?? []));
+  for (const id of organizationIds) {
+    void queryClient.invalidateQueries({ queryKey: ['organizations', id], exact: true });
+  }
+}
+
+/** What a 404 or 409 refusal of a write on the walk `id` makes stale (`meta.invalidates`). */
+const walkRecoveryKeys = (id: string) =>
+  [walkKeys.detail(id), ['walks', 'search'], ['me', 'walks'], ['organizations']] as const;
 
 // ---- Organizer: create, edit, cancel
 
@@ -193,7 +311,14 @@ export function useCreateWalk() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateWalkRequest) => unwrap(api.POST('/api/v1/walks', { body })),
-    onSuccess: (detail) => walksChanged(queryClient, detail),
+    meta: { invalidates: [['walks', 'search'], ['me', 'walks'], ['organizations']] },
+    onSuccess: (detail) =>
+      walkChanged(queryClient, {
+        walkId: detail.id,
+        detail,
+        everySearch: true,
+        myWalksRole: 'Organizer',
+      }),
   });
 }
 
@@ -202,7 +327,9 @@ export function useUpdateWalk(id: string) {
   return useMutation({
     mutationFn: (body: UpdateWalkRequest) =>
       unwrap(api.PATCH('/api/v1/walks/{id}', { params: { path: { id } }, body })),
-    onSuccess: (detail) => walksChanged(queryClient, detail),
+    meta: { invalidates: walkRecoveryKeys(id) },
+    // Its place, time or sizes may have changed: it may now be in other searches.
+    onSuccess: (detail) => walkChanged(queryClient, { walkId: id, detail, everySearch: true }),
   });
 }
 
@@ -210,7 +337,8 @@ export function useCancelWalk(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.POST('/api/v1/walks/{id}/cancel', { params: { path: { id } } })),
-    onSuccess: (detail) => walksChanged(queryClient, detail),
+    meta: { invalidates: walkRecoveryKeys(id) },
+    onSuccess: (detail) => walkChanged(queryClient, { walkId: id, detail }),
   });
 }
 
@@ -220,12 +348,74 @@ export function useStopSeries(id: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.POST('/api/v1/walks/{id}/stop-series', { params: { path: { id } } })),
-    onSuccess: (detail) => walksChanged(queryClient, detail),
+    meta: { invalidates: walkRecoveryKeys(id) },
+    onSuccess: (detail) => walkChanged(queryClient, { walkId: id, detail }),
   });
 }
 
 // ---- Registrations
 
+const isActiveRegistration = (status: RegistrationStatus | undefined) =>
+  status === 'Pending' || status === 'Accepted';
+
+/**
+ * The walk as it is once the registration `registrationId` is cancelled: `Cancelled` in my
+ * registrations (the API keeps them, whatever their status), gone from my dogs' registrations, the
+ * participants and the pending requests, and one place freed if it was accepted. The walk
+ * unchanged (same object) when it holds no such active registration.
+ */
+export function walkWithoutRegistration(walk: WalkDetail, registrationId: string): WalkDetail {
+  if (!Array.isArray(walk.myRegistrations)) return walk;
+  const status =
+    walk.myRegistrations.find((r) => r.id === registrationId)?.status ??
+    walk.myDogsRegistrations.find((r) => r.id === registrationId)?.status ??
+    (walk.participants.some((p) => p.registrationId === registrationId) ? 'Accepted' : undefined);
+  if (!isActiveRegistration(status)) return walk;
+  return {
+    ...walk,
+    acceptedDogsCount:
+      status === 'Accepted' ? Math.max(0, walk.acceptedDogsCount - 1) : walk.acceptedDogsCount,
+    myRegistrations: walk.myRegistrations.map((r) =>
+      r.id === registrationId ? { ...r, status: 'Cancelled' } : r,
+    ),
+    myDogsRegistrations: walk.myDogsRegistrations.filter((r) => r.id !== registrationId),
+    participants: walk.participants.filter((p) => p.registrationId !== registrationId),
+    pendingRegistrations: walk.pendingRegistrations.filter(
+      (p) => p.registrationId !== registrationId,
+    ),
+  };
+}
+
+/** The same in a « Mes balades » list: the row of the walk, when it holds that registration of mine. */
+function myWalksWithoutRegistration(
+  data: unknown,
+  walkId: string,
+  registrationId: string,
+): unknown {
+  if (!Array.isArray(data)) return data;
+  let changed = false;
+  const next = (data as MyWalk[]).map((walk) => {
+    const status = walk.myRegistrations?.find((r) => r.id === registrationId)?.status;
+    if (walk.id !== walkId || !isActiveRegistration(status)) return walk;
+    changed = true;
+    return {
+      ...walk,
+      acceptedDogsCount:
+        status === 'Accepted' ? Math.max(0, walk.acceptedDogsCount - 1) : walk.acceptedDogsCount,
+      myRegistrations: walk.myRegistrations.map((r) =>
+        r.id === registrationId ? { ...r, status: 'Cancelled' as const } : r,
+      ),
+    };
+  });
+  return changed ? next : data;
+}
+
+/**
+ * Registers dogs. Not optimistic: the server often refuses a registration in ordinary use (a walk
+ * that filled up, a size not allowed, members only, a dog already registered by another owner) and
+ * decides alone between `Accepted` and `Pending` (`Approval` access, capacity rechecked), so a
+ * state shown before its answer would often be wrong.
+ */
 export function useRegisterDogs(walkId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -236,11 +426,16 @@ export function useRegisterDogs(walkId: string) {
           body: { dogIds },
         }),
       ),
-    onSuccess: () => walksChanged(queryClient),
+    meta: { invalidates: walkRecoveryKeys(walkId) },
+    onSuccess: () => walkChanged(queryClient, { walkId, myWalksRole: 'Participant' }),
   });
 }
 
-/** The owner cancels a registration (frees the place). */
+/**
+ * The owner cancels a registration (frees the place). Optimistic: the walk and my « Mes balades »
+ * rows show it cancelled at once (`walkWithoutRegistration`); a refusal puts them back, and in
+ * every case the walk and its lists are read again once the server answered.
+ */
 export function useCancelRegistration(walkId: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -250,7 +445,23 @@ export function useCancelRegistration(walkId: string) {
           params: { path: { id: walkId, registrationId } },
         }),
       ),
-    onSuccess: () => walksChanged(queryClient),
+    meta: { invalidates: walkRecoveryKeys(walkId) },
+    onMutate: (registrationId) =>
+      writeOptimistically(queryClient, [
+        {
+          filters: { queryKey: walkKeys.detail(walkId), exact: true },
+          update: (walk) => walkWithoutRegistration(walk as WalkDetail, registrationId),
+        },
+        {
+          filters: { queryKey: ['me', 'walks'] },
+          update: (list) => myWalksWithoutRegistration(list, walkId, registrationId),
+        },
+      ]),
+    onError: (_error, _registrationId, write) => write?.rollback(),
+    onSettled: (_result, _error, _registrationId, write) => {
+      walkChanged(queryClient, { walkId });
+      write?.release();
+    },
   });
 }
 
@@ -264,7 +475,8 @@ export function useAcceptRegistration(walkId: string) {
           params: { path: { id: walkId, registrationId } },
         }),
       ),
-    onSuccess: () => walksChanged(queryClient),
+    meta: { invalidates: walkRecoveryKeys(walkId) },
+    onSuccess: () => walkChanged(queryClient, { walkId }),
   });
 }
 
@@ -278,6 +490,7 @@ export function useDeclineRegistration(walkId: string) {
           params: { path: { id: walkId, registrationId } },
         }),
       ),
-    onSuccess: () => walksChanged(queryClient),
+    meta: { invalidates: walkRecoveryKeys(walkId) },
+    onSuccess: () => walkChanged(queryClient, { walkId }),
   });
 }

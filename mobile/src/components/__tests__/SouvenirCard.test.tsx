@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { photoUri } from '@/api/photo';
 import type { Souvenir } from '@/api/types';
 import { SessionProvider } from '@/auth';
 import { sessionStore } from '@/auth/sessionStore';
@@ -107,6 +108,27 @@ describe('SouvenirCard', () => {
 
     await renderCard(souvenir({ photos: [photoFixture(1), photoFixture(2), photoFixture(3)] }));
     expect(screen.getAllByTestId('photo-thumbnail')).toHaveLength(3);
+  });
+
+  it('requests the 640 px thumbnail for one photo and the 384 px variant for a grid, with the preview', async () => {
+    const withVariants = (n: number) => ({
+      ...photoFixture(n),
+      smallThumbnailUrl: `/photos/small-${n}.webp`,
+      placeholder: `HASH${n}`,
+    });
+    await renderCard(souvenir({ photos: [withVariants(1)] }));
+    const single = screen.getByTestId('photo-thumbnail');
+    expect(single.props.source.uri).toBe(photoUri('/photos/thumb-1.jpg'));
+    expect(single.props.placeholder).toEqual({ thumbhash: 'HASH1' });
+    screen.unmount();
+
+    await renderCard(souvenir({ photos: [withVariants(1), withVariants(2)] }));
+    const tiles = screen.getAllByTestId('photo-thumbnail');
+    expect(tiles.map((tile) => tile.props.source.uri)).toEqual([
+      photoUri('/photos/small-1.webp'),
+      photoUri('/photos/small-2.webp'),
+    ]);
+    expect(tiles[1]!.props.placeholder).toEqual({ thumbhash: 'HASH2' });
   });
 
   it('flags a « Amis seulement » souvenir, and says nothing for one open to every member', async () => {

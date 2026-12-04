@@ -293,9 +293,9 @@ public static class DogEndpoints
         var others = dog.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList();
         var careNotifications = await DeleteLockedDogsAsync(db, [id], userId, timeProvider.GetUtcNow(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        if (dog.PhotoFileName is not null)
+        foreach (var fileName in dog.PhotoFileNames())
         {
-            await photos.DeleteAsync(dog.PhotoFileName, cancellationToken);
+            await photos.DeleteAsync(fileName, cancellationToken);
         }
 
         notifications.Enqueue(DogDeletedNotification(dog.Id, dog.Name, userId, others));

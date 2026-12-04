@@ -73,6 +73,18 @@ Same test account, warm instance, median of the warm calls.
 - The first call of each route after a deployment is much slower (feed 5.6 s, photo 1.7 s,
   others 160 to 770 ms): start-up compilation, see P3.5.
 
+### Progress (2026-12-03)
+
+Done on the branch `feature/persisted-query-cache`, not deployed, not measured on a phone or on the demo:
+
+- Phase 0, P1.3: merged in `main` and deployed (measurement, location at launch).
+- Phase 1: P1.1 (ADR 0063), P1.2, P1.4, P1.5, P1.6, P1.7.
+- Phase 2: P2.1, P2.2, P2.3 (ADR 0064).
+- Phase 3: P3.1, P3.2 (ADR 0065), P3.3, P3.4, P3.5. Commands per page, measured in tests, account check excluded: feed 18 to 2, places 4 to 1, search 4 to 2. The account check no longer costs a command on each request.
+- The keep-awake call runs from Supabase since 2026-12-03 (`hosted-demo.md`, section 3).
+
+Not done: P3.0 (moving the database next to the API: the owner's decision), P3.6 (indexes from real query plans), P3.7 (optional), phase 4. The inbox summaries still cost about five commands.
+
 ## 2. Targets
 
 | Indicator | Target |

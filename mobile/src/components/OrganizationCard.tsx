@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { useIntentPrefetch } from '@/api/prefetch';
 import type { MyMembership, OrganizationSummary } from '@/api/types';
 import { enumLabel, plural, t } from '@/strings';
 import { useLineLimit, useTheme } from '@/theme';
@@ -18,6 +19,7 @@ export interface OrganizationCardProps {
 /** An organisation in a list: name, city, member count, my role and what is pending. */
 export function OrganizationCard({ organization, membership, onPress }: OrganizationCardProps) {
   const { spacing } = useTheme();
+  const intent = useIntentPrefetch();
   const titleLines = useLineLimit(2);
   const details = [organization.city, plural(t.organization.memberCount, organization.memberCount)]
     .filter(Boolean)
@@ -61,7 +63,11 @@ export function OrganizationCard({ organization, membership, onPress }: Organiza
     .join(', ');
 
   return (
-    <Card onPress={onPress} accessibilityLabel={summary}>
+    <Card
+      onPress={onPress}
+      onPressIn={() => intent.organization(organization.id)}
+      accessibilityLabel={summary}
+    >
       <Text variant="subheading" numberOfLines={titleLines}>
         {organization.name}
       </Text>

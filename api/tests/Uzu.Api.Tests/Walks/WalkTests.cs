@@ -473,6 +473,7 @@ public sealed class WalkTests(ApiFixture fixture) : WalkTestBase(fixture)
         var (client, session) = await SignedInAsync();
         await WithDbAsync(db => db.Users.Where(u => u.Id == session.User.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.Status, Features.Users.UserStatus.Suspended), Ct));
+        await ForgetAccountsAsync();
 
         var response = await client.PostAsJsonAsync("/api/v1/walks", ValidWalk(), Ct);
 

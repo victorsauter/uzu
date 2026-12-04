@@ -11,7 +11,13 @@ const walkId = 'a1a1a1a1-0000-4000-8000-000000000001';
 const walkPath = `/api/v1/walks/${walkId}`;
 const mine = {
   isOrganizer: true,
-  organizer: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+  organizer: {
+    id: testUser.id,
+    displayName: testUser.displayName,
+    photoUrl: null,
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
+  },
 };
 
 afterEach(async () => {

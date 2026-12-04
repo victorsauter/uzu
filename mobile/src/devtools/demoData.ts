@@ -33,7 +33,8 @@ export function useGenerateDemoData() {
   return useMutation({
     mutationFn: (photos: boolean) =>
       unwrap(api.POST('/api/v1/dev/demo-data', { body: { photos } })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: demoDataKeys.status }),
+    // Other people's dogs, walks and organisations were replaced: everything on screen is stale.
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 
@@ -42,7 +43,8 @@ export function useDeleteDemoData() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/v1/dev/demo-data')),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: demoDataKeys.status }),
+    // The demo accounts, their dogs, walks and organisations are gone: everything on screen is stale.
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 

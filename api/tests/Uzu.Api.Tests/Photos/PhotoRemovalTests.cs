@@ -34,6 +34,7 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
         Assert.Equal(0, await WithDbAsync(db => db.Photos.CountAsync(Ct)));
         Assert.False(File.Exists(StoredPath(photo.Url)));
         Assert.False(File.Exists(StoredPath(photo.ThumbnailUrl)));
+        Assert.False(File.Exists(StoredPath(photo.SmallThumbnailUrl!)));
         await AssertProblemAsync(await client.DeleteAsync($"/api/v1/photos/{photo.Id}", Ct), HttpStatusCode.NotFound, "photo.not_found");
     }
 
@@ -71,11 +72,14 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
         Assert.False(TestImages.Contains(served, TestImages.GpsMarker));
         Assert.Equal(0, await WithDbAsync(db => db.Photos.CountAsync(Ct))); // no Photo row, no thumbnail
 
-        // Replacing it erases the previous file.
+        // Replacing it erases the previous file and its variant.
         var replaced = await PutAsync(client, "/api/v1/me/cover", TestImages.Png());
         Assert.EndsWith(".png", replaced.CoverUrl, StringComparison.Ordinal);
         Assert.False(File.Exists(StoredPath(me.CoverUrl!)));
-        Assert.Single(Directory.GetFiles(Factory.PhotoPath));
+        Assert.False(File.Exists(StoredPath(me.CoverThumbnailUrl!)));
+        Assert.Equal(
+            new[] { StoredPath(replaced.CoverUrl!), StoredPath(replaced.CoverThumbnailUrl!) }.Order(),
+            Directory.GetFiles(Factory.PhotoPath).Order());
     }
 
     [Fact]
@@ -93,12 +97,18 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
         Assert.Null(afterAvatar.PhotoUrl);
         Assert.Equal(me.CoverUrl, afterAvatar.CoverUrl);
         Assert.False(File.Exists(StoredPath(me.PhotoUrl!)));
+        Assert.False(File.Exists(StoredPath(me.PhotoThumbnailUrl!)));
+        Assert.Null(afterAvatar.PhotoThumbnailUrl);
+        Assert.Null(afterAvatar.PhotoPlaceholder);
         Assert.True(File.Exists(StoredPath(me.CoverUrl!)));
+        Assert.True(File.Exists(StoredPath(me.CoverThumbnailUrl!)));
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync("/api/v1/me/cover", Ct)).StatusCode);
 
         var afterCover = (await client.GetFromJsonAsync<MeResponse>("/api/v1/me", Json, Ct))!;
         Assert.Null(afterCover.CoverUrl);
+        Assert.Null(afterCover.CoverThumbnailUrl);
+        Assert.Null(afterCover.CoverPlaceholder);
         Assert.False(File.Exists(StoredPath(me.CoverUrl!)));
         Assert.Empty(Directory.GetFiles(Factory.PhotoPath));
 
@@ -120,11 +130,14 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
         await AssertProblemAsync(await other.DeleteAsync($"/api/v1/dogs/{dog.Id}/photo", Ct), HttpStatusCode.Forbidden, "dog.forbidden");
         await AssertProblemAsync(await owner.DeleteAsync($"/api/v1/dogs/{Guid.NewGuid()}/photo", Ct), HttpStatusCode.NotFound, "dog.not_found");
         Assert.True(File.Exists(StoredPath(withPhoto.PhotoUrl!)));
+        Assert.True(File.Exists(StoredPath(withPhoto.PhotoThumbnailUrl!)));
 
         Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/v1/dogs/{dog.Id}/photo", Ct)).StatusCode);
 
-        Assert.Null((await owner.GetFromJsonAsync<DogResponse>($"/api/v1/dogs/{dog.Id}", Json, Ct))!.PhotoUrl);
+        var after = (await owner.GetFromJsonAsync<DogResponse>($"/api/v1/dogs/{dog.Id}", Json, Ct))!;
+        Assert.Equal((null, null, null), (after.PhotoUrl, after.PhotoThumbnailUrl, after.PhotoPlaceholder));
         Assert.False(File.Exists(StoredPath(withPhoto.PhotoUrl!)));
+        Assert.False(File.Exists(StoredPath(withPhoto.PhotoThumbnailUrl!)));
         Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"/api/v1/dogs/{dog.Id}/photo", Ct)).StatusCode);
     }
 
@@ -138,8 +151,10 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
         var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
             owner.PutAsync($"/api/v1/dogs/{dog.Id}/photo", PhotoDraftTests.PhotoContent(TestImages.Jpeg()), Ct)));
         Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
-        var photoUrl = (await owner.GetFromJsonAsync<DogResponse>($"/api/v1/dogs/{dog.Id}", Json, Ct))!.PhotoUrl!;
-        Assert.Equal([StoredPath(photoUrl)], Directory.GetFiles(Factory.PhotoPath));
+        var stored = (await owner.GetFromJsonAsync<DogResponse>($"/api/v1/dogs/{dog.Id}", Json, Ct))!;
+        Assert.Equal(
+            new[] { StoredPath(stored.PhotoUrl!), StoredPath(stored.PhotoThumbnailUrl!) }.Order(),
+            Directory.GetFiles(Factory.PhotoPath).Order());
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using DotNet.Testcontainers.Images;
@@ -56,6 +57,9 @@ public sealed class ApiFixture : IAsyncLifetime
             await db.Database.ExecuteSqlRawAsync($"TRUNCATE TABLE {string.Join(", ", tables)} CASCADE");
 #pragma warning restore EF1002
         }
+
+        // The tables were emptied behind the server's back: whatever it remembers about accounts is stale.
+        await Factory.Services.GetRequiredService<HybridCache>().RemoveByTagAsync("*");
 
         if (Directory.Exists(Factory.PhotoPath))
         {

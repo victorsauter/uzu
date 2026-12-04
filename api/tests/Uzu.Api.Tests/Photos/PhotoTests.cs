@@ -50,7 +50,8 @@ public sealed class PhotoTests(ApiFixture fixture) : ApiTestBase(fixture)
         var cache = served.Headers.CacheControl!;
         Assert.True(cache.Private);
         Assert.False(cache.Public);
-        Assert.Equal(TimeSpan.FromDays(1), cache.MaxAge);
+        Assert.Equal(TimeSpan.FromDays(365), cache.MaxAge);
+        Assert.Contains("immutable", Assert.Single(served.Headers.GetValues("Cache-Control")), StringComparison.Ordinal);
         Assert.Equal("nosniff", Assert.Single(served.Headers.GetValues("X-Content-Type-Options")));
         Assert.Equal("default-src 'none'; sandbox", Assert.Single(served.Headers.GetValues("Content-Security-Policy")));
     }
@@ -255,7 +256,10 @@ public sealed class PhotoTests(ApiFixture fixture) : ApiTestBase(fixture)
 
         Assert.NotEqual(first.PhotoUrl, second.PhotoUrl);
         await AssertProblemAsync(await CreateClient().GetAsync(first.PhotoUrl, Ct), HttpStatusCode.NotFound, "photo.not_found");
-        Assert.Single(Directory.GetFiles(Factory.PhotoPath));
+        await AssertProblemAsync(await CreateClient().GetAsync(first.PhotoThumbnailUrl, Ct), HttpStatusCode.NotFound, "photo.not_found");
+        Assert.Equal(
+            new[] { second.PhotoUrl!, second.PhotoThumbnailUrl! }.Select(u => Path.Combine(Factory.PhotoPath, u.Split('/')[^1])).Order(),
+            Directory.GetFiles(Factory.PhotoPath).Order());
     }
 
     [Theory]

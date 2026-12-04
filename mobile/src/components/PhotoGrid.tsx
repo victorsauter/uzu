@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
-import { photoUri } from '@/api/photo';
+import { gridPhotoSource } from '@/api/photo';
 import type { Photo } from '@/api/types';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { PhotoViewer, type PhotoViewerProps } from './PhotoViewer';
 import { PressableScale } from './PressableScale';
+import { RemoteImage } from './RemoteImage';
 
 export interface PhotoGridProps extends Pick<
   PhotoViewerProps,
@@ -51,10 +52,10 @@ export function PhotoGrid({ photos, columns = 3, ...actions }: PhotoGridProps) {
                 backgroundColor: colors.surfaceMuted,
               }}
             >
-              <Image
-                source={{ uri: photoUri(photo.thumbnailUrl) }}
+              <RemoteImage
+                {...gridPhotoSource(photo)}
                 testID="photo-thumbnail"
-                resizeMode="cover"
+                recyclingKey={photo.id}
                 accessibilityIgnoresInvertColors
                 // Decorative: the parent carries the accessible name.
                 accessible={false}

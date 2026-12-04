@@ -1,18 +1,24 @@
 import { useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
-import { photoUri } from '@/api/photo';
+import { avatarSource, type AvatarPhotoFields } from '@/api/photo';
 import { format, t } from '@/strings';
 import { useTheme, type ColorTokens } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
+import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
 export interface AvatarProps {
   /** Person or dog name: used for the initials and the accessibility label. */
   name: string;
-  /** `photoUrl` as returned by the API (relative path) or an absolute URI. */
-  photoUrl?: string | null;
+  /**
+   * The member, dog, organisation or place as the API returned it (or any object with its
+   * `photoUrl`, `photoThumbnailUrl` and `photoPlaceholder`): the 256 px variant is requested when
+   * there is one, with its blurred preview, else the original. `photoUrl` can also be an
+   * absolute or local URI (a photo just picked on the device).
+   */
+  photo?: AvatarPhotoFields | null;
   size?: number;
   /** Shown instead of initials while `name` is empty (e.g. a dog not named yet). */
   placeholderIcon?: IconName;
@@ -36,17 +42,17 @@ export function initials(name: string): string {
 
 export function Avatar({
   name,
-  photoUrl,
+  photo,
   size = 48,
   placeholderIcon = 'person',
   background = 'primarySoft',
   decorative = false,
 }: AvatarProps) {
   const { colors } = useTheme();
-  const photo = photoUri(photoUrl);
+  const { uri: source, placeholder } = avatarSource(photo);
   // A picture the server cannot serve (file gone, offline) falls back to the initials (a new URI is tried again).
   const [failedUri, setFailedUri] = useState<string | undefined>();
-  const uri = photo && photo !== failedUri ? photo : undefined;
+  const uri = source && source !== failedUri ? source : undefined;
   // `flexShrink: 0`: a row of enlarged text must squeeze the text, not the picture.
   const shape = { width: size, height: size, borderRadius: size / 2, flexShrink: 0 };
   const letters = initials(name);
@@ -57,8 +63,9 @@ export function Avatar({
 
   if (uri) {
     return (
-      <Image
-        source={{ uri }}
+      <RemoteImage
+        uri={uri}
+        placeholder={placeholder}
         style={shape}
         accessible={decorative ? false : undefined}
         accessibilityRole={decorative ? undefined : 'image'}

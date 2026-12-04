@@ -1,4 +1,6 @@
 import {
+  infiniteQueryOptions,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -10,6 +12,8 @@ import {
 import { pageWithRead, withoutUnread } from '@/lib/unread';
 
 import { api, unwrap } from './client';
+import { avatarSource } from './photo';
+import { conversationPlaceholder } from './placeholders';
 import type {
   Conversation,
   ConversationFilter,
@@ -46,8 +50,8 @@ export function conversationsChanged(queryClient: QueryClient): void {
  * The inbox for one filter (`GET /me/conversations`), newest activity first, with an opaque cursor
  * of its own: each filter is a list (and a cache entry) of its own.
  */
-export function useInbox(filter: ConversationFilter) {
-  return useInfiniteQuery({
+export const inboxOptions = (filter: ConversationFilter) =>
+  infiniteQueryOptions({
     queryKey: conversationKeys.inbox(filter),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
@@ -58,6 +62,9 @@ export function useInbox(filter: ConversationFilter) {
       ),
     getNextPageParam: (page) => page?.next ?? undefined,
   });
+
+export function useInbox(filter: ConversationFilter) {
+  return useInfiniteQuery(inboxOptions(filter));
 }
 
 /** The conversations of every loaded page, in order. */
@@ -66,26 +73,50 @@ export function inboxItems(data: InboxPages | undefined): ConversationSummary[] 
 }
 
 /**
+ * The avatars a page of the inbox draws: the other person of a private or care conversation (a
+ * walk discussion has a paw), as `ConversationRow` picks it.
+ */
+export function inboxPhotoUrls(page: ConversationPage | undefined): string[] {
+  const urls: string[] = [];
+  for (const conversation of page?.items ?? []) {
+    const url =
+      conversation.kind === 'Walk' ? undefined : avatarSource(conversation.avatars[0]).uri;
+    if (url) urls.push(url);
+  }
+  return urls;
+}
+
+/**
  * The unread counts of the tab badge (`GET /me/conversations/unread-count`). No real time
  * (ADR 0008): read again when the app or the tab comes back in front, after a conversation is
  * read, and when a notification arrives.
  */
+export const unreadCountOptions = queryOptions({
+  queryKey: conversationKeys.unread,
+  queryFn: () => unwrap(api.GET('/api/v1/me/conversations/unread-count')),
+});
+
 export function useUnreadCount(enabled = true) {
-  return useQuery({
-    queryKey: conversationKeys.unread,
-    queryFn: () => unwrap(api.GET('/api/v1/me/conversations/unread-count')),
-    enabled,
-  });
+  return useQuery({ ...unreadCountOptions, enabled });
 }
 
 /**
  * One conversation (`GET /conversations/{id}`): title, members and `canSend`. An unknown one, one
  * I am not a member of and one a block hides all answer 404 `conversation.not_found`.
  */
-export function useConversation(id: string) {
-  return useQuery({
+export const conversationOptions = (id: string) =>
+  queryOptions({
     queryKey: conversationKeys.detail(id),
     queryFn: () => unwrap(api.GET('/api/v1/conversations/{id}', { params: { path: { id } } })),
+  });
+
+export function useConversation(id: string, { fromLists = false }: { fromLists?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...conversationOptions(id),
+    // With `fromLists` (the conversation screen): its row of the inbox, when loaded, so the thread
+    // shows at once while the composer waits for the real `canSend`.
+    placeholderData: fromLists ? () => conversationPlaceholder(queryClient, id) : undefined,
   });
 }
 
@@ -153,6 +184,7 @@ export function useStartDirectConversation() {
   return useMutation({
     mutationFn: ({ userId, text }: StartDirectConversationInput): Promise<Conversation> =>
       unwrap(api.POST('/api/v1/conversations/direct', { body: { userId, text: text.trim() } })),
+    meta: { invalidates: [conversationKeys.all, ['users']] },
     onSuccess: (conversation) => {
       queryClient.setQueryData(conversationKeys.detail(conversation.id), conversation);
       conversationsChanged(queryClient);

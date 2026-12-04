@@ -5,7 +5,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { newestOthersMessageId, threadPollInterval, withDayHeaders } from '@/lib/thread';
 import { format, t } from '@/strings';
 import { authResponse, otherUser, testDog, testUser, walkDetail } from '@/test/fixtures';
-import { jsonResponse, mockApi, ok, problemResponse } from '@/test/mockApi';
+import { jsonResponse, mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 const walkId = 'a1a1a1a1-0000-4000-8000-000000000001';
@@ -15,7 +15,13 @@ const messagesPath = `${walkPath}/messages`;
 const organizerWalk = (overrides = {}) =>
   walkDetail({
     isOrganizer: true,
-    organizer: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+    organizer: {
+      id: testUser.id,
+      displayName: testUser.displayName,
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    },
     ...overrides,
   });
 const participantWalk = (overrides = {}) =>
@@ -36,7 +42,13 @@ function message(id: string, text: string, createdAt: string, overrides = {}) {
     id,
     text,
     createdAt,
-    author: { id: otherUser.id, displayName: otherUser.displayName, photoUrl: null },
+    author: {
+      id: otherUser.id,
+      displayName: otherUser.displayName,
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    },
     isMine: false,
     removed: false,
     hidden: false,
@@ -518,7 +530,9 @@ describe('the walk conversation', () => {
     await openThread();
     await screen.findByText(t.thread.emptyTitle);
     expect(calls.some((c) => c.path.startsWith(messagesPath))).toBe(true);
-    expect(calls.some((c) => c.method === 'GET' && c.path.includes('/conversations/'))).toBe(false);
+    expect(
+      screenCalls(calls).some((c) => c.method === 'GET' && c.path.includes('/conversations/')),
+    ).toBe(false);
   });
 
   it('refreshes every 15 seconds only while active', () => {

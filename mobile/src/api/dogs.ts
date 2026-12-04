@@ -1,23 +1,39 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { careChanged } from './care';
 import { api, unwrap } from './client';
 import { photoForm, type PickedPhoto } from './photoUpload';
-import { invalidateDogs, queryKeys } from './profile';
-import type { CreateDogRequest, DogMemberRole, UpdateDogRequest } from './types';
+import { dogPlaceholder } from './placeholders';
+import { cachedDogHumans, invalidateDogs, queryKeys } from './profile';
+import type { CreateDogRequest, Dog, DogMemberRole, UpdateDogRequest } from './types';
+
+/** Key and function of `GET /me/dogs`, shared by the hook and the launch prefetch. */
+export const myDogsOptions = queryOptions({
+  queryKey: queryKeys.myDogs,
+  queryFn: () => unwrap(api.GET('/api/v1/me/dogs')),
+});
 
 export function useMyDogs() {
-  return useQuery({
-    queryKey: queryKeys.myDogs,
-    queryFn: () => unwrap(api.GET('/api/v1/me/dogs')),
-  });
+  return useQuery(myDogsOptions);
 }
 
-/** Any dog (`GET /dogs/{id}`). */
-export function useDog(id: string) {
-  return useQuery({
+/** Key and function of `GET /dogs/{id}`, shared by the hook and the prefetch on press. */
+export const dogOptions = (id: string) =>
+  queryOptions({
     queryKey: queryKeys.dog(id),
     queryFn: () => unwrap(api.GET('/api/v1/dogs/{id}', { params: { path: { id } } })),
+  });
+
+/**
+ * Any dog (`GET /dogs/{id}`). With `fromLists` (the dog's page, which offers no action on a
+ * placeholder), a dog that my list of dogs or a member's profile holds answers at once
+ * (`isPlaceholderData` true) while the dog itself is read.
+ */
+export function useDog(id: string, { fromLists = false }: { fromLists?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...dogOptions(id),
+    placeholderData: fromLists ? () => dogPlaceholder(queryClient, id) : undefined,
   });
 }
 
@@ -33,7 +49,12 @@ export function useCreateDog() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateDogRequest) => unwrap(api.POST('/api/v1/dogs', { body })),
-    onSuccess: () => invalidateDogs(queryClient),
+    meta: { invalidates: [queryKeys.myDogs] },
+    onSuccess: (dog) => {
+      queryClient.setQueryData(queryKeys.dog(dog.id), dog);
+      // A new dog is registered to no walk yet.
+      invalidateDogs(queryClient, { dogId: dog.id, walks: false });
+    },
   });
 }
 
@@ -42,7 +63,8 @@ export function useUpdateDog(id: string) {
   return useMutation({
     mutationFn: (body: UpdateDogRequest) =>
       unwrap(api.PATCH('/api/v1/dogs/{id}', { params: { path: { id } }, body })),
-    onSuccess: () => invalidateDogs(queryClient),
+    meta: { invalidates: [queryKeys.myDogs, queryKeys.dog(id)] },
+    onSuccess: () => invalidateDogs(queryClient, { dogId: id }),
   });
 }
 
@@ -55,7 +77,9 @@ export function useCompleteNewDog() {
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: UpdateDogRequest }) =>
       unwrap(api.PATCH('/api/v1/dogs/{id}', { params: { path: { id } }, body })),
-    onSuccess: () => invalidateDogs(queryClient),
+    meta: { invalidates: [queryKeys.myDogs, ['dogs']] },
+    // Just created: registered to no walk yet.
+    onSuccess: (_dog, { id }) => invalidateDogs(queryClient, { dogId: id, walks: false }),
   });
 }
 
@@ -70,9 +94,11 @@ export function useDeleteDog() {
       await unwrap(api.DELETE('/api/v1/dogs/{id}', { params: { path: { id } } }));
       return id;
     },
+    meta: { invalidates: [queryKeys.myDogs, ['dogs']] },
     onSuccess: (id) => {
+      const humans = cachedDogHumans(queryClient, id);
       queryClient.removeQueries({ queryKey: queryKeys.dog(id) });
-      invalidateDogs(queryClient);
+      invalidateDogs(queryClient, { dogId: id, humans });
       careChanged(queryClient);
     },
   });
@@ -89,7 +115,27 @@ export function useUploadDogPhoto() {
           bodySerializer: () => photoForm(photo),
         }),
       ),
-    onSuccess: () => invalidateDogs(queryClient),
+    meta: { invalidates: [queryKeys.myDogs, ['dogs']] },
+    onSuccess: (dog, { id }) => {
+      // The response carries the new photo and its variants: every cached copy of the dog shows
+      // it at once, before the views are read again.
+      if (dog) {
+        const photo = {
+          photoUrl: dog.photoUrl,
+          photoThumbnailUrl: dog.photoThumbnailUrl,
+          photoPlaceholder: dog.photoPlaceholder,
+        };
+        queryClient.setQueryData<Dog>(queryKeys.dog(id), (cached) =>
+          cached ? { ...cached, ...photo } : cached,
+        );
+        queryClient.setQueryData<Dog[]>(queryKeys.myDogs, (cached) =>
+          Array.isArray(cached)
+            ? cached.map((mine) => (mine.id === id ? { ...mine, ...photo } : mine))
+            : cached,
+        );
+      }
+      invalidateDogs(queryClient, { dogId: id });
+    },
   });
 }
 
@@ -120,6 +166,7 @@ export function useCreateDogInvitation(dogId: string) {
           body: { role },
         }),
       ),
+    meta: { invalidates: [queryKeys.dog(dogId)] },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.dogInvitations(dogId) });
     },
@@ -135,6 +182,7 @@ export function useRevokeDogInvitation(dogId: string) {
           params: { path: { id: dogId, invitationId } },
         }),
       ),
+    meta: { invalidates: [queryKeys.dog(dogId)] },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.dogInvitations(dogId) });
     },
@@ -156,11 +204,14 @@ export function useAcceptDogInvitation(token: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.POST('/api/v1/dog-invitations/{token}/accept', { params: { path: { token } } })),
+    // Already used or revoked: the preview says so.
+    meta: { invalidates: [queryKeys.dogInvitation(token), queryKeys.myDogs] },
     onSuccess: (dog) => {
       queryClient.setQueryData(queryKeys.dog(dog.id), dog);
       // The invitation preview is left alone: refetching it now would answer « déjà utilisée »
-      // for a moment, before the screen is replaced by the dog's profile.
-      invalidateDogs(queryClient);
+      // for a moment, before the screen is replaced by the dog's profile. The walks change: my
+      // walks now show the dog's registrations.
+      invalidateDogs(queryClient, { dogId: dog.id });
     },
   });
 }
@@ -174,8 +225,9 @@ export function useLeaveDog(dogId: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.DELETE('/api/v1/dogs/{id}/members/me', { params: { path: { id: dogId } } })),
+    meta: { invalidates: [queryKeys.myDogs, queryKeys.dog(dogId)] },
     onSuccess: () => {
-      invalidateDogs(queryClient);
+      invalidateDogs(queryClient, { dogId });
       careChanged(queryClient);
     },
   });
@@ -194,8 +246,13 @@ export function useRemoveDogMember(dogId: string) {
           params: { path: { id: dogId, userId } },
         }),
       ),
-    onSuccess: () => {
-      invalidateDogs(queryClient);
+    meta: { invalidates: [queryKeys.myDogs, queryKeys.dog(dogId)] },
+    onSuccess: (_result, userId) => {
+      // The person removed is no longer in the dog's humans: their profile is stale too.
+      invalidateDogs(queryClient, {
+        dogId,
+        humans: [...(cachedDogHumans(queryClient, dogId) ?? []), userId],
+      });
       careChanged(queryClient);
     },
   });
@@ -215,9 +272,11 @@ export function useHandOverDogPrimaryOwner(dogId: string) {
           body: { userId },
         }),
       ),
+    meta: { invalidates: [queryKeys.myDogs, queryKeys.dog(dogId)] },
     onSuccess: (dog) => {
       queryClient.setQueryData(queryKeys.dog(dogId), dog);
-      invalidateDogs(queryClient);
+      // Roles change, not what walks show.
+      invalidateDogs(queryClient, { dogId, walks: false });
     },
   });
 }

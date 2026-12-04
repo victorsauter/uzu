@@ -348,7 +348,7 @@ export function CareRequestForm({
                       selected={selected}
                       title={user.displayName}
                       subtitle={subtitle}
-                      left={<Avatar name={user.displayName} photoUrl={user.photoUrl} size={36} />}
+                      left={<Avatar name={user.displayName} photo={user} size={36} />}
                       right={selected ? <Icon name="check" size={20} color="primary" /> : undefined}
                       onPress={() => set('targetUserId', user.id)}
                     />

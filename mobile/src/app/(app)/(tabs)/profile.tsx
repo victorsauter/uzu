@@ -20,11 +20,11 @@ import {
   GallerySection,
   Icon,
   ListItem,
-  LoadingState,
   OrganizationCard,
   ProfileHeader,
   ProfileStats,
   Screen,
+  SkeletonList,
   SouvenirsSection,
   TagList,
   Text,
@@ -173,8 +173,8 @@ export default function ProfileScreen() {
       <ProfileHeader
         name={name}
         title={format(t.profile.greeting, { name })}
-        photoUrl={profile?.photoUrl}
-        coverUrl={profile?.coverUrl}
+        photo={profile}
+        cover={profile}
         areaLabel={profile?.homeArea?.label}
         memberSince={publicMe.data?.memberSince ?? profile?.createdAt.slice(0, 10)}
         activeRecently={publicMe.data?.activeRecently}
@@ -208,7 +208,7 @@ export default function ProfileScreen() {
 
       <Text variant="heading">{t.profile.myDogs}</Text>
       {dogs.isPending ? (
-        <LoadingState />
+        <SkeletonList shape="dog" count={2} testID="dogs-skeleton" />
       ) : dogs.isError ? (
         <ErrorState error={dogs.error} onRetry={() => dogs.refetch()} />
       ) : dogs.data.length === 0 ? (
@@ -256,7 +256,7 @@ export default function ProfileScreen() {
 
       <Text variant="heading">{t.organization.mine}</Text>
       {organizations.isPending ? (
-        <LoadingState />
+        <SkeletonList shape="card" count={1} testID="organizations-skeleton" />
       ) : organizations.isError ? (
         <ErrorState error={organizations.error} onRetry={() => organizations.refetch()} />
       ) : myOrganizations.length === 0 ? (

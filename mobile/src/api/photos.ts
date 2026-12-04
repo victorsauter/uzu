@@ -16,6 +16,8 @@ export function useUploadDraftPhoto() {
   return useMutation({
     mutationFn: (photo: PickedPhoto) =>
       unwrap(api.POST('/api/v1/photos', { body: {}, bodySerializer: () => photoForm(photo) })),
+    // A draft belongs to no screen's data.
+    meta: { invalidates: [] },
   });
 }
 
@@ -24,6 +26,7 @@ export function useDeleteDraftPhoto() {
   return useMutation({
     mutationFn: (id: string) =>
       unwrap(api.DELETE('/api/v1/photos/{id}', { params: { path: { id } } })),
+    meta: { invalidates: [] },
   });
 }
 
@@ -86,6 +89,7 @@ export function useUploadMyCover() {
   return useMutation({
     mutationFn: (photo: PickedPhoto) =>
       unwrap(api.PUT('/api/v1/me/cover', { body: {}, bodySerializer: () => photoForm(photo) })),
+    meta: { invalidates: [queryKeys.me] },
     onSuccess: onUpdated,
   });
 }
@@ -101,6 +105,7 @@ export function useDeleteMyCover() {
       await unwrap(api.DELETE('/api/v1/me/cover'));
       return fetchMe();
     },
+    meta: { invalidates: [queryKeys.me] },
     onSuccess: onUpdated,
   });
 }
@@ -113,6 +118,7 @@ export function useDeleteMyPhoto() {
       await unwrap(api.DELETE('/api/v1/me/photo'));
       return fetchMe();
     },
+    meta: { invalidates: [queryKeys.me] },
     onSuccess: onUpdated,
   });
 }
@@ -129,11 +135,12 @@ export function useDeleteDogPhoto() {
       await unwrap(api.DELETE('/api/v1/dogs/{id}/photo', { params: { path: { id } } }));
       return id;
     },
+    meta: { invalidates: [queryKeys.myDogs, ['dogs']] },
     onSuccess: (id) => {
       queryClient.setQueryData<Dog>(queryKeys.dog(id), (dog) =>
-        dog ? { ...dog, photoUrl: null } : dog,
+        dog ? { ...dog, photoUrl: null, photoThumbnailUrl: null, photoPlaceholder: null } : dog,
       );
-      invalidateDogs(queryClient);
+      invalidateDogs(queryClient, { dogId: id });
     },
   });
 }

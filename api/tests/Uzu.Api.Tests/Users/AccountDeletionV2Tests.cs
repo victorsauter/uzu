@@ -102,8 +102,8 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
         var filouId = await WithDbAsync(db => db.Dogs.Where(d => d.Name == "Filou").Select(d => d.Id).SingleAsync(Ct));
         var (cover, souvenirFiles, souvenirIds, pawCount, comment, pendingApplication, upcomingCare, acceptedApplication) = await WithDbAsync(async db => (
             await db.Users.Where(u => u.Id == camilleId).Select(u => u.CoverPhotoFileName).SingleAsync(Ct),
-            (await db.Photos.Where(p => p.Souvenir!.AuthorId == camilleId).Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(Ct))
-                .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName }).ToList(),
+            (await db.Photos.Where(p => p.Souvenir!.AuthorId == camilleId).Select(p => new { p.FileName, p.ThumbnailFileName, p.SmallThumbnailFileName }).ToListAsync(Ct))
+                .SelectMany(p => new[] { p.FileName, p.ThumbnailFileName, p.SmallThumbnailFileName! }).ToList(),
             await db.Souvenirs.Where(s => s.AuthorId == camilleId).Select(s => s.Id).ToListAsync(Ct),
             await db.SouvenirReactions.CountAsync(r => r.UserId == camilleId, Ct),
             await db.Comments.SingleAsync(c => c.AuthorId == camilleId, Ct),
@@ -112,6 +112,8 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
             await db.CareApplications.SingleAsync(a => a.CarerId == camilleId && a.Status == CareApplicationStatus.Accepted, Ct)));
         Assert.NotNull(cover);
         Assert.True(Exists(cover));
+        var coverVariant = await WithDbAsync(db => db.Users.Where(u => u.Id == camilleId).Select(u => u.CoverThumbnailFileName).SingleAsync(Ct));
+        Assert.True(Exists(coverVariant!));
         Assert.NotEmpty(souvenirFiles);
         Assert.All(souvenirFiles, f => Assert.True(Exists(f)));
         Assert.True(pawCount > 0);
@@ -129,6 +131,7 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
 
         await AssertNoReferenceToAsync(camilleId);
         Assert.False(Exists(cover));
+        Assert.False(Exists(coverVariant!));
         Assert.All(souvenirFiles, f => Assert.False(Exists(f)));
         await WithDbAsync(async db =>
         {
@@ -136,7 +139,7 @@ public sealed class AccountDeletionV2Tests(ApiFixture fixture) : DemoDataTestBas
             Assert.False(await db.Users.AnyAsync(u => u.Id == camilleId, Ct));
             Assert.False(await db.CarerProfiles.AnyAsync(p => p.UserId == camilleId, Ct));
             Assert.Equal(feedBefore - souvenirIds.Count, await db.Souvenirs.CountAsync(Ct));
-            Assert.Equal(totalPhotos - souvenirFiles.Count / 2, await db.Photos.CountAsync(Ct));
+            Assert.Equal(totalPhotos - souvenirFiles.Count / 3, await db.Photos.CountAsync(Ct));
             Assert.Equal(0, await db.SouvenirDogs.CountAsync(d => souvenirIds.Contains(d.SouvenirId), Ct));
             Assert.Equal(0, await db.Friendships.CountAsync(f => f.PairKey.Contains(camilleId.ToString("N")), Ct));
 

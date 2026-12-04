@@ -1,5 +1,6 @@
 import { timeoutManager } from '@tanstack/react-query';
 
+import { forgetPrefetchedPhotos } from '@/api/photo';
 import { resetNavigationGuard } from '@/lib/navigation';
 import { clearPendingInvitation } from '@/lib/pendingInvitation';
 import { NORMAL_FONT_SCALE, setFontScale } from '@/test/fontScale';
@@ -35,9 +36,30 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+// In-memory replacement for the key-value storage of expo-sqlite (the saved query cache), shared by
+// every test and emptied before each one. `__store` is the content, to read or write it directly.
+jest.mock('expo-sqlite/kv-store', () => {
+  const store = new Map<string, string>();
+  const mock = {
+    __store: store,
+    getItemAsync: jest.fn(async (key: string) => store.get(key) ?? null),
+    setItemAsync: jest.fn(async (key: string, value: string) => {
+      store.set(key, value);
+    }),
+    removeItemAsync: jest.fn(async (key: string) => store.delete(key)),
+    getItemSync: jest.fn((key: string) => store.get(key) ?? null),
+    setItemSync: jest.fn((key: string, value: string) => {
+      store.set(key, value);
+    }),
+    removeItemSync: jest.fn((key: string) => store.delete(key)),
+  };
+  return { __esModule: true, default: mock, ...mock };
+});
+
 // A destination opened in one test must not count as « just opened » in the next.
 beforeEach(() => {
   resetNavigationGuard();
+  forgetPrefetchedPhotos();
   clearPendingInvitation();
   // The test runtime reports a text size factor of 2: tests start at the normal size.
   setFontScale(NORMAL_FONT_SCALE);
@@ -45,6 +67,7 @@ beforeEach(() => {
 
 beforeEach(() => {
   (jest.requireMock('expo-secure-store') as { __store: Map<string, string> }).__store.clear();
+  (jest.requireMock('expo-sqlite/kv-store') as { __store: Map<string, string> }).__store.clear();
 });
 
 // jest-expo's automatic mock of expo-network returns no subscription.
@@ -383,6 +406,20 @@ jest.mock('expo-haptics', () => ({
 jest.mock('expo-blur', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { BlurView: View };
+});
+
+// `expo-image` is native: a plain View that receives every prop (`source`, `cachePolicy`,
+// `contentFit`, `recyclingKey`, `accessibilityLabel`, `testID`, `onError`…), so tests read them
+// and `fireEvent(image, 'error')` calls `onError`. Prefetching and cache clearing resolve to true.
+jest.mock('expo-image', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const Image = Object.assign((props: Record<string, unknown>) => createElement(View, props), {
+    prefetch: jest.fn(async () => true),
+    clearMemoryCache: jest.fn(async () => true),
+    clearDiskCache: jest.fn(async () => true),
+  });
+  return { __esModule: true, Image };
 });
 
 // Liquid Glass is native: a plain View in tests (its props can be read), and

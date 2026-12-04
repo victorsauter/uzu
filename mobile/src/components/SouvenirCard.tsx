@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { photoUri } from '@/api/photo';
+import { cardPhotoSource } from '@/api/photo';
 import { useDeleteSouvenirPhoto } from '@/api/souvenirs';
 import type { Photo, Souvenir } from '@/api/types';
 import { useSession } from '@/auth';
@@ -20,6 +20,7 @@ import { PawButton } from './PawButton';
 import { PhotoGrid } from './PhotoGrid';
 import { PhotoViewer } from './PhotoViewer';
 import { PressableScale } from './PressableScale';
+import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
 /** A single photo is shown large, in its own proportions kept within these bounds. */
@@ -67,7 +68,7 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
           accessibilityLabel={format(t.souvenir.authorA11y, { name: author.displayName })}
           onPress={() => router.push({ pathname: '/users/[id]', params: { id: author.id } })}
         >
-          <Avatar name={author.displayName} photoUrl={author.photoUrl} size={44} />
+          <Avatar name={author.displayName} photo={author} size={44} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Pressable
@@ -202,10 +203,10 @@ function SouvenirPhotos({ photos, ...actions }: SouvenirPhotosProps) {
           backgroundColor: colors.surfaceMuted,
         }}
       >
-        <Image
-          source={{ uri: photoUri(photo.thumbnailUrl) }}
+        <RemoteImage
+          {...cardPhotoSource(photo)}
           testID="photo-thumbnail"
-          resizeMode="cover"
+          recyclingKey={photo.id}
           accessibilityIgnoresInvertColors
           // Decorative: the parent carries the accessible name.
           accessible={false}

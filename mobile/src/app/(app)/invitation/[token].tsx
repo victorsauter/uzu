@@ -143,12 +143,7 @@ export default function DogInvitationScreen() {
       <View style={{ gap: spacing.lg }}>
         <View style={{ alignItems: 'center', gap: spacing.sm }}>
           <View style={{ width: DOG_AVATAR, height: DOG_AVATAR }}>
-            <Avatar
-              name={dog.name}
-              photoUrl={dog.photoUrl}
-              size={DOG_AVATAR}
-              placeholderIcon="paw"
-            />
+            <Avatar name={dog.name} photo={dog} size={DOG_AVATAR} placeholderIcon="paw" />
             {users.length > 0 ? (
               <View style={{ position: 'absolute', right: -spacing.sm, bottom: -spacing.xs }}>
                 <AvatarStack

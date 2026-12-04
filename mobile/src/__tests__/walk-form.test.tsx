@@ -11,7 +11,13 @@ const created = walkDetail({
   id: 'new-walk-id',
   title: 'Balade du soir',
   isOrganizer: true,
-  organizer: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+  organizer: {
+    id: testUser.id,
+    displayName: testUser.displayName,
+    photoUrl: null,
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
+  },
 });
 
 afterEach(async () => {

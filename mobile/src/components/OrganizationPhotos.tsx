@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
-import { photoUri } from '@/api/photo';
+import { gridPhotoSource, type PhotoImage } from '@/api/photo';
 import {
   ORGANIZATION_MAX_PHOTOS,
   useAddOrganizationPhoto,
@@ -18,6 +18,7 @@ import { useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
 const GRID_COLUMNS = 3;
@@ -175,13 +176,13 @@ export function OrganizationPhotos({ photos, organizationId, state }: Organizati
   const tiles: Tile[] = [
     ...photos.map<Tile>((photo) => ({
       key: photo.id,
-      uri: photoUri(photo.thumbnailUrl),
+      image: gridPhotoSource(photo),
       status: 'done',
       onRemove: () => confirmRemove(photo),
     })),
     ...drafts.map<Tile>((draft) => ({
       key: draft.localId,
-      uri: draft.picked.uri,
+      image: { uri: draft.picked.uri, placeholder: undefined },
       status: draft.status,
       onRemove: () => state.remove(draft),
       onRetry: () => void state.retry(draft),
@@ -231,7 +232,8 @@ export function OrganizationPhotos({ photos, organizationId, state }: Organizati
 
 interface Tile {
   key: string;
-  uri: string | undefined;
+  /** What to draw: a variant of an attached photo, or the local file of a draft. */
+  image: PhotoImage;
   status: PhotoDraft['status'];
   onRemove: () => void;
   onRetry?: () => void;
@@ -265,10 +267,10 @@ function TileGrid({ tiles }: { tiles: readonly Tile[] }) {
                 backgroundColor: colors.surfaceMuted,
               }}
             >
-              <Image
-                source={{ uri: tile.uri }}
+              <RemoteImage
+                {...tile.image}
                 testID="organization-photo-tile"
-                resizeMode="cover"
+                recyclingKey={tile.key}
                 accessibilityIgnoresInvertColors
                 // Decorative: the parent carries the accessible name.
                 accessible={false}

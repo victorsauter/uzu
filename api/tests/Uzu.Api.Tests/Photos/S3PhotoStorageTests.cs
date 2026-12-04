@@ -22,11 +22,11 @@ public sealed class S3PhotoStorageTests(MinioFixture minio) : IClassFixture<Mini
         return (storage, MinioFixture.CreateClient(options), options);
     }
 
-    private static async Task<byte[]> ReadAllAsync(Stream stream)
+    private static async Task<byte[]> ReadAllAsync(PhotoContent content)
     {
-        await using var _ = stream;
+        await using var _ = content;
         using var copy = new MemoryStream();
-        await stream.CopyToAsync(copy, Ct);
+        await content.Stream.CopyToAsync(copy, Ct);
         return copy.ToArray();
     }
 
@@ -46,6 +46,38 @@ public sealed class S3PhotoStorageTests(MinioFixture minio) : IClassFixture<Mini
         Assert.Equal(bytes, await ReadAllAsync(stream));
         var metadata = await client.GetObjectMetadataAsync(options.Bucket, name, Ct);
         Assert.Equal("image/jpeg", metadata.Headers.ContentType);
+    }
+
+    [Fact]
+    public async Task A_large_object_is_streamed_with_its_length_and_not_buffered()
+    {
+        var (storage, client, options) = await CreateAsync();
+        using var _1 = storage;
+        using var _2 = client;
+        var name = $"{Guid.NewGuid():N}.jpg";
+        var big = new byte[24 * 1024 * 1024];
+        new Random(7).NextBytes(big);
+        await client.PutObjectAsync(new PutObjectRequest { BucketName = options.Bucket, Key = name, InputStream = new MemoryStream(big), ContentType = "image/jpeg" }, Ct);
+
+        await using var content = (await storage.OpenReadAsync(name, Ct))!;
+
+        // Not a copy in memory: a forward-only stream over the response, with the size from the object metadata.
+        Assert.Equal(big.Length, content.Length);
+        Assert.IsNotType<MemoryStream>(content.Stream);
+        Assert.False(content.Stream.CanSeek);
+        // Reading the beginning does not read the rest first, and what is read is the object.
+        var head = new byte[1024];
+        Assert.Equal(head.Length, await content.Stream.ReadAtLeastAsync(head, head.Length, cancellationToken: Ct));
+        Assert.Equal(big[..head.Length], head);
+        var total = head.Length;
+        var buffer = new byte[256 * 1024];
+        int read;
+        while ((read = await content.Stream.ReadAsync(buffer, Ct)) > 0)
+        {
+            total += read;
+        }
+
+        Assert.Equal(big.Length, total);
     }
 
     [Fact]

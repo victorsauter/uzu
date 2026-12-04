@@ -15,8 +15,9 @@ import {
   Card,
   ErrorState,
   Icon,
+  InlineLoading,
   ListItem,
-  LoadingState,
+  SkeletonList,
   PhotoGrid,
   Screen,
   Text,
@@ -35,13 +36,14 @@ const galleryColumns = (count: number) => (count === 1 ? 1 : count === 2 ? 2 : 3
 /** An organisation: who runs it, its next walks, and my membership. */
 export default function OrganizationDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const organization = useOrganization(id);
+  // Opened from a list: name, city, description and member count at once (`partial`), the rest when the page is read.
+  const organization = useOrganization(id, { fromLists: true });
   useRefetchOnFocus(organization.refetch);
 
   if (organization.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="detail" count={1} testID="organization-skeleton" />
       </Screen>
     );
   }
@@ -59,7 +61,10 @@ export default function OrganizationDetailScreen() {
   return (
     <Screen edges={['left', 'right', 'bottom']}>
       <Stack.Screen options={{ title: t.organization.detailTitle }} />
-      <OrganizationContent organization={organization.data} />
+      <OrganizationContent
+        organization={organization.data}
+        partial={organization.isPlaceholderData}
+      />
     </Screen>
   );
 }
@@ -183,7 +188,19 @@ function ContactCard({ organization }: { organization: OrganizationDetail }) {
   );
 }
 
-function OrganizationContent({ organization }: { organization: OrganizationDetail }) {
+/**
+ * `partial`: the organisation is only what a list knew (`isPlaceholderData`): name, city,
+ * description, status and member count. The kind, the photos, the address, the contact, the
+ * educators, my membership (join, leave, edit…) and the walks wait for the page: a spinner stands
+ * in for them.
+ */
+function OrganizationContent({
+  organization,
+  partial,
+}: {
+  organization: OrganizationDetail;
+  partial: boolean;
+}) {
   const router = useGuardedRouter();
   const { spacing } = useTheme();
   const request = useRequestMembership(organization.id);
@@ -236,7 +253,7 @@ function OrganizationContent({ organization }: { organization: OrganizationDetai
         />
       ) : null}
 
-      {organization.photos.length > 0 ? (
+      {!partial && organization.photos.length > 0 ? (
         <PhotoGrid
           photos={organization.photos}
           columns={galleryColumns(organization.photos.length)}
@@ -252,7 +269,9 @@ function OrganizationContent({ organization }: { organization: OrganizationDetai
       <View style={{ gap: spacing.xs }}>
         <Text variant="title">{organization.name}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          <Badge tone="primary" label={enumLabel('OrganizationKind', organization.kind)} />
+          {partial ? null : (
+            <Badge tone="primary" label={enumLabel('OrganizationKind', organization.kind)} />
+          )}
         </View>
         <Text color="textMuted">
           {[organization.city, plural(t.organization.memberCount, organization.memberCount)]
@@ -265,110 +284,120 @@ function OrganizationContent({ organization }: { organization: OrganizationDetai
         <Text>{organization.description || t.organization.noDescription}</Text>
       </Card>
 
-      <AddressCard organization={organization} />
-      <ContactCard organization={organization} />
+      {partial ? (
+        <InlineLoading />
+      ) : (
+        <>
+          <AddressCard organization={organization} />
+          <ContactCard organization={organization} />
 
-      <Text variant="heading">{t.organization.educators}</Text>
-      <Card style={{ padding: 0, overflow: 'hidden' }}>
-        {organization.educators.map(({ user, role }) => (
-          <ListItem
-            key={user.id}
-            title={user.displayName}
-            subtitle={enumLabel('MembershipRole', role)}
-            left={<Avatar name={user.displayName} photoUrl={user.photoUrl} />}
-            accessibilityLabel={format(t.organization.educatorA11y, {
-              name: user.displayName,
-              role: enumLabel('MembershipRole', role),
-            })}
-            onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })}
-          />
-        ))}
-      </Card>
+          <Text variant="heading">{t.organization.educators}</Text>
+          <Card style={{ padding: 0, overflow: 'hidden' }}>
+            {organization.educators.map(({ user, role }) => (
+              <ListItem
+                key={user.id}
+                title={user.displayName}
+                subtitle={enumLabel('MembershipRole', role)}
+                left={<Avatar name={user.displayName} photo={user} />}
+                accessibilityLabel={format(t.organization.educatorA11y, {
+                  name: user.displayName,
+                  role: enumLabel('MembershipRole', role),
+                })}
+                onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })}
+              />
+            ))}
+          </Card>
 
-      <Card>
-        {isMember ? (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <Text style={{ flex: 1 }}>{t.organization.joined}</Text>
-              <Badge tone="primary" label={enumLabel('MembershipRole', membership.role)} />
+          <Card>
+            {isMember ? (
+              <>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <Text style={{ flex: 1 }}>{t.organization.joined}</Text>
+                  <Badge tone="primary" label={enumLabel('MembershipRole', membership.role)} />
+                </View>
+                {staff ? (
+                  <Button
+                    label={t.organization.openMembers}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/organizations/[id]/members',
+                        params: { id: organization.id },
+                      })
+                    }
+                  />
+                ) : null}
+                {owner ? (
+                  <Button
+                    label={t.organization.edit}
+                    variant="secondary"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/organizations/[id]/edit',
+                        params: { id: organization.id },
+                      })
+                    }
+                  />
+                ) : null}
+                <Button
+                  label={t.organization.leave}
+                  variant="secondary"
+                  loading={remove.isPending}
+                  onPress={confirmLeave}
+                />
+              </>
+            ) : requestPending ? (
+              <>
+                <Badge tone="info" icon="clock" label={t.organization.requested} />
+                <Text color="textMuted">{t.organization.requestedHint}</Text>
+                <Button
+                  label={t.organization.withdraw}
+                  variant="secondary"
+                  loading={remove.isPending}
+                  onPress={confirmWithdraw}
+                />
+              </>
+            ) : approved ? (
+              <>
+                {requestDeclined ? (
+                  <Text color="textMuted">{t.organization.declinedHint}</Text>
+                ) : null}
+                <Button
+                  label={t.organization.join}
+                  loading={request.isPending}
+                  onPress={() => {
+                    setError(null);
+                    request.mutate(undefined, { onError });
+                  }}
+                />
+              </>
+            ) : null}
+            {error ? (
+              <Text color="danger" accessibilityLiveRegion="polite">
+                {error}
+              </Text>
+            ) : null}
+          </Card>
+
+          {approved ? (
+            <View style={{ gap: spacing.md }}>
+              <Text variant="heading">{t.organization.upcomingWalks}</Text>
+              {organization.upcomingWalks.length === 0 ? (
+                <Text color="textMuted">{t.organization.noUpcomingWalks}</Text>
+              ) : (
+                organization.upcomingWalks.map((walk) => (
+                  <WalkCard
+                    key={walk.id}
+                    walk={walk}
+                    onPress={() =>
+                      router.push({ pathname: '/walks/[id]', params: { id: walk.id } })
+                    }
+                  />
+                ))
+              )}
             </View>
-            {staff ? (
-              <Button
-                label={t.organization.openMembers}
-                onPress={() =>
-                  router.push({
-                    pathname: '/organizations/[id]/members',
-                    params: { id: organization.id },
-                  })
-                }
-              />
-            ) : null}
-            {owner ? (
-              <Button
-                label={t.organization.edit}
-                variant="secondary"
-                onPress={() =>
-                  router.push({
-                    pathname: '/organizations/[id]/edit',
-                    params: { id: organization.id },
-                  })
-                }
-              />
-            ) : null}
-            <Button
-              label={t.organization.leave}
-              variant="secondary"
-              loading={remove.isPending}
-              onPress={confirmLeave}
-            />
-          </>
-        ) : requestPending ? (
-          <>
-            <Badge tone="info" icon="clock" label={t.organization.requested} />
-            <Text color="textMuted">{t.organization.requestedHint}</Text>
-            <Button
-              label={t.organization.withdraw}
-              variant="secondary"
-              loading={remove.isPending}
-              onPress={confirmWithdraw}
-            />
-          </>
-        ) : approved ? (
-          <>
-            {requestDeclined ? <Text color="textMuted">{t.organization.declinedHint}</Text> : null}
-            <Button
-              label={t.organization.join}
-              loading={request.isPending}
-              onPress={() => {
-                setError(null);
-                request.mutate(undefined, { onError });
-              }}
-            />
-          </>
-        ) : null}
-        {error ? (
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
-      </Card>
-
-      {approved ? (
-        <View style={{ gap: spacing.md }}>
-          <Text variant="heading">{t.organization.upcomingWalks}</Text>
-          {organization.upcomingWalks.length === 0 ? (
-            <Text color="textMuted">{t.organization.noUpcomingWalks}</Text>
-          ) : (
-            organization.upcomingWalks.map((walk) => (
-              <WalkCard
-                key={walk.id}
-                walk={walk}
-                onPress={() => router.push({ pathname: '/walks/[id]', params: { id: walk.id } })}
-              />
-            ))
-          )}
-        </View>
-      ) : null}
+          ) : null}
+        </>
+      )}
     </>
   );
 }

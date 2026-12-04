@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { isCareOngoing } from '@/api/care';
+import { useIntentPrefetch } from '@/api/prefetch';
 import type { MyCareRole } from '@/api/enums';
 import type { Care, CareRequest, DogSummary } from '@/api/types';
 import { careStatusLabel, careTitle, formatCarePeriod } from '@/lib/care';
@@ -44,6 +45,7 @@ function requestBadge(request: CareRequest, role: MyCareRole): { label: string; 
  */
 export function CareCard({ care, request, role, onPress, now = new Date() }: CareCardProps) {
   const { spacing } = useTheme();
+  const intent = useIntentPrefetch();
   const titleLines = useLineLimit(2);
   const item = care ?? request!;
   const dogs: DogSummary[] = item.dogs;
@@ -70,10 +72,11 @@ export function CareCard({ care, request, role, onPress, now = new Date() }: Car
   return (
     <Card
       onPress={onPress}
+      onPressIn={() => (care ? intent.care(care.id) : intent.careRequest(request!.id))}
       accessibilityLabel={[title, period, who, badge.label].filter(Boolean).join('. ')}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        {firstDog ? <Avatar name={firstDog.name} photoUrl={firstDog.photoUrl} size={48} /> : null}
+        {firstDog ? <Avatar name={firstDog.name} photo={firstDog} size={48} /> : null}
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text variant="subheading" numberOfLines={titleLines}>
             {title}

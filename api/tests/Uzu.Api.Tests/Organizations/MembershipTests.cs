@@ -45,7 +45,7 @@ public sealed class MembershipTests(ApiFixture fixture) : OrganizationTestBase(f
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var body = await ReadJsonAsync(response);
         Assert.Equal(["id", "organizationId", "user", "role", "status", "createdAt"], body.EnumerateObject().Select(p => p.Name));
-        Assert.Equal(["id", "displayName", "photoUrl"], body.GetProperty("user").EnumerateObject().Select(p => p.Name));
+        Assert.Equal(["id", "displayName", "photoUrl", "photoThumbnailUrl", "photoPlaceholder"], body.GetProperty("user").EnumerateObject().Select(p => p.Name));
         Assert.Equal(session.User.Id, body.GetProperty("user").GetProperty("id").GetGuid());
         Assert.Equal("Member", body.GetProperty("role").GetString());
         Assert.Equal("Pending", body.GetProperty("status").GetString());

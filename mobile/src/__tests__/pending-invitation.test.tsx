@@ -17,6 +17,8 @@ const camille = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c1',
   displayName: 'Camille',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 const invitedTitle = 'Camille t’invite à rejoindre Biscotte';
 const newMember = { displayName: 'Nouveau membre' };

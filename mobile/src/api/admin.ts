@@ -11,6 +11,7 @@ import type { AdminReport } from './types';
 export const REPORTS_LIMIT = 100;
 
 export const adminKeys = {
+  all: ['admin'] as const,
   list: (status: ReportStatus) => ['admin', 'reports', 'list', status] as const,
   lists: ['admin', 'reports', 'list'] as const,
   report: (id: string) => ['admin', 'reports', 'detail', id] as const,
@@ -72,6 +73,7 @@ export function useUpdateReportStatus(id: string) {
       unwrap(
         api.PATCH('/api/v1/admin/reports/{id}', { params: { path: { id } }, body: { status } }),
       ),
+    meta: { invalidates: [adminKeys.all] },
     onSuccess: saved,
   });
 }
@@ -90,6 +92,7 @@ export function useRemoveReportContent(id: string) {
           body: { reason },
         }),
       ),
+    meta: { invalidates: [adminKeys.all] },
     onSuccess: saved,
   });
 }
@@ -100,6 +103,7 @@ export function useRestoreReportContent(id: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.POST('/api/v1/admin/reports/{id}/restore-content', { params: { path: { id } } })),
+    meta: { invalidates: [adminKeys.all] },
     onSuccess: saved,
   });
 }
@@ -114,5 +118,6 @@ export function useSetUserSuspended() {
           { params: { path: { id: userId } } },
         ),
       ),
+    meta: { invalidates: [adminKeys.all] },
   });
 }

@@ -109,7 +109,7 @@ export function ParticipantRow({
         <View style={{ width: DOG_SIZE, height: DOG_SIZE, marginRight: spacing.xs }}>
           <Avatar
             name={dog.name}
-            photoUrl={dog.photoUrl}
+            photo={dog}
             size={DOG_SIZE}
             placeholderIcon="paw"
             background={avatarBackground}
@@ -131,7 +131,7 @@ export function ParticipantRow({
           >
             <Avatar
               name={owner.displayName}
-              photoUrl={owner.photoUrl}
+              photo={owner}
               size={OWNER_SIZE}
               background={avatarBackground}
             />

@@ -32,7 +32,9 @@ public sealed class BackgroundJobsOptions
 /// Thin periodic loop (ADR 0019): every <see cref="BackgroundJobsOptions.Interval"/>, runs the
 /// walk reminder and weekly series jobs and the care job (<see cref="CareJob"/>: end, next occurrence, reminder,
 /// expiry of requests), and every <see cref="BackgroundJobsOptions.PurgeInterval"/>
-/// the purges of refresh tokens, photo drafts and the files of removed content, each in its own scope. The logic lives in the jobs; an exception
+/// the purges of refresh tokens, photo drafts and the files of removed content, each in its own scope. Last in each
+/// interval, the backfill of photo variants (<see cref="PhotoVariantBackfillJob"/>), until one of its runs finds nothing
+/// left to do in this process. The logic lives in the jobs; an exception
 /// is logged and the loop goes on. Safe with several instances: each job coordinates through
 /// the database.
 /// </summary>
@@ -55,6 +57,7 @@ public sealed partial class BackgroundJobsService(
         {
             using var timer = new PeriodicTimer(settings.Interval, timeProvider);
             var lastPurge = DateTimeOffset.MinValue;
+            var backfillFinished = false;
             do
             {
                 await RunAsync<WalkSeriesJob>((job, ct) => job.RunAsync(ct), stoppingToken);
@@ -66,6 +69,16 @@ public sealed partial class BackgroundJobsService(
                     await RunAsync<RefreshTokenPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                     await RunAsync<DraftPhotoPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                     await RunAsync<RemovedContentPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
+                }
+
+                // Older photos get their variant a few at a time; once nothing is left, the job is no longer called (a photo
+                // whose variant failed at upload is then done at the next start).
+                if (!backfillFinished)
+                {
+                    await RunJobAsync(
+                        nameof(PhotoVariantBackfillJob),
+                        async (services, ct) => backfillFinished = (await services.GetRequiredService<PhotoVariantBackfillJob>().RunAsync(ct)).Finished,
+                        stoppingToken);
                 }
             }
             while (await timer.WaitForNextTickAsync(stoppingToken));

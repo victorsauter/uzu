@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { enumValues } from '@/api/enums';
 import { errorMessage } from '@/api/errors';
+import type { AvatarPhotoFields } from '@/api/photo';
 import type { PickedPhoto } from '@/api/photoUpload';
 import {
   dogFields,
@@ -25,8 +26,8 @@ import { TextField } from './TextField';
 
 export interface DogFormProps {
   initial: DogFormValues;
-  /** Current photo (edit), from the API. */
-  photoUrl?: string | null;
+  /** The dog being edited, as the API returned it: its current photo (edit only). */
+  dog?: AvatarPhotoFields | null;
   submitLabel: string;
   /** Creates or updates the dog. Throw an `ApiError` to show it on the form. */
   onSubmit: (values: DogFormValues, photo: PickedPhoto | null) => Promise<void>;
@@ -47,7 +48,7 @@ function GroupError({ message }: { message?: string }) {
 }
 
 /** Create and edit form of a dog, with client validation and server errors on fields. */
-export function DogForm({ initial, photoUrl, submitLabel, onSubmit, onRemovePhoto }: DogFormProps) {
+export function DogForm({ initial, dog, submitLabel, onSubmit, onRemovePhoto }: DogFormProps) {
   const { spacing } = useTheme();
   const [values, setValues] = useState(initial);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
@@ -97,7 +98,7 @@ export function DogForm({ initial, photoUrl, submitLabel, onSubmit, onRemovePhot
       <PhotoPicker
         name={values.name}
         placeholderIcon="paw"
-        photoUrl={photoUrl}
+        photo={dog}
         picked={photo}
         onPick={setPhoto}
         onRemove={

@@ -50,10 +50,10 @@ public sealed class RemovedContentPurgeTests(ApiFixture fixture) : SouvenirTestB
     }
 
     private bool FilesExist(SouvenirResponse souvenir) =>
-        souvenir.Photos.All(p => File.Exists(StoredPath(p.Url)) && File.Exists(StoredPath(p.ThumbnailUrl)));
+        souvenir.Photos.All(p => File.Exists(StoredPath(p.Url)) && File.Exists(StoredPath(p.ThumbnailUrl)) && File.Exists(StoredPath(p.SmallThumbnailUrl!)));
 
     private bool NoFileExists(IEnumerable<Features.Photos.PhotoResponse> photos) =>
-        photos.All(p => !File.Exists(StoredPath(p.Url)) && !File.Exists(StoredPath(p.ThumbnailUrl)));
+        photos.All(p => !File.Exists(StoredPath(p.Url)) && !File.Exists(StoredPath(p.ThumbnailUrl)) && !File.Exists(StoredPath(p.SmallThumbnailUrl!)));
 
     [Fact]
     public async Task Files_erased_at_close_or_retention()
@@ -273,11 +273,13 @@ public sealed class RemovedContentPurgeTests(ApiFixture fixture) : SouvenirTestB
         var storage = scope.ServiceProvider.GetRequiredService<IPhotoStorage>();
         await using var original = new MemoryStream(TestImages.Jpeg());
         await using var thumbnail = new MemoryStream(TestImages.Jpeg());
+        await using var smallThumbnail = new MemoryStream(TestImages.SolidWebP(32, 32));
         var photo = new Photo
         {
             UploaderId = owner.Id,
             FileName = await storage.SaveAsync(original, ".jpg", Ct),
             ThumbnailFileName = await storage.SaveAsync(thumbnail, ".jpg", Ct),
+            SmallThumbnailFileName = await storage.SaveAsync(smallThumbnail, ".webp", Ct),
             Width = 64,
             Height = 64,
             RemovedAt = DateTimeOffset.UtcNow,
@@ -302,6 +304,6 @@ public sealed class RemovedContentPurgeTests(ApiFixture fixture) : SouvenirTestB
             db.Reports.Add(report);
             await db.SaveChangesAsync(Ct);
         });
-        return (new PhotoResponse(photo.Id, PhotoUrls.Of(photo.FileName), PhotoUrls.Of(photo.ThumbnailFileName), 64, 64), report.Id);
+        return (new PhotoResponse(photo.Id, PhotoUrls.Of(photo.FileName), PhotoUrls.Of(photo.ThumbnailFileName), 64, 64, PhotoUrls.For(photo.SmallThumbnailFileName), null), report.Id);
     }
 }

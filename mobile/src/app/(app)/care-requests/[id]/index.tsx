@@ -29,7 +29,7 @@ import {
   Icon,
   LegalCategoryBadge,
   ListItem,
-  LoadingState,
+  SkeletonList,
   ReviewPrompt,
   Screen,
   Text,
@@ -77,7 +77,7 @@ export default function CareRequestScreen() {
   if (request.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="detail" count={1} testID="care-request-skeleton" />
       </Screen>
     );
   }
@@ -228,13 +228,7 @@ function CareRequestView({
       ) : request.createdBy ? (
         <ListItem
           title={format(t.care.by, { name: request.createdBy.displayName })}
-          left={
-            <Avatar
-              name={request.createdBy.displayName}
-              photoUrl={request.createdBy.photoUrl}
-              size={40}
-            />
-          }
+          left={<Avatar name={request.createdBy.displayName} photo={request.createdBy} size={40} />}
           right={<Icon name="chevron" size={16} color="textMuted" />}
           onPress={() =>
             router.push({ pathname: '/users/[id]', params: { id: request.createdBy!.id } })
@@ -259,7 +253,7 @@ function CareRequestView({
             key={dog.id}
             title={dog.name}
             subtitle={enumLabel('DogSize', dog.size)}
-            left={<Avatar name={dog.name} photoUrl={dog.photoUrl} size={40} />}
+            left={<Avatar name={dog.name} photo={dog} size={40} />}
             below={
               dog.legalCategory !== 'None' ? (
                 <LegalCategoryBadge category={dog.legalCategory} />
@@ -383,7 +377,7 @@ function Candidates({
     <View style={{ gap: spacing.md }}>
       <Text variant="heading">{t.care.candidatesTitle}</Text>
       {candidates.isPending ? (
-        <LoadingState />
+        <SkeletonList shape="listItem" count={2} testID="candidates-skeleton" />
       ) : candidates.isError ? (
         <ErrorState error={candidates.error} onRetry={() => candidates.refetch()} />
       ) : candidates.data.length === 0 ? (

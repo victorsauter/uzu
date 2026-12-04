@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Alert,
   FlatList,
-  Image,
   Modal,
   View,
   useWindowDimensions,
@@ -11,7 +10,7 @@ import {
 } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
-import { photoUri } from '@/api/photo';
+import { fullPhotoSource } from '@/api/photo';
 import type { Photo } from '@/api/types';
 import { useWindowInsets } from '@/lib/windowInsets';
 import { format, t } from '@/strings';
@@ -20,6 +19,7 @@ import { useTheme } from '@/theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
+import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
 /** A photo is looked at on black, in both themes, as in the system's own viewers. */
@@ -27,7 +27,7 @@ const VIEWER_BACKGROUND = '#000000';
 const VIEWER_FOREGROUND = '#FFFFFF';
 
 export interface PhotoViewerProps {
-  /** The photos to page through; the original (`url`) is shown, not the thumbnail. */
+  /** The photos to page through; the original (`url`) is shown, not the thumbnail, behind the blurred preview of the photo while it loads. */
   photos: readonly Photo[];
   visible: boolean;
   /** Photo shown when the viewer opens. */
@@ -135,13 +135,16 @@ function ViewerBody({
         onMomentumScrollEnd={onScrollEnd}
         renderItem={({ item }) => (
           <View style={{ width: window.width, height: window.height }}>
-            <Image
-              source={{ uri: photoUri(item.url) }}
+            <RemoteImage
+              {...fullPhotoSource(item)}
               testID="photo-original"
-              resizeMode="contain"
+              fit="contain"
+              recyclingKey={item.id}
+              priority="high"
               accessibilityRole="image"
               accessibilityLabel={t.a11y.photo}
-              style={{ width: '100%', height: '100%' }}
+              // Seen on black: no grey box while the photo loads.
+              style={{ width: '100%', height: '100%', backgroundColor: 'transparent' }}
             />
           </View>
         )}

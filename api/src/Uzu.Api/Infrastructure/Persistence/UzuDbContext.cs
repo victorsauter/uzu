@@ -19,6 +19,8 @@ namespace Uzu.Api.Infrastructure.Persistence;
 /// <summary>
 /// Single EF Core context. Entities live in their feature folder together with their
 /// <see cref="IEntityTypeConfiguration{TEntity}"/>, discovered by assembly scanning.
+/// Pooled (<c>AddDbContextPool</c>, see <see cref="PersistenceSetup"/>): it must hold no state of its own and depend on
+/// singletons only, since an instance is reused by other requests after <c>Dispose</c>.
 /// </summary>
 public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimeProvider timeProvider) : DbContext(options)
 {

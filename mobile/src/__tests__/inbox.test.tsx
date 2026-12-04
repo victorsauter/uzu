@@ -20,6 +20,8 @@ const nadia = {
   id: '6f1d3c1e-0000-4000-8000-0000000000a1',
   displayName: 'Nadia K.',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 
 const walkConversation: ConversationSummary = {

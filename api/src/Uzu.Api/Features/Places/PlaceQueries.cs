@@ -28,7 +28,8 @@ public sealed record PlaceQuery(
 
 /// <summary>
 /// The pins of the unified map (V2 spec §4.14, ADR 0054, ADR 0047): one distance-ordered query per family, each limited to
-/// <see cref="PlaceQuery.Limit"/>, merged in memory by distance (then kind, then id) and cut to the limit.
+/// <see cref="PlaceQuery.Limit"/>, merged in memory by distance (then kind, then id) and cut to the limit. The families come
+/// in one database command (<c>UNION ALL</c>), with the thumbnail of each organisation.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -54,36 +55,46 @@ public static class PlaceQueries
     public static async Task<List<PlaceResponse>> SearchAsync(
         UzuDbContext db, HomeAreaGrid grid, PlaceQuery query, CancellationToken cancellationToken)
     {
-        var candidates = new List<Candidate>();
-        if (query.Kinds.Contains(PlaceKind.Carer))
-        {
-            candidates.AddRange(await CarersAsync(db, grid, query, cancellationToken));
-        }
-
+        // Care requests first: the columns of a UNION take the type of its first query, and the care kind is stored as
+        // text. Without care requests the column is null in every row.
+        var families = new List<IQueryable<PlaceRow>>();
         if (query.Kinds.Contains(PlaceKind.CareRequest))
         {
-            candidates.AddRange(await CareRequestsAsync(db, grid, query, cancellationToken));
+            families.Add(CareRequests(db, query));
+        }
+
+        if (query.Kinds.Contains(PlaceKind.Carer))
+        {
+            families.Add(Carers(db, query));
         }
 
         var organizationKinds = OrganizationKindsOf(query.Kinds);
         if (organizationKinds.Count > 0)
         {
-            candidates.AddRange(await OrganizationsAsync(db, query, organizationKinds, cancellationToken));
+            families.Add(Organizations(db, query, organizationKinds));
         }
 
-        var page = candidates
+        if (families.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await families.Skip(1).Aggregate(families[0], (all, family) => all.Concat(family)).ToListAsync(cancellationToken);
+
+        // The merge stays in memory: ties on the distance (pins sharing a cell centre) are ordered by kind, then by id as
+        // .NET orders Guids, which is not PostgreSQL's order.
+        return rows
+            .Select(r => new Candidate(r.Distance, ToPlace(grid, r)))
             .OrderBy(c => c.Distance).ThenBy(c => c.Place.Kind).ThenBy(c => c.Place.Id)
             .Take(query.Limit)
             .Select(c => c.Place)
             .ToList();
-        return await WithPhotosAsync(db, page, cancellationToken);
     }
 
     /// <summary>A pin and its distance to the reader's point, in metres, only used to order the merge.</summary>
     private readonly record struct Candidate(double Distance, PlaceResponse Place);
 
-    private static async Task<List<Candidate>> CarersAsync(
-        UzuDbContext db, HomeAreaGrid grid, PlaceQuery query, CancellationToken cancellationToken)
+    private static IQueryable<PlaceRow> Carers(UzuDbContext db, PlaceQuery query)
     {
         var point = query.Point;
         var radius = query.RadiusMeters;
@@ -91,7 +102,7 @@ public static class PlaceQueries
         var hidden = BlockQueries.HiddenUserIds(db, viewerId);
         var size = query.Size;
         var careKinds = query.CareKinds?.ToList();
-        var rows = await db.CarerProfiles.AsNoTracking()
+        return db.CarerProfiles
             .Where(p => size == null || p.AcceptedSizes.Contains(size.Value))
             .Where(p => careKinds == null || p.CareKinds.Any(k => careKinds.Contains(k)))
             .Where(p => p.IsAvailable
@@ -101,33 +112,32 @@ public static class PlaceQueries
                 && p.User.HomeArea != null
                 && p.User.HomeArea.IsWithinDistance(point, radius)
                 && !hidden.Contains(p.UserId))
-            .Select(p => new
+            .Select(p => new PlaceRow
             {
-                p.UserId,
-                p.User.DisplayName,
-                p.User.HomeAreaLabel,
-                Area = p.User.HomeArea!,
+                Kind = CarerKind,
+                Id = p.UserId,
                 Distance = p.User.HomeArea!.Distance(point),
+                Location = p.User.HomeArea!,
+                Name = p.User.DisplayName,
+                Label = p.User.HomeAreaLabel,
+                AddressLabel = null,
+                CareKind = null,
+                Thumbnail = null,
+                SmallThumbnail = null,
+                Placeholder = null,
             })
-            .OrderBy(r => r.Distance).ThenBy(r => r.UserId)
-            .Take(query.Limit)
-            .ToListAsync(cancellationToken);
-        return rows.Select(r => new Candidate(
-            r.Distance,
-            new PlaceResponse(
-                PlaceKind.Carer, r.UserId, r.DisplayName, r.HomeAreaLabel, r.Area.Y, r.Area.X, true, grid.Snap(r.Area.Y, r.Area.X).RadiusMeters,
-                null, r.UserId, null, null))).ToList();
+            .OrderBy(r => r.Distance).ThenBy(r => r.Id)
+            .Take(query.Limit);
     }
 
-    private static async Task<List<Candidate>> CareRequestsAsync(
-        UzuDbContext db, HomeAreaGrid grid, PlaceQuery query, CancellationToken cancellationToken)
+    private static IQueryable<PlaceRow> CareRequests(UzuDbContext db, PlaceQuery query)
     {
         var point = query.Point;
         var radius = query.RadiusMeters;
         var now = query.Now;
         var hidden = BlockQueries.HiddenUserIds(db, query.ViewerId);
         var careKinds = query.CareKinds?.ToList();
-        var rows = await db.CareRequests.VisibleTo(db, query.ViewerId).AsNoTracking()
+        return db.CareRequests.VisibleTo(db, query.ViewerId)
             .Where(r => careKinds == null || careKinds.Contains(r.Kind))
             .Where(r => r.IsPublished
                 && r.Status == CareRequestStatus.Open
@@ -137,84 +147,98 @@ public static class PlaceQueries
                 && r.CreatedById != null
                 && r.CreatedBy!.Status == UserStatus.Active
                 && !hidden.Contains(r.CreatedById.Value))
-            .Select(r => new
+            .Select(r => new PlaceRow
             {
-                r.Id,
-                r.Kind,
-                CreatorName = r.CreatedBy!.DisplayName,
-                r.AreaLabel,
-                Area = r.Area!,
+                Kind = CareRequestKind,
+                Id = r.Id,
                 Distance = r.Area!.Distance(point),
+                Location = r.Area!,
+                Name = r.CreatedBy!.DisplayName,
+                Label = r.AreaLabel,
+                AddressLabel = null,
+                CareKind = r.Kind,
+                Thumbnail = null,
+                SmallThumbnail = null,
+                Placeholder = null,
             })
             .OrderBy(r => r.Distance).ThenBy(r => r.Id)
-            .Take(query.Limit)
-            .ToListAsync(cancellationToken);
-        return rows.Select(r => new Candidate(
-            r.Distance,
-            new PlaceResponse(
-                PlaceKind.CareRequest,
-                r.Id,
-                NotificationTexts.CareRequestPlaceTitle(r.Kind),
-                string.IsNullOrEmpty(r.AreaLabel) ? r.CreatorName : $"{r.CreatorName} · {r.AreaLabel}",
-                r.Area.Y,
-                r.Area.X,
-                true,
-                grid.Snap(r.Area.Y, r.Area.X).RadiusMeters,
-                null,
-                null,
-                null,
-                r.Id))).ToList();
+            .Take(query.Limit);
     }
 
-    private static async Task<List<Candidate>> OrganizationsAsync(
-        UzuDbContext db, PlaceQuery query, List<OrganizationKind> kinds, CancellationToken cancellationToken)
+    private static IQueryable<PlaceRow> Organizations(UzuDbContext db, PlaceQuery query, List<OrganizationKind> kinds)
     {
         var point = query.Point;
         var radius = query.RadiusMeters;
-        var rows = await db.Organizations.AsNoTracking()
+        return db.Organizations
             .Where(o => o.Status == OrganizationStatus.Approved
                 && kinds.Contains(o.Kind)
                 && o.Location != null
                 && o.Location.IsWithinDistance(point, radius))
-            .Select(o => new
+            .Select(o => new PlaceRow
             {
-                o.Id,
-                o.Name,
-                o.Kind,
-                o.City,
-                o.AddressLabel,
-                Location = o.Location!,
+                // Club also covers educators (see OrganizationKindsOf).
+                Kind = o.Kind == OrganizationKind.Kennel ? KennelKind
+                    : o.Kind == OrganizationKind.OtherProfessional ? ProfessionalKind
+                    : ClubKind,
+                Id = o.Id,
                 Distance = o.Location!.Distance(point),
+                Location = o.Location!,
+                Name = o.Name,
+                Label = o.City,
+                AddressLabel = o.AddressLabel,
+                CareKind = null,
+
+                // The first photo of the page (at most ten); a removed photo has left the page.
+                Thumbnail = db.Photos
+                    .Where(p => p.OrganizationId == o.Id && p.RemovedAt == null)
+                    .OrderBy(p => p.Position).ThenBy(p => p.Id)
+                    .Select(p => p.ThumbnailFileName)
+                    .FirstOrDefault(),
+                SmallThumbnail = db.Photos
+                    .Where(p => p.OrganizationId == o.Id && p.RemovedAt == null)
+                    .OrderBy(p => p.Position).ThenBy(p => p.Id)
+                    .Select(p => p.SmallThumbnailFileName)
+                    .FirstOrDefault(),
+                Placeholder = db.Photos
+                    .Where(p => p.OrganizationId == o.Id && p.RemovedAt == null)
+                    .OrderBy(p => p.Position).ThenBy(p => p.Id)
+                    .Select(p => p.Placeholder)
+                    .FirstOrDefault(),
             })
-            .OrderBy(o => o.Distance).ThenBy(o => o.Id)
-            .Take(query.Limit)
-            .ToListAsync(cancellationToken);
-        return rows.Select(o => new Candidate(
-            o.Distance,
-            new PlaceResponse(
-                PlaceKindOf(o.Kind), o.Id, o.Name, o.City ?? o.AddressLabel, o.Location.Y, o.Location.X, false, null,
-                null, null, o.Id, null))).ToList();
+            .OrderBy(r => r.Distance).ThenBy(r => r.Id)
+            .Take(query.Limit);
     }
 
-    /// <summary>The thumbnail of the first photo (page order) of each organisation of the page, none for the other kinds.</summary>
-    private static async Task<List<PlaceResponse>> WithPhotosAsync(UzuDbContext db, List<PlaceResponse> page, CancellationToken cancellationToken)
+    private static PlaceResponse ToPlace(HomeAreaGrid grid, PlaceRow r) => (PlaceKind)r.Kind switch
     {
-        var organizationIds = page.Where(p => p.OrganizationId is not null).Select(p => p.OrganizationId!.Value).ToList();
-        if (organizationIds.Count == 0)
-        {
-            return page;
-        }
+        PlaceKind.Carer => new PlaceResponse(
+            PlaceKind.Carer, r.Id, r.Name!, r.Label, r.Location.Y, r.Location.X, true, grid.Snap(r.Location.Y, r.Location.X).RadiusMeters,
+            null, r.Id, null, null, null, null),
+        PlaceKind.CareRequest => new PlaceResponse(
+            PlaceKind.CareRequest,
+            r.Id,
+            NotificationTexts.CareRequestPlaceTitle(r.CareKind!.Value),
+            string.IsNullOrEmpty(r.Label) ? r.Name : $"{r.Name} · {r.Label}",
+            r.Location.Y,
+            r.Location.X,
+            true,
+            grid.Snap(r.Location.Y, r.Location.X).RadiusMeters,
+            null,
+            null,
+            null,
+            r.Id,
+            null,
+            null),
+        var kind => new PlaceResponse(
+            kind, r.Id, r.Name!, r.Label ?? r.AddressLabel, r.Location.Y, r.Location.X, false, null,
+            PhotoUrls.For(r.Thumbnail), null, r.Id, null, PhotoUrls.For(r.SmallThumbnail), r.Placeholder),
+    };
 
-        // At most ten photos per page of an organisation; a removed photo has left the page.
-        var photos = (await db.Photos.AsNoTracking()
-                .Where(p => p.OrganizationId != null && organizationIds.Contains(p.OrganizationId.Value) && p.RemovedAt == null)
-                .OrderBy(p => p.Position).ThenBy(p => p.Id)
-                .Select(p => new { OrganizationId = p.OrganizationId!.Value, p.ThumbnailFileName })
-                .ToListAsync(cancellationToken))
-            .GroupBy(p => p.OrganizationId)
-            .ToDictionary(g => g.Key, g => PhotoUrls.Of(g.First().ThumbnailFileName));
-        return page.Select(p => p.OrganizationId is { } id && photos.TryGetValue(id, out var url) ? p with { PhotoUrl = url } : p).ToList();
-    }
+    private const int CarerKind = (int)PlaceKind.Carer;
+    private const int KennelKind = (int)PlaceKind.Kennel;
+    private const int ProfessionalKind = (int)PlaceKind.Professional;
+    private const int ClubKind = (int)PlaceKind.Club;
+    private const int CareRequestKind = (int)PlaceKind.CareRequest;
 
     /// <summary>The kinds of organisation behind the requested kinds: <c>Club</c> covers clubs and educators.</summary>
     private static List<OrganizationKind> OrganizationKindsOf(IReadOnlySet<PlaceKind> kinds)
@@ -237,11 +261,41 @@ public static class PlaceQueries
 
         return result;
     }
+}
 
-    private static PlaceKind PlaceKindOf(OrganizationKind kind) => kind switch
-    {
-        OrganizationKind.Kennel => PlaceKind.Kennel,
-        OrganizationKind.OtherProfessional => PlaceKind.Professional,
-        _ => PlaceKind.Club,
-    };
+/// <summary>
+/// A pin candidate as the database returns it: one flat shape for the three families, so that they come in one
+/// <c>UNION ALL</c>; the columns of the other families are null.
+/// </summary>
+internal sealed class PlaceRow
+{
+    /// <summary>The <see cref="PlaceKind"/> value of the pin.</summary>
+    public int Kind { get; init; }
+
+    public Guid Id { get; init; }
+
+    /// <summary>Distance to the reader's point, in metres, only used to order the merge.</summary>
+    public double Distance { get; init; }
+
+    /// <summary>The cell centre of a carer or a care request, the point of an organisation.</summary>
+    public required Point Location { get; init; }
+
+    /// <summary>The carer's name, the name of a care request's creator, the name of an organisation.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>The carer's commune, the commune copied on a care request, the city of an organisation.</summary>
+    public string? Label { get; init; }
+
+    public string? AddressLabel { get; init; }
+
+    public CareKind? CareKind { get; init; }
+
+    /// <summary>The thumbnail of the first photo of an organisation, if any.</summary>
+    public string? Thumbnail { get; init; }
+
+    /// <summary>The small thumbnail of that photo, if any.</summary>
+    public string? SmallThumbnail { get; init; }
+
+    /// <summary>The placeholder of that photo, if any.</summary>
+    public string? Placeholder { get; init; }
 }

@@ -22,6 +22,7 @@ using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Auth;
+using Uzu.Api.Infrastructure.Caching;
 using Uzu.Api.Infrastructure.Hosting;
 using Uzu.Api.Infrastructure.Http;
 using Uzu.Api.Infrastructure.Jobs;
@@ -54,9 +55,14 @@ builder.Services.AddUzuStartupChecks();
 builder.Services.AddUzuHttpHardening();
 builder.Services.AddUzuRateLimiting();
 builder.Services.AddUzuRequestTiming();
+// Warms up the hot queries and the connection pool in the background after the start (Startup:WarmUp, Demo and Production).
+builder.Services.AddUzuStartupWarmUp();
 
+builder.Services.AddUzuCaching();
 builder.Services.AddUzuPersistence();
 builder.Services.AddUzuAuth();
+// The account check of every authenticated request reads the status from this cache (60 s, removed on every change).
+builder.Services.AddSingleton<AccountStatusCache>();
 builder.Services.AddUzuPhotoStorage();
 builder.Services.AddUzuPhotoProcessing();
 builder.Services.AddUzuHomeArea();
@@ -99,6 +105,16 @@ builder.Services.AddScoped<RefreshTokenPurgeJob>();
 builder.Services.AddScoped<DraftPhotoPurgeJob>();
 builder.Services.AddScoped<RemovedContentPurgeJob>();
 builder.Services.AddScoped<CareJob>();
+builder.Services.AddScoped<PhotoVariantBackfillJob>();
+builder.Services.AddSingleton<PhotoBackfillState>();
+builder.Services.AddOptions<PhotoBackfillOptions>()
+    .BindConfiguration(PhotoBackfillOptions.SectionName)
+    .PostConfigure(o =>
+    {
+        o.PhotosPerRun = Math.Clamp(o.PhotosPerRun, 1, 1000);
+        o.Pause = o.Pause < TimeSpan.Zero ? TimeSpan.Zero : o.Pause;
+    })
+    .ValidateOnStart();
 builder.Services.AddOptions<BackgroundJobsOptions>().BindConfiguration(BackgroundJobsOptions.SectionName);
 builder.Services.AddHostedService<BackgroundJobsService>();
 

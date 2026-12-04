@@ -15,11 +15,15 @@ const camille: UserSummary = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c1',
   displayName: 'Camille',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 const victor: UserSummary = {
   id: '6f1d3c1e-0000-4000-8000-0000000000c2',
   displayName: 'Victor',
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 };
 const member = dogMember;
 const noContent = () => new Response(null, { status: 204 });

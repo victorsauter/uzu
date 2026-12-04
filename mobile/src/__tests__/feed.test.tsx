@@ -248,17 +248,25 @@ describe('the position', () => {
 describe('a position that is slow to come', () => {
   afterEach(() => {
     jest.useRealTimers();
+    jest.mocked(Location.getLastKnownPositionAsync).mockImplementation(
+      async () =>
+        ({
+          coords: { latitude: 47.6234, longitude: 7.2376 },
+          timestamp: 0,
+        }) as never,
+    );
   });
 
-  /** The device never answers until `give` is called. */
+  /**
+   * The device never answers until `give` is called: for the feed screen and for the launch
+   * prefetch, which both read the last known position.
+   */
   function slowPosition() {
     let give!: (position: Location.LocationObject) => void;
-    jest.mocked(Location.getLastKnownPositionAsync).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          give = resolve;
-        }),
-    );
+    const pending = new Promise<Location.LocationObject>((resolve) => {
+      give = resolve;
+    });
+    jest.mocked(Location.getLastKnownPositionAsync).mockImplementation(() => pending);
     return (latitude: number, longitude: number) => {
       // The fresh reading that follows the last known position confirms it.
       jest

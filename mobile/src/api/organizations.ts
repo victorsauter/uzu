@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -8,13 +9,15 @@ import {
 
 import { api, unwrap } from './client';
 import type { MembershipRole } from './enums';
+import { SEARCH_GC_TIME_MS } from './persistence';
+import { organizationPlaceholder } from './placeholders';
 import type {
   CreateOrganizationRequest,
   MyOrganization,
   OrganizationDetail,
   UpdateOrganizationRequest,
 } from './types';
-import { walksChanged } from './walks';
+import { organizationWalksChanged, walksChanged } from './walks';
 
 export const organizationKeys = {
   all: ['organizations'] as const,
@@ -31,22 +34,39 @@ export function useOrganizationSearch(query: string) {
   return useQuery({
     queryKey: organizationKeys.search(query),
     queryFn: () => unwrap(api.GET('/api/v1/organizations', { params: { query: { query } } })),
+    gcTime: SEARCH_GC_TIME_MS,
     placeholderData: keepPreviousData,
   });
 }
 
+/** Key and function of `GET /me/organizations`, shared by the hook and the launch prefetch. */
+export const myOrganizationsOptions = queryOptions({
+  queryKey: organizationKeys.mine,
+  queryFn: () => unwrap(api.GET('/api/v1/me/organizations')),
+});
+
 /** Every membership of mine, whatever its status, with its organisation. */
 export function useMyOrganizations() {
-  return useQuery({
-    queryKey: organizationKeys.mine,
-    queryFn: () => unwrap(api.GET('/api/v1/me/organizations')),
-  });
+  return useQuery(myOrganizationsOptions);
 }
 
-export function useOrganization(id: string) {
-  return useQuery({
+/** Key and function of `GET /organizations/{id}`, shared by the hook and the prefetch on press. */
+export const organizationOptions = (id: string) =>
+  queryOptions({
     queryKey: organizationKeys.detail(id),
     queryFn: () => unwrap(api.GET('/api/v1/organizations/{id}', { params: { path: { id } } })),
+  });
+
+/**
+ * One organisation. With `fromLists` (the organisation's page, which holds back what a list does
+ * not know), an organisation that a list holds (mine, the search) answers with its name, city,
+ * description and member count at once (`isPlaceholderData` true) while the page is read.
+ */
+export function useOrganization(id: string, { fromLists = false }: { fromLists?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...organizationOptions(id),
+    placeholderData: fromLists ? () => organizationPlaceholder(queryClient, id) : undefined,
   });
 }
 
@@ -89,15 +109,36 @@ export function organizingOrganizations(mine: MyOrganization[] | undefined) {
 }
 
 /**
- * Refreshes every view of organisations: search, detail, members, my list, and
- * the walks that show an organisation's name or that its members may join.
- * Not awaited, like `walksChanged`.
+ * Refreshes every view of every organisation (search, detail, members, my list) and every walk:
+ * for a change whose organisation is not known (a notification without one). Not awaited, like
+ * `walksChanged`.
  */
 export function organizationsChanged(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
   void queryClient.invalidateQueries({ queryKey: organizationKeys.mine });
   walksChanged(queryClient);
 }
+
+/**
+ * Refreshes the views of one organisation: its page and members, the search (name, city, member
+ * count), my list (my membership, its member count) and, with `walks`, the walks it organises (its
+ * name on them, and those its members may join). Other organisations are left alone. Not awaited,
+ * like `walksChanged`.
+ */
+export function organizationChanged(
+  queryClient: QueryClient,
+  organizationId: string,
+  { walks }: { walks: boolean },
+): void {
+  void queryClient.invalidateQueries({ queryKey: organizationKeys.detail(organizationId) });
+  void queryClient.invalidateQueries({ queryKey: ['organizations', 'search'] });
+  void queryClient.invalidateQueries({ queryKey: organizationKeys.mine });
+  if (walks) organizationWalksChanged(queryClient, organizationId);
+}
+
+/** What a 404 or 409 refusal of a write on the organisation `id` makes stale (`meta.invalidates`). */
+const organizationRecoveryKeys = (id: string) =>
+  [organizationKeys.detail(id), organizationKeys.mine] as const;
 
 // ---- Writing
 
@@ -106,7 +147,9 @@ export function useCreateOrganization() {
   return useMutation({
     mutationFn: (body: CreateOrganizationRequest) =>
       unwrap(api.POST('/api/v1/organizations', { body })),
-    onSuccess: () => organizationsChanged(queryClient),
+    meta: { invalidates: [organizationKeys.mine, ['organizations', 'search']] },
+    // Waiting for approval: no walk shows it yet.
+    onSuccess: (created) => organizationChanged(queryClient, created.id, { walks: false }),
   });
 }
 
@@ -116,7 +159,9 @@ export function useUpdateOrganization(id: string) {
   return useMutation({
     mutationFn: (body: UpdateOrganizationRequest) =>
       unwrap(api.PATCH('/api/v1/organizations/{id}', { params: { path: { id } }, body })),
-    onSuccess: () => organizationsChanged(queryClient),
+    meta: { invalidates: organizationRecoveryKeys(id) },
+    // Its walks show its name.
+    onSuccess: () => organizationChanged(queryClient, id, { walks: true }),
   });
 }
 
@@ -130,7 +175,9 @@ export function useRequestMembership(organizationId: string) {
           params: { path: { id: organizationId } },
         }),
       ),
-    onSuccess: () => organizationsChanged(queryClient),
+    meta: { invalidates: organizationRecoveryKeys(organizationId) },
+    // Its walks are for its members.
+    onSuccess: () => organizationChanged(queryClient, organizationId, { walks: true }),
   });
 }
 
@@ -144,7 +191,8 @@ export function useRemoveMembership(organizationId: string) {
           params: { path: { id: organizationId, membershipId } },
         }),
       ),
-    onSuccess: () => organizationsChanged(queryClient),
+    meta: { invalidates: organizationRecoveryKeys(organizationId) },
+    onSuccess: () => organizationChanged(queryClient, organizationId, { walks: true }),
   });
 }
 
@@ -160,7 +208,9 @@ export function useDecideMembership(organizationId: string) {
           { params: { path: { id: organizationId, membershipId } } },
         ),
       ),
-    onSuccess: () => organizationsChanged(queryClient),
+    meta: { invalidates: organizationRecoveryKeys(organizationId) },
+    // Another person's membership: the page, its members and counts, not the walks.
+    onSuccess: () => organizationChanged(queryClient, organizationId, { walks: false }),
   });
 }
 
@@ -184,6 +234,7 @@ export function useAddOrganizationPhoto() {
           body: { photoId },
         }),
       ),
+    meta: { invalidates: [organizationKeys.all] },
     onSuccess: (photo, { organizationId }) => {
       queryClient.setQueryData<OrganizationDetail>(
         organizationKeys.detail(organizationId),
@@ -214,6 +265,7 @@ export function useRemoveOrganizationPhoto() {
         }),
       );
     },
+    meta: { invalidates: [organizationKeys.all] },
     onSuccess: (_, { organizationId, photoId }) => {
       queryClient.setQueryData<OrganizationDetail>(
         organizationKeys.detail(organizationId),
@@ -242,6 +294,7 @@ export function useChangeRole(organizationId: string) {
           body: { role },
         }),
       ),
-    onSuccess: () => organizationsChanged(queryClient),
+    meta: { invalidates: organizationRecoveryKeys(organizationId) },
+    onSuccess: () => organizationChanged(queryClient, organizationId, { walks: false }),
   });
 }

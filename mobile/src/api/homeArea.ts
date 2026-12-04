@@ -39,6 +39,7 @@ export function useSetHomeArea() {
   const store = useStoreHomeArea();
   return useMutation({
     mutationFn: (body: SetHomeAreaInput) => unwrap(api.PUT('/api/v1/me/home-area', { body })),
+    meta: { invalidates: [queryKeys.me, queryKeys.myCarerProfile] },
     onSuccess: (area) => store(area),
   });
 }
@@ -48,6 +49,7 @@ export function useDeleteHomeArea() {
   const store = useStoreHomeArea();
   return useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/v1/me/home-area')),
+    meta: { invalidates: [queryKeys.me, queryKeys.myCarerProfile] },
     onSuccess: () => store(null),
   });
 }

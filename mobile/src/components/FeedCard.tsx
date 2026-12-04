@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { useDog } from '@/api/dogs';
+import { useIntentPrefetch } from '@/api/prefetch';
 import { usePublicUser } from '@/api/profile';
 import type { CareRequestSummary, DogSummary, FeedItem, WalkSearchResult } from '@/api/types';
 import { useSession } from '@/auth';
@@ -77,6 +78,7 @@ function Kicker({ label }: { label: string }) {
 function NewWalkCard({ walk, now = new Date() }: { walk: WalkSearchResult; now?: Date }) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
+  const intent = useIntentPrefetch();
   const titleLines = useLineLimit(2);
   const whereLines = useLineLimit(1);
   const left = Math.max(0, walk.maxDogs - walk.acceptedDogsCount);
@@ -105,6 +107,7 @@ function NewWalkCard({ walk, now = new Date() }: { walk: WalkSearchResult; now?:
         label={t.feed.openWalk}
         accessibilityLabel={format(t.feed.openWalkA11y, { title: walk.title })}
         variant="secondary"
+        onPressIn={() => intent.walk(walk.id)}
         onPress={() => router.push({ pathname: '/walks/[id]', params: { id: walk.id } })}
       />
     </Card>
@@ -115,13 +118,14 @@ function NewWalkCard({ walk, now = new Date() }: { walk: WalkSearchResult; now?:
 function NewDogCard({ dog, areaLabel }: { dog: DogSummary; areaLabel: string | null }) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
+  const intent = useIntentPrefetch();
   const lines = useLineLimit(2);
   const details = [enumLabel('DogSize', dog.size), areaLabel].filter(Boolean).join(' · ');
 
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={dog.name} photoUrl={dog.photoUrl} size={64} />
+        <Avatar name={dog.name} photo={dog} size={64} />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text variant="subheading" numberOfLines={lines}>
             {format(t.feed.newDog, { name: dog.name })}
@@ -136,6 +140,7 @@ function NewDogCard({ dog, areaLabel }: { dog: DogSummary; areaLabel: string | n
         label={t.feed.openDog}
         accessibilityLabel={format(t.feed.openDogA11y, { name: dog.name })}
         variant="secondary"
+        onPressIn={() => intent.dog(dog.id)}
         onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
       />
     </Card>
@@ -150,6 +155,7 @@ function NewDogCard({ dog, areaLabel }: { dog: DogSummary; areaLabel: string | n
 function DogBirthdayCard({ dog, occurredAt }: { dog: DogSummary; occurredAt: string }) {
   const { colors, radii, spacing } = useTheme();
   const router = useGuardedRouter();
+  const intent = useIntentPrefetch();
   const lines = useLineLimit(2);
   const details = useDog(dog.id);
   const age = birthdayCardAge(details.data?.birthDate, occurredAt);
@@ -163,6 +169,7 @@ function DogBirthdayCard({ dog, occurredAt }: { dog: DogSummary; occurredAt: str
       size="large"
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${format(t.feed.openDogA11y, { name: dog.name })}`}
+      onPressIn={() => intent.dog(dog.id)}
       onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
       style={{
         flexDirection: 'row',
@@ -173,7 +180,7 @@ function DogBirthdayCard({ dog, occurredAt }: { dog: DogSummary; occurredAt: str
         backgroundColor: colors.primarySoft,
       }}
     >
-      <Avatar name={dog.name} photoUrl={dog.photoUrl} size={56} background="surface" />
+      <Avatar name={dog.name} photo={dog} size={56} background="surface" />
       <View style={{ flex: 1 }}>
         <Text variant="subheading" color="primary" numberOfLines={lines}>
           {title}
@@ -201,6 +208,7 @@ function CareRequestCard({
 }) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
+  const intent = useIntentPrefetch();
   const { user } = useSession();
   const lines = useLineLimit(2);
   const creator = request.createdBy;
@@ -221,7 +229,7 @@ function CareRequestCard({
       <Kicker label={t.care.feedKicker} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         {request.dogs[0] ? (
-          <Avatar name={request.dogs[0].name} photoUrl={request.dogs[0].photoUrl} size={56} />
+          <Avatar name={request.dogs[0].name} photo={request.dogs[0]} size={56} />
         ) : null}
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text variant="subheading" numberOfLines={lines}>
@@ -261,6 +269,7 @@ function CareRequestCard({
         label={mine ? t.care.seeRequest : t.care.help}
         accessibilityLabel={`${mine ? t.care.seeRequest : t.care.help}, ${title}`}
         variant="secondary"
+        onPressIn={() => intent.careRequest(request.id)}
         onPress={open}
       />
     </Card>

@@ -45,10 +45,34 @@ public sealed class RequestTimingMetrics
 /// <see cref="IHttpContextAccessor"/>, so a command outside a request (hosted services, migrations at startup) finds none
 /// and does nothing, and so does every command when the timing is off, since the middleware is then not installed.
 /// For a query, the duration is the one of the command execution (up to the first row), not of reading the rows.
+/// <para>
+/// Work done for a request outside its execution context (a cache loader, which owns its own scope and context) can count
+/// into the request's metrics through <see cref="CountInto"/>: the metrics are a plain counter, safe to add to after the
+/// request has ended, and nothing else of the request is handed over.
+/// </para>
 /// </summary>
 public sealed class RequestTimingInterceptor(IHttpContextAccessor accessor) : DbCommandInterceptor
 {
-    private void Record(TimeSpan duration) => accessor.HttpContext?.Features.Get<RequestTimingMetrics>()?.Add(duration);
+    private static readonly AsyncLocal<RequestTimingMetrics?> Ambient = new();
+
+    /// <summary>
+    /// Counts the commands of the current execution flow into <paramref name="metrics"/> until the result is disposed, when
+    /// the flow has no request of its own. Does nothing when <paramref name="metrics"/> is null (timing off).
+    /// </summary>
+    public static IDisposable CountInto(RequestTimingMetrics? metrics)
+    {
+        var previous = Ambient.Value;
+        Ambient.Value = metrics;
+        return new Restore(previous);
+    }
+
+    private sealed class Restore(RequestTimingMetrics? previous) : IDisposable
+    {
+        public void Dispose() => Ambient.Value = previous;
+    }
+
+    private void Record(TimeSpan duration) =>
+        (accessor.HttpContext?.Features.Get<RequestTimingMetrics>() ?? Ambient.Value)?.Add(duration);
 
     public override DbDataReader ReaderExecuted(DbCommand command, CommandExecutedEventData eventData, DbDataReader result)
     {

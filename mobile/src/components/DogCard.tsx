@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { useIntentPrefetch } from '@/api/prefetch';
 import type { Dog } from '@/api/types';
 import { alsoWithPhrase, otherHumans } from '@/lib/dogMembers';
 import { enumLabel, format, t } from '@/strings';
@@ -39,6 +40,7 @@ export interface DogCardProps {
  */
 export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: DogCardProps) {
   const { spacing } = useTheme();
+  const intent = useIntentPrefetch();
   const lines = useLineLimit(1);
   const summary = dogSummary(dog);
   const also = profileUserId ? alsoWithPhrase(dog.members, profileUserId) : null;
@@ -47,10 +49,11 @@ export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: Dog
   return (
     <Card
       onPress={onPress}
+      onPressIn={onPress ? () => intent.dog(dog.id) : undefined}
       accessibilityLabel={[dog.name, summary, carerLabel, also].filter(Boolean).join(', ')}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={dog.name} photoUrl={dog.photoUrl} size={64} />
+        <Avatar name={dog.name} photo={dog} size={64} />
         <View style={{ flex: 1 }}>
           <Text variant="subheading" numberOfLines={lines}>
             {dog.name}
@@ -70,7 +73,7 @@ export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: Dog
               testID="dog-also-with"
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2 }}
             >
-              <Avatar name={firstOther.displayName} photoUrl={firstOther.photoUrl} size={20} />
+              <Avatar name={firstOther.displayName} photo={firstOther} size={20} />
               <Text
                 variant="caption"
                 color="textMuted"

@@ -48,20 +48,36 @@ internal sealed class DemoPicture(DemoImageKind kind, string drawSeed, object ta
     /// <summary>Whether the picture has been produced and stored.</summary>
     public bool IsStored { get; private set; }
 
+    /// <summary>What the stored picture is for, which decides the files produced next to it (<see cref="PhotoUse"/>).</summary>
+    public PhotoUse Use => Target switch
+    {
+        Photo => PhotoUse.Gallery,
+        User when Kind == DemoImageKind.Cover => PhotoUse.Cover,
+        _ => PhotoUse.Avatar,
+    };
+
     /// <summary>
-    /// Stores the files of the picture (the thumbnail too for a <see cref="Photo"/>), names them on <see cref="Target"/> and
+    /// Stores the files of the picture (the thumbnail too for a <see cref="Photo"/>, and the small variant when there is one),
+    /// names them and the placeholder on <see cref="Target"/> and
     /// adds them to <paramref name="stored"/>. A failure leaves no file behind and the target untouched. A cancellation is
     /// honoured between two files, never in the middle of one: a write cut short would leave a file whose name nobody knows.
     /// </summary>
     public async Task StoreAsync(IPhotoStorage storage, ProcessedPhoto picture, ConcurrentBag<string> stored, CancellationToken cancellationToken)
     {
-        var files = new List<string>(2);
+        var files = new List<string>(3);
+        string? variant = null;
         try
         {
-            await SaveAsync(picture.Content);
+            await SaveAsync(picture.Content, picture.Format);
             if (Target is Photo)
             {
-                await SaveAsync(picture.Thumbnail ?? picture.Content);
+                await SaveAsync(picture.Thumbnail ?? picture.Content, picture.Format);
+            }
+
+            if (picture.Variant is { } bytes)
+            {
+                await SaveAsync(bytes, PhotoVariants.Format);
+                variant = files[^1];
             }
         }
         catch
@@ -77,28 +93,29 @@ internal sealed class DemoPicture(DemoImageKind kind, string drawSeed, object ta
         switch (Target)
         {
             case Photo photo:
-                (photo.FileName, photo.ThumbnailFileName) = (files[0], files[1]);
+                (photo.FileName, photo.ThumbnailFileName, photo.SmallThumbnailFileName) = (files[0], files[1], variant);
                 (photo.Width, photo.Height) = (picture.Width, picture.Height);
+                photo.Placeholder = picture.Placeholder;
                 break;
             case Dog dog:
-                dog.PhotoFileName = files[0];
+                (dog.PhotoFileName, dog.PhotoThumbnailFileName, dog.PhotoPlaceholder) = (files[0], variant, picture.Placeholder);
                 break;
             case User user when Kind == DemoImageKind.Cover:
-                user.CoverPhotoFileName = files[0];
+                (user.CoverPhotoFileName, user.CoverThumbnailFileName, user.CoverPlaceholder) = (files[0], variant, picture.Placeholder);
                 break;
             case User user:
-                user.PhotoFileName = files[0];
+                (user.PhotoFileName, user.PhotoThumbnailFileName, user.PhotoPlaceholder) = (files[0], variant, picture.Placeholder);
                 break;
         }
 
         files.ForEach(stored.Add);
         IsStored = true;
 
-        async Task SaveAsync(byte[] content)
+        async Task SaveAsync(byte[] content, PhotoFormat format)
         {
             cancellationToken.ThrowIfCancellationRequested();
             await using var stream = new MemoryStream(content, writable: false);
-            files.Add(await storage.SaveAsync(stream, picture.Format.Extension, CancellationToken.None));
+            files.Add(await storage.SaveAsync(stream, format.Extension, CancellationToken.None));
         }
     }
 }

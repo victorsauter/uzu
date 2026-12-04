@@ -29,7 +29,7 @@ import {
   ErrorState,
   isNotFoundError,
   ListItem,
-  LoadingState,
+  SkeletonList,
   Screen,
   SouvenirCard,
   SwitchRow,
@@ -59,7 +59,7 @@ export default function SouvenirScreen() {
   if (souvenir.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="detail" count={1} testID="souvenir-skeleton" />
       </Screen>
     );
   }
@@ -325,7 +325,7 @@ function Paws({ souvenir }: { souvenir: Souvenir }) {
               <ListItem
                 key={person.id}
                 title={person.displayName}
-                left={<Avatar name={person.displayName} photoUrl={person.photoUrl} size={40} />}
+                left={<Avatar name={person.displayName} photo={person} size={40} />}
                 accessibilityLabel={format(t.souvenir.authorA11y, { name: person.displayName })}
                 onPress={() => router.push({ pathname: '/users/[id]', params: { id: person.id } })}
               />

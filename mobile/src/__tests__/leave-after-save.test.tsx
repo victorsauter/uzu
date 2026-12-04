@@ -11,7 +11,13 @@ const walk = walkDetail({
   id: 'a1a1a1a1-0000-4000-8000-000000000001',
   title: 'Balade du soir',
   isOrganizer: true,
-  organizer: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+  organizer: {
+    id: testUser.id,
+    displayName: testUser.displayName,
+    photoUrl: null,
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
+  },
 });
 const path = `/api/v1/walks/${walk.id}`;
 

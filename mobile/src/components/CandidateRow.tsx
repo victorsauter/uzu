@@ -67,7 +67,7 @@ export function CandidateRow({
         subtitle={
           walksTogether > 0 ? plural(t.care.walksTogether, walksTogether) : t.care.walksTogetherNone
         }
-        left={<Avatar name={carer.displayName} photoUrl={carer.photoUrl} />}
+        left={<Avatar name={carer.displayName} photo={carer} />}
         right={<Icon name="chevron" size={16} color="textMuted" />}
         onPress={onOpenProfile}
       />

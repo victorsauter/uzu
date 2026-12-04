@@ -367,7 +367,13 @@ describe('a member without a dog, screen by screen', () => {
 
     const myCare = (overrides: Parameters<typeof careFixture>[0] = {}) =>
       careFixture({
-        carer: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+        carer: {
+          id: testUser.id,
+          displayName: testUser.displayName,
+          photoUrl: null,
+          photoThumbnailUrl: null,
+          photoPlaceholder: null,
+        },
         createdBy: otherUser,
         dogs: [dogSummary(otherDog)],
         ...overrides,

@@ -1,4 +1,5 @@
 import {
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -41,11 +42,14 @@ export function careChanged(queryClient: QueryClient): void {
 // ---- Reads
 
 /** A request as I may see it (`GET /care-requests/{id}`); 404 `care.not_found` otherwise. */
-export function useCareRequest(id: string) {
-  return useQuery({
+export const careRequestOptions = (id: string) =>
+  queryOptions({
     queryKey: careKeys.request(id),
     queryFn: () => unwrap(api.GET('/api/v1/care-requests/{id}', { params: { path: { id } } })),
   });
+
+export function useCareRequest(id: string) {
+  return useQuery(careRequestOptions(id));
 }
 
 /** The ranked candidates of a request, for its creator and the owners of its dogs. */
@@ -59,12 +63,14 @@ export function useCareCandidates(id: string, enabled: boolean) {
 }
 
 /** A care (`GET /cares/{id}`): its carer, the request's creator and the humans of its dogs only. */
-export function useCare(id: string, enabled = true) {
-  return useQuery({
+export const careOptions = (id: string) =>
+  queryOptions({
     queryKey: careKeys.care(id),
     queryFn: () => unwrap(api.GET('/api/v1/cares/{id}', { params: { path: { id } } })),
-    enabled,
   });
+
+export function useCare(id: string, enabled = true) {
+  return useQuery({ ...careOptions(id), enabled });
 }
 
 /** Souvenirs per page of a care journal. */
@@ -94,8 +100,8 @@ export function useCareJournal(careId: string) {
  * `GET /me/care-requests`: my requests (`Owner`: created by me or for dogs I own) or the requests I
  * applied or was invited to (`Carer`), upcoming or past.
  */
-export function useMyCareRequests(role: MyCareRole, when: MyWalksPeriod, enabled = true) {
-  return useQuery({
+export const myCareRequestsOptions = (role: MyCareRole, when: MyWalksPeriod) =>
+  queryOptions({
     queryKey: careKeys.myRequests(role, when),
     queryFn: () =>
       unwrap(
@@ -103,8 +109,10 @@ export function useMyCareRequests(role: MyCareRole, when: MyWalksPeriod, enabled
           params: { query: { role, when, limit: AGENDA_CARE_LIMIT } },
         }),
       ),
-    enabled,
   });
+
+export function useMyCareRequests(role: MyCareRole, when: MyWalksPeriod, enabled = true) {
+  return useQuery({ ...myCareRequestsOptions(role, when), enabled });
 }
 
 /**
@@ -112,8 +120,8 @@ export function useMyCareRequests(role: MyCareRole, when: MyWalksPeriod, enabled
  * first. The Agenda reads the cares here rather than through the requests: a long weekly series
  * leaves the upcoming requests after its first week, its next care does not.
  */
-export function useMyCares(role: MyCareRole, when: MyWalksPeriod, enabled = true) {
-  return useQuery({
+export const myCaresOptions = (role: MyCareRole, when: MyWalksPeriod) =>
+  queryOptions({
     queryKey: careKeys.myCares(role, when),
     queryFn: () =>
       unwrap(
@@ -121,8 +129,10 @@ export function useMyCares(role: MyCareRole, when: MyWalksPeriod, enabled = true
           params: { query: { role, when, limit: AGENDA_CARE_LIMIT } },
         }),
       ),
-    enabled,
   });
+
+export function useMyCares(role: MyCareRole, when: MyWalksPeriod, enabled = true) {
+  return useQuery({ ...myCaresOptions(role, when), enabled });
 }
 
 /** True for a care that is `Scheduled` and already started: « En cours » (spec V2 §2). */
@@ -161,6 +171,7 @@ export function useCreateCareRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateCareRequest) => unwrap(api.POST('/api/v1/care-requests', { body })),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: (request) => {
       queryClient.setQueryData(careKeys.request(request.id), request);
       careChanged(queryClient);
@@ -174,6 +185,7 @@ export function useCancelCareRequest(id: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.POST('/api/v1/care-requests/{id}/cancel', { params: { path: { id } } })),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -184,6 +196,7 @@ export function useStopCareSeries(id: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.POST('/api/v1/care-requests/{id}/stop-series', { params: { path: { id } } })),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -201,6 +214,7 @@ export function useApplyToCareRequest(id: string) {
           body: { message: message.trim() || null },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -218,6 +232,7 @@ export function useAcceptCareApplication(id: string) {
           params: { path: { id, applicationId } },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -232,6 +247,7 @@ export function useDeclineCareApplication(id: string) {
           params: { path: { id, applicationId } },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -246,6 +262,7 @@ export function useWithdrawCareApplication(id: string) {
           params: { path: { id, applicationId } },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: () => careChanged(queryClient),
   });
 }
@@ -263,6 +280,7 @@ export function useCancelCare(id: string) {
           body: { reason: reason.trim() || null },
         }),
       ),
+    meta: { invalidates: [careKeys.all] },
     onSuccess: (care) => {
       queryClient.setQueryData(careKeys.care(care.id), care);
       careChanged(queryClient);

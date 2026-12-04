@@ -49,7 +49,13 @@ describe('profile tab', () => {
   });
 
   it('says « aussi avec » on my profile for a dog I share', async () => {
-    const lea = { id: 'human-lea', displayName: 'Léa Roy', photoUrl: null };
+    const lea = {
+      id: 'human-lea',
+      displayName: 'Léa Roy',
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    };
     mockApi({
       'GET /api/v1/me/organizations': () => ok([]),
       'GET /api/v1/me': () => ok(testUser),
@@ -171,7 +177,12 @@ describe('edit profile', () => {
 
   it('uploads the chosen photo as multipart after saving the profile', async () => {
     jest.mocked(pickPhoto).mockResolvedValue(photo);
-    const withPhoto = { ...testUser, photoUrl: '/photos/new.jpg' };
+    const withPhoto = {
+      ...testUser,
+      photoUrl: '/photos/new.jpg',
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    };
     const { calls } = mockApi({
       ...routes(),
       'PATCH /api/v1/me': () => ok(testUser),
@@ -215,7 +226,15 @@ describe('edit profile', () => {
 });
 
 describe('photos of my profile', () => {
-  const withPhotos = { ...testUser, photoUrl: '/photos/me.jpg', coverUrl: '/photos/cover.jpg' };
+  const withPhotos = {
+    ...testUser,
+    photoUrl: '/photos/me.jpg',
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
+    coverUrl: '/photos/cover.jpg',
+    coverThumbnailUrl: null,
+    coverPlaceholder: null,
+  };
 
   /** Presses the button of the last `Alert.alert` that has the given style. */
   async function pressAlertButton(alert: jest.SpyInstance, style: 'destructive' | 'cancel') {
@@ -323,7 +342,13 @@ describe('photos of my profile', () => {
     jest.mocked(pickPhoto).mockResolvedValue(photo);
     const calls = await openEdit(() => testUser, {
       'PATCH /api/v1/me': () => ok(testUser),
-      'PUT /api/v1/me/cover': () => ok({ ...testUser, coverUrl: '/photos/new-cover.jpg' }),
+      'PUT /api/v1/me/cover': () =>
+        ok({
+          ...testUser,
+          coverUrl: '/photos/new-cover.jpg',
+          coverThumbnailUrl: null,
+          coverPlaceholder: null,
+        }),
     });
 
     await fireEvent.press(screen.getByRole('button', { name: t.photo.coverFromLibrary }));
@@ -389,6 +414,8 @@ describe('photo drafts', () => {
       id: 'p1',
       url: '/photos/p1.jpg',
       thumbnailUrl: '/photos/p1-t.jpg',
+      smallThumbnailUrl: null,
+      placeholder: null,
       width: 800,
       height: 600,
     };
@@ -516,7 +543,13 @@ describe('public profile', () => {
                 ...testDog,
                 members: [
                   {
-                    user: { id: other, displayName: 'Paul Durand', photoUrl: null },
+                    user: {
+                      id: other,
+                      displayName: 'Paul Durand',
+                      photoUrl: null,
+                      photoThumbnailUrl: null,
+                      photoPlaceholder: null,
+                    },
                     role: 'Owner',
                     isPrimary: true,
                   },
@@ -538,8 +571,20 @@ describe('public profile', () => {
   });
 
   it('adds « aussi avec » on a shared dog, not on a dog of one human only', async () => {
-    const paul = { id: other, displayName: 'Paul Durand', photoUrl: null };
-    const lea = { id: 'human-lea', displayName: 'Léa Roy', photoUrl: null };
+    const paul = {
+      id: other,
+      displayName: 'Paul Durand',
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    };
+    const lea = {
+      id: 'human-lea',
+      displayName: 'Léa Roy',
+      photoUrl: null,
+      photoThumbnailUrl: null,
+      photoPlaceholder: null,
+    };
     mockApi({
       [`GET /api/v1/users/${other}`]: () =>
         ok(

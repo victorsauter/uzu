@@ -16,6 +16,8 @@ public enum DemoAccountKind
 /// <param name="Kind"><c>Educator</c> for the owner or an educator of an organisation, <c>Owner</c> otherwise.</param>
 /// <param name="OrganizationName">The organisation an educator runs or works for; null for owners.</param>
 /// <param name="ShowcaseTag">French line saying what the account shows best, for the few accounts listed first; null for the others.</param>
+/// <param name="PhotoThumbnailUrl">The small variant of the avatar (WebP, short side 256 px); null without avatar, or until produced.</param>
+/// <param name="PhotoPlaceholder">ThumbHash of the avatar, standard Base64; null when there is none.</param>
 public sealed record DemoAccountResponse(
     string Subject,
     string DisplayName,
@@ -23,7 +25,9 @@ public sealed record DemoAccountResponse(
     DemoAccountKind Kind,
     IReadOnlyList<string> DogNames,
     string? OrganizationName,
-    string? ShowcaseTag);
+    string? ShowcaseTag,
+    string? PhotoThumbnailUrl,
+    string? PhotoPlaceholder);
 
 /// <summary>What the demo accounts own: walks they organise, registrations and messages they wrote…</summary>
 public sealed record DemoDataCounts(

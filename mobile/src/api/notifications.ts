@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, unwrap } from './client';
+import { writeOptimistically } from './optimistic';
 import type { DevicePlatform, NotificationPreferences } from './types';
 
 export const preferenceKeys = {
@@ -52,21 +53,28 @@ export function useUpdateNotificationPreferences() {
         }),
       );
     },
-    onMutate: async (change) => {
-      await queryClient.cancelQueries({ queryKey: preferenceKeys.all });
-      const previous = queryClient.getQueryData<NotificationPreferences>(preferenceKeys.all);
-      if (previous) queryClient.setQueryData(preferenceKeys.all, { ...previous, ...change });
-      return { previous };
-    },
-    onError: (_error, _next, context) => {
+    meta: { invalidates: [preferenceKeys.all] },
+    // Shown at once, never taken for confirmed data (`writeOptimistically`): the preferences stay
+    // out of the saved cache until the save is settled, so an app killed meanwhile does not
+    // restore a value the server never confirmed. `release()` comes before the final write, so
+    // that write is saved.
+    onMutate: (change) =>
+      writeOptimistically(queryClient, [
+        {
+          filters: { queryKey: preferenceKeys.all, exact: true },
+          update: (data) => ({ ...(data as NotificationPreferences), ...change }),
+        },
+      ]),
+    onError: (_error, _next, write) => {
+      write?.release();
       // A later save, still waiting, carries every value: it will set things right.
-      if (context?.previous && !othersPending()) {
-        queryClient.setQueryData(preferenceKeys.all, context.previous);
-      }
+      if (!othersPending()) write?.rollback();
     },
-    onSuccess: (saved) => {
+    onSuccess: (saved, _next, write) => {
+      write?.release();
       if (!othersPending()) queryClient.setQueryData(preferenceKeys.all, saved);
     },
+    onSettled: (_saved, _error, _next, write) => write?.release(),
   });
 }
 

@@ -152,7 +152,7 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
       <Text variant="subheading">{t.profile.photoSection}</Text>
       <PhotoPicker
         name={name}
-        photoUrl={user?.photoUrl}
+        photo={user}
         picked={photo}
         onPick={(picked) => {
           setPhoto(picked);
@@ -169,7 +169,7 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
       <PhotoPicker
         variant="cover"
         name={t.profile.coverSection}
-        photoUrl={user?.coverUrl}
+        photo={user}
         picked={cover}
         onPick={(picked) => {
           setCover(picked);

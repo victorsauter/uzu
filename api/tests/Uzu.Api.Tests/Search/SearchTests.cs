@@ -86,7 +86,11 @@ public sealed class SearchTests(ApiFixture fixture) : PlacesTestBase(fixture)
         var first = await AddPhotoAsync(owner, id);
         await AddPhotoAsync(owner, id);
 
-        Assert.Equal(first.ThumbnailUrl, Assert.Single((await SearchOkAsync(viewer, "q=club")).Organizations).PhotoUrl);
+        var found = Assert.Single((await SearchOkAsync(viewer, "q=club")).Organizations);
+        Assert.Equal(first.ThumbnailUrl, found.PhotoUrl);
+        Assert.Equal((first.SmallThumbnailUrl, first.Placeholder), (found.PhotoThumbnailUrl, found.PhotoPlaceholder));
+        Assert.NotNull(found.PhotoThumbnailUrl);
+        Assert.NotNull(found.PhotoPlaceholder);
     }
 
     [Fact]
@@ -273,7 +277,7 @@ public sealed class SearchTests(ApiFixture fixture) : PlacesTestBase(fixture)
         foreach (var member in members)
         {
             Assert.Equal(
-                new[] { "displayName", "dogs", "id", "isFriend", "mutualFriendsCount", "photoUrl" }.Order(),
+                new[] { "displayName", "dogs", "id", "isFriend", "mutualFriendsCount", "photoPlaceholder", "photoThumbnailUrl", "photoUrl" }.Order(),
                 member.EnumerateObject().Select(p => p.Name).Order());
             foreach (var dog in member.GetProperty("dogs").EnumerateArray())
             {

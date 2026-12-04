@@ -40,6 +40,11 @@ export interface MessageThreadProps {
    * sending is closed (`muted`). The messages stay readable.
    */
   notice?: { text: string; tone: 'danger' | 'muted' } | null;
+  /**
+   * Shows neither the composer nor a notice: whether sending is open is not known yet (the
+   * conversation is only its row of the inbox). The messages are read and shown as usual.
+   */
+  holdComposer?: boolean;
   /** Above the messages, scrolled with them (a link to the care request). */
   header?: ReactNode;
   emptyTitle: string;
@@ -63,6 +68,7 @@ export interface MessageThreadProps {
 export function MessageThread({
   source,
   notice,
+  holdComposer = false,
   header,
   emptyTitle,
   emptyMessage,
@@ -260,7 +266,7 @@ export function MessageThread({
             {notice.text}
           </Text>
         </View>
-      ) : (
+      ) : holdComposer ? null : (
         <MessageComposer
           onSend={(text) => {
             stickToBottom.current = true;

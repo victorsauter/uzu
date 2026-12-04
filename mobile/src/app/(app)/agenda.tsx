@@ -13,8 +13,8 @@ import {
   EmptyState,
   ErrorState,
   Icon,
-  LoadingState,
   Screen,
+  SkeletonList,
   Text,
   WalkCard,
 } from '@/components';
@@ -89,7 +89,7 @@ export default function AgendaScreen() {
       : careRole === 'Owner'
         ? [ownerCares, ownerRequests]
         : [carerCares, carerRequests];
-  const loading = queries.some((query) => query.isPending);
+  const anyPending = queries.some((query) => query.isPending);
   const failures = queries.filter((query) => query.isError);
   // Nothing could be read: the error screen. Only a part: what was read, and a notice to retry.
   const failed = failures.length === queries.length ? failures[0] : undefined;
@@ -121,6 +121,8 @@ export default function AgendaScreen() {
     when,
   );
   const rows = agendaRows(entries);
+  // Placeholders only while there is nothing at all to show: what was already read stays on screen.
+  const loading = anyPending && rows.length === 0;
 
   async function refresh() {
     setRefreshing(true);
@@ -321,7 +323,12 @@ export default function AgendaScreen() {
         ) : null}
       </View>
       {loading ? (
-        <LoadingState />
+        <SkeletonList
+          shape="card"
+          count={4}
+          testID="agenda-skeleton"
+          style={{ padding: spacing.lg }}
+        />
       ) : failed ? (
         <ErrorState error={failed.error} onRetry={() => void refresh()} />
       ) : (

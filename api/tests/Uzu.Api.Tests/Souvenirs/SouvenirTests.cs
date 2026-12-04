@@ -141,6 +141,7 @@ public sealed class SouvenirTests(ApiFixture fixture) : SouvenirTestBase(fixture
         Assert.Equal(HttpStatusCode.NoContent, (await DeletePhotoAsync(alice, souvenir.Id, first.Id)).StatusCode);
         Assert.False(File.Exists(StoredPath(first.Url)));
         Assert.False(File.Exists(StoredPath(first.ThumbnailUrl)));
+        Assert.False(File.Exists(StoredPath(first.SmallThumbnailUrl!)));
         Assert.Equal([second.Id], (await GetOkAsync(alice, souvenir.Id)).Photos.Select(p => p.Id));
 
         // The last one stays.
@@ -234,7 +235,7 @@ public sealed class SouvenirTests(ApiFixture fixture) : SouvenirTestBase(fixture
         var dog = await DogOfAsync(alice, "Oslo");
         var souvenir = await SouvenirAsync(alice, photos: 2, dogIds: [dog], text: "Souvenir à effacer");
         var reportId = await ReportOkAsync(bob, "Souvenir", souvenir.Id);
-        var files = souvenir.Photos.SelectMany(p => new[] { StoredPath(p.Url), StoredPath(p.ThumbnailUrl) }).ToList();
+        var files = souvenir.Photos.SelectMany(p => new[] { StoredPath(p.Url), StoredPath(p.ThumbnailUrl), StoredPath(p.SmallThumbnailUrl!) }).ToList();
         Assert.All(files, f => Assert.True(File.Exists(f)));
 
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteAsync(alice, souvenir.Id)).StatusCode);
@@ -275,7 +276,8 @@ public sealed class SouvenirTests(ApiFixture fixture) : SouvenirTestBase(fixture
             db.SouvenirDogs.Add(new SouvenirDog { SouvenirId = his.Id, DogId = alicesDog, TaggedById = alice.Id });
             await db.SaveChangesAsync(Ct);
         });
-        var herFiles = hers.Photos.SelectMany(p => new[] { StoredPath(p.Url), StoredPath(p.ThumbnailUrl) }).ToList();
+        var herFiles = hers.Photos.SelectMany(p => new[] { StoredPath(p.Url), StoredPath(p.ThumbnailUrl), StoredPath(p.SmallThumbnailUrl!) }).ToList();
+        Assert.All(herFiles, f => Assert.True(File.Exists(f)));
 
         Assert.Equal(HttpStatusCode.NoContent, (await alice.Client.DeleteAsync("/api/v1/me", Ct)).StatusCode);
 
@@ -346,6 +348,80 @@ public sealed class SouvenirTests(ApiFixture fixture) : SouvenirTestBase(fixture
         Assert.Equal(0, await db.Database.SqlQuery<int>($"SELECT position AS \"Value\" FROM photos").SingleAsync(Ct));
 
         await db.Database.EnsureDeletedAsync(Ct);
+    }
+
+    [Fact]
+    public async Task Delete_erases_a_variant_the_backfill_commits_while_the_deletion_runs()
+    {
+        var alice = await PersonAsync("Alice");
+        var souvenir = await SouvenirAsync(alice, photos: 2);
+        var (photo, variant) = await VariantBeingBackfilledAsync(souvenir.Photos[0]);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await WhileTheBackfillWritesAsync(photo, variant, () => DeleteAsync(alice, souvenir.Id))).StatusCode);
+
+        Assert.False(File.Exists(StoredPath(variant)));
+        Assert.All(souvenir.Photos, p => Assert.False(File.Exists(StoredPath(p.Url))));
+    }
+
+    [Fact]
+    public async Task Removing_a_photo_erases_a_variant_the_backfill_commits_while_the_removal_runs()
+    {
+        var alice = await PersonAsync("Alice");
+        var souvenir = await SouvenirAsync(alice, photos: 2);
+        var (photo, variant) = await VariantBeingBackfilledAsync(souvenir.Photos[0]);
+
+        var response = await WhileTheBackfillWritesAsync(photo, variant, () => DeletePhotoAsync(alice, souvenir.Id, photo));
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.False(File.Exists(StoredPath(variant)));
+        Assert.False(File.Exists(StoredPath(souvenir.Photos[0].Url)));
+        Assert.True(File.Exists(StoredPath(souvenir.Photos[1].SmallThumbnailUrl!)));
+    }
+
+    /// <summary>
+    /// Makes the photo look older than the variants (no small thumbnail on its row); its small thumbnail file stays, as the
+    /// variant the backfill has just stored and is about to write on the row.
+    /// </summary>
+    private async Task<(Guid Photo, string Variant)> VariantBeingBackfilledAsync(PhotoResponse photo)
+    {
+        var variant = photo.SmallThumbnailUrl!.Split('/')[^1];
+        await WithDbAsync(db => db.Photos.Where(p => p.Id == photo.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SmallThumbnailFileName, (string?)null).SetProperty(p => p.Placeholder, (string?)null), Ct));
+        Assert.True(File.Exists(StoredPath(variant)));
+        return (photo.Id, variant);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="deletion"/> while the backfill's conditional update of the photo row is in progress: the update
+    /// holds the row, the deletion waits for it, then the update commits. The deletion must erase the variant it wrote.
+    /// </summary>
+    private async Task<HttpResponseMessage> WhileTheBackfillWritesAsync(Guid photoId, string variant, Func<Task<HttpResponseMessage>> deletion)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<UzuDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+        Assert.Equal(1, await db.Photos
+            .Where(p => p.Id == photoId && p.SmallThumbnailFileName == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SmallThumbnailFileName, variant), Ct));
+
+        var pending = deletion();
+        for (var attempt = 0; ; attempt++)
+        {
+            var waiting = await WithDbAsync(other => other.Database.SqlQuery<int>($"""
+                SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                WHERE wait_event_type = 'Lock' AND query LIKE '%photos%'
+                """).SingleAsync(Ct));
+            if (waiting > 0)
+            {
+                break;
+            }
+
+            Assert.True(attempt < 200, "The deletion never waited for the photo row.");
+            await Task.Delay(25, Ct);
+        }
+
+        await transaction.CommitAsync(Ct);
+        return await pending;
     }
 
     private async Task<(double Latitude, double Longitude)?> AreaOfAsync(Guid souvenirId)

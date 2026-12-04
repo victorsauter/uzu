@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Microsoft.Net.Http.Headers;
 
 namespace Uzu.Api.Features.Photos;
 
@@ -131,17 +132,17 @@ public static class PhotoEndpoints
             return ownershipProblem!;
         }
 
-        var (photo, problem) = await ProcessAsync(file, withThumbnail: false, processing.Value, cancellationToken);
+        var (photo, problem) = await ProcessAsync(file, PhotoUse.Avatar, processing.Value, cancellationToken);
         if (photo is null)
         {
             return problem!;
         }
 
         // Swapped under the dog lock, as the avatar is under the account lock: of two uploads at the same time each erases
-        // the file it replaced, and an upload racing the dog's deletion either commits first (its file goes with the dog) or
-        // finds no dog, or no right, and erases its own file.
-        var fileName = await StoreAsync(storage, photo.Content, photo.Format, cancellationToken);
-        string? previous;
+        // the files it replaced, and an upload racing the dog's deletion either commits first (its files go with the dog) or
+        // finds no dog, or no right, and erases its own files. The variant follows its original everywhere.
+        var stored = await StoreAllAsync(storage, photo, cancellationToken);
+        List<string> previous;
         try
         {
             // The dog read above is forgotten, so that the row is read again under the lock rather than taken from the context.
@@ -151,22 +152,24 @@ public static class PhotoEndpoints
             if (dog is null)
             {
                 await transaction.RollbackAsync(cancellationToken);
-                await DeleteFilesAsync(storage, [fileName], cancellationToken);
+                await DeleteFilesAsync(storage, stored.Names, cancellationToken);
                 return ownershipProblem!;
             }
 
-            previous = dog.PhotoFileName;
-            dog.PhotoFileName = fileName;
+            previous = [.. dog.PhotoFileNames()];
+            dog.PhotoFileName = stored.FileName;
+            dog.PhotoThumbnailFileName = stored.VariantFileName;
+            dog.PhotoPlaceholder = photo.Placeholder;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
         catch
         {
-            await DeleteFilesAsync(storage, [fileName], CancellationToken.None);
+            await DeleteFilesAsync(storage, stored.Names, CancellationToken.None);
             throw;
         }
 
-        await DeleteFilesAsync(storage, [previous], cancellationToken);
+        await DeleteFilesAsync(storage, previous, cancellationToken);
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
         return TypedResults.Ok(DogResponse.From(dog, hidden, userId));
     }
@@ -178,7 +181,7 @@ public static class PhotoEndpoints
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteDogPhoto(
         Guid id, ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken)
     {
-        string? previous;
+        List<string> previous;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
             var (dog, _, problem) = await DogEndpoints.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanEdit, cancellationToken, forUpdate: true);
@@ -187,13 +190,15 @@ public static class PhotoEndpoints
                 return problem!;
             }
 
-            previous = dog.PhotoFileName;
+            previous = [.. dog.PhotoFileNames()];
             dog.PhotoFileName = null;
+            dog.PhotoThumbnailFileName = null;
+            dog.PhotoPlaceholder = null;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await DeleteFilesAsync(storage, [previous], cancellationToken);
+        await DeleteFilesAsync(storage, previous, cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -218,29 +223,20 @@ public static class PhotoEndpoints
             return DraftLimit(settings);
         }
 
-        var (processed, problem) = await ProcessAsync(file, withThumbnail: true, settings, cancellationToken);
+        var (processed, problem) = await ProcessAsync(file, PhotoUse.Gallery, settings, cancellationToken);
         if (processed is null)
         {
             return problem!;
         }
 
-        var fileName = await StoreAsync(storage, processed.Content, processed.Format, cancellationToken);
-        string thumbnailFileName;
-        try
-        {
-            thumbnailFileName = await StoreAsync(storage, processed.Thumbnail!, processed.Format, cancellationToken);
-        }
-        catch
-        {
-            await DeleteFilesAsync(storage, [fileName], CancellationToken.None);
-            throw;
-        }
-
+        var stored = await StoreAllAsync(storage, processed, cancellationToken);
         var photo = new Photo
         {
             UploaderId = userId,
-            FileName = fileName,
-            ThumbnailFileName = thumbnailFileName,
+            FileName = stored.FileName,
+            ThumbnailFileName = stored.ThumbnailFileName!,
+            SmallThumbnailFileName = stored.VariantFileName,
+            Placeholder = processed.Placeholder,
             Width = processed.Width,
             Height = processed.Height,
         };
@@ -265,13 +261,13 @@ public static class PhotoEndpoints
         }
         catch
         {
-            await DeleteFilesAsync(storage, [fileName, thumbnailFileName], CancellationToken.None);
+            await DeleteFilesAsync(storage, stored.Names, CancellationToken.None);
             throw;
         }
 
         if (refusal is not null)
         {
-            await DeleteFilesAsync(storage, [fileName, thumbnailFileName], cancellationToken);
+            await DeleteFilesAsync(storage, stored.Names, cancellationToken);
             return refusal;
         }
 
@@ -279,7 +275,7 @@ public static class PhotoEndpoints
     }
 
     /// <summary>
-    /// Deletes one of the caller's drafts, then its two files after the commit. Someone else's draft, an attached
+    /// Deletes one of the caller's drafts, then its files after the commit. Someone else's draft, an attached
     /// photo or an unknown id: 404 <c>photo.not_found</c>, so that nothing tells them apart. The row is locked first:
     /// a purge or an attachment (task 44) running at the same time either finishes before or finds it gone.
     /// </summary>
@@ -302,52 +298,118 @@ public static class PhotoEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await DeleteFilesAsync(storage, [photo.FileName, photo.ThumbnailFileName], cancellationToken);
+        await DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<FileStreamHttpResult, ProblemHttpResult>> GetPhoto(
-        string fileName, IPhotoStorage storage, HttpContext context, CancellationToken cancellationToken)
+    /// <summary>
+    /// <c>Cache-Control</c> of a photo: private (ADR 0046 point 8: no shared cache, no CDN yet), one year, immutable. A file name
+    /// is never reused: every write of the storage (upload, replacement, thumbnail, demo data) goes through
+    /// <see cref="IPhotoStorage.SaveAsync"/>, which creates a new random 128-bit name (<c>FileMode.CreateNew</c> on disk, a new
+    /// key in a bucket), so the bytes behind a name never change. A photo that is replaced, deleted with its account or removed
+    /// by moderation gets a new name or none: the old address answers 404 here, and a device that already holds it may keep it
+    /// until its own cache is cleared.
+    /// </summary>
+    internal const string PhotoCacheControl = "private, max-age=31536000, immutable";
+
+    private static async Task<IResult> GetPhoto(string fileName, IPhotoStorage storage, HttpContext context, CancellationToken cancellationToken)
     {
-        var stream = await storage.OpenReadAsync(fileName, cancellationToken);
-        if (stream is null)
+        if (!PhotoFileNames.IsValid(fileName))
         {
             return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
         }
 
-        // Private cache, one day: a deleted photo (account deleted, photo replaced) must not stay
-        // served for long by a shared cache. A file name is never reused, so a short life costs little.
-        var headers = context.Response.Headers;
-        headers.CacheControl = "private, max-age=86400";
-        headers.XContentTypeOptions = "nosniff";
-        headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
-        return TypedResults.Stream(stream, PhotoFormat.ContentTypeForFileName(fileName));
+        // Strong validator derived from the name: the content behind a name never changes.
+        var entityTag = new EntityTagHeaderValue($"\"{fileName}\"");
+
+        // The file is looked up first: a removed photo stays 404, even for a device that still holds it. A device whose
+        // copy is still current is answered 304 without a body (the object is opened and released unread: revalidating
+        // is rare, since the cache lasts a year).
+        var content = await storage.OpenReadAsync(fileName, cancellationToken);
+        if (content is null)
+        {
+            return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+        }
+
+        SetPhotoHeaders(context.Response.Headers, entityTag);
+        if (MatchesIfNoneMatch(context.Request.GetTypedHeaders().IfNoneMatch, entityTag))
+        {
+            await content.DisposeAsync();
+            return TypedResults.StatusCode(StatusCodes.Status304NotModified);
+        }
+
+        return new PhotoFileResult(content, PhotoFormat.ContentTypeForFileName(fileName));
     }
 
-    /// <summary>The two images kept as a file name on the account row (ADR 0046: no <see cref="Photo"/> row, no thumbnail).</summary>
+    private static void SetPhotoHeaders(IHeaderDictionary headers, EntityTagHeaderValue entityTag)
+    {
+        headers.CacheControl = PhotoCacheControl;
+        headers.ETag = entityTag.ToString();
+        headers.XContentTypeOptions = "nosniff";
+        headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+    }
+
+    /// <summary>Weak comparison (RFC 9110 section 13.1.2): the same opaque tag, weak or not; <c>*</c> is a header for writes.</summary>
+    private static bool MatchesIfNoneMatch(IList<EntityTagHeaderValue> candidates, EntityTagHeaderValue current) =>
+        candidates.Any(tag => !tag.Equals(EntityTagHeaderValue.Any) && tag.Compare(current, useStrongComparison: false));
+
+    /// <summary>
+    /// Copies the photo from the storage to the response without holding it in memory, with its length when known, and releases
+    /// the storage connection when the copy ends, completes or fails (client gone).
+    /// </summary>
+    private sealed class PhotoFileResult(PhotoContent content, string contentType) : IResult
+    {
+        public async Task ExecuteAsync(HttpContext httpContext)
+        {
+            await using (content)
+            {
+                var response = httpContext.Response;
+                response.ContentType = contentType;
+                if (content.Length is { } length)
+                {
+                    response.ContentLength = length;
+                }
+
+                await content.Stream.CopyToAsync(response.Body, httpContext.RequestAborted);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The two images kept as file names on the account row (ADR 0046: no <see cref="Photo"/> row, no 640 px thumbnail), each
+    /// with its small variant and its placeholder (<see cref="PhotoVariants"/>).
+    /// </summary>
     private enum UserFile
     {
         Avatar,
         Cover,
     }
 
-    private static string? Get(User user, UserFile which) => which == UserFile.Avatar ? user.PhotoFileName : user.CoverPhotoFileName;
+    /// <summary>The files of the image (original, then its variant when there is one).</summary>
+    private static List<string> Get(User user, UserFile which) =>
+        (which == UserFile.Avatar ? new[] { user.PhotoFileName, user.PhotoThumbnailFileName } : [user.CoverPhotoFileName, user.CoverThumbnailFileName])
+            .OfType<string>()
+            .ToList();
 
-    private static void Set(User user, UserFile which, string? fileName)
+    private static void Set(User user, UserFile which, string? fileName, string? variantFileName, string? placeholder)
     {
         if (which == UserFile.Avatar)
         {
             user.PhotoFileName = fileName;
+            user.PhotoThumbnailFileName = variantFileName;
+            user.PhotoPlaceholder = placeholder;
         }
         else
         {
             user.CoverPhotoFileName = fileName;
+            user.CoverThumbnailFileName = variantFileName;
+            user.CoverPlaceholder = placeholder;
         }
     }
 
     /// <summary>
-    /// Cleans and stores the new image, then swaps the file name under the account lock (so that a deletion or
-    /// another upload at the same time cannot lose a file), and erases the previous file after the commit.
+    /// Cleans and stores the new image and its variant, then swaps the file names under the account lock (so that a deletion
+    /// or another upload at the same time cannot lose a file), and erases the previous files after the commit.
     /// </summary>
     private static async Task<Results<Ok<MeResponse>, ProblemHttpResult>> ReplaceUserFileAsync(
         IFormFile? file,
@@ -366,15 +428,15 @@ public static class PhotoEndpoints
             return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
         }
 
-        var (photo, problem) = await ProcessAsync(file, withThumbnail: false, processing, cancellationToken);
+        var (photo, problem) = await ProcessAsync(file, which == UserFile.Avatar ? PhotoUse.Avatar : PhotoUse.Cover, processing, cancellationToken);
         if (photo is null)
         {
             return problem!;
         }
 
-        var fileName = await StoreAsync(storage, photo.Content, photo.Format, cancellationToken);
+        var stored = await StoreAllAsync(storage, photo, cancellationToken);
         User? user;
-        string? previous = null;
+        List<string> previous = [];
         try
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -382,32 +444,32 @@ public static class PhotoEndpoints
             if (user is not null)
             {
                 previous = Get(user, which);
-                Set(user, which, fileName);
+                Set(user, which, stored.FileName, stored.VariantFileName, photo.Placeholder);
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
         }
         catch
         {
-            await DeleteFilesAsync(storage, [fileName], CancellationToken.None);
+            await DeleteFilesAsync(storage, stored.Names, CancellationToken.None);
             throw;
         }
 
         if (user is null)
         {
-            await DeleteFilesAsync(storage, [fileName], cancellationToken);
+            await DeleteFilesAsync(storage, stored.Names, cancellationToken);
             return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
         }
 
-        await DeleteFilesAsync(storage, [previous], cancellationToken);
+        await DeleteFilesAsync(storage, previous, cancellationToken);
         return TypedResults.Ok(MeResponse.From(user, admin, homeAreaGrid));
     }
 
-    /// <summary>Clears the avatar or the cover, then erases the file after the commit; nothing to clear is a success too.</summary>
+    /// <summary>Clears the avatar or the cover, then erases its files after the commit; nothing to clear is a success too.</summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> ClearUserFileAsync(
         UserFile which, ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken)
     {
-        string? previous;
+        List<string> previous;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
             var user = await LockAndLoadUserAsync(db, principal.GetUserId(), cancellationToken);
@@ -417,16 +479,16 @@ public static class PhotoEndpoints
             }
 
             previous = Get(user, which);
-            if (previous is not null)
+            if (previous.Count > 0)
             {
-                Set(user, which, null);
+                Set(user, which, null, null, null);
                 await db.SaveChangesAsync(cancellationToken);
             }
 
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await DeleteFilesAsync(storage, [previous], cancellationToken);
+        await DeleteFilesAsync(storage, previous, cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -445,11 +507,12 @@ public static class PhotoEndpoints
         Problems.Conflict(ErrorCodes.PhotoDraftLimit, $"A human cannot hold more than {settings.MaxDraftsPerUser} photo drafts.");
 
     /// <summary>
-    /// Checks the size, then cleans the image (real format, decoding, dimensions, no metadata: ADR 0032) and, for a
-    /// draft, produces its thumbnail in the same pass (ADR 0046). Returns the cleaned photo or a problem.
+    /// Checks the size, then cleans the image (real format, decoding, dimensions, no metadata: ADR 0032) and produces in the
+    /// same pass what its <paramref name="use"/> asks for (thumbnail of a draft, ADR 0046; variant and placeholder,
+    /// <see cref="PhotoVariants"/>). Returns the cleaned photo or a problem.
     /// </summary>
     private static async Task<(ProcessedPhoto? Photo, ProblemHttpResult? Problem)> ProcessAsync(
-        IFormFile? file, bool withThumbnail, PhotoProcessingOptions processing, CancellationToken cancellationToken)
+        IFormFile? file, PhotoUse use, PhotoProcessingOptions processing, CancellationToken cancellationToken)
     {
         if (file is null || file.Length == 0)
         {
@@ -472,7 +535,7 @@ public static class PhotoEndpoints
         }
 
         var processor = new PhotoProcessor(processing);
-        var (photo, rejection) = await processor.ProcessAsync(content, withThumbnail, cancellationToken);
+        var (photo, rejection) = await processor.ProcessAsync(content, use, cancellationToken);
         if (photo is null)
         {
             return (null, rejection == PhotoRejection.TooManyPixels
@@ -486,10 +549,38 @@ public static class PhotoEndpoints
         return (photo, null);
     }
 
-    private static async Task<string> StoreAsync(IPhotoStorage storage, byte[] content, PhotoFormat format, CancellationToken cancellationToken)
+    internal static async Task<string> StoreAsync(IPhotoStorage storage, byte[] content, PhotoFormat format, CancellationToken cancellationToken)
     {
         await using var stream = new MemoryStream(content, writable: false);
         return await storage.SaveAsync(stream, format.Extension, cancellationToken);
+    }
+
+    /// <summary>The files written for one upload: the original, the thumbnail of a draft, the variant when one was produced.</summary>
+    private sealed record StoredFiles(string FileName, string? ThumbnailFileName, string? VariantFileName)
+    {
+        public IEnumerable<string> Names => new[] { FileName, ThumbnailFileName, VariantFileName }.OfType<string>();
+    }
+
+    /// <summary>Stores every file of a processed photo; when one write fails, the files already written are erased.</summary>
+    private static async Task<StoredFiles> StoreAllAsync(IPhotoStorage storage, ProcessedPhoto photo, CancellationToken cancellationToken)
+    {
+        var fileName = await StoreAsync(storage, photo.Content, photo.Format, cancellationToken);
+        string? thumbnailFileName = null;
+        try
+        {
+            if (photo.Thumbnail is { } thumbnail)
+            {
+                thumbnailFileName = await StoreAsync(storage, thumbnail, photo.Format, cancellationToken);
+            }
+
+            var variantFileName = photo.Variant is { } variant ? await StoreAsync(storage, variant, PhotoVariants.Format, cancellationToken) : null;
+            return new StoredFiles(fileName, thumbnailFileName, variantFileName);
+        }
+        catch
+        {
+            await DeleteFilesAsync(storage, [fileName, thumbnailFileName], CancellationToken.None);
+            throw;
+        }
     }
 
     /// <summary>Erases stored files; called only once the change that drops their reference is committed.</summary>

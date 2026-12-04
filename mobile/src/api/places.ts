@@ -4,6 +4,7 @@ import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion 
 
 import { api, unwrap } from './client';
 import type { CareKind, DogSize, PlaceKind } from './enums';
+import { SEARCH_GC_TIME_MS } from './persistence';
 import type { GeoPoint } from './types';
 import { searchRefetchInterval, type SearchRefreshOptions } from './walks';
 
@@ -84,6 +85,7 @@ export function usePlaces(params: PlaceSearchParams | null, options?: SearchRefr
         }),
       ),
     enabled: params !== null,
+    gcTime: SEARCH_GC_TIME_MS,
     placeholderData: keepPreviousData,
     refetchInterval: (query) => searchRefetchInterval(query.state, autoRefreshMs),
   });

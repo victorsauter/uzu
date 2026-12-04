@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useIntentPrefetch } from '@/api/prefetch';
 import type { UserSummary } from '@/api/types';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -30,14 +31,16 @@ export interface FriendRowProps {
  */
 export function FriendRow({ user, subtitle, message, actions, onPress, onReport }: FriendRowProps) {
   const { spacing } = useTheme();
+  const intent = useIntentPrefetch();
   return (
     <View>
       <ListItem
         title={user.displayName}
         subtitle={subtitle}
-        left={<Avatar name={user.displayName} photoUrl={user.photoUrl} />}
+        left={<Avatar name={user.displayName} photo={user} />}
         right={onPress ? <Icon name="chevron" size={16} color="textMuted" /> : undefined}
         onPress={onPress}
+        onPressIn={onPress ? () => intent.user(user.id) : undefined}
       />
       {message || actions ? (
         <View

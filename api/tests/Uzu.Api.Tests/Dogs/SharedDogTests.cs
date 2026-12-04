@@ -207,8 +207,8 @@ public sealed class SharedDogTests(ApiFixture fixture) : SharedDogTestBase(fixtu
 
         Assert.Equal(
             [
-                new DogRegistrationResponse(byCamille.Id, dog.Id, RegistrationStatus.Pending, new UserSummaryResponse(camilleId, "camille", null)),
-                new DogRegistrationResponse(byVictor.Id, mine.Id, RegistrationStatus.Pending, new UserSummaryResponse(victorId, "victor", null)),
+                new DogRegistrationResponse(byCamille.Id, dog.Id, RegistrationStatus.Pending, new UserSummaryResponse(camilleId, "camille", null, null, null)),
+                new DogRegistrationResponse(byVictor.Id, mine.Id, RegistrationStatus.Pending, new UserSummaryResponse(victorId, "victor", null, null, null)),
             ],
             seenByVictor.MyDogsRegistrations);
         Assert.Equal([byVictor.Id], seenByVictor.MyRegistrations.Select(r => r.Id));
@@ -312,7 +312,7 @@ public sealed class SharedDogTests(ApiFixture fixture) : SharedDogTestBase(fixtu
         // The shared dog stays with Victor; the dog she was the last owner of is gone with its photo.
         Assert.Equal([victorId], (await GetDogAsync(victor, shared.Id)).Members.Select(m => m.User.Id));
         Assert.Equal(HttpStatusCode.NotFound, (await victor.GetAsync($"/api/v1/dogs/{own.Id}", Ct)).StatusCode);
-        Assert.Equal(photoFiles - 1, Directory.GetFiles(Factory.PhotoPath).Length);
+        Assert.Equal(photoFiles - 2, Directory.GetFiles(Factory.PhotoPath).Length); // the photo and its small variant
         var stored = await WithDbAsync(db => db.Registrations.AsNoTracking().SingleAsync(r => r.Id == byBob.Id, Ct));
         Assert.Equal(RegistrationStatus.Cancelled, stored.Status);
 

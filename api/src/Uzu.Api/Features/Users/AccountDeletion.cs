@@ -5,6 +5,7 @@ using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Souvenirs;
 using Uzu.Api.Features.Walks;
+using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,7 @@ public sealed partial class AccountDeletion(
     UzuDbContext db,
     IPhotoStorage photos,
     NotificationQueue notifications,
+    AccountStatusCache accountStatus,
     TimeProvider timeProvider,
     ILogger<AccountDeletion> logger)
 {
@@ -69,7 +71,7 @@ public sealed partial class AccountDeletion(
             .ToList();
         var lastOwnedDogs = primaryDogs
             .Where(d => DogEndpoints.OldestCoOwner(d, userId) is null)
-            .Select(d => new { d.Id, d.Name, d.PhotoFileName, Carers = d.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList() })
+            .Select(d => new { d.Id, d.Name, d.PhotoFileName, d.PhotoThumbnailFileName, Carers = d.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList() })
             .ToList();
 
         // Care (V2 spec §4.16): their open and confirmed requests are cancelled (pending candidates and carer told), then
@@ -138,7 +140,8 @@ public sealed partial class AccountDeletion(
         // Photo drafts are deleted with their files (spec V2 §4.16); other photos keep their row and lose their
         // uploader through the foreign key (SetNull). Uploading a draft takes the account lock held here.
         var drafts = db.Photos.Drafts().Where(p => p.UploaderId == userId);
-        var draftFiles = await drafts.Select(p => new { p.FileName, p.ThumbnailFileName }).ToListAsync(cancellationToken);
+        // Rows locked as they are read: a variant the backfill commits meanwhile is erased too (LockFileNamesAsync).
+        var draftFiles = await drafts.LockFileNamesAsync(db, cancellationToken);
         await drafts.ExecuteDeleteAsync(cancellationToken);
 
         // Their souvenirs go with their photos (files after the commit) and tags (spec V2 §4.16, ADR 0051); publishing
@@ -148,7 +151,7 @@ public sealed partial class AccountDeletion(
         // account (cascade), and their comments on other souvenirs stay without author (foreign key SetNull), as the
         // photos' uploader does. Writing a paw or a comment takes the account lock held here.
         var souvenirs = db.Souvenirs.Where(s => s.AuthorId == userId);
-        var souvenirFiles = await SouvenirEndpoints.PhotoFilesAsync(db.Photos.Where(p => souvenirs.Any(s => s.Id == p.SouvenirId)), cancellationToken);
+        var souvenirFiles = await db.Photos.Where(p => souvenirs.Any(s => s.Id == p.SouvenirId)).LockFileNamesAsync(db, cancellationToken);
         await souvenirs.ExecuteDeleteAsync(cancellationToken);
 
         // Blocks in both directions, then friendships and friend requests on both sides (spec V2 §4.16). A friend write on
@@ -172,13 +175,16 @@ public sealed partial class AccountDeletion(
 
         await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        // The account check keeps the status for a minute: forget it now that the row is gone, so that the very next
+        // request with the account's access token gets 401.
+        await accountStatus.InvalidateAsync(userId, cancellationToken);
         LogDeleted(userId, cancelledWalks.Count, closedCount);
 
         // After the commit: photo files (dogs, avatar, cover, drafts, souvenirs), then the registrants of the cancelled walks (spec §4.8).
-        var files = lastOwnedDogs.Select(d => d.PhotoFileName)
-            .Append(user.PhotoFileName)
-            .Append(user.CoverPhotoFileName)
-            .Concat(draftFiles.SelectMany(f => new[] { f.FileName, f.ThumbnailFileName }))
+        var files = lastOwnedDogs.SelectMany(d => new[] { d.PhotoFileName, d.PhotoThumbnailFileName })
+            .Concat(user.PhotoFileNames())
+            .Concat(draftFiles)
             .Concat(souvenirFiles);
         foreach (var fileName in files.OfType<string>())
         {

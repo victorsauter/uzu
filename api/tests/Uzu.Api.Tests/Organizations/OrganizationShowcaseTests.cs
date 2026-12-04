@@ -272,6 +272,7 @@ public sealed class OrganizationShowcaseTests(ApiFixture fixture) : Organization
         Assert.Equal(HttpStatusCode.NoContent, (await DetachAsync(owner, page.Id, second.Id)).StatusCode);
         Assert.False(File.Exists(StoredPath(second.Url)));
         Assert.False(File.Exists(StoredPath(second.ThumbnailUrl)));
+        Assert.False(File.Exists(StoredPath(second.SmallThumbnailUrl!)));
         Assert.DoesNotContain(second.Id, (await GetOrganizationAsync(owner, page.Id)).Photos.Select(p => p.Id));
         await AssertProblemAsync(await DetachAsync(owner, page.Id, second.Id), HttpStatusCode.NotFound, "photo.not_found");
         await AssertProblemAsync(await DetachAsync(owner, page.Id, strangersDraft.Id), HttpStatusCode.NotFound, "photo.not_found");

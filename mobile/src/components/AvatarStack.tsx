@@ -53,7 +53,7 @@ export function AvatarStack({
     <View testID={testID} style={{ flexDirection: 'row', alignItems: 'center' }}>
       {visible.map((user, index) => (
         <View key={user.id} style={[ring, index > 0 && { marginLeft: -OVERLAP }]}>
-          <Avatar name={user.displayName} photoUrl={user.photoUrl} size={size} />
+          <Avatar name={user.displayName} photo={user} size={size} />
         </View>
       ))}
       {hidden > 0 ? (

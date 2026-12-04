@@ -15,6 +15,8 @@ const person = (n: number, displayName: string): UserSummary => ({
   id: `6f1d3c1e-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
   displayName,
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 });
 const lea = person(1, 'Léa Martin');
 const sam = person(2, 'Sam Dupont');

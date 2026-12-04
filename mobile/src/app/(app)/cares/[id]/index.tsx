@@ -18,7 +18,7 @@ import {
   Icon,
   LegalCategoryBadge,
   ListItem,
-  LoadingState,
+  SkeletonList,
   ReviewPrompt,
   Screen,
   Text,
@@ -65,7 +65,7 @@ export default function CareScreen() {
   if (care.isPending) {
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="detail" count={1} testID="care-skeleton" />
       </Screen>
     );
   }
@@ -96,7 +96,7 @@ export default function CareScreen() {
     return (
       <ListItem
         title={label}
-        left={<Avatar name={human.displayName} photoUrl={human.photoUrl} size={40} />}
+        left={<Avatar name={human.displayName} photo={human} size={40} />}
         right={
           human.id === user?.id ? undefined : <Icon name="chevron" size={16} color="textMuted" />
         }
@@ -187,7 +187,7 @@ export default function CareScreen() {
             key={dog.id}
             title={dog.name}
             subtitle={enumLabel('DogSize', dog.size)}
-            left={<Avatar name={dog.name} photoUrl={dog.photoUrl} size={40} />}
+            left={<Avatar name={dog.name} photo={dog} size={40} />}
             below={
               dog.legalCategory !== 'None' ? (
                 <LegalCategoryBadge category={dog.legalCategory} />

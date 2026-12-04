@@ -27,7 +27,7 @@ describe('decorative images', () => {
 
   it('a decorative avatar with a photo is skipped too', async () => {
     await renderWithTheme(
-      <Avatar name="Camille Test" photoUrl="https://x.test/a.jpg" decorative />,
+      <Avatar name="Camille Test" photo={{ photoUrl: 'https://x.test/a.jpg' }} decorative />,
     );
     expect(screen.queryByLabelText('Photo de Camille Test')).toBeNull();
   });

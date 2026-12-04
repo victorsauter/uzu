@@ -1,6 +1,7 @@
 using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Walks;
+using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +35,7 @@ namespace Uzu.Api.Features.Users;
 public sealed partial class AccountSuspension(
     UzuDbContext db,
     NotificationQueue notifications,
+    AccountStatusCache accountStatus,
     TimeProvider timeProvider,
     ILogger<AccountSuspension> logger)
 {
@@ -94,6 +96,10 @@ public sealed partial class AccountSuspension(
         var cancelledRegistrations = await CancelUpcomingRegistrationsAsync(userId, now, cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
+
+        // The account check keeps the status for a minute: forget it now that the suspension is committed, so that the
+        // very next request of the account is refused.
+        await accountStatus.InvalidateAsync(userId, cancellationToken);
         LogSuspended(userId, stoppedSeries, cancelledWalks.Count, cancelledRegistrations);
 
         foreach (var notification in cancelledWalks.Concat(careNotifications))
@@ -119,6 +125,7 @@ public sealed partial class AccountSuspension(
 
         user.Status = UserStatus.Active;
         await db.SaveChangesAsync(cancellationToken);
+        await accountStatus.InvalidateAsync(userId, cancellationToken);
         return user;
     }
 

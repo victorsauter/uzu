@@ -83,7 +83,7 @@ export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubble
         accessibilityRole={author ? 'link' : undefined}
         accessibilityLabel={author ? format(t.thread.authorA11y, { name }) : name}
       >
-        <Avatar name={author?.displayName ?? ''} photoUrl={author?.photoUrl} size={AVATAR_SIZE} />
+        <Avatar name={author?.displayName ?? ''} photo={author} size={AVATAR_SIZE} />
       </Pressable>
       <View style={{ gap: 2, flexShrink: 1 }}>
         <Pressable

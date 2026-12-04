@@ -30,9 +30,10 @@ import {
   ErrorState,
   GallerySection,
   Icon,
+  InlineLoading,
   ListItem,
   LegalCategoryBadge,
-  LoadingState,
+  SkeletonList,
   Screen,
   SouvenirsSection,
   Text,
@@ -91,19 +92,22 @@ export default function DogDetailScreen() {
   // Top of the « Ses humains » section in the scroll content, measured at layout.
   const humansTop = useRef(0);
   const focusedRouter = useFocusedRouter();
-  const dog = useDog(id);
+  // Opened from a list of dogs: shown at once, but the dog is not "settled" (no right, no action)
+  // until it has been read itself.
+  const dog = useDog(id, { fromLists: true });
+  const settled = !dog.isPlaceholderData;
   const buddies = useDogBuddies(id);
   const deleteDog = useDeleteDog();
   const leaveDog = useLeaveDog(id);
   const revokeInvitation = useRevokeDogInvitation(id);
   const removeMember = useRemoveDogMember(id);
   const handOver = useHandOverDogPrimaryOwner(id);
-  const manageCarers = dog.data ? dogRights(dog.data.myRole).canManageCarers : false;
+  const manageCarers = dog.data && settled ? dogRights(dog.data.myRole).canManageCarers : false;
   const invitations = useDogInvitations(id, manageCarers);
   // A care in progress for this dog: among my cares as owner, or the ones I give.
   const ongoingCare = useOngoingCareForDog(
     id,
-    dog.data ? (isOwnerRole(dog.data.myRole) ? 'Owner' : 'Carer') : null,
+    dog.data && settled ? (isOwnerRole(dog.data.myRole) ? 'Owner' : 'Carer') : null,
   );
   // Refusal of delete, leave, remove, hand over or cancel-invitation: the state may have changed meanwhile (409).
   const [actionError, setActionError] = useState<string | null>(null);
@@ -111,7 +115,7 @@ export default function DogDetailScreen() {
   if (dog.isPending)
     return (
       <Screen scroll={false}>
-        <LoadingState />
+        <SkeletonList shape="profileDetail" count={1} testID="dog-skeleton" />
       </Screen>
     );
   if (dog.isError) {
@@ -127,8 +131,9 @@ export default function DogDetailScreen() {
   }
 
   const data = dog.data;
-  const rights = dogRights(data.myRole);
-  const linked = data.myRole != null;
+  // What I may do waits for the dog itself: from a list, no action is offered.
+  const rights = dogRights(settled ? data.myRole : null);
+  const linked = settled && data.myRole != null;
   const users = data.members.map((member) => member.user);
   const names = humanNames(data.members, user?.id);
   const showHumans = () =>
@@ -283,7 +288,7 @@ export default function DogDetailScreen() {
       <Stack.Screen options={{ title: data.name }} />
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
         <View style={{ width: DOG_AVATAR, height: DOG_AVATAR }}>
-          <Avatar name={data.name} photoUrl={data.photoUrl} size={DOG_AVATAR} />
+          <Avatar name={data.name} photo={data} size={DOG_AVATAR} />
           {users.length > 0 ? (
             <View style={{ position: 'absolute', right: -spacing.sm, bottom: -spacing.xs }}>
               <AvatarStack
@@ -425,13 +430,7 @@ export default function DogDetailScreen() {
                   <ListItem
                     title={name}
                     accessibilityLabel={format(t.dog.memberA11y, { name, role })}
-                    left={
-                      <Avatar
-                        name={member.user.displayName}
-                        photoUrl={member.user.photoUrl}
-                        size={40}
-                      />
-                    }
+                    left={<Avatar name={member.user.displayName} photo={member.user} size={40} />}
                     below={<Badge label={role} tone="primary" />}
                     right={itsMe ? undefined : <Icon name="chevron" size={16} color="textMuted" />}
                     onPress={
@@ -467,13 +466,7 @@ export default function DogDetailScreen() {
                   name: oneOffCarer.id === user?.id ? t.dog.you : oneOffCarer.displayName,
                   role: t.dog.roleOneOffCarer,
                 })}
-                left={
-                  <Avatar
-                    name={oneOffCarer.displayName}
-                    photoUrl={oneOffCarer.photoUrl}
-                    size={40}
-                  />
-                }
+                left={<Avatar name={oneOffCarer.displayName} photo={oneOffCarer} size={40} />}
                 below={<Badge label={t.dog.roleOneOffCarer} tone="info" />}
                 right={
                   oneOffCarer.id === user?.id ? undefined : (
@@ -566,7 +559,8 @@ export default function DogDetailScreen() {
         </Card>
       </View>
 
-      {!linked ? (
+      {!settled ? <InlineLoading /> : null}
+      {settled && !linked ? (
         <View style={{ gap: spacing.md }}>
           <Button
             label={t.report.action}

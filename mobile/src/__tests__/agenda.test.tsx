@@ -108,9 +108,15 @@ describe('the Agenda screen', () => {
           careFixture({
             id: 'care-2',
             kind: 'OneOffWalk',
-            carer: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+            carer: {
+              id: testUser.id,
+              displayName: testUser.displayName,
+              photoUrl: null,
+              photoThumbnailUrl: null,
+              photoPlaceholder: null,
+            },
             createdBy: otherUser,
-            dogs: [{ ...other, photoUrl: null }],
+            dogs: [{ ...other, photoUrl: null, photoThumbnailUrl: null, photoPlaceholder: null }],
             startsAt: careInDays(2, 14),
             endsAt: careInDays(2, 15),
           }),
@@ -119,8 +125,14 @@ describe('the Agenda screen', () => {
           careRequestFixture({
             id: 'req-1',
             kind: 'OvernightCare',
-            createdBy: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
-            dogs: [{ ...testDog, photoUrl: null }],
+            createdBy: {
+              id: testUser.id,
+              displayName: testUser.displayName,
+              photoUrl: null,
+              photoThumbnailUrl: null,
+              photoPlaceholder: null,
+            },
+            dogs: [{ ...testDog, photoUrl: null, photoThumbnailUrl: null, photoPlaceholder: null }],
             startsAt: careInDays(4, 18),
             endsAt: careInDays(6, 10),
           }),
@@ -163,7 +175,13 @@ describe('the Agenda screen', () => {
 
   it('opens a care and a request from their cards', async () => {
     const request = careRequestFixture({
-      createdBy: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+      createdBy: {
+        id: testUser.id,
+        displayName: testUser.displayName,
+        photoUrl: null,
+        photoThumbnailUrl: null,
+        photoPlaceholder: null,
+      },
       startsAt: careInDays(3, 9),
       endsAt: careInDays(3, 12),
     });

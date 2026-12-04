@@ -51,8 +51,19 @@ export { Icon, type IconName, type IconProps } from './Icon';
 export { LegalCategoryBadge, type LegalCategoryBadgeProps } from './LegalCategoryBadge';
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
-export { LoadingState } from './LoadingState';
+export { InlineLoading, LoadingState } from './LoadingState';
+export {
+  Skeleton,
+  SkeletonGroup,
+  SkeletonList,
+  useReduceMotion,
+  type SkeletonGroupProps,
+  type SkeletonListProps,
+  type SkeletonProps,
+  type SkeletonShape,
+} from './Skeleton';
 export { MessageBubble, PendingBubble } from './MessageBubble';
+export { IMAGE_FADE_MS, RemoteImage, type RemoteImageProps } from './RemoteImage';
 export {
   CentreTabBar,
   CREATE_BUTTON_RAISE,

@@ -15,9 +15,13 @@ public sealed record DogMemberResponse(UserSummaryResponse User, DogMemberRole R
 /// A dog in a list or next to other content (a buddy, later a souvenir or a feed item): enough to show it, with the
 /// legal category that drives the muzzle reminder of the app (V2 spec §3.3).
 /// </summary>
-public sealed record DogSummaryResponse(Guid Id, string Name, string? PhotoUrl, DogSize Size, DogLegalCategory LegalCategory)
+/// <param name="PhotoThumbnailUrl">The small variant of the photo (WebP, short side 256 px; relative path); null without photo, or until produced for an older one.</param>
+/// <param name="PhotoPlaceholder">ThumbHash of the photo, standard Base64 (<c>expo-image</c>: <c>placeholder={{ thumbhash }}</c>); null when there is none.</param>
+public sealed record DogSummaryResponse(
+    Guid Id, string Name, string? PhotoUrl, DogSize Size, DogLegalCategory LegalCategory, string? PhotoThumbnailUrl, string? PhotoPlaceholder)
 {
-    public static DogSummaryResponse From(Dog dog) => new(dog.Id, dog.Name, PhotoUrls.For(dog.PhotoFileName), dog.Size, dog.LegalCategory);
+    public static DogSummaryResponse From(Dog dog) => new(
+        dog.Id, dog.Name, PhotoUrls.For(dog.PhotoFileName), dog.Size, dog.LegalCategory, PhotoUrls.For(dog.PhotoThumbnailFileName), dog.PhotoPlaceholder);
 }
 
 public sealed record DogResponse(
@@ -37,7 +41,9 @@ public sealed record DogResponse(
     string? FavoriteTerrain,
     DogLegalCategory LegalCategory,
     DateTimeOffset CreatedAt,
-    DogMyRole? MyRole)
+    DogMyRole? MyRole,
+    string? PhotoThumbnailUrl,
+    string? PhotoPlaceholder)
 {
     /// <summary>
     /// The dog as <paramref name="viewerId"/> sees it: the humans they cannot see (<paramref name="hiddenUserIds"/>)
@@ -72,7 +78,9 @@ public sealed record DogResponse(
         dog.FavoriteTerrain,
         dog.LegalCategory,
         dog.CreatedAt,
-        DogAccess.RoleOf(DogAccess.LinkOf(dog, viewerId)));
+        DogAccess.RoleOf(DogAccess.LinkOf(dog, viewerId)),
+        PhotoUrls.For(dog.PhotoThumbnailFileName),
+        dog.PhotoPlaceholder);
 
     /// <summary>The humans linked to the dog that are not hidden, oldest link first. Requires <see cref="Dog.Members"/> and their users to be loaded.</summary>
     internal static IReadOnlyList<DogMemberResponse> MembersOf(Dog dog, IReadOnlySet<Guid> hiddenUserIds) =>

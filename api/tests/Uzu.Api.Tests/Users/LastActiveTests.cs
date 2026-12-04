@@ -14,8 +14,11 @@ public sealed class LastActiveTests(ApiFixture fixture) : ApiTestBase(fixture)
     private Task<DateOnly?> LastActiveOnAsync(Guid userId) =>
         WithDbAsync(db => db.Users.Where(u => u.Id == userId).Select(u => u.LastActiveOn).SingleAsync(Ct));
 
-    private Task SetLastActiveOnAsync(Guid userId, DateOnly? day) =>
-        WithDbAsync(db => db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.LastActiveOn, day), Ct));
+    private async Task SetLastActiveOnAsync(Guid userId, DateOnly? day)
+    {
+        await WithDbAsync(db => db.Users.Where(u => u.Id == userId).ExecuteUpdateAsync(s => s.SetProperty(u => u.LastActiveOn, day), Ct));
+        await ForgetAccountsAsync();
+    }
 
     /// <summary>PostgreSQL's row version: it changes whenever the row is written.</summary>
     private Task<string> RowVersionAsync(Guid userId) =>

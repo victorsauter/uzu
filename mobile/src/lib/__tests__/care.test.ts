@@ -237,7 +237,13 @@ describe('the Agenda list', () => {
         request('r', at(3, 9), {
           myApplication: {
             id: 'a',
-            carer: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+            carer: {
+              id: testUser.id,
+              displayName: testUser.displayName,
+              photoUrl: null,
+              photoThumbnailUrl: null,
+              photoPlaceholder: null,
+            },
             origin: 'Invited',
             message: '',
             status: 'Pending',
@@ -269,7 +275,13 @@ describe('the Agenda list', () => {
 });
 
 describe('the rights on a care journal (spec V2 §4.7, §4.11)', () => {
-  const stranger = { id: 'stranger', displayName: 'Hugo', photoUrl: null };
+  const stranger = {
+    id: 'stranger',
+    displayName: 'Hugo',
+    photoUrl: null,
+    photoThumbnailUrl: null,
+    photoPlaceholder: null,
+  };
   const care = careFixture({ carer: stranger });
   const dog = care.dogs[0]!;
 

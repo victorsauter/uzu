@@ -94,6 +94,15 @@ public sealed class Dog : IHasCreatedAt
     /// <summary>File name in <see cref="Infrastructure.Storage.IPhotoStorage"/>; exposed as <c>photoUrl</c>.</summary>
     public string? PhotoFileName { get; set; }
 
+    /// <summary>Small variant of the photo (<see cref="Photos.PhotoVariants"/>); exposed as <c>photoThumbnailUrl</c>. Null until produced.</summary>
+    public string? PhotoThumbnailFileName { get; set; }
+
+    /// <summary>ThumbHash of the photo, Base64; exposed as <c>photoPlaceholder</c>.</summary>
+    public string? PhotoPlaceholder { get; set; }
+
+    /// <summary>The photo file and its variant, to erase after the commit that drops them.</summary>
+    public IEnumerable<string> PhotoFileNames() => new[] { PhotoFileName, PhotoThumbnailFileName }.OfType<string>();
+
     public DogSize Size { get; set; }
 
     public DateOnly? BirthDate { get; set; }
@@ -131,6 +140,8 @@ internal sealed class DogConfiguration : IEntityTypeConfiguration<Dog>
         builder.Property(d => d.Breed).HasMaxLength(Dog.BreedMaxLength);
         builder.Property(d => d.Description).HasMaxLength(Dog.DescriptionMaxLength);
         builder.Property(d => d.PhotoFileName).HasMaxLength(64);
+        builder.Property(d => d.PhotoThumbnailFileName).HasMaxLength(64);
+        builder.Property(d => d.PhotoPlaceholder).HasMaxLength(Photos.PhotoVariants.PlaceholderMaxLength);
         builder.Property(d => d.FavoriteToy).HasMaxLength(Dog.FavoriteMaxLength);
         builder.Property(d => d.FavoriteTreat).HasMaxLength(Dog.FavoriteMaxLength);
         builder.Property(d => d.FavoriteTerrain).HasMaxLength(Dog.FavoriteMaxLength);

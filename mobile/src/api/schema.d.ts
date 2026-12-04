@@ -2340,6 +2340,8 @@ export interface components {
             dogNames: string[];
             organizationName: null | string;
             showcaseTag: null | string;
+            photoThumbnailUrl: null | string;
+            photoPlaceholder: null | string;
         };
         DemoDataCounts: {
             /** Format: int32 */
@@ -2461,6 +2463,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             myRole: null | components["schemas"]["DogMyRole"];
+            photoThumbnailUrl: null | string;
+            photoPlaceholder: null | string;
         };
         /** @enum {string} */
         DogSize: "Small" | "Medium" | "Large";
@@ -2471,6 +2475,8 @@ export interface components {
             photoUrl: null | string;
             size: components["schemas"]["DogSize"];
             legalCategory: components["schemas"]["DogLegalCategory"];
+            photoThumbnailUrl: null | string;
+            photoPlaceholder: null | string;
         };
         /** @enum {string} */
         FeedFilter: "All" | "Nearby" | "Friends";
@@ -2626,6 +2632,10 @@ export interface components {
             isAdmin: boolean;
             /** Format: date-time */
             createdAt: string;
+            photoThumbnailUrl: null | string;
+            photoPlaceholder: null | string;
+            coverThumbnailUrl: null | string;
+            coverPlaceholder: null | string;
         };
         MembershipResponse: {
             /** Format: uuid */
@@ -2778,6 +2788,8 @@ export interface components {
             width: number;
             /** Format: int32 */
             height: number;
+            smallThumbnailUrl: null | string;
+            placeholder: null | string;
         };
         /** @enum {string} */
         PlaceKind: "Carer" | "Kennel" | "Professional" | "Club" | "CareRequest";
@@ -2801,6 +2813,8 @@ export interface components {
             organizationId: null | string;
             /** Format: uuid */
             careRequestId: null | string;
+            photoThumbnailUrl: null | string;
+            photoPlaceholder: null | string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -2835,6 +2849,10 @@ export interface components {
             friendshipId: null | string;
             socialProof: null | components["schemas"]["SocialProofResponse"];
             canMessage: boolean;
+            photoThumbnailUrl: null | string;
+            photoPlaceholder: null | string;
+            coverThumbnailUrl: null | string;
+            coverPlaceholder: null | string;
         };
         /** @enum {string} */
         Reactivity: "None" | "Mild" | "Strong";
@@ -2908,6 +2926,8 @@ export interface components {
             /** Format: int32 */
             mutualFriendsCount: number;
             dogs: components["schemas"]["SearchDogResponse"][];
+            photoThumbnailUrl: null | string;
+            photoPlaceholder: null | string;
         };
         SearchOrganizationResponse: {
             /** Format: uuid */
@@ -2922,6 +2942,8 @@ export interface components {
             longitude: null | number;
             /** Format: double */
             distanceMeters: null | number;
+            photoThumbnailUrl: null | string;
+            photoPlaceholder: null | string;
         };
         SearchResponse: {
             organizations: components["schemas"]["SearchOrganizationResponse"][];
@@ -3095,6 +3117,8 @@ export interface components {
             id: string;
             displayName: string;
             photoUrl: null | string;
+            photoThumbnailUrl: null | string;
+            photoPlaceholder: null | string;
         };
         /** @enum {string} */
         WalkAccess: "Open" | "Approval";

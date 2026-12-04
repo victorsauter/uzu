@@ -229,6 +229,7 @@ public sealed class MessageTests(ApiFixture fixture) : WalkTestBase(fixture)
         await PostMessageOkAsync(participant, walk.Id, "Je pars bientôt");
 
         await WithDbAsync(db => db.Users.Where(u => u.Id == participantId).ExecuteDeleteAsync(Ct));
+        await ForgetAccountsAsync();
 
         var message = Assert.Single((await ListAsync(organizer, walk.Id)).Items);
         Assert.Null(message.Author);
@@ -245,6 +246,7 @@ public sealed class MessageTests(ApiFixture fixture) : WalkTestBase(fixture)
         var (_, _, walk, participant, participantId) = await ThreadAsync();
         await WithDbAsync(db => db.Users.Where(u => u.Id == participantId)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.Status, UserStatus.Suspended), Ct));
+        await ForgetAccountsAsync();
 
         await AssertProblemAsync(await PostMessageAsync(participant, walk.Id, "Coucou"), HttpStatusCode.Forbidden, "account.suspended");
         Assert.Empty((await ListAsync(participant, walk.Id)).Items);

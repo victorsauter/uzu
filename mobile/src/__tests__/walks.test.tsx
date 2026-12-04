@@ -327,7 +327,13 @@ describe('organizer tools', () => {
   const mine = (overrides = {}) =>
     walkDetail({
       isOrganizer: true,
-      organizer: { id: testUser.id, displayName: testUser.displayName, photoUrl: null },
+      organizer: {
+        id: testUser.id,
+        displayName: testUser.displayName,
+        photoUrl: null,
+        photoThumbnailUrl: null,
+        photoPlaceholder: null,
+      },
       ...overrides,
     });
 

@@ -331,6 +331,9 @@ public static class OrganizationEndpoints
                 return problem!;
             }
 
+            // The photo row is locked before it is read, so that a variant the backfill commits meanwhile is erased too.
+            await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = {photoId} FOR UPDATE")
+                .ToListAsync(cancellationToken);
             var found = await db.Photos.SingleOrDefaultAsync(
                 p => p.Id == photoId && p.OrganizationId == id && p.RemovedAt == null, cancellationToken);
             if (found is null)
@@ -344,7 +347,7 @@ public static class OrganizationEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await PhotoEndpoints.DeleteFilesAsync(storage, [photo.FileName, photo.ThumbnailFileName], cancellationToken);
+        await PhotoEndpoints.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
         return TypedResults.NoContent();
     }
 

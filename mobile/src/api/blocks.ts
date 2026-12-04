@@ -27,12 +27,14 @@ export function useBlockedUsers() {
  * On the server a block also ends the friendship, closes the pending applications and cancels the
  * cares between the two people, and hides each from the other everywhere: the walks (the
  * « Participant bloqué » warning), the profiles, friends and discussions, the souvenirs and the
- * feed, the cares and the map are all refreshed along with the list of blocks.
+ * feed, the cares and the map are all refreshed along with the list of blocks, and so are the dog
+ * pages (a dog of the other person is hidden too; a dog's page stays fresh for 5 minutes otherwise).
  */
 function useBlocksChanged() {
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({ queryKey: blockKeys.mine });
+    void queryClient.invalidateQueries({ queryKey: ['dogs'] });
     walksChanged(queryClient);
     friendsChanged(queryClient);
     souvenirsChanged(queryClient);

@@ -21,6 +21,8 @@ const mine = participant(testDog, 'reg-me', {
   id: testUser.id,
   displayName: testUser.displayName,
   photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
 });
 
 function setup(overrides: Partial<ParticipantsCardProps> = {}) {

@@ -52,6 +52,8 @@ describe('rich public profile', () => {
     await openPublicProfile(
       publicUser({
         coverUrl: '/photos/cover.jpg',
+        coverThumbnailUrl: null,
+        coverPlaceholder: null,
         homeAreaLabel: 'Seppois-le-Haut',
         memberSince: '2026-09-14',
         activeRecently: true,

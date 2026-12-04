@@ -88,7 +88,7 @@ export function SocialProof({ proof, name }: SocialProofProps) {
             key={friend.id}
             style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
           >
-            <Avatar name={friend.displayName} photoUrl={friend.photoUrl} size={28} />
+            <Avatar name={friend.displayName} photo={friend} size={28} />
             <Text style={{ flex: 1 }}>
               {format(t.friends.walkedWith, { friend: firstName(friend.displayName), name: first })}
             </Text>

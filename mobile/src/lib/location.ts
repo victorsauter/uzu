@@ -223,6 +223,9 @@ const KNOWN_POSITION_MAX_AGE_MS = 10 * 60_000;
  */
 export function useKnownPosition(enabled = true): GeoPoint | null {
   const [position, setPosition] = useState<GeoPoint | null>(null);
+  // Disabled (signed out, map closed): the position is forgotten, so that enabling it again never
+  // shows the old one while the new reading, limited to `KNOWN_POSITION_MAX_AGE_MS`, is pending.
+  if (!enabled && position !== null) setPosition(null);
   useEffect(() => {
     if (!enabled) return;
     let active = true;

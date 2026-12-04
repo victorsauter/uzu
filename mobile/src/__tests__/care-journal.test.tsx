@@ -27,8 +27,20 @@ jest.mock('@/lib/photoPicker', () => ({
 }));
 
 const APP_DIR = './src/app';
-const me = { id: testUser.id, displayName: testUser.displayName, photoUrl: null };
-const hugo = { id: otherUser.id, displayName: otherUser.displayName, photoUrl: null };
+const me = {
+  id: testUser.id,
+  displayName: testUser.displayName,
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
+const hugo = {
+  id: otherUser.id,
+  displayName: otherUser.displayName,
+  photoUrl: null,
+  photoThumbnailUrl: null,
+  photoPlaceholder: null,
+};
 const hour = 3_600_000;
 
 afterEach(async () => {

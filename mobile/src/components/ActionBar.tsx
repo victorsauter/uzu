@@ -7,6 +7,7 @@ import { useLargeText, useTheme } from '@/theme';
 import { Button } from './Button';
 import type { IconName } from './Icon';
 import { Material } from './Material';
+import { SuccessCapsule } from './SuccessCapsule';
 import { Text } from './Text';
 import { useToastClearance } from './Toast';
 
@@ -32,6 +33,11 @@ export interface ActionBarProps {
   reason?: string;
   /** A short summary above the buttons when there is no reason to show (« 2 chiens choisis »). */
   summary?: string;
+  /**
+   * The primary action is done: its place is taken by the success capsule (« Inscrit », charter
+   * 6.2), in place. `animate` is true when the user just pressed the button.
+   */
+  done?: { label: string; animate?: boolean };
   /** Drawn on the line of the primary button, at its left: the dog selector (charter 4.17). */
   leading?: ReactNode;
   /** The height of the whole bar, safe area included, each time it changes: a scroll view pads its content by it. */
@@ -113,6 +119,7 @@ export function ActionBar({
   reason,
   summary,
   leading,
+  done,
   onHeightChange,
   testID,
 }: ActionBarProps) {
@@ -128,7 +135,7 @@ export function ActionBar({
     hasLeading: Boolean(leading),
     largeText,
   });
-  const note = primary.disabled && reason ? reason : summary;
+  const note = !done && primary.disabled && reason ? reason : summary;
   const stacked = layout === 'stack';
 
   function onLayout(event: LayoutChangeEvent) {
@@ -145,17 +152,21 @@ export function ActionBar({
       testID="action-bar-primary-slot"
       style={stacked ? null : leading ? { flexGrow: 1, flexShrink: 0 } : { flex: 1 }}
     >
-      <Button
-        size="lg"
-        variant="primary"
-        label={primary.label}
-        onPress={primary.onPress}
-        disabled={primary.disabled}
-        loading={primary.loading}
-        icon={primary.icon}
-        accessibilityLabel={primary.accessibilityLabel}
-        testID="action-bar-primary"
-      />
+      {done ? (
+        <SuccessCapsule label={done.label} animate={done.animate} testID="action-bar-done" />
+      ) : (
+        <Button
+          size="lg"
+          variant="primary"
+          label={primary.label}
+          onPress={primary.onPress}
+          disabled={primary.disabled}
+          loading={primary.loading}
+          icon={primary.icon}
+          accessibilityLabel={primary.accessibilityLabel}
+          testID="action-bar-primary"
+        />
+      )}
     </View>
   );
   const secondaryButton = secondary ? (

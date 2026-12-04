@@ -37,6 +37,7 @@ import {
   Text,
   TextField,
   type ActionMenuAction,
+  useToast,
 } from '@/components';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { reportHref } from '@/lib/report';
@@ -167,6 +168,7 @@ export default function PublicProfileScreen() {
   const sendRequest = useSendFriendRequest();
   const cancelRequest = useCancelFriendRequest();
   const acceptRequest = useAcceptFriendRequest();
+  const toast = useToast();
   const ignoreRequest = useIgnoreFriendRequest();
   const removeFriend = useRemoveFriend();
   const myDogs = useMyDogs();
@@ -343,7 +345,12 @@ export default function PublicProfileScreen() {
               () => friendshipId && cancelRequest.mutate(friendshipId, friendOptions),
             )}
             onAccept={friendWrite(
-              () => friendshipId && acceptRequest.mutate(friendshipId, friendOptions),
+              () =>
+                friendshipId &&
+                acceptRequest.mutate(friendshipId, {
+                  ...friendOptions,
+                  onSuccess: () => toast.show({ message: t.toast.friendAccepted }),
+                }),
             )}
             onIgnore={friendWrite(
               () => friendshipId && ignoreRequest.mutate(friendshipId, friendOptions),

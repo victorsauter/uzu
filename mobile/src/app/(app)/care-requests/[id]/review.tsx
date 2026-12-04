@@ -17,6 +17,7 @@ import {
   TextField,
   firstName,
   useScrollToErrorsBridge,
+  useToast,
 } from '@/components';
 import { formatDate } from '@/lib/dates';
 import { serverFieldErrors, type FieldErrors } from '@/lib/forms';
@@ -69,6 +70,7 @@ function ReviewForm({ request }: { request: CareRequest }) {
   const router = useGuardedRouter();
   const { user } = useSession();
   const create = useCreateCareReview(request.id);
+  const toast = useToast();
   const duplicateSeen = useReviewDuplicateSeen(request.id);
   const other = useReviewedPerson(request, user?.id);
   const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
@@ -127,6 +129,7 @@ function ReviewForm({ request }: { request: CareRequest }) {
     }
     try {
       setSent(await create.mutateAsync({ rating: values.rating!, text: values.text }));
+      toast.show({ message: t.toast.reviewSent });
     } catch (error) {
       if (error instanceof ApiError && error.code && finalReviewRefusals.includes(error.code)) {
         setRefusal(error.message);

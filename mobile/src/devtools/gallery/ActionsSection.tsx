@@ -1,7 +1,16 @@
 import { useContext, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { ActionBar, Button, DogSelector, SlotsSummary, Text, useToast } from '@/components';
+import {
+  ActionBar,
+  Button,
+  DogSelector,
+  SlotsSummary,
+  Text,
+  TextField,
+  useScrollToFirstError,
+  useToast,
+} from '@/components';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -25,6 +34,47 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 }
 
 const noop = () => undefined;
+
+/** The join moment (charter 6.2): the button turns into the capsule in place; « Rejouer » starts again. */
+function JoinMoment() {
+  const [joined, setJoined] = useState(false);
+  const [run, setRun] = useState(0);
+  return (
+    <View testID="gallery-join-moment">
+      <ActionBar
+        primary={{
+          label: 'Inscrire Filou',
+          onPress: () => {
+            setRun((n) => n + 1);
+            setJoined(true);
+          },
+        }}
+        done={joined ? { label: t.walk.registered, animate: true } : undefined}
+        key={run}
+      />
+      {joined ? (
+        <Button label="Replay" variant="plain" size="sm" onPress={() => setJoined(false)} />
+      ) : null}
+    </View>
+  );
+}
+
+/** A failed submit (charter 7): the first field in error shakes once and the error haptic is requested once. */
+function FailedSubmit() {
+  const { spacing } = useTheme();
+  const scrollToFirstError = useScrollToFirstError();
+  return (
+    <View testID="gallery-failed-submit" style={{ gap: spacing.sm }}>
+      <TextField name="demo" label="Titre" value="" onChangeText={noop} error={t.common.required} />
+      <Button
+        label="Fail a submit"
+        variant="tonal"
+        size="sm"
+        onPress={() => void scrollToFirstError({ demo: t.common.required, other: 'x' })}
+      />
+    </View>
+  );
+}
 
 /**
  * The docked action bar, the toast, the dog selector, the slots summary (charter 4.12, 4.13, 4.16,
@@ -101,6 +151,13 @@ export function ActionsSection() {
             }
           />
         </View>
+      </Group>
+      <Group
+        title="Success and error moments"
+        note="The join button turns into the « Inscrit » capsule over 320 ms with a success haptic; a failed submit shakes the first field in error once with an error haptic. Reduce Motion: no shake, no turn, haptics stay."
+      >
+        <JoinMoment />
+        <FailedSubmit />
       </Group>
       <Group
         title="DogSelector"

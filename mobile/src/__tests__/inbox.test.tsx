@@ -314,6 +314,7 @@ describe('the « Demandes » section', () => {
     );
 
     await waitFor(() => expect(screen).toHavePathname(`/conversations/${nadiaConversation.id}`));
+    expect(await screen.findByText(t.toast.friendAccepted)).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/accept'))).toBe(true);
   });
 

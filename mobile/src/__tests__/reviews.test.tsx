@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
 import type { CareRequest, CareReview } from '@/api/types';
@@ -331,6 +332,8 @@ describe('the review form', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.review.submit }));
 
     expect(await screen.findByText(t.review.doneTitle)).toBeTruthy();
+    expect(await screen.findByText(t.toast.reviewSent)).toBeTruthy();
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
     expect(
       screen.getByText(
         format(t.review.pending, { name: 'Hugo', date: formatDate(request.reviewDeadline!) }),

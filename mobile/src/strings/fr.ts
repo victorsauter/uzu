@@ -703,7 +703,8 @@ export const fr = {
     addDog: 'Ajouter mon chien',
     openCarerProfile: 'Je peux garder des chiens',
     fullHint: 'La balade est complète : il n’y a plus de place.',
-    registeredOpen: 'Inscrit ! Bonne balade.',
+    /** At rest under a registration: the happy mascot and the date (charter 6.2). */
+    registeredLine: 'Tu y es ! On se retrouve {day} à {time}.',
     registeredApproval: 'Demande envoyée : en attente de validation par l’organisateur.',
     myRegistrations: 'Mes inscriptions',
     cancelRegistration: 'Annuler l’inscription',
@@ -1482,6 +1483,10 @@ export const fr = {
   toast: {
     /** The one action a toast may hold. */
     undo: 'Annuler',
+    /** After the action succeeded (charter 7): short, past tense, no exclamation. */
+    souvenirPublished: 'Souvenir publié',
+    friendAccepted: 'Demande d’ami acceptée',
+    reviewSent: 'Avis envoyé',
   },
   permissions: {
     // iOS and Android permission texts live in app.config.ts; this one is shown

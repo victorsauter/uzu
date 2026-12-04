@@ -7,6 +7,7 @@ export {
   type ActionBarLayout,
   type ActionBarProps,
 } from './ActionBar';
+export { SuccessCapsule, type SuccessCapsuleProps } from './SuccessCapsule';
 export { AdminGate } from './AdminGate';
 export { AdminReportRow, ReportStatusBadge, type AdminReportRowProps } from './AdminReportRow';
 export { AudiencePicker, type AudiencePickerProps } from './AudiencePicker';

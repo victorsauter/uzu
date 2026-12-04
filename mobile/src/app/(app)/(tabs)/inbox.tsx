@@ -30,6 +30,7 @@ import {
   SkeletonList,
   Text,
   useTabBarInset,
+  useToast,
 } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -76,6 +77,7 @@ export default function InboxScreen() {
   const inbox = useInbox(filter);
   const requests = useFriendRequests('Received');
   const accept = useAcceptFriendRequest();
+  const toast = useToast();
   const ignore = useIgnoreFriendRequest();
   const items = useMemo(() => inboxItems(inbox.data), [inbox.data]);
   const requestItems = flattenPages(requests.data);
@@ -127,6 +129,7 @@ export default function InboxScreen() {
     accept.mutate(request.id, {
       onError,
       onSuccess: async () => {
+        toast.show({ message: t.toast.friendAccepted });
         let conversationId: string | null = null;
         try {
           conversationId = await findDirectConversation(request.user.id);

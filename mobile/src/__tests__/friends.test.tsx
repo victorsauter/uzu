@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -271,6 +272,8 @@ describe('requests received', () => {
     );
 
     expect(await screen.findByText('Tes amis (1)')).toBeTruthy();
+    expect(await screen.findByText(t.toast.friendAccepted)).toBeTruthy();
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
     expect(screen.queryByText(t.friends.receivedTitle)).toBeNull();
     expect(screen.getByText('Léa Martin')).toBeTruthy();
     expect(posts(calls)).toHaveLength(1);

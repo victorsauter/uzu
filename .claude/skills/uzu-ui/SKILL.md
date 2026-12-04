@@ -9,10 +9,11 @@ The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (AD
 holds the rules that matter most and the checklist; the charter holds the detail.
 
 **The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example IconButton, SectionHeader, the coat block, the docked ActionBar and the
+in code yet » (for example SectionHeader, the coat block, the docked ActionBar and the
 dark values of `successSoft` and `warningSoft`). The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
-in `tokens.ts` now, but no component reads them until its own migration step. Until the migration of `docs/plan-ui-charter.md` adds them:
+in `tokens.ts` now, but a component reads them only from its own migration step (`Button`, `IconButton`,
+`TextLink` and `PressableScale` do since B1). Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -40,7 +41,7 @@ with its test, exactly as the charter describes it.
 3. **Tokens only.** Colours from `useTheme().colors`, spacing, radii, typography roles, motion and
    shadows from the theme. No literal colour, size, radius, weight or duration.
 4. **Both platforms.** The content layer is identical on iOS and Android. The navigation layer
-   follows the platform (charter section 9). Press feedback: scale on iOS, ripple on Android.
+   follows the platform (charter section 9). Press feedback: scale on iOS, ripple on Android (both from `PressableScale`, the only press primitive).
 5. **States.** Loading (skeleton of the real size), empty (mascot « curious », one sentence, at most
    one primary button), error, disabled (with its reason), and for lists the end « Tu es à jour. ».
 6. **Accessibility.** Targets 44 on iOS and 48 on Android, French labels on icon buttons, 130 %
@@ -85,8 +86,8 @@ with its test, exactly as the charter describes it.
 | Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
 | Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |
 | Icons | 16 · 20 · 24 · 32 | `iconSizes` |
-| Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android); `minTouchSize = 48` stays until phase B |
-| Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52 | `Button`: primary, secondary, danger; one size |
+| Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android), read by `Button`, `TextLink`, `IconButton` through `lib/touchTarget.ts`; `minTouchSize = 48` stays until the other components move |
+| Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52; `icon`; `IconButton` tonal, on material, compact; `TextLink` | `Button` (`variant`, `size`, `icon`), `IconButton`, `TextLink`, `buttonLabels`, `buttonPaddings` |
 | Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (with `display` and `captionStrong`), `fonts`, `displayLetterSpacing` (the display face is chosen by `Text`), `buttonLabels` |
 | Motion | press 0.96 · 140 selection · 220 menu, sheet · 320 success | `motion.durations` (`fast` 140 · `base` 220 · `slow` 320), `motion.springs` (`pop`, `sheet`) |
 | Haptics | selection tick · medium impact (paw) · success · error | `haptics`: `selection`, `impactLight`, `impactMedium`, `success`, `warning`, `error` |

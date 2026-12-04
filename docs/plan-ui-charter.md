@@ -214,10 +214,10 @@ Consequences for the phases below:
 
 Each item: the component, its tests in `components/__tests__/`, its entry in the charter.
 
-- [ ] `Button`: variants `primary`, `tonal`, `plain`, `dangerSoft`, `danger`; sizes `sm`/`md`/`lg`;
+- [x] `Button`: variants `primary`, `tonal`, `plain`, `dangerSoft`, `danger`; sizes `sm`/`md`/`lg`;
       `icon` slot; capsule; disabled as a muted fill instead of an opacity; loading keeps the width.
       The current `secondary` maps to `tonal`.
-- [ ] `IconButton` (44 tonal, 44 on material on iOS and 48 on Android, 36 compact) replacing the hand-built round buttons
+- [x] `IconButton` (44 tonal, 44 on material on iOS and 48 on Android, 36 compact) replacing the hand-built round buttons
       (`ActionMenu`, `AgendaButton`, `LocateButton`, `RoundButton`, remove-photo badges).
 - [ ] `Chip`: one component with `size` (36/44) and a `floating` variant on `Material`; selected is a
       filled warm black; `MapChip` and `FiltersPill` removed.
@@ -225,7 +225,7 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [ ] `Card` variants `plain`, `list`, `media`, `tinted`; `ListGroup` and `ListRow` draw the hairlines
       (replaces 22 `padding: 0` overrides and 9 hand-drawn separators).
 - [ ] `SectionHeader` (heading, 24 above, 12 below, optional action).
-- [ ] `TextLink` with a 44 pt target.
+- [x] `TextLink` with a 44 pt target.
 - [ ] `TextField` at 52; `DateField` and a `SelectField` drawn as fields.
 - [ ] `Avatar` takes a size name; `Skeleton` shapes use the same sizes.
 - [ ] `EmptyState`: mascot, one primary action; used for every empty list that is a muted line today.

@@ -531,21 +531,25 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.10 Fields
 
-**Text field** (`TextField.tsx`, **In code**, to align):
+**Text field** (`TextField.tsx`, **In code**, aligned on 04/12/2026):
 
-- Height 52 (**Proposed**; today a minimum height of 48, `minTouchSize`), radius 12, border 1.5 px `border` (`primary` on focus, `danger` on error), `surface` fill.
-- Label above (`label`). « Facultatif » at the right of the label line, `caption` in `textMuted`.
+- Height 52 as a minimum (`controlHeights.lg`, it grows with enlarged text), radius 12, border 1.5 px `border` (`primary` on focus, `danger` on error), `surface` fill.
+- Label above (`label`, in `textMuted`). « Facultatif » at the right of the label line, `caption` in `textMuted` (`optional` prop; the string is `t.common.optional`).
 - **Placeholder = an example** (« Par exemple : Tour du lac tranquille. »).
 - **Helper text under the field = a rule** (`caption`). The error replaces the helper, in `danger`.
 - Multiline: same border and radius, grows with its text, minimum three lines.
 
-**Date, time, duration and select** (`DateField.tsx`, `DateTimeField.tsx`, **In code** as buttons
-today): drawn exactly like a text field, 52 high, with a calendar, clock or chevron icon at the right.
-Date and time may sit side by side on one line.
+**Date, time, duration and select** (`DateField.tsx`, `DateTimeField.tsx`, `SelectField.tsx`, **In code**):
+drawn exactly like a text field, 52 high, with a calendar, clock or chevron icon (20) at the right.
+Date and time may sit side by side on one line (`FieldRow`: each takes an equal share, they stack at
+130 % text; `DateTimeField` uses it for its day and its time). `SelectField` shows a value or a
+placeholder and calls `onPress`; the caller opens its menu or sheet. The existing `DateField` keeps its
+clear button under the field.
 
-**Stepper** (`Stepper.tsx`, **In code**): a 52 field holding the value, with « − » and « + » icon
-buttons of 44 at the right (**Proposed**; today the value sits between two icon buttons of 48,
-`minTouchSize`, with no field around them). Each button has a label (« Diminuer Nombre maximum de chiens »).
+**Stepper** (`Stepper.tsx`, **In code**): a 52 field holding the value, with « − » and « + » round
+buttons of 44 at the right (touch target `touchTarget`), disabled at the bounds. Each button has a
+label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
+locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
 
 **Segmented control** (new): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
@@ -554,7 +558,7 @@ two segments of 36 sharing the width; the selected one is warm black with a `bac
 Screen readers get a radio group.
 
 **Switch row** (`SwitchRow.tsx`, **In code**): for a **true yes / no** (« Répéter chaque semaine »).
-56 high, label `body`, the platform switch at the right; helper text under it when the choice has a
+At least 56 high (`rowHeights.md`), the whole row toggles, label `body`, the platform switch at the right; helper text under it when the choice has a
 consequence.
 
 ### 4.11 Avatar and its fallbacks

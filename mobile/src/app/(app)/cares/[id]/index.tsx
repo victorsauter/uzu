@@ -220,6 +220,7 @@ export default function CareScreen() {
           <View style={{ gap: spacing.md }}>
             <TextField
               label={t.care.cancelReasonLabel}
+              optional
               value={reason}
               onChangeText={setReason}
               maxLength={careLimits.cancelReason}

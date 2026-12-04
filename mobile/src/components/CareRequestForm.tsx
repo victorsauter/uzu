@@ -290,6 +290,7 @@ export function CareRequestForm({
               <DateField
                 name="repeatUntil"
                 label={t.care.repeatUntil}
+                optional
                 value={values.repeatUntil}
                 onChange={(date) => set('repeatUntil', date)}
                 minimumDate={values.startsAt}
@@ -384,6 +385,7 @@ export function CareRequestForm({
           <TextField
             name="note"
             label={t.care.note}
+            optional
             value={values.note}
             onChangeText={(text) => set('note', text)}
             error={errors.note}

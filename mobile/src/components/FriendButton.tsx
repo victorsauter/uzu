@@ -60,6 +60,7 @@ function AddFriend({ name, busy, onSend }: AddFriendProps) {
     <View style={{ gap: spacing.md }}>
       <TextField
         label={t.friends.messageLabel}
+        optional
         hint={t.friends.messageHint}
         placeholder={t.friends.messagePlaceholder}
         value={message}

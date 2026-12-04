@@ -62,7 +62,7 @@ export { firstName, joinNames, SocialProof, type SocialProofProps } from './Soci
 export { OrganizationForm, type OrganizationFormProps } from './OrganizationForm';
 export { OrganizationCard, type OrganizationCardProps } from './OrganizationCard';
 export { HomeAreaMap, type HomeAreaMapProps } from './HomeAreaMap';
-export { Icon, type IconName, type IconProps } from './Icon';
+export { Icon, nearestIconSize, type IconName, type IconProps } from './Icon';
 export {
   IconButton,
   IconButtonFace,
@@ -81,8 +81,10 @@ export { InlineLoading, LoadingState } from './LoadingState';
 export { Mascot, type MascotExpression, type MascotProps, type MascotSize } from './Mascot';
 export {
   Skeleton,
+  SkeletonAvatar,
   SkeletonGroup,
   SkeletonList,
+  SkeletonText,
   useReduceMotion,
   type SkeletonGroupProps,
   type SkeletonListProps,

@@ -48,7 +48,7 @@ export function AdminReportRow({ report, onPress }: AdminReportRowProps) {
             ) : null}
           </View>
         }
-        right={<Icon name="chevron" size={16} color="textMuted" />}
+        right={<Icon name="chevron" size="sm" color="textMuted" />}
         onPress={onPress}
       />
     </Card>

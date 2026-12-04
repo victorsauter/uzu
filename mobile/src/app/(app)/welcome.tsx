@@ -87,8 +87,8 @@ export default function WelcomeScreen() {
             <ListItem
               title={choice.title}
               subtitle={choice.hint}
-              left={<Icon name={choice.icon} size={24} color="primary" />}
-              right={<Icon name="chevron" size={16} color="textMuted" />}
+              left={<Icon name={choice.icon} size="lg" color="primary" />}
+              right={<Icon name="chevron" size="sm" color="textMuted" />}
               onPress={() => choose(choice)}
             />
           </View>

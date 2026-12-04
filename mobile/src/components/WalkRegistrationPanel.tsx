@@ -111,14 +111,14 @@ function DogChoice({
         opacity: disabled ? 0.55 : 1,
       })}
     >
-      <Avatar name={dog.name} photo={dog} size={44} placeholderIcon="paw" />
+      <Avatar name={dog.name} photo={dog} size="md" kind="dog" />
       <View style={{ flex: 1 }}>
         <Text variant="subheading">{dog.name}</Text>
         <Text variant="caption" color={reason ? 'warning' : 'textMuted'}>
           {reason ?? enumLabel('DogSize', dog.size)}
         </Text>
       </View>
-      {selected ? <Icon name="paw" size={20} color="primary" /> : null}
+      {selected ? <Icon name="paw" size="md" color="primary" /> : null}
     </Pressable>
   );
 }

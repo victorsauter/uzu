@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import type { MapKindStyle } from '@/lib/mapKinds';
 import { useTheme } from '@/theme';
 
-import { Icon } from './Icon';
+import { Icon, nearestIconSize } from './Icon';
 
 export interface KindMarkProps {
   kind: MapKindStyle;
@@ -37,7 +37,7 @@ export function KindMark({ kind, size = 24, outlined = false, testID }: KindMark
         borderColor: colors.surface,
       }}
     >
-      <Icon name={kind.glyph} size={Math.round(size * 0.5)} color={kind.onColor} />
+      <Icon name={kind.glyph} size={nearestIconSize(size / 2)} color={kind.onColor} />
     </View>
   );
 }

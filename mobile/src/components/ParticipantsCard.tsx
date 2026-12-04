@@ -237,7 +237,7 @@ function RoundButton({
       {loading ? (
         <ActivityIndicator color={filled ? colors.onPrimary : colors.primary} />
       ) : (
-        <Icon name={icon} size={16} color={filled ? 'onPrimary' : 'primary'} />
+        <Icon name={icon} size="sm" color={filled ? 'onPrimary' : 'primary'} />
       )}
     </Pressable>
   );

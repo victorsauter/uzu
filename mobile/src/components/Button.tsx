@@ -42,8 +42,7 @@ export function Button({
   accessibilityLabel,
   ...props
 }: ButtonProps) {
-  const { colors, radii, spacing, controlHeights, buttonLabels, buttonPaddings, iconSizes } =
-    useTheme();
+  const { colors, radii, spacing, controlHeights, buttonLabels, buttonPaddings } = useTheme();
   const inactive = disabled || loading;
   const palette = disabled
     ? { background: colors.surfaceMuted, foreground: colors.textMuted }
@@ -83,7 +82,7 @@ export function Button({
         accessibilityElementsHidden={loading}
         importantForAccessibility={loading ? 'no-hide-descendants' : 'auto'}
       >
-        {icon ? <Icon name={icon} size={iconSizes.md} color={palette.foreground} /> : null}
+        {icon ? <Icon name={icon} size="md" color={palette.foreground} /> : null}
         <Text
           variant="label"
           align="center"

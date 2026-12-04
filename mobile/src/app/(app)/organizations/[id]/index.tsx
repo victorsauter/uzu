@@ -174,7 +174,7 @@ function ContactCard({ organization }: { organization: OrganizationDetail }) {
               title={action.title}
               subtitle={action.value}
               accessibilityLabel={action.a11y}
-              right={<Icon name="chevron" size={16} color="textMuted" />}
+              right={<Icon name="chevron" size="sm" color="textMuted" />}
               onPress={() => {
                 void openExternal(action.url).then((opened) => {
                   if (!opened) Alert.alert(t.organization.contactOpenFailed);

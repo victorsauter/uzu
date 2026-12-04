@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Icon, Text } from '@/components';
-import { useTheme } from '@/theme';
+import { useTheme, type IconSize } from '@/theme';
 
 import { Section } from './Section';
 
@@ -33,7 +33,7 @@ function ScaleGroup({
   title: string;
   note: string;
   scale: Record<string, number>;
-  draw: (value: number) => ReactNode;
+  draw: (value: number, name: string) => ReactNode;
 }) {
   const { spacing } = useTheme();
   return (
@@ -46,7 +46,7 @@ function ScaleGroup({
       </View>
       {Object.entries(scale).map(([name, value]) => (
         <ScaleRow key={name} name={name} value={value}>
-          {draw(value)}
+          {draw(value, name)}
         </ScaleRow>
       ))}
     </View>
@@ -122,7 +122,7 @@ export function ScalesSection() {
           title="iconSizes"
           note="Icon size."
           scale={iconSizes}
-          draw={(size) => <Icon name="paw" size={size} />}
+          draw={(_, name) => <Icon name="paw" size={name as IconSize} />}
         />
       </View>
     </Section>

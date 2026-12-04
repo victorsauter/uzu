@@ -157,7 +157,10 @@ describe('dog detail', () => {
       expect(screen.getByText('avec Ana, Ben et 3 autres')).toBeTruthy();
       expect(screen.getByText('+2')).toBeTruthy();
       const stack = within(screen.getByTestId('dog-humans-stack'));
-      expect(stack.getAllByLabelText(/^Photo d(e |’)/, { hidden: true })).toHaveLength(3);
+      // The pictures are decorative inside the stack (its label names everyone): count them by their letters.
+      for (const letter of ['A', 'B', 'C'])
+        expect(stack.getByText(letter, { hidden: true })).toBeTruthy();
+      expect(stack.queryByText('D', { hidden: true })).toBeNull();
     });
 
     it('lists one row per human with the role, and opens a profile except mine', async () => {

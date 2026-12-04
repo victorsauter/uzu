@@ -85,7 +85,7 @@ export function PawButton({ souvenirId, pawed, count }: PawButtonProps) {
       >
         <Icon
           name={shownPawed ? 'pawFilled' : 'paw'}
-          size={20}
+          size="md"
           color={shownPawed ? 'primary' : 'textMuted'}
         />
         <Text variant="label" color={shownPawed ? 'primary' : 'textMuted'}>

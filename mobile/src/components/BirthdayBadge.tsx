@@ -50,7 +50,7 @@ export function BirthdayBadge({ birthDate, now }: BirthdayBadgeProps) {
         backgroundColor: colors.primarySoft,
       }}
     >
-      <Icon name="gift" size={24} color="primary" />
+      <Icon name="gift" size="lg" color="primary" />
       <View style={{ flex: 1 }}>
         <Text variant="subheading" color="primary">
           {title}

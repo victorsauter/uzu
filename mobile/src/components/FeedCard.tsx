@@ -66,7 +66,7 @@ function Kicker({ label }: { label: string }) {
   const { spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-      <Icon name="paw" size={14} color="primary" />
+      <Icon name="paw" size="sm" color="primary" />
       <Text variant="caption" color="primary" style={{ fontWeight: '600' }}>
         {label}
       </Text>
@@ -125,7 +125,7 @@ function NewDogCard({ dog, areaLabel }: { dog: DogSummary; areaLabel: string | n
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={dog.name} photo={dog} size={64} />
+        <Avatar name={dog.name} photo={dog} size="lg" kind="dog" />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text variant="subheading" numberOfLines={lines}>
             {format(t.feed.newDog, { name: dog.name })}
@@ -180,13 +180,13 @@ function DogBirthdayCard({ dog, occurredAt }: { dog: DogSummary; occurredAt: str
         backgroundColor: colors.primarySoft,
       }}
     >
-      <Avatar name={dog.name} photo={dog} size={56} background="surface" />
+      <Avatar name={dog.name} photo={dog} size="lg" kind="dog" background="surface" />
       <View style={{ flex: 1 }}>
         <Text variant="subheading" color="primary" numberOfLines={lines}>
           {title}
         </Text>
       </View>
-      <Icon name="gift" size={28} color="primary" />
+      <Icon name="gift" size="lg" color="primary" />
     </PressableScale>
   );
 }
@@ -229,7 +229,7 @@ function CareRequestCard({
       <Kicker label={t.care.feedKicker} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         {request.dogs[0] ? (
-          <Avatar name={request.dogs[0].name} photo={request.dogs[0]} size={56} />
+          <Avatar name={request.dogs[0].name} photo={request.dogs[0]} size="lg" kind="dog" />
         ) : null}
         <View style={{ flex: 1, gap: spacing.xs }}>
           <Text variant="subheading" numberOfLines={lines}>

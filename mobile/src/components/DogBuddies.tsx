@@ -2,12 +2,12 @@ import { Pressable, View } from 'react-native';
 
 import type { DogBuddy } from '@/api/types';
 import { format, plural, t } from '@/strings';
-import { useLineLimit, useTheme } from '@/theme';
+import { avatarSizes, useLineLimit, useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
 import { Text } from './Text';
 
-const AVATAR = 64;
+const AVATAR = avatarSizes.lg;
 
 export interface DogBuddiesProps {
   /** Already ordered by the API (most shared walks first). */
@@ -42,7 +42,7 @@ export function DogBuddies({ buddies, onOpenDog }: DogBuddiesProps) {
               hitSlop={4}
               style={{ width: AVATAR + spacing.lg, alignItems: 'center', gap: spacing.xs }}
             >
-              <Avatar name={dog.name} photo={dog} size={AVATAR} placeholderIcon="paw" />
+              <Avatar name={dog.name} photo={dog} size="lg" kind="dog" />
               <Text variant="label" align="center" numberOfLines={lines}>
                 {dog.name}
               </Text>

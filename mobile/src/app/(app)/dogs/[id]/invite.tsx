@@ -64,7 +64,7 @@ function RoleCard({
           {option.hint}
         </Text>
       </View>
-      {selected ? <Icon name="check" size={20} color="primary" /> : null}
+      {selected ? <Icon name="check" size="md" color="primary" /> : null}
     </Pressable>
   );
 }

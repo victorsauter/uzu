@@ -116,14 +116,14 @@ function ReviewsFigure({
   const label = format(t.review.summaryA11y, { count: summary.count, average });
   const card = (
     <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-      <Icon name="pawFilled" size={24} color="primary" />
+      <Icon name="pawFilled" size="lg" color="primary" />
       <View style={{ flex: 1 }}>
         <Text variant="title">{average}</Text>
         <Text variant="caption" color="textMuted">
           {plural(t.review.count, summary.count)}
         </Text>
       </View>
-      {onPress ? <Icon name="chevron" size={16} color="textMuted" /> : null}
+      {onPress ? <Icon name="chevron" size="sm" color="textMuted" /> : null}
     </Card>
   );
   if (!onPress) {

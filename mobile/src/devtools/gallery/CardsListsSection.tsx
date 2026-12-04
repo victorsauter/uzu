@@ -125,14 +125,14 @@ export function CardsListsSection() {
       <Group title="ListGroup, avatar rows (68)" note="Avatar 44, hairline inset past it.">
         <ListGroup testID="gallery-group-avatar">
           <ListRow
-            avatar={<Avatar name="Filou" placeholderIcon="paw" size={avatarSizes.md} decorative />}
+            avatar={<Avatar name="Filou" placeholderIcon="paw" size="md" decorative />}
             title="Filou"
             subtitle="Border collie · Moyen"
             trailing={<Badge label="Inscrit" tone="success" />}
             onPress={noop}
           />
           <ListRow
-            avatar={<Avatar name="Julie Bernard" size={avatarSizes.md} decorative />}
+            avatar={<Avatar name="Julie Bernard" size="md" decorative />}
             title="Julie Bernard"
             subtitle="Je me suis inscrite à la prochaine séance. Tu viens avec Pixel ?"
             trailing={
@@ -146,7 +146,7 @@ export function CardsListsSection() {
             onPress={noop}
           />
           <ListRow
-            avatar={<Avatar name="Pierre Obrecht" size={avatarSizes.md} decorative />}
+            avatar={<Avatar name="Pierre Obrecht" size="md" decorative />}
             title="Pierre Obrecht"
             subtitle="avec Biscotte · Petit"
             onPress={noop}

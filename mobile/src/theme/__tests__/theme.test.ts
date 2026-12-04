@@ -1,7 +1,10 @@
 import { StyleSheet } from 'react-native';
 
 import {
+  avatarGlyphs,
+  avatarInitials,
   avatarSizes,
+  avatarStack,
   badgeSizes,
   borderWidths,
   buttonLabels,
@@ -24,6 +27,7 @@ import {
   radii,
   rowHeights,
   shadows,
+  skeletonPulse,
   stickerBadge,
   touchTarget,
   touchTargets,
@@ -276,5 +280,24 @@ describe('touchTarget', () => {
       expect(tokens.touchTarget).toBe(expected);
     });
     jest.restoreAllMocks();
+  });
+});
+
+describe('the avatar tokens', () => {
+  it('has one initials style and one glyph size per avatar size', () => {
+    // The five sizes of the scale, and `tag`: the thumbnail of a dog tag (an exception).
+    expect(Object.keys(avatarInitials)).toEqual([...Object.keys(avatarSizes), 'tag']);
+    expect(Object.keys(avatarGlyphs)).toEqual([...Object.keys(avatarSizes), 'tag']);
+    const diameters = { ...avatarSizes, tag: dogTag.thumbnail };
+    for (const size of Object.keys(diameters) as (keyof typeof diameters)[]) {
+      // The letters stay inside the circle, the glyph is smaller than the circle.
+      expect(avatarInitials[size].lineHeight).toBeLessThan(diameters[size]);
+      expect(iconSizes[avatarGlyphs[size]]).toBeLessThan(diameters[size]);
+    }
+  });
+
+  it('has the stack ring, its overlap and the skeleton pulse', () => {
+    expect(avatarStack).toEqual({ ring: 2, overlap: 0.3 });
+    expect(skeletonPulse).toEqual({ low: 0.45, duration: 800 });
   });
 });

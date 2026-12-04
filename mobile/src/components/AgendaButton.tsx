@@ -78,7 +78,7 @@ export function AgendaButton({ variant = 'header' }: AgendaButtonProps) {
           justifyContent: 'center',
         }}
       >
-        <Icon name="calendar" size={24} color="primary" />
+        <Icon name="calendar" size="lg" color="primary" />
         {dot}
       </View>
     </PressableScale>

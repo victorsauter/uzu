@@ -129,7 +129,7 @@ export function ListRow({
           }}
         />
       )}
-      {icon ? <Icon name={icon} size={iconSizes.lg} color={danger ? 'danger' : 'text'} /> : avatar}
+      {icon ? <Icon name={icon} size="lg" color={danger ? 'danger' : 'text'} /> : avatar}
       <View style={{ flex: 1 }}>
         <Text
           variant={toggle ? 'body' : 'subheading'}
@@ -164,7 +164,7 @@ export function ListRow({
       ) : trailing ? (
         trailing
       ) : showChevron ? (
-        <Icon name="chevron" size={iconSizes.sm} color="textMuted" />
+        <Icon name="chevron" size="sm" color="textMuted" />
       ) : null}
     </>
   );

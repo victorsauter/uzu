@@ -247,6 +247,52 @@ export const iconSizes = {
   xl: 32,
 } as const;
 
+export type AvatarSize = keyof typeof avatarSizes;
+export type IconSize = keyof typeof iconSizes;
+/** `Avatar` also draws the 20 thumbnail inside a dog tag (`dogTag.thumbnail`), an exception to the scale. */
+export type AvatarFaceSize = AvatarSize | 'tag';
+
+/**
+ * Letters of an avatar without a photo, by avatar size (charter 4.11): about 40 % of the diameter,
+ * bold. They sit in a fixed circle, so they do not follow the system text size.
+ */
+export const avatarInitials = {
+  xs: { fontSize: 10, lineHeight: 13, fontWeight: '700' },
+  sm: { fontSize: 13, lineHeight: 16, fontWeight: '700' },
+  md: { fontSize: 18, lineHeight: 23, fontWeight: '700' },
+  lg: { fontSize: 26, lineHeight: 33, fontWeight: '700' },
+  xl: { fontSize: 38, lineHeight: 48, fontWeight: '700' },
+  /** The thumbnail of a dog tag (`dogTag.thumbnail`). */
+  tag: { fontSize: 8, lineHeight: 10, fontWeight: '700' },
+} as const satisfies Record<
+  AvatarFaceSize,
+  { fontSize: number; lineHeight: number; fontWeight: '700' }
+>;
+
+/** Icon drawn in the circle of an avatar without a photo or a name (the paw, a building), by avatar size. */
+export const avatarGlyphs = {
+  xs: 'sm',
+  sm: 'sm',
+  md: 'md',
+  lg: 'xl',
+  xl: 'xl',
+  tag: 'sm',
+} as const satisfies Record<AvatarFaceSize, IconSize>;
+
+/** `AvatarStack` (charter 4.11): the ring that cuts each picture from its neighbour, and the overlap. */
+export const avatarStack = {
+  /** Width of the ring, in the colour of what is behind the stack. */
+  ring: 2,
+  /** Share of a diameter covered by the next picture. */
+  overlap: 0.3,
+} as const;
+
+/** Pulse of the skeleton blocks (opacity between 1 and `low`, one cycle of two `duration`). */
+export const skeletonPulse = {
+  low: 0.45,
+  duration: 800,
+} as const;
+
 /** Heights of the badges (charter 4.5): minimums, they grow with the text. */
 export const badgeSizes = {
   /** `Badge`: capsule with a `captionStrong` label. */

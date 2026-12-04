@@ -53,7 +53,7 @@ export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: Dog
       accessibilityLabel={[dog.name, summary, carerLabel, also].filter(Boolean).join(', ')}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Avatar name={dog.name} photo={dog} size={64} />
+        <Avatar name={dog.name} photo={dog} size="lg" kind="dog" />
         <View style={{ flex: 1 }}>
           <Text variant="subheading" numberOfLines={lines}>
             {dog.name}
@@ -73,7 +73,7 @@ export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: Dog
               testID="dog-also-with"
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2 }}
             >
-              <Avatar name={firstOther.displayName} photo={firstOther} size={20} />
+              <Avatar name={firstOther.displayName} photo={firstOther} size="tag" />
               <Text
                 variant="caption"
                 color="textMuted"

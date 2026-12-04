@@ -58,7 +58,7 @@ function StripStandIn() {
         backgroundColor: colors.surface,
       }}
     >
-      <Icon name="map" size={32} color="primary" />
+      <Icon name="map" size="xl" color="primary" />
     </View>
   );
 }

@@ -3,7 +3,15 @@ import { View } from 'react-native';
 
 import { avatarSource, type AvatarPhotoFields } from '@/api/photo';
 import { format, t } from '@/strings';
-import { useTheme, type ColorTokens } from '@/theme';
+import {
+  avatarGlyphs,
+  avatarInitials,
+  avatarSizes,
+  dogTag,
+  useTheme,
+  type AvatarFaceSize,
+  type ColorTokens,
+} from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 import { RemoteImage } from './RemoteImage';
@@ -19,12 +27,18 @@ export interface AvatarProps {
    * absolute or local URI (a photo just picked on the device).
    */
   photo?: AvatarPhotoFields | null;
-  size?: number;
-  /** Shown instead of initials while `name` is empty (e.g. a dog not named yet). */
+  /** A name of `avatarSizes` (charter 3.5): `xs` 24, `sm` 32, `md` 44 (default), `lg` 64, `xl` 96. `tag` (20) is the thumbnail inside a dog tag and the owner badge on a dog's picture: an exception of the charter (`dogTag.thumbnail`). */
+  size?: AvatarFaceSize;
+  /**
+   * What the picture shows (charter 4.11): a person without a photo gets its initials, a dog
+   * gets the paw, always.
+   */
+  kind?: 'person' | 'dog';
+  /** Shown instead of initials while `name` is empty (a place, an organisation, a walk). */
   placeholderIcon?: IconName;
   /**
-   * Fill behind the initials when there is no photo, `primarySoft` by default.
-   * On a background already tinted `primarySoft`, pass `surface` so the circle shows.
+   * Fill behind the initials or the glyph when there is no photo, sand (`infoSoft`) by default.
+   * On a background that is already sand, pass `surface` so the circle shows.
    */
   background?: keyof ColorTokens;
   /** The picture sits in a parent that already carries the accessible name: it is skipped by screen readers. */
@@ -43,23 +57,24 @@ export function initials(name: string): string {
 export function Avatar({
   name,
   photo,
-  size = 48,
+  size = 'md',
+  kind = 'person',
   placeholderIcon = 'person',
-  background = 'primarySoft',
+  background = 'infoSoft',
   decorative = false,
 }: AvatarProps) {
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
+  const diameter = size === 'tag' ? dogTag.thumbnail : avatarSizes[size];
   const { uri: source, placeholder } = avatarSource(photo);
   // A picture the server cannot serve (file gone, offline) falls back to the initials (a new URI is tried again).
   const [failedUri, setFailedUri] = useState<string | undefined>();
   const uri = source && source !== failedUri ? source : undefined;
   // `flexShrink: 0`: a row of enlarged text must squeeze the text, not the picture.
-  const shape = { width: size, height: size, borderRadius: size / 2, flexShrink: 0 };
+  const shape = { width: diameter, height: diameter, borderRadius: diameter / 2, flexShrink: 0 };
   const letters = initials(name);
   const label = letters ? format(t.a11y.avatarOf, { name: name.trim() }) : t.a11y.photo;
-  // A line height proportional to the font size: the `body` variant's fixed
-  // line height (22) is smaller than the scaled font and clips the letters.
-  const fontSize = Math.round(size * 0.4);
+  // Light: initials in warm black, the glyph in `info`; dark: both in `info` (charter 4.11).
+  const lettersColor = dark ? colors.info : colors.text;
 
   if (uri) {
     return (
@@ -67,7 +82,7 @@ export function Avatar({
         uri={uri}
         placeholder={placeholder}
         style={shape}
-        accessible={decorative ? false : undefined}
+        accessible={!decorative}
         accessibilityRole={decorative ? undefined : 'image'}
         accessibilityLabel={decorative ? undefined : label}
         onError={() => setFailedUri(uri)}
@@ -76,7 +91,7 @@ export function Avatar({
   }
   return (
     <View
-      accessible={decorative ? false : undefined}
+      accessible={!decorative}
       accessibilityRole={decorative ? undefined : 'image'}
       accessibilityLabel={decorative ? undefined : label}
       style={[
@@ -84,15 +99,13 @@ export function Avatar({
         { backgroundColor: colors[background], alignItems: 'center', justifyContent: 'center' },
       ]}
     >
-      {letters ? (
+      {letters && kind === 'person' ? (
         <Text
           // The letters sit in a fixed circle: they follow `size`, not the system text size.
           allowFontScaling={false}
           style={{
-            color: colors.primary,
-            fontSize,
-            lineHeight: Math.round(fontSize * 1.25),
-            fontWeight: '700',
+            color: lettersColor,
+            ...avatarInitials[size],
             includeFontPadding: false,
             textAlignVertical: 'center',
           }}
@@ -100,7 +113,11 @@ export function Avatar({
           {letters}
         </Text>
       ) : (
-        <Icon name={placeholderIcon} size={Math.round(size * 0.45)} color="primary" />
+        <Icon
+          name={kind === 'dog' ? 'paw' : placeholderIcon}
+          size={avatarGlyphs[size]}
+          color="info"
+        />
       )}
     </View>
   );

@@ -56,7 +56,7 @@ export function ReviewPrompt({ request, other, onLeave }: ReviewPromptProps) {
     <Card style={{ gap: spacing.sm }}>
       <Text variant="heading">{t.review.myReviewTitle}</Text>
       <View style={{ flexDirection: 'row' }}>
-        <RatingPaws value={mine.rating} size={20} />
+        <RatingPaws value={mine.rating} size="md" />
       </View>
       <Text>{mine.text}</Text>
       <Text color="textMuted" accessibilityLiveRegion="polite">

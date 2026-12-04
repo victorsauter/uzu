@@ -397,9 +397,11 @@ jest.mock('@/components/nativeMenu', () => ({ NativeMenuView: null }));
 
 // Haptics do nothing in tests; tests may check they were asked for.
 jest.mock('expo-haptics', () => ({
-  ImpactFeedbackStyle: { Light: 'light' },
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
   selectionAsync: jest.fn(async () => undefined),
   impactAsync: jest.fn(async () => undefined),
+  notificationAsync: jest.fn(async () => undefined),
 }));
 
 // The blur of the floating materials is native: a plain View in tests.

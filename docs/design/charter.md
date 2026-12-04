@@ -93,19 +93,20 @@ Proposed soft pairs:
 
 | Token | Light | Dark | Pair | Use | Status |
 |---|---|---|---|---|---|
-| `successSoft` | `#E4ECD3` | to choose | `success` on it | « Inscrit » capsule, success badge | Proposed |
-| `warningSoft` | `#F6E3B8` | to choose | `warning` on it | « Bientôt complet » badge, warning banner | Proposed |
+| `successSoft` | `#E4ECD3` (In code) | to choose (the code holds `#2C231C`, the `surfaceMuted` value, as a provisional) | `success` on it | « Inscrit » capsule, success badge | Light: In code. Dark: Proposed |
+| `warningSoft` | `#F6E3B8` (In code) | to choose (the code holds `#2C231C`, the `surfaceMuted` value, as a provisional) | `warning` on it | « Bientôt complet » badge, warning banner | Light: In code. Dark: Proposed |
 
-The dark values of the two pairs are not chosen yet. Phase 2 picks them and adds their contrast checks
-to `src/theme/__tests__/theme.test.ts`.
+The dark values of the two pairs are not chosen yet (they wait for the approved dark mock-ups, plan A2b).
+Until then `darkColors` holds the provisional `#2C231C` for both; `theme.test.ts` checks the contrast of
+both pairs in light and dark, and the dark check keeps passing with the provisional value.
 
 **Contrast rules.**
 
 - Text reaches 4.5:1 on its background; text of 24 pt and more, and meaningful icons, reach 3:1.
-  `__tests__/theme.test.ts` checks the existing pairs today.
+  `__tests__/theme.test.ts` checks them.
 - `textMuted` is the lightest grey allowed for text on the light backgrounds.
 - White text only on `primary`, `danger`, or a darkened photo; off-white only on `pro`.
-- Ratios computed while writing this charter (WCAG formula, light theme; not yet in the test file):
+- Ratios computed while writing this charter (WCAG formula, light theme; all of them are now asserted in the test file, in light and dark):
 
 | Pair | Ratio |
 |---|---|
@@ -116,8 +117,8 @@ to `src/theme/__tests__/theme.test.ts`.
 | `onPro` on `pro` | 16.0 |
 | `text` on `infoSoft` | 10.94 |
 | `danger` on `dangerSoft` | 5.28 |
-| `success` on `successSoft` (proposed) | 5.55 |
-| `warning` on `warningSoft` (proposed) | 5.63 |
+| `success` on `successSoft` | 5.55 |
+| `warning` on `warningSoft` | 5.63 |
 
 **Colour rules.**
 
@@ -137,14 +138,14 @@ Body text uses the system font (San Francisco on iOS, Roboto on Android). The di
 
 | Role | Size / line height | Weight | Face | Use | Status |
 |---|---|---|---|---|---|
-| `display` | 34 / 40 | 800 | Display | Title of a tab screen (feed greeting, « Discussions »), big numbers | Proposed |
+| `display` | 34 / 40 | 800 | Display | Title of a tab screen (feed greeting, « Discussions »), big numbers | In code (system face only) |
 | `title` | 28 / 34 | 700 (800 in the display face) | Display | Title of a detail screen (walk, dog, profile name) | In code (system face only) |
 | `heading` | 22 / 28 | 700 | System | Section title | In code |
 | `subheading` | 17 / 24 | 600 | System | Card title, person or dog name, row title | In code |
 | `body` | 16 / 22 | 400 | System | Running text (**Decided**: 16, not 17) | In code |
 | `label` | 15 / 20 | 600 | System | Button label (44), field label | In code |
 | `caption` | 13 / 18 | 400 | System | Metadata, helper text, time | In code |
-| `captionStrong` | 13 / 18 | 600 | System | Badge, overline (kicker), « Facultatif » | Proposed |
+| `captionStrong` | 13 / 18 | 600 | System | Badge, overline (kicker), « Facultatif » | In code |
 
 Where the display face is allowed, and nowhere else:
 
@@ -188,7 +189,7 @@ depending on the screen.
 | `radii.sm` | 8 | Thumbnails, inner elements | In code |
 | `radii.md` | 12 | Fields, photos and map strips inside a card or block | In code |
 | `radii.lg` | 20 | Cards, grouped list cards | In code |
-| `radii.xl` | 28 | Coat blocks, sheets, the sheet rising over a map | Proposed |
+| `radii.xl` | 28 | Coat blocks, sheets, the sheet rising over a map | In code |
 | `radii.pill` | 999 | Every button, chip, badge, segmented control, tab bar capsule | In code |
 
 **Concentric rule:** inner radius = outer radius − inner padding. A card of 20 with an 8 padding holds
@@ -200,31 +201,31 @@ Control heights, three only:
 
 | Token | Value | Use | Status |
 |---|---|---|---|
-| `controlHeights.sm` | 36 | Filter chips, actions inside a row or a card, segments of a segmented control | Proposed |
-| `controlHeights.md` | 44 | Secondary buttons, icon buttons, floating controls, form choice chips, segmented track | Proposed |
-| `controlHeights.lg` | 52 | The primary action, fields | Proposed |
+| `controlHeights.sm` | 36 | Filter chips, actions inside a row or a card, segments of a segmented control | In code |
+| `controlHeights.md` | 44 | Secondary buttons, icon buttons, floating controls, form choice chips, segmented track | In code |
+| `controlHeights.lg` | 52 | The primary action, fields | In code |
 
-Today: `controlHeight = 44` exists (**In code**) and is replaced by `controlHeights`. The review
-measured 36, 40, 44, 48, 52, 56 and 64 for controls of the same family.
+`controlHeights` replaces the former single `controlHeight = 44`: its callers now read
+`controlHeights.md`. The review measured 36, 40, 44, 48, 52, 56 and 64 for controls of the same family.
 
-Exception: the round create button is 56 (section 4.18).
+Exception: the round create button is 56 (section 4.18), the token `createButtonSize` (**In code**).
 
 Row heights:
 
 | Token | Value | Use | Status |
 |---|---|---|---|
-| `rowHeights.md` | 56 | One line of text (settings row, switch row) | Proposed |
-| `rowHeights.lg` | 68 | Avatar 44 and two lines (person, dog, conversation) | Proposed |
+| `rowHeights.md` | 56 | One line of text (settings row, switch row) | In code |
+| `rowHeights.lg` | 68 | Avatar 44 and two lines (person, dog, conversation) | In code |
 
 Avatar sizes:
 
 | Token | Value | Use | Status |
 |---|---|---|---|
-| `avatarSizes.xs` | 24 | Stack, label | Proposed |
-| `avatarSizes.sm` | 32 | Message bubble, comment, participant slot | Proposed |
-| `avatarSizes.md` | 44 | List row, author of a souvenir, organiser, dog selector | Proposed |
-| `avatarSizes.lg` | 64 | Dog card | Proposed |
-| `avatarSizes.xl` | 96 | Profile header | Proposed |
+| `avatarSizes.xs` | 24 | Stack, label | In code |
+| `avatarSizes.sm` | 32 | Message bubble, comment, participant slot | In code |
+| `avatarSizes.md` | 44 | List row, author of a souvenir, organiser, dog selector | In code |
+| `avatarSizes.lg` | 64 | Dog card | In code |
+| `avatarSizes.xl` | 96 | Profile header | In code |
 
 Today `Avatar` defaults to 48 and at least nine sizes are in use (20 to 96, and 120 on the dog
 screen).
@@ -233,10 +234,10 @@ Icon sizes (stroke icons, 24 grid, stroke 1.8, round caps; never an emoji or an 
 
 | Token | Value | Use | Status |
 |---|---|---|---|
-| `iconSizes.sm` | 16 | In a caption or a badge | Proposed |
-| `iconSizes.md` | 20 | In a button or a chip | Proposed |
-| `iconSizes.lg` | 24 | Navigation, tabs, row icon | Proposed |
-| `iconSizes.xl` | 32 | Highlight | Proposed |
+| `iconSizes.sm` | 16 | In a caption or a badge | In code |
+| `iconSizes.md` | 20 | In a button or a chip | In code |
+| `iconSizes.lg` | 24 | Navigation, tabs, row icon | In code |
+| `iconSizes.xl` | 32 | Highlight | In code |
 
 Touch targets:
 
@@ -244,12 +245,26 @@ Touch targets:
 |---|---|---|
 | iOS | 44 × 44 | Apple HIG |
 | Android | 48 × 48 | Material |
-| Token today | `minTouchSize = 48` | **In code**, applied on both platforms |
+| Tokens | `touchTargets = { ios: 44, android: 48 }` and `touchTarget` (the value of the running platform) | **In code**; no component reads them yet |
+| Token today | `minTouchSize = 48` | **In code**, applied on both platforms; `touchTarget` replaces it once its callers have moved (phase B) |
 
 A control drawn at 36 keeps a target of at least 44 (48 on Android) through `hitSlop` or padding.
 
-Other proposed scales: `borderWidths = { hairline, thin: 1, control: 1.5 }` and
-`opacity = { disabled, pressed, veil }` (**Proposed**; values set in phase 2).
+Other scales (**In code**; no component reads them yet):
+
+| Token | Value | Use |
+|---|---|---|
+| `borderWidths.hairline` | `StyleSheet.hairlineWidth` | Hairline between rows, under a bar |
+| `borderWidths.thin` | 1 | Border of a card, a chip, an opaque Android capsule |
+| `borderWidths.control` | 1.5 | Border of a field or a control that must read as a control |
+| `opacity.disabled` | 0.5 | A disabled control that keeps its look |
+| `opacity.pressed` | 0.85 | A pressed row, card or image |
+| `opacity.veil` | 0.5 | A veil over a surface |
+
+The three opacities are the values the app already used most (disabled 0.5 in `Button` and `Chip`,
+pressed 0.85 in `Button` and `ParticipantsCard`, veil 0.5 for the panel's background layer), so that
+adopting them changes nothing. There is no dark veil over a photo in the app today: `veil` has no
+photo-specific value yet.
 
 ### 3.6 Shadows
 
@@ -258,12 +273,12 @@ Other proposed scales: `borderWidths = { hairline, thin: 1, control: 1.5 }` and
 | `shadows.floating` | Floating control drawn without Liquid Glass | In code |
 | `shadows.menu` | Menu open under its pill | In code |
 | `shadows.panel` | Sliding panel, docked bar (casts upwards) | In code |
-| `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black) | Proposed |
+| `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (no component uses it yet) |
 
 Rules:
 
 - Content cards have no border and the soft `card` shadow. One React Native shadow approximates the two
-  layers; phase 2 sets the values and the Android elevation.
+  layers (values in the table above).
 - Hard shadows exist only on sticker badges (section 4.5). Nothing else gets a hard shadow or an
   outline.
 - Dark mode: cards rely on the `surface` against `background` step; whether the soft shadow stays
@@ -762,10 +777,11 @@ The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outsid
 | `motion.pressedScaleLarge` | 0.98 | In code |
 | `motion.springs.press`, `motion.springs.menu` | see `tokens.ts` | In code |
 | `motion.durations.menuOut`, `motion.durations.fade` | 140, 180 | In code |
-| `motion.durations = { fast: 140, base: 220, slow: 320 }` | 140, 220, 320 | Proposed |
-| `motion.springs.pop` (paw), `motion.springs.sheet` | to set in phase 2 | Proposed |
-| `haptics.selection`, `haptics.lightImpact` | `lib/haptics.ts` | In code |
-| `haptics.impactMedium`, `success`, `warning`, `error` (and `impactLight` renamed) | `lib/haptics.ts` | Proposed |
+| `motion.durations.fast`, `base`, `slow` | 140, 220, 320 | In code |
+| `motion.springs.pop` (paw) | damping 14, stiffness 300, mass 0.7 (damping ratio 0.48, about 18 % overshoot, settles in about 400 ms) | In code |
+| `motion.springs.sheet` | damping 37, stiffness 480, mass 0.7 (critically damped: no bounce, settles in about 220 ms) | In code |
+| `haptics.selection`, `haptics.impactLight` (renamed from `lightImpact`) | `lib/haptics.ts` | In code |
+| `haptics.impactMedium`, `success`, `warning`, `error` | `lib/haptics.ts` | In code |
 
 **Reduce Motion:** every animation honours it. Springs and shakes become a fade or an instant change;
 the state change itself (a count, a capsule) still happens. Haptics stay.
@@ -908,9 +924,9 @@ Known differences between the mock-ups and this document (the document wins):
 
 On 04/12/2026, the app does not follow this charter. Not in code:
 
-- **Tokens:** `radii.xl`, `controlHeights`, `rowHeights`, `avatarSizes`, `iconSizes`, `borderWidths`,
-  `opacity`, `typography.display`, `typography.captionStrong`, `successSoft`, `warningSoft`,
-  `shadows.card`, `motion.durations.fast/base/slow`, `motion.springs.pop/sheet`, the haptics map.
+- **Tokens:** the dark values of `successSoft` and `warningSoft` (the code holds a provisional one,
+  plan A2b) and the colour roles of a coat block. The scales of sections 3 and 7, the two type roles,
+  the card shadow, the springs and the haptics map are in code; no component reads them yet.
 - **Font:** Bricolage Grotesque is not installed.
 - **Components:** IconButton, TextLink, sticker badge, CountBadge, coat block, ListGroup,
   SectionHeader, segmented control, dog selector, Toast, docked ActionBar, mascot; Button variants

@@ -320,7 +320,7 @@ describe('authFetch time limits', () => {
 
   it.each([
     ['POST', '/api/v1/photos'],
-    ['PUT', '/api/v1/me/cover'],
+    ['PUT', '/api/v1/me/photo'],
   ])('gives the multipart upload %s %s the longer limit too', async (method, path) => {
     const store = await signedInStore(10 * 60_000);
     const server = fakeFetch(() => after(60, () => jsonResponse({ ok: true })));

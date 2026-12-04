@@ -1774,7 +1774,7 @@ export const fr = {
     intro: 'Cette action est définitive. Voici ce qui se passe quand tu supprimes ton compte :',
     consequences: [
       'Tes balades à venir sont annulées et les personnes inscrites sont prévenues.',
-      'Tes souvenirs, leurs photos et leurs pattes sont supprimés. Ta photo de profil, ta couverture, ta zone, ton profil de gardien et tes centres d’intérêt aussi.',
+      'Tes souvenirs, leurs photos et leurs pattes sont supprimés. Ta photo de profil, ta zone, ton profil de gardien et tes centres d’intérêt aussi.',
       'Tes amitiés et tes demandes d’ami sont supprimées, des deux côtés.',
       'Tes demandes de garde sont annulées, ainsi que tes candidatures et les gardes que tu devais assurer : les personnes concernées sont prévenues.',
       'Les avis que tu as reçus sont supprimés ; ceux que tu as écrits restent, sans ton nom.',

@@ -112,31 +112,29 @@ export const lightColors: ColorTokens = {
 };
 
 export const darkColors: ColorTokens = {
-  background: '#14100D',
-  surface: '#201914',
-  surfaceMuted: '#2C231C',
-  border: '#43372D',
+  background: '#1E1A17',
+  surface: '#2A2420',
+  surfaceMuted: '#362F29',
+  border: '#4D4239',
   text: '#F6EEE2',
   textMuted: '#BFAE9A',
   primary: '#E0A06C',
   onPrimary: '#24140A',
-  primarySoft: '#3A291B',
+  primarySoft: '#453222',
   pro: '#F3EADB',
   onPro: '#1F1A17',
   danger: '#F2B3A8',
   onDanger: '#5A1610',
-  dangerSoft: '#4A201A',
+  dangerSoft: '#542922',
   success: '#B5CC8A',
-  // Provisional: the dark value comes from the charter once the dark mock-ups are approved (plan A2b).
-  successSoft: '#2C231C',
+  successSoft: '#333D25',
   warning: '#EEC36E',
-  // Provisional: the dark value comes from the charter once the dark mock-ups are approved (plan A2b).
-  warningSoft: '#2C231C',
+  warningSoft: '#493A1E',
   info: '#E9C9A0',
-  infoSoft: '#3B2E22',
-  materialTint: '#201914A6',
-  materialFallback: '#201914F2',
-  glassTint: '#14100D40',
+  infoSoft: '#46382B',
+  materialTint: '#2A2420A6',
+  materialFallback: '#2A2420F2',
+  glassTint: '#1E1A1740',
   glassEdge: '#FFFFFF2E',
   separator: '#F6EEE226',
   pinCarer: '#9DCB8D',
@@ -382,6 +380,33 @@ export const shadows = {
   },
 } as const;
 
+/** One shadow of `shadows`, widened so that a theme can swap values. */
+export interface ShadowStyle {
+  shadowColor: string;
+  shadowOpacity: number;
+  shadowRadius: number;
+  shadowOffset: { width: number; height: number };
+  elevation: number;
+}
+
+export type ShadowTokens = Record<keyof typeof shadows, ShadowStyle>;
+
+/**
+ * Shadows of the dark theme. Charter 3.6: the soft card shadow is a light-theme
+ * rule only; in dark a card has no shadow and no border, it is read by its
+ * lighter `surface`. Not used by a component yet.
+ */
+export const darkShadows: ShadowTokens = {
+  ...shadows,
+  card: {
+    shadowColor: '#000',
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 0,
+  },
+};
+
 /** Blur of the floating materials on iOS (expo-blur), by colour scheme. */
 export const materials = {
   light: { tint: 'systemChromeMaterialLight', intensity: 80 },
@@ -406,7 +431,7 @@ export interface Theme {
   opacity: typeof opacity;
   buttonLabels: typeof buttonLabels;
   motion: typeof motion;
-  shadows: typeof shadows;
+  shadows: ShadowTokens;
   material: (typeof materials)['light' | 'dark'];
 }
 
@@ -436,5 +461,6 @@ export const darkTheme: Theme = {
   ...lightTheme,
   dark: true,
   colors: darkColors,
+  shadows: darkShadows,
   material: materials.dark,
 };

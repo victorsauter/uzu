@@ -9,8 +9,8 @@ The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (AD
 holds the rules that matter most and the checklist; the charter holds the detail.
 
 **The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example IconButton, SectionHeader, the coat block, the docked ActionBar and the
-dark values of `successSoft` and `warningSoft`). The scales of the charter
+in code yet » (for example IconButton, SectionHeader, the coat block, the docked ActionBar).
+The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but no component reads them until its own migration step. Until the migration of `docs/plan-ui-charter.md` adds them:
 

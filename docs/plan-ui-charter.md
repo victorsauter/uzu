@@ -199,10 +199,9 @@ Consequences for the phases below:
 - [x] `borderWidths = { hairline, thin: 1, control: 1.5 }`; `opacity = { disabled, pressed, veil }`.
 - [x] `typography.display` (34/40, 800) and `typography.captionStrong` (13/18, 600).
 - [ ] Remove the 21 inline `fontWeight` overrides as the primitives move (phases B and D of the migration plan).
-- [ ] Colours: `successSoft`, `warningSoft` (light and dark) with their pairs in `theme.test.ts`.
-      Light values and the contrast tests are done; the dark values are provisional (`surfaceMuted`)
-      until the dark palette of the charter lands (next item).
-- [ ] Dark values of the charter (section 3.1 of the charter: lighter `background`, `surface`,
+- [x] Colours: `successSoft`, `warningSoft` (light and dark) with their pairs in `theme.test.ts`.
+      Dark values landed with A2b (next item).
+- [x] Dark values of the charter (section 3.1 of the charter: lighter `background`, `surface`,
       `surfaceMuted`, `border`, `primarySoft`, `infoSoft`, `dangerSoft`, `materialTint`,
       `materialFallback`, `glassTint`) in `darkColors`; the contrast pairs of `theme.test.ts` updated.
 - [x] `motion.springs.pop`, `motion.springs.sheet`; `motion.durations = { fast: 140, base: 220, slow: 320 }`.

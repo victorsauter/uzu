@@ -17,6 +17,7 @@ import {
   initials,
   MenuPill,
   placeMenu,
+  Text,
   TextField,
   WalksMap,
 } from '..';
@@ -182,6 +183,35 @@ describe('ChoiceGroup', () => {
     expect(onChange).toHaveBeenLastCalledWith(['Small', 'Large']);
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Petit' }));
     expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+});
+
+describe('Text', () => {
+  it('draws the display role at 34 / 40, weight 800, announced as a header', async () => {
+    await renderWithTheme(<Text variant="display">Salut</Text>);
+    const node = screen.getByText('Salut');
+    expect(StyleSheet.flatten(node.props.style)).toMatchObject({
+      fontSize: 34,
+      lineHeight: 40,
+      fontWeight: '800',
+    });
+    expect(node.props.accessibilityRole).toBe('header');
+  });
+
+  it('draws the captionStrong role at 13 / 18, weight 600, not announced as a header', async () => {
+    await renderWithTheme(<Text variant="captionStrong">Facultatif</Text>);
+    const node = screen.getByText('Facultatif');
+    expect(StyleSheet.flatten(node.props.style)).toMatchObject({
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: '600',
+    });
+    expect(node.props.accessibilityRole).toBeUndefined();
+  });
+
+  it.each(['display', 'title', 'heading'] as const)('announces %s as a header', async (variant) => {
+    await renderWithTheme(<Text variant={variant}>Titre</Text>);
+    expect(screen.getByText('Titre').props.accessibilityRole).toBe('header');
   });
 });
 

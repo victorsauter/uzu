@@ -276,7 +276,7 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
             {area === null ? (
               <Button
                 label={t.carer.openHomeArea}
-                variant="secondary"
+                variant="tonal"
                 onPress={() => router.push('/home-area')}
               />
             ) : null}
@@ -291,7 +291,7 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
       <View style={{ gap: spacing.md }}>
         <Button label={t.carer.save} loading={save.isPending} onPress={submit} />
         {welcome ? (
-          <Button label={t.welcome.skip} variant="secondary" onPress={() => router.back()} />
+          <Button label={t.welcome.skip} variant="tonal" onPress={() => router.back()} />
         ) : null}
         {exists ? (
           <Button

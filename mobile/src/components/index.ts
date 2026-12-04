@@ -6,7 +6,7 @@ export { AvatarStack, type AvatarStackProps } from './AvatarStack';
 export { Banner, type BannerProps, type BannerTone } from './Banner';
 export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
-export { Button, type ButtonProps, type ButtonVariant } from './Button';
+export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
 export { CreateMenu, type CreateMenuProps } from './CreateMenu';
 export { CandidateRow, type CandidateRowProps } from './CandidateRow';
@@ -48,6 +48,14 @@ export { OrganizationForm, type OrganizationFormProps } from './OrganizationForm
 export { OrganizationCard, type OrganizationCardProps } from './OrganizationCard';
 export { HomeAreaMap, type HomeAreaMapProps } from './HomeAreaMap';
 export { Icon, type IconName, type IconProps } from './Icon';
+export {
+  IconButton,
+  IconButtonFace,
+  useIconButtonMetrics,
+  type IconButtonFaceProps,
+  type IconButtonProps,
+  type IconButtonVariant,
+} from './IconButton';
 export { LegalCategoryBadge, type LegalCategoryBadgeProps } from './LegalCategoryBadge';
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
@@ -94,7 +102,7 @@ export {
 } from './RatingInput';
 export { ReviewPrompt, type ReviewPromptProps } from './ReviewPrompt';
 export { ReviewRow, type ReviewRowProps } from './ReviewRow';
-export { PressableScale, type PressableScaleProps } from './PressableScale';
+export { PressableScale, type PressableScaleProps, type RippleOptions } from './PressableScale';
 export {
   GallerySection,
   SouvenirsSection,
@@ -107,6 +115,7 @@ export { Screen, type ScreenProps } from './Screen';
 export { Stepper, type StepperProps } from './Stepper';
 export { TagList, type TagListProps } from './TagList';
 export { Text, type TextProps } from './Text';
+export { TextLink, type TextLinkProps } from './TextLink';
 export { TextField, type TextFieldProps } from './TextField';
 export {
   isWalkFull,

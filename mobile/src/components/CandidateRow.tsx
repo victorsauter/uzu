@@ -93,14 +93,14 @@ export function CandidateRow({
           <Button
             label={t.conversation.discuss}
             accessibilityLabel={format(t.conversation.discussA11y, { name: carer.displayName })}
-            variant="secondary"
+            variant="tonal"
             onPress={onOpenConversation}
           />
         ) : null}
         {suggestWalkFirst ? (
           <View style={{ gap: spacing.xs }}>
             <Text color="textMuted">{t.care.walkFirst}</Text>
-            <Button label={t.care.proposeWalk} variant="secondary" onPress={onProposeWalk} />
+            <Button label={t.care.proposeWalk} variant="tonal" onPress={onProposeWalk} />
           </View>
         ) : null}
         {open && pending && application.origin === 'Applied' ? (
@@ -114,7 +114,7 @@ export function CandidateRow({
             <Button
               label={t.care.decline}
               accessibilityLabel={`${t.care.decline} ${carer.displayName}`}
-              variant="secondary"
+              variant="tonal"
               disabled={busy}
               onPress={onDecline}
             />

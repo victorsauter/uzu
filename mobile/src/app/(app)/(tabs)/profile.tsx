@@ -199,7 +199,7 @@ export default function ProfileScreen() {
         />
         <Button
           label={t.profile.editButton}
-          variant="secondary"
+          variant="tonal"
           onPress={() => router.push('/edit-profile')}
         />
       </View>
@@ -234,11 +234,7 @@ export default function ProfileScreen() {
               {t.errors['dog.limit_reached']}
             </Text>
           ) : (
-            <Button
-              label={t.dog.add}
-              variant="secondary"
-              onPress={() => router.push('/dogs/new')}
-            />
+            <Button label={t.dog.add} variant="tonal" onPress={() => router.push('/dogs/new')} />
           )}
         </View>
       )}

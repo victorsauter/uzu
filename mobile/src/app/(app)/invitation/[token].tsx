@@ -202,7 +202,7 @@ export default function DogInvitationScreen() {
               });
             }}
           />
-          <Button label={t.dogInvitation.later} variant="secondary" onPress={leaveScreen} />
+          <Button label={t.dogInvitation.later} variant="tonal" onPress={leaveScreen} />
           {acceptError && !problemFor(acceptError, dog, seeDog) ? (
             <Text color="danger" accessibilityLiveRegion="polite">
               {errorMessage(acceptError)}

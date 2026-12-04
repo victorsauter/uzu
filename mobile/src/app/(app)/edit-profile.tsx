@@ -254,7 +254,7 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
       {welcome ? (
         <Button
           label={t.profile.later}
-          variant="secondary"
+          variant="tonal"
           onPress={() => {
             if (!goToPendingInvitation()) router.back();
           }}

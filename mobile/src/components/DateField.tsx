@@ -74,7 +74,7 @@ export function DateField({
       <Text variant="label">{label}</Text>
       <Button
         label={display ?? pickLabel}
-        variant="secondary"
+        variant="tonal"
         accessibilityLabel={`${label} : ${display ?? pickLabel}`}
         onPress={openPicker}
       />
@@ -89,9 +89,7 @@ export function DateField({
           onChange={handleChange}
         />
       ) : null}
-      {value ? (
-        <Button label={clearLabel} variant="secondary" onPress={() => onChange(null)} />
-      ) : null}
+      {value ? <Button label={clearLabel} variant="tonal" onPress={() => onChange(null)} /> : null}
       {error ? (
         <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
           {error}

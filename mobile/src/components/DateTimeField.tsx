@@ -90,7 +90,7 @@ export function DateTimeField({
         <View style={{ flex: stacked ? undefined : 3 }}>
           <Button
             label={day}
-            variant="secondary"
+            variant="tonal"
             accessibilityLabel={`${dateA11yLabel} : ${day}`}
             onPress={() => openPicker('date')}
           />
@@ -98,7 +98,7 @@ export function DateTimeField({
         <View style={{ flex: stacked ? undefined : 2 }}>
           <Button
             label={time}
-            variant="secondary"
+            variant="tonal"
             accessibilityLabel={`${timeA11yLabel} : ${time}`}
             onPress={() => openPicker('time')}
           />

@@ -42,7 +42,7 @@ export function Banner({ message, title, tone = 'danger', action }: BannerProps)
       <Text color={text} style={{ fontWeight: title ? '400' : '600' }}>
         {message}
       </Text>
-      {action ? <Button variant="secondary" label={action.label} onPress={action.onPress} /> : null}
+      {action ? <Button variant="tonal" label={action.label} onPress={action.onPress} /> : null}
     </View>
   );
 }

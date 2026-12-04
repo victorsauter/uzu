@@ -266,7 +266,7 @@ function ActionsCard({ report }: { report: AdminReport }) {
           <Button
             key={next}
             label={statusLabel[next]}
-            variant="secondary"
+            variant="tonal"
             loading={updateStatus.isPending && updateStatus.variables === next}
             onPress={() => askStatus(next)}
           />
@@ -281,7 +281,7 @@ function ActionsCard({ report }: { report: AdminReport }) {
           <Text variant="label">{t.admin.restoreTitle}</Text>
           <Button
             label={t.admin.restoreButton}
-            variant="secondary"
+            variant="tonal"
             loading={restore.isPending}
             onPress={() => {
               start();
@@ -421,7 +421,7 @@ function AccountActions({
       {known !== 'Active' ? (
         <Button
           label={t.admin.unsuspendButton}
-          variant="secondary"
+          variant="tonal"
           loading={busy(false)}
           onPress={() => ask(false)}
         />

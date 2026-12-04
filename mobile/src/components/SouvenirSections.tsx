@@ -44,7 +44,7 @@ export function SouvenirsSection({ owner, onAdd, emptyMessage }: SouvenirsSectio
         <Button
           label={t.souvenir.add}
           accessibilityLabel={t.souvenir.addA11y}
-          variant="secondary"
+          variant="tonal"
           onPress={onAdd}
         />
       ) : null}
@@ -62,7 +62,7 @@ export function SouvenirsSection({ owner, onAdd, emptyMessage }: SouvenirsSectio
           {souvenirs.hasNextPage ? (
             <Button
               label={t.souvenir.loadMore}
-              variant="secondary"
+              variant="tonal"
               loading={souvenirs.isFetchingNextPage}
               onPress={() => souvenirs.fetchNextPage()}
             />
@@ -75,7 +75,7 @@ export function SouvenirsSection({ owner, onAdd, emptyMessage }: SouvenirsSectio
           <Text color="danger" accessibilityLiveRegion="polite">
             {t.souvenir.loadFailed}
           </Text>
-          <Button label={t.common.retry} variant="secondary" onPress={() => souvenirs.refetch()} />
+          <Button label={t.common.retry} variant="tonal" onPress={() => souvenirs.refetch()} />
         </View>
       ) : (
         <Text color="textMuted">{emptyMessage}</Text>
@@ -138,7 +138,7 @@ export function GallerySection({ owner }: GallerySectionProps) {
       {gallery.hasNextPage ? (
         <Button
           label={t.souvenir.loadMorePhotos}
-          variant="secondary"
+          variant="tonal"
           loading={gallery.isFetchingNextPage}
           onPress={() => gallery.fetchNextPage()}
         />

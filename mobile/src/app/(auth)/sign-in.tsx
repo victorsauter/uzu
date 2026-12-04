@@ -80,7 +80,7 @@ export default function SignInScreen() {
           {googleAvailable ? (
             <Button
               label={t.auth.signInWithGoogle}
-              variant="secondary"
+              variant="tonal"
               loading={google.isPending}
               disabled={busy}
               onPress={() => {
@@ -125,7 +125,7 @@ export default function SignInScreen() {
           />
           <Button
             label={t.auth.devLoginButton}
-            variant="secondary"
+            variant="tonal"
             loading={dev.isPending}
             disabled={busy || !subject.trim() || !displayName.trim()}
             onPress={() => {

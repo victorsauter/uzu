@@ -126,7 +126,7 @@ export default function CalendarSyncScreen() {
   }
 
   const enabled = feed.data.enabled;
-  const googleButton = (variant: 'primary' | 'secondary') => (
+  const googleButton = (variant: 'primary' | 'tonal') => (
     <Button
       label={t.calendarSync.addGoogle}
       accessibilityHint={t.calendarSync.addGoogleHint}
@@ -160,11 +160,11 @@ export default function CalendarSyncScreen() {
       ) : (
         googleButton('primary')
       )}
-      {isApple ? googleButton('secondary') : null}
+      {isApple ? googleButton('tonal') : null}
       <Button
         label={t.calendarSync.share}
         accessibilityHint={t.calendarSync.shareHint}
-        variant="secondary"
+        variant="tonal"
         disabled={busy}
         loading={working === 'share'}
         onPress={() => void share()}
@@ -197,7 +197,7 @@ export default function CalendarSyncScreen() {
           <Button
             label={t.calendarSync.reset}
             accessibilityHint={t.calendarSync.resetHint}
-            variant="secondary"
+            variant="tonal"
             disabled={busy}
             loading={working === 'reset'}
             onPress={confirmReset}

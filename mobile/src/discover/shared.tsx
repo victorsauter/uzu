@@ -2,7 +2,6 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, ScrollView, View, type TextStyle, type ViewStyle } from 'react-native';
 import type MapView from 'react-native-maps';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { placeParamsFor, usePlaces, type PlaceSearchParams } from '@/api/places';
@@ -25,6 +24,7 @@ import {
   AgendaButton,
   FiltersPill,
   Icon,
+  IconButton,
   MapFilterChips,
   Material,
   MenuPill,
@@ -288,7 +288,7 @@ export function DiscoverHeader({
         </Text>
       ) : null}
       {notice && noticeAction ? (
-        <Button variant="secondary" label={noticeAction.label} onPress={noticeAction.onPress} />
+        <Button variant="tonal" label={noticeAction.label} onPress={noticeAction.onPress} />
       ) : null}
     </View>
   );
@@ -702,7 +702,7 @@ export function PlacesErrorNotice({ onRetry, style }: { onRetry: () => void; sty
       <Text variant="caption" color="warning" style={{ flex: 1 }}>
         {t.map.placesError}
       </Text>
-      <Button variant="secondary" label={t.common.retry} onPress={onRetry} />
+      <Button variant="tonal" label={t.common.retry} onPress={onRetry} />
     </View>
   );
 }
@@ -816,46 +816,18 @@ export function LocateButton({
   hidden?: boolean;
   style?: ViewStyle;
 }) {
-  const { minTouchSize, controlHeights, motion } = useTheme();
-  const shown = useSharedValue(hidden ? 0 : 1);
-  useEffect(() => {
-    shown.set(withTiming(hidden ? 0 : 1, { duration: motion.durations.fade }));
-  }, [hidden, shown, motion]);
-  const iconStyle = useAnimatedStyle(() => ({ opacity: shown.value }));
   const { coords } = location;
   if (location.status !== 'granted' || !coords) return null;
   return (
-    <PressableScale
+    <IconButton
       testID="locate-button"
-      accessibilityRole="button"
+      icon="locate"
+      variant="material"
       accessibilityLabel={t.discover.locate}
-      disabled={hidden}
+      hidden={hidden}
       onPress={() => map.current?.animateToRegion(regionAround(coords), 400)}
-      style={[
-        {
-          width: minTouchSize,
-          height: minTouchSize,
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        style,
-      ]}
-    >
-      <Material
-        hidden={hidden}
-        style={{
-          width: controlHeights.md,
-          height: controlHeights.md,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: controlHeights.md / 2,
-        }}
-      >
-        <Animated.View style={iconStyle}>
-          <Icon name="locate" color="primary" size={20} />
-        </Animated.View>
-      </Material>
-    </PressableScale>
+      style={style}
+    />
   );
 }
 
@@ -894,9 +866,7 @@ export function MapNotice({
         <Text variant="caption" style={{ flexShrink: 1, textAlign: 'center' }}>
           {message}
         </Text>
-        {action ? (
-          <Button variant="secondary" label={action.label} onPress={action.onPress} />
-        ) : null}
+        {action ? <Button variant="tonal" label={action.label} onPress={action.onPress} /> : null}
       </Material>
     </View>
   );

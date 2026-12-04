@@ -4,7 +4,7 @@ import BottomSheet, {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import type { Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -78,6 +78,14 @@ const ACTIONS: Record<CreateActionId, ActionDefinition> = {
  * description); « Demander une garde » only for someone who owns, or co-owns, at least one dog
  * (the Agenda's rule); the action of the current tab comes first (`createActionsFor`). A row closes
  * the sheet, then goes to its screen. The sheet knows nothing of the button that opens it.
+ *
+ * The sheet is mounted the first time it opens, then stays mounted. A closed
+ * `@gorhom/bottom-sheet` mounted at index -1 does not follow a later change of its container's
+ * height, and on Android edge-to-edge the container grows by the navigation bar after the first
+ * layout: a sheet mounted with the tabs stayed at the old closed position, peeking under the tab
+ * bar, its animated index above -1, so its full-screen backdrop stayed touchable and swallowed
+ * every tap. Unmounting it after each close is not an option either: on iOS the first tap after
+ * that unmount was lost.
  */
 export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
   const router = useGuardedRouter();
@@ -86,6 +94,8 @@ export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const sheet = useRef<BottomSheet>(null);
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
 
   const canAskCare = dogsICanRequestCareFor(myDogs.data ?? []).length > 0;
   const actions = useMemo(
@@ -127,10 +137,12 @@ export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
     router.push(ACTIONS[id].href);
   }
 
+  if (!mounted) return null;
+
   return (
     <BottomSheet
       ref={sheet}
-      index={-1}
+      index={0}
       enableDynamicSizing
       maxDynamicContentSize={Math.round(window.height * 0.9)}
       enablePanDownToClose

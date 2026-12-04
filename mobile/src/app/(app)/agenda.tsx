@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCalendarFeed } from '@/api/calendarFeed';
 import { useMyCareRequests, useMyCares } from '@/api/care';
@@ -7,22 +7,22 @@ import { useMyDogs } from '@/api/dogs';
 import type { MyCareRole, MyWalksPeriod, MyWalksRole } from '@/api/enums';
 import { useMyWalks } from '@/api/walks';
 import {
+  AgendaEntryRow,
   Banner,
-  CareCard,
-  ChoiceGroup,
+  Chip,
+  ChipRow,
   EmptyState,
-  ErrorState,
-  Icon,
-  Screen,
+  ListGroup,
+  ListRow,
+  ListScreen,
+  SectionHeader,
   SkeletonList,
-  Text,
-  WalkCard,
+  TextLink,
 } from '@/components';
-import { agendaRows, buildAgenda, type AgendaEntry, type AgendaRow } from '@/lib/care';
+import { agendaRows, buildAgenda, type AgendaEntry } from '@/lib/care';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { useGuardedRouter } from '@/lib/navigation';
 import { enumLabel, t } from '@/strings';
-import { useTheme } from '@/theme';
 
 type Segment = 'all' | 'walks' | 'cares';
 
@@ -44,6 +44,33 @@ const whenOptions: { value: MyWalksPeriod; label: string }[] = [
   { value: 'Past', label: t.myWalks.past },
 ];
 
+/** One row of filter chips with one lit: the segment, the role, the period. */
+function FilterRow<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <ChipRow wrap accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map((option) => (
+        <Chip
+          key={option.value}
+          role="radio"
+          label={option.label}
+          selected={value === option.value}
+          onPress={() => onChange(option.value)}
+        />
+      ))}
+    </ChipRow>
+  );
+}
+
 /**
  * « Agenda », a screen pushed above the tabs (ADR 0058: the calendar button at the top right of
  * every tab opens it; it is no longer a tab): my walks, my cares and my open requests in one
@@ -54,7 +81,6 @@ const whenOptions: { value: MyWalksPeriod; label: string }[] = [
  */
 export default function AgendaScreen() {
   const router = useGuardedRouter();
-  const { colors, spacing, minTouchSize } = useTheme();
   const [segment, setSegment] = useState<Segment>('all');
   const [walkRole, setWalkRole] = useState<MyWalksRole>('Organizer');
   const [careRole, setCareRole] = useState<MyCareRole>('Owner');
@@ -121,6 +147,12 @@ export default function AgendaScreen() {
     when,
   );
   const rows = agendaRows(entries);
+  // One group per day: the header names the day, the rows under it are that day's entries.
+  const days: { key: string; label: string; entries: AgendaEntry[] }[] = [];
+  for (const row of rows) {
+    if (row.type === 'day') days.push({ key: row.key, label: row.label, entries: [] });
+    else days.at(-1)?.entries.push(row.entry);
+  }
   // Placeholders only while there is nothing at all to show: what was already read stays on screen.
   const loading = anyPending && rows.length === 0;
 
@@ -138,30 +170,20 @@ export default function AgendaScreen() {
   function empty() {
     if (when === 'Past') {
       return walksOnly ? (
-        <EmptyState
-          icon="paw"
-          title={t.myWalks.emptyPastTitle}
-          message={t.myWalks.emptyPastMessage}
-        />
+        <EmptyState title={t.myWalks.emptyPastTitle} message={t.myWalks.emptyPastMessage} />
       ) : (
-        <EmptyState
-          icon="calendar"
-          title={t.agenda.emptyPastTitle}
-          message={t.agenda.emptyPastMessage}
-        />
+        <EmptyState title={t.agenda.emptyPastTitle} message={t.agenda.emptyPastMessage} />
       );
     }
     if (walksOnly) {
       return walkRole === 'Organizer' ? (
         <EmptyState
-          icon="paw"
           title={t.myWalks.emptyOrganizedTitle}
           message={t.myWalks.emptyOrganizedMessage}
           action={{ label: t.myWalks.createWalk, onPress: () => router.push('/walks/new') }}
         />
       ) : (
         <EmptyState
-          icon="map"
           title={t.myWalks.emptyJoinedTitle}
           message={t.myWalks.emptyJoinedMessage}
           action={{ label: t.myWalks.findWalk, onPress: () => router.navigate('/') }}
@@ -171,7 +193,6 @@ export default function AgendaScreen() {
     if (caresOnly) {
       return careRole === 'Owner' ? (
         <EmptyState
-          icon="paw"
           title={t.agenda.emptyOwnerTitle}
           // Someone with no dog to entrust (no dog, or only dogs they look after) has nothing to ask for.
           message={
@@ -183,7 +204,6 @@ export default function AgendaScreen() {
         />
       ) : (
         <EmptyState
-          icon="feed"
           title={t.agenda.emptyCarerTitle}
           message={t.agenda.emptyCarerMessage}
           action={{ label: t.agenda.seeFeed, onPress: () => router.navigate('/feed') }}
@@ -192,7 +212,6 @@ export default function AgendaScreen() {
     }
     return (
       <EmptyState
-        icon="calendar"
         title={t.agenda.emptyAllTitle}
         message={t.agenda.emptyAllMessage}
         action={{ label: t.myWalks.findWalk, onPress: () => router.navigate('/') }}
@@ -201,26 +220,20 @@ export default function AgendaScreen() {
     );
   }
 
-  function renderRow(row: AgendaRow) {
-    if (row.type === 'day') {
-      return (
-        <Text variant="label" color="textMuted" accessibilityRole="header">
-          {row.label}
-        </Text>
-      );
-    }
-    const { entry } = row;
+  function renderEntry(entry: AgendaEntry) {
     switch (entry.type) {
       case 'walk':
         return (
-          <WalkCard
+          <AgendaEntryRow
+            key={entry.key}
             walk={entry.walk}
             onPress={() => router.push({ pathname: '/walks/[id]', params: { id: entry.walk.id } })}
           />
         );
       case 'care':
         return (
-          <CareCard
+          <AgendaEntryRow
+            key={entry.key}
             care={entry.care}
             role={entry.role}
             onPress={() => router.push({ pathname: '/cares/[id]', params: { id: entry.care.id } })}
@@ -228,7 +241,8 @@ export default function AgendaScreen() {
         );
       case 'request':
         return (
-          <CareCard
+          <AgendaEntryRow
+            key={entry.key}
             request={entry.request}
             role={entry.role}
             onPress={() =>
@@ -239,116 +253,72 @@ export default function AgendaScreen() {
     }
   }
 
+  const status = loading ? 'loading' : failed ? 'error' : rows.length === 0 ? 'empty' : 'ready';
+
   return (
-    <Screen scroll={false} padded={false} edges={['left', 'right']}>
-      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm }}>
-        {canAskCare ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.agenda.askCare}
-            onPress={askCare}
-            hitSlop={8}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              alignSelf: 'flex-end',
-              gap: spacing.xs,
-            }}
-          >
-            <Icon name="plus" size="md" color="primary" />
-            <Text variant="label" color="primary">
-              {t.agenda.askCare}
-            </Text>
-          </Pressable>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.agenda.addToCalendar}
-          accessibilityHint={t.agenda.addToCalendarHint}
-          onPress={() => router.push('/calendar-sync')}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.sm,
-            minHeight: minTouchSize,
-          }}
-        >
-          <Icon name="calendar" size="md" color="primary" />
-          <View style={{ flex: 1 }}>
-            <Text variant="label" color="primary">
-              {t.agenda.addToCalendar}
-            </Text>
-            {calendarFeed.data?.enabled ? (
-              <Text variant="caption" color="textMuted">
-                {t.agenda.calendarSynced}
-              </Text>
-            ) : null}
-          </View>
-          <Icon name="chevron" size="sm" color="textMuted" />
-        </Pressable>
-        <ChoiceGroup
-          accessibilityLabel={t.agenda.segment}
-          options={segmentOptions}
-          value={segment}
-          onChange={setSegment}
-        />
-        {walksOnly ? (
-          <ChoiceGroup
-            accessibilityLabel={t.myWalks.role}
-            options={walkRoleOptions}
-            value={walkRole}
-            onChange={setWalkRole}
-          />
-        ) : null}
-        {caresOnly ? (
-          <ChoiceGroup
-            accessibilityLabel={t.agenda.careRole}
-            options={careRoleOptions}
-            value={careRole}
-            onChange={setCareRole}
-          />
-        ) : null}
-        <ChoiceGroup
-          accessibilityLabel={t.myWalks.when}
-          options={whenOptions}
-          value={when}
-          onChange={setWhen}
-        />
-        {partlyFailed && !loading ? (
-          <Banner
-            tone="warning"
-            message={t.agenda.partialError}
-            action={{ label: t.common.retry, onPress: () => void refresh() }}
-          />
-        ) : null}
-      </View>
-      {loading ? (
-        <SkeletonList
-          shape="card"
-          count={4}
-          testID="agenda-skeleton"
-          style={{ padding: spacing.lg }}
-        />
-      ) : failed ? (
-        <ErrorState error={failed.error} onRetry={() => void refresh()} />
-      ) : (
-        <FlatList
-          style={{ flex: 1 }}
-          data={rows}
-          keyExtractor={(row) => row.key}
-          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
-          renderItem={({ item }) => renderRow(item)}
-          ListEmptyComponent={empty()}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
+    <ListScreen
+      edges={['left', 'right']}
+      testID="agenda"
+      status={status}
+      loading={<SkeletonList shape="listItem" count={4} testID="agenda-skeleton" />}
+      empty={empty()}
+      error={failed ? { error: failed.error, onRetry: () => void refresh() } : undefined}
+      refreshing={refreshing}
+      onRefresh={() => void refresh()}
+      filters={
+        <>
+          {canAskCare ? (
+            <View style={{ alignItems: 'flex-end' }}>
+              <TextLink accessibilityRole="button" label={t.agenda.askCare} onPress={askCare} />
+            </View>
+          ) : null}
+          <ListGroup>
+            <ListRow
+              title={t.agenda.addToCalendar}
+              accessibilityLabel={t.agenda.addToCalendar}
+              subtitle={calendarFeed.data?.enabled ? t.agenda.calendarSynced : undefined}
+              onPress={() => router.push('/calendar-sync')}
             />
-          }
-        />
-      )}
-    </Screen>
+          </ListGroup>
+          <FilterRow
+            label={t.agenda.segment}
+            options={segmentOptions}
+            value={segment}
+            onChange={setSegment}
+          />
+          {walksOnly ? (
+            <FilterRow
+              label={t.myWalks.role}
+              options={walkRoleOptions}
+              value={walkRole}
+              onChange={setWalkRole}
+            />
+          ) : null}
+          {caresOnly ? (
+            <FilterRow
+              label={t.agenda.careRole}
+              options={careRoleOptions}
+              value={careRole}
+              onChange={setCareRole}
+            />
+          ) : null}
+          <FilterRow label={t.myWalks.when} options={whenOptions} value={when} onChange={setWhen} />
+          {partlyFailed && !loading ? (
+            <Banner
+              tone="warning"
+              message={t.agenda.partialError}
+              action={{ label: t.common.retry, onPress: () => void refresh() }}
+            />
+          ) : null}
+        </>
+      }
+    >
+      {days.map((day, index) => (
+        <View key={day.key}>
+          <SectionHeader first={index === 0} title={day.label} />
+          <ListGroup>{day.entries.map(renderEntry)}</ListGroup>
+        </View>
+      ))}
+    </ListScreen>
   );
 }

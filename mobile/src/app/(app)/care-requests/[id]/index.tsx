@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, RefreshControl, View } from 'react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import { Alert, View } from 'react-native';
 
 import {
   useAcceptCareApplication,
@@ -18,6 +18,7 @@ import { useReviewedPerson } from '@/api/reviews';
 import type { CareApplication, CareCandidate, CareRequest } from '@/api/types';
 import { useSession } from '@/auth';
 import {
+  ActionMenu,
   Avatar,
   Badge,
   Banner,
@@ -25,16 +26,22 @@ import {
   CandidateRow,
   Card,
   CareDisclaimer,
+  CareFacts,
+  DetailScreen,
+  EmptyState,
   ErrorState,
-  Icon,
   LegalCategoryBadge,
-  ListItem,
-  SkeletonList,
+  ListGroup,
+  ListRow,
   ReviewPrompt,
-  Screen,
+  SectionHeader,
+  SkeletonList,
   Text,
   TextField,
   firstName,
+  type ActionBarProps,
+  type ActionMenuAction,
+  type CareFact,
 } from '@/components';
 import { careLimits, careTitle, dogNames, formatCarePeriod, hasLegalCategoryDog } from '@/lib/care';
 import { useCareDisclaimer } from '@/lib/careDisclaimer';
@@ -61,11 +68,13 @@ function repeatText(request: CareRequest): string | null {
 }
 
 /**
- * A care request. Its creator (and the other owners of its dogs) see the ranked candidates, accept
- * or decline an application, offer a walk first to a stranger, cancel the request or stop its
- * repetition. Anyone else sees the request (the commune only, never an address), proposes their
- * help with an optional message, withdraws their application, or answers the invitation they
- * received. The disclaimer comes before the first application, once per device.
+ * A care request, on the detail template (charter 5.1). Its creator (and the other owners of its
+ * dogs) see the ranked candidates, accept or decline an application, offer a walk first to a
+ * stranger, cancel the request or stop its repetition. Anyone else sees the request (the commune
+ * only, never an address), proposes their help with an optional message, withdraws their
+ * application, or answers the invitation they received. The disclaimer comes before the first
+ * application, once per device. Secondary and destructive actions are in the « … » menu; the one
+ * primary action (propose my help, accept the invitation) is docked.
  */
 export default function CareRequestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -76,16 +85,18 @@ export default function CareRequestScreen() {
 
   if (request.isPending) {
     return (
-      <Screen scroll={false}>
-        <SkeletonList shape="detail" count={1} testID="care-request-skeleton" />
-      </Screen>
+      <DetailScreen
+        status="loading"
+        loading={<SkeletonList shape="detail" count={1} testID="care-request-skeleton" />}
+      />
     );
   }
   if (request.isError) {
     return (
-      <Screen scroll={false}>
-        <ErrorState error={request.error} onRetry={() => request.refetch()} />
-      </Screen>
+      <DetailScreen
+        status="error"
+        error={<ErrorState error={request.error} onRetry={() => request.refetch()} />}
+      />
     );
   }
   const data = request.data;
@@ -113,7 +124,7 @@ function CareRequestView({
   isCreator: boolean;
   refetchRequest: () => Promise<unknown>;
 }) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const router = useGuardedRouter();
   const { user } = useSession();
   const reviewedPerson = useReviewedPerson(request, user?.id);
@@ -132,6 +143,11 @@ function CareRequestView({
   const cancel = useCancelCareRequest(request.id);
   const stopSeries = useStopCareSeries(request.id);
   const onError = (error: unknown) => setActionError(errorMessage(error));
+  const carer = useCarerSide(request, {
+    enabled: !ownerSide,
+    onError,
+    clearError: () => setActionError(null),
+  });
   const active = request.status === 'Open' || request.status === 'Confirmed';
   const repeat = repeatText(request);
   const canStopSeries =
@@ -168,168 +184,168 @@ function CareRequestView({
     ]);
   }
 
+  // Secondary and destructive actions go to the « … » menu (charter 5.1); « Annuler la demande »
+  // comes last, in red.
+  const menuActions: ActionMenuAction[] = [
+    ...(canStopSeries ? [{ id: 'stopSeries', label: t.care.stopSeries }] : []),
+    ...carer.menu,
+    ...(!isCreator ? [{ id: 'report', label: t.report.action }] : []),
+    ...(ownerSide && active
+      ? [{ id: 'cancelRequest', label: t.care.cancelRequest, destructive: true }]
+      : []),
+  ];
+  function onMenuAction(id: string) {
+    if (id === 'stopSeries') confirmStopSeries();
+    else if (id === 'cancelRequest') confirmCancel();
+    else if (id === 'report') {
+      router.push(
+        reportHref('careRequest', request.id, request.createdBy?.displayName ?? t.care.deletedUser),
+      );
+    } else carer.onMenuAction(id);
+  }
+
+  const facts: CareFact[] = [
+    { label: t.care.factPlace, value: placeText(request) },
+    ...(request.areaLabel
+      ? [{ label: t.care.factArea, value: format(t.care.areaLabel, { area: request.areaLabel }) }]
+      : []),
+    ...(repeat ? [{ label: t.care.factRepeat, value: repeat }] : []),
+  ];
+
   return (
-    <Screen
+    <DetailScreen
       testID="care-request"
-      edges={['left', 'right', 'bottom']}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={async () => {
-            setRefreshing(true);
-            try {
-              await Promise.all([refetchRequest(), ownerSide ? refetchCandidates() : null]);
-            } finally {
-              setRefreshing(false);
+      refreshing={refreshing}
+      onRefresh={async () => {
+        setRefreshing(true);
+        try {
+          await Promise.all([refetchRequest(), ownerSide ? refetchCandidates() : null]);
+        } finally {
+          setRefreshing(false);
+        }
+      }}
+      actionBar={carer.actionBar}
+      header={
+        <View style={{ gap: spacing.md }}>
+          <Stack.Screen options={{ title: t.care.newTitle }} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+            <Badge
+              label={enumLabel('CareRequestStatus', request.status)}
+              tone={request.status === 'Open' ? 'warning' : 'neutral'}
+            />
+            {ownerSide && request.isPublished ? (
+              <Badge label={t.care.published} tone="info" />
+            ) : null}
+          </View>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: spacing.md,
+            }}
+          >
+            <Text variant="title" accessibilityRole="header" style={{ flex: 1 }}>
+              {careTitle(request)}
+            </Text>
+            {menuActions.length > 0 ? (
+              <ActionMenu
+                testID="care-request-menu"
+                label={t.care.requestActionsA11y}
+                actions={menuActions}
+                onAction={onMenuAction}
+              />
+            ) : null}
+          </View>
+          <Text color="textMuted">{formatCarePeriod(request.startsAt, request.endsAt)}</Text>
+          <CareFacts facts={facts} />
+          {isCreator ? (
+            <Text color="textMuted">{t.care.byMe}</Text>
+          ) : request.createdBy ? (
+            <ListGroup>
+              <ListRow
+                avatar={
+                  <Avatar
+                    name={request.createdBy.displayName}
+                    photo={request.createdBy}
+                    size="md"
+                  />
+                }
+                title={format(t.care.by, { name: request.createdBy.displayName })}
+                onPress={() =>
+                  router.push({ pathname: '/users/[id]', params: { id: request.createdBy!.id } })
+                }
+              />
+            </ListGroup>
+          ) : (
+            <Text color="textMuted">{format(t.care.by, { name: t.care.deletedUser })}</Text>
+          )}
+          {ownerSide && request.target ? (
+            <Text color="textMuted">
+              {format(t.care.targetLine, { name: request.target.displayName })}
+            </Text>
+          ) : null}
+          {actionError ? <Banner tone="danger" message={actionError} /> : null}
+          <ReviewPrompt
+            request={request}
+            other={reviewedPerson}
+            onLeave={() =>
+              router.push({ pathname: '/care-requests/[id]/review', params: { id: request.id } })
             }
-          }}
-          tintColor={colors.primary}
-          colors={[colors.primary]}
-        />
+          />
+        </View>
       }
     >
-      <Stack.Screen options={{ title: t.care.newTitle }} />
-      <Card style={{ gap: spacing.sm }}>
-        <Text variant="title">{careTitle(request)}</Text>
-        <Text>{formatCarePeriod(request.startsAt, request.endsAt)}</Text>
-        {repeat ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <Icon name="repeat" size="sm" color="textMuted" />
-            <Text color="textMuted">{repeat}</Text>
-          </View>
+      <SectionHeader title={t.care.dogsTitle} />
+      <View style={{ gap: spacing.md }}>
+        {hasLegalCategoryDog(request.dogs) ? (
+          <Banner tone="warning" message={t.dog.legalReminder} />
         ) : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Icon name="pin" size="sm" color="textMuted" />
-          <Text color="textMuted">
-            {request.areaLabel
-              ? `${placeText(request)} · ${format(t.care.areaLabel, { area: request.areaLabel })}`
-              : placeText(request)}
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          <Badge
-            label={enumLabel('CareRequestStatus', request.status)}
-            tone={request.status === 'Open' ? 'warning' : 'neutral'}
-          />
-          {ownerSide && request.isPublished ? <Badge label={t.care.published} tone="info" /> : null}
-        </View>
-      </Card>
-
-      <ReviewPrompt
-        request={request}
-        other={reviewedPerson}
-        onLeave={() =>
-          router.push({ pathname: '/care-requests/[id]/review', params: { id: request.id } })
-        }
-      />
-
-      {isCreator ? (
-        <Text color="textMuted">{t.care.byMe}</Text>
-      ) : request.createdBy ? (
-        <ListItem
-          title={format(t.care.by, { name: request.createdBy.displayName })}
-          left={<Avatar name={request.createdBy.displayName} photo={request.createdBy} size="md" />}
-          right={<Icon name="chevron" size="sm" color="textMuted" />}
-          onPress={() =>
-            router.push({ pathname: '/users/[id]', params: { id: request.createdBy!.id } })
-          }
-        />
-      ) : (
-        <Text color="textMuted">{format(t.care.by, { name: t.care.deletedUser })}</Text>
-      )}
-      {ownerSide && request.target ? (
-        <Text color="textMuted">
-          {format(t.care.targetLine, { name: request.target.displayName })}
-        </Text>
-      ) : null}
-
-      <Text variant="heading">{t.care.dogsTitle}</Text>
-      {hasLegalCategoryDog(request.dogs) ? (
-        <Banner tone="warning" message={t.dog.legalReminder} />
-      ) : null}
-      <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-        {request.dogs.map((dog) => (
-          <ListItem
-            key={dog.id}
-            title={dog.name}
-            subtitle={enumLabel('DogSize', dog.size)}
-            left={<Avatar name={dog.name} photo={dog} size="md" kind="dog" />}
-            below={
-              dog.legalCategory !== 'None' ? (
-                <LegalCategoryBadge category={dog.legalCategory} />
-              ) : undefined
-            }
-            right={<Icon name="chevron" size="sm" color="textMuted" />}
-            onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
-          />
-        ))}
-      </Card>
+        <ListGroup>
+          {request.dogs.map((dog) => (
+            <ListRow
+              key={dog.id}
+              title={dog.name}
+              subtitle={enumLabel('DogSize', dog.size)}
+              avatar={<Avatar name={dog.name} photo={dog} size="md" kind="dog" />}
+              below={
+                dog.legalCategory !== 'None' ? (
+                  <LegalCategoryBadge category={dog.legalCategory} />
+                ) : undefined
+              }
+              onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
+            />
+          ))}
+        </ListGroup>
+      </View>
 
       {request.note ? (
-        <View style={{ gap: spacing.sm }}>
-          <Text variant="heading">{t.care.noteTitle}</Text>
+        <>
+          <SectionHeader title={t.care.noteTitle} />
           <Card>
             <Text>{request.note}</Text>
           </Card>
-        </View>
+        </>
       ) : null}
 
       {request.currentCareId ? (
-        <Button
-          label={t.care.seeCare}
-          onPress={() =>
-            router.push({ pathname: '/cares/[id]', params: { id: request.currentCareId! } })
-          }
-        />
+        <View style={{ paddingTop: spacing.xl }}>
+          <Button
+            label={t.care.seeCare}
+            variant="tonal"
+            onPress={() =>
+              router.push({ pathname: '/cares/[id]', params: { id: request.currentCareId! } })
+            }
+          />
+        </View>
       ) : null}
 
       {ownerSide ? (
         <Candidates request={request} candidates={candidates} onError={onError} />
       ) : (
-        <CarerActions request={request} onError={onError} clearError={() => setActionError(null)} />
+        carer.content
       )}
-
-      {canStopSeries || (ownerSide && active) ? (
-        <View style={{ gap: spacing.md }}>
-          {canStopSeries ? (
-            <Button
-              label={t.care.stopSeries}
-              variant="tonal"
-              loading={stopSeries.isPending}
-              onPress={confirmStopSeries}
-            />
-          ) : null}
-          {ownerSide && active ? (
-            <Button
-              label={t.care.cancelRequest}
-              variant="danger"
-              loading={cancel.isPending}
-              onPress={confirmCancel}
-            />
-          ) : null}
-        </View>
-      ) : null}
-      {!isCreator ? (
-        <Button
-          label={t.report.action}
-          variant="tonal"
-          onPress={() =>
-            router.push(
-              reportHref(
-                'careRequest',
-                request.id,
-                request.createdBy?.displayName ?? t.care.deletedUser,
-              ),
-            )
-          }
-        />
-      ) : null}
-      {actionError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {actionError}
-        </Text>
-      ) : null}
-    </Screen>
+    </DetailScreen>
   );
 }
 
@@ -374,56 +390,65 @@ function Candidates({
   }
 
   return (
-    <View style={{ gap: spacing.md }}>
-      <Text variant="heading">{t.care.candidatesTitle}</Text>
-      {candidates.isPending ? (
-        <SkeletonList shape="listItem" count={2} testID="candidates-skeleton" />
-      ) : candidates.isError ? (
-        <ErrorState error={candidates.error} onRetry={() => candidates.refetch()} />
-      ) : candidates.data.length === 0 ? (
-        <Text color="textMuted">{t.care.candidatesEmpty}</Text>
-      ) : (
-        candidates.data.map((candidate) => (
-          <CandidateRow
-            key={candidate.application.id}
-            candidate={candidate}
-            open={open}
-            busy={busy}
-            onAccept={() => confirmAccept(candidate)}
-            onDecline={() => confirmDecline(candidate)}
-            onProposeWalk={() => router.push('/walks/new')}
-            onOpenProfile={() =>
-              router.push({ pathname: '/users/[id]', params: { id: candidate.carer.id } })
-            }
-            onOpenConversation={
-              candidate.application.conversationId
-                ? () =>
-                    router.push({
-                      pathname: '/conversations/[id]',
-                      params: { id: candidate.application.conversationId! },
-                    })
-                : undefined
-            }
-          />
-        ))
-      )}
+    <View>
+      <SectionHeader title={t.care.candidatesTitle} />
+      <View style={{ gap: spacing.md }}>
+        {candidates.isPending ? (
+          <SkeletonList shape="listItem" count={2} testID="candidates-skeleton" />
+        ) : candidates.isError ? (
+          <ErrorState error={candidates.error} onRetry={() => candidates.refetch()} />
+        ) : candidates.data.length === 0 ? (
+          <EmptyState compact message={t.care.candidatesEmpty} />
+        ) : (
+          candidates.data.map((candidate) => (
+            <CandidateRow
+              key={candidate.application.id}
+              candidate={candidate}
+              open={open}
+              busy={busy}
+              onAccept={() => confirmAccept(candidate)}
+              onDecline={() => confirmDecline(candidate)}
+              onProposeWalk={() => router.push('/walks/new')}
+              onOpenProfile={() =>
+                router.push({ pathname: '/users/[id]', params: { id: candidate.carer.id } })
+              }
+              onOpenConversation={
+                candidate.application.conversationId
+                  ? () =>
+                      router.push({
+                        pathname: '/conversations/[id]',
+                        params: { id: candidate.application.conversationId! },
+                      })
+                  : undefined
+              }
+            />
+          ))
+        )}
+      </View>
     </View>
   );
 }
 
 /**
- * Someone else's view: answer the invitation I received, propose my help, or withdraw my
- * application. The disclaimer comes first, once per device.
+ * Someone else's side of the request: answer the invitation I received, propose my help, or
+ * withdraw my application. The disclaimer comes first, once per device. The one primary action
+ * (accept the invitation, propose my help) is docked; withdrawing and declining go to the « … »
+ * menu (charter 5.1). It is called whatever the side, so that the hooks keep their order:
+ * `enabled` is false for the owners, who get nothing from it.
  */
-function CarerActions({
-  request,
-  onError,
-  clearError,
-}: {
-  request: CareRequest;
-  onError: (error: unknown) => void;
-  clearError: () => void;
-}) {
+function useCarerSide(
+  request: CareRequest,
+  {
+    enabled,
+    onError,
+    clearError,
+  }: { enabled: boolean; onError: (error: unknown) => void; clearError: () => void },
+): {
+  content: ReactNode;
+  actionBar: ActionBarProps | undefined;
+  menu: ActionMenuAction[];
+  onMenuAction: (id: string) => void;
+} {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
   const disclaimer = useCareDisclaimer();
@@ -436,6 +461,13 @@ function CarerActions({
   const open = request.status === 'Open';
   const creatorName = request.createdBy ? firstName(request.createdBy.displayName) : '';
   const busy = apply.isPending || accept.isPending || decline.isPending || withdraw.isPending;
+  const none = {
+    content: null,
+    actionBar: undefined,
+    menu: [] as ActionMenuAction[],
+    onMenuAction: () => undefined,
+  };
+  if (!enabled) return none;
 
   const addressLater =
     request.place === 'OwnerHome' ? (
@@ -445,11 +477,19 @@ function CarerActions({
     ) : null;
 
   // The disclaimer stands before any answer that commits me: applying or accepting an invitation.
+  // Its own button is the one primary action while it shows (no docked bar).
   const needsDisclaimer =
     open &&
     (mine === null ? request.isPublished : mine.status === 'Pending' && mine.origin === 'Invited');
   if (needsDisclaimer && disclaimer.accepted === false) {
-    return <CareDisclaimer onAccept={disclaimer.accept} />;
+    return {
+      ...none,
+      content: (
+        <View style={{ paddingTop: spacing.xl }}>
+          <CareDisclaimer onAccept={disclaimer.accept} />
+        </View>
+      ),
+    };
   }
 
   // The care conversation with the creator, opened with my application or invitation.
@@ -470,16 +510,20 @@ function CarerActions({
   if (mine) {
     const status = enumLabel('CareApplicationStatus', mine.status);
     if (open && mine.status === 'Pending' && mine.origin === 'Invited') {
-      return (
-        <View style={{ gap: spacing.md }}>
-          <Text variant="subheading">{format(t.care.myInvitation, { name: creatorName })}</Text>
-          {addressLater}
-          {discuss}
-          <Button
-            label={t.care.acceptInvitation}
-            loading={accept.isPending}
-            disabled={busy}
-            onPress={() => {
+      return {
+        content: (
+          <View style={{ gap: spacing.md, paddingTop: spacing.xl }}>
+            <Text variant="subheading">{format(t.care.myInvitation, { name: creatorName })}</Text>
+            {addressLater}
+            {discuss}
+          </View>
+        ),
+        actionBar: {
+          primary: {
+            label: t.care.acceptInvitation,
+            loading: accept.isPending,
+            disabled: busy,
+            onPress: () => {
               clearError();
               Alert.alert(
                 t.care.acceptInvitationTitle,
@@ -492,85 +536,93 @@ function CarerActions({
                   },
                 ],
               );
-            }}
-          />
-          <Button
-            label={t.care.declineInvitation}
-            variant="tonal"
-            loading={decline.isPending}
-            disabled={busy}
-            onPress={() => {
-              clearError();
-              Alert.alert(
-                t.care.declineInvitationTitle,
-                format(t.care.declineMessage, { name: creatorName }),
-                [
-                  { text: t.common.cancel, style: 'cancel' },
-                  {
-                    text: t.care.declineInvitation,
-                    style: 'destructive',
-                    onPress: () => decline.mutate(mine.id, { onError }),
-                  },
-                ],
-              );
-            }}
-          />
-        </View>
-      );
+            },
+          },
+        },
+        menu: [{ id: 'declineInvitation', label: t.care.declineInvitation, destructive: true }],
+        onMenuAction: (id) => {
+          if (id !== 'declineInvitation' || busy) return;
+          clearError();
+          Alert.alert(
+            t.care.declineInvitationTitle,
+            format(t.care.declineMessage, { name: creatorName }),
+            [
+              { text: t.common.cancel, style: 'cancel' },
+              {
+                text: t.care.declineInvitation,
+                style: 'destructive',
+                onPress: () => decline.mutate(mine.id, { onError }),
+              },
+            ],
+          );
+        },
+      };
     }
-    return (
-      <View style={{ gap: spacing.md }}>
-        <Text variant="subheading">{format(t.care.myApplication, { status })}</Text>
-        {mine.message ? <Text color="textMuted">{mine.message}</Text> : null}
-        {discuss}
-        {mine.status === 'Pending' && mine.origin === 'Applied' ? (
-          <Button
-            label={t.care.withdraw}
-            variant="tonal"
-            loading={withdraw.isPending}
-            disabled={busy}
-            onPress={() => {
-              clearError();
-              Alert.alert(t.care.withdrawTitle, t.care.withdrawMessage, [
-                { text: t.common.cancel, style: 'cancel' },
-                {
-                  text: t.care.withdrawConfirm,
-                  style: 'destructive',
-                  onPress: () => withdraw.mutate(mine.id, { onError }),
-                },
-              ]);
-            }}
-          />
-        ) : null}
-      </View>
-    );
+    const canWithdraw = mine.status === 'Pending' && mine.origin === 'Applied';
+    return {
+      content: (
+        <View style={{ gap: spacing.md, paddingTop: spacing.xl }}>
+          <Text variant="subheading">{format(t.care.myApplication, { status })}</Text>
+          {mine.message ? <Text color="textMuted">{mine.message}</Text> : null}
+          {discuss}
+        </View>
+      ),
+      actionBar: undefined,
+      menu: canWithdraw ? [{ id: 'withdraw', label: t.care.withdraw, destructive: true }] : [],
+      onMenuAction: (id) => {
+        if (id !== 'withdraw' || busy) return;
+        clearError();
+        Alert.alert(t.care.withdrawTitle, t.care.withdrawMessage, [
+          { text: t.common.cancel, style: 'cancel' },
+          {
+            text: t.care.withdrawConfirm,
+            style: 'destructive',
+            onPress: () => withdraw.mutate(mine.id, { onError }),
+          },
+        ]);
+      },
+    };
   }
 
   if (!open || !request.isPublished) {
-    return <Text color="textMuted">{t.care.notOpen}</Text>;
+    return {
+      ...none,
+      content: (
+        <Text color="textMuted" style={{ paddingTop: spacing.xl }}>
+          {t.care.notOpen}
+        </Text>
+      ),
+    };
   }
-  return (
-    <View style={{ gap: spacing.md }}>
-      <Text variant="heading">{t.care.help}</Text>
-      {addressLater}
-      <TextField
-        label={t.care.helpMessage}
-        optional
-        hint={t.care.helpMessageHint}
-        value={message}
-        onChangeText={setMessage}
-        maxLength={careLimits.applicationMessage}
-        multiline
-      />
-      <Button
-        label={t.care.help}
-        loading={apply.isPending}
-        disabled={busy || disclaimer.accepted === null}
-        onPress={() => {
+  return {
+    ...none,
+    content: (
+      <View>
+        <SectionHeader title={t.care.help} />
+        <View style={{ gap: spacing.md }}>
+          {addressLater}
+          <TextField
+            label={t.care.helpMessage}
+            optional
+            hint={t.care.helpMessageHint}
+            value={message}
+            onChangeText={setMessage}
+            maxLength={careLimits.applicationMessage}
+            multiline
+          />
+        </View>
+      </View>
+    ),
+    actionBar: {
+      primary: {
+        label: t.care.help,
+        loading: apply.isPending,
+        disabled: busy || disclaimer.accepted === null,
+        onPress: () => {
           clearError();
           apply.mutate(message, { onError });
-        }}
-      />
-    </View>
-  );
+        },
+      },
+    },
+  };
 }

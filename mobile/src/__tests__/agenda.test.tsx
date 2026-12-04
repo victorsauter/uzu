@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { sessionStore } from '@/auth/sessionStore';
@@ -239,5 +240,46 @@ describe('the Agenda screen', () => {
     await openAgenda(routes);
     expect(await screen.findByText('Tour du lac')).toBeTruthy();
     expect(screen.getByText(t.agenda.partialError)).toBeTruthy();
+  });
+});
+
+describe('the Agenda screen layout (charter 5.3)', () => {
+  it('groups each day in one list card under its own header', async () => {
+    await openAgenda(
+      agendaRoutes({
+        organized: [walkResult({ id: 'w1', title: 'Tour du lac', startsAt: careInDays(3, 10) })],
+        joined: [walkResult({ id: 'w2', title: 'Forêt du Hardt', startsAt: careInDays(1, 18) })],
+        ownerCares: [careFixture({ startsAt: careInDays(1, 9), endsAt: careInDays(1, 12) })],
+      }),
+    );
+    await screen.findByText('Tour du lac');
+
+    // One header per day: tomorrow (a care and a walk) and in three days (a walk).
+    const headers = screen.getAllByRole('header').map((node) => String(node.props.children));
+    expect(headers).toHaveLength(2);
+    expect(headers[0]).toBe(t.dates.tomorrow);
+    // Walks and cares are rows of the group: one button each, no card with buttons inside; the
+    // hairline sits between the two rows of tomorrow only.
+    expect(cardLabels(/Tour du lac|Forêt du Hardt|Garde à la journée/)).toHaveLength(3);
+    expect(screen.getAllByTestId('list-row-separator')).toHaveLength(1);
+  });
+
+  it('keeps « Demander une garde » at the top as a link of at least 44', async () => {
+    await openAgenda(agendaRoutes());
+    await screen.findByText(t.agenda.emptyAllTitle);
+    const link = screen.getAllByRole('button', { name: t.agenda.askCare })[0]!;
+    expect(StyleSheet.flatten(link.props.style).minHeight).toBeGreaterThanOrEqual(44);
+  });
+
+  it('shows the mascot in its empty state, and the calendar row with its synced status', async () => {
+    await openAgenda({
+      ...agendaRoutes(),
+      'GET /api/v1/calendar-feed': () => ok({ enabled: true, url: 'https://uzu.test/cal.ics' }),
+    });
+    expect(await screen.findByText(t.agenda.emptyAllTitle)).toBeTruthy();
+    expect(screen.getByTestId('mascot-curious', { includeHiddenElements: true })).toBeTruthy();
+    expect(await screen.findByText(t.agenda.calendarSynced)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: new RegExp(t.agenda.addToCalendar) }));
+    await waitFor(() => expect(screen).toHavePathname('/calendar-sync'));
   });
 });

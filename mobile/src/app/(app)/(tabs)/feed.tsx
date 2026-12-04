@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
 import { feedItemKey, feedItems, useFeed } from '@/api/feed';
+import { feedVisitKeys, useVisitFeed, type LastFeedVisit } from '@/api/feedVisit';
 import type { FeedFilter, FeedItem, GeoPoint } from '@/api/types';
 import {
   AgendaButton,
@@ -10,15 +13,19 @@ import {
   ErrorState,
   FeedCard,
   FeedFilterChips,
+  firstName,
+  Mascot,
   Screen,
   SkeletonList,
   Text,
   useTabBarInset,
 } from '@/components';
+import { useSession } from '@/auth';
+import { newCountCaption } from '@/lib/feedGreeting';
 import { useUserLocation } from '@/lib/location';
 import { useGuardedRouter } from '@/lib/navigation';
 import { markLaunch } from '@/lib/perf';
-import { t } from '@/strings';
+import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 /**
@@ -36,9 +43,42 @@ function FeedSkeleton() {
 }
 
 /**
+ * The greeting row (charter 6.1): the happy mascot, « Bonjour Marie » in the display role and the
+ * caption of what is new under it, then the agenda button at the right. The caption waits for the
+ * answer of the visit, so that « Tu es à jour. » is never shown and then replaced.
+ */
+function Greeting({ caption }: { caption: string | null }) {
+  const { spacing } = useTheme();
+  const { user } = useSession();
+  const title = user
+    ? format(t.feed.greetingNamed, { name: firstName(user.displayName) })
+    : t.feed.greeting;
+  return (
+    <View
+      testID="feed-greeting"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+    >
+      <Mascot expression="happy" size="md" />
+      <View style={{ flex: 1 }}>
+        <Text variant="display">{title}</Text>
+        {caption !== null ? (
+          <Text variant="body" color="textMuted" accessibilityLiveRegion="polite">
+            {caption}
+          </Text>
+        ) : null}
+      </View>
+      <AgendaButton />
+    </View>
+  );
+}
+
+/**
  * « Fil » tab: the news around me, newest first (`GET /feed`): souvenirs, walks that were just
- * created, dogs that just arrived, birthdays. « + Souvenir » opens the composer; « Autour de moi »
- * and « Mes amis » narrow the feed (one at a time, touching the lit one again shows everything).
+ * created, dogs that just arrived, birthdays. It opens on the greeting row (the happy mascot, « Bonjour
+ * Marie » and what is new since the last visit, `useVisitFeed`); creating a souvenir goes through the
+ * tab bar's create button. « Autour de moi » and « Mes amis » narrow the feed (one at a time, touching
+ * the lit one again shows everything). The first new walk is the fawn coat block, the one strong
+ * element of the screen; the feed ends on « Tu es à jour. ».
  * The device position goes along when there is one; without it the API uses my area, and the feed
  * answers all the same. The first read waits for the position for a second and a half at most (the last known one counts at once); a
  * position that comes later does not reload the list, the next refresh uses it. Pull to refresh, the next page loads at the end of the list.
@@ -63,7 +103,24 @@ export default function FeedScreen() {
   // Settled during rendering (React's way of adjusting state to what just changed): no extra frame.
   if (ready && started === null) setStarted({ coords: location.coords });
   const feed = useFeed(filter, location.coords, started !== null, started?.coords != null);
+
+  // A visit is recorded when the tab is shown, with the position the feed reads with; the hook
+  // keeps the 30-minute rule and the 404 fallback. While it is under way the last answer stays.
+  const visit = useVisitFeed();
+  const { mutate: recordVisit } = visit;
+  const startedCoords = started === null ? undefined : started.coords;
+  useFocusEffect(
+    useCallback(() => {
+      if (startedCoords !== undefined) recordVisit(startedCoords);
+    }, [startedCoords, recordVisit]),
+  );
+  const queryClient = useQueryClient();
+  const lastVisit = queryClient.getQueryData<LastFeedVisit>(feedVisitKeys.last);
+  const visitKnown = visit.data !== undefined || lastVisit !== undefined;
+  const caption = visitKnown ? newCountCaption(visit.data ?? lastVisit?.visit ?? null) : null;
   const items = useMemo(() => feedItems(feed.data), [feed.data]);
+  // At most one coat block per screen: the first new walk is it, the next ones are plain cards.
+  const firstNewWalk = useMemo(() => items.find((item) => item.kind === 'NewWalk'), [items]);
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = feed;
   // The first page on screen ends the launch timing (`[perf]` logs, see `src/lib/perf.ts`).
   const firstPageReady = feed.data !== undefined;
@@ -115,26 +172,21 @@ export default function FeedScreen() {
     );
   }
 
+  // The greeting row and the filter chips: above the loading and error states, and the first thing
+  // the list scrolls.
+  const header = (
+    <View style={{ gap: spacing.sm }}>
+      <Greeting caption={caption} />
+      <FeedFilterChips value={filter} onChange={setFilter} />
+    </View>
+  );
+
   return (
     <Screen scroll={false} padded={false} edges={['top', 'left', 'right']}>
-      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Text variant="title" style={{ flex: 1 }}>
-            {t.feed.title}
-          </Text>
-          <Button
-            label={t.souvenir.add}
-            accessibilityLabel={t.souvenir.addA11y}
-            variant="tonal"
-            onPress={() => router.push('/souvenirs/new')}
-          />
-          <AgendaButton />
-        </View>
-        <FeedFilterChips value={filter} onChange={setFilter} />
-      </View>
       {feed.isPending || (feed.isError && !feed.data) ? (
         // Loading and error states stay above the floating tab bar.
         <View style={{ flex: 1, paddingBottom: tabBarInset }}>
+          <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg }}>{header}</View>
           {feed.isPending ? (
             <FeedSkeleton />
           ) : (
@@ -155,7 +207,8 @@ export default function FeedScreen() {
             flexGrow: 1,
           }}
           scrollIndicatorInsets={{ bottom: tabBarInset }}
-          renderItem={({ item }) => <FeedCard item={item} />}
+          ListHeaderComponent={header}
+          renderItem={({ item }) => <FeedCard item={item} coatBlock={item === firstNewWalk} />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
           ListEmptyComponent={empty()}
@@ -177,6 +230,17 @@ export default function FeedScreen() {
                   onPress={() => void fetchNextPage()}
                 />
               </View>
+            ) : items.length > 0 && !hasNextPage ? (
+              // The end of the feed (charter 5.3, 6.1). No mascot: the greeting has the screen's one.
+              <Text
+                testID="feed-end"
+                variant="caption"
+                color="textMuted"
+                align="center"
+                style={{ paddingTop: spacing.md }}
+              >
+                {t.states.upToDate}
+              </Text>
             ) : undefined
           }
           refreshControl={

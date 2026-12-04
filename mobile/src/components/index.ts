@@ -24,11 +24,17 @@ export { CarerCard, type CarerCardProps } from './CarerCard';
 export { CareRequestForm, type CarePerson, type CareRequestFormProps } from './CareRequestForm';
 export {
   Chip,
+  ChipFace,
+  ChipRow,
   ChoiceGroup,
+  type ChipFaceProps,
+  type ChipKind,
   type ChipProps,
+  type ChipRowProps,
   type ChoiceGroupProps,
   type ChoiceOption,
 } from './Chip';
+export { SegmentedControl, type SegmentedControlProps } from './SegmentedControl';
 export { CommentComposer, type CommentComposerProps } from './CommentComposer';
 export { CommentRow, type CommentRowProps } from './CommentRow';
 export { DateField, type DateFieldProps } from './DateField';

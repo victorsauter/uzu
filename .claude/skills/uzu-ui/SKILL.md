@@ -13,7 +13,7 @@ in code yet » (for example the coat block, the docked ActionBar).
 The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but a component reads them only from its own migration step (`Button`, `IconButton`,
-`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`). Until the migration of `docs/plan-ui-charter.md` adds them:
+`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`; `Chip`, `ChipRow` and `SegmentedControl` since B2, `Chip` has four kinds: filter 36, choice 44, floating 44, dog tag 28). Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -65,7 +65,7 @@ with its test, exactly as the charter describes it.
 9. A walk never shows a cover photo: it shows its map and pin. The profile has no cover photo in new
    designs (its removal from the app, with the erasure of the photos already uploaded, needs a
    specification line first).
-10. Selected chip: warm-black fill in light, `pro` fill in dark. Filter chip rows scroll with a fade at the edge, never clipped.
+10. Selected chip: warm-black fill in light, `pro` fill in dark (`Chip`; a row is a `ChipRow`, which scrolls with a fade at the edge, never clipped). A choice between two named options is a `SegmentedControl`.
 11. Glass only on the floating navigation layer on iOS; never on content; never on Android.
 12. Never move a control whose place an ADR fixes (tab bar, create button, map search and chips)
     without a new ADR.
@@ -83,6 +83,7 @@ with its test, exactly as the charter describes it.
 | Spacing | inset 16 · sections 24 · title to content 12 · cards 12 · card padding 16 · inside 8 | `spacing` |
 | Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii.xl` (28) |
 | Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
+| Chips | filter 36 · form choice 44 with a check · floating 44 on `Material` · dog tag 28 (not a button) · segmented track 44, segments 36 | `Chip` `kind`, `ChipRow`, `SegmentedControl`, `dogTag` |
 | Rows | 56 one line · 68 avatar and two lines | `rowHeights`; `ListGroup` and `ListRow` draw them, `SectionHeader` the titles, `Card` has the variants `plain`, `list`, `media`, `tinted` |
 | Fields | 52 at least, radius 12, border 1.5; label above, `optional` prop for « Facultatif », placeholder = an example, helper = a rule (replaced by the error); date, time, select with an icon at the right; stepper = field + two 44 buttons; switch row 56 | `TextField`, `DateField`, `DateTimeField` (`FieldRow` for side by side), `SelectField`, `Stepper`, `SwitchRow` |
 | Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |

@@ -246,6 +246,15 @@ export const badgeSizes = {
   sticker: 28,
 } as const;
 
+/**
+ * The dog tag chip (charter 4.4): 28 high, not a button, with a round thumbnail of 20 inside (an
+ * exception to `avatarSizes`).
+ */
+export const dogTag = {
+  height: 28,
+  thumbnail: 20,
+} as const;
+
 /** The sticker badge's own drawing (charter 4.5, ADR 0066 decisions 15 and 16). */
 export const stickerBadge = {
   /** Slant, in the string form `transform` takes. */
@@ -458,6 +467,7 @@ export interface Theme {
   iconSizes: typeof iconSizes;
   badgeSizes: typeof badgeSizes;
   stickerBadge: typeof stickerBadge;
+  dogTag: typeof dogTag;
   borderWidths: typeof borderWidths;
   opacity: typeof opacity;
   buttonLabels: typeof buttonLabels;
@@ -483,6 +493,7 @@ export const lightTheme: Theme = {
   iconSizes,
   badgeSizes,
   stickerBadge,
+  dogTag,
   borderWidths,
   opacity,
   buttonLabels,

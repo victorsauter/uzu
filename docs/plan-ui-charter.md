@@ -218,8 +218,9 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
       The current `secondary` maps to `tonal`.
 - [x] `IconButton` (44 tonal, 44 on material on iOS and 48 on Android, 36 compact) replacing the hand-built round buttons
       (`ActionMenu`, `AgendaButton`, `LocateButton`, `RoundButton`, remove-photo badges).
-- [ ] `Chip`: one component with `size` (36/44) and a `floating` variant on `Material`; selected is a
-      filled warm black; `MapChip` and `FiltersPill` removed.
+- [x] `Chip`: one component with `kind` (filter 36, choice 44, floating 44 on `Material`, dog tag 28);
+      selected is a filled warm black; `MapChip` removed, `FiltersPill` is now a thin `Chip`;
+      `ChipRow` fades at the edge; `SegmentedControl` (gallery only).
 - [x] `Badge` tones (`success`, `warning` on their soft pair), `CountBadge`, `StickerBadge` and the `Banner` icons.
 - [x] `Card` variants `plain`, `list`, `media`, `tinted`; `ListGroup` and `ListRow` draw the hairlines
       (replaces 22 `padding: 0` overrides and 9 hand-drawn separators).

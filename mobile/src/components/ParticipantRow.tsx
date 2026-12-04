@@ -53,7 +53,7 @@ export function ParticipantRow({
   trailing,
   background = 'surface',
 }: ParticipantRowProps) {
-  const { colors, radii, spacing } = useTheme();
+  const { colors, radii, spacing, rowHeights } = useTheme();
   const lines = useLineLimit(1);
   const { dog, owner } = participant;
   // The avatars' fallback fill is `primarySoft`: on a row of that colour, they take the surface.
@@ -97,6 +97,7 @@ export function ParticipantRow({
         onPress={() => onOpenDog(dog.id)}
         style={({ pressed }) => ({
           flex: 1,
+          minHeight: rowHeights.lg,
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing.md,

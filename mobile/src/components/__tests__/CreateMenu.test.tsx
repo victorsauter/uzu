@@ -98,6 +98,34 @@ describe('CreateMenu (the « Créer » sheet)', () => {
     expect(screen.queryByTestId('create-sheet')).toBeNull();
   });
 
+  it('mounts no sheet nor backdrop until it first opens, and an open one closes on a backdrop tap', async () => {
+    // On Android a sheet mounted closed with the tabs missed the container's later growth: it kept
+    // peeking under the tab bar with a full-screen backdrop that swallowed every tap.
+    const { __mountedSheets } = jest.requireMock<{
+      __mountedSheets: () => {
+        index?: number;
+        backdropComponent?: (props: object) => ReactElement<{ pressBehavior?: unknown }>;
+        onClose?: () => void;
+      }[];
+    }>('@gorhom/bottom-sheet');
+    const onClose = jest.fn();
+    mockApi({ 'GET /api/v1/me/dogs': () => ok([ownDog]) });
+    await renderSheet(onClose);
+    await act(async () => {});
+    expect(__mountedSheets()).toHaveLength(0);
+
+    await openSheet();
+    expect(__mountedSheets()).toHaveLength(1);
+    const sheet = __mountedSheets()[0]!;
+    expect(sheet.index).toBe(0);
+    expect(sheet.backdropComponent?.({}).props.pressBehavior).toBe('close');
+
+    // The backdrop's « close » ends in the sheet's `onClose`.
+    await act(async () => sheet.onClose?.());
+    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByTestId('create-sheet')).toBeNull());
+  });
+
   it('is titled « Créer » and lists the five actions, each with its one-line description', async () => {
     mockApi({ 'GET /api/v1/me/dogs': () => ok([ownDog]) });
     await renderSheet();

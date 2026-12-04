@@ -868,11 +868,13 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 ### 6.1 Feed (« Fil »)
 
 1. Greeting row: mascot « happy » (48) and « Bonjour Marie » (`display`), a caption under it in
-   `textMuted`. The caption carries a count (« Deux nouvelles à renifler aujourd'hui. »).
-   **Decided:** the figure counts what appeared in the member's feed since their last visit
-   (souvenirs and walks); with nothing new the caption is « Tu es à jour. ». The word « aujourd'hui » in the example is to
-   review when the specification line is written, since the count covers more than the day. Its
-   specification line (where the last visit is kept) is still to write before code; see section 13.
+   `textMuted`. The caption carries a count (« Deux nouvelles à renifler. »).
+   **Decided:** the figure counts the souvenir and new-walk cards that appeared in the member's feed
+   (filter « Tout », their own cards left out) since their last visit, kept on the account; with
+   nothing new the caption is « Tu es à jour. ». « Une nouvelle à renifler. » for one; words up to
+   nine, digits from 10; « Plus de 20 nouvelles à renifler. » beyond the cap. The word « aujourd'hui »
+   is dropped, since the count covers more than the day. A visit is recorded when the tab is opened,
+   at most once every 30 minutes. Specified in V2 §4.8.
 2. Filter chips « Autour de moi », « Mes amis ».
 3. A new walk near you as the fawn coat block: kicker « Nouvelle balade près de toi », title, date
    line, map strip with the pin, sticker badge « 8 places restantes », place line, light button
@@ -912,8 +914,8 @@ left), other results as quiet cards (title, date and distance line).
 
 ### 6.4 Profile
 
-1. Header: no cover photo (**Decided**; the cover photos already uploaded are erased; needs a
-   specification line, section 11). Avatar 96 and the
+1. Header: no cover photo (**Decided**; the cover is removed from the API and the photos already
+   uploaded are erased; specified in V2 §4.1). Avatar 96 and the
    name (`title`) with « Membre depuis … » on one row; the round « Agenda » button at the top right.
 2. Bio (`body`), interest tags (28).
 3. « Modifier mon profil » (`tonal`).
@@ -983,7 +985,7 @@ only in a greeting, a caption or an empty state.
 
 | Do | Do not |
 |---|---|
-| « Deux nouvelles à renifler aujourd'hui. » (caption) | « Renifler la balade » (button label) |
+| « Deux nouvelles à renifler. » (caption) | « Renifler la balade » (button label) |
 | « Trois discussions à renifler. » (caption) | « Oups, ta truffe s'est trompée » (error) |
 | « Pas encore de souvenir par ici » (empty state) | « Tu n'as encore rien publié » (scolds) |
 | « Inscrire Filou » (verb + object) | « Valider » (vague) |
@@ -1066,9 +1068,6 @@ platform documentation and drawn mock-ups.
 
 **Needs a specification line first** (`docs/specification-v2.md` or `docs/open-questions.md`):
 
-- removing the profile cover photo (decided: the photos already uploaded are erased) and its API
-  fields and endpoints;
-- the feed greeting with a count (decided: what is new since the member's last visit);
 - the « Ta prochaine balade » block, the weekly rhythm, « one year ago » memories, the weekly recap;
 - any new data shown on a screen.
 
@@ -1149,11 +1148,11 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   outside the empty and error states.
 - **Navigation:** the create button is still in the centre (`CentreTabBar.tsx`); the Android tab bar
   is the library's.
-- **Screens:** none is migrated. The profile still has its cover photo.
+- **Screens:** none is migrated. The profile still has its cover photo; the API still carries it until step D4 (removal specified in V2 §4.1).
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
-- **Feed greeting with a count:** decided (« Deux nouvelles à renifler aujourd'hui. », counting what
-  is new since the member's last visit); its specification line is not written yet.
+- **Feed greeting with a count:** decided and specified (V2 §4.8: « Deux nouvelles à renifler. », counting what
+  is new since the member's last visit, kept on the account); the endpoint is in the API, the greeting is drawn in step D1.
 - **Product ideas set aside (Default):** « Ta prochaine balade » in the inbox, weekly rhythm, « one
   year ago » memories, weekly recap. Each needs a specification line.
 

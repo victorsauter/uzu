@@ -227,10 +227,10 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [x] `TextLink` with a 44 pt target.
 - [x] `TextField` at 52; `DateField` and a `SelectField` drawn as fields. `DateTimeField`, `Stepper` and `SwitchRow` aligned on 4.10 too (B5).
 - [ ] `Avatar` takes a size name; `Skeleton` shapes use the same sizes.
-- [ ] `EmptyState`: mascot, one primary action; used for every empty list that is a muted line today.
+- [ ] `EmptyState`: mascot, one primary action (in code since B7); used for every empty list that is a muted line today (screens, phase D).
 - [ ] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware).
-- [ ] `Mascot`: the five expressions, built from the SVG files of `mobile/assets/brand/`. `react-native-svg` is not a dependency today and is to be added
-      (check the Expo SDK 58 documentation), because the charter requires an inline vector mascot,
+- [x] `Mascot`: the five expressions, built from the SVG files of `mobile/assets/brand/`. `react-native-svg` was added in B7
+      (Expo SDK 58, included in Expo Go), because the charter requires an inline vector mascot,
       never a bitmap.
 - [ ] Every interactive primitive goes through `PressableScale`.
 - **Done when:** the primitives render in the development-only gallery screen (`mobile/src/devtools/gallery/`, in code since A3 of the migration plan: one file per section, each primitive adds its own), tests green.

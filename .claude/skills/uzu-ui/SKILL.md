@@ -13,7 +13,7 @@ in code yet » (for example SectionHeader, the coat block, the docked ActionBar)
 The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but a component reads them only from its own migration step (`Button`, `IconButton`,
-`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`). Until the migration of `docs/plan-ui-charter.md` adds them:
+`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`; `Mascot`, `CoatBlock` and the mascot of `EmptyState` and `ErrorState` since B7). Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -85,6 +85,7 @@ with its test, exactly as the charter describes it.
 | Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
 | Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
 | Fields | 52 at least, radius 12, border 1.5; label above, `optional` prop for « Facultatif », placeholder = an example, helper = a rule (replaced by the error); date, time, select with an icon at the right; stepper = field + two 44 buttons; switch row 56 | `TextField`, `DateField`, `DateTimeField` (`FieldRow` for side by side), `SelectField`, `Stepper`, `SwitchRow` |
+| Mascot | 44 small form · 56 next to a line of text · 96 empty state | `mascotSizes` (`Mascot` `size` `sm`, `md`, `lg`), `mascotColors`; `coatBlock` (strip 96) |
 | Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |
 | Icons | 16 · 20 · 24 · 32 | `iconSizes` |
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android), read by `Button`, `TextLink`, `IconButton` through `lib/touchTarget.ts`; `minTouchSize = 48` stays until the other components move |
@@ -99,7 +100,7 @@ Colour roles: `primary` fawn for the one action and active states; `primarySoft`
 
 Dark theme: the background is a warm dark grey (not black). Coat blocks stay dark (`primarySoft` or
 `surfaceMuted`; the button and the accents carry the colour), cards have no shadow and no border, the
-selected chip is `pro`. The mascot drawings are in `mobile/assets/brand/` (`mascot-*.svg`).
+selected chip is `pro`. The mascot drawings are in `mobile/assets/brand/` (`mascot-*.svg`), drawn by `Mascot` (`npm run mascot:generate` after changing them). A coat block is `CoatBlock` (`coat` fawn, warmBlack or sand; its button colours are `coatButton` and `onCoatButton`).
 
 ## Checklist before reporting
 

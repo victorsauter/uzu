@@ -646,6 +646,7 @@ Tests live in `__tests__/` folders next to the tested code, never in `src/app/` 
 2. Wrap it in `<Screen>`; `scroll={false}` for a list (`FlatList`) or a centered state, `edges={['top', 'left', 'right']}` in a tab.
 3. For states: `<SkeletonList shape=… />` (a list or a detail with no data yet) or `<LoadingState />` (see « Skeletons and loading states »), `<ErrorState error={error} onRetry={refetch} />`, `<EmptyState title=… />`.
 4. Use `Text`, `Button`, `TextField`, `Card`, `ListItem`, `Avatar`, `ChoiceGroup` and the tokens of `useTheme()`; no hard-coded color or size. Buttons: `Button` (`variant` primary, tonal, plain, dangerSoft or danger; `size` sm, md or lg; optional `icon`), `IconButton` (tonal, material or compact; the French `accessibilityLabel` is required) and `TextLink`; they are capsules, keep a touch target of 44 (48 on Android) and show in the development gallery.
+   States and brand: `EmptyState` draws the mascot (curious by default, 96) with at most one primary button; `ErrorState` draws the sleeping mascot offline. `Mascot` draws the five expressions of `assets/brand/mascot-*.svg` as inline vector (`react-native-svg`); after changing an SVG run `npm run mascot:generate` then `npm run format` (a test fails when `src/components/mascotDrawings.ts` and the files drift). `CoatBlock` (fawn, warm black, sand) is shown in the gallery until phase D.
 5. Add a rendering or behavior test in a `__tests__/` outside `src/app/`.
 
 ### Lint guards (tokens only)

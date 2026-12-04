@@ -38,6 +38,13 @@ export interface ListRowProps {
   trailing?: ReactNode;
   /** Element under the title (a `Badge`), after the subtitle. */
   below?: ReactNode;
+  /** Lines of the subtitle at most (default 2): a conversation preview keeps to one, so the row stays 68. */
+  subtitleLines?: 1 | 2;
+  /**
+   * The row stands out (an unread conversation): the subtitle is read in `text` and in
+   * `captionStrong` instead of `textMuted`, so that it is not marked by colour alone.
+   */
+  emphasized?: boolean;
   onPress?: () => void;
   /** The finger goes down on a pressable row: the moment to start what `onPress` will need. */
   onPressIn?: () => void;
@@ -73,6 +80,8 @@ export function ListRow({
   toggle,
   trailing,
   below,
+  subtitleLines: subtitleLimit = 2,
+  emphasized = false,
   onPress,
   onPressIn,
   accessibilityLabel,
@@ -85,7 +94,7 @@ export function ListRow({
   const { colors, spacing, rowHeights, iconSizes, avatarSizes, borderWidths, opacity } = useTheme();
   const { first } = useListGroupPosition();
   const titleLines = useLineLimit(1);
-  const subtitleLines = useLineLimit(2);
+  const subtitleLines = useLineLimit(subtitleLimit);
 
   const rowSize = size ?? (avatar ? 'lg' : 'md');
   const press = toggle ? () => toggle.onValueChange(!toggle.value) : onPress;
@@ -139,7 +148,11 @@ export function ListRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" color="textMuted" numberOfLines={subtitleLines}>
+          <Text
+            variant={emphasized ? 'captionStrong' : 'caption'}
+            color={emphasized ? 'text' : 'textMuted'}
+            numberOfLines={subtitleLines}
+          >
             {subtitle}
           </Text>
         ) : null}

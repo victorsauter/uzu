@@ -4,7 +4,7 @@ import { cacheBuster, CACHE_STORAGE_KEY } from '@/api/persistence';
 import { photoUri } from '@/api/photo';
 import type { ConversationSummary } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
-import { t } from '@/strings';
+import { format, t } from '@/strings';
 import {
   authResponse,
   organizationDetail,
@@ -221,14 +221,15 @@ describe('member profile', () => {
     expect(screen.getByTestId('inline-loading')).toBeTruthy();
     expect(detailReads(calls, path)).toBe(1);
     expect(screen.queryByText(t.profile.about)).toBeNull();
-    expect(screen.queryByRole('button', { name: t.block.action })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.report.action })).toBeNull();
+    const menu = { name: format(t.profile.actionsA11y, { name: otherUser.displayName }) };
+    expect(screen.queryByRole('button', { name: menu.name })).toBeNull();
 
     await detail.answer();
 
     expect(await screen.findByText('Je promène Nala tous les matins.')).toBeTruthy();
     expect(screen.queryByTestId('inline-loading')).toBeNull();
-    expect(screen.getByRole('button', { name: t.report.action })).toBeTruthy();
+    // Block and report are in the « … » menu.
+    expect(screen.getByRole('button', menu)).toBeTruthy();
     expect(detailReads(calls, path)).toBe(1);
   });
 

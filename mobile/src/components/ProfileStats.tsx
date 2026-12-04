@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import type { ReviewSummary, UserStats } from '@/api/types';
 import { formatAverage } from '@/lib/reviews';
 import { format, plural, t } from '@/strings';
-import { useTheme } from '@/theme';
+import { useLargeText, useTheme } from '@/theme';
 
 import { Card } from './Card';
 import { Icon } from './Icon';
@@ -12,26 +12,42 @@ import { Text } from './Text';
 interface FigureProps {
   count: number;
   label: string;
+  /** Text enlarged: the figure takes the whole width, number and label on one line. */
+  stacked: boolean;
   /** Makes the figure a button (the friend count, when the list may be opened). */
   onPress?: () => void;
   accessibilityHint?: string;
 }
 
-function Figure({ count, label, onPress, accessibilityHint }: FigureProps) {
+function Figure({ count, label, stacked, onPress, accessibilityHint }: FigureProps) {
   const { spacing } = useTheme();
+  // Side by side the three cards have the same height (the cell stretches, the card fills it) and
+  // their label wraps between words; stacked, each one is a line across the screen.
   const card = (
-    <Card style={{ alignItems: 'center', gap: spacing.xs }}>
-      <Text variant="title" align="center">
+    <Card
+      style={
+        stacked
+          ? { flexDirection: 'row', alignItems: 'center', gap: spacing.md }
+          : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xs }
+      }
+    >
+      <Text variant="title" align={stacked ? 'left' : 'center'}>
         {count}
       </Text>
-      <Text variant="caption" color="textMuted" align="center">
+      <Text
+        variant="caption"
+        color="textMuted"
+        align={stacked ? 'left' : 'center'}
+        style={stacked ? { flex: 1 } : undefined}
+      >
         {label}
       </Text>
     </Card>
   );
+  const cell = stacked ? undefined : { flex: 1 };
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={`${count} ${label}`} style={{ flex: 1 }}>
+      <View accessible accessibilityLabel={`${count} ${label}`} style={cell}>
         {card}
       </View>
     );
@@ -42,7 +58,7 @@ function Figure({ count, label, onPress, accessibilityHint }: FigureProps) {
       accessibilityLabel={`${count} ${label}`}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={{ flex: 1 }}
+      style={cell}
     >
       {card}
     </Pressable>
@@ -77,16 +93,26 @@ export function ProfileStats({
   reviewsHint,
 }: ProfileStatsProps) {
   const { spacing } = useTheme();
+  const stacked = useLargeText();
   return (
     <View style={{ gap: spacing.md }}>
-      <View style={{ flexDirection: 'row', gap: spacing.md }}>
-        <Figure count={stats.walksDone} label={plural(t.profile.walksDone, stats.walksDone)} />
+      <View
+        testID="profile-stats-figures"
+        style={{ flexDirection: stacked ? 'column' : 'row', gap: spacing.md }}
+      >
         <Figure
+          count={stats.walksDone}
+          label={plural(t.profile.walksDone, stats.walksDone)}
+          stacked={stacked}
+        />
+        <Figure
+          stacked={stacked}
           count={stats.walkBuddies}
           label={plural(t.profile.walkBuddies, stats.walkBuddies)}
         />
         {friendCount !== undefined ? (
           <Figure
+            stacked={stacked}
             count={friendCount}
             label={plural(t.friends.figure, friendCount)}
             onPress={onFriendsPress}

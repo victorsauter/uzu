@@ -317,6 +317,24 @@ function DetailShape() {
   );
 }
 
+/** Shape of the thread (`MessageThread`): one message of someone else (avatar `sm`, a bubble) and one of mine. */
+function ThreadShape() {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing.md, padding: spacing.lg }}>
+      <View style={{ flexDirection: 'row', gap: spacing.sm, paddingRight: spacing.xxl * 2 }}>
+        <SkeletonAvatar size="sm" />
+        <View style={{ flex: 1 }}>
+          <Skeleton height={typography.body.lineHeight * 2 + spacing.md} radius="lg" />
+        </View>
+      </View>
+      <View style={{ alignItems: 'flex-end', paddingLeft: spacing.xxl * 2 }}>
+        <Skeleton height={typography.body.lineHeight + spacing.md} width="70%" radius="lg" />
+      </View>
+    </View>
+  );
+}
+
 const SHAPES = {
   card: CardShape,
   conversation: ConversationRowShape,
@@ -326,6 +344,7 @@ const SHAPES = {
   profileHeader: ProfileHeaderShape,
   profileDetail: ProfileDetailShape,
   detail: DetailShape,
+  thread: ThreadShape,
 } as const;
 
 export type SkeletonShape = keyof typeof SHAPES;

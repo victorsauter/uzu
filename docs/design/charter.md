@@ -318,6 +318,8 @@ Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opa
 | `borderWidths.hairline` | `StyleSheet.hairlineWidth` | Hairline between rows, under a bar |
 | `borderWidths.thin` | 1 | Border of a card, a chip, an opaque Android capsule |
 | `borderWidths.control` | 1.5 | Border of a field or a control that must read as a control |
+| `statusDot.size`, `statusDot.inset` | 10, 6 | The red dot on the round « Agenda » button (a walk or a care within 24 hours), drawn with a `borderWidths.control` ring in `background`. **In code** (D5) |
+| `grabber.width`, `grabber.height`, `grabber.sideSlop` | 36, 5, 80 | The grabber of a bottom panel (section 5.5) and how far its touch area stretches sideways. **In code** (D5) |
 | `opacity.disabled` | 0.5 | A disabled control that keeps its look |
 | `opacity.pressed` | 0.85 | A pressed row, card or image |
 | `opacity.veil` | 0.5 | A veil over a surface |
@@ -495,7 +497,7 @@ only (« Chaque semaine », « 8 places restantes »).
 - **Dark (Decided, In code):** `infoSoft` fill, `text` label, 1.5 px outline in `info`
   (`#E9C9A0`), hard shadow 2 × 2 with no blur in `info` at 55 % opacity, same −2° rotation.
 
-**CountBadge** (`CountBadge.tsx`, **In code**, not wired into the tab bar or the rows yet; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
+**CountBadge** (`CountBadge.tsx`, **In code**, on the unread conversation rows since D2; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
 
 | Use | Fill |
 |---|---|
@@ -531,7 +533,8 @@ only (« Chaque semaine », « 8 places restantes »).
 - **Maps to:** `CoatBlock.tsx` (**In code** since B7; shown in the development gallery only, the screens
   adopt it in phase D). Props: `coat` (`fawn`, `warmBlack`, `sand`), `kicker`, `title`, `text`,
   `button`, `sticker` (a `StickerBadge`), `strip` (the map strip slot), `caption` (a line under the
-  strip, the place of a walk), `onPress` and `onPressIn` (the whole block is the target; the inner button
+  strip, the place of a walk), `children` (content between the text and the strip: the dog cards of
+  the profile's sand block), `onPress` and `onPressIn` (the whole block is the target; the inner button
   is then only drawn and hidden from the screen reader).
 - **Purpose:** the one strong element of a screen. A solid block in a colour of the dog's coat.
 
@@ -563,8 +566,9 @@ only (« Chaque semaine », « 8 places restantes »).
 ### 4.8 ListGroup and ListRow
 
 - **Maps to:** `ListGroup.tsx` and `ListRow.tsx` (**In code**). `ListItem.tsx`,
-  `ConversationRow.tsx`, `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
-  (phase D); until then they only take their row height from `rowHeights`.
+  `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
+  (phase D; `ConversationRow.tsx` has, with D2: a `ListRow` with an avatar, `subtitleLines={1}`,
+  `emphasized` when unread, and a trailing slot with the time and the `CountBadge`); until then they only take their row height from `rowHeights`.
 - **Rule:** a list is **one grouped card** (`list` card) with inset hairlines (`border`, inset 16 from
   the left, or past the leading icon or avatar). Not one card per row.
 
@@ -946,6 +950,15 @@ left), other results as quiet cards (title, date and distance line).
 3. One grouped card of conversation rows (68): avatar 44 (initials on sand without a photo), name,
    one-line preview, time at the right; a walk conversation shows a paw on a fawn circle as its avatar.
 4. Unread: stronger text (name and preview in `text`, weight 600), time in fawn, fawn CountBadge.
+5. Friend requests (« Demandes d'ami », a section header and a grouped card) come first, above the
+   conversations, under the filters they belong to (« Toutes », « Privées »).
+6. A conversation or a walk thread is a stack screen (no tab bar). Its composer is the docked bar
+   (material `dock`, `Screen` `footer`, `footerGap="none"` so that the list ends on the bar), which
+   rides on the keyboard; the reason why sending is closed takes its place in the same bar. Own
+   messages are fawn bubbles with `onPrimary` text, the others `surfaceMuted` with no border; the
+   time sits inside the bubble (`caption`), days are separated by a centred `captionStrong` line;
+   loading is a skeleton of two bubbles, empty and error use `EmptyState` and `ErrorState`.
+   **In code** since D2.
 
 The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outside the specification
 (section 13).
@@ -1161,17 +1174,21 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   line under it) and the happy mascot of its greeting; the other screens do not yet (phase D).
 - **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
   headers, sheets and Android back of phase F are not.
-- **Screens:** the feed (« Fil », step D1) is migrated: greeting row, coat block, `media` souvenir card,
-  end line. The map tab (« Carte », step D5) is migrated too: round « Agenda » and « Ma position »
-  buttons on material (the native Google « my location » button is turned off), panel at radius 28
-  with the search field, the chip row and the count caption, the selected walk as the fawn coat block
-  (the selected place as the tinted card), the « Position non disponible » notice as a warning
-  banner, the whole place card as one target, the « Liste » view on the same rules. The other
-  families are not. The profile still has its cover photo; the API still carries
-  it until step D4 (removal specified in V2 §4.1). In the feed, not in code: the compact « … » menu of
-  a souvenir header, the paw stamp on a double tap of a photo (4.22) and the asleep mascot at the end of
-  the list (the greeting already holds the mascot of the screen); the other cards (new dog, birthday,
-  care request) keep their buttons for now.
+- **Screens:** migrated family by family (phase D); the families not listed here are not migrated.
+  - Feed (« Fil », step D1): greeting row, coat block, `media` souvenir card, end line. Not in code:
+    the compact « … » menu of a souvenir header, the paw stamp on a double tap of a photo (4.22) and
+    the asleep mascot at the end of the list (the greeting already holds the mascot of the screen);
+    the other cards (new dog, birthday, care request) keep their buttons for now.
+  - Discussions (step D2): inbox, conversation and walk thread.
+  - Profile (step D3): own profile, another member's profile, edit profile, reviews; no cover photo,
+    « Mes chiens » as the sand coat block, grouped lists, the « … » menu of another member's profile.
+    The API still carries the cover until step D4 (removal specified in V2 §4.1), and the leftovers
+    of the cover in `api/photo.ts`, `photos.ts` and the fixtures go with it.
+  - Map and discovery (step D5): the « Carte » tab: round « Agenda » and « Ma position » buttons on
+    material (the native Google « my location » button is turned off), panel at radius 28 with the
+    search field, the chip row and the count caption, the selected walk as the fawn coat block (the
+    selected place as the tinted card), the « Position non disponible » notice as a warning banner,
+    the whole place card as one target, the « Liste » view on the same rules.
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of

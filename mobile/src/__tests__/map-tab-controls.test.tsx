@@ -146,3 +146,24 @@ describe('the panel', () => {
     await waitFor(() => expect(screen.getByTestId('panel-count')).toHaveTextContent('1 résultat'));
   });
 });
+
+describe('the « Filtres » sheet', () => {
+  it('renders nothing before its first opening, then opens and closes', async () => {
+    await open();
+    await screen.findByText(lake.title);
+
+    // Mounted closed, a sheet peeks under the tab bar on Android edge-to-edge.
+    expect(screen.queryByTestId('filters-sheet')).toBeNull();
+    expect(screen.queryByTestId('filters-reset')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('filters-pill'));
+    expect(await screen.findByTestId('filters-sheet')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('filters-done'));
+    await waitFor(() => expect(screen.queryByTestId('filters-sheet')).toBeNull());
+
+    // And again: it is mounted by now and still opens.
+    await fireEvent.press(screen.getByTestId('filters-pill'));
+    expect(await screen.findByTestId('filters-sheet')).toBeTruthy();
+  });
+});

@@ -894,17 +894,20 @@ export const fr = {
     photoSaveFailed:
       'Ton profil est enregistré, mais la photo n’a pas pu être envoyée. Choisis-la de nouveau.',
     photoSection: 'Photo de profil',
-    coverSection: 'Photo de couverture',
-    coverSaveFailed:
-      'Ton profil est enregistré, mais la couverture n’a pas pu être envoyée. Choisis-la de nouveau.',
-    /** « Photo de couverture de Paul » (accessibility label of the cover on a profile). */
-    coverA11y: 'Photo de couverture de {name}',
     /** « Membre depuis novembre 2026 ». */
     memberSince: 'Membre depuis {date}',
     activeRecently: 'Actif récemment',
     /** Figures of a profile: the singular is used for 0 and 1 (French). */
     walksDone: 'balade faite|balades faites',
     walkBuddies: 'compagnon de balade|compagnons de balade',
+    /** Sections and rows of my own profile (charter 6.4). */
+    activityTitle: 'Mon activité',
+    activityWalks: 'Balades faites',
+    activityBuddies: 'Compagnons de balade',
+    activityReviews: 'Avis reçus',
+    accountTitle: 'Compte',
+    /** The « … » button of another member's profile: « Actions pour Paul ». */
+    actionsA11y: 'Actions pour {name}',
     about: 'À propos',
     interests: 'Centres d’intérêt',
     interestsHint: 'Choisis-en {max} au maximum (facultatif).',
@@ -1056,11 +1059,6 @@ export const fr = {
     removeConfirmMessage: 'Elle sera définitivement supprimée.',
     /** Destructive button of every deletion confirmation of a photo. */
     removeConfirm: 'Supprimer',
-    /** Cover photo of a profile: the buttons are named apart from the profile photo's. */
-    coverFromLibrary: 'Choisir une couverture',
-    coverTakePhoto: 'Photographier une couverture',
-    removeCover: 'Supprimer la couverture',
-    removeCoverConfirmTitle: 'Supprimer ta couverture ?',
     /** Grid and full-screen viewer of a set of photos. */
     gridLabel: 'Photos',
     openPhoto: 'Voir la photo {index} sur {total}',

@@ -45,8 +45,11 @@ export interface ListRowProps {
   trailing?: ReactNode;
   /** Element under the title (a `Badge`), after the subtitle. */
   below?: ReactNode;
-  /** Lines of the subtitle at most (default 2): a conversation preview keeps to one, so the row stays 68. */
-  subtitleLines?: 1 | 2;
+  /**
+   * Lines of the subtitle at most (default 2): a conversation preview keeps to one, so the row
+   * stays 68; a setting whose explanation runs long (notifications) asks for 4.
+   */
+  subtitleLines?: 1 | 2 | 3 | 4;
   /**
    * The row stands out (an unread conversation): the subtitle is read in `text` and in
    * `captionStrong` instead of `textMuted`, so that it is not marked by colour alone.

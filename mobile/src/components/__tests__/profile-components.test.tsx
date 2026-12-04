@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { screen, within } from '@testing-library/react-native';
 import { StyleSheet, Text as NativeText } from 'react-native';
 
 import { formatDate } from '@/lib/dates';
@@ -46,6 +46,15 @@ describe('ProfileHeader', () => {
     expect(flat(action).alignItems).toBe('flex-end');
     expect(screen.getByText('Agenda')).toBeTruthy();
   });
+
+  it('puts that control on the line of the name, not on a row of its own above the avatar', async () => {
+    await renderWithTheme(
+      <ProfileHeader name="Marie Schmitt" action={<NativeText>Agenda</NativeText>} />,
+    );
+    const row = screen.getByTestId('profile-header-action').parent!;
+    expect(flat(row).flexDirection).toBe('row');
+    expect(within(row).getByText('Marie Schmitt')).toBeTruthy();
+  });
 });
 
 describe('ProfileStats', () => {
@@ -63,6 +72,11 @@ describe('ProfileStats', () => {
       const cell = screen.getByLabelText(new RegExp(label));
       // The cell stretches to the tallest one (row default) and shares the width.
       expect(flat(cell).flex).toBe(1);
+    }
+    // The figures start at the top of their card, so they line up when a label takes two lines.
+    for (const figure of [stats.walksDone, stats.walkBuddies, 4]) {
+      const card = screen.getByText(String(figure)).parent!;
+      expect(flat(card).justifyContent).toBe('flex-start');
     }
   });
 

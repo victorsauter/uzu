@@ -83,6 +83,7 @@ export default function NotificationSettingsScreen() {
                 key={name}
                 title={labels[name].label}
                 subtitle={labels[name].hint}
+                subtitleLines={4}
                 accessibilityLabel={labels[name].label}
                 accessibilityHint={labels[name].hint}
                 toggle={{ value: values[name], onValueChange: (value) => toggle(name, value) }}

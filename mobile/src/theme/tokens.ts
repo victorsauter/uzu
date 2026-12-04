@@ -221,6 +221,30 @@ export const rowHeights = {
 /** Diameter of the round create button of the tab bar (charter 4.18). */
 export const createButtonSize = 56;
 
+/**
+ * The floating tab bar (charter 4.18, ADR 0068): a capsule of `height` with an inner `padding`,
+ * `spacing.lg` from the screen sides, the round create button (`createButtonSize`) `createGap` to
+ * its right. Android keeps it `bottomGap` above the gesture or button navigation; iOS sets it on
+ * the home indicator's inset, or `bottomGap` above the edge where there is none.
+ */
+export const tabBar = {
+  /** Height of the capsule; its radius is half of it (a capsule, `radii.pill`). */
+  height: 64,
+  /** Between the capsule's edge and the active tab's pill (concentric radii: 32 − 4 = 28). */
+  padding: 4,
+  /** Between the capsule and the create button. */
+  createGap: 10,
+  /** Between the bar and the system navigation below it. */
+  bottomGap: 12,
+  /**
+   * The width the four labels need side by side, at the normal text size: below it (a narrow
+   * screen, or larger text), the tabs show their icons only, their names stay for screen readers.
+   */
+  labelsMinWidth: 216,
+  /** Smallest a label may shrink to fit its tab before it would be cut. */
+  labelMinScale: 0.85,
+} as const;
+
 /** Avatar diameters (charter 3.5). */
 export const avatarSizes = {
   /** Stack, label. */
@@ -560,6 +584,7 @@ export interface Theme {
   controlHeights: typeof controlHeights;
   rowHeights: typeof rowHeights;
   createButtonSize: number;
+  tabBar: typeof tabBar;
   avatarSizes: typeof avatarSizes;
   iconSizes: typeof iconSizes;
   badgeSizes: typeof badgeSizes;
@@ -589,6 +614,7 @@ export const lightTheme: Theme = {
   controlHeights,
   rowHeights,
   createButtonSize,
+  tabBar,
   avatarSizes,
   iconSizes,
   badgeSizes,

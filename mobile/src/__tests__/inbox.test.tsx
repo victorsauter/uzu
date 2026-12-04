@@ -277,7 +277,13 @@ describe('the « Demandes » section', () => {
 });
 
 describe('unread badge and read marker', () => {
-  const unreadLabel = (count: number) => plural(t.tabs.inboxUnreadA11y, count);
+  // The Discussions tab reads its unread count, then its place in the bar.
+  const unreadLabel = (count: number) =>
+    format(t.tabs.position, {
+      label: plural(t.tabs.inboxUnreadA11y, count),
+      index: 3,
+      count: 4,
+    });
 
   it('shows the unread total on the Discussions tab', async () => {
     await openInbox(inboxRoutes());

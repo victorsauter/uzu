@@ -14,11 +14,15 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 
 import { FormScrollProvider } from './FormScroll';
+import { useTabBarInset } from './TabBar';
 
 export interface ScreenProps {
   /** Wraps the content in a ScrollView (default). Use `false` for lists and centered states. */
   scroll?: boolean;
-  /** Safe-area edges to pad. Tab screens drop `bottom`, the tab bar handles it. */
+  /**
+   * Safe-area edges to pad. Tab screens drop `bottom`: their content scrolls under the floating
+   * tab bar, and a scrolling screen keeps the bar's height at its end (`useTabBarInset`).
+   */
   edges?: Edge[];
   /** Horizontal and vertical padding (default true). */
   padded?: boolean;
@@ -48,6 +52,12 @@ export function measureScreenTop(
   if (!view) return;
   if (Platform.OS === 'android') view.measure((_x, _y, _w, _h, _pageX, pageY) => onTop(pageY));
   else view.measureInWindow((_x, y) => onTop(y));
+}
+
+/** The bottom padding a content style gives (`paddingBottom`, else `paddingVertical`, else `padding`). */
+function endPadding(style: ViewStyle): number {
+  const value = style.paddingBottom ?? style.paddingVertical ?? style.padding;
+  return typeof value === 'number' ? value : 0;
 }
 
 /**
@@ -87,6 +97,7 @@ export function Screen({
   avoidKeyboard = true,
 }: PropsWithChildren<ScreenProps>) {
   const { colors, spacing } = useTheme();
+  const tabBarInset = useTabBarInset();
   const ownScrollRef = useRef<ScrollViewInstance>(null);
   const scrollRef = externalScrollRef ?? ownScrollRef;
   const rootRef = useRef<ViewInstance>(null);
@@ -119,7 +130,13 @@ export function Screen({
             <ScrollView
               ref={scrollRef}
               testID={testID}
-              contentContainerStyle={[{ flexGrow: 1 }, content]}
+              contentContainerStyle={[
+                { flexGrow: 1 },
+                content,
+                // In a tab, the end of the content scrolls clear of the floating tab bar.
+                tabBarInset > 0 && { paddingBottom: endPadding(content) + tabBarInset },
+              ]}
+              scrollIndicatorInsets={tabBarInset > 0 ? { bottom: tabBarInset } : undefined}
               keyboardShouldPersistTaps="handled"
               refreshControl={refreshControl}
             >

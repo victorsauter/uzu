@@ -73,9 +73,9 @@ const ACTIONS: Record<CreateActionId, ActionDefinition> = {
 };
 
 /**
- * « Créer »: the bottom sheet of everything a member can create, opened by the centre « + » of the
- * tab bar (ADR 0058). One row per action (an icon in a tinted circle, a label, a one-line
- * description); « Demander une garde » only for someone who owns, or co-owns, at least one dog
+ * « Créer »: the bottom sheet of everything a member can create, opened by the round « + » at the
+ * right of the tab bar (ADR 0058, 0068). One row per action (an icon in a tinted circle, a label, a
+ * one-line description); « Demander une garde » only for someone who owns, or co-owns, at least one dog
  * (the Agenda's rule); the action of the current tab comes first (`createActionsFor`). A row closes
  * the sheet, then goes to its screen. The sheet knows nothing of the button that opens it.
  *

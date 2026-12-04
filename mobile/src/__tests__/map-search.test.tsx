@@ -6,6 +6,7 @@ import { BackHandler, Keyboard, StyleSheet, TextInput } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
 import { sessionStore } from '@/auth/sessionStore';
+import { tabBarSpace } from '@/components';
 import { DISCOVER_LAYOUT_STORAGE_KEY, resetDiscoverLayout } from '@/discover/layoutPreference';
 import { keyboardCover, SURFACE_SLIDE_MS } from '@/discover/MapSearch';
 import { t } from '@/strings';
@@ -187,12 +188,14 @@ describe('the field of the panel', () => {
     const pinned = () => screen.getByTestId('panel-pinned');
     const layout = (height: number) => ({ nativeEvent: { layout: { height } } });
 
+    // The low position is the block plus the floating tab bar under it (no bottom inset here).
+    const bar = tabBarSpace(0);
     await fireEvent(pinned(), 'layout', layout(160));
-    expect(sheet().props.snapPoints[0]).toBe(160);
+    expect(sheet().props.snapPoints[0]).toBe(160 + bar);
     await focusField();
     // Without the chips the block is shorter: the low position does not follow it.
     await fireEvent(pinned(), 'layout', layout(90));
-    expect(sheet().props.snapPoints[0]).toBe(160);
+    expect(sheet().props.snapPoints[0]).toBe(160 + bar);
   });
 });
 

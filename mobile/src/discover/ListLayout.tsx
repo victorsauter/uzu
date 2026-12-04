@@ -21,6 +21,7 @@ import {
   PlaceCard,
   SkeletonList,
   Text,
+  useTabBarInset,
   WalkCard,
   WalksMap,
 } from '@/components';
@@ -81,6 +82,7 @@ export function ListLayout({
 }) {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarInset = useTabBarInset();
   const { openWalk, createWalk, openPlace } = useDiscoverNavigation();
   const { filters, setFilters, radiusKm, setRadiusKm, selection, setSelection } = filterState;
   const [mapOpen, setMapOpen] = useState(false);
@@ -155,12 +157,12 @@ export function ListLayout({
           contentContainerStyle={{
             padding: spacing.lg,
             paddingTop: insets.top + spacing.sm,
-            // Room for the floating « Carte » button below the last card.
-            paddingBottom: mapButtonHeight + spacing.lg * 2,
+            // Room for the floating « Carte » button and the tab bar below the last card.
+            paddingBottom: mapButtonHeight + spacing.lg * 2 + tabBarInset,
             gap: spacing.md,
             flexGrow: 1,
           }}
-          scrollIndicatorInsets={{ top: insets.top }}
+          scrollIndicatorInsets={{ top: insets.top, bottom: tabBarInset }}
           ListHeaderComponent={
             <View style={{ gap: spacing.sm }}>
               <DiscoverHeader
@@ -244,7 +246,8 @@ export function ListLayout({
           testID="map-button-anchor"
           pointerEvents="box-none"
           onLayout={(event) => setMapButtonHeight(Math.ceil(event.nativeEvent.layout.height))}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: spacing.lg }}
+          // Above the floating tab bar.
+          style={{ position: 'absolute', left: 0, right: 0, bottom: spacing.lg + tabBarInset }}
         >
           <FloatingButton
             label={t.discover.showMap}
@@ -328,6 +331,7 @@ function FullScreenMap({
 }) {
   const { colors, radii, spacing, minTouchSize, controlHeights } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarInset = useTabBarInset();
   const largeText = useLargeText();
   const map = useRef<MapView>(null);
   const located = location.status !== 'pending';
@@ -404,7 +408,8 @@ function FullScreenMap({
             position: 'absolute',
             left: spacing.lg,
             right: spacing.lg,
-            bottom: spacing.lg,
+            // Above the floating tab bar.
+            bottom: spacing.lg + tabBarInset,
             gap: spacing.md,
           }}
         >

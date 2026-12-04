@@ -13,6 +13,7 @@ import {
   Screen,
   SkeletonList,
   Text,
+  useTabBarInset,
 } from '@/components';
 import { useUserLocation } from '@/lib/location';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -45,6 +46,7 @@ function FeedSkeleton() {
 export default function FeedScreen() {
   const router = useGuardedRouter();
   const { colors, spacing } = useTheme();
+  const tabBarInset = useTabBarInset();
   const location = useUserLocation();
   const [filter, setFilter] = useState<FeedFilter>('All');
   const [refreshing, setRefreshing] = useState(false);
@@ -130,17 +132,29 @@ export default function FeedScreen() {
         </View>
         <FeedFilterChips value={filter} onChange={setFilter} />
       </View>
-      {feed.isPending ? (
-        <FeedSkeleton />
-      ) : feed.isError && !feed.data ? (
-        <ErrorState error={feed.error} onRetry={() => feed.refetch()} />
+      {feed.isPending || (feed.isError && !feed.data) ? (
+        // Loading and error states stay above the floating tab bar.
+        <View style={{ flex: 1, paddingBottom: tabBarInset }}>
+          {feed.isPending ? (
+            <FeedSkeleton />
+          ) : (
+            <ErrorState error={feed.error} onRetry={() => feed.refetch()} />
+          )}
+        </View>
       ) : (
         <FlatList<FeedItem>
           testID="feed-list"
           style={{ flex: 1 }}
           data={items}
           keyExtractor={feedItemKey}
-          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
+          contentContainerStyle={{
+            padding: spacing.lg,
+            // The last card scrolls clear of the floating tab bar.
+            paddingBottom: spacing.lg + tabBarInset,
+            gap: spacing.md,
+            flexGrow: 1,
+          }}
+          scrollIndicatorInsets={{ bottom: tabBarInset }}
           renderItem={({ item }) => <FeedCard item={item} />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}

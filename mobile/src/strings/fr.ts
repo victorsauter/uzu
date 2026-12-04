@@ -112,6 +112,10 @@ export const fr = {
     /** Read with the tab's badge. */
     inboxUnreadA11y: 'Discussions, {count} message non lu|Discussions, {count} messages non lus',
     profile: 'Profil',
+    /** Said after a tab's name: where it sits in the bar (« Carte, 1 sur 4 »). */
+    position: '{label}, {index} sur {count}',
+    /** Name of the tab bar for screen readers. */
+    listA11y: 'Onglets',
   },
   discover: {
     title: 'Carte',
@@ -160,7 +164,7 @@ export const fr = {
     locate: 'Recentrer sur ma position',
   },
   /** The « + » menu: what a person can create (walk, care request, souvenir). */
-  /** The centre « + » of the tab bar and its « Créer » sheet (ADR 0058). */
+  /** The round « + » at the right of the tab bar and its « Créer » sheet (ADR 0058, 0068). */
   create: {
     title: 'Créer',
     walk: 'Proposer une balade',

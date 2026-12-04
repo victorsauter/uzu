@@ -47,6 +47,7 @@ describe('the development gallery', () => {
       'buttons',
       'badges',
       'fields',
+      'avatars',
     ]);
   });
 
@@ -116,6 +117,27 @@ describe('the development gallery', () => {
     expect(
       screen.getAllByRole('button', { name: /Diminuer nombre maximum de chiens/ }),
     ).toHaveLength(2);
+  });
+
+  it('draws every avatar and icon size, the fallbacks, the stack and the skeletons', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+    for (const scheme of ['light', 'dark']) {
+      for (const id of ['avatar-person', 'avatar-dog', 'avatar-nameless', 'avatar-stack']) {
+        expect(screen.getByTestId(`gallery-${id}-${scheme}`)).toBeTruthy();
+      }
+    }
+    // Five sizes of a person, in both palettes.
+    expect(
+      within(screen.getByTestId('gallery-avatar-person-dark')).getAllByLabelText(
+        'Photo de Marie Schmitt',
+      ),
+    ).toHaveLength(5);
+    expect(screen.getByTestId('gallery-icons')).toBeTruthy();
+    expect(screen.getByTestId('gallery-skeleton-parts')).toBeTruthy();
+    for (const shape of ['card', 'conversation', 'feed', 'dog', 'listItem', 'detail']) {
+      expect(screen.getByTestId(`gallery-skeleton-${shape}`)).toBeTruthy();
+    }
   });
 
   it('opens from the sign-in screen', async () => {

@@ -358,7 +358,7 @@ describe('a member without a dog, screen by screen', () => {
       );
 
       await fireEvent.press(await screen.findByRole('checkbox', { name: looked.name }));
-      await fireEvent.press(screen.getByRole('button', { name: 'Inscrire 1 chien' }));
+      await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${looked.name}` }));
 
       await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
       expect(calls.find((call) => call.method === 'POST')?.json).toEqual({ dogIds: [looked.id] });
@@ -394,7 +394,7 @@ describe('a member without a dog, screen by screen', () => {
       );
 
       await fireEvent.press(await screen.findByRole('checkbox', { name: otherDog.name }));
-      await fireEvent.press(screen.getByRole('button', { name: 'Inscrire 1 chien' }));
+      await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${otherDog.name}` }));
 
       await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
       expect(calls.find((call) => call.method === 'POST')?.json).toEqual({

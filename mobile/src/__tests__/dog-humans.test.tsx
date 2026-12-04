@@ -582,7 +582,7 @@ describe('registering my dog when another owner already did', () => {
       name: 'Biscotte, Déjà inscrit par Camille',
     });
     expect(choice.props.accessibilityState).toMatchObject({ disabled: true });
-    expect(screen.getByRole('button', { name: t.walk.registerPick })).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.walk.registerIdle })).toBeDisabled();
   });
 
   it('says « Demande envoyée par {prénom} » for a pending request', async () => {

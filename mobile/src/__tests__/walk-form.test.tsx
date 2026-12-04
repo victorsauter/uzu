@@ -181,7 +181,7 @@ describe('create a walk', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Sur approbation' }));
     await fireEvent.press(screen.getByRole('button', { name: t.walk.create }));
 
-    expect(await screen.findByText(t.walk.cancelWalk)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: t.walk.moreA11y })).toBeTruthy();
     expect(screen).toHavePathname('/walks/new-walk-id');
     const body = calls.find((c) => c.method === 'POST')!.json;
     expect(body).toMatchObject({

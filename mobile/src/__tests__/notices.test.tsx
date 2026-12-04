@@ -76,7 +76,8 @@ describe('the reminder of the registration panel', () => {
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'Rex' }));
     expect(screen.getAllByText(t.walk.legalRegisterReminder)).toHaveLength(1);
 
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Rex' }));
+    // A chosen dog reads « choisi » (the dog selector, charter 4.12).
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Rex, choisi' }));
     expect(screen.queryByText(t.walk.legalRegisterReminder)).toBeNull();
   });
 

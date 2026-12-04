@@ -902,6 +902,8 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 
 ### 6.2 Walk detail
 
+**In code** since D6 (the registered state is static until E2).
+
 1. The map at the top, full width (about 250), under the top inset, with floating back and « … ».
 2. A sheet rising over the map (`background`, top radius 28): sticker badge « Chaque semaine »,
    title, date line, organiser row (avatar 44, « Organisée par »).
@@ -1189,6 +1191,16 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     search field, the chip row and the count caption, the selected walk as the fawn coat block (the
     selected place as the tinted card), the « Position non disponible » notice as a warning banner,
     the whole place card as one target, the « Liste » view on the same rules.
+  - Walk detail (step D6): the map edge to edge with the floating « Retour » and « … » buttons (no
+    navigation header), the sheet at radius 28 with the sticker badge, title and organiser row, the
+    rendez-vous as the one warm-black coat block (date and time in one line, « Itinéraire »), the facts
+    as a 2 × 2 grid, « Participants » with the slots summary and member rows in a grouped list, and the
+    registration docked on one line (dog selector and the `primary` button, the reason above it). The
+    organiser's actions (edit, cancel, stop the series) and « Signaler » are in the « … » menu, the
+    destructive ones still confirm. Not in code: the registered state's animation, the « Tu y es ! » line
+    and the « Modifier mon inscription » bar (step E2: the registered state stays static, the dogs
+    already registered shown disabled in the bar), and the date and the time on two sides of the coat
+    block (one line of the display face).
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of

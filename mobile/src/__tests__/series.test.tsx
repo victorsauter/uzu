@@ -53,7 +53,7 @@ describe('weekly repeat in the walk form', () => {
     await fireEvent(screen.getByRole('switch', { name: t.walk.repeatWeekly }), 'valueChange', true);
     await fireEvent.press(screen.getByRole('button', { name: t.walk.create }));
 
-    await screen.findByText(t.walk.cancelWalk);
+    await screen.findByRole('button', { name: t.walk.moreA11y });
     expect(calls.find((c) => c.method === 'POST')!.json).toMatchObject({ repeatWeekly: true });
   });
 
@@ -112,7 +112,9 @@ describe('stopping the series', () => {
   it('asks for confirmation, then calls stop-series and drops the badge', async () => {
     const calls = await openDetail();
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    await fireEvent.press(await screen.findByRole('button', { name: t.walk.stopSeries }));
+    // « Arrêter la répétition » is in the « … » menu, and still asks first.
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.moreA11y }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.walk.stopSeries }));
 
     expect(alert).toHaveBeenCalledWith(
       t.walk.stopSeriesTitle,
@@ -132,7 +134,9 @@ describe('stopping the series', () => {
   it('does nothing when the organizer keeps the series', async () => {
     const calls = await openDetail();
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    await fireEvent.press(await screen.findByRole('button', { name: t.walk.stopSeries }));
+    // « Arrêter la répétition » is in the « … » menu, and still asks first.
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.moreA11y }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.walk.stopSeries }));
     const buttons = alert.mock.calls[0]![2] as { style?: string }[];
     expect(buttons.find((b) => b.style === 'cancel')).toBeDefined();
     expect(calls.some((c) => c.path.endsWith('/stop-series'))).toBe(false);
@@ -140,8 +144,9 @@ describe('stopping the series', () => {
 
   it('is not offered on a walk that is not in a series', async () => {
     await openDetail(false);
-    await screen.findByText(t.walk.cancelWalk);
-    expect(screen.queryByRole('button', { name: t.walk.stopSeries })).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.moreA11y }));
+    expect(screen.getByRole('menuitem', { name: t.walk.cancelWalk })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: t.walk.stopSeries })).toBeNull();
   });
 
   it('shows the error when the walk is not in a series', async () => {
@@ -153,7 +158,9 @@ describe('stopping the series', () => {
     await sessionStore.set(authResponse());
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walkId}` });
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    await fireEvent.press(await screen.findByRole('button', { name: t.walk.stopSeries }));
+    // « Arrêter la répétition » is in the « … » menu, and still asks first.
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.moreA11y }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.walk.stopSeries }));
     const buttons = alert.mock.calls[0]![2] as { style?: string; onPress?: () => void }[];
     await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
     expect(await screen.findByText(t.errors['walk.not_in_series'])).toBeTruthy();

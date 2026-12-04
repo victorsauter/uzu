@@ -227,7 +227,7 @@ describe('the walk registration of a regular carer', () => {
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walk.id}` });
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'Biscotte' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Inscrire 1 chien' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Inscrire Biscotte' }));
     expect(await screen.findByText(t.walk.registeredOpen)).toBeTruthy();
     expect(calls.find((call) => call.method === 'POST')!.json).toEqual({ dogIds: [testDog.id] });
   });
@@ -272,7 +272,7 @@ describe('the walk registration of a regular carer', () => {
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walk.id}` });
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'Biscotte' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Inscrire 1 chien' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Inscrire Biscotte' }));
     expect(await screen.findByText(t.errors['dog.not_found'])).toBeTruthy();
   });
 });

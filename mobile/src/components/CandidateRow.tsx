@@ -68,7 +68,7 @@ export function CandidateRow({
           walksTogether > 0 ? plural(t.care.walksTogether, walksTogether) : t.care.walksTogetherNone
         }
         left={<Avatar name={carer.displayName} photo={carer} />}
-        right={<Icon name="chevron" size={16} color="textMuted" />}
+        right={<Icon name="chevron" size="sm" color="textMuted" />}
         onPress={onOpenProfile}
       />
       <View style={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>

@@ -25,7 +25,7 @@ const families = ['Tout', 'Balades', 'Gardiens', 'Pensions', 'Clubs', 'Demandes'
 
 /** A round thumbnail for the dog tag: the photo goes here in the app. */
 function Thumbnail() {
-  const { colors, radii, dogTag, iconSizes } = useTheme();
+  const { colors, radii, dogTag } = useTheme();
   return (
     <View
       style={{
@@ -37,7 +37,7 @@ function Thumbnail() {
         backgroundColor: colors.infoSoft,
       }}
     >
-      <Icon name="paw" size={iconSizes.sm} color="info" />
+      <Icon name="paw" size="sm" color="info" />
     </View>
   );
 }

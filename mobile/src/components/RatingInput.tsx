@@ -4,7 +4,7 @@ import type { ReviewSummary } from '@/api/types';
 import { haptics } from '@/lib/haptics';
 import { formatAverage, ratingValues } from '@/lib/reviews';
 import { format, plural, t } from '@/strings';
-import { useTheme } from '@/theme';
+import { useTheme, type IconSize } from '@/theme';
 
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -56,7 +56,7 @@ export function RatingInput({
           >
             <Icon
               name={filled ? 'pawFilled' : 'paw'}
-              size={32}
+              size="xl"
               color={filled ? 'primary' : 'textMuted'}
             />
           </PressableScale>
@@ -68,11 +68,11 @@ export function RatingInput({
 
 export interface RatingPawsProps {
   value: number;
-  size?: number;
+  size?: IconSize;
 }
 
 /** A rating shown, not editable: « Note : 4 sur 5 » for a screen reader, the paws for the eyes. */
-export function RatingPaws({ value, size = 16 }: RatingPawsProps) {
+export function RatingPaws({ value, size = 'sm' }: RatingPawsProps) {
   const { spacing } = useTheme();
   return (
     <View
@@ -107,7 +107,7 @@ export function RatingSummary({ summary }: RatingSummaryProps) {
       accessibilityLabel={format(t.review.summaryA11y, { count: summary.count, average })}
       style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
     >
-      <Icon name="pawFilled" size={16} color="primary" />
+      <Icon name="pawFilled" size="sm" color="primary" />
       <Text variant="label">{average}</Text>
       <Text variant="caption" color="textMuted">
         {plural(t.review.count, summary.count)}

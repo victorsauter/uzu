@@ -129,7 +129,7 @@ export function SigningExpiryFrame({ children }: PropsWithChildren) {
             paddingRight: windowInsets.right + spacing.sm,
           }}
         >
-          <Icon name="warning" size={18} color="warning" />
+          <Icon name="warning" size="md" color="warning" />
           <View accessibilityRole="alert" style={{ flex: 1 }}>
             <Text variant="caption" color="warning">
               {format(t.signingExpiry.bannerMessage, { when: formatExactMoment(expiry) })}
@@ -146,7 +146,7 @@ export function SigningExpiryFrame({ children }: PropsWithChildren) {
               justifyContent: 'center',
             }}
           >
-            <Icon name="close" size={16} color="textMuted" />
+            <Icon name="close" size="sm" color="textMuted" />
           </Pressable>
         </View>
       ) : null}

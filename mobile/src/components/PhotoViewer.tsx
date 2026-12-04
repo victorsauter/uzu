@@ -174,7 +174,7 @@ function ViewerBody({
             justifyContent: 'center',
           }}
         >
-          <Icon name="close" size={22} color={VIEWER_FOREGROUND} />
+          <Icon name="close" size="lg" color={VIEWER_FOREGROUND} />
         </PressableScale>
         <Text
           accessibilityLabel={counter}

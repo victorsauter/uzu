@@ -82,7 +82,7 @@ export function ChipFace({
   countTestID,
   testID,
 }: ChipFaceProps) {
-  const { colors, radii, spacing, controlHeights, dogTag, iconSizes, motion } = useTheme();
+  const { colors, radii, spacing, controlHeights, dogTag, motion } = useTheme();
   const reducedMotion = useReducedMotion();
   const floating = kind === 'floating';
   const palette = chipColors(kind, selected, disabled);
@@ -108,7 +108,7 @@ export function ChipFace({
   const content = (
     <>
       {leading}
-      {shownIcon ? <Icon name={shownIcon} size={iconSizes.md} color={labelColor} /> : null}
+      {shownIcon ? <Icon name={shownIcon} size="md" color={labelColor} /> : null}
       <Text variant="label" color={labelColor} style={{ flexShrink: 1 }}>
         {label}
       </Text>
@@ -121,7 +121,7 @@ export function ChipFace({
           <CountBadge count={count} tone="primary" accessibilityLabel={String(count)} />
         </View>
       ) : null}
-      {trailingIcon ? <Icon name={trailingIcon} size={iconSizes.sm} color={labelColor} /> : null}
+      {trailingIcon ? <Icon name={trailingIcon} size="sm" color={labelColor} /> : null}
     </>
   );
 

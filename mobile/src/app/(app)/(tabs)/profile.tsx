@@ -71,7 +71,7 @@ function EntryList({ entries }: { entries: Entry[] }) {
           <ListItem
             title={entry.label}
             danger={entry.danger}
-            right={<Icon name="chevron" size={16} color="textMuted" />}
+            right={<Icon name="chevron" size="sm" color="textMuted" />}
             onPress={() => router.push(entry.href)}
           />
         </View>
@@ -93,7 +93,7 @@ function ModerationEntry() {
       <ListItem
         title={t.admin.entry}
         subtitle={open.data ? openReportsSummary(open.data.length, REPORTS_LIMIT) : undefined}
-        right={<Icon name="chevron" size={16} color="textMuted" />}
+        right={<Icon name="chevron" size="sm" color="textMuted" />}
         onPress={() => router.push('/admin/reports')}
       />
     </Card>
@@ -144,7 +144,7 @@ export default function ProfileScreen() {
       <ListItem
         title={t.friends.entry}
         subtitle={friendsSubtitle}
-        right={<Icon name="chevron" size={16} color="textMuted" />}
+        right={<Icon name="chevron" size="sm" color="textMuted" />}
         onPress={() => router.push('/friends')}
       />
     </Card>
@@ -154,7 +154,7 @@ export default function ProfileScreen() {
       <ListItem
         title={t.profile.carerEntry}
         subtitle={carer.data?.isAvailable ? t.profile.carerEntryAvailable : t.profile.carerEntryOff}
-        right={<Icon name="chevron" size={16} color="textMuted" />}
+        right={<Icon name="chevron" size="sm" color="textMuted" />}
         onPress={() => router.push('/carer-profile')}
       />
     </Card>

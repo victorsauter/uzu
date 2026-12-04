@@ -18,7 +18,7 @@ export function CareDisclaimer({ onAccept }: CareDisclaimerProps) {
   const { spacing } = useTheme();
   return (
     <Card style={{ gap: spacing.md }}>
-      <Icon name="info" size={28} color="primary" />
+      <Icon name="info" size="xl" color="primary" />
       <Text variant="subheading">{t.care.disclaimerTitle}</Text>
       <Text>{t.care.disclaimer}</Text>
       <Button label={t.care.disclaimerAccept} onPress={onAccept} />

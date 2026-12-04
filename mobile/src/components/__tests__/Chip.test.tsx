@@ -123,7 +123,7 @@ describe('Chip fills', () => {
 describe('Chip content', () => {
   it('shows a check on a selected form choice only', async () => {
     await renderWithTheme(<Chip kind="choice" label="Petit" selected />);
-    expect(symbols()).toEqual(['check:20:onPro']);
+    expect(symbols()).toEqual(['check:md:onPro']);
     await screen.unmount();
     await renderWithTheme(<Chip kind="choice" label="Grand" selected={false} />);
     expect(symbols()).toEqual([]);
@@ -134,7 +134,7 @@ describe('Chip content', () => {
 
   it('takes an icon and a count, the count hidden from screen readers', async () => {
     await renderWithTheme(<Chip label="Filtres" icon="sliders" count={3} countTestID="count" />);
-    expect(symbols()).toEqual(['sliders:20:text']);
+    expect(symbols()).toEqual(['sliders:md:text']);
     expect(screen.getByTestId('count', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByTestId('count')).toBeNull();
     expect(screen.getByRole('button', { name: 'Filtres' })).toBeTruthy();

@@ -42,6 +42,13 @@ export interface ColorTokens {
   /** Background of information badges and banners (sand). */
   infoSoft: string;
   /**
+   * Fill of the button drawn inside a warm-black coat block (charter 4.7): in light the darker
+   * warm brown of the tonal button on `pro`, in dark the `primarySoft` fill of the quiet block.
+   */
+  coatButton: string;
+  /** Label and icon of the button inside a warm-black coat block; `coatButton` is behind it. */
+  onCoatButton: string;
+  /**
    * Translucent layer of a floating material (header over the map, menu): laid
    * over the system blur on iOS, alone (nearly opaque) where blur is not available.
    */
@@ -96,6 +103,8 @@ export const lightColors: ColorTokens = {
   warningSoft: '#F6E3B8',
   info: '#5C3A1C',
   infoSoft: '#E9C9A0',
+  coatButton: '#3A291B',
+  onCoatButton: '#E9C9A0',
   materialTint: '#FBF6EC99',
   materialFallback: '#FBF6ECF2',
   glassTint: '#FBF6EC99',
@@ -132,6 +141,8 @@ export const darkColors: ColorTokens = {
   warningSoft: '#493A1E',
   info: '#E9C9A0',
   infoSoft: '#46382B',
+  coatButton: '#453222',
+  onCoatButton: '#E0A06C',
   materialTint: '#2A2420A6',
   materialFallback: '#2A2420F2',
   glassTint: '#1E1A1740',
@@ -236,6 +247,52 @@ export const iconSizes = {
   xl: 32,
 } as const;
 
+export type AvatarSize = keyof typeof avatarSizes;
+export type IconSize = keyof typeof iconSizes;
+/** `Avatar` also draws the 20 thumbnail inside a dog tag (`dogTag.thumbnail`), an exception to the scale. */
+export type AvatarFaceSize = AvatarSize | 'tag';
+
+/**
+ * Letters of an avatar without a photo, by avatar size (charter 4.11): about 40 % of the diameter,
+ * bold. They sit in a fixed circle, so they do not follow the system text size.
+ */
+export const avatarInitials = {
+  xs: { fontSize: 10, lineHeight: 13, fontWeight: '700' },
+  sm: { fontSize: 13, lineHeight: 16, fontWeight: '700' },
+  md: { fontSize: 18, lineHeight: 23, fontWeight: '700' },
+  lg: { fontSize: 26, lineHeight: 33, fontWeight: '700' },
+  xl: { fontSize: 38, lineHeight: 48, fontWeight: '700' },
+  /** The thumbnail of a dog tag (`dogTag.thumbnail`). */
+  tag: { fontSize: 8, lineHeight: 10, fontWeight: '700' },
+} as const satisfies Record<
+  AvatarFaceSize,
+  { fontSize: number; lineHeight: number; fontWeight: '700' }
+>;
+
+/** Icon drawn in the circle of an avatar without a photo or a name (the paw, a building), by avatar size. */
+export const avatarGlyphs = {
+  xs: 'sm',
+  sm: 'sm',
+  md: 'md',
+  lg: 'xl',
+  xl: 'xl',
+  tag: 'sm',
+} as const satisfies Record<AvatarFaceSize, IconSize>;
+
+/** `AvatarStack` (charter 4.11): the ring that cuts each picture from its neighbour, and the overlap. */
+export const avatarStack = {
+  /** Width of the ring, in the colour of what is behind the stack. */
+  ring: 2,
+  /** Share of a diameter covered by the next picture. */
+  overlap: 0.3,
+} as const;
+
+/** Pulse of the skeleton blocks (opacity between 1 and `low`, one cycle of two `duration`). */
+export const skeletonPulse = {
+  low: 0.45,
+  duration: 800,
+} as const;
+
 /** Heights of the badges (charter 4.5): minimums, they grow with the text. */
 export const badgeSizes = {
   /** `Badge`: capsule with a `captionStrong` label. */
@@ -274,6 +331,46 @@ export const avatarMarks = {
   ring: 2,
   /** Diameter of the check disc at the bottom right of a selected avatar. */
   check: 20,
+} as const;
+
+/**
+ * Sides of the mascot (charter 4.21): the drawing is square, whatever the expression. `sm` is the
+ * small form of a section (charter 4.14), `md` the one next to a line of text (40 to 56), `lg` the
+ * empty state.
+ */
+export const mascotSizes = {
+  sm: 44,
+  md: 56,
+  lg: 96,
+} as const;
+
+/**
+ * Colours of the mascot's drawing (the SVG files of `assets/brand/`, charter 4.21). The mascot keeps
+ * its own colours in dark: they are not theme roles. `fawn` and `brown` are the colours of `primary`
+ * and `info` in light, `cream` that of `surface`, `black` that of `text`, written out so that a theme
+ * change never moves the drawing.
+ */
+export const mascotColors = {
+  /** Cheeks and ears. */
+  fawn: '#9C5626',
+  /** Inner side of the ears. */
+  brown: '#5C3A1C',
+  /** Head, blaze, muzzle and the light in the eyes. */
+  cream: '#FFFDF9',
+  /** Cap. */
+  black: '#1F1A17',
+  /** Eyes, nose and mouth. */
+  ink: '#14100D',
+  /** Tongue of the « happy » expression. */
+  tongue: '#D9705F',
+} as const;
+
+/** The coat block's own measures (charter 4.7). */
+export const coatBlock = {
+  /** Height of the map strip slot (« about 96 »). */
+  stripHeight: 96,
+  /** Opacity of the `primary` outline of the button in the dark warm-black block (ADR 0066 decision 15). */
+  darkButtonOutlineOpacity: 0.4,
 } as const;
 
 /** Border widths (charter 3.5). */
@@ -482,6 +579,9 @@ export interface Theme {
   iconSizes: typeof iconSizes;
   badgeSizes: typeof badgeSizes;
   stickerBadge: typeof stickerBadge;
+  mascotSizes: typeof mascotSizes;
+  mascotColors: typeof mascotColors;
+  coatBlock: typeof coatBlock;
   dogTag: typeof dogTag;
   avatarMarks: typeof avatarMarks;
   borderWidths: typeof borderWidths;
@@ -509,6 +609,9 @@ export const lightTheme: Theme = {
   iconSizes,
   badgeSizes,
   stickerBadge,
+  mascotSizes,
+  mascotColors,
+  coatBlock,
   dogTag,
   avatarMarks,
   borderWidths,

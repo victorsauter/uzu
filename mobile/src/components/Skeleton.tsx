@@ -8,7 +8,16 @@ import {
 } from 'react-native';
 
 import { t } from '@/strings';
-import { useTheme } from '@/theme';
+import {
+  avatarSizes,
+  badgeSizes,
+  rowHeights,
+  skeletonPulse,
+  typography,
+  useTheme,
+  type AvatarSize,
+  type TypographyVariant,
+} from '@/theme';
 
 import { Card } from './Card';
 
@@ -59,8 +68,16 @@ export function SkeletonGroup({ children, style, testID = 'skeleton' }: Skeleton
     }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.45, duration: 800, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(opacity, {
+          toValue: skeletonPulse.low,
+          duration: skeletonPulse.duration,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: skeletonPulse.duration,
+          useNativeDriver: true,
+        }),
       ]),
     );
     loop.start();
@@ -121,13 +138,36 @@ export function Skeleton({
   );
 }
 
-/** Lines of text, the last one shorter. */
-function Lines({ count, height = 14 }: { count: number; height?: number }) {
-  const { spacing } = useTheme();
+/** Placeholder of an avatar: a circle of the same size name as the real `Avatar`. */
+export function SkeletonAvatar({ size = 'md' }: { size?: AvatarSize }) {
+  return <Skeleton circle height={avatarSizes[size]} style={{ flexShrink: 0 }} />;
+}
+
+/**
+ * Placeholder of one line of text in a type role: it takes the line height of the role, with the bar
+ * as tall as the font centred in it, so that the layout does not jump when the text arrives.
+ */
+export function SkeletonText({
+  variant = 'body',
+  width = '100%',
+}: {
+  variant?: TypographyVariant;
+  width?: DimensionValue;
+}) {
+  const { fontSize, lineHeight } = typography[variant];
   return (
-    <View style={{ gap: spacing.sm }}>
+    <View style={{ height: lineHeight, justifyContent: 'center' }}>
+      <Skeleton height={fontSize} width={width} />
+    </View>
+  );
+}
+
+/** Lines of text of a role, the last one shorter. */
+function Lines({ count, variant = 'body' }: { count: number; variant?: TypographyVariant }) {
+  return (
+    <View>
       {Array.from({ length: count }, (_, index) => (
-        <Skeleton key={index} height={height} width={index === count - 1 ? '60%' : '100%'} />
+        <SkeletonText key={index} variant={variant} width={index === count - 1 ? '60%' : '100%'} />
       ))}
     </View>
   );
@@ -138,24 +178,24 @@ function CardShape() {
   const { spacing } = useTheme();
   return (
     <Card>
-      <Skeleton height={20} width="70%" />
-      <Skeleton height={14} width="50%" />
-      <Skeleton height={14} width="40%" />
+      <SkeletonText variant="subheading" width="70%" />
+      <SkeletonText variant="caption" width="50%" />
+      <SkeletonText variant="caption" width="40%" />
       <View style={{ flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.xs }}>
-        <Skeleton height={24} width={72} radius="lg" />
-        <Skeleton height={24} width={72} radius="lg" />
+        <Skeleton height={badgeSizes.badge} width={72} radius="lg" />
+        <Skeleton height={badgeSizes.badge} width={72} radius="lg" />
       </View>
     </Card>
   );
 }
 
-/** Shape of `ConversationRow`: avatar, title, last message. */
+/** Shape of `ConversationRow`: avatar `md`, title, last message, time; a row of `rowHeights.lg`. */
 function ConversationRowShape() {
   const { spacing } = useTheme();
   return (
     <View
       style={{
-        minHeight: 64,
+        minHeight: rowHeights.lg,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.md,
@@ -163,26 +203,26 @@ function ConversationRowShape() {
         paddingVertical: spacing.sm,
       }}
     >
-      <Skeleton circle height={44} />
-      <View style={{ flex: 1, gap: spacing.sm }}>
-        <Skeleton height={16} width="45%" />
-        <Skeleton height={14} width="80%" />
+      <SkeletonAvatar size="md" />
+      <View style={{ flex: 1 }}>
+        <SkeletonText variant="subheading" width="45%" />
+        <SkeletonText variant="caption" width="80%" />
       </View>
-      <Skeleton height={12} width={28} />
+      <Skeleton height={typography.caption.fontSize} width={28} />
     </View>
   );
 }
 
-/** Shape of `FeedCard` / `SouvenirCard`: author line, photo, text. */
+/** Shape of `FeedCard` / `SouvenirCard`: author line (avatar `md`), photo, text. */
 function FeedCardShape() {
   const { spacing } = useTheme();
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Skeleton circle height={40} />
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <Skeleton height={14} width="40%" />
-          <Skeleton height={12} width="25%" />
+        <SkeletonAvatar size="md" />
+        <View style={{ flex: 1 }}>
+          <SkeletonText variant="label" width="40%" />
+          <SkeletonText variant="caption" width="25%" />
         </View>
       </View>
       <Skeleton height={180} radius="md" />
@@ -191,59 +231,59 @@ function FeedCardShape() {
   );
 }
 
-/** Shape of `DogCard`: photo, name, breed. */
+/** Shape of `DogCard`: avatar `lg`, name, breed. */
 function DogCardShape() {
   const { spacing } = useTheme();
   return (
     <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-      <Skeleton circle height={56} />
-      <View style={{ flex: 1, gap: spacing.sm }}>
-        <Skeleton height={18} width="40%" />
-        <Skeleton height={14} width="60%" />
+      <SkeletonAvatar size="lg" />
+      <View style={{ flex: 1 }}>
+        <SkeletonText variant="subheading" width="40%" />
+        <SkeletonText variant="body" width="60%" />
       </View>
     </Card>
   );
 }
 
-/** Shape of `ListItem` (people, organizations, reports): avatar, title, subtitle. */
+/** Shape of `ListItem` (people, organizations, reports): avatar `md`, title, subtitle; a row of `rowHeights.lg`. */
 function ListItemShape() {
   const { spacing } = useTheme();
   return (
     <View
       style={{
-        minHeight: 56,
+        minHeight: rowHeights.lg,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.md,
         paddingVertical: spacing.sm,
       }}
     >
-      <Skeleton circle height={40} />
-      <View style={{ flex: 1, gap: spacing.sm }}>
-        <Skeleton height={16} width="50%" />
-        <Skeleton height={14} width="70%" />
+      <SkeletonAvatar size="md" />
+      <View style={{ flex: 1 }}>
+        <SkeletonText variant="subheading" width="50%" />
+        <SkeletonText variant="caption" width="70%" />
       </View>
     </View>
   );
 }
 
-/** Shape of `ProfileHeader` (cover, avatar, name, figures). */
+/** Shape of `ProfileHeader` (cover, avatar `xl`, name, figures). */
 function ProfileHeaderShape() {
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.md }}>
       <Skeleton height={140} radius="lg" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Skeleton circle height={64} />
-        <View style={{ flex: 1, gap: spacing.sm }}>
-          <Skeleton height={22} width="55%" />
-          <Skeleton height={14} width="35%" />
+        <SkeletonAvatar size="xl" />
+        <View style={{ flex: 1 }}>
+          <SkeletonText variant="heading" width="55%" />
+          <SkeletonText variant="caption" width="35%" />
         </View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-        <Skeleton height={32} width={56} />
-        <Skeleton height={32} width={56} />
-        <Skeleton height={32} width={56} />
+        <SkeletonText variant="heading" width={56} />
+        <SkeletonText variant="heading" width={56} />
+        <SkeletonText variant="heading" width={56} />
       </View>
     </View>
   );
@@ -261,14 +301,14 @@ function ProfileDetailShape() {
   );
 }
 
-/** Shape of a detail page: heading, a few lines and two cards. */
+/** Shape of a detail page: title, a few lines and two cards. */
 function DetailShape() {
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.lg }}>
-      <View style={{ gap: spacing.sm }}>
-        <Skeleton height={28} width="75%" />
-        <Skeleton height={14} width="45%" />
+      <View>
+        <SkeletonText variant="title" width="75%" />
+        <SkeletonText variant="caption" width="45%" />
       </View>
       <Lines count={3} />
       <CardShape />

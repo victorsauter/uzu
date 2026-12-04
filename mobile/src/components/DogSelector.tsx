@@ -59,7 +59,7 @@ export function DogSelector({
   showNames = true,
   testID,
 }: DogSelectorProps) {
-  const { avatarMarks, avatarSizes, colors, iconSizes, opacity, radii, spacing } = useTheme();
+  const { avatarMarks, avatarSizes, colors, opacity, radii, spacing } = useTheme();
   const nameLines = useLineLimit(1);
   const ringed = avatarSizes.md + avatarMarks.ring * 4;
   const cell = Math.max(ringed, currentTouchTarget());
@@ -104,14 +104,7 @@ export function DogSelector({
                 justifyContent: 'center',
               }}
             >
-              <Avatar
-                name=""
-                photo={dog.photo}
-                size={avatarSizes.md}
-                placeholderIcon="paw"
-                background="infoSoft"
-                decorative
-              />
+              <Avatar name={dog.name} photo={dog.photo} kind="dog" size="md" decorative />
               {isSelected ? (
                 <View
                   testID={`dog-selector-check-${dog.id}`}
@@ -129,7 +122,7 @@ export function DogSelector({
                     justifyContent: 'center',
                   }}
                 >
-                  <Icon name="check" size={iconSizes.sm - avatarMarks.ring * 2} color="onPrimary" />
+                  <Icon name="check" size="sm" color="onPrimary" />
                 </View>
               ) : null}
             </View>

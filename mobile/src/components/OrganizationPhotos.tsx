@@ -303,7 +303,7 @@ function TileGrid({ tiles }: { tiles: readonly Tile[] }) {
                     backgroundColor: colors.dangerSoft,
                   }}
                 >
-                  <Icon name="refresh" size={20} color="danger" />
+                  <Icon name="refresh" size="md" color="danger" />
                   <Text variant="caption" color="danger" align="center">
                     {t.organization.photoRetry}
                   </Text>
@@ -329,7 +329,7 @@ function TileGrid({ tiles }: { tiles: readonly Tile[] }) {
                 borderColor: colors.border,
               }}
             >
-              <Icon name="close" size={14} color="text" />
+              <Icon name="close" size="sm" color="text" />
             </Pressable>
           </View>
         );

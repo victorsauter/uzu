@@ -1,12 +1,14 @@
 import type { ComponentType } from 'react';
 
 import { ActionsSection } from './ActionsSection';
+import { AvatarsSection } from './AvatarsSection';
 import { BadgesSection } from './BadgesSection';
 import { ButtonsSection } from './ButtonsSection';
 import { CardsListsSection } from './CardsListsSection';
 import { ChipsSection } from './ChipsSection';
 import { ColoursSection } from './ColoursSection';
 import { FieldsSection } from './FieldsSection';
+import { MascotSection } from './MascotSection';
 import { ScalesSection } from './ScalesSection';
 import { TypographySection } from './TypographySection';
 
@@ -29,5 +31,7 @@ export const gallerySections: GallerySection[] = [
   { id: 'fields', Component: FieldsSection },
   { id: 'chips', Component: ChipsSection },
   { id: 'cards-lists', Component: CardsListsSection },
+  { id: 'mascot', Component: MascotSection },
+  { id: 'avatars', Component: AvatarsSection },
   { id: 'actions', Component: ActionsSection },
 ];

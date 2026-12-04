@@ -40,20 +40,42 @@ afterEach(() => {
 });
 
 describe('stateSlot', () => {
-  it('shows the content when ready, or when a state has no slot', () => {
+  it('shows the content when ready', () => {
     expect(stateSlot({})).toBeNull();
     expect(stateSlot({ status: 'ready', empty: <Text>vide</Text> })).toBeNull();
-    expect(stateSlot({ status: 'empty' })).toBeNull();
-    expect(stateSlot({ status: 'error' })).toBeNull();
   });
 
-  it('shows the slot of the state', () => {
+  it('shows the slot of the state, given as an element', () => {
     const empty = <Text>vide</Text>;
     const error = <Text>erreur</Text>;
     expect(stateSlot({ status: 'empty', empty })).toBe(empty);
     expect(stateSlot({ status: 'error', error })).toBe(error);
-    // Loading has a default: the app's loading state.
-    expect(stateSlot({ status: 'loading' })).not.toBeNull();
+  });
+
+  it('draws the shared loading state by default', async () => {
+    await renderTemplate(<>{stateSlot({ status: 'loading' })}</>);
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+  });
+
+  it('draws an EmptyState, with the curious mascot, from its props', async () => {
+    await renderTemplate(
+      <>{stateSlot({ status: 'empty', empty: { title: 'Pas encore de souvenir par ici' } })}</>,
+    );
+    expect(screen.getByText('Pas encore de souvenir par ici')).toBeTruthy();
+    expect(screen.getByTestId('mascot-curious', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('draws an ErrorState, with its retry, from its props', async () => {
+    const onRetry = jest.fn();
+    await renderTemplate(<>{stateSlot({ status: 'error', error: { onRetry } })}</>);
+    expect(screen.getByText(t.states.errorTitle)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: t.common.retry }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
+  it('draws an EmptyState and an ErrorState even without slot props', () => {
+    expect(stateSlot({ status: 'empty' })).not.toBeNull();
+    expect(stateSlot({ status: 'error' })).not.toBeNull();
   });
 });
 
@@ -230,6 +252,13 @@ describe('ListScreen', () => {
       spacing.md,
     );
     expect(screen.getByText(t.states.upToDate)).toBeTruthy();
+    // The asleep mascot (44) on a sand disc of 56 (charter 5.3).
+    expect(screen.getByTestId('mascot-asleep', { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('list-end-disc', { includeHiddenElements: true }).props.style,
+      ),
+    ).toMatchObject({ width: 56, height: 56, backgroundColor: colors.infoSoft });
     // 24 under the last card: the gap (12) and the end's own padding (12).
     expect(
       StyleSheet.flatten(screen.getByTestId('list-end').props.style).paddingTop + spacing.md,

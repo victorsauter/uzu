@@ -44,7 +44,7 @@ export function Banner({ message, title, tone = 'danger', action }: BannerProps)
     >
       {/* The icon sits on the first line of text (line height 20), so that it stays with it. */}
       <View style={{ minHeight: iconSizes.md, justifyContent: 'center' }}>
-        <Icon name={icon} size={iconSizes.md} color={text} />
+        <Icon name={icon} size="md" color={text} />
       </View>
       <View style={{ flex: 1, gap: spacing.xs }}>
         {title ? (

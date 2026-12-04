@@ -108,7 +108,7 @@ export function MapSearchBar({
           backgroundColor: colors.surfaceMuted,
         }}
       >
-        <Icon name="search" size={18} color="textMuted" />
+        <Icon name="search" size="md" color="textMuted" />
         <Input
           ref={inputRef}
           testID="search-input"
@@ -151,7 +151,7 @@ export function MapSearchBar({
               justifyContent: 'center',
             }}
           >
-            <Icon name="close" size={16} color="textMuted" />
+            <Icon name="close" size="sm" color="textMuted" />
           </Pressable>
         ) : null}
       </View>
@@ -293,7 +293,7 @@ function PlaceMark() {
         backgroundColor: colors.primarySoft,
       }}
     >
-      <Icon name="pin" size={16} color="primary" />
+      <Icon name="pin" size="sm" color="primary" />
     </View>
   );
 }
@@ -303,7 +303,7 @@ function PlaceMark() {
  * links them to me and their dogs (privacy: the API gives them no position).
  */
 function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void }) {
-  const chevron = <Icon name="chevron" size={14} color="textMuted" />;
+  const chevron = <Icon name="chevron" size="sm" color="textMuted" />;
   switch (row.kind) {
     case 'category': {
       const { category } = row;

@@ -17,6 +17,7 @@ export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card, type CardProps, type CardVariant } from './Card';
+export { CoatBlock, type CoatBlockCoat, type CoatBlockProps } from './CoatBlock';
 export {
   CountBadge,
   countBadgeText,
@@ -70,7 +71,7 @@ export { firstName, joinNames, SocialProof, type SocialProofProps } from './Soci
 export { OrganizationForm, type OrganizationFormProps } from './OrganizationForm';
 export { OrganizationCard, type OrganizationCardProps } from './OrganizationCard';
 export { HomeAreaMap, type HomeAreaMapProps } from './HomeAreaMap';
-export { Icon, type IconName, type IconProps } from './Icon';
+export { Icon, nearestIconSize, type IconName, type IconProps } from './Icon';
 export {
   IconButton,
   IconButtonFace,
@@ -86,10 +87,13 @@ export { ListGroup, type ListGroupProps } from './ListGroup';
 export { ListRow, type ListRowProps, type ListRowToggle } from './ListRow';
 export { SectionHeader, type SectionHeaderAction, type SectionHeaderProps } from './SectionHeader';
 export { InlineLoading, LoadingState } from './LoadingState';
+export { Mascot, type MascotExpression, type MascotProps, type MascotSize } from './Mascot';
 export {
   Skeleton,
+  SkeletonAvatar,
   SkeletonGroup,
   SkeletonList,
+  SkeletonText,
   useReduceMotion,
   type SkeletonGroupProps,
   type SkeletonListProps,

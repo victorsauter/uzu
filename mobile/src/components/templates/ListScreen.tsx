@@ -5,6 +5,7 @@ import type { Edge } from 'react-native-safe-area-context';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
+import { Mascot } from '../Mascot';
 import { Screen } from '../Screen';
 import { Text } from '../Text';
 import { stateSlot, useRefreshControl, type ScreenStateProps } from './states';
@@ -16,7 +17,7 @@ export interface ListScreenProps extends ScreenStateProps {
   greeting?: ReactNode;
   /** The filter chips (a `ChipRow`, which runs to the screen edge with a fade). */
   filters?: ReactNode;
-  /** The end of the list, 24 under the last card: « Tu es à jour. ». */
+  /** The end of the list, 24 under the last card: the asleep mascot and « Tu es à jour. ». */
   endOfList?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -45,7 +46,7 @@ export function ListScreen({
   children,
   ...states
 }: PropsWithChildren<ListScreenProps>) {
-  const { spacing } = useTheme();
+  const { colors, mascotSizes, radii, spacing } = useTheme();
   const refreshControl = useRefreshControl(refreshing, onRefresh);
   const slot = stateSlot(states);
   return (
@@ -67,8 +68,25 @@ export function ListScreen({
         <>
           {children}
           {endOfList ? (
-            // 24 under the last card: the gap of the list (12) and 12 more.
-            <View testID="list-end" style={{ paddingTop: spacing.xl - spacing.md }}>
+            // 24 under the last card: the gap of the list (12) and 12 more. The asleep mascot (44)
+            // on a sand disc of 56, then « Tu es à jour. » (charter 5.3).
+            <View
+              testID="list-end"
+              style={{ paddingTop: spacing.xl - spacing.md, alignItems: 'center', gap: spacing.sm }}
+            >
+              <View
+                testID="list-end-disc"
+                style={{
+                  width: mascotSizes.md,
+                  height: mascotSizes.md,
+                  borderRadius: radii.pill,
+                  backgroundColor: colors.infoSoft,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Mascot expression="asleep" size="sm" />
+              </View>
               <Text variant="caption" color="textMuted" align="center">
                 {t.states.upToDate}
               </Text>

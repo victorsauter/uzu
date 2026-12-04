@@ -21,7 +21,7 @@ import {
   TextField,
   WalksMap,
 } from '..';
-import { errorIcon } from '../ErrorState';
+import { errorExpression } from '../ErrorState';
 
 describe('Button', () => {
   it('calls onPress', async () => {
@@ -223,8 +223,8 @@ describe('Avatar', () => {
     expect(initials('  rex ')).toBe('R');
   });
 
-  it.each([48, 64, 112, 120])(
-    'gives the initials a line height that fits the font at size %i (defect D2)',
+  it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)(
+    'gives the initials a line height that fits the font at size %s (defect D2)',
     async (size) => {
       await renderWithTheme(<Avatar name="Rex" size={size} />);
       const style = StyleSheet.flatten(screen.getByText('R').props.style);
@@ -233,12 +233,12 @@ describe('Avatar', () => {
     },
   );
 
-  it('fills the circle with primarySoft by default, or with the colour asked for', async () => {
+  it('fills the circle with sand (infoSoft) by default, or with the colour asked for', async () => {
     const { lightColors } = jest.requireActual<typeof import('@/theme/tokens')>('@/theme/tokens');
     const fill = () =>
       StyleSheet.flatten(screen.getByLabelText('Photo de Rex').props.style).backgroundColor;
     await renderWithTheme(<Avatar name="Rex" />);
-    expect(fill()).toBe(lightColors.primarySoft);
+    expect(fill()).toBe(lightColors.infoSoft);
     await renderWithTheme(<Avatar name="Rex" background="surface" />);
     expect(fill()).toBe(lightColors.surface);
   });
@@ -328,13 +328,13 @@ describe('ErrorState: retry or leave', () => {
   });
 });
 
-describe('ErrorState icon', () => {
-  it('shows « hors ligne » only when the server could not be reached', () => {
-    expect(errorIcon(new ApiError({ kind: 'network' }))).toBe('offline');
-    expect(errorIcon(new ApiError({ kind: 'http', status: 404 }))).toBe('warning');
-    expect(errorIcon(new ApiError({ kind: 'http', status: 500 }))).toBe('warning');
-    expect(errorIcon(new ApiError({ kind: 'client' }))).toBe('warning');
-    expect(errorIcon(undefined)).toBe('warning');
+describe('ErrorState mascot', () => {
+  it('shows the sleeping mascot only when the server could not be reached', () => {
+    expect(errorExpression(new ApiError({ kind: 'network' }))).toBe('asleep');
+    expect(errorExpression(new ApiError({ kind: 'http', status: 404 }))).toBe('curious');
+    expect(errorExpression(new ApiError({ kind: 'http', status: 500 }))).toBe('curious');
+    expect(errorExpression(new ApiError({ kind: 'client' }))).toBe('curious');
+    expect(errorExpression(undefined)).toBe('curious');
   });
 });
 

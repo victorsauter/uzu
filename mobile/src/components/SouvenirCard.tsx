@@ -68,7 +68,7 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
           accessibilityLabel={format(t.souvenir.authorA11y, { name: author.displayName })}
           onPress={() => router.push({ pathname: '/users/[id]', params: { id: author.id } })}
         >
-          <Avatar name={author.displayName} photo={author} size={44} />
+          <Avatar name={author.displayName} photo={author} size="md" />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Pressable
@@ -93,7 +93,7 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
           onPress={() => router.push({ pathname: '/walks/[id]', params: { id: walk.id } })}
           style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
         >
-          <Icon name="pin" size={14} color="primary" />
+          <Icon name="pin" size="sm" color="primary" />
           <Text variant="caption" color="primary" style={{ flexShrink: 1, fontWeight: '600' }}>
             {format(t.souvenir.onWalk, { title: walk.title })}
           </Text>
@@ -141,7 +141,7 @@ function CommentsCount({ count, onPress }: { count: number; onPress?: () => void
   const label = plural(t.souvenir.commentCount, count);
   const content = (
     <>
-      <Icon name="comment" size={20} color="textMuted" />
+      <Icon name="comment" size="md" color="textMuted" />
       <Text variant="label" color="textMuted">
         {String(count)}
       </Text>

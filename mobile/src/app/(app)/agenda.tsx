@@ -255,7 +255,7 @@ export default function AgendaScreen() {
               gap: spacing.xs,
             }}
           >
-            <Icon name="plus" size={18} color="primary" />
+            <Icon name="plus" size="md" color="primary" />
             <Text variant="label" color="primary">
               {t.agenda.askCare}
             </Text>
@@ -273,7 +273,7 @@ export default function AgendaScreen() {
             minHeight: minTouchSize,
           }}
         >
-          <Icon name="calendar" size={20} color="primary" />
+          <Icon name="calendar" size="md" color="primary" />
           <View style={{ flex: 1 }}>
             <Text variant="label" color="primary">
               {t.agenda.addToCalendar}
@@ -284,7 +284,7 @@ export default function AgendaScreen() {
               </Text>
             ) : null}
           </View>
-          <Icon name="chevron" size={16} color="textMuted" />
+          <Icon name="chevron" size="sm" color="textMuted" />
         </Pressable>
         <ChoiceGroup
           accessibilityLabel={t.agenda.segment}

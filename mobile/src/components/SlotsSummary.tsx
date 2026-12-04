@@ -68,7 +68,7 @@ export function slotsSummaryLabel(registered: number, capacity: number | null): 
  * members go under it, in a `ListGroup` drawn by the caller.
  */
 export function SlotsSummary({ dogs, capacity, testID }: SlotsSummaryProps) {
-  const { avatarMarks, avatarSizes, colors, borderWidths, iconSizes, radii } = useTheme();
+  const { avatarMarks, avatarSizes, colors, borderWidths, radii } = useTheme();
   const { filled, empty, more } = slotsLayout(dogs.length, capacity);
   const cell = { flex: 1, alignItems: 'center', justifyContent: 'center' } as const;
 
@@ -87,14 +87,7 @@ export function SlotsSummary({ dogs, capacity, testID }: SlotsSummaryProps) {
       {dogs.slice(0, filled).map((dog) => (
         <View key={dog.id} style={cell} testID="slot-filled">
           <View>
-            <Avatar
-              name=""
-              photo={dog.photo}
-              size={avatarSizes.sm}
-              placeholderIcon="paw"
-              background="infoSoft"
-              decorative
-            />
+            <Avatar name={dog.name} photo={dog.photo} kind="dog" size="sm" decorative />
             {dog.mine ? (
               // The ring sits around the photo, outside it, so that the slot keeps its size.
               <View
@@ -128,7 +121,7 @@ export function SlotsSummary({ dogs, capacity, testID }: SlotsSummaryProps) {
               justifyContent: 'center',
             }}
           >
-            <Icon name="paw" size={iconSizes.sm} color="textMuted" />
+            <Icon name="paw" size="sm" color="textMuted" />
           </View>
         </View>
       ))}

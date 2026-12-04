@@ -202,7 +202,7 @@ function ToastHost({
   clearance: number;
   onAction: () => void;
 }) {
-  const { motion, radii, spacing, controlHeights, iconSizes } = useTheme();
+  const { motion, radii, spacing, controlHeights } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const { enter, duration } = toastMotion(reducedMotion, motion);
@@ -243,7 +243,7 @@ function ToastHost({
               paddingVertical: spacing.xs,
             }}
           >
-            {kind === 'success' ? <Icon name="check" size={iconSizes.md} color="success" /> : null}
+            {kind === 'success' ? <Icon name="check" size="md" color="success" /> : null}
             <Text variant="label" style={{ flexShrink: 1 }}>
               {options.message}
             </Text>

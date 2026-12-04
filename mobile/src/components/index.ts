@@ -8,6 +8,7 @@ export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { CoatBlock, type CoatBlockCoat, type CoatBlockProps } from './CoatBlock';
 export {
   CountBadge,
   countBadgeText,
@@ -68,6 +69,7 @@ export { LegalCategoryBadge, type LegalCategoryBadgeProps } from './LegalCategor
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
 export { InlineLoading, LoadingState } from './LoadingState';
+export { Mascot, type MascotExpression, type MascotProps, type MascotSize } from './Mascot';
 export {
   Skeleton,
   SkeletonGroup,

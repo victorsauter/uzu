@@ -1,0 +1,237 @@
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+
+import { hitSlopFor, currentTouchTarget } from '@/lib/touchTarget';
+import { withAlpha } from '@/lib/color';
+import { useTheme, type ColorTokens } from '@/theme';
+
+import { Button } from './Button';
+import { PressableScale } from './PressableScale';
+import { Text } from './Text';
+
+/** The three coats of the charter (4.7): fawn, warm black (the « Rendez-vous » block) and sand. */
+export type CoatBlockCoat = 'fawn' | 'warmBlack' | 'sand';
+
+export interface CoatBlockProps {
+  coat?: CoatBlockCoat;
+  /** Over-title, in `captionStrong`. */
+  kicker?: string;
+  /** In the display face (`Text` with `face="display"`, charter 3.2). */
+  title: string;
+  text?: string;
+  /** The button inside the block, at the bottom. */
+  button?: { label: string; onPress: () => void };
+  /** A `StickerBadge` (a small status), drawn beside the button. */
+  sticker?: ReactNode;
+  /** The map strip slot (a map with its pin), drawn above the button with the radius of a photo in a block. */
+  strip?: ReactNode;
+  /**
+   * When the block opens something, the whole block is the target. Its button then repeats the same
+   * action and is only drawn: a screen reader reads the block as one element, and `button.onPress`
+   * is not called.
+   */
+  onPress?: () => void;
+  /** What a screen reader says for a block that is a target; by default the kicker, title and text. */
+  accessibilityLabel?: string;
+}
+
+interface Palette {
+  fill: keyof ColorTokens;
+  kicker: keyof ColorTokens;
+  title: keyof ColorTokens;
+  text: keyof ColorTokens;
+}
+
+/** Light values of charter 4.7, then the dark ones (ADR 0066 decision 15: dark, quiet blocks). */
+const palettes: Record<'light' | 'dark', Record<CoatBlockCoat, Palette>> = {
+  light: {
+    fawn: { fill: 'primary', kicker: 'onPrimary', title: 'onPrimary', text: 'onPrimary' },
+    warmBlack: { fill: 'pro', kicker: 'infoSoft', title: 'onPro', text: 'onPro' },
+    sand: { fill: 'infoSoft', kicker: 'info', title: 'text', text: 'text' },
+  },
+  dark: {
+    fawn: { fill: 'primarySoft', kicker: 'primary', title: 'text', text: 'textMuted' },
+    warmBlack: { fill: 'surfaceMuted', kicker: 'primary', title: 'text', text: 'text' },
+    sand: { fill: 'surfaceMuted', kicker: 'textMuted', title: 'text', text: 'textMuted' },
+  },
+};
+
+interface CoatButtonProps {
+  label: string;
+  fill: string;
+  labelColor: string;
+  /** Colour of a 1 px outline, when the button has one. */
+  outline?: string;
+  onPress: () => void;
+}
+
+/**
+ * The button of a block whose colours no `Button` variant has: the light button of the fawn block
+ * (`background` fill, `text` label), and the tonal button of the warm-black block (`coatButton`,
+ * `onCoatButton`, outlined in dark). Same size, capsule and press feedback as `Button` at `md`.
+ */
+function CoatButton({ label, fill, labelColor, outline, onPress }: CoatButtonProps) {
+  const { radii, spacing, controlHeights, buttonLabels, buttonPaddings, borderWidths } = useTheme();
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      ripple={{ color: labelColor }}
+      hitSlop={hitSlopFor(controlHeights.md)}
+      style={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        // Clips the Android ripple to the capsule.
+        overflow: 'hidden',
+        minHeight: controlHeights.md,
+        minWidth: currentTouchTarget(),
+        borderRadius: radii.pill,
+        paddingHorizontal: buttonPaddings.md,
+        paddingVertical: spacing.xs,
+        backgroundColor: fill,
+        ...(outline ? { borderWidth: borderWidths.thin, borderColor: outline } : null),
+      }}
+    >
+      <Text
+        variant="label"
+        align="center"
+        style={[buttonLabels.md, { color: labelColor, flexShrink: 1 }]}
+      >
+        {label}
+      </Text>
+    </PressableScale>
+  );
+}
+
+/**
+ * The coat block (charter 4.7): the one strong element of a screen, a solid block in a colour of the
+ * dog's coat, radius 28, padding 16, gap 8. Kicker, title in the display face, text, then a map strip,
+ * and a line with its button and a sticker badge. At most one per screen. In dark the blocks stay dark
+ * and quiet: the button and the small accents carry the colour.
+ *
+ * Not used by a screen yet: the screens adopt it in phase D of `docs/plan-ui-migration.md`.
+ */
+export function CoatBlock({
+  coat = 'fawn',
+  kicker,
+  title,
+  text,
+  button,
+  sticker,
+  strip,
+  onPress,
+  accessibilityLabel,
+}: CoatBlockProps) {
+  const { dark, colors, radii, spacing, coatBlock } = useTheme();
+  const palette = palettes[dark ? 'dark' : 'light'][coat];
+
+  function drawButton(label: string, press: () => void) {
+    if (coat === 'sand' || (coat === 'fawn' && dark)) {
+      return (
+        <Button label={label} variant={coat === 'sand' ? 'tonal' : 'primary'} onPress={press} />
+      );
+    }
+    if (coat === 'fawn') {
+      return (
+        <CoatButton
+          label={label}
+          fill={colors.background}
+          labelColor={colors.text}
+          onPress={press}
+        />
+      );
+    }
+    return (
+      <CoatButton
+        label={label}
+        fill={colors.coatButton}
+        labelColor={colors.onCoatButton}
+        outline={dark ? withAlpha(colors.primary, coatBlock.darkButtonOutlineOpacity) : undefined}
+        onPress={press}
+      />
+    );
+  }
+
+  const inner = (
+    <>
+      {kicker ? (
+        <Text variant="captionStrong" color={palette.kicker}>
+          {kicker}
+        </Text>
+      ) : null}
+      <Text variant="heading" face="display" color={palette.title}>
+        {title}
+      </Text>
+      {text ? <Text color={palette.text}>{text}</Text> : null}
+      {strip ? (
+        <View
+          testID="coat-block-strip"
+          style={{
+            height: coatBlock.stripHeight,
+            borderRadius: radii.md,
+            overflow: 'hidden',
+          }}
+        >
+          {strip}
+        </View>
+      ) : null}
+      {button || sticker ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: spacing.md,
+          }}
+        >
+          {button ? (
+            onPress ? (
+              // Repeats the action of the block: drawn, not a second target.
+              <View
+                testID="coat-block-button-face"
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                {drawButton(button.label, () => {})}
+              </View>
+            ) : (
+              drawButton(button.label, button.onPress)
+            )
+          ) : null}
+          {sticker}
+        </View>
+      ) : null}
+    </>
+  );
+
+  const frame = {
+    backgroundColor: colors[palette.fill],
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  };
+
+  if (!onPress) {
+    return (
+      <View testID={`coat-block-${coat}`} style={frame}>
+        {inner}
+      </View>
+    );
+  }
+  return (
+    <PressableScale
+      testID={`coat-block-${coat}`}
+      size="large"
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? [kicker, title, text].filter(Boolean).join('. ')}
+      onPress={onPress}
+      ripple={{ color: colors[palette.title] }}
+      // Clips the Android ripple to the radius of the block.
+      style={[frame, { overflow: 'hidden' }]}
+    >
+      {inner}
+    </PressableScale>
+  );
+}

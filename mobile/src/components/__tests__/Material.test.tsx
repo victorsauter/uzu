@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { renderWithTheme } from '@/test/render';
-import { darkColors, lightColors } from '@/theme/tokens';
+import { darkColors, lightColors, shadows } from '@/theme/tokens';
 
 import { Material } from '..';
 
@@ -99,5 +99,47 @@ describe('Material', () => {
     expect(layer().backgroundColor).toBe(lightColors.surface);
     await act(() => (onChange as (enabled: boolean) => void)(false));
     expect(layer().backgroundColor).toBeUndefined();
+  });
+
+  describe('docked bar (`dock`, the ActionBar: charter 3.7 and 4.17)', () => {
+    it('is glass on iOS where available', async () => {
+      withGlass(true);
+      await renderWithTheme(<Material testID="surface" variant="dock" />);
+      expect(surface().props.glassEffectStyle).toEqual({ style: 'regular', animate: true });
+    });
+
+    it('falls back on the blur on older iOS, with a hairline at the top and the upward shadow', async () => {
+      await renderWithTheme(<Material testID="surface" variant="dock" />);
+      expect(blurTint()).toBe('systemChromeMaterialLight');
+      expect(layer().borderTopWidth).toBe(StyleSheet.hairlineWidth);
+      expect(layer().borderBottomWidth).toBeUndefined();
+      expect(layer()).toMatchObject({ borderColor: lightColors.separator });
+      expect(style().shadowOffset).toEqual(shadows.panel.shadowOffset);
+      expect(style().shadowOffset!.height).toBeLessThan(0);
+    });
+
+    it.each([
+      ['light', lightColors],
+      ['dark', darkColors],
+    ] as const)(
+      'is the opaque surface on Android (%s), with a top hairline and an upward shadow',
+      async (scheme, colors) => {
+        Platform.OS = 'android';
+        await renderWithTheme(<Material testID="surface" variant="dock" />, scheme);
+        expect(layer().backgroundColor).toBe(colors.surface);
+        expect(layer()).toMatchObject({ borderColor: colors.border });
+        expect(layer().borderTopWidth).toBe(StyleSheet.hairlineWidth);
+        expect(blurTint()).toBeUndefined();
+        expect(style().elevation).toBe(shadows.panel.elevation);
+      },
+    );
+
+    it('becomes the opaque surface with « Réduire la transparence »', async () => {
+      withGlass(true);
+      jest.mocked(AccessibilityInfo.isReduceTransparencyEnabled).mockResolvedValue(true);
+      await renderWithTheme(<Material testID="surface" variant="dock" />);
+      await waitFor(() => expect(layer().backgroundColor).toBe(lightColors.surface));
+      expect(surface().props.glassEffectStyle).toBeUndefined();
+    });
   });
 });

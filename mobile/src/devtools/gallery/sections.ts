@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import { ActionsSection } from './ActionsSection';
 import { AvatarsSection } from './AvatarsSection';
 import { BadgesSection } from './BadgesSection';
 import { ButtonsSection } from './ButtonsSection';
@@ -32,4 +33,5 @@ export const gallerySections: GallerySection[] = [
   { id: 'cards-lists', Component: CardsListsSection },
   { id: 'mascot', Component: MascotSection },
   { id: 'avatars', Component: AvatarsSection },
+  { id: 'actions', Component: ActionsSection },
 ];

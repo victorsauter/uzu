@@ -347,6 +347,17 @@ export const stickerBadge = {
 } as const;
 
 /**
+ * Marks drawn on a round avatar (charter 4.12, 4.13): the fawn ring of a selected dog or of the
+ * member's own dog, and the round check of a selected dog in the dog selector.
+ */
+export const avatarMarks = {
+  /** Width of the ring around the avatar. */
+  ring: 2,
+  /** Diameter of the check disc at the bottom right of a selected avatar. */
+  check: 20,
+} as const;
+
+/**
  * Sides of the mascot (charter 4.21): the drawing is square, whatever the expression. `sm` is the
  * small form of a section (charter 4.14), `md` the one next to a line of text (40 to 56), `lg` the
  * empty state.
@@ -496,6 +507,10 @@ export const motion = {
     menuOut: 140,
     /** Plain fade (reduced motion, appearing controls). */
     fade: 180,
+    /** How long a toast stays before it leaves by itself (charter 4.16). */
+    toast: 4000,
+    /** A toast that holds an action (« Annuler »): longer, so that there is time to reach it. */
+    toastWithAction: 7000,
   },
 } as const;
 
@@ -593,6 +608,7 @@ export interface Theme {
   mascotColors: typeof mascotColors;
   coatBlock: typeof coatBlock;
   dogTag: typeof dogTag;
+  avatarMarks: typeof avatarMarks;
   borderWidths: typeof borderWidths;
   opacity: typeof opacity;
   buttonLabels: typeof buttonLabels;
@@ -623,6 +639,7 @@ export const lightTheme: Theme = {
   mascotColors,
   coatBlock,
   dogTag,
+  avatarMarks,
   borderWidths,
   opacity,
   buttonLabels,

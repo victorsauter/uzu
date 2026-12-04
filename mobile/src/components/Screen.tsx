@@ -1,4 +1,11 @@
-import { useRef, useState, type PropsWithChildren, type ReactElement, type RefObject } from 'react';
+import {
+  useRef,
+  useState,
+  type PropsWithChildren,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -14,7 +21,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 
 import { FormScrollProvider } from './FormScroll';
-import { useTabBarInset } from './TabBar';
+import { useHideTabBar, useTabBarInset } from './TabBar';
 
 export interface ScreenProps {
   /** Wraps the content in a ScrollView (default). Use `false` for lists and centered states. */
@@ -39,6 +46,28 @@ export interface ScreenProps {
    * surfaces deal with the keyboard themselves.
    */
   avoidKeyboard?: boolean;
+  /**
+   * Docked at the bottom, over the content: the `ActionBar` (charter 4.17). The screen lifts it
+   * with the keyboard, pads its content by its height (plus a section gap, so that the last title
+   * stays visible above it) and leaves the bottom safe area to it: the footer runs to the bottom
+   * edge and keeps its own content clear of the safe area, as `ActionBar` does. In a tab, the
+   * docked bar replaces the floating tab bar while the screen is shown (charter 4.17, 4.18: the
+   * bottom of a screen holds one bar).
+   */
+  footer?: ReactNode;
+}
+
+/**
+ * The bottom padding of a screen's content under a docked footer of `footerHeight`: the footer
+ * covers the content, so the content ends `gap` above it. Without a footer (0), `fallback`.
+ */
+export function paddingAboveFooter(footerHeight: number, gap: number, fallback: number): number {
+  return footerHeight > 0 ? footerHeight + gap : fallback;
+}
+
+/** The safe-area edges a screen pads itself: the bottom one goes to a docked footer when there is one. */
+export function screenEdges(edges: Edge[], hasFooter: boolean): Edge[] {
+  return hasFooter ? edges.filter((edge) => edge !== 'bottom') : edges;
 }
 
 /**
@@ -95,6 +124,7 @@ export function Screen({
   testID,
   scrollRef: externalScrollRef,
   avoidKeyboard = true,
+  footer,
 }: PropsWithChildren<ScreenProps>) {
   const { colors, spacing } = useTheme();
   const tabBarInset = useTabBarInset();
@@ -102,16 +132,64 @@ export function Screen({
   const scrollRef = externalScrollRef ?? ownScrollRef;
   const rootRef = useRef<ViewInstance>(null);
   const [windowTop, setWindowTop] = useState(0);
-  const content: ViewStyle = {
+  const [footerHeight, setFooterHeight] = useState(0);
+  const hasFooter = footer !== undefined && footer !== null && footer !== false;
+  // A docked footer takes the tab bar's place: the tab bar steps aside while this screen is on
+  // top, and the content pads for the footer only.
+  useHideTabBar(hasFooter && tabBarInset > 0);
+  const tabBarPadding = hasFooter ? 0 : tabBarInset;
+  const baseContent: ViewStyle = {
     padding: padded ? spacing.lg : 0,
     gap: spacing.lg,
     ...contentStyle,
   };
+  const fallbackBottom =
+    baseContent.paddingBottom ?? baseContent.paddingVertical ?? baseContent.padding ?? 0;
+  const content: ViewStyle = hasFooter
+    ? {
+        ...baseContent,
+        paddingBottom: paddingAboveFooter(
+          footerHeight,
+          spacing.xl,
+          typeof fallbackBottom === 'number' ? fallbackBottom : 0,
+        ),
+      }
+    : baseContent;
+
+  const body = scroll ? (
+    <FormScrollProvider scrollRef={scrollRef}>
+      <ScrollView
+        ref={scrollRef}
+        testID={testID}
+        contentContainerStyle={[
+          { flexGrow: 1 },
+          content,
+          // In a tab, the end of the content scrolls clear of the floating tab bar.
+          tabBarPadding > 0 && { paddingBottom: endPadding(content) + tabBarPadding },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
+        scrollIndicatorInsets={
+          hasFooter
+            ? { bottom: footerHeight }
+            : tabBarPadding > 0
+              ? { bottom: tabBarPadding }
+              : undefined
+        }
+      >
+        {children}
+      </ScrollView>
+    </FormScrollProvider>
+  ) : (
+    <View testID={testID} style={[{ flex: 1 }, content]}>
+      {children}
+    </View>
+  );
 
   return (
     <SafeAreaView
       ref={rootRef}
-      edges={edges}
+      edges={screenEdges(edges, hasFooter)}
       style={{ flex: 1, backgroundColor: colors.background }}
       onLayout={() =>
         measureScreenTop(rootRef.current, (y) => {
@@ -125,28 +203,20 @@ export function Screen({
         keyboardVerticalOffset={windowTop}
         enabled={avoidKeyboard}
       >
-        {scroll ? (
-          <FormScrollProvider scrollRef={scrollRef}>
-            <ScrollView
-              ref={scrollRef}
-              testID={testID}
-              contentContainerStyle={[
-                { flexGrow: 1 },
-                content,
-                // In a tab, the end of the content scrolls clear of the floating tab bar.
-                tabBarInset > 0 && { paddingBottom: endPadding(content) + tabBarInset },
-              ]}
-              scrollIndicatorInsets={tabBarInset > 0 ? { bottom: tabBarInset } : undefined}
-              keyboardShouldPersistTaps="handled"
-              refreshControl={refreshControl}
+        {hasFooter ? (
+          // The footer is laid over the bottom of this view, which the keyboard padding shrinks.
+          <View style={{ flex: 1 }}>
+            {body}
+            <View
+              testID="screen-footer"
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
+              onLayout={(event) => setFooterHeight(Math.round(event.nativeEvent.layout.height))}
             >
-              {children}
-            </ScrollView>
-          </FormScrollProvider>
-        ) : (
-          <View testID={testID} style={[{ flex: 1 }, content]}>
-            {children}
+              {footer}
+            </View>
           </View>
+        ) : (
+          body
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>

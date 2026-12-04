@@ -18,7 +18,7 @@ import { useTheme } from '@/theme';
  * - `glass`: the system's Liquid Glass (iOS 26 and later, `expo-glass-effect`);
  * - `blur`: the system blur under a light tint, with a light edge (older iOS);
  * - `solid`: a background of the theme, nearly opaque (Android, web), or fully
- *   opaque when « Réduire la transparence » is on.
+ *   opaque when « Réduire la transparence » is on (and always for `dock`).
  */
 export type MaterialKind = 'glass' | 'blur' | 'solid';
 
@@ -33,8 +33,11 @@ export interface MaterialProps {
    * map), on glass where available, with the soft shadow of floating elements.
    * `bar`: an edge-to-edge bar (under the status bar), on the blur, as iOS does
    * for its bars, without shadow, a hairline at the bottom.
+   * `dock`: an edge-to-edge bar docked at the bottom of the screen (the `ActionBar`, charter 3.7
+   * and 4.17): on glass where available (blur on older iOS), a hairline at the top and the upward
+   * `panel` shadow; on Android and with « Réduire la transparence », the opaque `surface`.
    */
-  variant?: 'control' | 'bar';
+  variant?: 'control' | 'bar' | 'dock';
   /** Tinted with the primary colour: the main action, an active filter. Text on it: `onPrimary`. */
   tinted?: boolean;
   /**
@@ -58,7 +61,7 @@ export function Material({
   hidden = false,
   testID,
 }: PropsWithChildren<MaterialProps>) {
-  const { colors, dark, material, motion, shadows } = useTheme();
+  const { borderWidths, colors, dark, material, motion, shadows } = useTheme();
   const reduceTransparency = useReduceTransparency();
   const kind = materialKind(variant, reduceTransparency);
   const shown = useSharedValue(hidden ? 0 : 1);
@@ -83,17 +86,27 @@ export function Material({
   }
 
   const corners = cornersOf(style);
+  const docked = variant === 'dock';
   const edge =
     variant === 'bar'
       ? { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }
-      : {
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: tinted ? colors.primary : kind === 'blur' ? colors.glassEdge : colors.border,
-        };
+      : docked
+        ? {
+            borderTopWidth: borderWidths.hairline,
+            borderColor: kind === 'blur' ? colors.separator : colors.border,
+          }
+        : {
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: tinted
+              ? colors.primary
+              : kind === 'blur'
+                ? colors.glassEdge
+                : colors.border,
+          };
   const background = tinted
     ? colors.primary
     : kind === 'solid'
-      ? reduceTransparency
+      ? reduceTransparency || docked
         ? colors.surface
         : colors.materialFallback
       : undefined;
@@ -101,7 +114,7 @@ export function Material({
   return (
     <Animated.View
       testID={testID}
-      style={[floating && shadows.floating, style, fadeStyle]}
+      style={[floating && shadows.floating, docked && shadows.panel, style, fadeStyle]}
       pointerEvents={hidden ? 'none' : undefined}
     >
       {/* The material itself, clipped to the corners; the content (and the shadow) is not. */}
@@ -157,7 +170,7 @@ function materialKind(
   reduceTransparency: boolean,
 ): MaterialKind {
   if (reduceTransparency || Platform.OS !== 'ios') return 'solid';
-  return variant === 'control' && glassAvailable() ? 'glass' : 'blur';
+  return variant !== 'bar' && glassAvailable() ? 'glass' : 'blur';
 }
 
 // « Réduire la transparence » (iOS): one subscription for the whole app, while

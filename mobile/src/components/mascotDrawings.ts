@@ -7,7 +7,7 @@ export interface MascotNode {
   children: MascotNode[];
 }
 
-export const mascotViewBox = '230 215 600 610';
+export const mascotViewBox = '181 162 656 656';
 
 export const mascotDrawings: Record<
   'neutral' | 'happy' | 'wink' | 'curious' | 'asleep',

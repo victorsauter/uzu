@@ -1,9 +1,11 @@
-import { screen } from '@testing-library/react-native';
-import { Platform, Text } from 'react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
 import { renderWithTheme } from '@/test/render';
 
-import { measureScreenTop, Screen } from '../Screen';
+import { lightTheme } from '@/theme';
+
+import { measureScreenTop, paddingAboveFooter, Screen, screenEdges } from '../Screen';
 
 // Records the props `Screen` gives to `KeyboardAvoidingView`.
 const mockKeyboardAvoidingView = jest.fn();
@@ -79,5 +81,80 @@ describe('the top of the screen given to the keyboard avoidance', () => {
     const onTop = jest.fn();
     measureScreenTop(null, onTop);
     expect(onTop).not.toHaveBeenCalled();
+  });
+});
+
+describe('a docked footer (the ActionBar)', () => {
+  const { spacing } = lightTheme;
+  const contentStyle = () =>
+    StyleSheet.flatten(screen.getByTestId('form').props.contentContainerStyle);
+
+  it('pads the content by the footer height and a section gap, so that the last title stays visible', () => {
+    expect(paddingAboveFooter(110, 24, 16)).toBe(134);
+    expect(paddingAboveFooter(0, 24, 16)).toBe(16);
+  });
+
+  it('leaves the bottom safe area to the footer, and only then', () => {
+    expect(screenEdges(['left', 'right', 'bottom'], true)).toEqual(['left', 'right']);
+    expect(screenEdges(['left', 'right', 'bottom'], false)).toEqual(['left', 'right', 'bottom']);
+    expect(screenEdges(['top', 'left', 'right'], true)).toEqual(['top', 'left', 'right']);
+  });
+
+  it('lays the footer over the content and pads the scroll by its measured height', async () => {
+    await renderWithTheme(
+      <Screen testID="form" footer={<Text>barre</Text>}>
+        <Text>contenu</Text>
+      </Screen>,
+    );
+    expect(screen.getByText('barre')).toBeTruthy();
+    const footer = screen.getByTestId('screen-footer');
+    expect(StyleSheet.flatten(footer.props.style)).toMatchObject({
+      position: 'absolute',
+      bottom: 0,
+    });
+    // Before it is measured, the usual padding.
+    expect(contentStyle().paddingBottom).toBe(spacing.lg);
+    await fireEvent(footer, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 700, width: 390, height: 100 } },
+    });
+    expect(contentStyle().paddingBottom).toBe(100 + spacing.xl);
+    expect(screen.getByTestId('form').props.scrollIndicatorInsets).toEqual({ bottom: 100 });
+  });
+
+  it('still avoids the keyboard with a footer: the footer rides on the padded view', async () => {
+    await renderWithTheme(
+      <Screen footer={<Text>barre</Text>}>
+        <Text>contenu</Text>
+      </Screen>,
+    );
+    const props = mockKeyboardAvoidingView.mock.calls.at(-1)![0];
+    expect(props.behavior).toBe('padding');
+    expect(props.enabled).toBe(true);
+  });
+
+  it('changes nothing for a screen without a footer', async () => {
+    await renderWithTheme(
+      <Screen testID="form">
+        <Text>contenu</Text>
+      </Screen>,
+    );
+    expect(screen.queryByTestId('screen-footer')).toBeNull();
+    expect(contentStyle().paddingBottom).toBeUndefined();
+    expect(contentStyle().padding).toBe(spacing.lg);
+    expect(screen.getByTestId('form').props.scrollIndicatorInsets).toBeUndefined();
+  });
+
+  it('pads a non-scrolling screen the same way', async () => {
+    await renderWithTheme(
+      <Screen testID="form" scroll={false} footer={<Text>barre</Text>}>
+        <Text>contenu</Text>
+      </Screen>,
+    );
+    await fireEvent(screen.getByTestId('screen-footer'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 700, width: 390, height: 80 } },
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('form').props.style).paddingBottom).toBe(
+      80 + spacing.xl,
+    );
   });
 });

@@ -49,6 +49,7 @@ describe('the development gallery', () => {
       'fields',
       'chips',
       'cards-lists',
+      'actions',
     ]);
   });
 
@@ -118,6 +119,48 @@ describe('the development gallery', () => {
     expect(
       screen.getAllByRole('button', { name: /Diminuer nombre maximum de chiens/ }),
     ).toHaveLength(2);
+  });
+
+  it('shows the action bar in its states, the toast trigger, the dog selector and the slots', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+    const enabled = within(screen.getByTestId('gallery-actionbar-enabled'));
+    expect(enabled.getByRole('button', { name: 'Inscrire Filou' })).toBeEnabled();
+    const disabled = within(screen.getByTestId('gallery-actionbar-disabled'));
+    expect(disabled.getByRole('button', { name: 'Inscrire' })).toBeDisabled();
+    expect(disabled.getByText('Choisis au moins un chien')).toBeTruthy();
+    const secondary = within(screen.getByTestId('gallery-actionbar-secondary'));
+    expect(secondary.getByRole('button', { name: 'Brouillon' })).toBeTruthy();
+    expect(
+      within(screen.getByTestId('gallery-dog-selector')).getByRole('checkbox', {
+        name: 'Filou, Moyen, choisi',
+      }),
+    ).toBeChecked();
+    expect(screen.getByTestId('gallery-slots-12').props.accessibilityLabel).toBe('5 chiens sur 12');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Show a toast' }));
+    expect(await screen.findByText('Souvenir publié')).toBeTruthy();
+  });
+
+  it.each(['Detail', 'Form', 'List', 'Settings'])(
+    'opens the %s template demo and comes back',
+    async (name) => {
+      await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+      await screen.findByText('Design gallery');
+      await fireEvent.press(screen.getByRole('button', { name: `${name} template` }));
+      expect(screen.getByTestId(`gallery-demo-${name.toLowerCase()}`)).toBeTruthy();
+      expect(screen.queryByText('Design gallery')).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Back to the gallery' }));
+      expect(screen.getByText('Design gallery')).toBeTruthy();
+    },
+  );
+
+  it('docks the form demo’s primary button with its reason until the form is filled', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+    await fireEvent.press(screen.getByRole('button', { name: 'Form template' }));
+    expect(screen.getByRole('button', { name: 'Créer la balade' })).toBeDisabled();
+    expect(screen.getByText('Donne un titre à la balade')).toBeTruthy();
   });
 
   it('opens from the sign-in screen', async () => {

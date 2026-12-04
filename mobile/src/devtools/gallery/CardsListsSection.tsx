@@ -122,7 +122,10 @@ export function CardsListsSection() {
           <ListRow title="Supprimer mon compte" danger onPress={noop} />
         </ListGroup>
       </Group>
-      <Group title="ListGroup, avatar rows (68)" note="Avatar 44, hairline inset past it.">
+      <Group
+        title="ListGroup, avatar rows (68)"
+        note="Avatar 44, hairline inset past it. A conversation: one-line preview, emphasized when unread (text, captionStrong), time in fawn and a fawn count."
+      >
         <ListGroup testID="gallery-group-avatar">
           <ListRow
             avatar={<Avatar name="Filou" placeholderIcon="paw" size="md" decorative />}
@@ -143,6 +146,32 @@ export function CardsListsSection() {
                 <CountBadge count={2} tone="primary" accessibilityLabel="2 messages non lus" />
               </View>
             }
+            onPress={noop}
+          />
+          <ListRow
+            avatar={
+              <Avatar
+                name=""
+                placeholderIcon="paw"
+                background="primary"
+                foreground="onPrimary"
+                size="md"
+                decorative
+              />
+            }
+            title="Balade du dimanche"
+            subtitle="Julie : Bottes prêtes, merci Marie !"
+            subtitleLines={1}
+            emphasized
+            trailing={
+              <View style={{ alignItems: 'flex-end', gap: spacing.xs }}>
+                <Text variant="captionStrong" color="primary">
+                  Il y a 2 jours
+                </Text>
+                <CountBadge count={1} tone="primary" accessibilityLabel="1 message non lu" />
+              </View>
+            }
+            chevron={false}
             onPress={noop}
           />
           <ListRow

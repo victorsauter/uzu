@@ -78,6 +78,7 @@ const shapes: SkeletonShape[] = [
   'profileHeader',
   'profileDetail',
   'detail',
+  'thread',
 ];
 
 const people = ['Anna Roth', 'Ben Keller', 'Cleo Meier', 'Dora Frei', 'Emil Vogt'];
@@ -177,7 +178,7 @@ export function AvatarsSection() {
         </Group>
         <Group
           title="Avatar, no name"
-          note="A place or an organisation: its icon on sand; on a card, pass background surface."
+          note="A place or an organisation: its icon on sand; on a card, pass background surface. A walk discussion: the paw on fawn (background primary, foreground onPrimary)."
         >
           <LightAndDark id="avatar-nameless">
             <View style={row}>
@@ -185,6 +186,13 @@ export function AvatarsSection() {
                 <Avatar key={size} name="" placeholderIcon="building" size={size} />
               ))}
               <Avatar name="Marie Schmitt" size="md" background="surface" />
+              <Avatar
+                name=""
+                placeholderIcon="paw"
+                size="md"
+                background="primary"
+                foreground="onPrimary"
+              />
             </View>
           </LightAndDark>
         </Group>

@@ -55,6 +55,11 @@ export interface ScreenProps {
    * bottom of a screen holds one bar).
    */
   footer?: ReactNode;
+  /**
+   * What the content keeps clear above the footer: `section` (default, a section gap, so that the
+   * last title stays visible) or `none`, for a thread whose list ends right on the docked bar.
+   */
+  footerGap?: 'section' | 'none';
 }
 
 /**
@@ -125,6 +130,7 @@ export function Screen({
   scrollRef: externalScrollRef,
   avoidKeyboard = true,
   footer,
+  footerGap = 'section',
 }: PropsWithChildren<ScreenProps>) {
   const { colors, spacing } = useTheme();
   const tabBarInset = useTabBarInset();
@@ -150,7 +156,7 @@ export function Screen({
         ...baseContent,
         paddingBottom: paddingAboveFooter(
           footerHeight,
-          spacing.xl,
+          footerGap === 'none' ? 0 : spacing.xl,
           typeof fallbackBottom === 'number' ? fallbackBottom : 0,
         ),
       }

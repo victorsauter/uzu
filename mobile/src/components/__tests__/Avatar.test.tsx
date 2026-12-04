@@ -147,6 +147,21 @@ describe('Avatar fallbacks', () => {
   });
 });
 
+describe('Avatar foreground', () => {
+  it('draws the glyph in the given colour, on a fawn circle (a walk)', async () => {
+    await renderWithTheme(
+      <Avatar name="" placeholderIcon="paw" background="primary" foreground="onPrimary" />,
+    );
+    expect(circle(t.a11y.photo).backgroundColor).toBe(lightColors.primary);
+    expect(iconNodes()[0]!.props.tintColor).toBe(lightColors.onPrimary);
+  });
+
+  it('draws initials in the given colour', async () => {
+    await renderWithTheme(<Avatar name="Marie Schmitt" foreground="primary" />);
+    expect(StyleSheet.flatten(screen.getByText('MS').props.style).color).toBe(lightColors.primary);
+  });
+});
+
 describe('Avatar accessibility', () => {
   it('is an image with a French label', async () => {
     await renderWithTheme(<Avatar name="Marie Schmitt" />);

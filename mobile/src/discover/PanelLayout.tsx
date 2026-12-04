@@ -149,7 +149,7 @@ export function PanelLayout({
   location: UserLocation;
   filterState: DiscoverFilterState;
 }) {
-  const { colors, radii, spacing, shadows, minTouchSize, controlHeight } = useTheme();
+  const { colors, radii, spacing, shadows, minTouchSize, controlHeights } = useTheme();
   const insets = useSafeAreaInsets();
   const largeText = useLargeText();
   const { openWalk, createWalk, openPlace, openOrganization, openMember } = useDiscoverNavigation();
@@ -343,7 +343,7 @@ export function PanelLayout({
         style={{
           position: 'absolute',
           top: insets.top + minTouchSize,
-          right: spacing.lg - (minTouchSize - controlHeight) / 2,
+          right: spacing.lg - (minTouchSize - controlHeights.md) / 2,
         }}
       >
         <LocateButton location={location} map={map} hidden={position === 2} />

@@ -310,7 +310,7 @@ export function MapTopControls({
   noticeAction?: { label: string; onPress: () => void };
   onHeightChange: (height: number) => void;
 }) {
-  const { spacing, minTouchSize, controlHeight } = useTheme();
+  const { spacing, minTouchSize, controlHeights } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -337,7 +337,7 @@ export function MapTopControls({
         style={{
           flexDirection: 'row',
           justifyContent: 'flex-end',
-          paddingRight: spacing.lg - (minTouchSize - controlHeight) / 2,
+          paddingRight: spacing.lg - (minTouchSize - controlHeights.md) / 2,
         }}
       >
         <AgendaButton variant="floating" />
@@ -816,7 +816,7 @@ export function LocateButton({
   hidden?: boolean;
   style?: ViewStyle;
 }) {
-  const { minTouchSize, controlHeight, motion } = useTheme();
+  const { minTouchSize, controlHeights, motion } = useTheme();
   const shown = useSharedValue(hidden ? 0 : 1);
   useEffect(() => {
     shown.set(withTiming(hidden ? 0 : 1, { duration: motion.durations.fade }));
@@ -844,11 +844,11 @@ export function LocateButton({
       <Material
         hidden={hidden}
         style={{
-          width: controlHeight,
-          height: controlHeight,
+          width: controlHeights.md,
+          height: controlHeights.md,
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: controlHeight / 2,
+          borderRadius: controlHeights.md / 2,
         }}
       >
         <Animated.View style={iconStyle}>

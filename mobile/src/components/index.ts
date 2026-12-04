@@ -49,7 +49,7 @@ export { CommentComposer, type CommentComposerProps } from './CommentComposer';
 export { CommentRow, type CommentRowProps } from './CommentRow';
 export { DateField, type DateFieldProps } from './DateField';
 export { DateTimeField, type DateTimeFieldProps } from './DateTimeField';
-export { FieldRow } from './FieldShell';
+export { FieldFrame, FieldRow } from './FieldShell';
 export { DogBuddies, type DogBuddiesProps } from './DogBuddies';
 export { DogCard, dogSummary } from './DogCard';
 export { DogTagPicker, type DogTagPickerProps } from './DogTagPicker';
@@ -122,7 +122,12 @@ export { InboxFilters, type InboxFiltersProps } from './InboxFilters';
 export { MeetingPointPicker, type MeetingPointPickerProps } from './MeetingPointPicker';
 export { PawButton, type PawButtonProps } from './PawButton';
 export { PhotoGrid, type PhotoGridProps } from './PhotoGrid';
-export { PhotoPicker, type PhotoPickerProps } from './PhotoPicker';
+export {
+  PhotoPicker,
+  type GalleryPhotoLabels,
+  type GalleryPhotoTile,
+  type PhotoPickerProps,
+} from './PhotoPicker';
 export { PhotoViewer, type PhotoViewerProps } from './PhotoViewer';
 export { ProfileHeader, type ProfileHeaderProps } from './ProfileHeader';
 export { ProfileStats, type ProfileStatsProps } from './ProfileStats';

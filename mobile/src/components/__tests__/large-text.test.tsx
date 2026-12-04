@@ -1,12 +1,14 @@
-import { screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { t } from '@/strings';
 import { setFontScale, setFontScaleLive } from '@/test/fontScale';
 import { otherDog, participant, testDog, walkResult } from '@/test/fixtures';
 import { renderWithTheme } from '@/test/render';
-import { isLargeText, LARGE_TEXT_SCALE, scaledSize } from '@/theme';
+import { isLargeText, LARGE_TEXT_SCALE, scaledSize, ThemeProvider } from '@/theme';
 
+import { ActionBar } from '../ActionBar';
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
 import { DateTimeField } from '../DateTimeField';
@@ -295,5 +297,39 @@ describe('buttons and links', () => {
     );
     const style = StyleSheet.flatten(screen.getByRole('button').props.style);
     expect(style).toMatchObject({ width: 44, height: 44 });
+  });
+});
+
+describe('docked action bar', () => {
+  const bar = (
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <ThemeProvider>
+        <ActionBar
+          primary={{ label: 'Publier le souvenir', onPress: () => {} }}
+          secondary={{ label: 'Garder en brouillon', onPress: () => {} }}
+        />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+  const direction = () =>
+    StyleSheet.flatten(screen.getByTestId('action-bar-buttons').props.style).flexDirection;
+
+  it('keeps its two buttons side by side at the normal size', async () => {
+    setFontScale(1);
+    await render(bar);
+    expect(direction()).toBe('row');
+  });
+
+  it('stacks them from 130 % (Android 1.2999999523 included), labels whole', async () => {
+    setFontScale(1.2999999523162842);
+    await render(bar);
+    expect(direction()).not.toBe('row');
+    expect(screen.getByText('Publier le souvenir').props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('Garder en brouillon').props.numberOfLines).toBeUndefined();
   });
 });

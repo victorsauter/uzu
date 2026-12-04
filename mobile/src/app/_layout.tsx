@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 import { usePrefetchAtLaunch } from '@/api/prefetch';
 import { useSessionUserSync } from '@/api/profile';
 import { useSession } from '@/auth';
-import { EmptyState, Screen } from '@/components';
+import { EmptyState, Screen, ToastProvider } from '@/components';
 import { AppProviders } from '@/lib/AppProviders';
 import { useNavigationGuardReset } from '@/lib/navigation';
 import { NotificationsEffects } from '@/notifications';
@@ -23,7 +23,10 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <SigningExpiryProvider>
-        <RootNavigator />
+        {/* One toast for the whole app (charter 4.16), over every screen. */}
+        <ToastProvider>
+          <RootNavigator />
+        </ToastProvider>
       </SigningExpiryProvider>
     </AppProviders>
   );

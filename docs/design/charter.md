@@ -1157,8 +1157,8 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   outside the empty and error states.
 - **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
   headers, sheets and Android back of phase F are not.
-- **Screens:** none is migrated. The profile still has its cover photo; the API still carries it until
-  step D4 (removal specified in V2 §4.1).
+- **Screens:** none is migrated. The profile still has its cover photo on the app side; the API no
+  longer has it since step D4 (removed and the uploaded files erased, V2 §4.1, ADR 0069).
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** decided and specified (V2 §4.8: « Deux nouvelles à renifler. », counting what

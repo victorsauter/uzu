@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert, FlatList } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
@@ -474,6 +474,65 @@ describe('access and cancelled walks', () => {
     expect(await screen.findByText('Dommage')).toBeTruthy();
     expect(screen.getByText(t.thread.readOnly)).toBeTruthy();
     expect(screen.queryByLabelText(t.thread.composerLabel)).toBeNull();
+  });
+});
+
+describe('the docked bar and the states of the thread (charter 6.5)', () => {
+  it('docks the composer in the screen footer, over the list, with no tab bar', async () => {
+    mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () =>
+        ok({ hasMore: false, items: [message('m1', 'Salut', at(0, 8))] }),
+    });
+    await openThread();
+    await screen.findByText('Salut');
+    expect(
+      within(screen.getByTestId('screen-footer')).getByLabelText(t.thread.composerLabel),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByTestId('screen-footer')).getByRole('button', { name: t.thread.send }),
+    ).toBeTruthy();
+    // A stack screen: the tab bar is not shown above the composer.
+    expect(screen.queryByRole('tablist')).toBeNull();
+  });
+
+  it('docks the reason of a read-only thread in the same place', async () => {
+    mockApi({
+      [`GET ${walkPath}`]: () => ok(organizerWalk({ status: 'Cancelled' })),
+      [`GET ${messagesPath}`]: () => ok({ hasMore: false, items: [] }),
+    });
+    await openThread();
+    expect(
+      await within(await screen.findByTestId('screen-footer')).findByText(t.thread.readOnly),
+    ).toBeTruthy();
+  });
+
+  it('shows message-shaped placeholders while the thread loads, then the empty state', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: async () => {
+        await gate;
+        return ok({ hasMore: false, items: [] });
+      },
+    });
+    await openThread();
+    expect(await screen.findByTestId('thread-skeleton')).toBeTruthy();
+    await act(async () => release());
+    expect(await screen.findByText(t.thread.emptyTitle)).toBeTruthy();
+    expect(screen.queryByTestId('thread-skeleton')).toBeNull();
+  });
+
+  it('shows the error state when the messages cannot be read', async () => {
+    mockApi({
+      [`GET ${walkPath}`]: () => ok(participantWalk()),
+      [`GET ${messagesPath}`]: () => problemResponse(400, 'bad.request'),
+    });
+    await openThread();
+    expect(await screen.findByText(t.states.errorTitle)).toBeTruthy();
   });
 });
 

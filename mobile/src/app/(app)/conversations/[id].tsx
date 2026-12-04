@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import { useConversation } from '@/api/conversations';
 import type { Conversation } from '@/api/types';
-import { ErrorState, Icon, ListItem, SkeletonList, MessageThread, Screen } from '@/components';
+import { ErrorState, ListGroup, ListRow, MessageThread, Screen, SkeletonList } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { t } from '@/strings';
@@ -25,7 +25,7 @@ export default function ConversationScreen() {
   if (conversation.isPending) {
     return (
       <Screen scroll={false}>
-        <SkeletonList shape="conversation" count={6} gap={0} testID="conversation-skeleton" />
+        <SkeletonList shape="thread" count={3} gap={0} testID="conversation-skeleton" />
       </Screen>
     );
   }
@@ -67,12 +67,7 @@ function ConversationThread({
   );
   const { careRequestId } = conversation;
   return (
-    <Screen
-      scroll={false}
-      edges={['left', 'right', 'bottom']}
-      padded={false}
-      contentStyle={{ gap: 0 }}
-    >
+    <>
       <Stack.Screen options={{ title: conversation.title }} />
       <MessageThread
         source={source}
@@ -82,19 +77,20 @@ function ConversationThread({
         holdComposer={!settled}
         header={
           careRequestId ? (
-            <ListItem
-              title={t.conversation.seeCareRequest}
-              right={<Icon name="chevron" size="sm" color="textMuted" />}
-              onPress={() =>
-                router.push({ pathname: '/care-requests/[id]', params: { id: careRequestId } })
-              }
-            />
+            <ListGroup>
+              <ListRow
+                title={t.conversation.seeCareRequest}
+                onPress={() =>
+                  router.push({ pathname: '/care-requests/[id]', params: { id: careRequestId } })
+                }
+              />
+            </ListGroup>
           ) : undefined
         }
         emptyTitle={t.conversation.emptyTitle}
         emptyMessage={t.conversation.emptyMessage}
         notFoundTitle={t.conversation.notFoundTitle}
       />
-    </Screen>
+    </>
   );
 }

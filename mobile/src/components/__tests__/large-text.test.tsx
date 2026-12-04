@@ -183,11 +183,21 @@ describe('text fields', () => {
       return { min: style.minHeight as number, max: style.maxHeight as number };
     };
     setFontScale(1);
-    await renderWithTheme(<MessageComposer onSend={() => {}} />);
-    expect(heights()).toEqual({ min: 48, max: 120 });
+    await renderWithTheme(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 0, left: 0, right: 0, bottom: 0 },
+        }}
+      >
+        <MessageComposer onSend={() => {}} />
+      </SafeAreaProvider>,
+    );
+    // The field is 52 (charter 3.5) and holds two lines before it scrolls.
+    expect(heights()).toEqual({ min: 52, max: 104 });
     await setFontScaleLive(LARGE);
-    expect(heights().min).toBeGreaterThan(48);
-    expect(heights().max).toBeGreaterThan(120);
+    expect(heights().min).toBeGreaterThan(52);
+    expect(heights().max).toBeGreaterThan(104);
   });
 });
 

@@ -494,7 +494,7 @@ only (« Chaque semaine », « 8 places restantes »).
 - **Dark (Decided, In code):** `infoSoft` fill, `text` label, 1.5 px outline in `info`
   (`#E9C9A0`), hard shadow 2 × 2 with no blur in `info` at 55 % opacity, same −2° rotation.
 
-**CountBadge** (`CountBadge.tsx`, **In code**, not wired into the tab bar or the rows yet; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
+**CountBadge** (`CountBadge.tsx`, **In code**, on the unread conversation rows since D2; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
 
 | Use | Fill |
 |---|---|
@@ -559,8 +559,9 @@ only (« Chaque semaine », « 8 places restantes »).
 ### 4.8 ListGroup and ListRow
 
 - **Maps to:** `ListGroup.tsx` and `ListRow.tsx` (**In code**). `ListItem.tsx`,
-  `ConversationRow.tsx`, `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
-  (phase D); until then they only take their row height from `rowHeights`.
+  `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
+  (phase D; `ConversationRow.tsx` has, with D2: a `ListRow` with an avatar, `subtitleLines={1}`,
+  `emphasized` when unread, and a trailing slot with the time and the `CountBadge`); until then they only take their row height from `rowHeights`.
 - **Rule:** a list is **one grouped card** (`list` card) with inset hairlines (`border`, inset 16 from
   the left, or past the leading icon or avatar). Not one card per row.
 
@@ -942,6 +943,15 @@ left), other results as quiet cards (title, date and distance line).
 3. One grouped card of conversation rows (68): avatar 44 (initials on sand without a photo), name,
    one-line preview, time at the right; a walk conversation shows a paw on a fawn circle as its avatar.
 4. Unread: stronger text (name and preview in `text`, weight 600), time in fawn, fawn CountBadge.
+5. Friend requests (« Demandes d'ami », a section header and a grouped card) come first, above the
+   conversations, under the filters they belong to (« Toutes », « Privées »).
+6. A conversation or a walk thread is a stack screen (no tab bar). Its composer is the docked bar
+   (material `dock`, `Screen` `footer`, `footerGap="none"` so that the list ends on the bar), which
+   rides on the keyboard; the reason why sending is closed takes its place in the same bar. Own
+   messages are fawn bubbles with `onPrimary` text, the others `surfaceMuted` with no border; the
+   time sits inside the bubble (`caption`), days are separated by a centred `captionStrong` line;
+   loading is a skeleton of two bubbles, empty and error use `EmptyState` and `ErrorState`.
+   **In code** since D2.
 
 The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outside the specification
 (section 13).
@@ -1157,7 +1167,7 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   outside the empty and error states.
 - **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
   headers, sheets and Android back of phase F are not.
-- **Screens:** none is migrated. The profile still has its cover photo; the API still carries it until
+- **Screens:** migrated so far: Discussions (inbox, conversation and walk thread, D2). The profile still has its cover photo; the API still carries it until
   step D4 (removal specified in V2 §4.1).
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.

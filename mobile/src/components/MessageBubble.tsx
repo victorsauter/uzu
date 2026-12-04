@@ -37,13 +37,12 @@ export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubble
   const bubble = (
     <View
       style={{
-        backgroundColor: message.isMine ? colors.primary : colors.surface,
-        borderColor: message.isMine ? colors.primary : colors.border,
-        borderWidth: 1,
+        // Mine in fawn, the others on the muted surface: no border (charter 3.6, 4.6).
+        backgroundColor: message.isMine ? colors.primary : colors.surfaceMuted,
         borderRadius: radii.lg,
         paddingHorizontal: spacing.md,
         paddingVertical: spacing.sm,
-        gap: 2,
+        gap: spacing.xs,
         flexShrink: 1,
       }}
     >
@@ -83,7 +82,7 @@ export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubble
       >
         <Avatar name={author?.displayName ?? ''} photo={author} size="sm" />
       </Pressable>
-      <View style={{ gap: 2, flexShrink: 1 }}>
+      <View style={{ gap: spacing.xs, flexShrink: 1 }}>
         <Pressable
           disabled={!author}
           onPress={() => author && onOpenAuthor(author.id)}
@@ -91,9 +90,9 @@ export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubble
           accessibilityLabel={author ? format(t.thread.authorA11y, { name }) : name}
         >
           <Text
-            variant="caption"
+            variant="captionStrong"
             color="textMuted"
-            style={{ fontWeight: '600', fontStyle: author ? 'normal' : 'italic' }}
+            style={{ fontStyle: author ? 'normal' : 'italic' }}
           >
             {name}
           </Text>
@@ -118,7 +117,7 @@ export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubble
 
 /** « Message retiré » (removed by the moderation) or « Message masqué » (hidden by a block); removed wins. */
 function MessagePlaceholder({ message }: { message: Message }) {
-  const { colors, radii, spacing } = useTheme();
+  const { colors, radii, spacing, borderWidths } = useTheme();
   const label = message.removed ? t.thread.removed : t.thread.hidden;
   return (
     <View style={{ paddingRight: spacing.xxl * 2 }}>
@@ -127,7 +126,8 @@ function MessagePlaceholder({ message }: { message: Message }) {
         accessibilityLabel={label}
         style={{
           alignSelf: 'flex-start',
-          backgroundColor: colors.surfaceMuted,
+          borderColor: colors.border,
+          borderWidth: borderWidths.hairline,
           borderRadius: radii.lg,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.sm,
@@ -171,8 +171,8 @@ export function PendingBubble({ pending, onRetry, onDiscard }: PendingBubbleProp
             {`${t.thread.failed}${pending.error ? ` : ${pending.error}` : ''}`}
           </Text>
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <Button label={t.thread.retry} variant="tonal" onPress={onRetry} />
-            <Button label={t.thread.discard} variant="tonal" onPress={onDiscard} />
+            <Button label={t.thread.retry} variant="tonal" size="sm" onPress={onRetry} />
+            <Button label={t.thread.discard} variant="tonal" size="sm" onPress={onDiscard} />
           </View>
         </View>
       ) : (

@@ -397,6 +397,11 @@ export const coatBlock = {
   darkButtonOutlineOpacity: 0.4,
 } as const;
 
+/** The map that places a point in a form (the meeting point of a walk, the area of a profile). */
+export const mapPicker = {
+  height: 240,
+} as const;
+
 /**
  * The small red dot that says something is waiting on a round button (the « Agenda » button: a
  * walk or a care within 24 hours). Drawn with a ring in the background colour (`borderWidths.control`).
@@ -625,6 +630,7 @@ export interface Theme {
   mascotSizes: typeof mascotSizes;
   mascotColors: typeof mascotColors;
   coatBlock: typeof coatBlock;
+  mapPicker: typeof mapPicker;
   statusDot: typeof statusDot;
   grabber: typeof grabber;
   dogTag: typeof dogTag;
@@ -658,6 +664,7 @@ export const lightTheme: Theme = {
   mascotSizes,
   mascotColors,
   coatBlock,
+  mapPicker,
   statusDot,
   grabber,
   dogTag,

@@ -1,10 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Platform, StyleSheet } from 'react-native';
 
 import { t } from '@/strings';
 import { setFontScale, setFontScaleLive } from '@/test/fontScale';
 import { renderWithTheme } from '@/test/render';
-import { darkTheme, lightTheme, touchTarget } from '@/theme';
+import { darkTheme, lightTheme, ThemeProvider, touchTarget } from '@/theme';
 
 import { DateField } from '../DateField';
 import { DateTimeField } from '../DateTimeField';
@@ -141,6 +141,70 @@ describe('TextField', () => {
       borderWidth: single.borderWidth,
     });
     expect(multi).not.toHaveProperty('height');
+  });
+});
+
+describe('TextField multiline placeholder', () => {
+  // The drawn placeholder is hidden from screen readers on purpose.
+  const hidden = { includeHiddenElements: true };
+  const placeholder = 'Le parcours, le rythme, ce qu’il faut savoir à propos de cette balade';
+
+  it('draws the placeholder itself, as text that wraps, so that it is not cut to one line', async () => {
+    await renderWithTheme(
+      <TextField
+        label="Description"
+        multiline
+        placeholder={placeholder}
+        value=""
+        onChangeText={() => {}}
+      />,
+    );
+    const drawn = screen.getByTestId('text-field-placeholder', hidden);
+    expect(drawn).toHaveTextContent(placeholder);
+    // A `Text` without a line limit wraps; the native placeholder is hidden so it is not drawn twice.
+    expect(screen.getByText(placeholder, hidden).props.numberOfLines).toBeUndefined();
+    expect(screen.getByLabelText('Description').props.placeholderTextColor).toBe('transparent');
+    // Decorative for screen readers (the field has its label) and never takes the touch.
+    expect(drawn.props.pointerEvents).toBe('none');
+    expect(drawn.props.accessibilityElementsHidden).toBe(true);
+  });
+
+  it('goes away once there is text, and comes back when it is erased', async () => {
+    const field = (value: string) => (
+      <ThemeProvider scheme="light">
+        <TextField
+          label="Description"
+          multiline
+          placeholder={placeholder}
+          value={value}
+          onChangeText={() => {}}
+        />
+      </ThemeProvider>
+    );
+    const { rerender } = await render(field(''));
+    expect(screen.queryByTestId('text-field-placeholder', hidden)).toBeTruthy();
+    await rerender(field('Un tour'));
+    expect(screen.queryByTestId('text-field-placeholder', hidden)).toBeNull();
+    await rerender(field(''));
+    expect(screen.queryByTestId('text-field-placeholder', hidden)).toBeTruthy();
+    await rerender(field('Un tour'));
+    expect(screen.queryByTestId('text-field-placeholder', hidden)).toBeNull();
+  });
+
+  it('follows what is typed in an uncontrolled field', async () => {
+    await renderWithTheme(<TextField label="Description" multiline placeholder={placeholder} />);
+    await fireEvent.changeText(screen.getByLabelText('Description'), 'Un tour');
+    expect(screen.queryByTestId('text-field-placeholder', hidden)).toBeNull();
+  });
+
+  it('leaves a single-line field to the native placeholder', async () => {
+    await renderWithTheme(
+      <TextField label="Titre" placeholder="Par exemple" value="" onChangeText={() => {}} />,
+    );
+    expect(screen.queryByTestId('text-field-placeholder', hidden)).toBeNull();
+    expect(screen.getByLabelText('Titre').props.placeholderTextColor).toBe(
+      lightTheme.colors.textMuted,
+    );
   });
 });
 

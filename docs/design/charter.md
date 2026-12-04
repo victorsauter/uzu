@@ -621,7 +621,7 @@ buttons of 44 at the right (touch target `touchTarget`), disabled at the bounds.
 label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
 locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
 
-**Segmented control** (`SegmentedControl.tsx`, **In code**, used in the gallery only until the form screens move): for a choice between **two named options** (« Laisse obligatoire » /
+**Segmented control** (`SegmentedControl.tsx`, **In code**, used by the walk form and the audience of a souvenir): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
 two segments of 36 sharing the width; the selected one is warm black with a `background` label (in dark:
 `pro` with an `onPro` label, as the chip of section 4.4).
@@ -1189,6 +1189,13 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     search field, the chip row and the count caption, the selected walk as the fawn coat block (the
     selected place as the tinted card), the « Position non disponible » notice as a warning banner,
     the whole place card as one target, the « Liste » view on the same rules.
+  - Walk form (step D9): `walks/new`, `walks/[id]/edit` on the form template: the fawn « Aperçu »
+    block (title, date and duration, place, as typed), three sections, « Chiens et règles » with the
+    stepper, the size chips and two segmented controls (« Laisse », « Accès », and the audience of a
+    souvenir), « Facultatif » on the optional fields, the map in the style of a field, the submit button
+    docked. Gap: the duration stays a stepper on its own line (15 minutes to 8 h, by 15), not a select
+    on the line of the date and time, because the app's menu cannot hold its 32 values and there is no
+    sheet to choose from yet. The placeholder of a multiline field is drawn by the field so that it wraps.
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of

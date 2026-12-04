@@ -12,7 +12,7 @@ export function GalleryLink() {
   return (
     <Button
       label="Open the design gallery"
-      variant="secondary"
+      variant="tonal"
       onPress={() => router.push(GALLERY_HREF)}
     />
   );

@@ -484,10 +484,10 @@ Points the UI charter of 04/12/2026 leaves open ([charter](design/charter.md), [
   - Sources: [V2 specification](specification-v2.md) (data model and profile endpoints), [charter §6.4](design/charter.md), [UI charter plan](plan-ui-charter.md) (owner decisions).
   - Decision: partly settled (owner, 04/12/2026): the cover photos already uploaded are erased. Still open: the API fields and endpoints, to settle in the specification line.
 
-- [ ] **Working defaults of the charter** — Confirm or change: display typeface Bricolage Grotesque shipped with the app (SIL Open Font License), body text 16 / 22 (or the iOS default 17 / 22), the mascot with five expressions that never scolds?
+- [x] **Working defaults of the charter** — Confirm or change: display typeface Bricolage Grotesque shipped with the app (SIL Open Font License), body text 16 / 22 (or the iOS default 17 / 22), the mascot with five expressions that never scolds?
   - Context: proposed to the owner on 04/12/2026 and not contradicted; the charter marks them « Default ». The typeface is not installed; confirming it adds a dependency and a font loaded before the first screen.
   - Sources: [charter §3.2 and §4.21](design/charter.md), [ADR 0066](adr/0066-ui-charter.md), [UI charter plan](plan-ui-charter.md) (phase 0, decisions 2, 5 and 6).
-  - Decision: partly settled (owner, 04/12/2026): Bricolage Grotesque and the mascot with five expressions are confirmed. Still open: body text size.
+  - Decision: settled (owner, 04/12/2026): Bricolage Grotesque, the mascot with five expressions and body text 16 / 22 are confirmed (ADR 0066).
 
 - [ ] **Product ideas seen in the mock-ups** — Specify, or leave out: the « Ta prochaine balade » block at the top of the inbox; the feed greeting with a count (« Deux nouvelles à renifler aujourd'hui. »); the weekly walk rhythm; « one year ago » memories; a weekly recap card?
   - Context: drawn in the mock-ups of the review, absent from the specification; set aside by default, except the feed greeting, which the owner said he wants (04/12/2026) and which still has to be specified. Each needs a line in the specification before any code (data, rules, what the count counts).

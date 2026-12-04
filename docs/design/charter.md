@@ -141,7 +141,7 @@ Body text uses the system font (San Francisco on iOS, Roboto on Android). The di
 | `title` | 28 / 34 | 700 (800 in the display face) | Display | Title of a detail screen (walk, dog, profile name) | In code (system face only) |
 | `heading` | 22 / 28 | 700 | System | Section title | In code |
 | `subheading` | 17 / 24 | 600 | System | Card title, person or dog name, row title | In code |
-| `body` | 16 / 22 | 400 | System | Running text (**Default**: 16, not 17) | In code |
+| `body` | 16 / 22 | 400 | System | Running text (**Decided**: 16, not 17) | In code |
 | `label` | 15 / 20 | 600 | System | Button label (44), field label | In code |
 | `caption` | 13 / 18 | 400 | System | Metadata, helper text, time | In code |
 | `captionStrong` | 13 / 18 | 600 | System | Badge, overline (kicker), « Facultatif » | Proposed |

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, View, type ViewStyle } from 'react-native';
+import type { ViewStyle } from 'react-native';
 
 import {
   FAMILY_CHIPS,
@@ -10,11 +10,9 @@ import {
   type MapSelection,
 } from '@/lib/mapKinds';
 import { plural, t } from '@/strings';
-import { useTheme } from '@/theme';
 
-import { Icon } from './Icon';
+import { Chip, ChipRow } from './Chip';
 import { KindMark } from './PlacePin';
-import { Text } from './Text';
 
 export interface MapFilterChipsProps {
   value: MapSelection;
@@ -43,7 +41,6 @@ export function MapFilterChips({
   wrap = false,
   leading,
 }: MapFilterChipsProps) {
-  const { spacing } = useTheme();
   const chips = (
     <>
       {leading}
@@ -65,40 +62,18 @@ export function MapFilterChips({
       ))}
     </>
   );
-  if (wrap) {
-    return (
-      <View
-        testID="map-filter-chips"
-        accessibilityLabel={t.map.filtersA11y}
-        style={[
-          { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-          style,
-          contentContainerStyle,
-        ]}
-      >
-        {chips}
-      </View>
-    );
-  }
   return (
-    <ScrollView
+    <ChipRow
       testID="map-filter-chips"
       accessibilityLabel={t.map.filtersA11y}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={[{ marginHorizontal: -spacing.lg, flexGrow: 0, overflow: 'visible' }, style]}
-      contentContainerStyle={[
-        { paddingHorizontal: spacing.lg, gap: spacing.sm },
-        contentContainerStyle,
-      ]}
+      wrap={wrap}
+      style={style}
+      contentContainerStyle={contentContainerStyle}
     >
       {chips}
-    </ScrollView>
+    </ChipRow>
   );
 }
-
-/** Height of a chip (its touch area reaches the minimum through `hitSlop`). */
-const CHIP_HEIGHT = 36;
 
 function MapChip({
   id,
@@ -113,40 +88,14 @@ function MapChip({
   selected: boolean;
   onPress: () => void;
 }) {
-  const { colors, radii, spacing, shadows, minTouchSize } = useTheme();
   return (
-    <Pressable
+    <Chip
       testID={`map-chip-${id}`}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      label={label}
+      selected={selected}
       onPress={onPress}
-      hitSlop={(minTouchSize - CHIP_HEIGHT) / 2}
-      style={({ pressed }) => [
-        shadows.floating,
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.xs,
-          minHeight: CHIP_HEIGHT,
-          paddingLeft: family ? spacing.xs : spacing.md,
-          paddingRight: spacing.md,
-          borderRadius: radii.pill,
-          borderWidth: 1.5,
-          borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected
-            ? colors.primarySoft
-            : pressed
-              ? colors.surfaceMuted
-              : colors.surface,
-        },
-      ]}
-    >
-      {family ? <KindMark kind={FAMILY_CHIPS[family].style} size={26} /> : null}
-      <Text variant="label" color={selected ? 'primary' : 'text'}>
-        {label}
-      </Text>
-    </Pressable>
+      leading={family ? <KindMark kind={FAMILY_CHIPS[family].style} size={26} /> : undefined}
+    />
   );
 }
 
@@ -160,62 +109,26 @@ export interface FiltersPillProps {
 
 /**
  * The « Filtres » pill, first of the row of chips: a sliders icon and a small
- * count badge when at least one filter differs from its default. It looks like
- * a chip (same height and edge); filled with the primary colour when filters
- * are active, so the state is not told by colour alone (the badge gives the number).
+ * count badge when at least one filter differs from its default. It is a
+ * filter chip (36); selected, so filled warm black, when filters are active,
+ * and the badge gives the number, so the state is not told by colour alone.
+ * Opening a sheet is not a selection: no tick.
  */
 export function FiltersPill({ count, onPress, expanded = false }: FiltersPillProps) {
-  const { colors, radii, spacing, shadows, minTouchSize } = useTheme();
   const active = count > 0;
   return (
-    <Pressable
+    <Chip
       testID="filters-pill"
-      accessibilityRole="button"
+      label={t.filters.pill}
       accessibilityLabel={active ? plural(t.filters.pillActiveA11y, count) : t.filters.pill}
       accessibilityHint={t.filters.pillHint}
-      accessibilityState={{ expanded }}
+      icon="sliders"
+      count={count}
+      countTestID="filters-badge"
+      selected={active}
+      expanded={expanded}
+      haptic={false}
       onPress={onPress}
-      hitSlop={(minTouchSize - CHIP_HEIGHT) / 2}
-      style={({ pressed }) => [
-        shadows.floating,
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.xs,
-          minHeight: CHIP_HEIGHT,
-          paddingLeft: spacing.md,
-          paddingRight: active ? spacing.xs : spacing.md,
-          borderRadius: radii.pill,
-          borderWidth: 1.5,
-          borderColor: active ? colors.primary : colors.border,
-          backgroundColor: active ? colors.primary : pressed ? colors.surfaceMuted : colors.surface,
-        },
-      ]}
-    >
-      <Icon name="sliders" size={16} color={active ? 'onPrimary' : 'text'} />
-      <Text variant="label" style={{ color: active ? colors.onPrimary : colors.text }}>
-        {t.filters.pill}
-      </Text>
-      {active ? (
-        <View
-          testID="filters-badge"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            minWidth: 22,
-            height: 22,
-            paddingHorizontal: spacing.xs,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: radii.pill,
-            backgroundColor: colors.onPrimary,
-          }}
-        >
-          <Text variant="caption" style={{ color: colors.primary, fontWeight: '700' }}>
-            {count}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
+    />
   );
 }

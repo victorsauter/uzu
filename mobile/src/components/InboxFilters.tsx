@@ -1,11 +1,8 @@
-import { ScrollView } from 'react-native';
-
 import { enumValues } from '@/api/enums';
 import type { ConversationFilter } from '@/api/types';
 import { enumLabel, t } from '@/strings';
-import { useTheme } from '@/theme';
 
-import { Chip } from './Chip';
+import { Chip, ChipRow } from './Chip';
 
 export interface InboxFiltersProps {
   value: ConversationFilter;
@@ -14,15 +11,8 @@ export interface InboxFiltersProps {
 
 /** « Toutes », « Balades », « Privées », « Gardes »: exactly one chip is lit. */
 export function InboxFilters({ value, onChange }: InboxFiltersProps) {
-  const { spacing } = useTheme();
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityRole="radiogroup"
-      accessibilityLabel={t.inbox.filtersA11y}
-      contentContainerStyle={{ gap: spacing.sm }}
-    >
+    <ChipRow accessibilityRole="radiogroup" accessibilityLabel={t.inbox.filtersA11y}>
       {enumValues.ConversationFilter.map((filter) => (
         <Chip
           key={filter}
@@ -32,6 +22,6 @@ export function InboxFilters({ value, onChange }: InboxFiltersProps) {
           onPress={() => onChange(filter)}
         />
       ))}
-    </ScrollView>
+    </ChipRow>
   );
 }

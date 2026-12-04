@@ -10,6 +10,7 @@ import {
   darkColors,
   darkShadows,
   darkTheme,
+  dogTag,
   iconSizes,
   lightColors,
   lightTheme,
@@ -128,6 +129,12 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
   it('has the badge heights and the sticker badge drawing', () => {
     expect(badgeSizes).toEqual({ badge: 24, count: 20, sticker: 28 });
     expect(stickerBadge).toEqual({ rotation: '-2deg', shadowOffset: 2, darkShadowOpacity: 0.55 });
+  });
+
+  it('has the dog tag chip sizes (28 high, thumbnail 20)', () => {
+    expect(dogTag).toEqual({ height: 28, thumbnail: 20 });
+    expect(lightTheme.dogTag).toBe(dogTag);
+    expect(darkTheme.dogTag).toBe(dogTag);
   });
 
   it('has the border widths and the opacities', () => {

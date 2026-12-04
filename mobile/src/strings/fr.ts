@@ -742,7 +742,15 @@ export const fr = {
     // Form
     title: 'Titre',
     titleHint: 'Par exemple : Tour du lac tranquille.',
-    descriptionHint: 'Le parcours, le rythme, ce qu’il faut savoir (facultatif).',
+    descriptionHint: 'Le parcours, le rythme, ce qu’il faut savoir.',
+    /** Kicker and empty title of the preview block of the walk form. */
+    previewKicker: 'Aperçu',
+    previewTitleEmpty: 'Ta balade',
+    sectionWalk: 'La balade',
+    sectionDogs: 'Chiens et règles',
+    sectionRepeat: 'Répétition',
+    /** Label of the map in the « Point de rendez-vous » section. */
+    meetingPointOnMap: 'Position sur la carte',
     startsAt: 'Date et heure',
     pickDate: 'Choisir la date',
     pickTime: 'Choisir l’heure',
@@ -757,7 +765,7 @@ export const fr = {
     locationLabel: 'Repère du rendez-vous',
     locationLabelHint: 'Par exemple : devant l’entrée du parc, côté fontaine.',
     maxDogs: 'Nombre maximum de chiens',
-    rulesHint: 'Règles supplémentaires (facultatif).',
+    rulesHint: 'Règles supplémentaires.',
     sizesRequired: 'Choisis au moins un gabarit.',
     stepperDecrease: 'Diminuer {label}',
     stepperIncrease: 'Augmenter {label}',

@@ -621,7 +621,7 @@ buttons of 44 at the right (touch target `touchTarget`), disabled at the bounds.
 label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
 locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
 
-**Segmented control** (`SegmentedControl.tsx`, **In code**, used in the gallery only until the form screens move): for a choice between **two named options** (« Laisse obligatoire » /
+**Segmented control** (`SegmentedControl.tsx`, **In code**, used by the walk form and the audience of a souvenir): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
 two segments of 36 sharing the width; the selected one is warm black with a `background` label (in dark:
 `pro` with an `onPro` label, as the chip of section 4.4).
@@ -1200,6 +1200,13 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     and the « Modifier mon inscription » bar (step E2: the registered state stays static, the dogs
     already registered shown disabled in the bar), and the date and the time on two sides of the coat
     block (one line of the display face).
+  - Walk form (step D9): `walks/new`, `walks/[id]/edit` on the form template: the fawn « Aperçu »
+    block (title, date and duration, place, as typed), three sections, « Chiens et règles » with the
+    stepper, the size chips and two segmented controls (« Laisse », « Accès », and the audience of a
+    souvenir), « Facultatif » on the optional fields, the map in the style of a field, the submit button
+    docked. Gap: the duration stays a stepper on its own line (15 minutes to 8 h, by 15), not a select
+    on the line of the date and time, because the app's menu cannot hold its 32 values and there is no
+    sheet to choose from yet. The placeholder of a multiline field is drawn by the field so that it wraps.
   - Care details and agenda (step D8): the care request, the care and its journal on the detail
     template (header block, `CareFacts` cells, section headers, secondary and destructive actions
     in the « … » menu, the one primary action docked with `ActionBar`), `CareDisclaimer` as a

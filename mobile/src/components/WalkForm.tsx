@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View, type ScrollViewInstance } from 'react-native';
 
 import { enumValues, type DogSize, type LeashRule, type WalkAccess } from '@/api/enums';
 import { ApiError, errorMessage } from '@/api/errors';
 import type { GeoPoint } from '@/api/types';
 import type { LocationStatus } from '@/lib/location';
-import { formatDuration, latestWalkStart } from '@/lib/dates';
+import { formatDuration, formatWalkStart, latestWalkStart } from '@/lib/dates';
 import { openAppSettings } from '@/lib/linking';
 import {
   limits,
@@ -18,18 +19,26 @@ import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { Banner } from './Banner';
-import { Button } from './Button';
 import { ChoiceGroup } from './Chip';
+import { CoatBlock } from './CoatBlock';
 import { DateTimeField } from './DateTimeField';
+import { FieldFrame } from './FieldShell';
 import { FieldAnchor, useScrollToFirstError } from './FormScroll';
 import { MeetingPointPicker } from './MeetingPointPicker';
+import { SectionHeader } from './SectionHeader';
+import { SegmentedControl } from './SegmentedControl';
 import { Stepper } from './Stepper';
 import { SwitchRow } from './SwitchRow';
+import { FormScreen } from './templates';
 import { Text } from './Text';
 import { TextField } from './TextField';
 
 export interface WalkFormProps {
   initial: WalkFormValues;
+  /** Title of the header (« Nouvelle balade »). */
+  title: string;
+  /** « Annuler » (iOS) or the close icon (Android) at the left of the header. */
+  onCancel?: () => void;
   submitLabel: string;
   /**
    * The user's position, when it arrives after the form opened: a new walk's
@@ -59,6 +68,8 @@ export interface WalkFormProps {
   onSubmit: (values: WalkFormValues) => Promise<void>;
 }
 
+type ScrollToErrors = (errors: Record<string, unknown>) => Promise<void>;
+
 type WalkErrors = FieldErrors<keyof WalkFormValues>;
 
 /** Conflict codes of the API that concern one field of the form. */
@@ -76,17 +87,14 @@ export function walkSubmitErrors(error: unknown): WalkErrors {
   return errors;
 }
 
-function GroupError({ message }: { message?: string }) {
-  return message ? (
-    <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-      {message}
-    </Text>
-  ) : null;
-}
-
-/** Create and edit form of a walk. Render it inside a scrolling `Screen`. */
+/**
+ * Create and edit form of a walk (charter 6.6), on the form template: header, the fawn preview,
+ * three sections and the docked submit button. It is a whole screen: render it as the route's content.
+ */
 export function WalkForm({
   initial,
+  title,
+  onCancel,
   submitLabel,
   userLocation,
   locationStatus,
@@ -102,7 +110,12 @@ export function WalkForm({
   const [submitting, setSubmitting] = useState(false);
   const [pinMoved, setPinMoved] = useState(false);
   const pinChosen = pinPlaced || pinMoved;
-  const scrollToFirstError = useScrollToFirstError();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // The scroll to a field in error is provided inside the screen (`ScrollBridge`), the submit is outside.
+  const scrollToErrors = useRef<ScrollToErrors>(async () => {});
+  const setScrollToErrors = useCallback((scroll: ScrollToErrors) => {
+    scrollToErrors.current = scroll;
+  }, []);
 
   const set = <K extends keyof WalkFormValues>(key: K, value: WalkFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -121,7 +134,7 @@ export function WalkForm({
     setErrors(found);
     setFormError(null);
     if (Object.keys(found).length > 0) {
-      void scrollToFirstError(found);
+      void scrollToErrors.current(found);
       return;
     }
     setSubmitting(true);
@@ -131,7 +144,9 @@ export function WalkForm({
       const fieldErrors = walkSubmitErrors(error);
       setErrors(fieldErrors);
       setFormError(errorMessage(error));
-      void scrollToFirstError(fieldErrors);
+      // A refusal without a field has its message at the end of the form: bring it into view.
+      if (Object.keys(fieldErrors).length > 0) void scrollToErrors.current(fieldErrors);
+      else setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 0);
     } finally {
       setSubmitting(false);
     }
@@ -155,164 +170,202 @@ export function WalkForm({
     label: enumLabel('WalkAccess', value),
   }));
 
+  const section = { gap: spacing.md } as const;
+  const preview = (
+    <CoatBlock
+      coat="fawn"
+      kicker={t.walk.previewKicker}
+      title={current.title.trim() || t.walk.previewTitleEmpty}
+      text={`${formatWalkStart(current.startsAt)} · ${formatDuration(current.durationMinutes)}`}
+      caption={current.locationLabel.trim() || undefined}
+    />
+  );
+
   return (
-    <>
-      <TextField
-        name="title"
-        label={t.walk.title}
-        value={values.title}
-        onChangeText={(text) => set('title', text)}
-        error={errors.title}
-        hint={t.walk.titleHint}
-        maxLength={limits.walkTitle}
-        autoCapitalize="sentences"
-      />
-      <TextField
-        name="description"
-        label={t.walk.description}
-        value={values.description}
-        onChangeText={(text) => set('description', text)}
-        error={errors.description}
-        hint={t.walk.descriptionHint}
-        maxLength={limits.walkDescription}
-        multiline
-      />
-      <DateTimeField
-        name="startsAt"
-        label={t.walk.startsAt}
-        value={values.startsAt}
-        onChange={(date) => set('startsAt', date)}
-        minimumDate={new Date()}
-        maximumDate={latestWalkStart()}
-        dateA11yLabel={t.walk.pickDate}
-        timeA11yLabel={t.walk.pickTime}
-        error={errors.startsAt}
-      />
-      <FieldAnchor name="durationMinutes">
-        <Stepper
-          label={t.walk.duration}
-          value={values.durationMinutes}
-          onChange={(minutes) => set('durationMinutes', minutes)}
-          min={limits.walkDurationMin}
-          max={limits.walkDurationMax}
-          step={limits.walkDurationStep}
-          formatValue={formatDuration}
-          error={errors.durationMinutes}
-          hint={durationRangeHint()}
+    <FormScreen
+      title={title}
+      onCancel={onCancel}
+      preview={preview}
+      scrollRef={scrollRef}
+      actionBar={{ primary: { label: submitLabel, loading: submitting, onPress: submit } }}
+    >
+      <ScrollBridge onReady={setScrollToErrors} />
+      <SectionHeader title={t.walk.sectionWalk} />
+      <View style={section}>
+        <TextField
+          name="title"
+          label={t.walk.title}
+          value={values.title}
+          onChangeText={(text) => set('title', text)}
+          error={errors.title}
+          placeholder={t.walk.titleHint}
+          maxLength={limits.walkTitle}
+          autoCapitalize="sentences"
         />
-      </FieldAnchor>
-      {locationStatus === 'denied' || locationStatus === 'unavailable' ? (
-        <Banner
-          tone="warning"
-          message={t.walk.meetingPointNoLocation}
-          action={
-            locationStatus === 'denied'
-              ? { label: t.common.openSettings, onPress: () => void openAppSettings() }
-              : undefined
-          }
+        <TextField
+          name="description"
+          label={t.walk.description}
+          optional
+          value={values.description}
+          onChangeText={(text) => set('description', text)}
+          error={errors.description}
+          placeholder={t.walk.descriptionHint}
+          maxLength={limits.walkDescription}
+          multiline
         />
-      ) : null}
-      <MeetingPointPicker
-        name="location"
-        value={current.location}
-        recenterOn={pinMoved ? null : userLocation}
-        onChange={(point) => {
-          setPinMoved(true);
-          set('location', point);
-        }}
-        error={errors.location}
-      />
-      <TextField
-        name="locationLabel"
-        label={t.walk.locationLabel}
-        value={values.locationLabel}
-        onChangeText={(text) => set('locationLabel', text)}
-        error={errors.locationLabel}
-        hint={t.walk.locationLabelHint}
-        maxLength={limits.walkLocationLabel}
-      />
-      <FieldAnchor name="maxDogs">
-        <Stepper
-          label={t.walk.maxDogs}
-          value={values.maxDogs}
-          onChange={(count) => set('maxDogs', count)}
-          min={limits.walkDogsMin}
-          max={limits.walkDogsMax}
-          error={errors.maxDogs}
+        <DateTimeField
+          name="startsAt"
+          label={t.walk.startsAt}
+          value={values.startsAt}
+          onChange={(date) => set('startsAt', date)}
+          minimumDate={new Date()}
+          maximumDate={latestWalkStart()}
+          dateA11yLabel={t.walk.pickDate}
+          timeA11yLabel={t.walk.pickTime}
+          error={errors.startsAt}
         />
-      </FieldAnchor>
-      <FieldAnchor name="allowedSizes" style={{ gap: spacing.sm }}>
-        <Text variant="label">{t.walk.sizes}</Text>
-        <ChoiceGroup
-          multiple
-          accessibilityLabel={t.walk.sizes}
-          options={sizeOptions}
-          value={values.allowedSizes}
-          onChange={(sizes) => set('allowedSizes', sizes)}
-        />
-        <GroupError message={errors.allowedSizes} />
-      </FieldAnchor>
-      <FieldAnchor name="leashRule" style={{ gap: spacing.sm }}>
-        <Text variant="label">{t.walk.leash}</Text>
-        <ChoiceGroup
-          accessibilityLabel={t.walk.leash}
-          options={leashOptions}
-          value={values.leashRule}
-          onChange={(rule) => set('leashRule', rule)}
-        />
-        <GroupError message={errors.leashRule} />
-      </FieldAnchor>
-      <TextField
-        name="rules"
-        label={t.walk.rules}
-        value={values.rules}
-        onChangeText={(text) => set('rules', text)}
-        error={errors.rules}
-        hint={t.walk.rulesHint}
-        maxLength={limits.walkRules}
-        multiline
-      />
-      <FieldAnchor name="access" style={{ gap: spacing.sm }}>
-        <Text variant="label">{t.walk.access}</Text>
-        <ChoiceGroup
-          accessibilityLabel={t.walk.access}
-          options={accessOptions}
-          value={values.access}
-          onChange={(access) => set('access', access)}
-        />
-        <GroupError message={errors.access} />
-      </FieldAnchor>
-      {organizations.length > 0 ? (
-        <FieldAnchor name="organizationId" style={{ gap: spacing.sm }}>
-          <Text variant="label">{t.walk.organizeFor}</Text>
-          <ChoiceGroup
-            accessibilityLabel={t.walk.organizeFor}
-            options={organizerOptions}
-            value={values.organizationId ?? ME}
-            onChange={(choice) => set('organizationId', choice === ME ? null : choice)}
+        <FieldAnchor name="durationMinutes">
+          <Stepper
+            label={t.walk.duration}
+            value={values.durationMinutes}
+            onChange={(minutes) => set('durationMinutes', minutes)}
+            min={limits.walkDurationMin}
+            max={limits.walkDurationMax}
+            step={limits.walkDurationStep}
+            formatValue={formatDuration}
+            error={errors.durationMinutes}
+            hint={durationRangeHint()}
           />
-          <Text variant="caption" color="textMuted">
-            {t.walk.organizeForHint}
-          </Text>
-          <GroupError message={errors.organizationId} />
         </FieldAnchor>
-      ) : null}
-      {allowRepeat ? (
-        <SwitchRow
-          label={t.walk.repeatWeekly}
-          description={t.walk.repeatWeeklyHint}
-          value={values.repeatWeekly}
-          onValueChange={(repeat) => set('repeatWeekly', repeat)}
+        {organizations.length > 0 ? (
+          <FieldFrame
+            name="organizationId"
+            label={t.walk.organizeFor}
+            hint={t.walk.organizeForHint}
+            error={errors.organizationId}
+          >
+            <ChoiceGroup
+              accessibilityLabel={t.walk.organizeFor}
+              options={organizerOptions}
+              value={values.organizationId ?? ME}
+              onChange={(choice) => set('organizationId', choice === ME ? null : choice)}
+            />
+          </FieldFrame>
+        ) : null}
+      </View>
+
+      <SectionHeader title={t.walk.meetingPoint} />
+      <View style={section}>
+        {locationStatus === 'denied' || locationStatus === 'unavailable' ? (
+          <Banner
+            tone="warning"
+            message={t.walk.meetingPointNoLocation}
+            action={
+              locationStatus === 'denied'
+                ? { label: t.common.openSettings, onPress: () => void openAppSettings() }
+                : undefined
+            }
+          />
+        ) : null}
+        <TextField
+          name="locationLabel"
+          label={t.walk.locationLabel}
+          value={values.locationLabel}
+          onChangeText={(text) => set('locationLabel', text)}
+          error={errors.locationLabel}
+          placeholder={t.walk.locationLabelHint}
+          maxLength={limits.walkLocationLabel}
         />
+        <MeetingPointPicker
+          name="location"
+          label={t.walk.meetingPointOnMap}
+          value={current.location}
+          recenterOn={pinMoved ? null : userLocation}
+          onChange={(point) => {
+            setPinMoved(true);
+            set('location', point);
+          }}
+          error={errors.location}
+        />
+      </View>
+
+      <SectionHeader title={t.walk.sectionDogs} />
+      <View style={section}>
+        <FieldAnchor name="maxDogs">
+          <Stepper
+            label={t.walk.maxDogs}
+            value={values.maxDogs}
+            onChange={(count) => set('maxDogs', count)}
+            min={limits.walkDogsMin}
+            max={limits.walkDogsMax}
+            error={errors.maxDogs}
+          />
+        </FieldAnchor>
+        <FieldFrame name="allowedSizes" label={t.walk.sizes} error={errors.allowedSizes}>
+          <ChoiceGroup
+            multiple
+            accessibilityLabel={t.walk.sizes}
+            options={sizeOptions}
+            value={values.allowedSizes}
+            onChange={(sizes) => set('allowedSizes', sizes)}
+          />
+        </FieldFrame>
+        <FieldFrame name="leashRule" label={t.walk.leash} error={errors.leashRule}>
+          <SegmentedControl
+            accessibilityLabel={t.walk.leash}
+            options={leashOptions}
+            value={values.leashRule}
+            onChange={(rule) => set('leashRule', rule)}
+          />
+        </FieldFrame>
+        <TextField
+          name="rules"
+          label={t.walk.rules}
+          optional
+          value={values.rules}
+          onChangeText={(text) => set('rules', text)}
+          error={errors.rules}
+          placeholder={t.walk.rulesHint}
+          maxLength={limits.walkRules}
+          multiline
+        />
+        <FieldFrame name="access" label={t.walk.access} error={errors.access}>
+          <SegmentedControl
+            accessibilityLabel={t.walk.access}
+            options={accessOptions}
+            value={values.access}
+            onChange={(access) => set('access', access)}
+          />
+        </FieldFrame>
+      </View>
+
+      {allowRepeat ? (
+        <>
+          <SectionHeader title={t.walk.sectionRepeat} />
+          <SwitchRow
+            label={t.walk.repeatWeekly}
+            description={t.walk.repeatWeeklyHint}
+            value={values.repeatWeekly}
+            onValueChange={(repeat) => set('repeatWeekly', repeat)}
+          />
+        </>
       ) : null}
       {formError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {formError}
-        </Text>
+        <View style={{ marginTop: spacing.xl }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {formError}
+          </Text>
+        </View>
       ) : null}
-      <Button label={submitLabel} loading={submitting} onPress={submit} />
-    </>
+    </FormScreen>
   );
+}
+
+/** Hands the scroll-to-first-error function of the screen (it needs the screen's context) to the form. */
+function ScrollBridge({ onReady }: { onReady: (scroll: ScrollToErrors) => void }) {
+  const scrollToFirstError = useScrollToFirstError();
+  useEffect(() => onReady(scrollToFirstError), [onReady, scrollToFirstError]);
+  return null;
 }
 
 /** « Entre 15 min et 8 h. » */

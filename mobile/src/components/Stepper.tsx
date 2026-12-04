@@ -1,9 +1,9 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { format, t } from '@/strings';
-import { useTheme } from '@/theme';
-
+import { FieldFrame, fieldBorderColor, useFieldBox } from './FieldShell';
 import { Icon } from './Icon';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 export interface StepperProps {
@@ -15,11 +15,18 @@ export interface StepperProps {
   step?: number;
   /** Displayed value (e.g. « 1 h 30 » for minutes); defaults to the number. */
   formatValue?: (value: number) => string;
+  /** Shows « Facultatif » at the right of the label line. */
+  optional?: boolean;
   error?: string;
   hint?: string;
 }
 
-/** − value + control, announced as an adjustable element by screen readers. */
+/**
+ * A 52 field holding the value, with « − » and « + » buttons of 44 at its right (charter 4.10);
+ * announced as an adjustable element by screen readers.
+ *
+ * The two buttons are built here from `PressableScale` and `Icon`: they should move to `IconButton`.
+ */
 export function Stepper({
   label,
   value,
@@ -28,51 +35,65 @@ export function Stepper({
   max,
   step = 1,
   formatValue = String,
+  optional,
   error,
   hint,
 }: StepperProps) {
-  const { colors, radii, spacing, minTouchSize } = useTheme();
+  const { theme, box } = useFieldBox();
+  const { colors, radii, spacing, iconSizes, controlHeights, touchTarget } = theme;
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   const display = formatValue(value);
+  // The button is drawn at `controlHeights.md`; on Android its touch target is 48.
+  const slop = Math.max(0, Math.ceil((touchTarget - controlHeights.md) / 2));
 
   const button = (direction: -1 | 1) => {
     const disabled = direction < 0 ? value <= min : value >= max;
     return (
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel={format(
           direction < 0 ? t.walk.stepperDecrease : t.walk.stepperIncrease,
-          {
-            label: label.toLocaleLowerCase('fr-FR'),
-          },
+          { label: label.toLocaleLowerCase('fr-FR') },
         )}
         accessibilityState={{ disabled }}
         disabled={disabled}
+        hitSlop={slop}
         onPress={() => onChange(clamp(value + direction * step))}
-        style={({ pressed }) => ({
-          width: minTouchSize,
-          height: minTouchSize,
+        style={{
+          width: controlHeights.md,
+          height: controlHeights.md,
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: radii.md,
-          borderWidth: 1.5,
-          borderColor: colors.primary,
-          backgroundColor: pressed ? colors.primarySoft : colors.surface,
-          opacity: disabled ? 0.4 : 1,
-        })}
+          borderRadius: radii.pill,
+          backgroundColor: disabled ? colors.surfaceMuted : colors.primarySoft,
+        }}
       >
-        <Icon name={direction < 0 ? 'minus' : 'plus'} size={20} color="primary" />
-      </Pressable>
+        <Icon
+          name={direction < 0 ? 'minus' : 'plus'}
+          size={iconSizes.md}
+          color={disabled ? 'textMuted' : 'primary'}
+        />
+      </PressableScale>
     );
   };
 
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Text variant="label">{label}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        {button(-1)}
+    <FieldFrame label={label} optional={optional} error={error} hint={hint}>
+      <View
+        style={[
+          box({ borderColor: fieldBorderColor(colors, { error }) }),
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            // The buttons sit close to the edge of the field, their own padding is enough.
+            paddingVertical: 0,
+            paddingRight: spacing.xs,
+          },
+        ]}
+      >
         <Text
-          variant="subheading"
+          variant="body"
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel={label}
@@ -81,21 +102,13 @@ export function Stepper({
           onAccessibilityAction={(event) =>
             onChange(clamp(value + (event.nativeEvent.actionName === 'increment' ? step : -step)))
           }
-          style={{ minWidth: 72, flexShrink: 1, textAlign: 'center' }}
+          style={{ flex: 1, paddingVertical: spacing.sm }}
         >
           {display}
         </Text>
+        {button(-1)}
         {button(1)}
       </View>
-      {error ? (
-        <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : hint ? (
-        <Text variant="caption" color="textMuted">
-          {hint}
-        </Text>
-      ) : null}
-    </View>
+    </FieldFrame>
   );
 }

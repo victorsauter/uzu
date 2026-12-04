@@ -9,11 +9,11 @@ The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (AD
 holds the rules that matter most and the checklist; the charter holds the detail.
 
 **The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example SectionHeader, the coat block, the docked ActionBar and the
-dark values of `successSoft` and `warningSoft`). The scales of the charter
+in code yet » (for example SectionHeader, the coat block, the docked ActionBar).
+The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but a component reads them only from its own migration step (`Button`, `IconButton`,
-`TextLink` and `PressableScale` do since B1). Until the migration of `docs/plan-ui-charter.md` adds them:
+`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`). Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -61,7 +61,7 @@ with its test, exactly as the charter describes it.
 5. A card that only navigates has no button: the whole card is the target.
 6. A list is one grouped card with inset hairlines, not one card per row.
 7. Section title: `heading`, 24 above, 12 below, outside the card.
-8. At most one coat block, two sticker badges and one mascot per screen.
+8. At most one coat block, two sticker badges (`StickerBadge`) and one mascot per screen. A count is a `CountBadge`.
 9. A walk never shows a cover photo: it shows its map and pin. The profile has no cover photo in new
    designs (its removal from the app, with the erasure of the photos already uploaded, needs a
    specification line first).
@@ -84,6 +84,7 @@ with its test, exactly as the charter describes it.
 | Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii.xl` (28) |
 | Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
 | Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
+| Fields | 52 at least, radius 12, border 1.5; label above, `optional` prop for « Facultatif », placeholder = an example, helper = a rule (replaced by the error); date, time, select with an icon at the right; stepper = field + two 44 buttons; switch row 56 | `TextField`, `DateField`, `DateTimeField` (`FieldRow` for side by side), `SelectField`, `Stepper`, `SwitchRow` |
 | Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |
 | Icons | 16 · 20 · 24 · 32 | `iconSizes` |
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android), read by `Button`, `TextLink`, `IconButton` through `lib/touchTarget.ts`; `minTouchSize = 48` stays until the other components move |

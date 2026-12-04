@@ -555,6 +555,7 @@ function CarerActions({
       {addressLater}
       <TextField
         label={t.care.helpMessage}
+        optional
         hint={t.care.helpMessageHint}
         value={message}
         onChangeText={setMessage}

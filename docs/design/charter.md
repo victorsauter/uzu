@@ -67,43 +67,43 @@ without an ADR is a defect. A control whose place an ADR fixes is never moved by
 Existing roles. Light values are copied from `tokens.ts`. The **dark values are the charter's**
 (**Decided**, 04/12/2026): the dark theme uses a warm dark grey instead of the near-black of today,
 because a deep black next to a vivid colour tires the eye. The whole dark surface scale moves together.
-The dark values marked ¹ are **not in code yet**: `tokens.ts` still holds the values of the table below.
+These dark values are **in code** since the pull request A2b (`tokens.ts`, `darkColors`).
 
 | Token | Light | Dark | Use | Status |
 |---|---|---|---|---|
-| `background` | `#FBF6EC` | `#1E1A17` ¹ | Screen background | In code |
-| `surface` | `#FFFDF9` | `#2A2420` ¹ | Cards, fields, sheets, opaque bars on Android | In code |
-| `surfaceMuted` | `#F3EADC` | `#362F29` ¹ | Unselected filter chip, segmented track, disabled button fill, quiet cells | In code |
-| `border` | `#E3D3BC` | `#4D4239` ¹ | Field border, hairlines inside a grouped card | In code |
+| `background` | `#FBF6EC` | `#1E1A17` | Screen background | In code |
+| `surface` | `#FFFDF9` | `#2A2420` | Cards, fields, sheets, opaque bars on Android | In code |
+| `surfaceMuted` | `#F3EADC` | `#362F29` | Unselected filter chip, segmented track, disabled button fill, quiet cells | In code |
+| `border` | `#E3D3BC` | `#4D4239` | Field border, hairlines inside a grouped card | In code |
 | `text` | `#1F1A17` | `#F6EEE2` | Body text; selected chip fill in light (warm black) | In code |
 | `textMuted` | `#62564A` | `#BFAE9A` | Captions, labels of secondary information, disabled label | In code |
 | `primary` | `#9C5626` | `#E0A06C` | Fawn: the one primary button, links, active states, fawn coat block | In code |
 | `onPrimary` | `#FFFFFF` | `#24140A` | Text and icons on `primary` | In code |
-| `primarySoft` | `#F5E8D7` | `#453222` ¹ | Tonal button, tinted card, dog tag; in dark also the fawn coat block and the active tab pill | In code |
+| `primarySoft` | `#F5E8D7` | `#453222` | Tonal button, tinted card, dog tag; in dark also the fawn coat block and the active tab pill | In code |
 | `pro` | `#1F1A17` | `#F3EADB` | Warm-black coat block, « Pro » badge; in dark also the selected chip fill | In code |
 | `onPro` | `#FBF6EC` | `#1F1A17` | Text on `pro` | In code |
 | `danger` | `#A8322A` | `#F2B3A8` | Destructive text, filled danger button (irreversible only), tab bar count badge | In code |
 | `onDanger` | `#FFFFFF` | `#5A1610` | Text on `danger` | In code |
-| `dangerSoft` | `#F8E0D9` | `#542922` ¹ | Soft danger button and banner | In code |
+| `dangerSoft` | `#F8E0D9` | `#542922` | Soft danger button and banner | In code |
 | `success` | `#4A6326` | `#B5CC8A` | Success text and icons | In code |
 | `warning` | `#7A4F00` | `#EEC36E` | Warning text and icons | In code |
 | `info` | `#5C3A1C` | `#E9C9A0` | Text on `infoSoft` | In code |
-| `infoSoft` | `#E9C9A0` | `#46382B` ¹ | Sand: information banner, sand coat block, avatar fallback, logo background; in dark also the sticker badge fill | In code |
+| `infoSoft` | `#E9C9A0` | `#46382B` | Sand: information banner, sand coat block, avatar fallback, logo background; in dark also the sticker badge fill | In code |
 | `materialTint`, `materialFallback`, `glassTint`, `glassEdge`, `separator` | see `tokens.ts` | see `tokens.ts`; `materialTint`, `materialFallback` and `glassTint` change with the dark surfaces (table below) | Navigation layer only (section 3.7) | In code |
 | `pinCarer`, `pinBusiness`, `pinClub`, `pinRequest` and their `on*` | see `tokens.ts` | see `tokens.ts` | Map markers (ADR 0054) | In code |
 
-Proposed soft pairs:
+Soft pairs:
 
 | Token | Light | Dark | Pair | Use | Status |
 |---|---|---|---|---|---|
-| `successSoft` | `#E4ECD3` (In code) | `#333D25` (Decided; the code holds the provisional `#2C231C`) | `success` on it | « Inscrit » capsule, success badge | Light: In code. Dark: Proposed |
-| `warningSoft` | `#F6E3B8` (In code) | `#493A1E` (Decided; the code holds the provisional `#2C231C`) | `warning` on it | « Bientôt complet » badge, warning banner | Light: In code. Dark: Proposed |
+| `successSoft` | `#E4ECD3` (In code) | `#333D25` (Decided) | `success` on it | « Inscrit » capsule, success badge | In code (light and dark) |
+| `warningSoft` | `#F6E3B8` (In code) | `#493A1E` (Decided) | `warning` on it | « Bientôt complet » badge, warning banner | In code (light and dark) |
 
-**Dark palette of the charter** (**Decided**, 04/12/2026; **not in code yet**). The owner looked at dark
-mock-ups and asked for a lighter background: a deep black next to a vivid colour tires the eye. Today's
-value of `tokens.ts` on the left, the charter's value on the right:
+**Dark palette of the charter** (**Decided**, 04/12/2026; **in code** since A2b). The owner looked at dark
+mock-ups and asked for a lighter background: a deep black next to a vivid colour tires the eye. The value
+before A2b on the left, the charter's value (now in `tokens.ts`) on the right:
 
-| Token | Today in code | Charter (dark) |
+| Token | Before A2b | Charter (dark), in code |
 |---|---|---|
 | `background` | `#14100D` | `#1E1A17` |
 | `surface` | `#201914` | `#2A2420` |
@@ -120,8 +120,8 @@ value of `tokens.ts` on the left, the charter's value on the right:
 
 Unchanged in dark: `text` `#F6EEE2`, `textMuted` `#BFAE9A`, `primary` `#E0A06C`, `onPrimary` `#24140A`,
 `pro` `#F3EADB`, `onPro` `#1F1A17`, `danger` `#F2B3A8`, `onDanger` `#5A1610`, `success` `#B5CC8A`,
-`warning` `#EEC36E`, `info` `#E9C9A0`, `separator`, `glassEdge`, the pin colours. The migration (phase 2
-of [plan-ui-charter.md](../plan-ui-charter.md)) changes the dark values of `tokens.ts` and the contrast
+`warning` `#EEC36E`, `info` `#E9C9A0`, `separator`, `glassEdge`, the pin colours. A2b (phase 2 of
+[plan-ui-charter.md](../plan-ui-charter.md)) changed the dark values of `tokens.ts` and the contrast
 checks of `src/theme/__tests__/theme.test.ts` with them.
 
 **Contrast rules.**
@@ -144,7 +144,7 @@ checks of `src/theme/__tests__/theme.test.ts` with them.
 | `success` on `successSoft` | 5.55 |
 | `warning` on `warningSoft` | 5.63 |
 
-Dark theme, with the dark values of the charter (WCAG formula; not yet in the test file). Every text
+Dark theme, with the dark values of the charter (WCAG formula; asserted in the test file since A2b). Every text
 pair meets 4.5:1:
 
 | Pair | Ratio |
@@ -340,7 +340,7 @@ Rules:
   outline.
 - **Dark mode (Decided):** the soft card shadow is a light-theme rule only. In dark a card has no
   shadow and no border: it is read by its lighter `surface` on the `background`.
-- **Dark materials (Decided, not in code yet):** `materialTint` `#2A2420A6`, `materialFallback`
+- **Dark materials (Decided, in code since A2b):** `materialTint` `#2A2420A6`, `materialFallback`
   `#2A2420F2` and `glassTint` `#1E1A1740` follow the lifted dark surfaces (section 3.1). The navigation
   layer in dark is described in section 4.18.
 
@@ -454,7 +454,7 @@ Rules:
 ### 4.5 Badge, sticker badge and CountBadge
 
 **Badge** (`Badge.tsx`, **In code** with tones `neutral`, `primary`, `pro`, `warning`, `danger`,
-`info`): **In code**: capsule, padding 8 × 2. **Proposed**: height 24 and `captionStrong`.
+`info`, `success`): **In code**: capsule, height 24 (a minimum, `badgeSizes.badge`), `captionStrong`, padding 8, icon at `iconSizes.sm`.
 
 | Tone | Fill | Text | Status |
 |---|---|---|---|
@@ -462,19 +462,19 @@ Rules:
 | Sand | `infoSoft` | `info` | In code (`info`) |
 | Fawn soft | `primarySoft` | `primary` | In code (`primary`) |
 | Pro | `pro` | `onPro` | In code |
-| Success | `successSoft` | `success` | Proposed |
-| Warning | `warningSoft` | `warning` | Proposed (today `surfaceMuted` fill) |
+| Success | `successSoft` | `success` | In code |
+| Warning | `warningSoft` | `warning` | In code |
 | Danger soft | `dangerSoft` | `danger` | In code |
 
-**Sticker badge** (new): the one badge with B's character. At most two per screen, for a small status
+**Sticker badge** (`StickerBadge.tsx`, **In code**, used nowhere yet but the gallery; tokens `badgeSizes.sticker`, `stickerBadge`): the one badge with B's character. At most two per screen, for a small status
 only (« Chaque semaine », « 8 places restantes »).
 
 - Sand (`infoSoft`) or off-white (`background`) fill, 1.5 px warm-black (`text`) outline, hard shadow
   2 × 2 with no blur in warm black, capsule, height 28, `captionStrong`, padding 12, rotated −2°.
-- **Dark (Decided, not in code yet):** `infoSoft` fill, `text` label, 1.5 px outline in `info`
+- **Dark (Decided, In code):** `infoSoft` fill, `text` label, 1.5 px outline in `info`
   (`#E9C9A0`), hard shadow 2 × 2 with no blur in `info` at 55 % opacity, same −2° rotation.
 
-**CountBadge** (new): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
+**CountBadge** (`CountBadge.tsx`, **In code**, not wired into the tab bar or the rows yet; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
 
 | Use | Fill |
 |---|---|
@@ -546,21 +546,25 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.10 Fields
 
-**Text field** (`TextField.tsx`, **In code**, to align):
+**Text field** (`TextField.tsx`, **In code**, aligned on 04/12/2026):
 
-- Height 52 (**Proposed**; today a minimum height of 48, `minTouchSize`), radius 12, border 1.5 px `border` (`primary` on focus, `danger` on error), `surface` fill.
-- Label above (`label`). « Facultatif » at the right of the label line, `caption` in `textMuted`.
+- Height 52 as a minimum (`controlHeights.lg`, it grows with enlarged text), radius 12, border 1.5 px `border` (`primary` on focus, `danger` on error), `surface` fill.
+- Label above (`label`, in `textMuted`). « Facultatif » at the right of the label line, `caption` in `textMuted` (`optional` prop; the string is `t.common.optional`).
 - **Placeholder = an example** (« Par exemple : Tour du lac tranquille. »).
 - **Helper text under the field = a rule** (`caption`). The error replaces the helper, in `danger`.
 - Multiline: same border and radius, grows with its text, minimum three lines.
 
-**Date, time, duration and select** (`DateField.tsx`, `DateTimeField.tsx`, **In code** as buttons
-today): drawn exactly like a text field, 52 high, with a calendar, clock or chevron icon at the right.
-Date and time may sit side by side on one line.
+**Date, time, duration and select** (`DateField.tsx`, `DateTimeField.tsx`, `SelectField.tsx`, **In code**):
+drawn exactly like a text field, 52 high, with a calendar, clock or chevron icon (20) at the right.
+Date and time may sit side by side on one line (`FieldRow`: each takes an equal share, they stack at
+130 % text; `DateTimeField` uses it for its day and its time). `SelectField` shows a value or a
+placeholder and calls `onPress`; the caller opens its menu or sheet. The existing `DateField` keeps its
+clear button under the field.
 
-**Stepper** (`Stepper.tsx`, **In code**): a 52 field holding the value, with « − » and « + » icon
-buttons of 44 at the right (**Proposed**; today the value sits between two icon buttons of 48,
-`minTouchSize`, with no field around them). Each button has a label (« Diminuer Nombre maximum de chiens »).
+**Stepper** (`Stepper.tsx`, **In code**): a 52 field holding the value, with « − » and « + » round
+buttons of 44 at the right (touch target `touchTarget`), disabled at the bounds. Each button has a
+label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
+locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
 
 **Segmented control** (new): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
@@ -569,7 +573,7 @@ two segments of 36 sharing the width; the selected one is warm black with a `bac
 Screen readers get a radio group.
 
 **Switch row** (`SwitchRow.tsx`, **In code**): for a **true yes / no** (« Répéter chaque semaine »).
-56 high, label `body`, the platform switch at the right; helper text under it when the choice has a
+At least 56 high (`rowHeights.md`), the whole row toggles, label `body`, the platform switch at the right; helper text under it when the choice has a
 consequence.
 
 ### 4.11 Avatar and its fallbacks
@@ -616,7 +620,7 @@ are `info`. The mascot keeps its own colours in dark.
 ### 4.15 Banner
 
 - **Maps to:** `Banner.tsx` (**In code**, tones `danger`, `warning`, `info`).
-- Information (sand), warning (`warningSoft`, **Proposed**), soft danger; each with an icon 20.
+- Information (sand), warning (`warningSoft`, **In code**), soft danger; each with an icon at `iconSizes.md` (20).
 
 ### 4.16 Toast
 
@@ -1042,16 +1046,14 @@ Known differences between the mock-ups and this document (the document wins):
 
 On 04/12/2026, the app does not follow this charter. Not in code:
 
-- **Tokens:** the dark values of `successSoft` and `warningSoft` (decided in section 3.1; the code
-  holds a provisional one) and the colour roles of a coat block. The scales of sections 3 and 7, the two type roles,
-  the card shadow, the springs and the haptics map are in code; only `Button`, `IconButton`, `TextLink`
-  and `PressableScale` read them so far.
-- **Dark palette of the charter:** lighter surfaces (`background` `#1E1A17`, `surface` `#2A2420`, and
-  the rest of the scale of section 3.1), `successSoft` and `warningSoft`. The dark values of
-  `tokens.ts` and the contrast test of `theme.test.ts` change with them.
+- **Tokens:** the dark palette is in code (A2b), with `darkShadows.card`, the dark theme's card shadow
+  (none). The coat block needs no colour role of its own (section 4.7 uses existing roles); the dark
+  tonal `#3A291B` button on a warm-black block in light is still without a token. The scales of sections 3
+  and 7, the two type roles, the card shadow, the springs and the haptics map are in code; only `Button`,
+  `IconButton`, `TextLink` and `PressableScale` read them so far.
 - **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
   number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
-- **Components:** sticker badge, CountBadge, coat block, ListGroup,
+- **Components:** coat block, ListGroup,
   SectionHeader, segmented control, dog selector, Toast, docked ActionBar; one Chip.
   (`Button` variants and sizes, `IconButton`, `TextLink` and the press feedback of `PressableScale`
   are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D.)

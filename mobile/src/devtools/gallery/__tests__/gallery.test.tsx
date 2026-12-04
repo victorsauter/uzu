@@ -45,6 +45,8 @@ describe('the development gallery', () => {
       'typography',
       'scales',
       'buttons',
+      'badges',
+      'fields',
     ]);
   });
 
@@ -102,6 +104,18 @@ describe('the development gallery', () => {
     for (const variant of ['tonal', 'compact', 'material']) {
       expect(screen.getByRole('button', { name: `${variant} icon button` })).toBeTruthy();
     }
+  });
+
+  it('draws every field with its states', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+    expect(screen.getByTestId('gallery-section-fields')).toBeTruthy();
+    expect(screen.getAllByText(t.common.optional).length).toBeGreaterThan(1);
+    expect(screen.getByRole('switch', { name: 'Répéter chaque semaine' })).toBeTruthy();
+    expect(screen.getByText('Indique un lieu de rendez-vous.')).toBeTruthy();
+    expect(
+      screen.getAllByRole('button', { name: /Diminuer nombre maximum de chiens/ }),
+    ).toHaveLength(2);
   });
 
   it('opens from the sign-in screen', async () => {

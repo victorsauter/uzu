@@ -119,8 +119,8 @@ describe('time and date field', () => {
       timeA11yLabel="Choisir l’heure"
     />
   );
-  /** The container of the two buttons. */
-  const row = () => screen.getByRole('button', { name: /Choisir la date/ }).parent!.parent!;
+  /** The container of the two fields. */
+  const row = () => screen.getByTestId('date-time-row');
 
   it('puts the day and the time side by side at the normal size', async () => {
     setFontScale(1);
@@ -149,7 +149,8 @@ describe('text fields', () => {
       </>,
     );
     const normal = { single: minHeightOf('Nom'), multi: minHeightOf('Description') };
-    expect(normal).toEqual({ single: 48, multi: 120 });
+    // 52 (charter 4.10) and three lines of `body` (22) with the padding and the border.
+    expect(normal).toEqual({ single: 52, multi: 85 });
 
     await setFontScaleLive(LARGE);
     expect(minHeightOf('Nom')).toBeGreaterThan(normal.single);

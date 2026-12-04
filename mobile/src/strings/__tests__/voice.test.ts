@@ -84,6 +84,8 @@ describe('typography', () => {
       'care.kindWalkHint',
       'care.kindDayHint',
       'care.kindNightsHint',
+      // A field label: « (facultatif) » moved to the `optional` prop of the field.
+      'care.helpMessage',
       'inbox.lastMessage',
       'inbox.noMessage',
       'dog.humansScrollHint',

@@ -2,12 +2,14 @@ import { StyleSheet } from 'react-native';
 
 import {
   avatarSizes,
+  badgeSizes,
   borderWidths,
   buttonLabels,
   buttonPaddings,
   controlHeights,
   createButtonSize,
   darkColors,
+  darkShadows,
   darkTheme,
   iconSizes,
   lightColors,
@@ -18,6 +20,7 @@ import {
   radii,
   rowHeights,
   shadows,
+  stickerBadge,
   touchTarget,
   touchTargets,
   typography,
@@ -47,6 +50,7 @@ const pairs: [keyof ColorTokens, keyof ColorTokens, number][] = [
   ['textMuted', 'primarySoft', 4.5], // description of a selected card
   ['primary', 'surface', 4.5], // links
   ['primary', 'background', 4.5],
+  ['primary', 'surfaceMuted', 4.5], // accents on a warm-black or sand coat block
   ['primary', 'primarySoft', 4.5], // selected chip, « 3/4 chiens »
   ['onPrimary', 'primary', 4.5], // main buttons, active filter, « + »
   ['onPro', 'pro', 4.5], // « Pro » badge
@@ -122,6 +126,11 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(minTouchSize).toBe(48);
   });
 
+  it('has the badge heights and the sticker badge drawing', () => {
+    expect(badgeSizes).toEqual({ badge: 24, count: 20, sticker: 28 });
+    expect(stickerBadge).toEqual({ rotation: '-2deg', shadowOffset: 2, darkShadowOpacity: 0.55 });
+  });
+
   it('has the border widths and the opacities', () => {
     expect(borderWidths).toEqual({ hairline: StyleSheet.hairlineWidth, thin: 1, control: 1.5 });
     expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, veil: 0.5, ripple: 0.12 });
@@ -153,9 +162,29 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(lightColors.warningSoft).toBe('#F6E3B8');
   });
 
-  it('gives the dark soft colours a provisional value, the surfaceMuted one (plan A2b)', () => {
-    expect(darkColors.successSoft).toBe(darkColors.surfaceMuted);
-    expect(darkColors.warningSoft).toBe(darkColors.surfaceMuted);
+  it('has the dark soft colours of the charter', () => {
+    expect(darkColors.successSoft).toBe('#333D25');
+    expect(darkColors.warningSoft).toBe('#493A1E');
+  });
+
+  it('has the lifted dark surfaces of the charter (decision 16 of ADR 0066)', () => {
+    expect(darkColors.background).toBe('#1E1A17');
+    expect(darkColors.surface).toBe('#2A2420');
+    expect(darkColors.surfaceMuted).toBe('#362F29');
+    expect(darkColors.border).toBe('#4D4239');
+    expect(darkColors.materialTint).toBe('#2A2420A6');
+    expect(darkColors.materialFallback).toBe('#2A2420F2');
+    expect(darkColors.glassTint).toBe('#1E1A1740');
+  });
+
+  it('has no card shadow in dark, and the soft one in light (charter 3.6)', () => {
+    expect(lightTheme.shadows.card).toBe(shadows.card);
+    expect(darkTheme.shadows).toBe(darkShadows);
+    expect(darkShadows.card.shadowOpacity).toBe(0);
+    expect(darkShadows.card.elevation).toBe(0);
+    expect(darkShadows.floating).toBe(shadows.floating);
+    expect(darkShadows.menu).toBe(shadows.menu);
+    expect(darkShadows.panel).toBe(shadows.panel);
   });
 
   it('has the card shadow, with an Android elevation, in warm black', () => {
@@ -182,6 +211,8 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.createButtonSize).toBe(createButtonSize);
     expect(theme.avatarSizes).toBe(avatarSizes);
     expect(theme.iconSizes).toBe(iconSizes);
+    expect(theme.badgeSizes).toBe(badgeSizes);
+    expect(theme.stickerBadge).toBe(stickerBadge);
     expect(theme.borderWidths).toBe(borderWidths);
     expect(theme.opacity).toBe(opacity);
     expect(theme.buttonLabels).toBe(buttonLabels);

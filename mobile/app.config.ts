@@ -29,7 +29,7 @@ export const APP = {
  */
 export const BRAND = {
   backgroundLight: '#FBF6EC',
-  backgroundDark: '#14100D',
+  backgroundDark: '#1E1A17',
   primary: '#9C5626',
   /** Sand behind the logo (ADR 0044): background of the icons, the only colour of the palette on which the white, fawn and black of the head all stand out. */
   iconBackground: '#E9C9A0',

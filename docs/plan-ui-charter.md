@@ -199,10 +199,9 @@ Consequences for the phases below:
 - [x] `borderWidths = { hairline, thin: 1, control: 1.5 }`; `opacity = { disabled, pressed, veil }`.
 - [x] `typography.display` (34/40, 800) and `typography.captionStrong` (13/18, 600).
 - [ ] Remove the 21 inline `fontWeight` overrides as the primitives move (phases B and D of the migration plan).
-- [ ] Colours: `successSoft`, `warningSoft` (light and dark) with their pairs in `theme.test.ts`.
-      Light values and the contrast tests are done; the dark values are provisional (`surfaceMuted`)
-      until the dark palette of the charter lands (next item).
-- [ ] Dark values of the charter (section 3.1 of the charter: lighter `background`, `surface`,
+- [x] Colours: `successSoft`, `warningSoft` (light and dark) with their pairs in `theme.test.ts`.
+      Dark values landed with A2b (next item).
+- [x] Dark values of the charter (section 3.1 of the charter: lighter `background`, `surface`,
       `surfaceMuted`, `border`, `primarySoft`, `infoSoft`, `dangerSoft`, `materialTint`,
       `materialFallback`, `glassTint`) in `darkColors`; the contrast pairs of `theme.test.ts` updated.
 - [x] `motion.springs.pop`, `motion.springs.sheet`; `motion.durations = { fast: 140, base: 220, slow: 320 }`.
@@ -221,12 +220,12 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
       (`ActionMenu`, `AgendaButton`, `LocateButton`, `RoundButton`, remove-photo badges).
 - [ ] `Chip`: one component with `size` (36/44) and a `floating` variant on `Material`; selected is a
       filled warm black; `MapChip` and `FiltersPill` removed.
-- [ ] `Badge` tones (`success`, `warning` on their soft pair) and `CountBadge`.
+- [x] `Badge` tones (`success`, `warning` on their soft pair), `CountBadge`, `StickerBadge` and the `Banner` icons.
 - [ ] `Card` variants `plain`, `list`, `media`, `tinted`; `ListGroup` and `ListRow` draw the hairlines
       (replaces 22 `padding: 0` overrides and 9 hand-drawn separators).
 - [ ] `SectionHeader` (heading, 24 above, 12 below, optional action).
 - [x] `TextLink` with a 44 pt target.
-- [ ] `TextField` at 52; `DateField` and a `SelectField` drawn as fields.
+- [x] `TextField` at 52; `DateField` and a `SelectField` drawn as fields. `DateTimeField`, `Stepper` and `SwitchRow` aligned on 4.10 too (B5).
 - [ ] `Avatar` takes a size name; `Skeleton` shapes use the same sizes.
 - [ ] `EmptyState`: mascot, one primary action; used for every empty list that is a muted line today.
 - [ ] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware).

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 04/12/2026
-- **Note:** the visual direction, the Android tab bar, the place of the create button, the registration bar, the participants summary, the map panel, the removal of the profile cover and the voice are decisions of the project owner (04/12/2026).
+- **Note:** the visual direction, the Android tab bar, the place of the create button, the registration bar, the participants summary, the map panel, the removal of the profile cover, the voice, the display typeface, the count of the feed greeting and the slots beyond eight places are decisions of the project owner (04/12/2026).
 - **Refines:** [ADR 0029](0029-anchored-menus-and-native-finish.md) (materials and haptics become part of the charter), [ADR 0030](0030-uzu-visual-identity.md) (the palette gets usage rules, a display typeface and soft pairs) and [ADR 0044](0044-uzu-logo-and-icon.md) (a mascot drawn from the logo); partly supersedes [ADR 0058](0058-tab-bar-with-central-create-button.md) (position of the create button).
 
 ## Context
@@ -31,15 +31,17 @@ Decisions of the owner, 04/12/2026:
 5. **Walk registration bar:** one line: the member's dogs as round 44 avatars to select (selected: fawn ring and check; a dog without a photo: a paw on a sand circle), the primary button next to them.
 6. **Participants of a walk:** one slot per place filled by the dogs' photos, as a summary; under it one row per member, the whole row tappable.
 7. **Map:** the search field and the filter chips stay in the bottom panel within thumb reach; the top of the map keeps only the small round buttons (ADR 0054). General rule: the charter never moves a control whose place an ADR fixes without a new ADR.
-8. **Profile:** no cover photo any more. Its removal needs a specification line before code.
+8. **Profile:** no cover photo any more; the cover photos already uploaded are erased. The removal needs a specification line before code.
 9. **Voice:** light dog vocabulary (« Deux nouvelles à renifler aujourd'hui. »), once per screen at most, in a greeting, caption or empty state; never in a button label, an error, a form field or legal text.
+10. **Display typeface:** **Bricolage Grotesque**, shipped with the app (SIL Open Font License, `@expo-google-fonts/bricolage-grotesque`), only for screen titles, the title of a coat block and big numbers.
+11. **Feed greeting:** the caption under the greeting carries a count of what appeared in the member's feed since their last visit (« Deux nouvelles à renifler aujourd'hui. »); with nothing new it reads « Tu es à jour. ». It needs a specification line before code.
+12. **Slots beyond eight places:** the participants summary draws eight slots, then a « +N » marker for the places not drawn; it stays on one line. A walk without a place limit shows only the registered dogs.
 
 Working defaults, proposed to the owner and not contradicted, open to change:
 
-- display typeface **Bricolage Grotesque**, shipped with the app (SIL Open Font License, `@expo-google-fonts/bricolage-grotesque`), only for screen titles, the title of a coat block and big numbers;
 - body text stays 16 / 22;
 - the mascot with five expressions (neutral, happy, wink, curious, asleep), which never scolds;
-- the product ideas seen in the mock-ups and absent from the specification are set aside, except the feed greeting with a count, which the owner wants and which waits for its specification line.
+- the product ideas seen in the mock-ups and absent from the specification are set aside, except the feed greeting with a count (decision 11).
 
 The scales of the charter: control heights 36 · 44 · 52; rows 56 · 68; avatars 24 · 32 · 44 · 64 · 96; icons 16 · 20 · 24 · 32; radii 8 · 12 · 20 · 28 · capsule; spacing 4 to 32 with fixed uses; eight type roles; button variants `primary`, `tonal`, `plain`, `dangerSoft`, `danger` in three sizes; motion durations 140 · 220 · 320 ms with one haptic per moment.
 
@@ -49,8 +51,8 @@ The scales of the charter: control heights 36 · 44 · 52; rows 56 · 68; avatar
 - **Migration** in [`docs/plan-ui-charter.md`](../plan-ui-charter.md): tokens, primitives, screen templates and migration by family, moments and mascot, navigation layer per platform. Each phase keeps type check, lint and tests green.
 - **Rule of change:** a UI change that departs from the charter needs an ADR, and the charter is edited in the same pull request. The `uzu-ui` agent skill (`.claude/skills/uzu-ui/SKILL.md`) and `CLAUDE.md` point to it.
 - **Android tab bar drawn by the app.** The native tabs on Android render the Material bar with no slot for a create button, so the app draws the capsule and the round button. Whether iOS keeps one app-drawn bar or uses the native tabs is open ([open questions](../open-questions.md)); either way the create button moves to the right of the bar, which changes `CentreTabBar.tsx` and the low position of the map panel (ADR 0054 sized it clear of the raised centre button).
-- **A shipped font** (if the default is confirmed): a new dependency, loading before the first screen, a fallback to the system font with the same metrics.
-- **Specification lines needed before code:** removal of the profile cover (`User.coverPhotoFileName`, `PUT /me/cover`, `DELETE /me/cover` in specification V2) and what happens to the cover photos already uploaded; any product idea of the mock-ups (feed greeting with a count, « Ta prochaine balade » in the inbox, weekly rhythm, « one year ago » memories, weekly recap).
+- **A shipped font:** a new dependency, loading before the first screen, a fallback to the system font with the same metrics.
+- **Specification lines needed before code:** removal of the profile cover (`User.coverPhotoFileName`, `PUT /me/cover`, `DELETE /me/cover` in specification V2) and the erasure of the cover photos already uploaded; the feed greeting with a count (where the last visit is kept); any other product idea of the mock-ups (« Ta prochaine balade » in the inbox, weekly rhythm, « one year ago » memories, weekly recap).
 - **Verification:** every migrated screen is checked on the iOS simulator and an Android emulator, in light and dark, at 130 % text, with Reduce Motion and Reduce Transparency. Nothing was run on Android for this decision: the Android rules come from the documentation and drawn mock-ups.
 
 ## Rejected alternatives

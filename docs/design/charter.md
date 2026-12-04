@@ -132,7 +132,7 @@ to `src/theme/__tests__/theme.test.ts`.
 ### 3.2 Typography
 
 Body text uses the system font (San Francisco on iOS, Roboto on Android). The display typeface is
-**Bricolage Grotesque** (**Default**), shipped with the app (SIL Open Font License,
+**Bricolage Grotesque** (**Decided**), shipped with the app (SIL Open Font License,
 `@expo-google-fonts/bricolage-grotesque`, weights 700 and 800). It is not installed today.
 
 | Role | Size / line height | Weight | Face | Use | Status |
@@ -488,6 +488,9 @@ consequence.
 
 - **Maps to:** `ParticipantsCard.tsx` (to redraw).
 - One slot per place of the walk (eight for an eight-place walk), in one line, sharing the width.
+- **More than eight places (Decided):** eight slots, then a « +N » marker for the places not drawn
+  (« +4 » for a twelve-place walk); the summary never wraps to a second line. A walk without a place
+  limit shows only the registered dogs, with the same « +N » beyond eight.
 - A filled slot shows the dog's photo; an empty slot is a dashed circle with an outline paw.
 - The member's own dog gets a fawn ring.
 - It is a summary: decorative for the screen reader, which reads the count (« 3 chiens sur 8 »).
@@ -657,9 +660,10 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 ### 6.1 Feed (« Fil »)
 
 1. Greeting row: mascot « happy » (48) and « Bonjour Marie » (`display`), a caption under it in
-   `textMuted`. The owner wants the caption with a count (« Deux nouvelles à renifler aujourd'hui. »).
-   What the figure counts is not specified: it needs its specification line before code; see
-   section 13.
+   `textMuted`. The caption carries a count (« Deux nouvelles à renifler aujourd'hui. »).
+   **Decided:** the figure counts what appeared in the member's feed since their last visit
+   (souvenirs and walks); with nothing new the caption is « Tu es à jour. ». Its specification line
+   (where the last visit is kept) is still to write before code; see section 13.
 2. Filter chips « Autour de moi », « Mes amis ».
 3. A new walk near you as the fawn coat block: kicker « Nouvelle balade près de toi », title, date
    line, map strip with the pin, sticker badge « 8 places restantes », place line, light button
@@ -698,7 +702,8 @@ left), other results as quiet cards (title, date and distance line).
 
 ### 6.4 Profile
 
-1. Header: no cover photo (**Decided**; needs a specification line, section 11). Avatar 96 and the
+1. Header: no cover photo (**Decided**; the cover photos already uploaded are erased; needs a
+   specification line, section 11). Avatar 96 and the
    name (`title`) with « Membre depuis … » on one row; the round « Agenda » button at the top right.
 2. Bio (`body`), interest tags (28).
 3. « Modifier mon profil » (`tonal`).
@@ -845,9 +850,10 @@ platform documentation and drawn mock-ups.
 
 **Needs a specification line first** (`docs/specification-v2.md` or `docs/open-questions.md`):
 
-- removing the profile cover photo, and what happens to the photos already uploaded;
-- the feed greeting with a count, the « Ta prochaine balade » block, the weekly rhythm, « one year
-  ago » memories, the weekly recap;
+- removing the profile cover photo (decided: the photos already uploaded are erased) and its API
+  fields and endpoints;
+- the feed greeting with a count (decided: what is new since the member's last visit);
+- the « Ta prochaine balade » block, the weekly rhythm, « one year ago » memories, the weekly recap;
 - any new data shown on a screen.
 
 ## 12. Mock-ups
@@ -898,8 +904,8 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   is the library's.
 - **Screens:** none is migrated. The profile still has its cover photo.
 - **Lint guards** against literal values: not written.
-- **Feed greeting with a count:** wanted by the owner (« Deux nouvelles à renifler aujourd'hui. »),
-  not specified yet: what the figure counts needs its specification line.
+- **Feed greeting with a count:** decided (« Deux nouvelles à renifler aujourd'hui. », counting what
+  is new since the member's last visit); its specification line is not written yet.
 - **Product ideas set aside (Default):** « Ta prochaine balade » in the inbox, weekly rhythm, « one
   year ago » memories, weekly recap. Each needs a specification line.
 

@@ -97,8 +97,15 @@ Owner feedback and decisions of 2026-12-04:
   mock-up of the mix (avatar and text on one row). It is a feature of the app today: the removal needs
   its line in `docs/specification-v2.md` (or `docs/open-questions.md`) before any code, and says what
   happens to the cover photos already uploaded.
-- Decisions 2 to 6 are not confirmed by the owner. Working defaults proposed to him: Bricolage
-  Grotesque shipped, body text 16, the mascot kept, the product proposals set aside.
+- **Display typeface (decision 2): decided.** Bricolage Grotesque, shipped with the app.
+- **Cover photos already uploaded: decided, erased** when the profile cover is removed.
+- **Feed greeting (part of decision 4): decided.** The caption counts what appeared in the member's
+  feed since their last visit; with nothing new it reads « Tu es à jour. ». It needs its
+  specification line before code.
+- **Slots beyond eight places: decided.** Eight slots, then a « +N » marker; one line. A walk without
+  a place limit shows only the registered dogs.
+- Decisions 5 and 6 and the rest of decision 4 are not confirmed by the owner. Working defaults: body
+  text 16, the mascot kept, the other product proposals set aside.
 
 ## Cross-platform principle (iOS and Android)
 
@@ -249,8 +256,8 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 ## Phase 7 — Visual direction layer
 
 The direction is chosen (the mix M, ADR 0066) and the charter describes it: display typeface, coat
-blocks, sticker badges, mascot, the paw reaction. This phase installs the display typeface once its
-default is confirmed and applies what phases 2 to 5 did not cover. Its tasks are written when phase 4
+blocks, sticker badges, mascot, the paw reaction. This phase installs the display typeface (confirmed
+by the owner) and applies what phases 2 to 5 did not cover. Its tasks are written when phase 4
 starts.
 
 ## Not verified in the review

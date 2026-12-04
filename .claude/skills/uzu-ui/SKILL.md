@@ -61,16 +61,17 @@ with its test, exactly as the charter describes it.
 7. Section title: `heading`, 24 above, 12 below, outside the card.
 8. At most one coat block, two sticker badges and one mascot per screen.
 9. A walk never shows a cover photo: it shows its map and pin. The profile has no cover photo in new
-   designs (its removal from the app needs a specification line first).
+   designs (its removal from the app, with the erasure of the photos already uploaded, needs a
+   specification line first).
 10. Selected chip: warm-black fill. Filter chip rows scroll with a fade at the edge, never clipped.
 11. Glass only on the floating navigation layer on iOS; never on content; never on Android.
 12. Never move a control whose place an ADR fixes (tab bar, create button, map search and chips)
     without a new ADR.
-13. Display typeface (default Bricolage Grotesque, not installed yet) only for screen titles, coat
+13. Display typeface (Bricolage Grotesque, not installed yet) only for screen titles, coat
     block titles and big numbers.
 14. Nothing outside the specification: product ideas seen in the mock-ups (« Ta prochaine balade »,
-    weekly rhythm, memories, weekly recap) are not built. The feed greeting with a count is wanted by
-    the owner but waits for its specification line.
+    weekly rhythm, memories, weekly recap) are not built. The feed greeting with a count (what is new
+    since the member's last visit) is decided but waits for its specification line.
 
 ## Quick reference
 

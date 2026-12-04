@@ -277,6 +277,22 @@ export const typography = {
 export type TypographyVariant = keyof typeof typography;
 
 /**
+ * Families of the display typeface, Bricolage Grotesque (charter 3.2, ADR 0067). Each file is
+ * registered under its own family name (the name of the export of `@expo-google-fonts`), so that a
+ * weight is chosen by the family and never by `fontWeight`: no synthetic bold on either platform.
+ * Only `Text` reads them, and only once `useDisplayFontState()` says `ready`.
+ */
+export const fonts = {
+  /** Weight 700: loaded with the 800 as the charter decided; no text role uses it yet. */
+  displayBold: 'BricolageGrotesque_700Bold',
+  /** Weight 800: `display`, `title`, `face="display"`. */
+  display: 'BricolageGrotesque_800ExtraBold',
+} as const;
+
+/** Letter spacing of the display face, in em (charter 3.2): `Text` multiplies it by the font size. */
+export const displayLetterSpacing = -0.02;
+
+/**
  * Label sizes of the three button sizes (charter 4.1), matching
  * `controlHeights`. They are not text roles: `Text` does not take them.
  */
@@ -378,6 +394,7 @@ export interface Theme {
   spacing: typeof spacing;
   radii: typeof radii;
   typography: typeof typography;
+  fonts: typeof fonts;
   minTouchSize: number;
   touchTarget: number;
   controlHeights: typeof controlHeights;
@@ -399,6 +416,7 @@ export const lightTheme: Theme = {
   spacing,
   radii,
   typography,
+  fonts,
   minTouchSize,
   touchTarget,
   controlHeights,

@@ -1,3 +1,4 @@
+export { DisplayFontProvider, useDisplayFontState, type DisplayFontState } from './DisplayFont';
 export { ThemeProvider, useTheme } from './ThemeProvider';
 export * from './tokens';
 export {

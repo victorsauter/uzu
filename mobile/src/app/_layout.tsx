@@ -15,7 +15,7 @@ import { useNavigationGuardReset } from '@/lib/navigation';
 import { NotificationsEffects } from '@/notifications';
 import { SigningExpiryFrame, SigningExpiryProvider } from '@/signing';
 import { t } from '@/strings';
-import { ThemeProvider, useTheme } from '@/theme';
+import { ThemeProvider, useDisplayFontState, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -51,7 +51,8 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 /**
  * Auth gate: signed-in users only reach `(app)`, everyone else only `(auth)`.
- * The splash screen stays up while the stored session is read, then while the saved cache is restored. The session
+ * The splash screen stays up while the stored session is read, then while the saved cache is restored,
+ * and until the display typeface has loaded or failed (ADR 0067; loaded in parallel, so no extra wait). The session
  * user follows the server (`useSessionUserSync`), and once the cache is restored what the tabs need is
  * prefetched in parallel (`usePrefetchAtLaunch`).
  */
@@ -60,14 +61,15 @@ function RootNavigator() {
   // The saved cache of the signed-in user is read right after the session: a short read of the storage.
   const restoring = useIsRestoring();
   const theme = useTheme();
+  const fontState = useDisplayFontState();
   const signedIn = status === 'signedIn';
   useSessionUserSync();
   usePrefetchAtLaunch();
   useNavigationGuardReset();
 
   useEffect(() => {
-    if (status !== 'loading' && !restoring) SplashScreen.hide();
-  }, [status, restoring]);
+    if (status !== 'loading' && !restoring && fontState !== 'loading') SplashScreen.hide();
+  }, [status, restoring, fontState]);
 
   return (
     <>

@@ -31,10 +31,10 @@ Unchanged: base `/api/v1`, JSON, identifiers, dates, authentication, tokens, `pr
 - **Cursor pagination.** The feed, souvenirs, galleries, comments, friends, friend requests, conversations, reviews and the care journal are paged with `before` and `limit`. The response is `{ items, next }`: `next` is an opaque cursor (string), null when there is nothing more; it is sent back unchanged as `before`. A malformed cursor, or one from another list, returns 400 `request.invalid`. Items go from newest to oldest, except comments and messages (see below).
 - **Messages.** `GET /conversations/{id}/messages` keeps the contract of `GET /walks/{id}/messages` (V1 §1): `before` is a message id, the response is `MessagePageResponse { items, hasMore }`, the most recent messages are loaded first and returned oldest first. Comments follow the same order (most recent loaded, returned oldest first), with an opaque cursor.
 - **List limits.** `limit` defaults to 50 with a maximum of 100 (V1 §1), except: feed 20 by default, 50 at most; friend suggestions 20 and 50; a human's walk buddies 20 and 50; a dog's buddies 6 and 20; `GET /places` 200 at most; `GET /search` 10 by default and 20 at most, per section.
-- **Photos.** A souvenir or organization photo is a `Photo` entity with a thumbnail (§4.1). `photoUrl`, `coverUrl`, `url` and `thumbnailUrl` are relative paths (`/photos/...`), served without authentication under a random name, as in V1 (ADR 0010, 0046). In production, files live in S3-compatible object storage hosted in the European Union, in a private bucket (the API relays the bytes); local disk is only for development and tests (`Storage__*` variables, [deployment guide](deployment.md)).
+- **Photos.** A souvenir or organization photo is a `Photo` entity with a thumbnail (§4.1). `photoUrl`, `url` and `thumbnailUrl` are relative paths (`/photos/...`), served without authentication under a random name, as in V1 (ADR 0010, 0046). In production, files live in S3-compatible object storage hosted in the European Union, in a private bucket (the API relays the bytes); local disk is only for development and tests (`Storage__*` variables, [deployment guide](deployment.md)).
 - **Positions.** A coordinate received for a human's area is never stored as received, never written to a log, never echoed in an error message (§4.2).
 - **Mandatory paths.** Every content read goes through `BlockQueries` (§4.4); every "is this a friend?" test and every "Friends only" audience goes through `FriendQueries` (§4.6).
-- **Sensitive writes.** These endpoint names are added to `RateLimiting.SensitiveEndpoints` (ADR 0031): `uploadDraftPhoto`, `uploadMyCover`, `sendFriendRequest`, `acceptFriendRequest`, `createSouvenir`, `createComment`, `pawSouvenir`, `createCareRequest`, `applyToCareRequest`, `createCareReview`, `startDirectConversation`, `postConversationMessage`, `addOrganizationPhoto`. Beyond the limit: 429 `rate_limit.exceeded`.
+- **Sensitive writes.** These endpoint names are added to `RateLimiting.SensitiveEndpoints` (ADR 0031): `uploadDraftPhoto`, `sendFriendRequest`, `acceptFriendRequest`, `createSouvenir`, `createComment`, `pawSouvenir`, `createCareRequest`, `applyToCareRequest`, `createCareReview`, `startDirectConversation`, `postConversationMessage`, `addOrganizationPhoto`. Beyond the limit: 429 `rate_limit.exceeded`.
 
 ### 1.1 New error codes
 
@@ -130,7 +130,7 @@ Conventions: `Guid` for identifiers, UTC `DateTimeOffset` for instants, `geograp
 
 | Entity | Added or changed fields | Task |
 | --- | --- | --- |
-| `User` | `bio` raised to 1,000 characters; `coverPhotoFileName` (≤ 64, null); `homeArea` (point, null: cell center, never the received point); `homeAreaLabel` (2 to 80, null; set if and only if `homeArea` is set); `interestTags` (list of `InterestTag`, 8 at most, no duplicates); `lastActiveOn` (date, null); `showLastActive` (boolean, true by default) | 34, 35, 40 |
+| `User` | `bio` raised to 1,000 characters; `homeArea` (point, null: cell center, never the received point); `homeAreaLabel` (2 to 80, null; set if and only if `homeArea` is set); `interestTags` (list of `InterestTag`, 8 at most, no duplicates); `lastActiveOn` (date, null); `showLastActive` (boolean, true by default); `feedSeenAt` (instant, null: the last feed visit, §4.8) | 34, 35, 40, C3 |
 | `Dog` | `favoriteToy`, `favoriteTreat`, `favoriteTerrain` (60 characters at most each, null); `legalCategory` (`DogLegalCategory`, `None` by default) | 41 |
 | `DogMember` | `role` accepts `Carer`; `isPrimary` (boolean); partial unique index on (`dogId`) where `isPrimary`: one primary per dog. Migration `AddDogCarerRole` marks as primary the oldest `Owner` link of each dog | 49 |
 | `DogInvitation` | `role` accepts `Owner` (co-owner) and `Carer` | 49 |
@@ -279,9 +279,9 @@ Fields added to V1 responses, and new responses. The camelCase names are those e
 
 | Response | Fields |
 | --- | --- |
-| `MeResponse` | V1 + `coverUrl`, `interestTags`, `showLastActive`, `homeArea` (`HomeAreaResponse`, null) |
+| `MeResponse` | V1 + `interestTags`, `showLastActive`, `homeArea` (`HomeAreaResponse`, null) |
 | `HomeAreaResponse` | `label`, `latitude`, `longitude` (cell center), `radiusMeters` |
-| `PublicUserResponse` | V1 (`id`, `displayName`, `bio`, `photoUrl`, `dogs`) + `coverUrl`, `interestTags`, `homeAreaLabel`, `memberSince` (date), `activeRecently` (boolean), `stats { walksDone, walkBuddies }`, `carerProfile` (null if absent or unavailable), `reviews { count, average }` (`average` null without reviews), `friendCount`, `friendshipState`, `friendshipId` (null), `socialProof` (null on one's own profile), `canMessage` |
+| `PublicUserResponse` | V1 (`id`, `displayName`, `bio`, `photoUrl`, `dogs`) + `interestTags`, `homeAreaLabel`, `memberSince` (date), `activeRecently` (boolean), `stats { walksDone, walkBuddies }`, `carerProfile` (null if absent or unavailable), `reviews { count, average }` (`average` null without reviews), `friendCount`, `friendshipState`, `friendshipId` (null), `socialProof` (null on one's own profile), `canMessage` |
 | `UserSummaryResponse` | Unchanged: `id`, `displayName`, `photoUrl` |
 | `CarerProfileResponse` | All `CarerProfile` fields except `userId` |
 | `SocialProofResponse` | `mutualFriendCount`, `mutualFriends` (≤ 3 `UserSummaryResponse`), `walksTogether`, `friendsWhoWalkedWith { count, friends (≤ 3) }` |
@@ -300,6 +300,7 @@ Fields added to V1 responses, and new responses. The camelCase names are those e
 | `CommentResponse` | `id`, `author` (null if account deleted), `text`, `createdAt`, `isMine` |
 | `FeedItemResponse` | `kind`, `occurredAt`, `souvenir`, `walk` (same shape as an item of `GET /walks`), `dog` (`DogSummaryResponse`), `areaLabel` (commune, for `NewDog`), `careRequest` (`CareRequestSummaryResponse`); only the field of the `kind` is set |
 | `FeedPageResponse` | `items`, `next` |
+| `FeedVisitResponse` | `newCount`, `capped` |
 | `CareRequestSummaryResponse` | `id`, `createdBy`, `kind`, `place`, `startsAt`, `endsAt`, `repeatWeekly`, `dogs[]`, `areaLabel`, `status` |
 | `CareRequestResponse` | Summary + `note`, `repeatUntil`, `seriesStopped`, `isPublished`, `target` (null), `myApplication` (null), `currentCareId` (upcoming or ongoing care, null), `myReview` (null), `reviewDeadline` (null), `createdAt` |
 | `CareApplicationResponse` | `id`, `carer`, `origin`, `message`, `status`, `createdAt`, `conversationId` |
@@ -328,6 +329,7 @@ Fields added to V1 responses, and new responses. The camelCase names are those e
 | `Feed:RadiusKm` | 15 | Feed radius |
 | `Feed:NewWalkDays` | 7 | Maximum age of a "new walk" card |
 | `Feed:NewDogDays` | 14 | Maximum age of a "new dog" card |
+| `Feed:NewCountCap` | 20 | Highest count of the feed greeting (`POST /feed/visit`) |
 | `Map:DefaultLatitude`, `Map:DefaultLongitude` | Seppois-le-Haut | Reader's point without position or area (feed, map) |
 | `Storage:Provider`, `Storage:S3:*` | `Local` | `S3` in production (ADR 0043, 0046) |
 
@@ -339,7 +341,8 @@ Unchanged: walks (V1 §4.2), walk recurrence (V1 §4.5), organizations (V1 §4.6
 
 - `POST /photos` (multipart) creates a **draft** owned by the caller: same cleaning as V1 (formats, 25 megapixels, 2,048 px, metadata stripped), plus a thumbnail of at most 640 px on the long side, same proportions, without metadata, in the format of the cleaned original, produced in the same pass, under the same one-at-a-time processing limit (ADR 0032). An image smaller than 640 px is not enlarged: its thumbnail keeps its size.
 - A draft is attached to a souvenir (§4.7) or an organization (§4.14). If still unattached after 24 h, it is deleted, row and files, by a scheduled job.
-- The cover (`PUT /me/cover`, multipart) and the avatar (`PUT /me/photo`, V1) remain `User` fields, with no `Photo` entity and no thumbnail. A dog's photo remains the V1 field `Dog.photoFileName`.
+- The avatar (`PUT /me/photo`, V1) remains a `User` field, with no `Photo` entity and no thumbnail. A dog's photo remains the V1 field `Dog.photoFileName`.
+- **No profile cover.** The profile cover is removed from the API (owner decision of 04/12/2026): `User.coverPhotoFileName` (and its variants), `coverUrl` (and its variants) in `MeResponse` and `PublicUserResponse`, `PUT /me/cover` and `DELETE /me/cover` no longer exist, and `uploadMyCover` leaves `RateLimiting.SensitiveEndpoints`. The files already uploaded are erased by the API itself when the version that removes the feature starts, on every environment, with no action of the member. This is specified here and lands with step D4 of the UI migration plan; until then the code still carries the cover.
 - Galleries are derived from souvenirs: a human's gallery is made of the photos of the souvenirs they authored, a dog's gallery of the photos of the souvenirs that tag it, in both cases among the souvenirs visible to the reader (§4.7). A removed photo is not included.
 - A file is erased from storage only after the transaction that deletes its reference has committed.
 
@@ -347,7 +350,7 @@ Unchanged: walks (V1 §4.2), walk recurrence (V1 §4.5), organizations (V1 §4.6
 | --- | --- |
 | At most 20 pending drafts per human | 409 `photo.draft_limit` |
 | Deleting a draft: its uploader only, while it is not attached | 404 `photo.not_found` otherwise |
-| `DELETE /me/photo`, `DELETE /me/cover` | Clear the field; file erased after commit; idempotent |
+| `DELETE /me/photo` | Clear the field; file erased after commit; idempotent |
 | `DELETE /dogs/{id}/photo`: primary owner or co-owner (`CanEdit`, §4.9) | 403 `dog.forbidden` otherwise |
 | `PUT /dogs/{id}/photo`: same | 403 `dog.forbidden` otherwise |
 | Same behaviour with S3 storage as with disk | Tested (`S3PhotoApiTests`) |
@@ -422,7 +425,7 @@ Replaces the "blocking" part of V1 §4.7 (ADR 0048).
 
 Replaces V1 §4.1 for humans; dogs are in §4.9.
 
-- A human edits their profile: `displayName`, `bio` (1,000 characters at most), `interestTags` (8 at most, no duplicates), `showLastActive`, cover, avatar, area, carer profile.
+- A human edits their profile: `displayName`, `bio` (1,000 characters at most), `interestTags` (8 at most, no duplicates), `showLastActive`, avatar, area, carer profile.
 - **Member since**: `memberSince` is the account creation date.
 - **Active recently**: `lastActiveOn` is written at most once a day, by the middleware that reloads the account. `activeRecently` is true if `lastActiveOn` is at most 7 days old and `showLastActive` is true; false otherwise. The date is never exposed.
 - **Walk done**: a walk that has started and is not cancelled. A person has done it if they are its organizer or the human of an `Accepted` registration. `stats.walksDone` counts them. Every "walk done" of this document (§4.6, §4.8, §4.9, ADR 0051, 0056) has this meaning.
@@ -530,6 +533,9 @@ New (ADR 0051). The feed is computed on read, with no copy per subscriber.
 | `CareRequest` | Published request, `Open`, upcoming, cell within the radius (task 51) | Request creation |
 
 - A dog is "within the radius" when one of its humans has an area within the radius. A dog all of whose humans are hidden, removed content, and a hidden or suspended author are excluded from every card.
+
+- **Visit count** (feed greeting): `POST /feed/visit { lat, lng }` returns `{ newCount, capped }` and sets `User.feedSeenAt` to now. `lat` and `lng` as in `GET /feed` (both or neither, never stored). `newCount` counts the `Souvenir` and `NewWalk` cards of the reader's `All` feed (same rules as the feed itself) created after the previous `feedSeenAt`, the reader's own souvenirs and walks excluded. Above `Feed:NewCountCap` (20), `newCount` is the cap and `capped` is true. On the first visit (`feedSeenAt` null), `newCount` is 0. A "new walk" card older than `Feed:NewWalkDays` is not counted. Two visits at once are serialised: the second counts from the first.
+- **Greeting on the app side.** The app records a visit when the « Fil » tab is opened, and posts no new visit within 30 minutes of the last one; in between it keeps the last answer in memory and shows the same count. Copy of the caption under the greeting (charter 6.1 and 8): `newCount` 0 « Tu es à jour. »; 1 « Une nouvelle à renifler. »; 2 to 9 in words (« Deux nouvelles à renifler. »); 10 and above in digits (« 12 nouvelles à renifler. »); `capped` « Plus de 20 nouvelles à renifler. » (20 being `Feed:NewCountCap`). The word « aujourd'hui » is not used, since the count covers more than the day. A 404 on the endpoint (older API) means no count: no caption count is shown.
 
 | Rule | Code |
 | --- | --- |
@@ -793,7 +799,7 @@ Complements V1 §4.7 (suspension) and V1 §4.8 (deletion), which remain true for
 
 | Data | Suspension | Account deletion |
 | --- | --- | --- |
-| Avatar, cover | Kept | Erased (files after commit) |
+| Avatar | Kept | Erased (files after commit) |
 | Photo drafts | Kept (purged at 24 h) | Deleted with their files |
 | Area (`homeArea`, `homeAreaLabel`) | Kept; absent from the map | Erased |
 | `interestTags`, `lastActiveOn`, `showLastActive` | Kept | Erased with the account |
@@ -904,7 +910,6 @@ All under `/api/v1`. V1 endpoints remain (V1 §5), except as stated here. Lists 
 | --- | --- |
 | `POST /photos` | Upload a photo (multipart): draft, returns `PhotoResponse` |
 | `DELETE /photos/{id}` | Delete one's draft |
-| `PUT /me/cover`, `DELETE /me/cover` | Upload (multipart) or delete one's cover |
 | `DELETE /me/photo` | Delete one's avatar |
 | `DELETE /dogs/{id}/photo` | Delete a dog's photo (primary or co-owner) |
 | `PUT /me/home-area { latitude, longitude, label }`, `DELETE /me/home-area` | Set or clear one's area; returns `HomeAreaResponse` |
@@ -948,6 +953,7 @@ All under `/api/v1`. V1 endpoints remain (V1 §5), except as stated here. Lists 
 | `GET /souvenirs/{id}/comments` (cursor), `POST /souvenirs/{id}/comments { text }` | Read, comment |
 | `DELETE /souvenirs/{id}/comments/{commentId}` | Delete a comment |
 | `GET /feed?lat&lng&filter` (cursor) | Feed (`FeedPageResponse`) |
+| `POST /feed/visit { lat, lng }` | Feed greeting: new items since the last visit (`FeedVisitResponse`) |
 
 ### Lot 4 — Care and regular carers
 
@@ -1039,7 +1045,7 @@ Questions 1, 2, 3, 5 and 24 are settled by the project owner and written here as
 
 | No. | Subject | Value retained |
 | --- | --- | --- |
-| 4 | Gallery | Derived from souvenirs; cover and avatar separate (§4.1) |
+| 4 | Gallery | Derived from souvenirs; avatar separate (§4.1) |
 | 6 | Souvenir without a photo | No: 1 to 6 photos, optional text of 1,000 characters |
 | 7 | Who tags a dog | Owners, regular carers, one-off carer during the care and 24 h after; an owner removes a tag |
 | 8 | Feed radius, buddies | 15 km, configurable; buddy with no date limit; friends at any distance |

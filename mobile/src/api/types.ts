@@ -100,6 +100,7 @@ export type Comment = Schemas['CommentResponse'];
 /** One card of the news feed: only the field of its `kind` is set. */
 export type FeedItem = Schemas['FeedItemResponse'];
 export type FeedPage = Schemas['FeedPageResponse'];
+export type FeedVisit = Schemas['FeedVisitResponse'];
 export type FeedFilter = Schemas['FeedFilter'];
 /** Care (spec V2 §4.11): a request, its applications and ranked candidates, and the confirmed cares. */
 export type CareRequestSummary = Schemas['CareRequestSummaryResponse'];

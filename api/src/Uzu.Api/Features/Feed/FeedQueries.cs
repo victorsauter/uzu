@@ -122,7 +122,35 @@ public static class FeedQueries
             .Select(p => p.UserId);
     }
 
-    private static IQueryable<FeedKeyRow> SouvenirKeys(UzuDbContext db, FeedQuery query, double radiusMeters, int take)
+    /// <summary>
+    /// The number of feed cards of kinds <c>Souvenir</c> and <c>NewWalk</c> that appeared in the « Tout » feed of
+    /// <paramref name="viewerId"/> after <paramref name="since"/> and up to <paramref name="now"/>, the reader's own
+    /// items left out (the feed greeting, <c>POST /feed/visit</c>). The cards are the feed's own sources
+    /// (<see cref="FeedSouvenirs"/>, <see cref="FeedNewWalks"/>), so every visibility rule of the feed applies. Counts at
+    /// most <paramref name="cap"/> + 1 items, in one database command: above <paramref name="cap"/>, only "more" matters.
+    /// </summary>
+    public static Task<int> NewCountAsync(
+        UzuDbContext db, Guid viewerId, Point point, DateTimeOffset since, DateTimeOffset now, FeedOptions options, int cap, CancellationToken cancellationToken)
+    {
+        var radiusMeters = options.RadiusKm * 1000;
+        var query = new FeedQuery(viewerId, point, FeedFilter.All, null, cap, now);
+        var souvenirs = FeedSouvenirs(db, query, radiusMeters)
+            .Where(s => s.CreatedAt > since && s.CreatedAt <= now && s.AuthorId != viewerId)
+            .Select(s => s.Id)
+            .Take(cap + 1);
+        var walks = FeedNewWalks(db, query, radiusMeters, options.NewWalkDays)
+            .Where(w => w.CreatedAt > since && w.CreatedAt <= now && w.OrganizerId != viewerId)
+            .Select(w => w.Id)
+            .Take(cap + 1);
+        return souvenirs.Concat(walks).CountAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The souvenirs of the feed for <see cref="FeedQuery.Filter"/>, before any cursor: visible to the reader
+    /// (<see cref="SouvenirQueries.VisibleTo"/>), <c>showInFeed</c>, « Amis seulement » only from a friend or the reader,
+    /// and the area, friend and buddy conditions of the filter.
+    /// </summary>
+    private static IQueryable<Souvenir> FeedSouvenirs(UzuDbContext db, FeedQuery query, double radiusMeters)
     {
         var viewerId = query.ViewerId;
         var point = query.Point;
@@ -146,6 +174,12 @@ public static class FeedQueries
                 break;
         }
 
+        return souvenirs;
+    }
+
+    private static IQueryable<FeedKeyRow> SouvenirKeys(UzuDbContext db, FeedQuery query, double radiusMeters, int take)
+    {
+        var souvenirs = FeedSouvenirs(db, query, radiusMeters);
         if (query.Before is { } before)
         {
             souvenirs = Compare(FeedItemKind.Souvenir, before.Kind) switch
@@ -166,7 +200,7 @@ public static class FeedQueries
     /// Scheduled walks, created at most <paramref name="days"/> days ago, not started, within the radius, whose
     /// organizer is active and not hidden for the reader. <c>GET /walks</c> and the map keep the V1 rule instead.
     /// </summary>
-    private static IQueryable<FeedKeyRow> NewWalkKeys(UzuDbContext db, FeedQuery query, double radiusMeters, int days, int take)
+    private static IQueryable<Walk> FeedNewWalks(UzuDbContext db, FeedQuery query, double radiusMeters, int days)
     {
         var now = query.Now;
         var point = query.Point;
@@ -179,6 +213,12 @@ public static class FeedQueries
             && w.OrganizerId != null
             && w.Organizer!.Status == UserStatus.Active
             && !hidden.Contains(w.OrganizerId.Value));
+        return walks;
+    }
+
+    private static IQueryable<FeedKeyRow> NewWalkKeys(UzuDbContext db, FeedQuery query, double radiusMeters, int days, int take)
+    {
+        var walks = FeedNewWalks(db, query, radiusMeters, days);
         if (query.Before is { } before)
         {
             walks = Compare(FeedItemKind.NewWalk, before.Kind) switch

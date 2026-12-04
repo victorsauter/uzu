@@ -95,6 +95,12 @@ public sealed class User : IHasCreatedAt
     /// <summary>When <see cref="CalendarFeedId"/> was set (enable or reset); null while the feed is off.</summary>
     public DateTimeOffset? CalendarFeedCreatedAt { get; set; }
 
+    /// <summary>
+    /// The member's last visit to the feed (<c>POST /feed/visit</c>), null before the first one: the feed greeting counts
+    /// what appeared since then. Kept on the account, so the count is the same on every device.
+    /// </summary>
+    public DateTimeOffset? FeedSeenAt { get; set; }
+
     public UserStatus Status { get; set; } = UserStatus.Active;
 
     public DateTimeOffset CreatedAt { get; set; }

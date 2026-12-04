@@ -1494,6 +1494,10 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(320)")
                         .HasColumnName("email");
 
+                    b.Property<DateTimeOffset?>("FeedSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("feed_seen_at");
+
                     b.Property<Point>("HomeArea")
                         .HasColumnType("geography(Point, 4326)")
                         .HasColumnName("home_area");

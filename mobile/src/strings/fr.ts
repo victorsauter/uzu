@@ -1762,6 +1762,7 @@ export const fr = {
     avatarOf: 'Photo de {name}',
     photo: 'Photo',
     loading: 'Chargement en cours',
+    mascot: 'Uzu',
   },
   enums: {
     DogSize: { Small: 'Petit', Medium: 'Moyen', Large: 'Grand' },

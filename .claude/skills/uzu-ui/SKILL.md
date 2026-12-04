@@ -9,11 +9,11 @@ The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (AD
 holds the rules that matter most and the checklist; the charter holds the detail.
 
 **The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example SectionHeader, the coat block, the docked ActionBar).
+in code yet » (for example the coat block, the docked ActionBar).
 The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but a component reads them only from its own migration step (`Button`, `IconButton`,
-`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`; `Avatar`, `AvatarStack`, `Skeleton` and `Icon` since B6: `size` is a name of the scale, never a number). Until the migration of `docs/plan-ui-charter.md` adds them:
+`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`; `Chip`, `ChipRow` and `SegmentedControl` since B2, `Chip` has four kinds: filter 36, choice 44, floating 44, dog tag 28; `Mascot`, `CoatBlock` and the mascot of `EmptyState` and `ErrorState` since B7; `Avatar`, `AvatarStack`, `Skeleton` and `Icon` since B6: `size` is a name of the scale, never a number). Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -65,7 +65,7 @@ with its test, exactly as the charter describes it.
 9. A walk never shows a cover photo: it shows its map and pin. The profile has no cover photo in new
    designs (its removal from the app, with the erasure of the photos already uploaded, needs a
    specification line first).
-10. Selected chip: warm-black fill in light, `pro` fill in dark. Filter chip rows scroll with a fade at the edge, never clipped.
+10. Selected chip: warm-black fill in light, `pro` fill in dark (`Chip`; a row is a `ChipRow`, which scrolls with a fade at the edge, never clipped). A choice between two named options is a `SegmentedControl`.
 11. Glass only on the floating navigation layer on iOS; never on content; never on Android.
 12. Never move a control whose place an ADR fixes (tab bar, create button, map search and chips)
     without a new ADR.
@@ -83,8 +83,10 @@ with its test, exactly as the charter describes it.
 | Spacing | inset 16 · sections 24 · title to content 12 · cards 12 · card padding 16 · inside 8 | `spacing` |
 | Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii.xl` (28) |
 | Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
-| Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
+| Chips | filter 36 · form choice 44 with a check · floating 44 on `Material` · dog tag 28 (not a button) · segmented track 44, segments 36 | `Chip` `kind`, `ChipRow`, `SegmentedControl`, `dogTag` |
+| Rows | 56 one line · 68 avatar and two lines | `rowHeights`; `ListGroup` and `ListRow` draw them, `SectionHeader` the titles, `Card` has the variants `plain`, `list`, `media`, `tinted` |
 | Fields | 52 at least, radius 12, border 1.5; label above, `optional` prop for « Facultatif », placeholder = an example, helper = a rule (replaced by the error); date, time, select with an icon at the right; stepper = field + two 44 buttons; switch row 56 | `TextField`, `DateField`, `DateTimeField` (`FieldRow` for side by side), `SelectField`, `Stepper`, `SwitchRow` |
+| Mascot | 44 small form · 56 next to a line of text · 96 empty state | `mascotSizes` (`Mascot` `size` `sm`, `md`, `lg`), `mascotColors`; `coatBlock` (strip 96) |
 | Avatars | 24 `xs` · 32 `sm` · 44 `md` (default) · 64 `lg` · 96 `xl`; person = initials on sand, dog = paw on sand (`kind="dog"`); `AvatarStack` `xs` by default; skeletons use the same names | `avatarSizes`, `Avatar` (`size="md"`), `AvatarStack`, `SkeletonAvatar`, `SkeletonText` |
 | Icons | 16 `sm` · 20 `md` · 24 `lg` (default) · 32 `xl` | `iconSizes`, `Icon` (`size="lg"`) |
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android), read by `Button`, `TextLink`, `IconButton` through `lib/touchTarget.ts`; `minTouchSize = 48` stays until the other components move |
@@ -99,7 +101,7 @@ Colour roles: `primary` fawn for the one action and active states; `primarySoft`
 
 Dark theme: the background is a warm dark grey (not black). Coat blocks stay dark (`primarySoft` or
 `surfaceMuted`; the button and the accents carry the colour), cards have no shadow and no border, the
-selected chip is `pro`. The mascot drawings are in `mobile/assets/brand/` (`mascot-*.svg`).
+selected chip is `pro`. The mascot drawings are in `mobile/assets/brand/` (`mascot-*.svg`), drawn by `Mascot` (`npm run mascot:generate` after changing them). A coat block is `CoatBlock` (`coat` fawn, warmBlack or sand; its button colours are `coatButton` and `onCoatButton`).
 
 ## Checklist before reporting
 

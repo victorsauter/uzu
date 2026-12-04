@@ -38,7 +38,7 @@ export function lastMessagePreview(conversation: ConversationSummary): string {
  * was written and the unread count. Unread conversations have their title and message in bold.
  */
 export function ConversationRow({ conversation, onPress, now }: ConversationRowProps) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, rowHeights } = useTheme();
   const intent = useIntentPrefetch();
   const titleLines = useLineLimit(1);
   const messageLines = useLineLimit(2);
@@ -66,7 +66,7 @@ export function ConversationRow({ conversation, onPress, now }: ConversationRowP
       // A walk discussion opens the walk's own thread, not a conversation detail.
       onPressIn={kind === 'Walk' ? undefined : () => intent.conversation(conversation.id)}
       style={({ pressed }) => ({
-        minHeight: 64,
+        minHeight: rowHeights.lg,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.md,

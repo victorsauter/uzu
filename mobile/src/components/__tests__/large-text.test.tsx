@@ -9,12 +9,17 @@ import { avatarSizes, isLargeText, LARGE_TEXT_SCALE, scaledSize } from '@/theme'
 
 import { Avatar } from '../Avatar';
 import { Button } from '../Button';
+import { CoatBlock } from '../CoatBlock';
 import { DateTimeField } from '../DateTimeField';
+import { Chip, ChipRow } from '../Chip';
 import { DogCard } from '../DogCard';
+import { EmptyState } from '../EmptyState';
 import { IconButton } from '../IconButton';
 import { ListItem } from '../ListItem';
 import { MessageComposer } from '../MessageComposer';
 import { ParticipantRow } from '../ParticipantRow';
+import { SegmentedControl } from '../SegmentedControl';
+import { StickerBadge } from '../StickerBadge';
 import { TextField } from '../TextField';
 import { TextLink } from '../TextLink';
 import { WalkCard } from '../WalkCard';
@@ -184,6 +189,64 @@ describe('text fields', () => {
   });
 });
 
+describe('chips and segmented control', () => {
+  const longLabel = 'Un libellé de puce assez long pour passer à la ligne';
+
+  it('keeps chip heights as minimums and shows the whole label at 130 %', async () => {
+    setFontScale(LARGE_TEXT_SCALE);
+    await renderWithTheme(
+      <>
+        <Chip label={longLabel} selected={false} testID="filter" />
+        <Chip kind="choice" label="Choix" selected testID="choice" />
+        <Chip kind="tag" label="Filou" testID="tag" />
+      </>,
+    );
+    for (const id of ['face-filter', 'face-choice', 'face-tag']) {
+      const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(style).not.toHaveProperty('height');
+      expect(style.minHeight).toBeGreaterThan(0);
+    }
+    expect(screen.getByText(longLabel).props.numberOfLines).toBeUndefined();
+  });
+
+  it('wraps a row of chips instead of scrolling when asked, at any text size', async () => {
+    setFontScale(LARGE_TEXT_SCALE);
+    await renderWithTheme(
+      <ChipRow wrap testID="row">
+        <Chip label="Tout" selected />
+        <Chip label="Balades" selected={false} />
+      </ChipRow>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('row').props.style)).toMatchObject({
+      flexWrap: 'wrap',
+    });
+  });
+
+  it('lets a segment grow with its label at 130 %: heights are minimums', async () => {
+    setFontScale(LARGE_TEXT_SCALE);
+    await renderWithTheme(
+      <SegmentedControl
+        testID="seg"
+        accessibilityLabel="Laisse"
+        options={[
+          { value: 'a', label: 'Laisse obligatoire pour toutes les balades' },
+          { value: 'b', label: 'Liberté possible' },
+        ]}
+        value="a"
+        onChange={() => {}}
+      />,
+    );
+    for (const id of ['seg', 'seg-a', 'seg-b']) {
+      const style = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(style).not.toHaveProperty('height');
+      expect(style.minHeight).toBeGreaterThan(0);
+    }
+    expect(
+      screen.getByText('Laisse obligatoire pour toutes les balades').props.numberOfLines,
+    ).toBeUndefined();
+  });
+});
+
 describe('buttons and links', () => {
   const longLabel = 'Proposer une autre date à toute la bande du dimanche matin';
 
@@ -235,5 +298,43 @@ describe('buttons and links', () => {
     );
     const style = StyleSheet.flatten(screen.getByRole('button').props.style);
     expect(style).toMatchObject({ width: 44, height: 44 });
+  });
+});
+
+describe('coat block and empty state', () => {
+  const longTitle = 'Grande balade du dimanche matin autour des étangs de Seppois';
+
+  it.each([1, LARGE_TEXT_SCALE, LARGE])(
+    'grow with their text, give the button a minimum height only and let it wrap beside the sticker, at %p',
+    async (scale) => {
+      setFontScale(scale);
+      await renderWithTheme(
+        <CoatBlock
+          coat="warmBlack"
+          kicker="Rendez-vous"
+          title={longTitle}
+          text="Parking de la mairie, Seppois-le-Haut"
+          button={{ label: 'Voir la balade', onPress: () => {} }}
+          sticker={<StickerBadge label="8 places restantes" />}
+        />,
+      );
+      expect(screen.getByText(longTitle).props.numberOfLines).toBeUndefined();
+      const style = StyleSheet.flatten(
+        screen.getByRole('button', { name: 'Voir la balade' }).props.style,
+      );
+      expect(style.minHeight).toBe(44);
+      expect(style).not.toHaveProperty('height');
+      const block = StyleSheet.flatten(screen.getByTestId('coat-block-warmBlack').props.style);
+      expect(block).not.toHaveProperty('height');
+      expect(block).not.toHaveProperty('minHeight');
+    },
+  );
+
+  it('keeps the mascot of an empty state at 96 whatever the text size', async () => {
+    setFontScale(LARGE);
+    await renderWithTheme(<EmptyState title={longTitle} message="Les photos apparaîtront ici." />);
+    const mascot = screen.getByTestId('mascot-curious', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(mascot.props.style)).toMatchObject({ width: 96, height: 96 });
+    expect(screen.getByText(longTitle).props.numberOfLines).toBeUndefined();
   });
 });

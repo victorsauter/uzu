@@ -7,7 +7,8 @@ export { Banner, type BannerProps, type BannerTone } from './Banner';
 export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
-export { Card, type CardProps } from './Card';
+export { Card, type CardProps, type CardVariant } from './Card';
+export { CoatBlock, type CoatBlockCoat, type CoatBlockProps } from './CoatBlock';
 export {
   CountBadge,
   countBadgeText,
@@ -24,11 +25,17 @@ export { CarerCard, type CarerCardProps } from './CarerCard';
 export { CareRequestForm, type CarePerson, type CareRequestFormProps } from './CareRequestForm';
 export {
   Chip,
+  ChipFace,
+  ChipRow,
   ChoiceGroup,
+  type ChipFaceProps,
+  type ChipKind,
   type ChipProps,
+  type ChipRowProps,
   type ChoiceGroupProps,
   type ChoiceOption,
 } from './Chip';
+export { SegmentedControl, type SegmentedControlProps } from './SegmentedControl';
 export { CommentComposer, type CommentComposerProps } from './CommentComposer';
 export { CommentRow, type CommentRowProps } from './CommentRow';
 export { DateField, type DateFieldProps } from './DateField';
@@ -67,7 +74,11 @@ export {
 export { LegalCategoryBadge, type LegalCategoryBadgeProps } from './LegalCategoryBadge';
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
 export { ListItem, type ListItemProps } from './ListItem';
+export { ListGroup, type ListGroupProps } from './ListGroup';
+export { ListRow, type ListRowProps, type ListRowToggle } from './ListRow';
+export { SectionHeader, type SectionHeaderAction, type SectionHeaderProps } from './SectionHeader';
 export { InlineLoading, LoadingState } from './LoadingState';
+export { Mascot, type MascotExpression, type MascotProps, type MascotSize } from './Mascot';
 export {
   Skeleton,
   SkeletonAvatar,

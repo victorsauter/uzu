@@ -218,19 +218,20 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
       The current `secondary` maps to `tonal`.
 - [x] `IconButton` (44 tonal, 44 on material on iOS and 48 on Android, 36 compact) replacing the hand-built round buttons
       (`ActionMenu`, `AgendaButton`, `LocateButton`, `RoundButton`, remove-photo badges).
-- [ ] `Chip`: one component with `size` (36/44) and a `floating` variant on `Material`; selected is a
-      filled warm black; `MapChip` and `FiltersPill` removed.
+- [x] `Chip`: one component with `kind` (filter 36, choice 44, floating 44 on `Material`, dog tag 28);
+      selected is a filled warm black; `MapChip` removed, `FiltersPill` is now a thin `Chip`;
+      `ChipRow` fades at the edge; `SegmentedControl` (gallery only).
 - [x] `Badge` tones (`success`, `warning` on their soft pair), `CountBadge`, `StickerBadge` and the `Banner` icons.
-- [ ] `Card` variants `plain`, `list`, `media`, `tinted`; `ListGroup` and `ListRow` draw the hairlines
+- [x] `Card` variants `plain`, `list`, `media`, `tinted`; `ListGroup` and `ListRow` draw the hairlines
       (replaces 22 `padding: 0` overrides and 9 hand-drawn separators).
-- [ ] `SectionHeader` (heading, 24 above, 12 below, optional action).
+- [x] `SectionHeader` (heading, 24 above, 12 below, optional action).
 - [x] `TextLink` with a 44 pt target.
 - [x] `TextField` at 52; `DateField` and a `SelectField` drawn as fields. `DateTimeField`, `Stepper` and `SwitchRow` aligned on 4.10 too (B5).
 - [x] `Avatar` takes a size name; `Skeleton` shapes use the same sizes. `Icon` takes a size name too, and `AvatarStack` is on the scale (B6).
-- [ ] `EmptyState`: mascot, one primary action; used for every empty list that is a muted line today.
+- [ ] `EmptyState`: mascot, one primary action (in code since B7); used for every empty list that is a muted line today (screens, phase D).
 - [ ] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware).
-- [ ] `Mascot`: the five expressions, built from the SVG files of `mobile/assets/brand/`. `react-native-svg` is not a dependency today and is to be added
-      (check the Expo SDK 58 documentation), because the charter requires an inline vector mascot,
+- [x] `Mascot`: the five expressions, built from the SVG files of `mobile/assets/brand/`. `react-native-svg` was added in B7
+      (Expo SDK 58, included in Expo Go), because the charter requires an inline vector mascot,
       never a bitmap.
 - [ ] Every interactive primitive goes through `PressableScale`.
 - **Done when:** the primitives render in the development-only gallery screen (`mobile/src/devtools/gallery/`, in code since A3 of the migration plan: one file per section, each primitive adds its own), tests green.

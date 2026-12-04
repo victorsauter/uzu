@@ -313,10 +313,13 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
 // TextInput. A drag of the panel is `fireEvent(sheet, 'drag', to)`: it reports
 // `onAnimate(from, to)` then `onChange(to)`, as a drag released towards `to`. The
 // snap points and the keyboard props given to the sheet are readable on its View.
+// `__mountedSheets` holds the props of every sheet mounted right now, closed or
+// not (the real library keeps a closed sheet and its backdrop in the tree).
 jest.mock('@gorhom/bottom-sheet', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { FlatList, ScrollView, SectionList, TextInput, View } =
     jest.requireActual<typeof import('react-native')>('react-native');
+  const mountedSheets = new Map<object, Record<string, unknown>>();
   const BottomSheet = React.forwardRef(function BottomSheet(
     props: {
       index?: number;
@@ -332,6 +335,9 @@ jest.mock('@gorhom/bottom-sheet', () => {
     ref: React.Ref<unknown>,
   ) {
     const [current, setCurrent] = React.useState(props.index ?? 0);
+    const [token] = React.useState(() => ({}));
+    mountedSheets.set(token, props);
+    React.useEffect(() => () => void mountedSheets.delete(token), [token]);
     const snapToIndex = (next: number) => {
       setCurrent(next);
       props.onChange?.(next);
@@ -399,6 +405,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetTextInput,
     BottomSheetBackdrop: () => null,
     BottomSheetView: View,
+    __mountedSheets: () => [...mountedSheets.values()],
   };
 });
 

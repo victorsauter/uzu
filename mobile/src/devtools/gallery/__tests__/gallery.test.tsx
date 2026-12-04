@@ -47,6 +47,9 @@ describe('the development gallery', () => {
       'buttons',
       'badges',
       'fields',
+      'chips',
+      'cards-lists',
+      'mascot',
       'avatars',
     ]);
   });
@@ -138,6 +141,37 @@ describe('the development gallery', () => {
     for (const shape of ['card', 'conversation', 'feed', 'dog', 'listItem', 'detail']) {
       expect(screen.getByTestId(`gallery-skeleton-${shape}`)).toBeTruthy();
     }
+  });
+
+  it('shows the five mascot expressions at each size, the three coat blocks and the three states', async () => {
+    await renderRouter(APP_DIR, { initialUrl: '/gallery' });
+    await screen.findByText('Design gallery');
+    for (const size of ['sm', 'md', 'lg']) {
+      const group = within(screen.getByTestId(`gallery-mascot-size-${size}`));
+      for (const expression of ['neutral', 'happy', 'wink', 'curious', 'asleep']) {
+        expect(
+          group.getByTestId(`mascot-${expression}`, { includeHiddenElements: true }),
+        ).toBeTruthy();
+      }
+    }
+    for (const coat of ['fawn', 'warmBlack', 'sand']) {
+      const group = within(screen.getByTestId(`gallery-coat-${coat}`));
+      expect(group.getAllByTestId(`coat-block-${coat}`)).toHaveLength(4);
+      expect(group.getAllByTestId('coat-block-strip')).toHaveLength(1);
+    }
+    for (const state of [
+      'empty',
+      'empty-text',
+      'empty-compact',
+      'error-offline',
+      'error-missing',
+      'loading',
+    ]) {
+      expect(screen.getByTestId(`gallery-state-${state}`)).toBeTruthy();
+    }
+    expect(
+      within(screen.getByTestId('gallery-state-loading')).getByRole('progressbar'),
+    ).toBeTruthy();
   });
 
   it('opens from the sign-in screen', async () => {

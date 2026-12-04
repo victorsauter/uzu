@@ -7,8 +7,9 @@ import {
   avatarGlyphs,
   avatarInitials,
   avatarSizes,
+  dogTag,
   useTheme,
-  type AvatarSize,
+  type AvatarFaceSize,
   type ColorTokens,
 } from '@/theme';
 
@@ -26,8 +27,8 @@ export interface AvatarProps {
    * absolute or local URI (a photo just picked on the device).
    */
   photo?: AvatarPhotoFields | null;
-  /** A name of `avatarSizes` (charter 3.5): `xs` 24, `sm` 32, `md` 44 (default), `lg` 64, `xl` 96. */
-  size?: AvatarSize;
+  /** A name of `avatarSizes` (charter 3.5): `xs` 24, `sm` 32, `md` 44 (default), `lg` 64, `xl` 96. `tag` (20) is the thumbnail inside a dog tag and the owner badge on a dog's picture: an exception of the charter (`dogTag.thumbnail`). */
+  size?: AvatarFaceSize;
   /**
    * What the picture shows (charter 4.11): a person without a photo gets its initials, a dog
    * gets the paw, always.
@@ -63,7 +64,7 @@ export function Avatar({
   decorative = false,
 }: AvatarProps) {
   const { colors, dark } = useTheme();
-  const diameter = avatarSizes[size];
+  const diameter = size === 'tag' ? dogTag.thumbnail : avatarSizes[size];
   const { uri: source, placeholder } = avatarSource(photo);
   // A picture the server cannot serve (file gone, offline) falls back to the initials (a new URI is tried again).
   const [failedUri, setFailedUri] = useState<string | undefined>();

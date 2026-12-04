@@ -48,8 +48,6 @@ describe('decorative images', () => {
   });
 
   it('the participant row marks the dog’s picture as decorative', () => {
-    expect(source('components', 'ParticipantRow.tsx')).toMatch(
-      /placeholderIcon="paw"[\s\S]{0,80}decorative/,
-    );
+    expect(source('components', 'ParticipantRow.tsx')).toMatch(/kind="dog"[\s\S]{0,120}decorative/);
   });
 });

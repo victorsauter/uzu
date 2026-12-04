@@ -9,6 +9,7 @@ import {
   avatarInitials,
   avatarSizes,
   darkColors,
+  dogTag,
   iconSizes,
   lightColors,
   type AvatarSize,
@@ -62,6 +63,16 @@ describe('Avatar sizes', () => {
       borderRadius: avatarSizes[name] / 2,
       flexShrink: 0,
     });
+  });
+
+  it('draws the 20 thumbnail of a dog tag as the size tag, with its letters and glyph', async () => {
+    await renderWithTheme(<Avatar name="Marie Schmitt" size="tag" />);
+    expect(circle()).toMatchObject({ width: dogTag.thumbnail, height: dogTag.thumbnail });
+    expect(StyleSheet.flatten(screen.getByText('MS').props.style)).toMatchObject(
+      avatarInitials.tag,
+    );
+    await renderWithTheme(<Avatar name="Rex" kind="dog" size="tag" />);
+    expect(iconNodes()[0]!.props.size).toBe(iconSizes[avatarGlyphs.tag]);
   });
 
   it('is 44 (md) when no size is given', async () => {

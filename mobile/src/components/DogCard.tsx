@@ -73,7 +73,7 @@ export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: Dog
               testID="dog-also-with"
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 2 }}
             >
-              <Avatar name={firstOther.displayName} photo={firstOther} size="xs" />
+              <Avatar name={firstOther.displayName} photo={firstOther} size="tag" />
               <Text
                 variant="caption"
                 color="textMuted"

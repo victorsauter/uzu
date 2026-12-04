@@ -6,12 +6,9 @@ import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { AnchoredMenu, type Anchor } from './AnchoredMenu';
-import type { ChoiceOption } from './Chip';
-import { Icon } from './Icon';
-import { Material } from './Material';
+import { ChipFace, type ChoiceOption } from './Chip';
 import { NativeMenuView } from './nativeMenu';
 import { PressableScale } from './PressableScale';
-import { Text } from './Text';
 
 export { placeMenu } from './AnchoredMenu';
 
@@ -72,7 +69,7 @@ export function MenuPill<T extends string>({
           accessibilityLabel={accessibilityLabel}
           style={{ minHeight: minTouchSize, justifyContent: 'center' }}
         >
-          <PillFace text={text} active={active} />
+          <ChipFace kind="floating" label={text} selected={active} trailingIcon="chevronDown" />
         </View>
       </NativeMenuView>
     );
@@ -96,7 +93,7 @@ export function MenuPill<T extends string>({
         style={{ minHeight: minTouchSize, justifyContent: 'center' }}
       >
         <View ref={anchorRef} collapsable={false}>
-          <PillFace text={text} active={active} />
+          <ChipFace kind="floating" label={text} selected={active} trailingIcon="chevronDown" />
         </View>
       </PressableScale>
       {open ? (
@@ -110,39 +107,5 @@ export function MenuPill<T extends string>({
         />
       ) : null}
     </>
-  );
-}
-
-/**
- * The visible pill, a capsule of the floating material: its text and a small
- * chevron. Active, it is tinted with the primary colour and its text is bold.
- */
-function PillFace({ text, active }: { text: string; active: boolean }) {
-  const { colors, spacing, controlHeights } = useTheme();
-  return (
-    <Material
-      tinted={active}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        minHeight: controlHeights.md,
-        paddingLeft: spacing.lg,
-        paddingRight: spacing.md + 2,
-        borderRadius: controlHeights.md / 2,
-      }}
-    >
-      <Text
-        variant="label"
-        numberOfLines={1}
-        style={{
-          color: active ? colors.onPrimary : colors.text,
-          fontWeight: active ? '700' : '500',
-        }}
-      >
-        {text}
-      </Text>
-      <Icon name="chevronDown" size="sm" color={active ? 'onPrimary' : 'textMuted'} />
-    </Material>
   );
 }

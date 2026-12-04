@@ -4,7 +4,7 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 
 import type { Participant } from '@/api/types';
 import { enumLabel, format, t } from '@/strings';
-import { avatarSizes, useLineLimit, useTheme, type ColorTokens } from '@/theme';
+import { avatarSizes, dogTag, useLineLimit, useTheme, type ColorTokens } from '@/theme';
 
 import { ActionMenu } from './ActionMenu';
 import { Avatar } from './Avatar';
@@ -12,7 +12,7 @@ import { LegalCategoryBadge } from './LegalCategoryBadge';
 import { Text } from './Text';
 
 const DOG_SIZE = avatarSizes.md;
-const OWNER_SIZE = avatarSizes.xs;
+const OWNER_SIZE = dogTag.thumbnail;
 /** Ring of the owner's avatar, in the colour of the row: it cuts the dog's picture. */
 const OWNER_RING = 2;
 const SWIPE_ACTION_WIDTH = 88;
@@ -53,7 +53,7 @@ export function ParticipantRow({
   trailing,
   background = 'surface',
 }: ParticipantRowProps) {
-  const { colors, radii, spacing } = useTheme();
+  const { colors, radii, spacing, rowHeights } = useTheme();
   const lines = useLineLimit(1);
   const { dog, owner } = participant;
   // The avatars' fallback fill is `primarySoft`: on a row of that colour, they take the surface.
@@ -97,6 +97,7 @@ export function ParticipantRow({
         onPress={() => onOpenDog(dog.id)}
         style={({ pressed }) => ({
           flex: 1,
+          minHeight: rowHeights.lg,
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing.md,
@@ -111,7 +112,7 @@ export function ParticipantRow({
             name={dog.name}
             photo={dog}
             size="md"
-            placeholderIcon="paw"
+            kind="dog"
             background={avatarBackground}
             decorative
           />
@@ -132,7 +133,7 @@ export function ParticipantRow({
             <Avatar
               name={owner.displayName}
               photo={owner}
-              size="xs"
+              size="tag"
               background={avatarBackground}
             />
           </Pressable>

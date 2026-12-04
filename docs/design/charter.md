@@ -89,6 +89,7 @@ These dark values are **in code** since the pull request A2b (`tokens.ts`, `dark
 | `warning` | `#7A4F00` | `#EEC36E` | Warning text and icons | In code |
 | `info` | `#5C3A1C` | `#E9C9A0` | Text on `infoSoft` | In code |
 | `infoSoft` | `#E9C9A0` | `#46382B` | Sand: information banner, sand coat block, avatar fallback, logo background; in dark also the sticker badge fill | In code |
+| `coatButton`, `onCoatButton` | `#3A291B`, `#E9C9A0` (sand) | `#453222` (= `primarySoft`), `#E0A06C` (= `primary`) | Fill and label of the button inside a warm-black coat block (section 4.7); contrast 8.8 in light and 5.4 in dark, asserted in the test file | In code |
 | `materialTint`, `materialFallback`, `glassTint`, `glassEdge`, `separator` | see `tokens.ts` | see `tokens.ts`; `materialTint`, `materialFallback` and `glassTint` change with the dark surfaces (table below) | Navigation layer only (section 3.7) | In code |
 | `pinCarer`, `pinBusiness`, `pinClub`, `pinRequest` and their `on*` | see `tokens.ts` | see `tokens.ts` | Map markers (ADR 0054) | In code |
 
@@ -306,10 +307,11 @@ Touch targets:
 
 A control drawn at 36 keeps a target of at least 44 (48 on Android) through `hitSlop` or padding.
 
-Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opacity` and `buttonPaddings`, nothing else reads them yet):
+Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opacity` and `buttonPaddings`, `Chip` reads `dogTag`, nothing else reads them yet):
 
 | Token | Value | Use |
 |---|---|---|
+| `dogTag.height`, `dogTag.thumbnail` | 28, 20 | The dog tag chip (section 4.4) and its thumbnail |
 | `borderWidths.hairline` | `StyleSheet.hairlineWidth` | Hairline between rows, under a bar |
 | `borderWidths.thin` | 1 | Border of a card, a chip, an opaque Android capsule |
 | `borderWidths.control` | 1.5 | Border of a field or a control that must read as a control |
@@ -331,7 +333,7 @@ photo-specific value yet.
 | `shadows.floating` | Floating control drawn without Liquid Glass | In code |
 | `shadows.menu` | Menu open under its pill | In code |
 | `shadows.panel` | Sliding panel, docked bar (casts upwards) | In code |
-| `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (no component uses it yet) |
+| `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (`Card` reads it; `darkShadows.card` is none) |
 
 Rules:
 
@@ -432,8 +434,11 @@ on 04/12/2026) or « new ».
 
 ### 4.4 Chip
 
-- **Maps to:** `Chip.tsx`, `MapFilterChips.tsx`, `MenuPill.tsx`, `FeedFilterChips.tsx`,
-  `InboxFilters.tsx` (to merge into one `Chip` with a size and a floating variant).
+- **Maps to:** `Chip.tsx` (**In code**: one `Chip` with `kind` `filter`, `choice`, `floating` or `tag`,
+  an optional `icon`, `leading` element, `trailingIcon` and `count`; `ChipFace` is the same drawing
+  without the touch, for a control that opens a menu of its own; `ChipRow` is the scrolling row with
+  its fade). `MapFilterChips.tsx`, `FeedFilterChips.tsx`, `InboxFilters.tsx`, `ChoiceGroup` and
+  `TagList.tsx` are built on it; `MenuPill.tsx` draws its pill with `ChipFace`.
 
 | Kind | Height | Unselected | Selected |
 |---|---|---|---|
@@ -446,8 +451,19 @@ Rules:
 
 - A filter chip row scrolls horizontally to the screen edge and shows it with a fade at the edge.
   It is never clipped.
-- Label 15 / 600; icon 20 when there is one.
-- Selection: state change in 140 ms and a selection tick.
+- Label 15 / 600; icon 20 when there is one. Padding 16 (12 before an icon, 4 before a leading mark),
+  height a minimum so that large text grows it.
+- Selection: state change in 140 ms (the fill; none with Reduce Motion) and a selection tick (a chip
+  with a `selected` state; a chip that only opens something has none).
+- Disabled: `surfaceMuted` fill and `textMuted` label, never a lowered opacity (**In code**).
+- A 36 chip keeps a touch target of `touchTarget` through `hitSlop`.
+- Press feedback is `PressableScale`'s: a scale on iOS, on Android a ripple in the label colour,
+  clipped to the capsule (a floating chip is not clipped, so as not to cut the shadow of its
+  material). A dog tag has none: it is not pressable.
+- Roles: `radio` in a single choice, `checkbox` in a multiple choice, `button` otherwise, with the
+  `selected` state; a dog tag is a label, not a button. The `choice` check is the second cue besides
+  the fill.
+- The dog tag's 28 and its thumbnail 20 are the token `dogTag` (**In code**).
 - **Dark (Decided):** the selected chip is the inverse of light: `pro` (`#F3EADB`) fill with an `onPro`
   label. The unselected chip stays `surfaceMuted` with a `text` label and no border. The selected
   segment of a segmented control (section 4.10) uses the same pair.
@@ -484,7 +500,8 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.6 Card
 
-- **Maps to:** `Card.tsx`; media cards `SouvenirCard.tsx`, `WalkCard.tsx`, `FeedCard.tsx`.
+- **Maps to:** `Card.tsx` (**In code**: `variant` `plain`, `list`, `media`, `tinted`); media cards
+  `SouvenirCard.tsx`, `WalkCard.tsx`, `FeedCard.tsx`.
 
 | Variant | Look | Use |
 |---|---|---|
@@ -494,37 +511,53 @@ only (« Chaque semaine », « 8 places restantes »).
 | `tinted` | `primarySoft`, no border, no shadow | Birthday, a highlight |
 
 - Cards are 12 apart. A card that only navigates has no button inside it.
+- **In code:** fill, radius, padding, gap and `shadows.card` come from the tokens (`darkShadows.card`
+  in dark: none, no border). `list` and `media` clip their content to the corners in an inner view,
+  so that the outer view keeps its iOS shadow (`overflow: 'hidden'` on it would cut the shadow). A
+  pressable card is one `button` through `PressableScale` (scale 0.98 on iOS, ripple clipped to
+  the radius on Android) and takes `accessibilityLabel`; on iOS its fill also goes to `surfaceMuted`
+  while pressed, except `tinted`.
+- **No nested cards.** A card never holds another card: inside a card, a group is a plain `View`
+  or a `tinted` block (no second shadow, no border).
 
 ### 4.7 Coat block
 
-- **Maps to:** new.
+- **Maps to:** `CoatBlock.tsx` (**In code** since B7; shown in the development gallery only, the screens
+  adopt it in phase D). Props: `coat` (`fawn`, `warmBlack`, `sand`), `kicker`, `title`, `text`,
+  `button`, `sticker` (a `StickerBadge`), `strip` (the map strip slot), `onPress` (the whole block is
+  the target; the inner button is then only drawn and hidden from the screen reader).
 - **Purpose:** the one strong element of a screen. A solid block in a colour of the dog's coat.
 
 | Coat | Fill | Text | Button inside |
 |---|---|---|---|
 | Fawn | `primary` | `onPrimary` | Light: `background` fill, `text` label, 44 |
-| Warm black | `pro` | `onPro` | Dark tonal: `#3A291B` fill (the dark theme's `primarySoft`), sand label; needs its own token (Proposed) |
+| Warm black | `pro` | `onPro` | Tonal: `coatButton` fill (`#3A291B`), `onCoatButton` label (sand). **In code** (the two colour roles of section 3.1) |
 | Sand | `infoSoft` | `text` | Tonal or plain |
 
 - Radius 28, padding 16, gap 8. Kicker in `captionStrong`; title in the display face (section 3.2).
-- **Dark (Decided, not in code yet):** coat blocks stay dark and quiet; the button and the small
+- **Dark (Decided, In code):** coat blocks stay dark and quiet; the button and the small
   accents carry the colour. The owner preferred this to blocks that turn light.
 
 | Coat | Fill | Text | Small accents | Button inside |
 |---|---|---|---|---|
 | Fawn | `primarySoft` | title `text`, secondary text `textMuted` | over-title and small accents `primary` | The `primary` button (in light the button on a fawn block is the light one) |
-| Warm black (the « Rendez-vous » block) | `surfaceMuted` | figures and text `text` | small label `primary` | `tonal` with a 1 px `primary` outline at 40 % opacity |
+| Warm black (the « Rendez-vous » block) | `surfaceMuted` | figures and text `text` | small label `primary` | `tonal` (`coatButton`, which is `primarySoft` in dark, `onCoatButton` label) with a 1 px `primary` outline at 40 % opacity (`coatBlock.darkButtonOutlineOpacity`) |
 | Sand | `surfaceMuted` | title `text` | none | Tonal or plain; cards inside it use `surface` |
 
-- A map strip inside it: height about 96, radius 12, with the pin.
+- A map strip inside it: height about 96 (`coatBlock.stripHeight`, **In code**), radius 12, with the pin.
+- The light button of the fawn block (light) and the tonal button of the warm-black block are drawn by
+  `CoatBlock` itself (no `Button` variant has these colours); the fawn block in dark and the sand block
+  use `Button` (`primary`, `tonal`). The kicker is `onPrimary` (fawn), sand `infoSoft` (warm black) or
+  `info` (sand) in light; `primary` or `textMuted` in dark.
 - **At most one per screen.** Never two blocks of the same weight.
 - When the block opens something, the whole block is the target; its light button repeats the same
   action and is read as one element by the screen reader.
 
 ### 4.8 ListGroup and ListRow
 
-- **Maps to:** `ListItem.tsx`, `ConversationRow.tsx`, `ParticipantRow.tsx`, `FriendRow.tsx`.
-  `ListGroup` is new.
+- **Maps to:** `ListGroup.tsx` and `ListRow.tsx` (**In code**). `ListItem.tsx`,
+  `ConversationRow.tsx`, `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
+  (phase D); until then they only take their row height from `rowHeights`.
 - **Rule:** a list is **one grouped card** (`list` card) with inset hairlines (`border`, inset 16 from
   the left, or past the leading icon or avatar). Not one card per row.
 
@@ -537,13 +570,23 @@ only (« Chaque semaine », « 8 places restantes »).
 
 - The whole row is the target. Pressed state: `surfaceMuted` on iOS, ripple on Android.
 - A destructive row is plain `danger` text, no icon fill.
+- **In code:** `ListRow` takes `icon` or `avatar`, `title`, `subtitle`, `value`, then a trailing
+  chevron (the default on a pressable row), `toggle` (a switch: the row is the `switch`) or a
+  `trailing` slot. Heights are `rowHeights.md` and `rowHeights.lg` as minimums (the row grows at
+  large text). The hairline sits above each row but the first, drawn by the row, inset 16 plus
+  the width of its icon (24) or avatar (44) plus 12; `ListGroup` only tells the row whether it is
+  the first.
 
 ### 4.9 SectionHeader
 
-- **Maps to:** new. The review found ten renderings.
+- **Maps to:** `SectionHeader.tsx` (**In code**). The review found ten renderings.
 - `heading` 22 / 28, 24 above, 12 below, always outside the card.
 - Optional trailing action: `plain` button (« Tout voir ») with a 44 target, or a quiet figure
   (« 3 / 8 »).
+- **In code:** `title`, `action` (`label`, `onPress`, optional `accessibilityLabel`) or `figure`,
+  `first` for the first section of a screen (no 24 above). The title has the role `header`. The
+  action is a `TextLink` (4.3, role `button`), pulled back so that the row keeps the height of its
+  title.
 
 ### 4.10 Fields
 
@@ -567,11 +610,11 @@ buttons of 44 at the right (touch target `touchTarget`), disabled at the bounds.
 label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
 locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
 
-**Segmented control** (new): for a choice between **two named options** (« Laisse obligatoire » /
+**Segmented control** (`SegmentedControl.tsx`, **In code**, used in the gallery only until the form screens move): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
 two segments of 36 sharing the width; the selected one is warm black with a `background` label (in dark:
 `pro` with an `onPro` label, as the chip of section 4.4).
-Screen readers get a radio group.
+Screen readers get a radio group (radios with their `selected` state). Two to four segments; choosing one gives a selection tick, and the selected segment slides to its place in 140 ms (at once with Reduce Motion). No shadow, no border, in light and in dark. On Android each segment has its own ripple, in its label colour, clipped to the segment's capsule.
 
 **Switch row** (`SwitchRow.tsx`, **In code**): for a **true yes / no** (« Répéter chaque semaine »).
 At least 56 high (`rowHeights.md`), the whole row toggles, label `body`, the platform switch at the right; helper text under it when the choice has a
@@ -587,6 +630,8 @@ consequence.
 - **`AvatarStack`:** pictures of `xs` by default, overlapping by `avatarStack.overlap` (30 % of a
   diameter), a ring of `avatarStack.ring` in the colour behind the stack (`ringColor`, `surface` by
   default), then a « +N » bubble (`surfaceMuted`); one accessibility label for the whole group.
+- **Size `tag`:** `Avatar` also takes `size="tag"` for the 20 thumbnail of the dog tag and the owner badge
+  on a dog's picture (`dogTag.thumbnail`, the charter's exception to the scale).
 - **Prop `kind`:** `Avatar` shows the paw for `kind="dog"` and the initials for a person; the initials
   and glyph sizes come from `avatarInitials` and `avatarGlyphs`.
 
@@ -619,11 +664,18 @@ are `info`. The mascot keeps its own colours in dark.
 
 ### 4.14 EmptyState
 
-- **Maps to:** `EmptyState.tsx` (**In code**); `ErrorState.tsx` and `LoadingState.tsx` beside it.
+- **Maps to:** `EmptyState.tsx` (**In code**, with the mascot since B7); `ErrorState.tsx` and
+  `LoadingState.tsx` beside it.
 - Mascot 96, expression « curieux »; title `heading`; one sentence `body`; at most ONE `primary` button.
+  **In code:** `EmptyState` takes `expression` (default `curious`) and `compact` (the small form below);
+  `icon` is still accepted and ignored until the screens are migrated. A second way forward
+  (`secondaryAction`) is a tonal button under the primary one. `ErrorState` draws an `EmptyState`: the
+  sleeping mascot (« asleep ») when the request did not reach the server, the curious one for any other
+  error; its one button is « Réessayer » or « Retour ». `LoadingState` keeps its spinner: loading is not
+  one of the moments of the mascot table (section 4.21).
 - Example: « Pas encore de souvenir par ici » / « Les photos de tes balades apparaîtront ici. » /
   « Publier un souvenir ».
-- Inside a section (participants), a small form: mascot 44 and one sentence.
+- Inside a section (participants), a small form: mascot 44 and one sentence (`compact`, **In code**).
 
 ### 4.15 Banner
 
@@ -680,15 +732,16 @@ are `info`. The mascot keeps its own colours in dark.
 
 ### 4.21 Mascot
 
-- **Maps to:** new. Drawn from the logo (ADR 0044), inline vector, never a bitmap.
+- **Maps to:** `Mascot.tsx` (**In code** since B7). Drawn from the logo (ADR 0044), inline vector, never a bitmap.
 - **Decided:** five expressions, and the rule that it never scolds.
 - **Source drawings:** the five expressions exist as standalone SVG files in `mobile/assets/brand/`:
   `mascot-neutral.svg`, `mascot-happy.svg`, `mascot-wink.svg`, `mascot-curious.svg` and
   `mascot-asleep.svg`. They share one geometry, with the group ids `ears`, `head`, `markings`,
   `features` and `eye-lights` (« curious » wraps them in a tilt group). They are the exact drawings of
-  the mock-ups. The app turns them into one inline vector component (no bitmap); the component does
-  not exist yet (section 13).
-- **Dark:** the mascot keeps its own colours in dark.
+  the mock-ups. `npm run mascot:generate` (`scripts/generate-mascot.mjs`) turns them into
+  `src/components/mascotDrawings.ts`, which `Mascot` draws with `react-native-svg` (included in Expo Go);
+  a test fails when the file and the SVG files drift apart.
+- **Dark:** the mascot keeps its own colours in dark (`mascotColors`, not theme roles).
 
 | Expression | Where |
 |---|---|
@@ -698,10 +751,14 @@ are `info`. The mascot keeps its own colours in dark.
 | Curious | Empty state, search without result |
 | Asleep | Offline, nothing new, end of feed |
 
-- Size: 40–56 next to a line of text; 96 in an empty state; at most once per screen.
+- Size: 40–56 next to a line of text; 96 in an empty state; at most once per screen. **In code:**
+  `size` `sm` 44 (small form), `md` 56 (next to a line of text), `lg` 96 (empty state, default;
+  `mascotSizes`); the drawing is square.
 - Only in the moments of this table, never as decoration.
 - It encourages: « Pas encore de souvenir par ici » rather than « Tu n'as encore rien publié ».
 - Accessibility: decorative when the sentence next to it says it all; otherwise labelled « Uzu ».
+  **In code:** hidden from screen readers by default; `accessibilityLabel` makes it an image with that
+  label (`t.a11y.mascot` is « Uzu »).
 
 ### 4.22 Reactions
 
@@ -1055,20 +1112,20 @@ Known differences between the mock-ups and this document (the document wins):
 On 04/12/2026, the app does not follow this charter. Not in code:
 
 - **Tokens:** the dark palette is in code (A2b), with `darkShadows.card`, the dark theme's card shadow
-  (none). The coat block needs no colour role of its own (section 4.7 uses existing roles); the dark
-  tonal `#3A291B` button on a warm-black block in light is still without a token. The scales of sections 3
+  (none). The roles `coatButton` and `onCoatButton` (the button inside a warm-black coat block) are in
+  code since B7, with `mascotSizes`, `mascotColors` and `coatBlock`. The scales of sections 3
   and 7, the two type roles, the card shadow, the springs and the haptics map are in code; `Button`,
   `IconButton`, `TextLink`, `PressableScale`, the fields, `Avatar`, `AvatarStack`, `Skeleton` and `Icon`
   read them so far.
-- **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
-  number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
-- **Components:** coat block, ListGroup,
-  SectionHeader, segmented control, dog selector, Toast, docked ActionBar; one Chip.
+- **Font:** none: Bricolage Grotesque is installed (ADR 0067). The coat block title
+  (`face="display"`) is in code since B7; the big number waits for its component; the 700 weight is shipped and no role uses it.
+- **Components:** dog selector, Toast, docked ActionBar.
   (`Button` variants and sizes, `IconButton`, `TextLink` and the press feedback of `PressableScale`
   are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D. `Avatar`,
   `AvatarStack`, `Skeleton` and `Icon` take their size names since B6.)
-- **Mascot:** the five drawings exist as SVG files in `mobile/assets/brand/` (section 4.21); the inline
-  vector component and the `react-native-svg` dependency do not.
+- **Mascot and coat block:** in code since B7 (`Mascot`, `CoatBlock`, `EmptyState` with the mascot,
+  `react-native-svg`). The screens do not use the coat block yet (phase D); no screen shows the mascot
+  outside the empty and error states.
 - **Navigation:** the create button is still in the centre (`CentreTabBar.tsx`); the Android tab bar
   is the library's.
 - **Screens:** none is migrated. The profile still has its cover photo.

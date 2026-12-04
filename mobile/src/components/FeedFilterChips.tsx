@@ -1,10 +1,7 @@
-import { View } from 'react-native';
-
 import type { FeedFilter } from '@/api/types';
 import { t } from '@/strings';
-import { useTheme } from '@/theme';
 
-import { Chip } from './Chip';
+import { Chip, ChipRow } from './Chip';
 
 export interface FeedFilterChipsProps {
   /** The active filter; `All` when no chip is lit. */
@@ -22,12 +19,8 @@ const chips: { filter: Exclude<FeedFilter, 'All'>; label: string }[] = [
  * and the feed goes back to everything (`All`), so there is no « Tout » chip.
  */
 export function FeedFilterChips({ value, onChange }: FeedFilterChipsProps) {
-  const { spacing } = useTheme();
   return (
-    <View
-      accessibilityLabel={t.feed.filtersA11y}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}
-    >
+    <ChipRow wrap accessibilityLabel={t.feed.filtersA11y}>
       {chips.map(({ filter, label }) => (
         <Chip
           key={filter}
@@ -36,6 +29,6 @@ export function FeedFilterChips({ value, onChange }: FeedFilterChipsProps) {
           onPress={() => onChange(value === filter ? 'All' : filter)}
         />
       ))}
-    </View>
+    </ChipRow>
   );
 }

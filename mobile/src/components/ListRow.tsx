@@ -1,0 +1,204 @@
+import type { ReactNode } from 'react';
+import { Platform, Pressable, Switch, View } from 'react-native';
+
+import { withAlpha } from '@/lib/color';
+import { useLineLimit, useTheme } from '@/theme';
+
+import { Icon, type IconName } from './Icon';
+import { useListGroupPosition } from './ListGroup';
+import { Text } from './Text';
+
+export interface ListRowToggle {
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+  disabled?: boolean;
+}
+
+export interface ListRowProps {
+  title: string;
+  /** Under the title, `caption`, `textMuted`. */
+  subtitle?: string;
+  /** Leading icon (24): the simple row. */
+  icon?: IconName;
+  /**
+   * Leading avatar (`Avatar` at `avatarSizes.md`, or a paw): the row grows to 68. The hairline of
+   * a group is inset past it, which assumes 44.
+   */
+  avatar?: ReactNode;
+  /** Trailing value (`caption`, `textMuted`): « Activées », « 3 ». */
+  value?: string;
+  /**
+   * Trailing chevron. Shown by default on a row that navigates (`onPress`, no `toggle`, no
+   * `trailing`); pass `false` to hide it.
+   */
+  chevron?: boolean;
+  /** Trailing switch: the row is the switch (role `switch`), title in `body`, height 56. */
+  toggle?: ListRowToggle;
+  /** Trailing custom slot (time and count, a status badge, a check): in place of the chevron. */
+  trailing?: ReactNode;
+  /** Element under the title (a `Badge`), after the subtitle. */
+  below?: ReactNode;
+  onPress?: () => void;
+  /** The finger goes down on a pressable row: the moment to start what `onPress` will need. */
+  onPressIn?: () => void;
+  /** Read instead of « title, subtitle, value ». */
+  accessibilityLabel?: string;
+  /** A destructive entry: the title (and the icon) in `danger`, nothing filled. */
+  danger?: boolean;
+  /**
+   * `radio` for a row that is one choice among several (`selected` says which one is chosen); a
+   * pressable row is a `button` otherwise.
+   */
+  role?: 'button' | 'radio';
+  selected?: boolean;
+  /** `md` (56) or `lg` (68); `lg` when there is an avatar, `md` otherwise. */
+  size?: 'md' | 'lg';
+  testID?: string;
+}
+
+/**
+ * One row of a `ListGroup` (charter 4.8): minimum height 56 (one line) or 68 (avatar and two lines),
+ * leading icon or avatar, title, optional subtitle, optional value, then a chevron, a switch or a
+ * custom slot at the right. The whole row is the target: its role is `button` (or `radio`, or
+ * `switch`), its label the text it shows. Pressed: `surfaceMuted` on iOS, a ripple on Android.
+ * Heights are minimums: at large text the row grows and the lines are no longer limited.
+ */
+export function ListRow({
+  title,
+  subtitle,
+  icon,
+  avatar,
+  value,
+  chevron,
+  toggle,
+  trailing,
+  below,
+  onPress,
+  onPressIn,
+  accessibilityLabel,
+  danger = false,
+  role = 'button',
+  selected,
+  size,
+  testID,
+}: ListRowProps) {
+  const { colors, spacing, rowHeights, iconSizes, avatarSizes, borderWidths, opacity } = useTheme();
+  const { first } = useListGroupPosition();
+  const titleLines = useLineLimit(1);
+  const subtitleLines = useLineLimit(2);
+
+  const rowSize = size ?? (avatar ? 'lg' : 'md');
+  const press = toggle ? () => toggle.onValueChange(!toggle.value) : onPress;
+  const showChevron = chevron ?? (Boolean(onPress) && !toggle && !trailing);
+  // The hairline starts where the text starts: past the icon or the avatar, plus the gap.
+  const leadingWidth = icon ? iconSizes.lg : avatar ? avatarSizes.md : 0;
+  const inset = spacing.lg + (leadingWidth > 0 ? leadingWidth + spacing.md : 0);
+
+  const a11yRole = toggle ? 'switch' : onPress ? role : undefined;
+  const a11yState = toggle
+    ? { checked: toggle.value, disabled: toggle.disabled }
+    : selected === undefined
+      ? undefined
+      : { selected, checked: role === 'radio' ? selected : undefined };
+  const label =
+    accessibilityLabel ?? [title, subtitle, value].filter((part) => Boolean(part)).join(', ');
+
+  const rowStyle = {
+    minHeight: rowHeights[rowSize],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    opacity: toggle?.disabled ? opacity.disabled : undefined,
+  } as const;
+
+  const content = (
+    <>
+      {first ? null : (
+        <View
+          testID="list-row-separator"
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            left: inset,
+            height: borderWidths.hairline,
+            backgroundColor: colors.border,
+          }}
+        />
+      )}
+      {icon ? <Icon name={icon} size="lg" color={danger ? 'danger' : 'text'} /> : avatar}
+      <View style={{ flex: 1 }}>
+        <Text
+          variant={toggle ? 'body' : 'subheading'}
+          numberOfLines={titleLines}
+          color={danger ? 'danger' : 'text'}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="caption" color="textMuted" numberOfLines={subtitleLines}>
+            {subtitle}
+          </Text>
+        ) : null}
+        {below}
+      </View>
+      {value ? (
+        <Text variant="caption" color="textMuted" style={{ flexShrink: 1, textAlign: 'right' }}>
+          {value}
+        </Text>
+      ) : null}
+      {toggle ? (
+        <Switch
+          value={toggle.value}
+          onValueChange={toggle.onValueChange}
+          disabled={toggle.disabled}
+          trackColor={{ true: colors.primary, false: colors.border }}
+          // The row is the one element for a screen reader.
+          accessible={false}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        />
+      ) : trailing ? (
+        trailing
+      ) : showChevron ? (
+        <Icon name="chevron" size="sm" color="textMuted" />
+      ) : null}
+    </>
+  );
+
+  if (!press) {
+    return (
+      <View testID={testID} style={rowStyle}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      testID={testID}
+      disabled={Boolean(toggle?.disabled)}
+      onPress={press}
+      onPressIn={onPressIn}
+      accessibilityRole={a11yRole}
+      accessibilityState={a11yState}
+      accessibilityLabel={label}
+      // The ripple of `PressableScale` (same tint, drawn over the content). A row does not
+      // scale: its press feedback is a fill on iOS and this ripple on Android (charter 4.8), so
+      // it is a `Pressable` and not a `PressableScale`.
+      android_ripple={
+        Platform.OS === 'android'
+          ? { color: withAlpha(colors.text, opacity.ripple), foreground: true }
+          : undefined
+      }
+      style={({ pressed }) => [
+        rowStyle,
+        Platform.OS !== 'android' && pressed ? { backgroundColor: colors.surfaceMuted } : undefined,
+      ]}
+    >
+      {content}
+    </Pressable>
+  );
+}

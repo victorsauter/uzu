@@ -9,14 +9,18 @@ import {
   borderWidths,
   buttonLabels,
   buttonPaddings,
+  coatBlock,
   controlHeights,
   createButtonSize,
   darkColors,
   darkShadows,
   darkTheme,
+  dogTag,
   iconSizes,
   lightColors,
   lightTheme,
+  mascotColors,
+  mascotSizes,
   minTouchSize,
   motion,
   opacity,
@@ -68,6 +72,7 @@ const pairs: [keyof ColorTokens, keyof ColorTokens, number][] = [
   ['warning', 'surface', 4.5],
   ['info', 'infoSoft', 4.5],
   ['text', 'infoSoft', 4.5], // sand banner and coat block
+  ['onCoatButton', 'coatButton', 4.5], // button inside a warm-black coat block (charter 4.7)
   ['success', 'surface', 4.5],
   ['success', 'background', 4.5],
   ['success', 'successSoft', 4.5], // « Inscrit » capsule, success badge
@@ -133,6 +138,38 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
   it('has the badge heights and the sticker badge drawing', () => {
     expect(badgeSizes).toEqual({ badge: 24, count: 20, sticker: 28 });
     expect(stickerBadge).toEqual({ rotation: '-2deg', shadowOffset: 2, darkShadowOpacity: 0.55 });
+  });
+
+  it('has the mascot sizes, its own colours and the coat block measures', () => {
+    expect(mascotSizes).toEqual({ sm: 44, md: 56, lg: 96 });
+    expect(mascotColors).toEqual({
+      fawn: '#9C5626',
+      brown: '#5C3A1C',
+      cream: '#FFFDF9',
+      black: '#1F1A17',
+      ink: '#14100D',
+      tongue: '#D9705F',
+    });
+    expect(coatBlock).toEqual({ stripHeight: 96, darkButtonOutlineOpacity: 0.4 });
+  });
+
+  it('has the coat block button colours of the charter, light and dark', () => {
+    // Light: the tonal button of the warm-black block is #3A291B with a sand label (charter 4.7).
+    expect(lightColors.coatButton).toBe('#3A291B');
+    expect(lightColors.onCoatButton).toBe(lightColors.infoSoft);
+    // Dark: the block is `surfaceMuted`, its button the tonal `primarySoft` with a `primary` label.
+    expect(darkColors.coatButton).toBe(darkColors.primarySoft);
+    expect(darkColors.onCoatButton).toBe(darkColors.primary);
+  });
+
+  it('reads the kicker of the light warm-black coat block, sand on warm black, at 4.5:1', () => {
+    expect(contrast(lightColors.infoSoft, lightColors.pro)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('has the dog tag chip sizes (28 high, thumbnail 20)', () => {
+    expect(dogTag).toEqual({ height: 28, thumbnail: 20 });
+    expect(lightTheme.dogTag).toBe(dogTag);
+    expect(darkTheme.dogTag).toBe(dogTag);
   });
 
   it('has the border widths and the opacities', () => {
@@ -217,6 +254,9 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.iconSizes).toBe(iconSizes);
     expect(theme.badgeSizes).toBe(badgeSizes);
     expect(theme.stickerBadge).toBe(stickerBadge);
+    expect(theme.mascotSizes).toBe(mascotSizes);
+    expect(theme.mascotColors).toBe(mascotColors);
+    expect(theme.coatBlock).toBe(coatBlock);
     expect(theme.borderWidths).toBe(borderWidths);
     expect(theme.opacity).toBe(opacity);
     expect(theme.buttonLabels).toBe(buttonLabels);
@@ -245,12 +285,14 @@ describe('touchTarget', () => {
 
 describe('the avatar tokens', () => {
   it('has one initials style and one glyph size per avatar size', () => {
-    expect(Object.keys(avatarInitials)).toEqual(Object.keys(avatarSizes));
-    expect(Object.keys(avatarGlyphs)).toEqual(Object.keys(avatarSizes));
-    for (const size of Object.keys(avatarSizes) as (keyof typeof avatarSizes)[]) {
+    // The five sizes of the scale, and `tag`: the thumbnail of a dog tag (an exception).
+    expect(Object.keys(avatarInitials)).toEqual([...Object.keys(avatarSizes), 'tag']);
+    expect(Object.keys(avatarGlyphs)).toEqual([...Object.keys(avatarSizes), 'tag']);
+    const diameters = { ...avatarSizes, tag: dogTag.thumbnail };
+    for (const size of Object.keys(diameters) as (keyof typeof diameters)[]) {
       // The letters stay inside the circle, the glyph is smaller than the circle.
-      expect(avatarInitials[size].lineHeight).toBeLessThan(avatarSizes[size]);
-      expect(iconSizes[avatarGlyphs[size]]).toBeLessThan(avatarSizes[size]);
+      expect(avatarInitials[size].lineHeight).toBeLessThan(diameters[size]);
+      expect(iconSizes[avatarGlyphs[size]]).toBeLessThan(diameters[size]);
     }
   });
 

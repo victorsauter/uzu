@@ -64,7 +64,7 @@ export function PlaceCard({ place, onOpen, origin, selected = false }: PlaceCard
           </Text>
         ) : null}
         <Button
-          variant="secondary"
+          variant="tonal"
           label={kind.action}
           accessibilityHint={place.title}
           onPress={onOpen}

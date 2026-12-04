@@ -52,7 +52,7 @@ export function CareJournal({ care, canAdd, iAmCarer, preview = false }: CareJou
         <Button
           label={t.careJournal.add}
           accessibilityLabel={t.careJournal.addA11y}
-          variant="secondary"
+          variant="tonal"
           onPress={() => router.push({ pathname: '/souvenirs/new', params: { careId: care.id } })}
         />
       ) : null}
@@ -70,7 +70,7 @@ export function CareJournal({ care, canAdd, iAmCarer, preview = false }: CareJou
           {hasMore ? (
             <Button
               label={t.careJournal.seeAll}
-              variant="secondary"
+              variant="tonal"
               onPress={() =>
                 router.push({ pathname: '/cares/[id]/journal', params: { id: care.id } })
               }
@@ -79,7 +79,7 @@ export function CareJournal({ care, canAdd, iAmCarer, preview = false }: CareJou
           {!preview && journal.hasNextPage ? (
             <Button
               label={t.careJournal.loadMore}
-              variant="secondary"
+              variant="tonal"
               loading={journal.isFetchingNextPage}
               onPress={() => journal.fetchNextPage()}
             />
@@ -92,7 +92,7 @@ export function CareJournal({ care, canAdd, iAmCarer, preview = false }: CareJou
           <Text color="danger" accessibilityLiveRegion="polite">
             {t.careJournal.loadFailed}
           </Text>
-          <Button label={t.common.retry} variant="secondary" onPress={() => journal.refetch()} />
+          <Button label={t.common.retry} variant="tonal" onPress={() => journal.refetch()} />
         </View>
       ) : (
         <Text color="textMuted">{emptyMessage}</Text>

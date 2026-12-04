@@ -300,12 +300,12 @@ Touch targets:
 |---|---|---|
 | iOS | 44 × 44 | Apple HIG |
 | Android | 48 × 48 | Material |
-| Tokens | `touchTargets = { ios: 44, android: 48 }` and `touchTarget` (the value of the running platform) | **In code**; no component reads them yet |
+| Tokens | `touchTargets = { ios: 44, android: 48 }` and `touchTarget` (the value of the running platform) | **In code**; `Button`, `TextLink` and `IconButton` read the platform when they render (`lib/touchTarget.ts`) |
 | Token today | `minTouchSize = 48` | **In code**, applied on both platforms; `touchTarget` replaces it once its callers have moved (phase B) |
 
 A control drawn at 36 keeps a target of at least 44 (48 on Android) through `hitSlop` or padding.
 
-Other scales (**In code**; no component reads them yet):
+Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opacity` and `buttonPaddings`, nothing else reads them yet):
 
 | Token | Value | Use |
 |---|---|---|
@@ -315,6 +315,8 @@ Other scales (**In code**; no component reads them yet):
 | `opacity.disabled` | 0.5 | A disabled control that keeps its look |
 | `opacity.pressed` | 0.85 | A pressed row, card or image |
 | `opacity.veil` | 0.5 | A veil over a surface |
+| `opacity.ripple` | 0.12 | The tint of an Android ripple: the control's foreground colour at 12 % (Material). **In code** |
+| `buttonPaddings` | `sm` 14, `md` 18, `lg` 24 | Horizontal padding of the three button sizes (section 4.1). **In code** |
 
 The three opacities are the values the app already used most (disabled 0.5 in `Button` and `Chip`,
 pressed 0.85 in `Button` and `ParticipantsCard`, veil 0.5 for the panel's background layer), so that
@@ -370,8 +372,9 @@ on 04/12/2026) or « new ».
 ### 4.1 Button
 
 - **Purpose:** an action. Capsule, label in sentence case, verb first.
-- **Maps to:** `Button.tsx` (today: variants `primary`, `secondary`, `danger`; one size; radius 12).
-  `secondary` becomes `tonal`.
+- **Maps to:** `Button.tsx`. **In code** (migration step B1): variants `primary`, `tonal`, `plain`,
+  `dangerSoft`, `danger`; sizes `sm`, `md` (default), `lg`; capsule; `icon`; the former `secondary` is
+  now `tonal`, with no alias.
 
 | Variant | Fill | Label | Use |
 |---|---|---|---|
@@ -391,14 +394,19 @@ on 04/12/2026) or « new ».
 - **States:** normal; pressed (scale 0.96 on iOS, ripple on Android); disabled (`surfaceMuted` fill,
   `textMuted` label, no transparency); loading (spinner in place of the label, width unchanged).
 - **Icon:** 20, left of the label, gap 8.
+- **Touch target:** `sm` (36) and `md` (44, 48 on Android) are lifted to `touchTarget` with `hitSlop`,
+  without moving the layout; the width is at least `touchTarget`.
+- **Loading:** the label stays in the layout, invisible and hidden from the screen reader, under the
+  spinner, so the width does not change; the button reports `busy` and keeps its own fill.
 - **Do:** one `primary` per screen; a pair is `tonal` + `primary`.
 - **Do not:** two `primary` buttons; a filled red button in a list; a button inside a card that only
   navigates (the whole card is the target).
 
 ### 4.2 IconButton
 
-- **Maps to:** new. Replaces the hand-built round buttons in `ActionMenu.tsx`, `AgendaButton.tsx`,
-  `discover/shared.tsx` and the remove-photo badges.
+- **Maps to:** `IconButton.tsx`. **In code** (migration step B1). Replaces the hand-built round
+  buttons in `ActionMenu.tsx`, `AgendaButton.tsx` (floating) and `discover/shared.tsx` (`LocateButton`);
+  the remove-photo badges and the header variant of `AgendaButton` (a bare icon) are not moved yet.
 
 | Variant | Size | Look |
 |---|---|---|
@@ -406,11 +414,18 @@ on 04/12/2026) or « new ».
 | On material | 44 on iOS, 48 on Android | Glass circle (iOS) or opaque `surface` circle with shadow (Android), over a map or photo |
 | Compact | 36, target 44 | Quiet circle inside a card header (« … ») |
 
-- Every icon button has an accessibility label in French (« Retour », « Plus d'actions », « Agenda »).
+- Every icon button has an accessibility label in French (« Retour », « Plus d'actions », « Agenda »);
+  the prop is required.
+- The box that takes the press is at least `touchTarget` (44 iOS, 48 Android) whatever the circle
+  drawn in it. The compact circle is `surfaceMuted` with a `text` icon 20 (the charter said only
+  « quiet circle »). On Android the material circle is `Material`'s solid surface (`materialFallback`,
+  nearly opaque) with the floating shadow.
 
 ### 4.3 TextLink
 
-- **Maps to:** new (today a `Pressable` around a `Text`).
+- **Maps to:** `TextLink.tsx` (before: a `Pressable` around a `Text`). Role `link` by default, `button` for an action on the screen.
+- **In code** (migration step B1), exported from the barrel; the hand-made text links of the screens
+  move to it in phase D.
 - `label` metrics, `primary` colour, target at least 44 high. Used for « Annuler l'invitation »,
   « Signaler », legal links. The review found several under 44.
 
@@ -482,8 +497,9 @@ only (« Chaque semaine », « 8 places restantes »).
 - **In code:** fill, radius, padding, gap and `shadows.card` come from the tokens (`darkShadows.card`
   in dark: none, no border). `list` and `media` clip their content to the corners in an inner view,
   so that the outer view keeps its iOS shadow (`overflow: 'hidden'` on it would cut the shadow). A
-  pressable card is one `button` through `PressableScale` (scale 0.98) and takes
-  `accessibilityLabel`; its fill goes to `surfaceMuted` while pressed, except `tinted`.
+  pressable card is one `button` through `PressableScale` (scale 0.98 on iOS, ripple clipped to
+  the radius on Android) and takes `accessibilityLabel`; on iOS its fill also goes to `surfaceMuted`
+  while pressed, except `tinted`.
 - **No nested cards.** A card never holds another card: inside a card, a group is a plain `View`
   or a `tinted` block (no second shadow, no border).
 
@@ -545,26 +561,30 @@ only (« Chaque semaine », « 8 places restantes »).
   (« 3 / 8 »).
 - **In code:** `title`, `action` (`label`, `onPress`, optional `accessibilityLabel`) or `figure`,
   `first` for the first section of a screen (no 24 above). The title has the role `header`. The
-  action is a local text link on `PressableScale` (target grown with `hitSlop`); it becomes `TextLink`
-  (4.3) when that exists.
+  action is a `TextLink` (4.3, role `button`), pulled back so that the row keeps the height of its
+  title.
 
 ### 4.10 Fields
 
-**Text field** (`TextField.tsx`, **In code**, to align):
+**Text field** (`TextField.tsx`, **In code**, aligned on 04/12/2026):
 
-- Height 52 (**Proposed**; today a minimum height of 48, `minTouchSize`), radius 12, border 1.5 px `border` (`primary` on focus, `danger` on error), `surface` fill.
-- Label above (`label`). « Facultatif » at the right of the label line, `caption` in `textMuted`.
+- Height 52 as a minimum (`controlHeights.lg`, it grows with enlarged text), radius 12, border 1.5 px `border` (`primary` on focus, `danger` on error), `surface` fill.
+- Label above (`label`, in `textMuted`). « Facultatif » at the right of the label line, `caption` in `textMuted` (`optional` prop; the string is `t.common.optional`).
 - **Placeholder = an example** (« Par exemple : Tour du lac tranquille. »).
 - **Helper text under the field = a rule** (`caption`). The error replaces the helper, in `danger`.
 - Multiline: same border and radius, grows with its text, minimum three lines.
 
-**Date, time, duration and select** (`DateField.tsx`, `DateTimeField.tsx`, **In code** as buttons
-today): drawn exactly like a text field, 52 high, with a calendar, clock or chevron icon at the right.
-Date and time may sit side by side on one line.
+**Date, time, duration and select** (`DateField.tsx`, `DateTimeField.tsx`, `SelectField.tsx`, **In code**):
+drawn exactly like a text field, 52 high, with a calendar, clock or chevron icon (20) at the right.
+Date and time may sit side by side on one line (`FieldRow`: each takes an equal share, they stack at
+130 % text; `DateTimeField` uses it for its day and its time). `SelectField` shows a value or a
+placeholder and calls `onPress`; the caller opens its menu or sheet. The existing `DateField` keeps its
+clear button under the field.
 
-**Stepper** (`Stepper.tsx`, **In code**): a 52 field holding the value, with « − » and « + » icon
-buttons of 44 at the right (**Proposed**; today the value sits between two icon buttons of 48,
-`minTouchSize`, with no field around them). Each button has a label (« Diminuer Nombre maximum de chiens »).
+**Stepper** (`Stepper.tsx`, **In code**): a 52 field holding the value, with « − » and « + » round
+buttons of 44 at the right (touch target `touchTarget`), disabled at the bounds. Each button has a
+label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
+locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
 
 **Segmented control** (new): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
@@ -573,7 +593,7 @@ two segments of 36 sharing the width; the selected one is warm black with a `bac
 Screen readers get a radio group.
 
 **Switch row** (`SwitchRow.tsx`, **In code**): for a **true yes / no** (« Répéter chaque semaine »).
-56 high, label `body`, the platform switch at the right; helper text under it when the choice has a
+At least 56 high (`rowHeights.md`), the whole row toggles, label `body`, the platform switch at the right; helper text under it when the choice has a
 consequence.
 
 ### 4.11 Avatar and its fallbacks
@@ -877,7 +897,7 @@ The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outsid
 
 | Token | Value | Status |
 |---|---|---|
-| `motion.pressedScale` | 0.96 | In code |
+| `motion.pressedScale` | 0.96 | In code; read by `PressableScale` on iOS only (Android: ripple, no scale) |
 | `motion.pressedScaleLarge` | 0.98 | In code |
 | `motion.springs.press`, `motion.springs.menu` | see `tokens.ts` | In code |
 | `motion.durations.menuOut`, `motion.durations.fade` | 140, 180 | In code |
@@ -1049,12 +1069,13 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Tokens:** the dark palette is in code (A2b), with `darkShadows.card`, the dark theme's card shadow
   (none). The coat block needs no colour role of its own (section 4.7 uses existing roles); the dark
   tonal `#3A291B` button on a warm-black block in light is still without a token. The scales of sections 3
-  and 7, the two type roles, the card shadow, the springs and the haptics map are in code; no component
-  reads them yet.
+  and 7, the two type roles, the card shadow, the springs and the haptics map are in code; only `Button`,
+  `IconButton`, `TextLink` and `PressableScale` read them so far.
 - **Font:** none: Bricolage Grotesque is installed (ADR 0067). Only the coat block title and the big
   number (`face="display"`) wait for their components; the 700 weight is shipped and no role uses it.
-- **Components:** IconButton, TextLink, coat block, segmented control, dog selector, Toast, docked ActionBar; Button variants
-  and sizes; one Chip.
+- **Components:** coat block, segmented control, dog selector, Toast, docked ActionBar; one Chip.
+  (`Button` variants and sizes, `IconButton`, `TextLink` and the press feedback of `PressableScale`
+  are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D.)
 - **Mascot:** the five drawings exist as SVG files in `mobile/assets/brand/` (section 4.21); the inline
   vector component and the `react-native-svg` dependency do not.
 - **Navigation:** the create button is still in the centre (`CentreTabBar.tsx`); the Android tab bar

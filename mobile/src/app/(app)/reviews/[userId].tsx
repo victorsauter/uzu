@@ -102,7 +102,7 @@ export default function ReviewsScreen() {
           {reviews.hasNextPage ? (
             <Button
               label={t.review.loadMore}
-              variant="secondary"
+              variant="tonal"
               loading={reviews.isFetchingNextPage}
               onPress={() => reviews.fetchNextPage()}
             />

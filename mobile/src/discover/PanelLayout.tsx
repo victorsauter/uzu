@@ -528,7 +528,7 @@ export function PanelLayout({
                         onPress={() => openWalk(item.walk.id)}
                       />
                       <Button
-                        variant="secondary"
+                        variant="tonal"
                         label={t.map.openWalk}
                         accessibilityHint={item.walk.title}
                         onPress={() => openWalk(item.walk.id)}

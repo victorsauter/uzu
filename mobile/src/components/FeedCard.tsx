@@ -106,7 +106,7 @@ function NewWalkCard({ walk, now = new Date() }: { walk: WalkSearchResult; now?:
       <Button
         label={t.feed.openWalk}
         accessibilityLabel={format(t.feed.openWalkA11y, { title: walk.title })}
-        variant="secondary"
+        variant="tonal"
         onPressIn={() => intent.walk(walk.id)}
         onPress={() => router.push({ pathname: '/walks/[id]', params: { id: walk.id } })}
       />
@@ -139,7 +139,7 @@ function NewDogCard({ dog, areaLabel }: { dog: DogSummary; areaLabel: string | n
       <Button
         label={t.feed.openDog}
         accessibilityLabel={format(t.feed.openDogA11y, { name: dog.name })}
-        variant="secondary"
+        variant="tonal"
         onPressIn={() => intent.dog(dog.id)}
         onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
       />
@@ -268,7 +268,7 @@ function CareRequestCard({
       <Button
         label={mine ? t.care.seeRequest : t.care.help}
         accessibilityLabel={`${mine ? t.care.seeRequest : t.care.help}, ${title}`}
-        variant="secondary"
+        variant="tonal"
         onPressIn={() => intent.careRequest(request.id)}
         onPress={open}
       />

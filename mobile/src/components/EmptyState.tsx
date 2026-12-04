@@ -50,13 +50,9 @@ export function EmptyState({
           {message}
         </Text>
       ) : null}
-      {action ? <Button label={action.label} onPress={action.onPress} variant="secondary" /> : null}
+      {action ? <Button label={action.label} onPress={action.onPress} variant="tonal" /> : null}
       {secondaryAction ? (
-        <Button
-          label={secondaryAction.label}
-          onPress={secondaryAction.onPress}
-          variant="secondary"
-        />
+        <Button label={secondaryAction.label} onPress={secondaryAction.onPress} variant="tonal" />
       ) : null}
     </View>
   );

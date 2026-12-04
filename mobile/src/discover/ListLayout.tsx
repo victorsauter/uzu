@@ -444,7 +444,7 @@ function FullScreenMap({
                     {t.discover.openWalkHint}
                   </Text>
                   <Button
-                    variant="secondary"
+                    variant="tonal"
                     label={t.discover.closeWalk}
                     accessibilityLabel={t.discover.closeWalkA11y}
                     onPress={() => setSelected(null)}
@@ -457,7 +457,7 @@ function FullScreenMap({
                   onPress={() => onOpenWalk(selected.id)}
                 />
                 <Button
-                  variant="secondary"
+                  variant="tonal"
                   label={t.map.openWalk}
                   accessibilityHint={selected.title}
                   onPress={() => onOpenWalk(selected.id)}
@@ -473,7 +473,7 @@ function FullScreenMap({
               >
                 <View style={{ alignItems: 'flex-end' }}>
                   <Button
-                    variant="secondary"
+                    variant="tonal"
                     label={t.map.close}
                     accessibilityLabel={t.map.closeA11y}
                     onPress={() => setSelectedPlace(null)}

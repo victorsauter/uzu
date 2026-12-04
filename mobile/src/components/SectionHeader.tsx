@@ -2,8 +2,8 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-import { PressableScale } from './PressableScale';
 import { Text } from './Text';
+import { TextLink } from './TextLink';
 
 export interface SectionHeaderAction {
   /** « Tout voir ». */
@@ -26,10 +26,8 @@ export interface SectionHeaderProps {
 
 /**
  * Title of a section of a screen (charter 4.9): `heading`, 24 above, 12 below, always outside the
- * card it introduces; role `header`. At the right, an optional action or a quiet figure.
- *
- * The action is drawn here from `PressableScale` and `Text`; it should become the shared
- * `TextLink` (charter 4.3) once that exists.
+ * card it introduces; role `header`. At the right, an optional action (a `TextLink`, charter 4.3)
+ * or a quiet figure.
  */
 export function SectionHeader({
   title,
@@ -39,8 +37,9 @@ export function SectionHeader({
   testID,
 }: SectionHeaderProps) {
   const { spacing, touchTarget, typography } = useTheme();
-  // The target grows through `hitSlop`, so that the row keeps the height of its title.
-  const slop = Math.max(0, Math.ceil((touchTarget - typography.label.lineHeight) / 2));
+  // The link is as tall as a touch target: pull its extra height back, so that the row keeps the
+  // height of its title and the 12 below stays 12.
+  const pull = Math.max(0, (touchTarget - typography.heading.lineHeight) / 2);
   return (
     <View
       testID={testID}
@@ -57,16 +56,14 @@ export function SectionHeader({
         {title}
       </Text>
       {action ? (
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel={action.accessibilityLabel ?? action.label}
-          onPress={action.onPress}
-          hitSlop={{ top: slop, bottom: slop, left: spacing.sm, right: spacing.sm }}
-        >
-          <Text variant="label" color="primary">
-            {action.label}
-          </Text>
-        </PressableScale>
+        <View style={{ marginVertical: -pull }}>
+          <TextLink
+            label={action.label}
+            accessibilityRole="button"
+            accessibilityLabel={action.accessibilityLabel}
+            onPress={action.onPress}
+          />
+        </View>
       ) : figure ? (
         <Text variant="caption" color="textMuted">
           {figure}

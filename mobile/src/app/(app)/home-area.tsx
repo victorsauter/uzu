@@ -121,7 +121,7 @@ function SavedArea({ area, onEdit }: { area: HomeArea; onEdit: () => void }) {
         </Text>
       ) : null}
       <View style={{ gap: spacing.md }}>
-        <Button label={t.homeArea.edit} variant="secondary" onPress={onEdit} />
+        <Button label={t.homeArea.edit} variant="tonal" onPress={onEdit} />
         <Button
           label={t.homeArea.remove}
           variant="danger"
@@ -261,9 +261,9 @@ function HomeAreaForm({
       <View style={{ gap: spacing.md }}>
         <Button label={t.homeArea.save} loading={save.isPending} onPress={submit} />
         {onCancel ? (
-          <Button label={t.homeArea.cancelEdit} variant="secondary" onPress={onCancel} />
+          <Button label={t.homeArea.cancelEdit} variant="tonal" onPress={onCancel} />
         ) : null}
-        {onSkip ? <Button label={t.welcome.skip} variant="secondary" onPress={onSkip} /> : null}
+        {onSkip ? <Button label={t.welcome.skip} variant="tonal" onPress={onSkip} /> : null}
       </View>
     </>
   );

@@ -55,9 +55,7 @@ export function Banner({ message, title, tone = 'danger', action }: BannerProps)
         <Text variant={title ? 'body' : 'label'} color={text}>
           {message}
         </Text>
-        {action ? (
-          <Button variant="secondary" label={action.label} onPress={action.onPress} />
-        ) : null}
+        {action ? <Button variant="tonal" label={action.label} onPress={action.onPress} /> : null}
       </View>
     </View>
   );

@@ -127,6 +127,24 @@ describe('Card', () => {
   });
 });
 
+describe('Card on Android', () => {
+  const original = Platform.OS;
+  afterEach(() => {
+    Platform.OS = original;
+  });
+
+  it('gives a pressable card the ripple of PressableScale, and no fill while pressed', async () => {
+    Platform.OS = 'android';
+    await renderWithTheme(<Card onPress={() => {}} accessibilityLabel="Ouvrir" />);
+    const card = screen.getByRole('button', { name: 'Ouvrir' });
+    expect(card.props.nativeForegroundAndroid).toMatchObject({ type: 'RippleAndroid' });
+    expect(card.props.nativeBackgroundAndroid).toBeUndefined();
+    await fireEvent(card, 'pressIn');
+    expect(style(card).backgroundColor).toBe(lightColors.surface);
+    expect(style(card).transform).toEqual([{ scale: 1 }]);
+  });
+});
+
 describe('ListRow', () => {
   it('is 56 high for one line and 68 with an avatar, as minimums', async () => {
     await renderWithTheme(
@@ -245,7 +263,7 @@ describe('ListRow', () => {
       Platform.OS = 'android';
       await renderWithTheme(<ListRow title="Appuie" onPress={() => {}} />);
       const row = screen.getByRole('button', { name: 'Appuie' });
-      expect(row.props.nativeBackgroundAndroid).toMatchObject({ type: 'RippleAndroid' });
+      expect(row.props.nativeForegroundAndroid).toMatchObject({ type: 'RippleAndroid' });
       expect(style(row).backgroundColor).toBeUndefined();
     });
   });
@@ -381,6 +399,7 @@ describe('SectionHeader', () => {
     const onPress = jest.fn();
     await renderWithTheme(
       <SectionHeader
+        testID="header"
         title="Souvenirs"
         action={{ label: 'Tout voir', onPress, accessibilityLabel: 'Voir tous les souvenirs' }}
       />,
@@ -390,10 +409,9 @@ describe('SectionHeader', () => {
       color: lightColors.primary,
       fontSize: typography.label.fontSize,
     });
-    const slop = action.props.hitSlop as { top: number; bottom: number };
-    expect(typography.label.lineHeight + slop.top + slop.bottom).toBeGreaterThanOrEqual(
-      touchTarget,
-    );
+    // The shared `TextLink`: at least a touch target high, the row pulls the extra height back.
+    expect(style(action).minHeight).toBeGreaterThanOrEqual(touchTarget);
+    expect(style(screen.getByTestId('header')).marginTop).toBe(spacing.xl);
     await fireEvent.press(action);
     expect(onPress).toHaveBeenCalledTimes(1);
   });

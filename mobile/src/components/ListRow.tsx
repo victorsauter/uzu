@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Platform, Pressable, Switch, View } from 'react-native';
 
+import { withAlpha } from '@/lib/color';
 import { useLineLimit, useTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
@@ -184,7 +185,14 @@ export function ListRow({
       accessibilityRole={a11yRole}
       accessibilityState={a11yState}
       accessibilityLabel={label}
-      android_ripple={Platform.OS === 'android' ? { color: colors.surfaceMuted } : undefined}
+      // The ripple of `PressableScale` (same tint, drawn over the content). A row does not
+      // scale: its press feedback is a fill on iOS and this ripple on Android (charter 4.8), so
+      // it is a `Pressable` and not a `PressableScale`.
+      android_ripple={
+        Platform.OS === 'android'
+          ? { color: withAlpha(colors.text, opacity.ripple), foreground: true }
+          : undefined
+      }
       style={({ pressed }) => [
         rowStyle,
         Platform.OS !== 'android' && pressed ? { backgroundColor: colors.surfaceMuted } : undefined,

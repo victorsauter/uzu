@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
 
@@ -77,8 +77,10 @@ export function Card({
       onPressIn={onPressIn}
       style={({ pressed }) => [
         base,
-        // The tinted card keeps its fill: the scale is its press feedback.
-        pressed && !tinted && { backgroundColor: colors.surfaceMuted },
+        // One press feedback per platform: on iOS the scale of `PressableScale` and a fill (not on
+        // the tinted card, which keeps its own); on Android the ripple of `PressableScale`, clipped
+        // to the radius of the card, and no fill.
+        pressed && !tinted && Platform.OS !== 'android' && { backgroundColor: colors.surfaceMuted },
         style,
       ]}
     >

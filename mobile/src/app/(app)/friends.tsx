@@ -60,7 +60,7 @@ function MoreButton({
   onPress: () => void;
 }) {
   if (!visible) return null;
-  return <Button label={t.friends.more} variant="secondary" loading={loading} onPress={onPress} />;
+  return <Button label={t.friends.more} variant="tonal" loading={loading} onPress={onPress} />;
 }
 
 /** The text under a suggestion: why this person is proposed. */
@@ -169,7 +169,7 @@ function MyFriends() {
                         accessibilityLabel={format(t.friends.ignoreA11y, {
                           name: request.user.displayName,
                         })}
-                        variant="secondary"
+                        variant="tonal"
                         disabled={accept.isPending || ignore.isPending}
                         onPress={() => write(() => ignore.mutate(request.id, options))}
                       />
@@ -202,7 +202,7 @@ function MyFriends() {
                     accessibilityLabel={format(t.friends.addA11y, {
                       name: suggestion.user.displayName,
                     })}
-                    variant="secondary"
+                    variant="tonal"
                     disabled={send.isPending}
                     onPress={() =>
                       write(() => send.mutate({ userId: suggestion.user.id }, options))
@@ -251,7 +251,7 @@ function MyFriends() {
                     accessibilityLabel={format(t.friends.cancelA11y, {
                       name: request.user.displayName,
                     })}
-                    variant="secondary"
+                    variant="tonal"
                     disabled={cancel.isPending}
                     onPress={() => write(() => cancel.mutate(request.id, options))}
                   />

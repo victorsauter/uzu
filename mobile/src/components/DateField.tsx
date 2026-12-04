@@ -5,14 +5,13 @@ import DateTimePicker, {
 import { useState } from 'react';
 import { Platform } from 'react-native';
 
-import { useTheme } from '@/theme';
-
 import { Button } from './Button';
-import { FieldAnchor } from './FormScroll';
-import { Text } from './Text';
+import { FieldFrame, PickerBox } from './FieldShell';
 
 export interface DateFieldProps {
   label: string;
+  /** Shows « Facultatif » at the right of the label line. */
+  optional?: boolean;
   value: Date | null;
   onChange: (value: Date | null) => void;
   /** Latest selectable date (no future birth dates). */
@@ -31,11 +30,12 @@ export interface DateFieldProps {
 const FALLBACK_DATE = new Date(2020, 0, 1);
 
 /**
- * Optional date. Android opens the system dialog; iOS shows the inline calendar
- * (both come with Expo Go through `@react-native-community/datetimepicker`).
+ * Date drawn as a text field with a calendar icon (charter 4.10). Android opens the system dialog;
+ * iOS shows the inline calendar (both come with Expo Go through `@react-native-community/datetimepicker`).
  */
 export function DateField({
   label,
+  optional,
   value,
   onChange,
   maximumDate,
@@ -46,7 +46,6 @@ export function DateField({
   hint,
   name,
 }: DateFieldProps) {
-  const { spacing } = useTheme();
   const [open, setOpen] = useState(false);
   const display = value?.toLocaleDateString('fr-FR', { dateStyle: 'long' });
 
@@ -70,12 +69,13 @@ export function DateField({
   }
 
   return (
-    <FieldAnchor name={name} style={{ gap: spacing.xs }}>
-      <Text variant="label">{label}</Text>
-      <Button
-        label={display ?? pickLabel}
-        variant="secondary"
-        accessibilityLabel={`${label} : ${display ?? pickLabel}`}
+    <FieldFrame name={name} label={label} optional={optional} error={error} hint={hint}>
+      <PickerBox
+        label={label}
+        value={display}
+        placeholder={pickLabel}
+        icon="calendar"
+        error={error}
         onPress={openPicker}
       />
       {open && Platform.OS === 'ios' ? (
@@ -89,18 +89,7 @@ export function DateField({
           onChange={handleChange}
         />
       ) : null}
-      {value ? (
-        <Button label={clearLabel} variant="secondary" onPress={() => onChange(null)} />
-      ) : null}
-      {error ? (
-        <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : hint ? (
-        <Text variant="caption" color="textMuted">
-          {hint}
-        </Text>
-      ) : null}
-    </FieldAnchor>
+      {value ? <Button label={clearLabel} variant="tonal" onPress={() => onChange(null)} /> : null}
+    </FieldFrame>
   );
 }

@@ -203,7 +203,7 @@ export function MessageThread({
               {hasMore ? (
                 <Button
                   label={t.thread.loadOlder}
-                  variant="secondary"
+                  variant="tonal"
                   loading={loadingOlder}
                   onPress={() => {
                     stickToBottom.current = false;

@@ -8,12 +8,15 @@ import { renderWithTheme } from '@/test/render';
 import { isLargeText, LARGE_TEXT_SCALE, scaledSize } from '@/theme';
 
 import { Avatar } from '../Avatar';
+import { Button } from '../Button';
 import { DateTimeField } from '../DateTimeField';
 import { DogCard } from '../DogCard';
+import { IconButton } from '../IconButton';
 import { ListItem } from '../ListItem';
 import { MessageComposer } from '../MessageComposer';
 import { ParticipantRow } from '../ParticipantRow';
 import { TextField } from '../TextField';
+import { TextLink } from '../TextLink';
 import { WalkCard } from '../WalkCard';
 
 /**
@@ -116,8 +119,8 @@ describe('time and date field', () => {
       timeA11yLabel="Choisir l’heure"
     />
   );
-  /** The container of the two buttons. */
-  const row = () => screen.getByRole('button', { name: /Choisir la date/ }).parent!.parent!;
+  /** The container of the two fields. */
+  const row = () => screen.getByTestId('date-time-row');
 
   it('puts the day and the time side by side at the normal size', async () => {
     setFontScale(1);
@@ -146,7 +149,8 @@ describe('text fields', () => {
       </>,
     );
     const normal = { single: minHeightOf('Nom'), multi: minHeightOf('Description') };
-    expect(normal).toEqual({ single: 48, multi: 120 });
+    // 52 (charter 4.10) and three lines of `body` (22) with the padding and the border.
+    expect(normal).toEqual({ single: 52, multi: 85 });
 
     await setFontScaleLive(LARGE);
     expect(minHeightOf('Nom')).toBeGreaterThan(normal.single);
@@ -177,5 +181,59 @@ describe('text fields', () => {
     await setFontScaleLive(LARGE);
     expect(heights().min).toBeGreaterThan(48);
     expect(heights().max).toBeGreaterThan(120);
+  });
+});
+
+describe('buttons and links', () => {
+  const longLabel = 'Proposer une autre date à toute la bande du dimanche matin';
+
+  it.each([1, LARGE_TEXT_SCALE, LARGE])(
+    'give a button a minimum height only, and let its label wrap, at %p',
+    async (scale) => {
+      setFontScale(scale);
+      await renderWithTheme(
+        <>
+          {(['sm', 'md', 'lg'] as const).map((size) => (
+            <Button key={size} size={size} label={`${longLabel} ${size}`} onPress={() => {}} />
+          ))}
+        </>,
+      );
+      for (const [size, height] of [
+        ['sm', 36],
+        ['md', 44],
+        ['lg', 52],
+      ] as const) {
+        const style = StyleSheet.flatten(
+          screen.getByRole('button', { name: `${longLabel} ${size}` }).props.style,
+        );
+        expect(style.minHeight).toBe(height);
+        expect(style).not.toHaveProperty('height');
+        expect(screen.getByText(`${longLabel} ${size}`).props.numberOfLines).toBeUndefined();
+      }
+    },
+  );
+
+  it('keeps the spinner of a loading button over a label that still takes its room', async () => {
+    setFontScale(LARGE_TEXT_SCALE);
+    await renderWithTheme(<Button label={longLabel} loading onPress={() => {}} />);
+    expect(screen.getByText(longLabel, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('give a text link a minimum height that grows with its text', async () => {
+    setFontScale(LARGE_TEXT_SCALE);
+    await renderWithTheme(<TextLink label={longLabel} onPress={() => {}} />);
+    const style = StyleSheet.flatten(screen.getByRole('link').props.style);
+    expect(style.minHeight).toBeGreaterThanOrEqual(44);
+    expect(style).not.toHaveProperty('height');
+    expect(screen.getByText(longLabel).props.numberOfLines).toBeUndefined();
+  });
+
+  it('keep an icon button at the size of its target: an icon does not follow the text size', async () => {
+    setFontScale(LARGE);
+    await renderWithTheme(
+      <IconButton icon="locate" variant="compact" accessibilityLabel="Ma position" />,
+    );
+    const style = StyleSheet.flatten(screen.getByRole('button').props.style);
+    expect(style).toMatchObject({ width: 44, height: 44 });
   });
 });

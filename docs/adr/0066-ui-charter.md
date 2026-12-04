@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 04/12/2026
-- **Note:** the visual direction, the Android tab bar, the place of the create button, the registration bar, the participants summary, the map panel, the removal of the profile cover, the voice, the display typeface, the count of the feed greeting, the slots beyond eight places, the mascot and the body text size are decisions of the project owner (04/12/2026).
-- **Refines:** [ADR 0029](0029-anchored-menus-and-native-finish.md) (materials and haptics become part of the charter), [ADR 0030](0030-uzu-visual-identity.md) (the palette gets usage rules, a display typeface and soft pairs) and [ADR 0044](0044-uzu-logo-and-icon.md) (a mascot drawn from the logo); partly supersedes [ADR 0058](0058-tab-bar-with-central-create-button.md) (position of the create button).
+- **Note:** the visual direction, the Android tab bar, the place of the create button, the registration bar, the participants summary, the map panel, the removal of the profile cover, the voice, the display typeface, the count of the feed greeting, the slots beyond eight places, the mascot, the body text size, the dark coat blocks and sticker badge, and the lighter dark background are decisions of the project owner (04/12/2026).
+- **Refines:** [ADR 0029](0029-anchored-menus-and-native-finish.md) (materials and haptics become part of the charter), [ADR 0030](0030-uzu-visual-identity.md) (the palette gets usage rules, a display typeface, soft pairs and dark surface values) and [ADR 0044](0044-uzu-logo-and-icon.md) (a mascot drawn from the logo); partly supersedes [ADR 0058](0058-tab-bar-with-central-create-button.md) (position of the create button).
 
 ## Context
 
@@ -38,6 +38,8 @@ Decisions of the owner, 04/12/2026:
 12. **Slots beyond eight places:** the participants summary draws eight slots, then a « +N » marker for the places not drawn; it stays on one line. A walk without a place limit shows only the registered dogs.
 13. **Mascot:** drawn from the logo, with five expressions (neutral, happy, wink, curious, asleep), at most once per screen; it never scolds.
 14. **Body text:** stays 16 / 22 on both platforms (not the iOS default 17).
+15. **Dark coat blocks and sticker badge:** in the dark theme the coat blocks stay dark and quiet, and the button and the small accents carry the colour: the fawn block is `primarySoft` with the `primary` button, the warm-black block is `surfaceMuted` with a `tonal` button outlined in `primary` at 40 %, the sand block is `surfaceMuted`. The sticker badge is `infoSoft` with a `text` label, a 1.5 px `info` outline and a hard `info` shadow at 55 %. Cards have no shadow and no border in dark, and the selected chip is `pro` with an `onPro` label.
+16. **Dark background:** the dark theme uses a warm dark grey instead of the near-black of today, because a deep black next to a vivid colour tires the eye. `background` goes from `#14100D` to `#1E1A17` and `surface` from `#201914` to `#2A2420`; the whole dark surface scale moves with them, and `successSoft` and `warningSoft` get dark values. The full table is in section 3.1 of the charter.
 
 Working default, proposed to the owner and not contradicted, open to change:
 
@@ -53,6 +55,7 @@ The scales of the charter: control heights 36 · 44 · 52; rows 56 · 68; avatar
 - **Android tab bar drawn by the app.** The native tabs on Android render the Material bar with no slot for a create button, so the app draws the capsule and the round button. Whether iOS keeps one app-drawn bar or uses the native tabs is open ([open questions](../open-questions.md)); either way the create button moves to the right of the bar, which changes `CentreTabBar.tsx` and the low position of the map panel (ADR 0054 sized it clear of the raised centre button).
 - **A shipped font:** a new dependency, loading before the first screen, a fallback to the system font with the same metrics.
 - **Specification lines needed before code:** removal of the profile cover (`User.coverPhotoFileName`, `PUT /me/cover`, `DELETE /me/cover` in specification V2) and the erasure of the cover photos already uploaded; the feed greeting with a count (where the last visit is kept); any other product idea of the mock-ups (« Ta prochaine balade » in the inbox, weekly rhythm, « one year ago » memories, weekly recap).
+- **The dark values of `tokens.ts` change during the migration** (decision 16), and the contrast test of the theme (`mobile/src/theme/__tests__/theme.test.ts`) must be updated with them. Until then the code keeps today's dark values and the mock-ups show the charter's.
 - **Verification:** every migrated screen is checked on the iOS simulator and an Android emulator, in light and dark, at 130 % text, with Reduce Motion and Reduce Transparency. Nothing was run on Android for this decision: the Android rules come from the documentation and drawn mock-ups.
 
 ## Rejected alternatives
@@ -63,4 +66,6 @@ The scales of the charter: control heights 36 · 44 · 52; rows 56 · 68; avatar
 - **Material navigation bar on Android** (native tabs with a square floating action button): native, but the two platforms would look like two apps; the owner chose one tab bar shape.
 - **Imitating glass on Android with blur** (`expo-blur` with `BlurTargetView`): a frosted look that is not Liquid Glass, efficient only from Android 12, extra wrapping of the content; opaque tonal surfaces instead.
 - **The system rounded typeface** for display text: nothing to ship, but no rounded system face was found on Android, so the two platforms would differ.
+- **Coat blocks that turn light in dark mode** (bright fawn and cream blocks): more contrast than the owner wants in dark; the blocks stay dark and the button and accents carry the colour.
+- **Keeping the near-black dark background:** a deep black next to a vivid colour tires the eye; the owner chose a warm dark grey.
 - **Search field and chips at the top of the map:** drawn in a first mock-up by mistake; they leave thumb reach and contradict ADR 0054.

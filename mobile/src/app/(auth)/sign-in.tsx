@@ -115,6 +115,7 @@ export default function SignInScreen() {
           />
           <TextField
             label={t.auth.devEmail}
+            optional
             hint={t.auth.devEmailHint}
             value={email}
             onChangeText={setEmail}

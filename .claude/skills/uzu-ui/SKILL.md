@@ -12,7 +12,7 @@ holds the rules that matter most and the checklist; the charter holds the detail
 in code yet » (for example IconButton, SectionHeader, the coat block, the docked ActionBar).
 The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
-in `tokens.ts` now, but no component reads them until its own migration step. Until the migration of `docs/plan-ui-charter.md` adds them:
+in `tokens.ts` now, but no component reads them until its own migration step (the fields of 4.10 read them since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`). Until the migration of `docs/plan-ui-charter.md` adds them:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -83,6 +83,7 @@ with its test, exactly as the charter describes it.
 | Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii.xl` (28) |
 | Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
 | Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
+| Fields | 52 at least, radius 12, border 1.5; label above, `optional` prop for « Facultatif », placeholder = an example, helper = a rule (replaced by the error); date, time, select with an icon at the right; stepper = field + two 44 buttons; switch row 56 | `TextField`, `DateField`, `DateTimeField` (`FieldRow` for side by side), `SelectField`, `Stepper`, `SwitchRow` |
 | Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |
 | Icons | 16 · 20 · 24 · 32 | `iconSizes` |
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android); `minTouchSize = 48` stays until phase B |

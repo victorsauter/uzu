@@ -33,6 +33,7 @@ export { CommentComposer, type CommentComposerProps } from './CommentComposer';
 export { CommentRow, type CommentRowProps } from './CommentRow';
 export { DateField, type DateFieldProps } from './DateField';
 export { DateTimeField, type DateTimeFieldProps } from './DateTimeField';
+export { FieldRow } from './FieldShell';
 export { DogBuddies, type DogBuddiesProps } from './DogBuddies';
 export { DogCard, dogSummary } from './DogCard';
 export { DogTagPicker, type DogTagPickerProps } from './DogTagPicker';
@@ -111,6 +112,7 @@ export {
 export { SouvenirCard, type SouvenirCardProps } from './SouvenirCard';
 export { SwitchRow, type SwitchRowProps } from './SwitchRow';
 export { Screen, type ScreenProps } from './Screen';
+export { SelectField, type SelectFieldProps } from './SelectField';
 export { Stepper, type StepperProps } from './Stepper';
 export { TagList, type TagListProps } from './TagList';
 export { Text, type TextProps } from './Text';

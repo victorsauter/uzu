@@ -18,6 +18,8 @@ export const fr = {
     cancel: 'Annuler',
     save: 'Enregistrer',
     required: 'Ce champ est obligatoire.',
+    /** Right of the label line of an optional field (charter 4.10). */
+    optional: 'Facultatif',
     delete: 'Supprimer',
     edit: 'Modifier',
     back: 'Retour',
@@ -38,7 +40,7 @@ export const fr = {
     devLoginButton: 'Se connecter avec un compte de test',
     devIdentifier: 'Identifiant de test',
     devDisplayName: 'Nom affiché',
-    devEmail: 'E-mail (facultatif)',
+    devEmail: 'E-mail',
     devEmailHint:
       'Utile seulement pour tester « Modération » : indique l’adresse d’un administrateur de l’API.',
     devDefaultIdentifier: 'dev-user-1',
@@ -395,7 +397,7 @@ export const fr = {
     /** « Tous les jeudis »: `{day}` is the lower-case day of the start. */
     repeat: 'Tous les {day}s',
     repeatHint: 'La même demande revient chaque semaine, au même horaire.',
-    repeatUntil: 'Jusqu’au (facultatif)',
+    repeatUntil: 'Jusqu’au',
     repeatUntilPick: 'Choisir une date de fin',
     repeatUntilClear: 'Sans date de fin',
     whereTitle: 'Où',
@@ -419,7 +421,7 @@ export const fr = {
       'Pour publier ta demande, indique d’abord où tu habites, à peu près : les autres verront ta commune et un repère placé au hasard dans ta zone, jamais ton adresse.',
     openHomeArea: 'Ma zone',
     audienceRequired: 'Choisis une personne, ou publie ta demande dans le fil.',
-    note: 'Un mot (facultatif)',
+    note: 'Un mot',
     noteHint: 'Ses habitudes, ce qu’il faut savoir, ce que tu attends.',
     send: 'Envoyer la demande',
     // Period errors (the API stays the judge: care.invalid_period).
@@ -475,7 +477,7 @@ export const fr = {
     seeCare: 'Voir la garde',
     seeRequest: 'Voir la demande',
     // Someone else's view: apply, withdraw, answer an invitation
-    helpMessage: 'Un message (facultatif)',
+    helpMessage: 'Un message',
     helpMessageHint: 'Présente-toi en quelques mots.',
     help: 'Proposer mon aide',
     myApplication: 'Ta candidature : {status}',
@@ -501,7 +503,7 @@ export const fr = {
     cancelledBy: 'Annulée par {name}',
     cancelReason: 'Motif : {reason}',
     cancelCare: 'Annuler la garde',
-    cancelReasonLabel: 'Un mot pour expliquer (facultatif)',
+    cancelReasonLabel: 'Un mot pour expliquer',
     cancelConfirm: 'Confirmer l’annulation',
     cancelCareTitle: 'Annuler la garde ?',
     cancelCareMessage: '{name} sera prévenu.',
@@ -967,7 +969,7 @@ export const fr = {
     cancelA11y: 'Annuler la demande envoyée à {name}',
     /** Friend button of a profile. */
     addButton: 'Ajouter en ami',
-    messageLabel: 'Un petit mot (facultatif)',
+    messageLabel: 'Un petit mot',
     messageHint: '300 caractères au maximum.',
     messagePlaceholder: 'Dis-lui qui tu es, ou où vous vous êtes croisés.',
     messageCounter: '{count}/{max}',

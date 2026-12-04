@@ -7612,6 +7612,72 @@
         ]
       }
     },
+    "/api/v1/feed/visit": {
+      "post": {
+        "tags": [
+          "Feed"
+        ],
+        "summary": "Record a visit to the feed: answers the number of Souvenir and NewWalk cards that appeared in your feed (filter All, the reader's point as in GET /feed) since your previous visit, your own items left out, then sets the visit to now. Above Feed:NewCountCap (20), newCount is the cap and capped is true. The first visit answers 0. lat and lng: both or neither, never stored.",
+        "operationId": "visitFeed",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedVisitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedVisitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/places": {
       "get": {
         "tags": [
@@ -12733,6 +12799,45 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "FeedVisitRequest": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "FeedVisitResponse": {
+        "required": [
+          "newCount",
+          "capped"
+        ],
+        "type": "object",
+        "properties": {
+          "newCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "capped": {
+            "type": "boolean"
           }
         }
       },

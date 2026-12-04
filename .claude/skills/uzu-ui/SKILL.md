@@ -9,7 +9,7 @@ The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (AD
 holds the rules that matter most and the checklist; the charter holds the detail.
 
 **The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example IconButton, SectionHeader, the coat block, the docked ActionBar).
+in code yet » (for example IconButton, the coat block, the docked ActionBar).
 The dark palette of the charter is in `tokens.ts`. The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
 in `tokens.ts` now, but no component reads them until its own migration step. Until the migration of `docs/plan-ui-charter.md` adds them:
@@ -82,7 +82,7 @@ with its test, exactly as the charter describes it.
 | Spacing | inset 16 · sections 24 · title to content 12 · cards 12 · card padding 16 · inside 8 | `spacing` |
 | Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii.xl` (28) |
 | Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
-| Rows | 56 one line · 68 avatar and two lines | `rowHeights` |
+| Rows | 56 one line · 68 avatar and two lines | `rowHeights`; `ListGroup` and `ListRow` draw them, `SectionHeader` the titles, `Card` has the variants `plain`, `list`, `media`, `tinted` |
 | Avatars | 24 · 32 · 44 · 64 · 96 | `avatarSizes` (`Avatar` still defaults to 48) |
 | Icons | 16 · 20 · 24 · 32 | `iconSizes` |
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android); `minTouchSize = 48` stays until phase B |

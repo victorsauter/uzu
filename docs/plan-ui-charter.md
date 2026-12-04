@@ -221,9 +221,9 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [ ] `Chip`: one component with `size` (36/44) and a `floating` variant on `Material`; selected is a
       filled warm black; `MapChip` and `FiltersPill` removed.
 - [x] `Badge` tones (`success`, `warning` on their soft pair), `CountBadge`, `StickerBadge` and the `Banner` icons.
-- [ ] `Card` variants `plain`, `list`, `media`, `tinted`; `ListGroup` and `ListRow` draw the hairlines
+- [x] `Card` variants `plain`, `list`, `media`, `tinted`; `ListGroup` and `ListRow` draw the hairlines
       (replaces 22 `padding: 0` overrides and 9 hand-drawn separators).
-- [ ] `SectionHeader` (heading, 24 above, 12 below, optional action).
+- [x] `SectionHeader` (heading, 24 above, 12 below, optional action).
 - [ ] `TextLink` with a 44 pt target.
 - [ ] `TextField` at 52; `DateField` and a `SelectField` drawn as fields.
 - [ ] `Avatar` takes a size name; `Skeleton` shapes use the same sizes.

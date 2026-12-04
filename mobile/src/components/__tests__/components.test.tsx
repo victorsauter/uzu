@@ -21,7 +21,7 @@ import {
   TextField,
   WalksMap,
 } from '..';
-import { errorIcon } from '../ErrorState';
+import { errorExpression } from '../ErrorState';
 
 describe('Button', () => {
   it('calls onPress', async () => {
@@ -328,13 +328,13 @@ describe('ErrorState: retry or leave', () => {
   });
 });
 
-describe('ErrorState icon', () => {
-  it('shows « hors ligne » only when the server could not be reached', () => {
-    expect(errorIcon(new ApiError({ kind: 'network' }))).toBe('offline');
-    expect(errorIcon(new ApiError({ kind: 'http', status: 404 }))).toBe('warning');
-    expect(errorIcon(new ApiError({ kind: 'http', status: 500 }))).toBe('warning');
-    expect(errorIcon(new ApiError({ kind: 'client' }))).toBe('warning');
-    expect(errorIcon(undefined)).toBe('warning');
+describe('ErrorState mascot', () => {
+  it('shows the sleeping mascot only when the server could not be reached', () => {
+    expect(errorExpression(new ApiError({ kind: 'network' }))).toBe('asleep');
+    expect(errorExpression(new ApiError({ kind: 'http', status: 404 }))).toBe('curious');
+    expect(errorExpression(new ApiError({ kind: 'http', status: 500 }))).toBe('curious');
+    expect(errorExpression(new ApiError({ kind: 'client' }))).toBe('curious');
+    expect(errorExpression(undefined)).toBe('curious');
   });
 });
 

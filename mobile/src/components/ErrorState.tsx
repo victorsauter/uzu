@@ -4,7 +4,7 @@ import { ApiError, errorMessage } from '@/api/errors';
 import { t } from '@/strings';
 
 import { EmptyState } from './EmptyState';
-import type { IconName } from './Icon';
+import type { MascotExpression } from './Mascot';
 
 export interface ErrorStateProps {
   /** The error to explain (an `ApiError` gives a precise French message). */
@@ -20,11 +20,12 @@ export interface ErrorStateProps {
 }
 
 /**
- * The « hors ligne » icon is for a request that did not reach the server; any
- * other error (a 404, a refusal, a server fault) gets the warning.
+ * The sleeping mascot is for a request that did not reach the server (« asleep »: offline, charter
+ * 4.21); any other error (a 404, a refusal, a server fault) gets the curious one. The mascot never
+ * scolds, and it never looks alarmed.
  */
-export function errorIcon(error: unknown): IconName {
-  return error instanceof ApiError && error.kind === 'network' ? 'offline' : 'warning';
+export function errorExpression(error: unknown): MascotExpression {
+  return error instanceof ApiError && error.kind === 'network' ? 'asleep' : 'curious';
 }
 
 /**
@@ -58,7 +59,8 @@ export function leaveScreen(): void {
 /**
  * Error of a screen. A transient failure offers « Réessayer »; a definitive
  * one (404, 403…) offers « Retour » instead, since asking again is useless. A
- * 404 is not « a problem »: its title says the thing cannot be found.
+ * 404 is not « a problem »: its title says the thing cannot be found. Drawn as an `EmptyState`
+ * (charter 4.14): the mascot, the title, the explanation and at most one primary button.
  */
 export function ErrorState({ error, message, notFoundTitle, onRetry }: ErrorStateProps) {
   const definitive = isDefinitiveError(error);
@@ -67,7 +69,7 @@ export function ErrorState({ error, message, notFoundTitle, onRetry }: ErrorStat
     : t.states.errorTitle;
   return (
     <EmptyState
-      icon={errorIcon(error)}
+      expression={errorExpression(error)}
       title={title}
       message={message ?? errorMessage(error)}
       action={

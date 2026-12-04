@@ -18,6 +18,7 @@ import { MESSAGE_MAX_LENGTH } from '@/api/messages';
 import { usePublicUser } from '@/api/profile';
 import { useSession } from '@/auth';
 import {
+  ActionMenu,
   Button,
   CarerCard,
   DogCard,
@@ -29,11 +30,13 @@ import {
   ProfileHeader,
   ProfileStats,
   Screen,
+  SectionHeader,
   SocialProof,
   SouvenirsSection,
   TagList,
   Text,
   TextField,
+  type ActionMenuAction,
 } from '@/components';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { reportHref } from '@/lib/report';
@@ -128,9 +131,12 @@ function WriteButton({ userId, name }: { userId: string; name: string }) {
 }
 
 /**
- * Public profile of any user: cover, name, commune, figures (the friend count opens the list when I
- * may see it), the friend button and « Ce qui vous relie », « À propos » with the interests, the dogs
- * and the « Garde » block (first for a member without a dog); block and report when it is not me.
+ * Public profile of any user (charter 6.4): avatar and name on one row (no cover photo), commune,
+ * figures (the friend count opens the list when I may see it), the friend button and « Ce qui vous
+ * relie », « À propos » with the interests, the dogs and the « Garde » block (first for a member
+ * without a dog). When it is not me, the « … » menu at the top right holds « Signaler » and
+ * « Bloquer »; the friend action is the one primary button, « Écrire » and « Demander une garde »
+ * are tonal.
  */
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -230,94 +236,143 @@ export default function PublicProfileScreen() {
   }
 
   const dogsSection = (
-    <View style={{ gap: spacing.md }}>
-      <Text variant="heading">{format(t.profile.dogsOf, { name: displayName })}</Text>
+    <View>
+      <SectionHeader first title={format(t.profile.dogsOf, { name: displayName })} />
       {dogs.length === 0 ? (
         <Text color="textMuted">{t.profile.noDogsPublic}</Text>
       ) : (
-        dogs.map((dog) => (
-          <DogCard
-            key={dog.id}
-            dog={dog}
-            profileUserId={id}
-            onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
-          />
-        ))
+        <View style={{ gap: spacing.md }}>
+          {dogs.map((dog) => (
+            <DogCard
+              key={dog.id}
+              dog={dog}
+              profileUserId={id}
+              onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
+            />
+          ))}
+        </View>
       )}
     </View>
   );
   // « Demander une garde » to someone who offers to look after dogs, for my dogs as owner or co-owner.
   const canAskCare = !itsMe && !blocked && dogsICanRequestCareFor(myDogs.data ?? []).length > 0;
   const carerSection = carerProfile ? (
-    <View style={{ gap: spacing.md }}>
-      <Text variant="heading">{t.carer.blockTitle}</Text>
-      <CarerCard profile={carerProfile} />
-      {canAskCare ? (
-        <Button
-          label={t.care.askCare}
-          onPress={() =>
-            router.push({ pathname: '/care-requests/new', params: { targetUserId: id } })
-          }
-        />
-      ) : null}
+    <View>
+      <SectionHeader first title={t.carer.blockTitle} />
+      <View style={{ gap: spacing.md }}>
+        <CarerCard profile={carerProfile} />
+        {canAskCare ? (
+          <Button
+            label={t.care.askCare}
+            variant="tonal"
+            onPress={() =>
+              router.push({ pathname: '/care-requests/new', params: { targetUserId: id } })
+            }
+          />
+        ) : null}
+      </View>
     </View>
   ) : null;
+  // Secondary and destructive actions go to the « … » menu (charter 5.1, 6.4); unblocking, the one
+  // action of a blocked profile, stays visible as a tonal button.
+  const menuActions: ActionMenuAction[] = [
+    { id: 'report', label: t.report.action },
+    ...(blocked || blocks.isPending
+      ? []
+      : [{ id: 'block', label: t.block.action, destructive: true }]),
+  ];
+  function onMenuAction(action: string) {
+    if (action === 'report') router.push(reportHref('user', id, displayName));
+    else if (action === 'block') confirmBlock();
+  }
 
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <ProfileHeader
-        name={displayName}
-        photo={user.data}
-        cover={user.data}
-        areaLabel={homeAreaLabel}
-        memberSince={memberSince}
-        activeRecently={activeRecently}
-      />
-      {blocked ? <Text color="textMuted">{t.block.blockedNote}</Text> : null}
-      {!itsMe && !blocked ? (
-        <FriendButton
-          state={friendshipState}
+    <Screen edges={['left', 'right', 'bottom']} contentStyle={{ gap: spacing.xl }}>
+      <View style={{ gap: spacing.lg }}>
+        <ProfileHeader
           name={displayName}
-          busy={friendBusy}
-          error={friendError}
-          onSend={(message) => {
-            setFriendError(null);
-            sendRequest.mutate({ userId: id, message }, friendOptions);
-          }}
-          onCancel={friendWrite(
-            () => friendshipId && cancelRequest.mutate(friendshipId, friendOptions),
-          )}
-          onAccept={friendWrite(
-            () => friendshipId && acceptRequest.mutate(friendshipId, friendOptions),
-          )}
-          onIgnore={friendWrite(
-            () => friendshipId && ignoreRequest.mutate(friendshipId, friendOptions),
-          )}
-          onRemove={friendWrite(() => removeFriend.mutate(id, friendOptions))}
+          photo={user.data}
+          areaLabel={homeAreaLabel}
+          memberSince={memberSince}
+          activeRecently={activeRecently}
+          action={
+            itsMe ? undefined : (
+              <ActionMenu
+                testID="profile-menu"
+                label={format(t.profile.actionsA11y, { name: displayName })}
+                actions={menuActions}
+                onAction={onMenuAction}
+              />
+            )
+          }
         />
-      ) : null}
-      {!itsMe && !blocked && canMessage ? <WriteButton userId={id} name={displayName} /> : null}
-      <ProfileStats
-        stats={stats}
-        friendCount={friendCount}
-        onFriendsPress={
-          friendsVisible
-            ? () =>
-                router.push(itsMe ? '/friends' : { pathname: '/friends', params: { userId: id } })
-            : undefined
-        }
-        friendsHint={format(t.friends.figureOpenA11y, { name: displayName })}
-        reviews={reviews}
-        onReviewsPress={() =>
-          router.push({ pathname: '/reviews/[userId]', params: { userId: id } })
-        }
-        reviewsHint={format(t.review.figureOpenA11y, { name: displayName })}
-      />
-      {!itsMe && socialProof ? <SocialProof proof={socialProof} name={displayName} /> : null}
+        {blocked ? <Text color="textMuted">{t.block.blockedNote}</Text> : null}
+        {!itsMe && !blocked ? (
+          <FriendButton
+            state={friendshipState}
+            name={displayName}
+            busy={friendBusy}
+            error={friendError}
+            onSend={(message) => {
+              setFriendError(null);
+              sendRequest.mutate({ userId: id, message }, friendOptions);
+            }}
+            onCancel={friendWrite(
+              () => friendshipId && cancelRequest.mutate(friendshipId, friendOptions),
+            )}
+            onAccept={friendWrite(
+              () => friendshipId && acceptRequest.mutate(friendshipId, friendOptions),
+            )}
+            onIgnore={friendWrite(
+              () => friendshipId && ignoreRequest.mutate(friendshipId, friendOptions),
+            )}
+            onRemove={friendWrite(() => removeFriend.mutate(id, friendOptions))}
+          />
+        ) : null}
+        {!itsMe && !blocked && canMessage ? <WriteButton userId={id} name={displayName} /> : null}
+        {!itsMe && blocked ? (
+          <Button
+            label={t.block.unblock}
+            accessibilityLabel={format(t.block.unblockA11y, { name: displayName })}
+            variant="tonal"
+            loading={unblock.isPending}
+            onPress={() => {
+              setActionError(null);
+              unblock.mutate(id, { onError });
+            }}
+          />
+        ) : null}
+        {actionError ? (
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {actionError}
+          </Text>
+        ) : null}
+      </View>
       <View style={{ gap: spacing.md }}>
-        <Text variant="heading">{t.profile.about}</Text>
-        <Text color={bio ? 'text' : 'textMuted'}>{bio || t.profile.noBio}</Text>
-        <TagList labels={interestTags.map((tag) => enumLabel('InterestTag', tag))} />
+        <ProfileStats
+          stats={stats}
+          friendCount={friendCount}
+          onFriendsPress={
+            friendsVisible
+              ? () =>
+                  router.push(itsMe ? '/friends' : { pathname: '/friends', params: { userId: id } })
+              : undefined
+          }
+          friendsHint={format(t.friends.figureOpenA11y, { name: displayName })}
+          reviews={reviews}
+          onReviewsPress={() =>
+            router.push({ pathname: '/reviews/[userId]', params: { userId: id } })
+          }
+          reviewsHint={format(t.review.figureOpenA11y, { name: displayName })}
+        />
+        {!itsMe && socialProof ? <SocialProof proof={socialProof} name={displayName} /> : null}
+      </View>
+      <View>
+        <SectionHeader first title={t.profile.about} />
+        <View style={{ gap: spacing.md }}>
+          <Text color={bio ? 'text' : 'textMuted'}>{bio || t.profile.noBio}</Text>
+          <TagList labels={interestTags.map((tag) => enumLabel('InterestTag', tag))} />
+        </View>
       </View>
       {dogs.length === 0 ? (
         // Without a dog, what the person offers comes first; an empty « chiens » list only shows without it.
@@ -334,41 +389,6 @@ export default function PublicProfileScreen() {
         onAdd={itsMe ? () => router.push('/souvenirs/new') : undefined}
         emptyMessage={itsMe ? t.souvenir.emptyMine : t.souvenir.emptyOther}
       />
-      {!itsMe ? (
-        <View style={{ gap: spacing.md }}>
-          {blocked ? (
-            <Button
-              label={t.block.unblock}
-              accessibilityLabel={format(t.block.unblockA11y, { name: displayName })}
-              variant="tonal"
-              loading={unblock.isPending}
-              onPress={() => {
-                setActionError(null);
-                unblock.mutate(id, { onError });
-              }}
-            />
-          ) : (
-            <Button
-              label={t.block.action}
-              accessibilityLabel={format(t.block.actionA11y, { name: displayName })}
-              variant="tonal"
-              disabled={blocks.isPending}
-              loading={block.isPending}
-              onPress={confirmBlock}
-            />
-          )}
-          <Button
-            label={t.report.action}
-            variant="tonal"
-            onPress={() => router.push(reportHref('user', id, displayName))}
-          />
-          {actionError ? (
-            <Text color="danger" accessibilityLiveRegion="polite">
-              {actionError}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
     </Screen>
   );
 }

@@ -1,23 +1,20 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
 
 import { flattenPages } from '@/api/friends';
 import { usePublicUser } from '@/api/profile';
 import { useUserReviews } from '@/api/reviews';
 import { useSession } from '@/auth';
 import {
-  Button,
-  ErrorState,
-  LoadingState,
+  ListGroup,
+  ListScreen,
   RatingSummary,
   ReviewRow,
-  Screen,
-  Text,
+  SectionHeader,
+  TextLink,
 } from '@/components';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
 import { format, t } from '@/strings';
-import { useTheme } from '@/theme';
 
 /**
  * The published reviews a person received, newest first, with their average: author, rating, date
@@ -26,55 +23,51 @@ import { useTheme } from '@/theme';
  */
 export default function ReviewsScreen() {
   const { userId } = useLocalSearchParams<{ userId: string }>();
-  const { spacing } = useTheme();
   const router = useGuardedRouter();
   const { user: me } = useSession();
   const reviews = useUserReviews(userId);
   const profile = usePublicUser(userId);
   const items = flattenPages(reviews.data);
   const itsMe = me?.id === userId;
-
-  if (reviews.isPending) {
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
-  }
-  if (reviews.isError) {
-    return (
-      <Screen scroll={false}>
-        <ErrorState
-          error={reviews.error}
-          notFoundTitle={t.review.notFoundTitle}
-          onRetry={() => reviews.refetch()}
-        />
-      </Screen>
-    );
-  }
   const summary = profile.data?.reviews;
+
+  const status = reviews.isPending
+    ? 'loading'
+    : reviews.isError
+      ? 'error'
+      : items.length === 0
+        ? 'empty'
+        : 'ready';
   return (
-    <Screen edges={['left', 'right', 'bottom']}>
+    <>
       <Stack.Screen options={{ title: t.review.listTitle }} />
-      {summary && summary.count > 0 ? (
-        <View style={{ gap: spacing.xs }}>
-          {profile.data ? (
-            <Text variant="heading">
-              {itsMe
-                ? t.review.aboutMe
-                : format(t.review.aboutPerson, { name: profile.data.displayName })}
-            </Text>
-          ) : null}
-          <RatingSummary summary={summary} />
-        </View>
-      ) : null}
-      {items.length === 0 ? (
-        <View style={{ gap: spacing.xs }}>
-          <Text variant="heading">{t.review.emptyTitle}</Text>
-          <Text color="textMuted">{itsMe ? t.review.emptyMine : t.review.emptyOther}</Text>
-        </View>
-      ) : (
-        <>
+      <ListScreen
+        edges={['left', 'right', 'bottom']}
+        status={status}
+        error={{
+          error: reviews.error,
+          notFoundTitle: t.review.notFoundTitle,
+          onRetry: () => reviews.refetch(),
+        }}
+        empty={{
+          title: t.review.emptyTitle,
+          message: itsMe ? t.review.emptyMine : t.review.emptyOther,
+        }}
+      >
+        {summary && summary.count > 0 && profile.data ? (
+          <>
+            <SectionHeader
+              first
+              title={
+                itsMe
+                  ? t.review.aboutMe
+                  : format(t.review.aboutPerson, { name: profile.data.displayName })
+              }
+            />
+            <RatingSummary summary={summary} />
+          </>
+        ) : null}
+        <ListGroup>
           {items.map((review) => (
             <ReviewRow
               key={review.id}
@@ -99,16 +92,16 @@ export default function ReviewsScreen() {
               }
             />
           ))}
-          {reviews.hasNextPage ? (
-            <Button
-              label={t.review.loadMore}
-              variant="tonal"
-              loading={reviews.isFetchingNextPage}
-              onPress={() => reviews.fetchNextPage()}
-            />
-          ) : null}
-        </>
-      )}
-    </Screen>
+        </ListGroup>
+        {reviews.hasNextPage ? (
+          <TextLink
+            label={t.review.loadMore}
+            accessibilityRole="button"
+            disabled={reviews.isFetchingNextPage}
+            onPress={() => reviews.fetchNextPage()}
+          />
+        ) : null}
+      </ListScreen>
+    </>
   );
 }

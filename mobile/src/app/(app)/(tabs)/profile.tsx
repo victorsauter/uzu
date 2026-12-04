@@ -1,6 +1,6 @@
 import { type Href } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { REPORTS_LIMIT, useAdminReports } from '@/api/admin';
@@ -13,17 +13,16 @@ import {
   AgendaButton,
   Banner,
   Button,
-  Card,
+  CoatBlock,
   DogCard,
-  EmptyState,
   ErrorState,
   GallerySection,
-  Icon,
-  ListItem,
+  ListGroup,
+  ListRow,
   OrganizationCard,
   ProfileHeader,
-  ProfileStats,
   Screen,
+  SectionHeader,
   SkeletonList,
   SouvenirsSection,
   TagList,
@@ -34,13 +33,13 @@ import { openReportsSummary } from '@/lib/admin';
 import { ownedDogsCount } from '@/lib/dogMembers';
 import { limits } from '@/lib/forms';
 import { useRefetchOnFocus } from '@/lib/hooks';
+import { formatAverage } from '@/lib/reviews';
 import { enumLabel, format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 interface Entry {
   label: string;
   href: Href;
-  danger?: boolean;
 }
 
 const organizationEntries: Entry[] = [
@@ -54,49 +53,32 @@ const settingsEntries: Entry[] = [
   { label: t.settings.blocked, href: '/blocked' },
   { label: t.settings.terms, href: '/terms' },
   { label: t.settings.privacy, href: '/privacy' },
-  { label: t.settings.deleteAccount, href: '/delete-account', danger: true },
 ];
 
-/** Rows with a chevron in one card: the compact way to list entry points on a small phone. */
-function EntryList({ entries }: { entries: Entry[] }) {
-  const router = useGuardedRouter();
-  const { colors } = useTheme();
-  return (
-    <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-      {entries.map((entry, index) => (
-        <View
-          key={entry.label}
-          style={index > 0 ? { borderTopWidth: 1, borderTopColor: colors.border } : undefined}
-        >
-          <ListItem
-            title={entry.label}
-            danger={entry.danger}
-            right={<Icon name="chevron" size="sm" color="textMuted" />}
-            onPress={() => router.push(entry.href)}
-          />
-        </View>
-      ))}
-    </Card>
-  );
+/**
+ * Entry points with a chevron, as the rows of one grouped list (charter 4.8). An array, not a
+ * component: a `ListGroup` numbers its direct children, and each one is one row.
+ */
+function entryRows(entries: Entry[], open: (href: Href) => void) {
+  return entries.map((entry) => (
+    <ListRow key={entry.label} title={entry.label} onPress={() => open(entry.href)} />
+  ));
 }
 
 /**
  * « Modération », for administrators only: the open reports are the list the screen itself reads
  * (`GET /admin/reports`, oldest first), counted here, so no request exists just for the figure.
  */
-function ModerationEntry() {
+function ModerationRow() {
   const router = useGuardedRouter();
   const open = useAdminReports('Open');
   useRefetchOnFocus(open.refetch);
   return (
-    <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-      <ListItem
-        title={t.admin.entry}
-        subtitle={open.data ? openReportsSummary(open.data.length, REPORTS_LIMIT) : undefined}
-        right={<Icon name="chevron" size="sm" color="textMuted" />}
-        onPress={() => router.push('/admin/reports')}
-      />
-    </Card>
+    <ListRow
+      title={t.admin.entry}
+      subtitle={open.data ? openReportsSummary(open.data.length, REPORTS_LIMIT) : undefined}
+      onPress={() => router.push('/admin/reports')}
+    />
   );
 }
 
@@ -136,32 +118,71 @@ export default function ProfileScreen() {
   const myOrganizations = (organizations.data ?? []).filter(
     ({ membership }) => membership.status !== 'Declined',
   );
+  const stats = publicMe.data?.stats;
+  const reviews = publicMe.data?.reviews;
+  const average =
+    reviews && reviews.count > 0 && reviews.average !== null
+      ? formatAverage(reviews.average)
+      : undefined;
+  const open = (href: Href) => router.push(href);
 
   // Loaded and empty: a member without a dog (not while it loads, so the order does not jump).
   const noDog = dogs.isSuccess && dogs.data.length === 0;
-  const friendsCard = (
-    <Card key="friends" style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-      <ListItem
-        title={t.friends.entry}
-        subtitle={friendsSubtitle}
-        right={<Icon name="chevron" size="sm" color="textMuted" />}
-        onPress={() => router.push('/friends')}
-      />
-    </Card>
+  const dogLimitReached = dogs.isSuccess && ownedDogsCount(dogs.data) >= limits.dogsMax;
+  const addDog = { label: t.dog.add, onPress: () => router.push('/dogs/new') };
+  const friendsRow = (
+    <ListRow
+      key="friends"
+      title={t.friends.entry}
+      subtitle={friendsSubtitle}
+      onPress={() => router.push('/friends')}
+    />
   );
-  const carerCard = (
-    <Card key="carer" style={{ padding: 0, overflow: 'hidden', gap: 0 }}>
-      <ListItem
-        title={t.profile.carerEntry}
-        subtitle={carer.data?.isAvailable ? t.profile.carerEntryAvailable : t.profile.carerEntryOff}
-        right={<Icon name="chevron" size="sm" color="textMuted" />}
-        onPress={() => router.push('/carer-profile')}
-      />
-    </Card>
+  const carerRow = (
+    <ListRow
+      key="carer"
+      title={t.profile.carerEntry}
+      subtitle={carer.data?.isAvailable ? t.profile.carerEntryAvailable : t.profile.carerEntryOff}
+      onPress={() => router.push('/carer-profile')}
+    />
+  );
+
+  // « Mes chiens »: the one coat block of the screen (charter 6.4, 2.3).
+  const dogsBlock = dogs.isPending ? (
+    <CoatBlock coat="sand" title={t.profile.myDogs}>
+      <SkeletonList shape="dog" count={2} testID="dogs-skeleton" />
+    </CoatBlock>
+  ) : dogs.isError ? (
+    <CoatBlock coat="sand" title={t.profile.myDogs}>
+      <ErrorState error={dogs.error} onRetry={() => dogs.refetch()} />
+    </CoatBlock>
+  ) : dogs.data.length === 0 ? (
+    <CoatBlock coat="sand" title={t.profile.myDogs} button={addDog}>
+      <Text variant="subheading">{t.dog.myDogsEmptyTitle}</Text>
+      <Text>{t.dog.myDogsEmptyMessage}</Text>
+    </CoatBlock>
+  ) : (
+    // The API refuses a 21st dog: explain rather than offer a button that fails.
+    <CoatBlock coat="sand" title={t.profile.myDogs} button={dogLimitReached ? undefined : addDog}>
+      <View style={{ gap: spacing.md }}>
+        {dogs.data.map((dog) => (
+          <DogCard
+            key={dog.id}
+            dog={dog}
+            profileUserId={user?.id}
+            showMyRole
+            onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
+          />
+        ))}
+      </View>
+      {dogLimitReached ? (
+        <Text accessibilityLiveRegion="polite">{t.errors['dog.limit_reached']}</Text>
+      ) : null}
+    </CoatBlock>
   );
 
   return (
-    <Screen edges={['top', 'left', 'right']}>
+    <Screen edges={['top', 'left', 'right']} contentStyle={{ gap: spacing.xl }}>
       {profile?.status === 'Suspended' ? (
         <Banner
           title={t.settings.suspendedTitle}
@@ -170,29 +191,16 @@ export default function ProfileScreen() {
         />
       ) : null}
 
-      <ProfileHeader
-        name={name}
-        title={format(t.profile.greeting, { name })}
-        photo={profile}
-        cover={profile}
-        areaLabel={profile?.homeArea?.label}
-        memberSince={publicMe.data?.memberSince ?? profile?.createdAt.slice(0, 10)}
-        activeRecently={publicMe.data?.activeRecently}
-        action={<AgendaButton variant="floating" />}
-      />
-      {publicMe.data ? (
-        <ProfileStats
-          stats={publicMe.data.stats}
-          friendCount={publicMe.data.friendCount}
-          onFriendsPress={() => router.push('/friends')}
-          reviews={publicMe.data.reviews}
-          onReviewsPress={() =>
-            router.push({ pathname: '/reviews/[userId]', params: { userId: publicMe.data.id } })
-          }
-          reviewsHint={t.review.seeAll}
+      <View style={{ gap: spacing.lg }}>
+        <ProfileHeader
+          name={name}
+          title={format(t.profile.greeting, { name })}
+          photo={profile}
+          areaLabel={profile?.homeArea?.label}
+          memberSince={publicMe.data?.memberSince ?? profile?.createdAt.slice(0, 10)}
+          activeRecently={publicMe.data?.activeRecently}
+          action={<AgendaButton variant="floating" />}
         />
-      ) : null}
-      <View style={{ gap: spacing.md }}>
         <Text color={profile?.bio ? 'text' : 'textMuted'}>{profile?.bio || t.profile.noBio}</Text>
         <TagList
           labels={(profile?.interestTags ?? []).map((tag) => enumLabel('InterestTag', tag))}
@@ -203,41 +211,39 @@ export default function ProfileScreen() {
           onPress={() => router.push('/edit-profile')}
         />
       </View>
-      {/* Someone without a dog starts with what they can offer: looking after dogs. */}
-      {noDog ? [carerCard, friendsCard] : [friendsCard, carerCard]}
 
-      <Text variant="heading">{t.profile.myDogs}</Text>
-      {dogs.isPending ? (
-        <SkeletonList shape="dog" count={2} testID="dogs-skeleton" />
-      ) : dogs.isError ? (
-        <ErrorState error={dogs.error} onRetry={() => dogs.refetch()} />
-      ) : dogs.data.length === 0 ? (
-        <EmptyState
-          title={t.dog.myDogsEmptyTitle}
-          message={t.dog.myDogsEmptyMessage}
-          action={{ label: t.dog.add, onPress: () => router.push('/dogs/new') }}
-        />
-      ) : (
-        <View style={{ gap: spacing.md }}>
-          {dogs.data.map((dog) => (
-            <DogCard
-              key={dog.id}
-              dog={dog}
-              profileUserId={user?.id}
-              showMyRole
-              onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
+      {dogsBlock}
+
+      <View>
+        <SectionHeader first title={t.profile.activityTitle} />
+        <ListGroup>
+          {/* Someone without a dog starts with what they can offer: looking after dogs. */}
+          {noDog ? carerRow : null}
+          {stats ? (
+            <ListRow key="walks" title={t.profile.activityWalks} value={String(stats.walksDone)} />
+          ) : null}
+          {stats ? (
+            <ListRow
+              key="buddies"
+              title={t.profile.activityBuddies}
+              value={String(stats.walkBuddies)}
             />
-          ))}
-          {ownedDogsCount(dogs.data) >= limits.dogsMax ? (
-            // The API refuses a 21st dog: explain rather than offer a button that fails.
-            <Text color="textMuted" accessibilityLiveRegion="polite">
-              {t.errors['dog.limit_reached']}
-            </Text>
-          ) : (
-            <Button label={t.dog.add} variant="tonal" onPress={() => router.push('/dogs/new')} />
-          )}
-        </View>
-      )}
+          ) : null}
+          {friendsRow}
+          {reviews && average ? (
+            <ListRow
+              key="reviews"
+              title={t.profile.activityReviews}
+              value={`${average} · ${plural(t.review.count, reviews.count)}`}
+              accessibilityLabel={format(t.review.summaryA11y, { count: reviews.count, average })}
+              onPress={() =>
+                router.push({ pathname: '/reviews/[userId]', params: { userId: user?.id ?? '' } })
+              }
+            />
+          ) : null}
+          {noDog ? null : carerRow}
+        </ListGroup>
+      </View>
 
       {user ? (
         <>
@@ -250,44 +256,71 @@ export default function ProfileScreen() {
         </>
       ) : null}
 
-      <Text variant="heading">{t.organization.mine}</Text>
-      {organizations.isPending ? (
-        <SkeletonList shape="card" count={1} testID="organizations-skeleton" />
-      ) : organizations.isError ? (
-        <ErrorState error={organizations.error} onRetry={() => organizations.refetch()} />
-      ) : myOrganizations.length === 0 ? (
-        <Text color="textMuted">{t.organization.mineEmpty}</Text>
-      ) : (
-        <View style={{ gap: spacing.md }}>
-          {myOrganizations.map(({ organization, membership }) => (
-            <OrganizationCard
-              key={organization.id}
-              organization={organization}
-              membership={membership}
-              onPress={() =>
-                router.push({ pathname: '/organizations/[id]', params: { id: organization.id } })
-              }
-            />
-          ))}
+      <View>
+        <SectionHeader first title={t.organization.mine} />
+        {organizations.isPending ? (
+          <SkeletonList shape="card" count={1} testID="organizations-skeleton" />
+        ) : organizations.isError ? (
+          <ErrorState error={organizations.error} onRetry={() => organizations.refetch()} />
+        ) : myOrganizations.length === 0 ? (
+          <Text color="textMuted">{t.organization.mineEmpty}</Text>
+        ) : (
+          <View style={{ gap: spacing.md }}>
+            {myOrganizations.map(({ organization, membership }) => (
+              <OrganizationCard
+                key={organization.id}
+                organization={organization}
+                membership={membership}
+                onPress={() =>
+                  router.push({ pathname: '/organizations/[id]', params: { id: organization.id } })
+                }
+              />
+            ))}
+          </View>
+        )}
+        <View style={{ marginTop: spacing.md }}>
+          <ListGroup>{entryRows(organizationEntries, open)}</ListGroup>
         </View>
-      )}
-      <EntryList entries={organizationEntries} />
+      </View>
 
-      <Text variant="heading">{t.settings.title}</Text>
-      <Text variant="subheading">{t.discoverLayout.title}</Text>
-      <LayoutSetting />
-      {profile?.isAdmin ? <ModerationEntry /> : null}
-      <EntryList entries={settingsEntries} />
+      <View>
+        <SectionHeader first title={t.settings.title} />
+        <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
+          <Text variant="subheading">{t.discoverLayout.title}</Text>
+          <LayoutSetting />
+        </View>
+        <ListGroup>
+          {profile?.isAdmin ? <ModerationRow key="moderation" /> : null}
+          {entryRows(settingsEntries, open)}
+        </ListGroup>
+      </View>
 
-      <Button
-        label={t.auth.signOut}
-        variant="danger"
-        loading={signingOut}
-        onPress={async () => {
-          setSigningOut(true);
-          await signOut();
-        }}
-      />
+      <View>
+        <SectionHeader first title={t.profile.accountTitle} />
+        <View style={{ gap: spacing.md }}>
+          <ListGroup>
+            <ListRow
+              title={t.auth.signOut}
+              chevron={false}
+              trailing={signingOut ? <ActivityIndicator /> : undefined}
+              onPress={async () => {
+                if (signingOut) return;
+                setSigningOut(true);
+                await signOut();
+              }}
+            />
+          </ListGroup>
+          {/* Irreversible: plain red text here; the filled button is only in its confirmation (charter 5.4). */}
+          <ListGroup>
+            <ListRow
+              title={t.settings.deleteAccount}
+              chevron={false}
+              danger
+              onPress={() => router.push('/delete-account')}
+            />
+          </ListGroup>
+        </View>
+      </View>
     </Screen>
   );
 }

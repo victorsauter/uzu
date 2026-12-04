@@ -99,25 +99,18 @@ describe('Avatar variants', () => {
 });
 
 describe('ProfileHeader variants', () => {
-  it('requests the cover and avatar variants with their previews', async () => {
-    await renderWithTheme(<ProfileHeader name="Marie Schmitt" photo={member} cover={member} />);
+  it('requests the avatar variant with its preview, and draws no cover', async () => {
+    await renderWithTheme(<ProfileHeader name="Marie Schmitt" photo={member} />);
 
-    const cover = screen.getByLabelText('Photo de couverture de Marie Schmitt');
-    expect(cover.props.source.uri).toBe(photoUri('/photos/c-828.webp'));
-    expect(cover.props.placeholder).toEqual({ thumbhash: 'COVERHASH' });
+    expect(screen.queryByLabelText(/couverture/)).toBeNull();
     const avatar = screen.getByLabelText('Photo de Marie Schmitt');
     expect(avatar.props.source.uri).toBe(photoUri('/photos/a-256.webp'));
     expect(avatar.props.placeholder).toEqual({ thumbhash: 'AVATARHASH' });
   });
 
   it('keeps the originals with an API that does not send the new fields', async () => {
-    await renderWithTheme(
-      <ProfileHeader name="Marie Schmitt" photo={oldMember} cover={oldMember} />,
-    );
+    await renderWithTheme(<ProfileHeader name="Marie Schmitt" photo={oldMember} />);
 
-    expect(screen.getByLabelText('Photo de couverture de Marie Schmitt').props.source.uri).toBe(
-      photoUri('/photos/c.jpg'),
-    );
     expect(screen.getByLabelText('Photo de Marie Schmitt').props.source.uri).toBe(
       photoUri('/photos/a.jpg'),
     );
@@ -127,7 +120,7 @@ describe('ProfileHeader variants', () => {
 describe('PhotoPicker variants', () => {
   const none = { picked: null, onPick: jest.fn() };
 
-  it('previews the avatar with its variant and the cover with its own', async () => {
+  it('previews the avatar with its variant', async () => {
     await renderWithTheme(<PhotoPicker name="Marie Schmitt" photo={member} {...none} />);
     expect(screen.getByLabelText('Photo de Marie Schmitt').props.source.uri).toBe(
       photoUri('/photos/a-256.webp'),
@@ -135,30 +128,17 @@ describe('PhotoPicker variants', () => {
     expect(screen.getByLabelText('Photo de Marie Schmitt').props.placeholder).toEqual({
       thumbhash: 'AVATARHASH',
     });
-
-    await renderWithTheme(
-      <PhotoPicker variant="cover" name="La couverture" photo={member} {...none} />,
-    );
-    const cover = screen.getByLabelText('La couverture');
-    expect(cover.props.source.uri).toBe(photoUri('/photos/c-828.webp'));
-    expect(cover.props.placeholder).toEqual({ thumbhash: 'COVERHASH' });
   });
 
   it('shows a photo just picked as it is, without a preview', async () => {
     const picked = { uri: 'file:///var/mobile/picked.jpg', name: 'p.jpg', type: 'image/jpeg' };
     await renderWithTheme(
-      <PhotoPicker
-        variant="cover"
-        name="La couverture"
-        photo={member}
-        picked={picked}
-        onPick={jest.fn()}
-      />,
+      <PhotoPicker name="Marie Schmitt" photo={member} picked={picked} onPick={jest.fn()} />,
     );
 
-    const cover = screen.getByLabelText('La couverture');
-    expect(cover.props.source.uri).toBe('file:///var/mobile/picked.jpg');
-    expect(cover.props.placeholder).toBeUndefined();
+    const avatar = screen.getByLabelText('Photo de Marie Schmitt');
+    expect(avatar.props.source.uri).toBe('file:///var/mobile/picked.jpg');
+    expect(avatar.props.placeholder).toBeUndefined();
   });
 });
 

@@ -530,7 +530,8 @@ only (« Chaque semaine », « 8 places restantes »).
 - **Maps to:** `CoatBlock.tsx` (**In code** since B7; shown in the development gallery only, the screens
   adopt it in phase D). Props: `coat` (`fawn`, `warmBlack`, `sand`), `kicker`, `title`, `text`,
   `button`, `sticker` (a `StickerBadge`), `strip` (the map strip slot), `caption` (a line under the
-  strip, the place of a walk), `onPress` and `onPressIn` (the whole block is the target; the inner button
+  strip, the place of a walk), `children` (content between the text and the strip: the dog cards of
+  the profile's sand block), `onPress` and `onPressIn` (the whole block is the target; the inner button
   is then only drawn and hidden from the screen reader).
 - **Purpose:** the one strong element of a screen. A solid block in a colour of the dog's coat.
 
@@ -1161,8 +1162,11 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
   headers, sheets and Android back of phase F are not.
 - **Screens:** the feed (« Fil », step D1) is migrated: greeting row, coat block, `media` souvenir card,
-  end line. The other families are not. The profile still has its cover photo; the API still carries
-  it until step D4 (removal specified in V2 §4.1). In the feed, not in code: the compact « … » menu of
+  end line. The profile (step D3: own profile, another member's profile, edit profile, reviews) is
+  migrated: no cover photo, « Mes chiens » as the sand coat block, grouped lists, the « … » menu of
+  another member's profile; the API still carries the cover until step D4 (removal specified in V2
+  §4.1), and the leftovers of the cover in `api/photo.ts`, `photos.ts` and the fixtures go with it. The
+  other families are not. In the feed, not in code: the compact « … » menu of
   a souvenir header, the paw stamp on a double tap of a photo (4.22) and the asleep mascot at the end of
   the list (the greeting already holds the mascot of the screen); the other cards (new dog, birthday,
   care request) keep their buttons for now.

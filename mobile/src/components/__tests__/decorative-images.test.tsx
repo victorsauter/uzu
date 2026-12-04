@@ -34,7 +34,7 @@ describe('decorative images', () => {
 
   // Every picture sitting inside a button or a tile that already has an accessible name says so.
   it.each([
-    ['src/app/(app)/souvenirs/new.tsx', 1],
+    ['src/components/PhotoPicker.tsx', 1],
     ['src/components/SouvenirCard.tsx', 1],
     ['src/components/OrganizationPhotos.tsx', 1],
     ['src/components/SouvenirSections.tsx', 1],

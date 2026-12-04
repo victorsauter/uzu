@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -184,5 +184,73 @@ describe('PhotoGrid and PhotoViewer variants', () => {
     expect(screen.getByTestId('photo-original').props.placeholder).toEqual({
       thumbhash: 'HASH1',
     });
+  });
+});
+
+describe('PhotoPicker gallery variant', () => {
+  const labels = {
+    group: 'Photos',
+    add: 'Ajouter',
+    addMore: 'Ajouter d’autres',
+    full: 'Maximum atteint',
+    uploadingCount: (done: number, total: number) => `${done} sur ${total}`,
+    uploading: 'Envoi',
+    failed: 'Échec.',
+    retry: 'Réessayer',
+    remove: (index: number) => `Retirer ${index}`,
+    preview: (index: number, total: number) => `Photo ${index} sur ${total}`,
+  };
+  const tile = (
+    key: string,
+    status: 'uploading' | 'done' | 'failed',
+    extra: { onRetry?: jest.Mock } = {},
+  ) => ({
+    key,
+    uri: `file:///${key}.jpg`,
+    status,
+    onRemove: jest.fn(),
+    ...extra,
+  });
+
+  it('offers to add photos while there is room, and says when it is full', async () => {
+    const onAdd = jest.fn();
+    const { rerender } = await renderWithTheme(
+      <PhotoPicker variant="gallery" tiles={[]} max={2} onAdd={onAdd} labels={labels} />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ajouter' }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+
+    await rerender(
+      <PhotoPicker
+        variant="gallery"
+        tiles={[tile('a', 'done'), tile('b', 'done')]}
+        max={2}
+        onAdd={onAdd}
+        labels={labels}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Ajouter d’autres' })).toBeNull();
+    expect(screen.getByText('Maximum atteint')).toBeTruthy();
+  });
+
+  it('removes a photo, shows the progress and retries a failed one', async () => {
+    const first = tile('a', 'uploading');
+    const second = tile('b', 'failed', { onRetry: jest.fn() });
+    await renderWithTheme(
+      <PhotoPicker
+        variant="gallery"
+        tiles={[first, second]}
+        max={6}
+        onAdd={jest.fn()}
+        labels={labels}
+      />,
+    );
+    expect(screen.getByText('0 sur 2')).toBeTruthy();
+    expect(screen.getByLabelText('Photo 1 sur 2')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Retirer 1' }));
+    expect(first.onRemove).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Échec. Réessayer' }));
+    expect(second.onRetry).toHaveBeenCalledTimes(1);
   });
 });

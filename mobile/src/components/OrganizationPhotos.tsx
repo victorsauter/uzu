@@ -192,7 +192,6 @@ export function OrganizationPhotos({ photos, organizationId, state }: Organizati
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <Text variant="heading">{t.organization.photosTitle}</Text>
       <Text color="textMuted">
         {format(t.organization.photosHint, { max: ORGANIZATION_MAX_PHOTOS })}
         {organizationId ? '' : ` ${t.organization.photosCreateHint}`}

@@ -149,6 +149,24 @@ describe('create', () => {
     expect(screenCalls(calls)).toHaveLength(0);
   });
 
+  it('marks the optional fields and groups the form in sections', async () => {
+    mockApi({});
+    await openAt('/organizations/new');
+    expect(await screen.findByText(t.organization.createExplanation)).toBeTruthy();
+
+    for (const title of [
+      t.organization.sectionPage,
+      t.organization.sectionPlace,
+      t.organization.contactTitle,
+      t.organization.photosTitle,
+    ]) {
+      expect(screen.getByText(title)).toBeTruthy();
+    }
+    // City, description, point, address, phone, website and public e-mail.
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(7);
+    expect(screen.getByRole('button', { name: t.organization.createSubmit })).toBeEnabled();
+  });
+
   it('sends the request, then shows the pending organisation', async () => {
     const pending = organizationDetail({
       status: 'Pending',

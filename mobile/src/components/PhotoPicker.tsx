@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Alert, AppState, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  AppState,
+  Image,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import type { AvatarPhotoFields } from '@/api/photo';
@@ -10,11 +18,14 @@ import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
-import type { IconName } from './Icon';
 import { Button } from './Button';
+import { Icon, type IconName } from './Icon';
+import { IconButton } from './IconButton';
 import { Text } from './Text';
 
-export interface PhotoPickerProps {
+/** The avatar of a person or a dog: the current photo, « Photothèque » and « Appareil photo ». */
+export interface AvatarPhotoPickerProps {
+  variant?: 'avatar';
   /** Name of the person or dog (initials and accessibility label). */
   name: string;
   /** Current photo from the API: the member or the dog (`photoUrl` and its variants). */
@@ -35,8 +46,179 @@ export interface PhotoPickerProps {
   placeholderIcon?: IconName;
 }
 
-/** Avatar with « Photothèque » and « Appareil photo » buttons. Uploading is left to the form. */
-export function PhotoPicker({
+/** One photo of a gallery being composed: its local file and where its upload stands. */
+export interface GalleryPhotoTile {
+  key: string;
+  /** The local file, drawn while (and after) it is sent. */
+  uri: string;
+  status: 'uploading' | 'done' | 'failed';
+  onRemove: () => void;
+  /** Sends a failed photo again. */
+  onRetry?: () => void;
+}
+
+/** Words of the gallery, so that each screen keeps its own French (the picker holds none). */
+export interface GalleryPhotoLabels {
+  /** Accessibility label of the grid. */
+  group: string;
+  add: string;
+  addMore: string;
+  /** Said instead of the add button once the maximum is reached. */
+  full: string;
+  /** « Envoi des photos : 1 sur 3 », shown while a photo is on its way. */
+  uploadingCount: (done: number, total: number) => string;
+  uploading: string;
+  failed: string;
+  retry: string;
+  remove: (index: number) => string;
+  preview: (index: number, total: number) => string;
+}
+
+/** Up to `max` photos, as a grid of squares with « Ajouter des photos » under it (a souvenir). */
+export interface GalleryPhotoPickerProps {
+  variant: 'gallery';
+  tiles: readonly GalleryPhotoTile[];
+  max: number;
+  /** Opens the system picker. The screen uploads, and owns the tiles. */
+  onAdd: () => void;
+  labels: GalleryPhotoLabels;
+  /** Error of the picker or of an upload (French), under the grid. */
+  error?: string | null;
+}
+
+/**
+ * Picks photos (charter 5.2). `avatar` (default): one round photo of a person or a dog, with the
+ * library and camera buttons. `gallery`: a grid of up to `max` photos. There is no cover variant:
+ * a profile and a walk have no cover photo. Uploading is left to the form.
+ */
+export function PhotoPicker(props: PhotoPickerProps) {
+  return props.variant === 'gallery' ? (
+    <GalleryPhotoPicker {...props} />
+  ) : (
+    <AvatarPhotoPicker {...props} />
+  );
+}
+
+export type PhotoPickerProps = AvatarPhotoPickerProps | GalleryPhotoPickerProps;
+
+const GALLERY_COLUMNS = 3;
+
+function GalleryPhotoPicker({ tiles, max, onAdd, labels, error }: GalleryPhotoPickerProps) {
+  const { colors, radii, spacing, borderWidths } = useTheme();
+  const gap = spacing.xs;
+  const uploading = tiles.some((tile) => tile.status === 'uploading');
+  const done = tiles.filter((tile) => tile.status === 'done').length;
+  return (
+    <View style={{ gap: spacing.sm }}>
+      {tiles.length > 0 ? (
+        <View
+          accessibilityLabel={labels.group}
+          style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -gap / 2 }}
+        >
+          {tiles.map((tile, index) => (
+            <View key={tile.key} style={{ width: `${100 / GALLERY_COLUMNS}%`, padding: gap / 2 }}>
+              <View
+                accessible
+                accessibilityLabel={labels.preview(index + 1, tiles.length)}
+                style={{
+                  aspectRatio: 1,
+                  borderRadius: radii.md,
+                  overflow: 'hidden',
+                  borderWidth: tile.status === 'failed' ? borderWidths.control : 0,
+                  borderColor: colors.danger,
+                  backgroundColor: colors.surfaceMuted,
+                }}
+              >
+                <Image
+                  source={{ uri: tile.uri }}
+                  resizeMode="cover"
+                  accessibilityIgnoresInvertColors
+                  // Decorative: the parent carries the accessible name.
+                  accessible={false}
+                  style={StyleSheet.absoluteFill}
+                />
+                {tile.status === 'uploading' ? (
+                  <View
+                    accessibilityLabel={labels.uploading}
+                    style={[
+                      StyleSheet.absoluteFill,
+                      {
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: colors.materialFallback,
+                      },
+                    ]}
+                  >
+                    <ActivityIndicator color={colors.primary} />
+                  </View>
+                ) : null}
+                {tile.status === 'failed' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${labels.failed} ${labels.retry}`}
+                    onPress={tile.onRetry}
+                    style={[
+                      StyleSheet.absoluteFill,
+                      {
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: spacing.xs,
+                        padding: spacing.xs,
+                        backgroundColor: colors.dangerSoft,
+                      },
+                    ]}
+                  >
+                    <Icon name="refresh" size="md" color="danger" />
+                    <Text variant="caption" color="danger" align="center">
+                      {labels.retry}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <View style={{ position: 'absolute', top: gap / 2, right: gap / 2 }}>
+                <IconButton
+                  icon="close"
+                  variant="compact"
+                  accessibilityLabel={labels.remove(index + 1)}
+                  onPress={tile.onRemove}
+                />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {uploading ? (
+        <Text
+          variant="caption"
+          color="textMuted"
+          accessibilityRole="progressbar"
+          accessibilityLiveRegion="polite"
+        >
+          {labels.uploadingCount(done, tiles.length)}
+        </Text>
+      ) : null}
+      {max - tiles.length > 0 ? (
+        <Button
+          label={tiles.length === 0 ? labels.add : labels.addMore}
+          variant="tonal"
+          onPress={onAdd}
+        />
+      ) : (
+        <Text variant="caption" color="textMuted">
+          {labels.full}
+        </Text>
+      )}
+      {error ? (
+        <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Avatar with « Photothèque » and « Appareil photo » buttons. */
+function AvatarPhotoPicker({
   name,
   photo,
   picked,
@@ -45,7 +227,7 @@ export function PhotoPicker({
   error,
   disabled,
   placeholderIcon,
-}: PhotoPickerProps) {
+}: AvatarPhotoPickerProps) {
   const { spacing } = useTheme();
   const [pickError, setPickError] = useState<string | null>(null);
   const [cameraDenied, setCameraDenied] = useState(false);
@@ -121,7 +303,7 @@ export function PhotoPicker({
         {onRemove && currentUrl ? (
           <Button
             label={t.photo.remove}
-            variant="danger"
+            variant="dangerSoft"
             loading={removing}
             disabled={disabled}
             onPress={confirmRemove}

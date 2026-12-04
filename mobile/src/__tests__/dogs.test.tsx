@@ -390,6 +390,23 @@ describe('dog form', () => {
     expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(0);
   });
 
+  it('draws the form on the template: sections, optional fields, one docked primary, cancel', async () => {
+    mockApi({});
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: '/dogs/new' });
+
+    const submit = await screen.findByRole('button', { name: t.dog.add });
+    expect(submit).toBeEnabled();
+    // Only one button of the screen is the submit; the other actions are not `primary`.
+    expect(screen.getAllByRole('button', { name: t.dog.add })).toHaveLength(1);
+    for (const title of [t.dog.sectionIdentity, t.dog.characterTitle, t.dog.favoritesTitle]) {
+      expect(screen.getByText(title)).toBeTruthy();
+    }
+    // Birth date, breed, description, three « Il adore » fields and the category.
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(7);
+    expect(screen.queryByText(/\(facultatif\)|Facultatif\./i)).toBeNull();
+  });
+
   it('creates the dog, then uploads its photo, then opens it', async () => {
     jest.mocked(pickPhoto).mockResolvedValue({
       uri: 'file:///tmp/nala.jpg',

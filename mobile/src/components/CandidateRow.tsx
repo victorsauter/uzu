@@ -9,8 +9,7 @@ import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { Card } from './Card';
-import { Icon } from './Icon';
-import { ListItem } from './ListItem';
+import { ListRow } from './ListRow';
 import { RatingSummary } from './RatingInput';
 import { firstName } from './SocialProof';
 import { TagList } from './TagList';
@@ -61,14 +60,13 @@ export function CandidateRow({
   }
 
   return (
-    <Card style={{ padding: 0, gap: 0 }}>
-      <ListItem
+    <Card variant="list" style={{ gap: 0 }}>
+      <ListRow
         title={carer.displayName}
         subtitle={
           walksTogether > 0 ? plural(t.care.walksTogether, walksTogether) : t.care.walksTogetherNone
         }
-        left={<Avatar name={carer.displayName} photo={carer} />}
-        right={<Icon name="chevron" size="sm" color="textMuted" />}
+        avatar={<Avatar name={carer.displayName} photo={carer} size="md" />}
         onPress={onOpenProfile}
       />
       <View style={{ gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>

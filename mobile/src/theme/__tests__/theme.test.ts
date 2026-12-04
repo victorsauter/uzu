@@ -12,6 +12,7 @@ import {
   buttonPaddings,
   coatBlock,
   mapPicker,
+  detailMap,
   controlHeights,
   createButtonSize,
   darkColors,
@@ -170,6 +171,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     });
     expect(coatBlock).toEqual({ stripHeight: 96, darkButtonOutlineOpacity: 0.4 });
     expect(mapPicker).toEqual({ height: 240 });
+    expect(detailMap).toEqual({ height: 250 });
     expect(statusDot).toEqual({ size: 10, inset: 6 });
     expect(grabber).toEqual({ width: 36, height: 5, sideSlop: 80 });
   });
@@ -296,6 +298,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.mascotColors).toBe(mascotColors);
     expect(theme.coatBlock).toBe(coatBlock);
     expect(theme.mapPicker).toBe(mapPicker);
+    expect(theme.detailMap).toBe(detailMap);
     expect(theme.statusDot).toBe(statusDot);
     expect(theme.grabber).toBe(grabber);
     expect(theme.borderWidths).toBe(borderWidths);

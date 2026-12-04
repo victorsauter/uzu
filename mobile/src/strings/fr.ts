@@ -637,6 +637,8 @@ export const fr = {
     pending: 'En attente',
     registered: 'Inscrit',
     sizes: 'Gabarits admis',
+    /** Label of the cell of the facts grid (the form keeps « Gabarits admis »). */
+    factSizes: 'Gabarits',
     leash: 'Laisse',
     access: 'Accès',
     rules: 'Règles',
@@ -644,9 +646,13 @@ export const fr = {
     description: 'Description',
     noDescription: 'Pas de description.',
     meetingPoint: 'Point de rendez-vous',
-    openInMaps: 'Ouvrir dans Plans',
-    openInMapsAndroid: 'Ouvrir dans Maps',
+    /** Button of the « Rendez-vous » block: opens the device's maps app. */
+    directions: 'Itinéraire',
+    meetingPointKicker: 'Rendez-vous',
     openInMapsFailed: 'Impossible d’ouvrir une application de cartes sur cet appareil.',
+    /** Round buttons floating over the map of the walk. */
+    backA11y: 'Retour',
+    moreA11y: 'Plus d’actions',
     organizer: 'Organisée par',
     organizerA11y: 'Voir le profil de {name}',
     organizerDeleted: 'Compte supprimé',
@@ -654,11 +660,6 @@ export const fr = {
     organizationA11y: 'Voir la page de l’organisation {name}',
     participants: 'Participants',
     noParticipants: 'Aucun chien inscrit pour l’instant.',
-    /** Seats gauge of the participants card: « 3 chiens sur 6 ». */
-    gaugeTaken: '{count} chien sur {max}|{count} chiens sur {max}',
-    gaugeLeft: '{count} place|{count} places',
-    gaugeA11y: '{count} chien inscrit sur {max}, {left}|{count} chiens inscrits sur {max}, {left}',
-    registeredTitle: 'Inscrits',
     /** A participant row: the owner's line says « Toi » for my own dog. */
     you: 'Toi',
     participantA11y: '{dog}, {size}, avec {owner}',
@@ -674,10 +675,12 @@ export const fr = {
     startedBanner: 'Cette balade a commencé : les inscriptions sont closes.',
     distance: 'à {distance}',
     // Registration
-    registerTitle: 'Inscrire mes chiens',
-    registerHint: 'Choisis le ou les chiens qui viennent.',
+    registerIdle: 'Inscrire',
+    registerOne: 'Inscrire {name}',
     registerButton: 'Inscrire {count} chien|Inscrire {count} chiens',
     registerPick: 'Choisis au moins un chien',
+    /** Reason of the disabled button when none of my dogs can be registered (already in, or size not allowed). */
+    registerNone: 'Tes chiens sont déjà inscrits ou ne peuvent pas venir.',
     sizeNotAllowed: 'Gabarit non admis ({size})',
     alreadyRegistered: 'Déjà inscrit',
     alreadyPending: 'Demande en attente',

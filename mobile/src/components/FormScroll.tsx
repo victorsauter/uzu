@@ -123,3 +123,30 @@ export function FieldAnchor({ name, children, ...props }: PropsWithChildren<Fiel
     </View>
   );
 }
+
+type ScrollToErrors = (errors: Record<string, unknown>) => Promise<void>;
+
+/** Hands the scroll-to-first-error function of the screen (it needs the screen's context) to the form. */
+function ScrollBridge({ onReady }: { onReady: (scroll: ScrollToErrors) => void }) {
+  const scrollToFirstError = useScrollToFirstError();
+  useEffect(() => onReady(scrollToFirstError), [onReady, scrollToFirstError]);
+  return null;
+}
+
+/**
+ * `useScrollToFirstError()` for a form that renders its own `FormScreen`: the scroll context
+ * only exists inside the screen, while the submit handler lives outside it. Render `bridge` as the
+ * first child of the screen and call `scrollToFirstError(errors)` from the handler.
+ */
+export function useScrollToErrorsBridge() {
+  const target = useRef<ScrollToErrors>(async () => {});
+  const onReady = useCallback((scroll: ScrollToErrors) => {
+    target.current = scroll;
+  }, []);
+  const scrollToFirstError = useCallback(
+    (errors: Record<string, unknown>) => target.current(errors),
+    [],
+  );
+  const bridge = useMemo(() => <ScrollBridge onReady={onReady} />, [onReady]);
+  return { scrollToFirstError, bridge };
+}

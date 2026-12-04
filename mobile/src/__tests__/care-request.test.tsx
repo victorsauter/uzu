@@ -126,6 +126,30 @@ describe('the care request form', () => {
     expect(screen.queryByText(t.care.disclaimer)).toBeNull();
   });
 
+  it('is a form on the template: sections, « Facultatif » on the optional fields only, one docked button', async () => {
+    disclaimerAccepted();
+    await open(`/care-requests/new?dogId=${testDog.id}`, formRoutes());
+    await screen.findByText(t.care.kindTitle);
+    await fireEvent.press(kind('Promenade'));
+    await fireEvent.press(screen.getByText(t.care.repeatHint));
+
+    const headers = screen.getAllByRole('header').map((node) => node.props.children);
+    expect(headers).toEqual(
+      expect.arrayContaining([
+        t.care.kindTitle,
+        t.care.whenTitle,
+        t.care.whereTitle,
+        t.care.whoTitle,
+        t.care.noteSection,
+      ]),
+    );
+    // « Jusqu’au » and the note.
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(2);
+    expect(screen.queryByText(/facultatif/)).toBeNull();
+    expect(screen.getAllByRole('button', { name: t.care.send })).toHaveLength(1);
+    expect(screen.queryByText(t.care.sendNeedsKind)).toBeNull();
+  });
+
   it('offers the three kinds, then the fields of the chosen one', async () => {
     disclaimerAccepted();
     await open(`/care-requests/new?dogId=${testDog.id}`, formRoutes());
@@ -134,8 +158,10 @@ describe('the care request form', () => {
     expect(screen.getByText(t.care.kindWalkHint)).toBeTruthy();
     expect(screen.getByText(t.care.kindDayHint)).toBeTruthy();
     expect(screen.getByText(t.care.kindNightsHint)).toBeTruthy();
-    // Nothing else until a kind is chosen.
-    expect(screen.queryByText(t.care.send)).toBeNull();
+    // Nothing else until a kind is chosen: the docked button is disabled, with its reason above it.
+    expect(screen.queryByText(t.care.startsAt)).toBeNull();
+    expect(screen.getByRole('button', { name: t.care.send })).toBeDisabled();
+    expect(screen.getByText(t.care.sendNeedsKind)).toBeTruthy();
 
     // A walk: 1 h by default, 3 h at most, always from my home.
     await fireEvent.press(kind('Promenade'));

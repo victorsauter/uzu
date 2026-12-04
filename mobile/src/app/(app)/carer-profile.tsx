@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -21,14 +21,13 @@ import {
   Button,
   ChoiceGroup,
   type ChoiceOption,
-  ErrorState,
-  FieldAnchor,
-  LoadingState,
-  Screen,
+  FieldFrame,
+  FormScreen,
+  SectionHeader,
   SwitchRow,
   Text,
   TextField,
-  useScrollToFirstError,
+  useScrollToErrorsBridge,
 } from '@/components';
 import {
   carerProfileFields,
@@ -50,21 +49,25 @@ import { useTheme } from '@/theme';
  */
 export default function CarerProfileScreen() {
   const carer = useCarerProfile();
+  const router = useGuardedRouter();
   // `?welcome=1`: reached from the welcome. Saving goes on to « Ma zone » (when there is none yet),
   // « Plus tard » leaves; nothing is required.
   const { welcome } = useLocalSearchParams<{ welcome?: string }>();
 
-  let body;
-  if (carer.isPending) body = <LoadingState />;
-  else if (carer.isError) body = <ErrorState error={carer.error} onRetry={() => carer.refetch()} />;
-  else body = <CarerProfileForm profile={carer.data} welcome={Boolean(welcome)} />;
-
-  return (
-    <Screen edges={['left', 'right', 'bottom']}>
-      <Stack.Screen options={{ title: t.carer.title }} />
-      {body}
-    </Screen>
-  );
+  if (carer.isPending) {
+    return <FormScreen title={t.carer.title} onCancel={() => router.back()} status="loading" />;
+  }
+  if (carer.isError) {
+    return (
+      <FormScreen
+        title={t.carer.title}
+        onCancel={() => router.back()}
+        status="error"
+        error={{ error: carer.error, onRetry: () => carer.refetch() }}
+      />
+    );
+  }
+  return <CarerProfileForm profile={carer.data} welcome={Boolean(welcome)} />;
 }
 
 /** Chips of an enumeration, in the order of `enumValues` (days start on Monday). */
@@ -73,14 +76,6 @@ const options = <E extends EnumName>(name: E): ChoiceOption<EnumValue<E>>[] =>
     value: value as EnumValue<E>,
     label: enumLabel(name, value as EnumValue<E>),
   }));
-
-function GroupError({ message }: { message?: string }) {
-  return message ? (
-    <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-      {message}
-    </Text>
-  ) : null;
-}
 
 function toValues(profile: CarerProfile): CarerProfileFormValues {
   return {
@@ -104,7 +99,7 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
   const me = useMe();
   const save = useSaveCarerProfile();
   const remove = useDeleteCarerProfile();
-  const scrollToFirstError = useScrollToFirstError();
+  const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
   const [values, setValues] = useState(() => toValues(profile));
   const [errors, setErrors] = useState<FieldErrors<(typeof carerProfileFields)[number]>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -172,96 +167,115 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
     ]);
   }
 
+  const section = { gap: spacing.md } as const;
+
   return (
-    <>
-      {welcome ? <Text color="textMuted">{t.welcome.carerStep}</Text> : null}
-      <Text color="textMuted">{t.carer.intro}</Text>
-      <SwitchRow
-        label={t.carer.available}
-        description={values.isAvailable ? t.carer.availableOnHint : t.carer.availableHint}
-        value={values.isAvailable}
-        onValueChange={(isAvailable) => set('isAvailable', isAvailable)}
-      />
+    <FormScreen
+      title={t.carer.title}
+      onCancel={() => router.back()}
+      actionBar={{
+        primary: { label: t.carer.save, loading: save.isPending, onPress: submit },
+        secondary: welcome ? { label: t.welcome.skip, onPress: () => router.back() } : undefined,
+      }}
+    >
+      {bridge}
+      <View style={section}>
+        {welcome ? <Text color="textMuted">{t.welcome.carerStep}</Text> : null}
+        <Text color="textMuted">{t.carer.intro}</Text>
+        <SwitchRow
+          label={t.carer.available}
+          description={values.isAvailable ? t.carer.availableOnHint : t.carer.availableHint}
+          value={values.isAvailable}
+          onValueChange={(isAvailable) => set('isAvailable', isAvailable)}
+        />
+      </View>
       {values.isAvailable ? (
         <>
-          <FieldAnchor name="careKinds" style={{ gap: spacing.sm }}>
-            <Text variant="label">{t.carer.kinds}</Text>
-            <ChoiceGroup
-              multiple
-              accessibilityLabel={t.carer.kinds}
-              options={options('CareKind')}
-              value={values.careKinds}
-              onChange={(next: CareKind[]) => set('careKinds', next)}
+          <SectionHeader title={t.carer.sectionCare} />
+          <View style={section}>
+            <FieldFrame name="careKinds" label={t.carer.kinds} error={errors.careKinds}>
+              <ChoiceGroup
+                multiple
+                accessibilityLabel={t.carer.kinds}
+                options={options('CareKind')}
+                value={values.careKinds}
+                onChange={(next: CareKind[]) => set('careKinds', next)}
+              />
+            </FieldFrame>
+            <FieldFrame label={t.carer.places} optional>
+              <ChoiceGroup
+                multiple
+                accessibilityLabel={t.carer.places}
+                options={options('CarePlace')}
+                value={values.places}
+                onChange={(next: CarePlace[]) => set('places', next)}
+              />
+            </FieldFrame>
+            <FieldFrame name="acceptedSizes" label={t.carer.sizes} error={errors.acceptedSizes}>
+              <ChoiceGroup
+                multiple
+                accessibilityLabel={t.carer.sizes}
+                options={options('DogSize')}
+                value={values.acceptedSizes}
+                onChange={(next: DogSize[]) => set('acceptedSizes', next)}
+              />
+            </FieldFrame>
+          </View>
+
+          <SectionHeader title={t.carer.sectionHome} />
+          <View style={section}>
+            <FieldFrame label={t.carer.housing} optional>
+              <ChoiceGroup
+                accessibilityLabel={t.carer.housing}
+                options={options('Housing')}
+                value={values.housing}
+                // A second touch on the chosen housing clears it: it is optional.
+                onChange={(next: Housing) => set('housing', next === values.housing ? null : next)}
+              />
+            </FieldFrame>
+            <SwitchRow
+              label={t.carer.garden}
+              value={values.hasEnclosedGarden}
+              onValueChange={(next) => set('hasEnclosedGarden', next)}
             />
-            <GroupError message={errors.careKinds} />
-          </FieldAnchor>
-          <View style={{ gap: spacing.sm }}>
-            <Text variant="label">{t.carer.places}</Text>
-            <ChoiceGroup
-              multiple
-              accessibilityLabel={t.carer.places}
-              options={options('CarePlace')}
-              value={values.places}
-              onChange={(next: CarePlace[]) => set('places', next)}
+            <TextField
+              name="otherAnimals"
+              label={t.carer.otherAnimals}
+              optional
+              value={values.otherAnimals}
+              onChangeText={(text) => set('otherAnimals', text)}
+              error={errors.otherAnimals}
+              maxLength={limits.carerOtherAnimals}
             />
           </View>
-          <FieldAnchor name="acceptedSizes" style={{ gap: spacing.sm }}>
-            <Text variant="label">{t.carer.sizes}</Text>
-            <ChoiceGroup
-              multiple
-              accessibilityLabel={t.carer.sizes}
-              options={options('DogSize')}
-              value={values.acceptedSizes}
-              onChange={(next: DogSize[]) => set('acceptedSizes', next)}
-            />
-            <GroupError message={errors.acceptedSizes} />
-          </FieldAnchor>
-          <View style={{ gap: spacing.sm }}>
-            <Text variant="label">{t.carer.housing}</Text>
-            <ChoiceGroup
-              accessibilityLabel={t.carer.housing}
-              options={options('Housing')}
-              value={values.housing}
-              // A second touch on the chosen housing clears it: it is optional.
-              onChange={(next: Housing) => set('housing', next === values.housing ? null : next)}
-            />
-          </View>
-          <SwitchRow
-            label={t.carer.garden}
-            value={values.hasEnclosedGarden}
-            onValueChange={(next) => set('hasEnclosedGarden', next)}
-          />
-          <TextField
-            name="otherAnimals"
-            label={t.carer.otherAnimals}
-            value={values.otherAnimals}
-            onChangeText={(text) => set('otherAnimals', text)}
-            error={errors.otherAnimals}
-            hint={t.carer.otherAnimalsHint}
-            maxLength={limits.carerOtherAnimals}
-          />
-          <View style={{ gap: spacing.sm }}>
-            <Text variant="label">{t.carer.days}</Text>
-            <ChoiceGroup
-              multiple
-              accessibilityLabel={t.carer.days}
-              // Monday first: the API enumeration starts on Sunday, the week here does not.
-              options={options('DayOfWeek')}
-              value={values.usualDays}
-              onChange={(next: DayOfWeek[]) => set('usualDays', next)}
+
+          <SectionHeader title={t.carer.sectionWhen} />
+          <View style={section}>
+            <FieldFrame label={t.carer.days} optional>
+              <ChoiceGroup
+                multiple
+                accessibilityLabel={t.carer.days}
+                // Monday first: the API enumeration starts on Sunday, the week here does not.
+                options={options('DayOfWeek')}
+                value={values.usualDays}
+                onChange={(next: DayOfWeek[]) => set('usualDays', next)}
+              />
+            </FieldFrame>
+            <TextField
+              name="note"
+              label={t.carer.note}
+              optional
+              value={values.note}
+              onChangeText={(text) => set('note', text)}
+              error={errors.note}
+              hint={t.carer.noteHint}
+              maxLength={limits.carerNote}
+              multiline
             />
           </View>
-          <TextField
-            name="note"
-            label={t.carer.note}
-            value={values.note}
-            onChangeText={(text) => set('note', text)}
-            error={errors.note}
-            hint={t.carer.noteHint}
-            maxLength={limits.carerNote}
-            multiline
-          />
-          <View style={{ gap: spacing.sm }}>
+
+          <SectionHeader title={t.carer.sectionVisibility} />
+          <View style={section}>
             <SwitchRow
               label={t.carer.showOnMap}
               description={
@@ -284,24 +298,22 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
         </>
       ) : null}
       {formError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {formError}
-        </Text>
+        <View style={{ marginTop: spacing.xl }}>
+          <Text color="danger" accessibilityLiveRegion="polite">
+            {formError}
+          </Text>
+        </View>
       ) : null}
-      <View style={{ gap: spacing.md }}>
-        <Button label={t.carer.save} loading={save.isPending} onPress={submit} />
-        {welcome ? (
-          <Button label={t.welcome.skip} variant="tonal" onPress={() => router.back()} />
-        ) : null}
-        {exists ? (
+      {exists ? (
+        <View style={{ marginTop: spacing.xl }}>
           <Button
             label={t.carer.remove}
-            variant="danger"
+            variant="dangerSoft"
             loading={remove.isPending}
             onPress={confirmRemove}
           />
-        ) : null}
-      </View>
-    </>
+        </View>
+      ) : null}
+    </FormScreen>
   );
 }

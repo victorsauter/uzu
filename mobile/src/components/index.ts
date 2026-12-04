@@ -49,7 +49,7 @@ export { CommentComposer, type CommentComposerProps } from './CommentComposer';
 export { CommentRow, type CommentRowProps } from './CommentRow';
 export { DateField, type DateFieldProps } from './DateField';
 export { DateTimeField, type DateTimeFieldProps } from './DateTimeField';
-export { FieldRow } from './FieldShell';
+export { FieldFrame, FieldMessage, FieldRow } from './FieldShell';
 export { DogBuddies, type DogBuddiesProps } from './DogBuddies';
 export { DogCard, dogSummary } from './DogCard';
 export { DogTagPicker, type DogTagPickerProps } from './DogTagPicker';
@@ -62,6 +62,7 @@ export {
   createFieldRegistry,
   FieldAnchor,
   FormScrollProvider,
+  useScrollToErrorsBridge,
   useScrollToFirstError,
   type FieldAnchorProps,
 } from './FormScroll';

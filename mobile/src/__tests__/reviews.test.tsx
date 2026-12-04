@@ -279,6 +279,16 @@ describe('the review form', () => {
     expect(screen.getAllByRole('radio', { selected: true })).toHaveLength(1);
   });
 
+  it('is a form on the template: « Publier mon avis » docked as the only primary button', async () => {
+    await openForm(() => problemResponse(500));
+
+    expect(screen.getByTestId('action-bar-primary')).toHaveTextContent(t.review.submit);
+    expect(screen.getAllByRole('button', { name: t.review.submit })).toHaveLength(1);
+    expect(screen.queryByText(t.common.optional)).toBeNull();
+    const headers = screen.getAllByRole('header').map((node) => node.props.children);
+    expect(headers).toContain(format(t.review.formTitle, { name: 'Hugo' }));
+  });
+
   it('explains that the review is published when both have written, or at the deadline', async () => {
     const { request } = await openForm(() => problemResponse(500));
 

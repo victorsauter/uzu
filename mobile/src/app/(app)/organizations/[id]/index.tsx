@@ -66,7 +66,10 @@ export default function OrganizationDetailScreen() {
     );
   }
   return (
-    <OrganizationContent organization={organization.data} partial={organization.isPlaceholderData} />
+    <OrganizationContent
+      organization={organization.data}
+      partial={organization.isPlaceholderData}
+    />
   );
 }
 

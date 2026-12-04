@@ -5,15 +5,7 @@ import { Share, View } from 'react-native';
 import { useCreateDogInvitation, useDog } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import type { DogMemberRole } from '@/api/types';
-import {
-  Badge,
-  DetailScreen,
-  Icon,
-  ListGroup,
-  ListRow,
-  SectionHeader,
-  Text,
-} from '@/components';
+import { Badge, DetailScreen, Icon, ListGroup, ListRow, SectionHeader, Text } from '@/components';
 import { dogRights } from '@/lib/dogMembers';
 import { useFocusedRouter } from '@/lib/hooks';
 import { SigningExpiryFrame } from '@/signing';

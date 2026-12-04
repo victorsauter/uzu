@@ -53,7 +53,10 @@ export default function MembersScreen() {
   if (members.isError) {
     const forbidden = members.error instanceof ApiError && members.error.status === 403;
     return forbidden ? (
-      <DetailScreen status="empty" empty={{ icon: 'info', title: t.organization.membersForbidden }} />
+      <DetailScreen
+        status="empty"
+        empty={{ icon: 'info', title: t.organization.membersForbidden }}
+      />
     ) : (
       <DetailScreen
         status="error"

@@ -647,7 +647,8 @@ The palette is that of a Jack Russell's coat (see [ADR 0030](../docs/adr/0030-uz
 - **tawny** (`primary`) for action: primary buttons, « + », active filter pill, active tab, links, walk pins;
 - **sand** for soft tints: selected background (`primarySoft`), information pills and banners (`infoSoft`), hairlines (`border`);
 - **professionals' walks** in `pro`: warm black in light, off-white in dark (« Pro » badge, detail border, pin), always with the « Pro » label;
-- the danger red stays a red, brick, matched to the palette.
+- the danger red stays a red, brick, matched to the palette;
+- **dark theme**: a warm dark grey, not black (`background` `#1E1A17`, `surface` `#2A2420`, `surfaceMuted` `#362F29`, `border` `#4D4239`, soft tints `primarySoft` `#453222`, `infoSoft` `#46382B`, `dangerSoft` `#542922`, `successSoft` `#333D25`, `warningSoft` `#493A1E`), with the same text, fawn, `pro` and pin colours as before; no card shadow in dark (`darkTheme.shadows.card`). The splash screen's dark background (`BRAND.backgroundDark` in `app.config.ts`) is the same `background`.
 
 The map pins are drawn by the app (`WalkPin` in `WalksMap.tsx`): a circle with a paw, bigger when the walk is selected; native pins do not accept a glyph. Untinted glass carries a light tint of the background (`glassTint`), and the panel a veil of the background (`PANEL_VEIL`), to lean toward off-white rather than toward the green of Apple Maps, which cannot be recolored. Text/background pairs are checked in `src/theme/__tests__/theme.test.ts` (4.5:1 for text, 3:1 for icons that carry meaning): a newly used pair is added there.
 

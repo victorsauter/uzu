@@ -67,43 +67,43 @@ without an ADR is a defect. A control whose place an ADR fixes is never moved by
 Existing roles. Light values are copied from `tokens.ts`. The **dark values are the charter's**
 (**Decided**, 04/12/2026): the dark theme uses a warm dark grey instead of the near-black of today,
 because a deep black next to a vivid colour tires the eye. The whole dark surface scale moves together.
-The dark values marked ¹ are **not in code yet**: `tokens.ts` still holds the values of the table below.
+These dark values are **in code** since the pull request A2b (`tokens.ts`, `darkColors`).
 
 | Token | Light | Dark | Use | Status |
 |---|---|---|---|---|
-| `background` | `#FBF6EC` | `#1E1A17` ¹ | Screen background | In code |
-| `surface` | `#FFFDF9` | `#2A2420` ¹ | Cards, fields, sheets, opaque bars on Android | In code |
-| `surfaceMuted` | `#F3EADC` | `#362F29` ¹ | Unselected filter chip, segmented track, disabled button fill, quiet cells | In code |
-| `border` | `#E3D3BC` | `#4D4239` ¹ | Field border, hairlines inside a grouped card | In code |
+| `background` | `#FBF6EC` | `#1E1A17` | Screen background | In code |
+| `surface` | `#FFFDF9` | `#2A2420` | Cards, fields, sheets, opaque bars on Android | In code |
+| `surfaceMuted` | `#F3EADC` | `#362F29` | Unselected filter chip, segmented track, disabled button fill, quiet cells | In code |
+| `border` | `#E3D3BC` | `#4D4239` | Field border, hairlines inside a grouped card | In code |
 | `text` | `#1F1A17` | `#F6EEE2` | Body text; selected chip fill in light (warm black) | In code |
 | `textMuted` | `#62564A` | `#BFAE9A` | Captions, labels of secondary information, disabled label | In code |
 | `primary` | `#9C5626` | `#E0A06C` | Fawn: the one primary button, links, active states, fawn coat block | In code |
 | `onPrimary` | `#FFFFFF` | `#24140A` | Text and icons on `primary` | In code |
-| `primarySoft` | `#F5E8D7` | `#453222` ¹ | Tonal button, tinted card, dog tag; in dark also the fawn coat block and the active tab pill | In code |
+| `primarySoft` | `#F5E8D7` | `#453222` | Tonal button, tinted card, dog tag; in dark also the fawn coat block and the active tab pill | In code |
 | `pro` | `#1F1A17` | `#F3EADB` | Warm-black coat block, « Pro » badge; in dark also the selected chip fill | In code |
 | `onPro` | `#FBF6EC` | `#1F1A17` | Text on `pro` | In code |
 | `danger` | `#A8322A` | `#F2B3A8` | Destructive text, filled danger button (irreversible only), tab bar count badge | In code |
 | `onDanger` | `#FFFFFF` | `#5A1610` | Text on `danger` | In code |
-| `dangerSoft` | `#F8E0D9` | `#542922` ¹ | Soft danger button and banner | In code |
+| `dangerSoft` | `#F8E0D9` | `#542922` | Soft danger button and banner | In code |
 | `success` | `#4A6326` | `#B5CC8A` | Success text and icons | In code |
 | `warning` | `#7A4F00` | `#EEC36E` | Warning text and icons | In code |
 | `info` | `#5C3A1C` | `#E9C9A0` | Text on `infoSoft` | In code |
-| `infoSoft` | `#E9C9A0` | `#46382B` ¹ | Sand: information banner, sand coat block, avatar fallback, logo background; in dark also the sticker badge fill | In code |
+| `infoSoft` | `#E9C9A0` | `#46382B` | Sand: information banner, sand coat block, avatar fallback, logo background; in dark also the sticker badge fill | In code |
 | `materialTint`, `materialFallback`, `glassTint`, `glassEdge`, `separator` | see `tokens.ts` | see `tokens.ts`; `materialTint`, `materialFallback` and `glassTint` change with the dark surfaces (table below) | Navigation layer only (section 3.7) | In code |
 | `pinCarer`, `pinBusiness`, `pinClub`, `pinRequest` and their `on*` | see `tokens.ts` | see `tokens.ts` | Map markers (ADR 0054) | In code |
 
-Proposed soft pairs:
+Soft pairs:
 
 | Token | Light | Dark | Pair | Use | Status |
 |---|---|---|---|---|---|
-| `successSoft` | `#E4ECD3` (In code) | `#333D25` (Decided; the code holds the provisional `#2C231C`) | `success` on it | « Inscrit » capsule, success badge | Light: In code. Dark: Proposed |
-| `warningSoft` | `#F6E3B8` (In code) | `#493A1E` (Decided; the code holds the provisional `#2C231C`) | `warning` on it | « Bientôt complet » badge, warning banner | Light: In code. Dark: Proposed |
+| `successSoft` | `#E4ECD3` (In code) | `#333D25` (Decided) | `success` on it | « Inscrit » capsule, success badge | In code (light and dark) |
+| `warningSoft` | `#F6E3B8` (In code) | `#493A1E` (Decided) | `warning` on it | « Bientôt complet » badge, warning banner | In code (light and dark) |
 
-**Dark palette of the charter** (**Decided**, 04/12/2026; **not in code yet**). The owner looked at dark
-mock-ups and asked for a lighter background: a deep black next to a vivid colour tires the eye. Today's
-value of `tokens.ts` on the left, the charter's value on the right:
+**Dark palette of the charter** (**Decided**, 04/12/2026; **in code** since A2b). The owner looked at dark
+mock-ups and asked for a lighter background: a deep black next to a vivid colour tires the eye. The value
+before A2b on the left, the charter's value (now in `tokens.ts`) on the right:
 
-| Token | Today in code | Charter (dark) |
+| Token | Before A2b | Charter (dark), in code |
 |---|---|---|
 | `background` | `#14100D` | `#1E1A17` |
 | `surface` | `#201914` | `#2A2420` |
@@ -120,8 +120,8 @@ value of `tokens.ts` on the left, the charter's value on the right:
 
 Unchanged in dark: `text` `#F6EEE2`, `textMuted` `#BFAE9A`, `primary` `#E0A06C`, `onPrimary` `#24140A`,
 `pro` `#F3EADB`, `onPro` `#1F1A17`, `danger` `#F2B3A8`, `onDanger` `#5A1610`, `success` `#B5CC8A`,
-`warning` `#EEC36E`, `info` `#E9C9A0`, `separator`, `glassEdge`, the pin colours. The migration (phase 2
-of [plan-ui-charter.md](../plan-ui-charter.md)) changes the dark values of `tokens.ts` and the contrast
+`warning` `#EEC36E`, `info` `#E9C9A0`, `separator`, `glassEdge`, the pin colours. A2b (phase 2 of
+[plan-ui-charter.md](../plan-ui-charter.md)) changed the dark values of `tokens.ts` and the contrast
 checks of `src/theme/__tests__/theme.test.ts` with them.
 
 **Contrast rules.**
@@ -144,7 +144,7 @@ checks of `src/theme/__tests__/theme.test.ts` with them.
 | `success` on `successSoft` | 5.55 |
 | `warning` on `warningSoft` | 5.63 |
 
-Dark theme, with the dark values of the charter (WCAG formula; not yet in the test file). Every text
+Dark theme, with the dark values of the charter (WCAG formula; asserted in the test file since A2b). Every text
 pair meets 4.5:1:
 
 | Pair | Ratio |
@@ -333,7 +333,7 @@ Rules:
   outline.
 - **Dark mode (Decided):** the soft card shadow is a light-theme rule only. In dark a card has no
   shadow and no border: it is read by its lighter `surface` on the `background`.
-- **Dark materials (Decided, not in code yet):** `materialTint` `#2A2420A6`, `materialFallback`
+- **Dark materials (Decided, in code since A2b):** `materialTint` `#2A2420A6`, `materialFallback`
   `#2A2420F2` and `glassTint` `#1E1A1740` follow the lifted dark surfaces (section 3.1). The navigation
   layer in dark is described in section 4.18.
 
@@ -1022,12 +1022,11 @@ Known differences between the mock-ups and this document (the document wins):
 
 On 04/12/2026, the app does not follow this charter. Not in code:
 
-- **Tokens:** the dark values of `successSoft` and `warningSoft` (decided in section 3.1; the code
-  holds a provisional one) and the colour roles of a coat block. The scales of sections 3 and 7, the two type roles,
-  the card shadow, the springs and the haptics map are in code; no component reads them yet.
-- **Dark palette of the charter:** lighter surfaces (`background` `#1E1A17`, `surface` `#2A2420`, and
-  the rest of the scale of section 3.1), `successSoft` and `warningSoft`. The dark values of
-  `tokens.ts` and the contrast test of `theme.test.ts` change with them.
+- **Tokens:** the dark palette is in code (A2b), with `darkShadows.card`, the dark theme's card shadow
+  (none). The coat block needs no colour role of its own (section 4.7 uses existing roles); the dark
+  tonal `#3A291B` button on a warm-black block in light is still without a token. The scales of sections 3
+  and 7, the two type roles, the card shadow, the springs and the haptics map are in code; no component
+  reads them yet.
 - **Font:** Bricolage Grotesque is not installed.
 - **Components:** IconButton, TextLink, sticker badge, CountBadge, coat block, ListGroup,
   SectionHeader, segmented control, dog selector, Toast, docked ActionBar; Button variants

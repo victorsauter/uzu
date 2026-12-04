@@ -5,6 +5,7 @@
 - **Note:** the navigation modelled on Instagram (four tabs, a raised « + », the Agenda behind a calendar icon) is a decision of the project owner.
 - **Refines:** [ADR 0055](0055-five-tab-navigation.md) (the tab list: four tabs instead of five) and [ADR 0026](0026-screen-declaration-order.md) (same rule, fewer tab files).
 - **Partly superseded by:** [ADR 0066](0066-ui-charter.md) (position of the create button: at the right of the tab bar, apart from it, on both platforms).
+- **Partly superseded by:** [ADR 0068](0068-one-app-drawn-tab-bar.md) (implementation, decision 2: one bar drawn by the app on both platforms; the stock `BottomTabBar` is no longer rendered).
 
 ## Context
 

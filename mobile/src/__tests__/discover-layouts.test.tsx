@@ -6,6 +6,7 @@ import { BackHandler, StyleSheet } from 'react-native';
 
 import { MAP_AUTO_REFRESH_MS, STALE_SEARCH_RETRY_MS } from '@/api/walks';
 import { sessionStore } from '@/auth/sessionStore';
+import { tabBarSpace } from '@/components';
 import {
   DISCOVER_LAYOUT_STORAGE_KEY,
   resetDiscoverLayout,
@@ -282,8 +283,9 @@ describe('« Panneau » view — map and sliding panel', () => {
     expect(screen.queryByTestId('panel-handle')).toBeNull();
     expect(screen.queryByTestId('panel-refresh')).toBeNull();
     expect(screen.queryByRole('button', { name: /Actualiser/ })).toBeNull();
-    // The caption sits in the band at the bottom of the pinned top, and is not a live region.
-    expect(within(screen.getByTestId('panel-pinned')).getByTestId('panel-count')).toBeTruthy();
+    // The caption sits under the pinned top (below the low position), and is not a live region.
+    expect(within(screen.getByTestId('panel-pinned')).queryByTestId('panel-count')).toBeNull();
+    expect(caption()).toBeTruthy();
     expect(caption().props.accessibilityLiveRegion).toBeUndefined();
   });
 
@@ -1248,14 +1250,15 @@ describe('enlarged text (list view)', () => {
       StyleSheet.flatten(screen.getByTestId('walks-list').props.contentContainerStyle)
         .paddingBottom as number;
     const initial = padding();
-    // 52 + two margins at the normal size.
-    expect(initial).toBe(52 + 32);
+    // 52 + two margins at the normal size, and the floating tab bar (no bottom inset here).
+    const bar = tabBarSpace(0);
+    expect(initial).toBe(52 + 32 + bar);
 
     // Enlarged text makes the button taller: the list follows its measured height.
     await fireEvent(screen.getByTestId('map-button-anchor'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 110 } },
     });
-    await waitFor(() => expect(padding()).toBe(110 + 32));
+    await waitFor(() => expect(padding()).toBe(110 + 32 + bar));
   });
 
   it('puts the pills and chips on several lines instead of a row cut at the edge', async () => {

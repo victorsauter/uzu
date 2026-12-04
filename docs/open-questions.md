@@ -494,10 +494,10 @@ Points the UI charter of 04/12/2026 leaves open ([charter](design/charter.md), [
   - Sources: [charter §6 and §13](design/charter.md), [UI charter plan](plan-ui-charter.md) (phase 0, question 4).
   - Decision: partly settled (owner, 04/12/2026): the feed greeting is specified (V2 §4.8): the last visit is kept on the account, the count covers the `Souvenir` and `NewWalk` cards new since then. Still open: the other four ideas.
 
-- [ ] **How to build the tab bar on iOS** — One app-drawn bar on both platforms (glass material on iOS, as `CentreTabBar` does today, without the system's minimise on scroll), or the native tabs on iOS and the app-drawn bar on Android (two implementations to keep in step)?
+- [x] **How to build the tab bar on iOS** — One app-drawn bar on both platforms (glass material on iOS, as `CentreTabBar` does today, without the system's minimise on scroll), or the native tabs on iOS and the app-drawn bar on Android (two implementations to keep in step)?
   - Context: the owner decided one shape on both platforms (capsule with four tabs, round « + » at its right); the native tabs on Android give the Material bar with no slot for a create button, so Android is app-drawn either way. To try in code in phase 6 and record in an ADR.
   - Sources: [UI charter plan](plan-ui-charter.md) (cross-platform principle, phase 6), [ADR 0058](adr/0058-tab-bar-with-central-create-button.md), [ADR 0066](adr/0066-ui-charter.md).
-  - Decision:
+  - Decision: settled (owner, 04/12/2026): one bar drawn by the app on both platforms, no native tabs ([ADR 0068](adr/0068-one-app-drawn-tab-bar.md)).
 
 ---
 

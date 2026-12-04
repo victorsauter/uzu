@@ -30,7 +30,7 @@ with its test, exactly as the charter describes it.
 2. The mock-up of the nearest screen in `docs/design/mockups/` (iOS and Android). The mock-ups are
    drawings; where they disagree with the charter, the charter wins.
 3. The ADRs that fix the place of what you touch: 0029 (materials, menus), 0054 (map: search and
-   chips in the bottom panel), 0058 and 0066 (tab bar, create button), 0030 and 0044 (palette, logo).
+   chips in the bottom panel), 0058, 0066 and 0068 (tab bar, create button), 0030 and 0044 (palette, logo).
 
 ## Workflow
 
@@ -89,6 +89,7 @@ with its test, exactly as the charter describes it.
 | Mascot | 44 small form · 56 next to a line of text · 96 empty state | `mascotSizes` (`Mascot` `size` `sm`, `md`, `lg`), `mascotColors`; `coatBlock` (strip 96) |
 | Avatars | 24 `xs` · 32 `sm` · 44 `md` (default) · 64 `lg` · 96 `xl`; person = initials on sand, dog = paw on sand (`kind="dog"`); `AvatarStack` `xs` by default; skeletons use the same names | `avatarSizes`, `Avatar` (`size="md"`), `AvatarStack`, `SkeletonAvatar`, `SkeletonText` |
 | Icons | 16 `sm` · 20 `md` · 24 `lg` (default) · 32 `xl` | `iconSizes`, `Icon` (`size="lg"`) |
+| Tab bar | floating capsule 64, padding 4, 16 from the sides; « + » 56 at its right, 10 apart; 12 above the system navigation; tab screens scroll under it | `TabBar`, `tabBar`, `createButtonSize`; `useTabBarInset()` for a tab screen's bottom inset (`Screen` reads it), `useHideTabBar(open)` for a sheet inside a tab screen |
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android), read by `Button`, `TextLink`, `IconButton` through `lib/touchTarget.ts`; `minTouchSize = 48` stays until the other components move |
 | Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52; `icon`; `IconButton` tonal, on material, compact; `TextLink` | `Button` (`variant`, `size`, `icon`), `IconButton`, `TextLink`, `buttonLabels`, `buttonPaddings` |
 | Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (with `display` and `captionStrong`), `fonts`, `displayLetterSpacing` (the display face is chosen by `Text`), `buttonLabels` |

@@ -28,7 +28,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SEARCH_MAX_LENGTH } from '@/api/search';
 import type { GeoPoint } from '@/api/types';
-import { Avatar, EmptyState, ErrorState, Icon, KindMark, ListItem, Text } from '@/components';
+import {
+  Avatar,
+  EmptyState,
+  ErrorState,
+  Icon,
+  KindMark,
+  ListItem,
+  Text,
+  useTabBarInset,
+} from '@/components';
 import { FAMILY_CHIPS, type MapFamily } from '@/lib/mapKinds';
 import { memberLine, organizationLine } from '@/lib/searchRows';
 import { format, t } from '@/strings';
@@ -180,7 +189,7 @@ export interface MapSearchResultsProps {
   keyboardInset?: number;
   /**
    * The rows are out of view and out of reach of screen readers (the panel at its low
-   * position: nothing may peek under the raised « + » of the tab bar).
+   * position, where only the field shows above the tab bar).
    */
   hidden?: boolean;
 }
@@ -201,6 +210,9 @@ export function MapSearchResults({
   hidden = false,
 }: MapSearchResultsProps) {
   const { colors, spacing } = useTheme();
+  const tabBarInset = useTabBarInset();
+  // The keyboard, or the floating tab bar once the keyboard is down, covers the end of the list.
+  const bottomInset = Math.max(keyboardInset, tabBarInset);
   const { active, refreshing, stale, data, hasResults, typed, query } = search;
 
   // What sits under the rows: a failure, or nothing found. Never while rows already answer.
@@ -250,8 +262,8 @@ export function MapSearchResults({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: spacing.xl + keyboardInset }}
-        scrollIndicatorInsets={{ bottom: keyboardInset }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: spacing.xl + bottomInset }}
+        scrollIndicatorInsets={{ bottom: bottomInset }}
         renderSectionHeader={({
           section,
         }: {

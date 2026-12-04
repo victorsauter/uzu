@@ -27,6 +27,7 @@ import {
   Screen,
   SkeletonList,
   Text,
+  useTabBarInset,
 } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -70,6 +71,7 @@ export default function InboxScreen() {
   const router = useGuardedRouter();
   const queryClient = useQueryClient();
   const { colors, spacing } = useTheme();
+  const tabBarInset = useTabBarInset();
   const [filter, setFilter] = useState<ConversationFilter>('All');
   const [refreshing, setRefreshing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -231,17 +233,28 @@ export default function InboxScreen() {
           </Text>
         ) : null}
       </View>
-      {inbox.isPending ? (
-        <InboxSkeleton />
-      ) : inbox.isError && !inbox.data ? (
-        <ErrorState error={inbox.error} onRetry={() => inbox.refetch()} />
+      {inbox.isPending || (inbox.isError && !inbox.data) ? (
+        // Loading and error states stay above the floating tab bar.
+        <View style={{ flex: 1, paddingBottom: tabBarInset }}>
+          {inbox.isPending ? (
+            <InboxSkeleton />
+          ) : (
+            <ErrorState error={inbox.error} onRetry={() => inbox.refetch()} />
+          )}
+        </View>
       ) : (
         <FlatList<ConversationSummary>
           testID="inbox-list"
           style={{ flex: 1 }}
           data={items}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingVertical: spacing.md, flexGrow: 1 }}
+          contentContainerStyle={{
+            paddingTop: spacing.md,
+            // The last row scrolls clear of the floating tab bar.
+            paddingBottom: spacing.md + tabBarInset,
+            flexGrow: 1,
+          }}
+          scrollIndicatorInsets={{ bottom: tabBarInset }}
           renderItem={({ item }) => (
             <ConversationRow conversation={item} onPress={() => open(item)} />
           )}

@@ -45,6 +45,12 @@ describe('Material', () => {
     expect(style().borderRadius).toBe(22);
   });
 
+  it('tints the glass with `materialTint` for the tab bar capsule (charter 4.18)', async () => {
+    withGlass(true);
+    await renderWithTheme(<Material testID="surface" tint="material" />, 'dark');
+    expect(surface().props.tintColor).toBe(darkColors.materialTint);
+  });
+
   it('tints the glass with the primary colour for the main action or an active filter', async () => {
     withGlass(true);
     await renderWithTheme(<Material testID="surface" tinted />);

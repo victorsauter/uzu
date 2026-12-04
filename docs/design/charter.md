@@ -265,6 +265,8 @@ Control heights, three only:
 `controlHeights.md`. The review measured 36, 40, 44, 48, 52, 56 and 64 for controls of the same family.
 
 Exception: the round create button is 56 (section 4.18), the token `createButtonSize` (**In code**).
+The tab bar's own measures (capsule 64, padding 4, gap 10 to the create button, 12 above the system
+navigation) are the token `tabBar` (**In code**, ADR 0068).
 
 Row heights:
 
@@ -711,7 +713,7 @@ are `info`. The mascot keeps its own colours in dark.
 
 ### 4.18 Tab bar and create button
 
-- **Maps to:** `CentreTabBar.tsx`, `CreateMenu.tsx`.
+- **Maps to:** `TabBar.tsx` (**In code**, ADR 0068), `CreateMenu.tsx`.
 - **Decided:** a floating capsule with the four tabs (« Carte », « Fil », « Discussions », « Profil ») and a separate
   round create button « + » of 56 **at its right**, apart from it, on both platforms.
   ADR 0058 placed it in the centre; ADR 0066 partly supersedes it.
@@ -720,12 +722,19 @@ are `info`. The mascot keeps its own colours in dark.
 - Create button: 56, `primary` fill, `onPrimary` plus icon, label « Créer »; gap about 10 from the
   capsule. Pressing it opens the « Créer » sheet; the active tab does not change.
 - iOS: glass capsule. Android: opaque, 12 above the gesture zone, no blur.
-- **Dark (Decided, not in code yet):** iPhone glass tinted with `materialTint` (dark); Android opaque
+- **Dark (Decided, in code):** iPhone glass tinted with `materialTint` (dark); Android opaque
   `surface` with a 1 px `border`. Active tab: a `primarySoft` pill with a `primary` icon and label.
-  Create button: `primary` fill with an `onPrimary` plus.
+  Create button: `primary` fill with an `onPrimary` plus. The light theme uses the same roles: the
+  « sand » pill is `primarySoft` with a `primary` icon and label (`primary` on `infoSoft` stays under
+  4.5:1 for a 13 label).
 - Unread count on « Discussions » with a `danger` CountBadge.
-- How it is built (one app-drawn bar on both platforms, or native tabs on iOS and an app-drawn bar on
-  Android) is open: see [open questions](../open-questions.md).
+- **Built (Decided, ADR 0068):** one bar drawn by the app on both platforms, no native tabs. It floats
+  over the tab screens, which scroll under it and keep its height at their end (`useTabBarInset`).
+  iOS: on the home indicator's inset (12 above the edge without one). It steps aside while the
+  keyboard is up, while a sheet of a tab screen is open and on a tab screen with a docked ActionBar
+  (which takes its place). A toast floats above it (`useToastClearance`). The pill slides in 140 ms (none with
+  Reduce Motion). Labels grow up to 130 %; where the four do not fit (320 pt, larger text on a narrow
+  phone) the tabs show their icons only, their names stay for screen readers (« Carte, 1 sur 4 »).
 
 ### 4.19 Floating map controls
 
@@ -1013,9 +1022,9 @@ do (« Impossible d'envoyer le souvenir. Réessaie. »).
 | Blur | System (Liquid Glass, blur on older iOS) | None |
 | Touch target | 44 | 48 |
 
-**Dark navigation layer (Decided, not in code yet):** iOS glass tinted with `materialTint` (dark);
-Android opaque `surface` with a 1 px `border`; active tab `primarySoft` pill with a `primary` icon and
-label; round create button `primary` with an `onPrimary` plus (section 4.18).
+**Dark navigation layer (Decided; the tab bar is in code, ADR 0068):** iOS glass tinted with
+`materialTint` (dark); Android opaque `surface` with a 1 px `border`; active tab `primarySoft` pill with
+a `primary` icon and label; round create button `primary` with an `onPrimary` plus (section 4.18).
 
 **Identical on both:** colours, display typeface, cards, coat blocks, sticker badges, mascot, photos,
 buttons, chips, reactions, spacing, radii, copy. Android gains width (412 vs 390 in the mock-ups):
@@ -1146,9 +1155,10 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Mascot and coat block:** in code since B7 (`Mascot`, `CoatBlock`, `EmptyState` with the mascot,
   `react-native-svg`). The screens do not use the coat block yet (phase D); no screen shows the mascot
   outside the empty and error states.
-- **Navigation:** the create button is still in the centre (`CentreTabBar.tsx`); the Android tab bar
-  is the library's.
-- **Screens:** none is migrated. The profile still has its cover photo; the API still carries it until step D4 (removal specified in V2 §4.1).
+- **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
+  headers, sheets and Android back of phase F are not.
+- **Screens:** none is migrated. The profile still has its cover photo; the API still carries it until
+  step D4 (removal specified in V2 §4.1).
 - **Lint guards** against literal values: written on 04/12/2026, as warnings (`mobile/eslint.config.js`,
   `no-restricted-syntax`, and a test for colour literals); errors at the end of the screen migration.
 - **Feed greeting with a count:** decided and specified (V2 §4.8: « Deux nouvelles à renifler. », counting what

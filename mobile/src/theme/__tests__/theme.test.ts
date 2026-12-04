@@ -30,6 +30,7 @@ import {
   shadows,
   skeletonPulse,
   stickerBadge,
+  tabBar,
   touchTarget,
   touchTargets,
   typography,
@@ -123,6 +124,19 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(controlHeights).toEqual({ sm: 36, md: 44, lg: 52 });
     expect(rowHeights).toEqual({ md: 56, lg: 68 });
     expect(createButtonSize).toBe(56);
+  });
+
+  it('has the measures of the floating tab bar (charter 4.18)', () => {
+    expect(tabBar.height).toBe(64);
+    expect(tabBar.padding).toBe(4);
+    expect(tabBar.createGap).toBe(10);
+    expect(tabBar.bottomGap).toBe(12);
+    // Concentric: the active pill's radius is the capsule's less the padding.
+    expect(tabBar.height / 2 - tabBar.padding).toBe(radii.xl);
+    // The create button fits in the capsule's height.
+    expect(createButtonSize).toBeLessThanOrEqual(tabBar.height);
+    expect(tabBar.labelMinScale).toBeGreaterThan(0);
+    expect(tabBar.labelMinScale).toBeLessThan(1);
   });
 
   it('has the avatar and icon sizes', () => {
@@ -267,6 +281,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.controlHeights).toBe(controlHeights);
     expect(theme.rowHeights).toBe(rowHeights);
     expect(theme.createButtonSize).toBe(createButtonSize);
+    expect(theme.tabBar).toBe(tabBar);
     expect(theme.avatarSizes).toBe(avatarSizes);
     expect(theme.iconSizes).toBe(iconSizes);
     expect(theme.badgeSizes).toBe(badgeSizes);

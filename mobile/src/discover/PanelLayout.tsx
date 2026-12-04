@@ -27,14 +27,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isSearchCapped } from '@/api/walks';
 import {
   Button,
-  CREATE_BUTTON_RAISE,
-  CREATE_GAP,
   EmptyState,
   ErrorState,
   Material,
   PlaceCard,
   SkeletonList,
   Text,
+  useTabBarInset,
   WalkCard,
   WalksMap,
 } from '@/components';
@@ -87,23 +86,25 @@ const GRABBER_ACTION: Record<PanelPosition, string> = {
 const GRABBER = { width: 36, height: 5 };
 
 /**
- * The panel's three heights. Low is the pinned top itself (search field and
- * chips, with the band under them that keeps the raised « + » clear). Middle is half the visible
- * map, but never less than low plus one card's top (on a small screen with
- * large text, half the map would barely differ from low) and always leaving
- * some map above. High is the whole view (the sheet's own top inset stops it
- * under the buttons).
+ * The panel's three heights. The panel runs down behind the floating tab bar, which covers
+ * `bottomInset` of it (`useTabBarInset`). Low is the pinned top itself (grabber, search field and
+ * chips) exactly above the bar (charter 5.5). Middle is half the visible map, but never less than
+ * low plus one card's top (on a small screen with large text, half the map would barely differ
+ * from low) and always leaving some map above. High is the whole view (the sheet's own top inset
+ * stops it under the buttons).
  */
 export function panelSnapPoints({
   pinnedHeight,
   containerHeight,
   controlsHeight,
+  bottomInset = 0,
 }: {
   pinnedHeight: number;
   containerHeight: number;
   controlsHeight: number;
+  bottomInset?: number;
 }) {
-  const low = pinnedHeight;
+  const low = pinnedHeight + bottomInset;
   const visible = containerHeight - controlsHeight;
   if (visible <= 0) {
     return { snapPoints: [low, '50%', '100%'], lowHeight: low, middleHeight: low + 140 };
@@ -117,12 +118,12 @@ export function panelSnapPoints({
  * screen with only two small round buttons floating over it, at the top right
  * (the Agenda and « Ma position »). Everything else lives in the bottom panel
  * (ADR 0054, « Apple Maps » style): at its top the grabber, the search field
- * and the row of the « Filtres » pill and the chips, then the walks and places
- * of the visible area, nearest first. Under the chips, in the band that keeps
- * clear of the raised « + » of the tab bar, a discreet caption gives the count
- * (« 12 résultats »): no count row, no chevron and no refresh button, which
- * wasted about 48 pt (ADR 0060). Three positions: low shows the search field
- * and the chips with that caption, middle the list, high the list up under the
+ * and the row of the « Filtres » pill and the chips, then a discreet caption
+ * with the count (« 12 résultats »: no count row, no chevron and no refresh
+ * button, which wasted about 48 pt, ADR 0060) and the walks and places of the
+ * visible area, nearest first. The panel runs down behind the floating tab bar.
+ * Three positions: low shows exactly the search field and the chips above the
+ * tab bar (charter 5.5), middle the list, high the list up under the
  * buttons. The grabber is the accessible button that moves the panel (low →
  * middle → high → low), so dragging is optional. The search refreshes by
  * itself (see the list below). Tapping a marker brings its card to the top of
@@ -172,6 +173,7 @@ export function PanelLayout({
   const restPosition = useRef<PanelPosition>(1);
   const textSearch = useMapSearch({ open: searchOpen });
   const keyboardInset = useKeyboardInset(container);
+  const tabBarInset = useTabBarInset();
 
   const located = location.status !== 'pending';
   const startRegion = useMemo(
@@ -187,14 +189,15 @@ export function PanelLayout({
   const mixed = places.length > 0;
 
   // The low position follows the real height of the pinned top of the panel (grabber, search
-  // field, chips, and the count band under them, clear of the raised « + »): larger text makes
-  // it taller, and the chips and the caption wrap onto several lines. On a small screen with
+  // field, chips), above the floating tab bar: larger text makes it taller, and the chips wrap
+  // onto several lines. On a small screen with
   // large text, half the visible map would barely differ from the low position: the middle one
   // then shows at least one more card's worth. While searching, the pinned top is shorter (no
-  // chips, no caption): its height at rest is kept, so the positions do not jump.
+  // chips): its height at rest is kept, so the positions do not jump.
   const { snapPoints, lowHeight, middleHeight } = useMemo(
-    () => panelSnapPoints({ pinnedHeight, containerHeight, controlsHeight }),
-    [pinnedHeight, containerHeight, controlsHeight],
+    () =>
+      panelSnapPoints({ pinnedHeight, containerHeight, controlsHeight, bottomInset: tabBarInset }),
+    [pinnedHeight, containerHeight, controlsHeight, tabBarInset],
   );
 
   const moveTo = useCallback((next: PanelPosition) => {
@@ -385,8 +388,7 @@ export function PanelLayout({
         <View
           testID="panel-pinned"
           // The real height of this block sets the low position: it shows the search field
-          // and the chips, and the count band under them, which keeps clear of the raised « + »
-          // of the tab bar.
+          // and the chips, exactly above the floating tab bar.
           onLayout={(event: LayoutChangeEvent) => {
             // While searching, the shorter block must not move the low position.
             if (searchOpen) return;
@@ -395,6 +397,7 @@ export function PanelLayout({
           }}
           style={{
             paddingTop: spacing.sm,
+            paddingBottom: spacing.sm,
             paddingHorizontal: spacing.lg,
             gap: spacing.sm,
           }}
@@ -438,37 +441,25 @@ export function PanelLayout({
             controls={!searchOpen}
             wrap={largeText}
           />
-          {/* The band that keeps clear of the raised « + » (it rises `CREATE_BUTTON_RAISE` above
-              the bar), and holds the count: its height is what the empty band measured before
-              (the negative margin takes back the gap above it), so the caption adds nothing.
-              Left of the « + »: the left half of the panel less the gap the tab bar leaves
-              for the button. Not while searching: the field and « Annuler » stand alone. */}
-          {searchOpen ? null : (
-            <View
-              testID="panel-count-band"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                minHeight: CREATE_BUTTON_RAISE + spacing.sm,
-                marginTop: -spacing.sm,
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                {/* Not a live region: it changes at each move of the map. */}
-                <Text
-                  testID="panel-count"
-                  variant="caption"
-                  color="textMuted"
-                  numberOfLines={largeText ? 2 : 1}
-                >
-                  {count ?? ''}
-                </Text>
-              </View>
-              <View style={{ width: CREATE_GAP }} />
-              <View style={{ flex: 1 }} />
-            </View>
-          )}
         </View>
+        {/* Under the chips, below the low position (hidden behind the tab bar there): the
+            count. Not while searching: the field and « Annuler » stand alone. */}
+        {searchOpen ? null : (
+          <View
+            testID="panel-count-band"
+            style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }}
+          >
+            {/* Not a live region: it changes at each move of the map. */}
+            <Text
+              testID="panel-count"
+              variant="caption"
+              color="textMuted"
+              numberOfLines={largeText ? 2 : 1}
+            >
+              {count ?? ''}
+            </Text>
+          </View>
+        )}
         {searchOpen ? (
           // The search replaces the list (which comes back as it was: its data lives on). At
           // the low position its rows are hidden: only the field shows.
@@ -511,10 +502,12 @@ export function PanelLayout({
               contentContainerStyle={{
                 paddingHorizontal: spacing.lg,
                 paddingTop: spacing.xs,
-                paddingBottom: spacing.xl,
+                // The last card scrolls clear of the floating tab bar.
+                paddingBottom: spacing.xl + tabBarInset,
                 gap: spacing.md,
                 flexGrow: 1,
               }}
+              scrollIndicatorInsets={{ bottom: tabBarInset }}
               renderItem={({ item }: { item: MapItem }) =>
                 item.type === 'walk' ? (
                   item.key === selectedKey ? (

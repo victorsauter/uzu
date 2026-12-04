@@ -21,7 +21,6 @@ const ROOT = join(SRC, '..');
 
 // Entries are matched by file and trimmed line content, not by line number.
 const ALLOWED: { file: string; line: string }[] = [
-  { file: 'src/components/CentreTabBar.tsx', line: "shadowColor: '#000'," },
   { file: 'src/components/PhotoViewer.tsx', line: "const VIEWER_BACKGROUND = '#000000';" },
   { file: 'src/components/PhotoViewer.tsx', line: "const VIEWER_FOREGROUND = '#FFFFFF';" },
 ];

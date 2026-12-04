@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { KeyboardAvoidingView, StyleSheet, type ViewStyle } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
-import { CREATE_BUTTON_RAISE, CREATE_GAP } from '@/components';
+import { tabBarSpace } from '@/components';
 import { DISCOVER_LAYOUT_STORAGE_KEY, resetDiscoverLayout } from '@/discover/layoutPreference';
 import { panelSnapPoints } from '@/discover/PanelLayout';
 import { t } from '@/strings';
@@ -64,8 +64,8 @@ describe('« panel » view', () => {
       .getAllByTestId(/^(search-field|map-filter-chips)$/)
       .map((node) => node.props.testID);
     expect(order).toEqual(['search-field', 'map-filter-chips']);
-    // The count is a discreet caption in the band under the chips; no count row, no refresh button.
-    expect(within(screen.getByTestId('panel-pinned')).getByTestId('panel-count')).toBeTruthy();
+    // The count is a discreet caption under the chips; no count row, no refresh button.
+    expect(panel.getByTestId('panel-count')).toBeTruthy();
     expect(panel.queryByTestId('panel-handle')).toBeNull();
     expect(panel.queryByTestId('panel-refresh')).toBeNull();
   });
@@ -126,41 +126,29 @@ describe('« panel » view', () => {
     expect(screen.getByTestId('walks-panel-list')).toBeTruthy();
   });
 
-  it('leaves room under the field and the chips for the raised « + » of the tab bar', async () => {
+  it('pins the field and the chips only: the count sits under them, below the low position', async () => {
     await open('panel');
     await screen.findByText(lake.title);
 
-    // The band under the chips holds the caption in the same 24 pt as the empty padding it
-    // replaces (its negative margin takes back the gap above it): the block does not grow.
-    const pinned = StyleSheet.flatten(screen.getByTestId('panel-pinned').props.style);
-    const band = StyleSheet.flatten(screen.getByTestId('panel-count-band').props.style);
-    const below =
-      (pinned.paddingBottom ?? 0) +
-      (pinned.gap as number) +
-      (band.minHeight as number) +
-      (band.marginTop as number);
-    expect(below).toBe(CREATE_BUTTON_RAISE + (pinned.gap as number));
-    expect(band.minHeight).toBeGreaterThanOrEqual(CREATE_BUTTON_RAISE);
+    const pinned = within(screen.getByTestId('panel-pinned'));
+    expect(pinned.getByTestId('search-field')).toBeTruthy();
+    expect(pinned.getByTestId('map-filter-chips')).toBeTruthy();
+    expect(pinned.queryByTestId('panel-count')).toBeNull();
+    // A gap under the chips, so they do not touch the top of the tab bar.
+    const style = StyleSheet.flatten(screen.getByTestId('panel-pinned').props.style);
+    expect(style.paddingBottom).toBeGreaterThan(0);
+    expect(screen.getByTestId('panel-count').props.numberOfLines).toBe(1);
   });
 
-  it('keeps the caption left of the raised « + », on one line at the normal text size', async () => {
+  it('lets the last card scroll clear of the floating tab bar', async () => {
     await open('panel');
     await screen.findByText(lake.title);
 
-    const band = within(screen.getByTestId('panel-count-band'));
-    const [left, centre, right] = screen
-      .getByTestId('panel-count-band')
-      .children.map(
-        (child) =>
-          StyleSheet.flatten(
-            (child as unknown as { props: { style: object } }).props.style,
-          ) as ViewStyle,
-      );
-    // Two equal halves around the gap the tab bar leaves for the button.
-    expect(left!.flex).toBe(1);
-    expect(centre!.width).toBe(CREATE_GAP);
-    expect(right!.flex).toBe(1);
-    expect(band.getByTestId('panel-count').props.numberOfLines).toBe(1);
+    const list = screen.getByTestId('walks-panel-list');
+    const content = StyleSheet.flatten(list.props.contentContainerStyle) as ViewStyle;
+    // The test renderer has no safe-area inset at the bottom.
+    expect(content.paddingBottom).toBeGreaterThanOrEqual(tabBarSpace(0));
+    expect(list.props.scrollIndicatorInsets).toEqual({ bottom: tabBarSpace(0) });
   });
 
   it('lets the caption wrap on two lines with large text', async () => {
@@ -203,6 +191,18 @@ describe('the panel positions', () => {
     });
     expect(middleHeight).toBeGreaterThanOrEqual(lowHeight + 140);
     expect(middleHeight).toBeLessThanOrEqual(500 - 100 - 80);
+  });
+
+  it('puts the low position exactly above the tab bar, which covers the bottom of the panel', () => {
+    const { snapPoints, lowHeight, middleHeight } = panelSnapPoints({
+      pinnedHeight: 150,
+      containerHeight: 800,
+      controlsHeight: 100,
+      bottomInset: 110,
+    });
+    expect(snapPoints[0]).toBe(260);
+    expect(lowHeight).toBe(260);
+    expect(middleHeight).toBeGreaterThanOrEqual(260 + 140);
   });
 
   it('falls back to percentages before the view is measured', () => {

@@ -103,11 +103,15 @@ export {
 export { MessageBubble, PendingBubble } from './MessageBubble';
 export { IMAGE_FADE_MS, RemoteImage, type RemoteImageProps } from './RemoteImage';
 export {
-  CentreTabBar,
-  CREATE_BUTTON_RAISE,
-  CREATE_GAP,
-  type CentreTabBarProps,
-} from './CentreTabBar';
+  TabBar,
+  tabBarBottomOffset,
+  tabBarSpace,
+  isTabBarHiddenByScreens,
+  tabLabelsFit,
+  useHideTabBar,
+  useTabBarInset,
+  type TabBarProps,
+} from './TabBar';
 export { AgendaButton, type AgendaButtonProps } from './AgendaButton';
 export { Material, type MaterialProps } from './Material';
 export { MenuPill, placeMenu, type MenuPillProps } from './MenuPill';

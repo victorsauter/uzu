@@ -5,7 +5,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { sessionStore } from '@/auth/sessionStore';
 import { pickPhotos } from '@/lib/photoPicker';
 import { resetWelcomeNudge } from '@/lib/welcomeNudge';
-import { enumLabel, plural, t } from '@/strings';
+import { enumLabel, format, plural, t } from '@/strings';
 import {
   authResponse,
   careFixture,
@@ -227,16 +227,16 @@ describe('the four tabs', () => {
         ok({ total: 4, walks: 2, direct: 2, care: 0 }),
     });
     await screen.findByLabelText(t.discover.mapLabel);
-    // Discussions reads its unread count in place of « tab, 3 of 4 ».
+    // Discussions reads its unread count before its place in the bar (« 3 sur 4 »).
     const unread = plural(t.tabs.inboxUnreadA11y, 4);
-    await screen.findByLabelText(unread);
+    await screen.findByLabelText(format(t.tabs.position, { label: unread, index: 3, count: 4 }));
 
     const labels = screen
-      .getAllByRole('button')
-      .map((element) => String(element.props.accessibilityLabel ?? ''))
-      .filter((label) => / of 4$/.test(label) || label === unread);
+      .getAllByRole('tab')
+      .map((element) => String(element.props.accessibilityLabel ?? ''));
     expect(labels.map((label) => label.split(',')[0])).toEqual(tabs.map(([, title]) => title));
-    expect(labels[2]).toBe(unread);
+    expect(labels.every((label) => / sur 4$/.test(label))).toBe(true);
+    expect(labels[2]).toBe(format(t.tabs.position, { label: unread, index: 3, count: 4 }));
   });
 
   it.each(tabs)('back from a stacked screen opened on %s returns to it', async (url) => {

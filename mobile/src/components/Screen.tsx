@@ -21,11 +21,15 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 
 import { FormScrollProvider } from './FormScroll';
+import { useHideTabBar, useTabBarInset } from './TabBar';
 
 export interface ScreenProps {
   /** Wraps the content in a ScrollView (default). Use `false` for lists and centered states. */
   scroll?: boolean;
-  /** Safe-area edges to pad. Tab screens drop `bottom`, the tab bar handles it. */
+  /**
+   * Safe-area edges to pad. Tab screens drop `bottom`: their content scrolls under the floating
+   * tab bar, and a scrolling screen keeps the bar's height at its end (`useTabBarInset`).
+   */
   edges?: Edge[];
   /** Horizontal and vertical padding (default true). */
   padded?: boolean;
@@ -46,7 +50,9 @@ export interface ScreenProps {
    * Docked at the bottom, over the content: the `ActionBar` (charter 4.17). The screen lifts it
    * with the keyboard, pads its content by its height (plus a section gap, so that the last title
    * stays visible above it) and leaves the bottom safe area to it: the footer runs to the bottom
-   * edge and keeps its own content clear of the safe area, as `ActionBar` does.
+   * edge and keeps its own content clear of the safe area, as `ActionBar` does. In a tab, the
+   * docked bar replaces the floating tab bar while the screen is shown (charter 4.17, 4.18: the
+   * bottom of a screen holds one bar).
    */
   footer?: ReactNode;
 }
@@ -75,6 +81,12 @@ export function measureScreenTop(
   if (!view) return;
   if (Platform.OS === 'android') view.measure((_x, _y, _w, _h, _pageX, pageY) => onTop(pageY));
   else view.measureInWindow((_x, y) => onTop(y));
+}
+
+/** The bottom padding a content style gives (`paddingBottom`, else `paddingVertical`, else `padding`). */
+function endPadding(style: ViewStyle): number {
+  const value = style.paddingBottom ?? style.paddingVertical ?? style.padding;
+  return typeof value === 'number' ? value : 0;
 }
 
 /**
@@ -115,12 +127,17 @@ export function Screen({
   footer,
 }: PropsWithChildren<ScreenProps>) {
   const { colors, spacing } = useTheme();
+  const tabBarInset = useTabBarInset();
   const ownScrollRef = useRef<ScrollViewInstance>(null);
   const scrollRef = externalScrollRef ?? ownScrollRef;
   const rootRef = useRef<ViewInstance>(null);
   const [windowTop, setWindowTop] = useState(0);
   const [footerHeight, setFooterHeight] = useState(0);
   const hasFooter = footer !== undefined && footer !== null && footer !== false;
+  // A docked footer takes the tab bar's place: the tab bar steps aside while this screen is on
+  // top, and the content pads for the footer only.
+  useHideTabBar(hasFooter && tabBarInset > 0);
+  const tabBarPadding = hasFooter ? 0 : tabBarInset;
   const baseContent: ViewStyle = {
     padding: padded ? spacing.lg : 0,
     gap: spacing.lg,
@@ -144,10 +161,21 @@ export function Screen({
       <ScrollView
         ref={scrollRef}
         testID={testID}
-        contentContainerStyle={[{ flexGrow: 1 }, content]}
+        contentContainerStyle={[
+          { flexGrow: 1 },
+          content,
+          // In a tab, the end of the content scrolls clear of the floating tab bar.
+          tabBarPadding > 0 && { paddingBottom: endPadding(content) + tabBarPadding },
+        ]}
         keyboardShouldPersistTaps="handled"
         refreshControl={refreshControl}
-        scrollIndicatorInsets={hasFooter ? { bottom: footerHeight } : undefined}
+        scrollIndicatorInsets={
+          hasFooter
+            ? { bottom: footerHeight }
+            : tabBarPadding > 0
+              ? { bottom: tabBarPadding }
+              : undefined
+        }
       >
         {children}
       </ScrollView>

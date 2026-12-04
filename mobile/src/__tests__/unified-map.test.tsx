@@ -63,7 +63,7 @@ describe('the first tab', () => {
     mockApi({ 'GET /api/v1/walks': () => ok([]), 'GET /api/v1/places': () => ok([]) });
     await open();
     expect(t.tabs.discover).toBe('Carte');
-    expect(await screen.findByRole('button', { name: /^Carte/ })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: /^Carte, 1 sur 4/ })).toBeTruthy();
   });
 });
 

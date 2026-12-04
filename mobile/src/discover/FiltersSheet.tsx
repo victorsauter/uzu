@@ -8,7 +8,7 @@ import { BackHandler, Pressable, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { defaultWalkFilters } from '@/api/walks';
-import { Button, ChoiceGroup, Text } from '@/components';
+import { Button, ChoiceGroup, Text, useHideTabBar } from '@/components';
 import { haptics } from '@/lib/haptics';
 import type { MapSelection } from '@/lib/mapKinds';
 import { plural, t } from '@/strings';
@@ -50,6 +50,8 @@ export function FiltersSheet({
   const window = useWindowDimensions();
   const sheet = useRef<BottomSheet>(null);
   const active = activeFilterCount(filters);
+  // The sheet covers the whole screen, the floating tab bar included.
+  useHideTabBar(open);
 
   useEffect(() => {
     if (open) sheet.current?.snapToIndex(0);

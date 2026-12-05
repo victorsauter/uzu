@@ -55,7 +55,6 @@ Phase D, family by family (device pass, about 120 captures): feed, care screens 
 - Compact « … » menu of a souvenir header.
 - Every interactive primitive through `PressableScale` (about twenty files still use `Pressable`).
 - Later API migration dropping the profile cover columns (ADR 0069, Proposed).
-- The privacy text still mentions the cover photo (legal wording left untouched; owner decision pending).
 
 ## Defects found and not fixed
 

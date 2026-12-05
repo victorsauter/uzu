@@ -144,7 +144,7 @@ export const legalFr = {
         title: 'Les données que nous recevons',
         paragraphs: [
           'Ton identifiant de compte Apple ou Google, et ton adresse e-mail si le service nous la transmet.',
-          'Ton profil : nom affiché, présentation, centres d’intérêt, photo de profil, photo de couverture et, si tu le choisis, ton profil de gardien (types de garde, tailles de chiens acceptées, logement, jardin, autres animaux, jours habituels, un mot).',
+          'Ton profil : nom affiché, présentation, centres d’intérêt, photo de profil et, si tu le choisis, ton profil de gardien (types de garde, tailles de chiens acceptées, logement, jardin, autres animaux, jours habituels, un mot).',
           'Tes chiens : nom, gabarit, caractère, date de naissance, race, description, ce qu’ils adorent, catégorie si tu l’indiques, photo.',
           'Tes balades, tes inscriptions, tes messages dans les discussions, tes adhésions à des organisations et les personnes que tu bloques.',
           'Tes souvenirs (photos, texte, chiens identifiés, balade liée), tes pattes et tes commentaires.',
@@ -196,7 +196,7 @@ export const legalFr = {
       {
         title: 'Durée de conservation et suppression',
         paragraphs: [
-          'Tes données sont conservées tant que ton compte existe. Tu peux le supprimer depuis Profil, puis Réglages. Sont alors supprimés : tes souvenirs avec leurs photos et leurs pattes, ta photo de profil et ta couverture, ta zone, ton profil de gardien, tes centres d’intérêt, tes amitiés et tes demandes d’ami, tes inscriptions, tes appareils, tes blocages, tes adhésions, tes candidatures, les avis que tu as reçus et tes jetons. Tes demandes de garde et les gardes que tu devais assurer sont annulées, et les personnes concernées sont prévenues.',
+          'Tes données sont conservées tant que ton compte existe. Tu peux le supprimer depuis Profil, puis Réglages. Sont alors supprimés : tes souvenirs avec leurs photos et leurs pattes, ta photo de profil, ta zone, ton profil de gardien, tes centres d’intérêt, tes amitiés et tes demandes d’ami, tes inscriptions, tes appareils, tes blocages, tes adhésions, tes candidatures, les avis que tu as reçus et tes jetons. Tes demandes de garde et les gardes que tu devais assurer sont annulées, et les personnes concernées sont prévenues.',
           'Tes chiens : le rôle de propriétaire passe au copropriétaire le plus ancien ; sans copropriétaire, le chien est supprimé. Tu cesses de t’occuper des autres chiens, dont tu étais copropriétaire ou gardien régulier.',
           'Restent, sans ton nom : tes messages dans les discussions, tes commentaires, les avis que tu as écrits et tes signalements. Tes balades restent dans l’historique des autres participants, sans organisateur.',
           'Un compte suspendu garde ses données, masquées aux autres membres, et peut encore être supprimé.',

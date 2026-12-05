@@ -84,12 +84,17 @@ describe('the V2 topics', () => {
       'demandes d’ami',
       'demandes de garde',
       'avis',
-      'photo de couverture',
+      'photo de profil',
       'profil de gardien',
       'position GPS',
     ]) {
       expect(text).toContain(word);
     }
+  });
+
+  it('privacy: does not mention the profile cover, removed from the app (ADR 0069)', () => {
+    const text = privacy.sections.flatMap((s) => s.paragraphs).join('\n');
+    expect(text).not.toMatch(/couverture/i);
   });
 
   it('says what the area stores and what others see', () => {

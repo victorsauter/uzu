@@ -278,6 +278,17 @@ jest.mock('expo-notifications', () => {
 // Gesture handler: its own mocks (GestureHandlerRootView becomes a View).
 require('react-native-gesture-handler/jestSetup');
 
+// Its detectors (the photo viewer's zoom) ask the worklets runtime for its UI holder, which the web
+// build used in tests refuses (an error out of a microtask that fails the suite): nothing to install.
+for (const folder of ['src', 'lib/module']) {
+  jest.doMock(
+    `react-native-gesture-handler/${folder}/handlers/gestures/installUIRuntimeBindings`,
+    () => ({
+      installUIRuntimeBindings: jest.fn(),
+    }),
+  );
+}
+
 // A swipeable row cannot be dragged in a test, and its module installs native
 // bindings that the web build of Reanimated's worklets refuses (an error out of
 // a microtask that fails the suite). In tests it is a View showing the row and,

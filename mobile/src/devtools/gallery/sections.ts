@@ -10,6 +10,7 @@ import { ColoursSection } from './ColoursSection';
 import { FactsSection } from './FactsSection';
 import { FieldsSection } from './FieldsSection';
 import { MascotSection } from './MascotSection';
+import { PawSection } from './PawSection';
 import { ScalesSection } from './ScalesSection';
 import { TypographySection } from './TypographySection';
 
@@ -36,6 +37,7 @@ export const gallerySections: GallerySection[] = [
   { id: 'cards-lists', title: 'Cards and lists', Component: CardsListsSection },
   { id: 'facts', title: 'Facts and agenda row', Component: FactsSection },
   { id: 'mascot', title: 'Mascot and coat block', Component: MascotSection },
+  { id: 'paw', title: 'Paw reaction', Component: PawSection },
   { id: 'avatars', title: 'Avatars and icons', Component: AvatarsSection },
   {
     id: 'actions',

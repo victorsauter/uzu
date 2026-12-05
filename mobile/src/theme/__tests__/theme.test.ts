@@ -28,6 +28,7 @@ import {
   minTouchSize,
   motion,
   opacity,
+  photoZoom,
   radii,
   readingWidth,
   rowHeights,
@@ -285,6 +286,16 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
       s.damping / (2 * Math.sqrt(s.stiffness * s.mass));
     expect(ratio(motion.springs.pop)).toBeLessThan(0.6);
     expect(ratio(motion.springs.sheet)).toBeGreaterThanOrEqual(0.99);
+  });
+
+  it('has the paw stamp, the double tap window and the photo zoom levels', () => {
+    expect(motion.pawStamp.tilt).toBe('-12deg');
+    expect(motion.pawStamp.startScale).toBeLessThan(1);
+    expect(motion.pawStamp.restScale).toBeGreaterThan(1);
+    expect(motion.pawStamp.hold).toBeGreaterThan(0);
+    expect(motion.doubleTapWindow).toBeLessThan(motion.durations.slow);
+    expect(photoZoom.max).toBeGreaterThan(photoZoom.doubleTap);
+    expect(photoZoom.doubleTap).toBeGreaterThan(1);
   });
 
   it.each([

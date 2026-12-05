@@ -17,9 +17,10 @@ import { Badge } from './Badge';
 import { Card } from './Card';
 import { ChipFace } from './Chip';
 import { Icon } from './Icon';
-import { PawButton } from './PawButton';
+import { PawButton, usePaw, type PawState } from './PawButton';
 import { PhotoGrid } from './PhotoGrid';
 import { PhotoViewer } from './PhotoViewer';
+import { PhotoTarget } from './PhotoTarget';
 import { PressableScale } from './PressableScale';
 import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
@@ -41,7 +42,7 @@ export interface SouvenirCardProps {
 
 /**
  * A souvenir (charter 4.6 `media`, 6.1): its author, how long ago and the linked walk, the photos
- * edge to edge across the card (one large, or a grid), then the text, the tagged dogs (each opens
+ * edge to edge across the card (one large, or a grid; a double tap on one gives a paw), then the text, the tagged dogs (each opens
  * its page), the audience when it is « Amis seulement », and the reactions row with the paw and the
  * comments count. A photo opens full screen, where « Signaler » reports it (someone else's
  * souvenir) and « Supprimer » deletes it (mine, on the souvenir's own screen, except the last one).
@@ -54,6 +55,7 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
   const { author, walk, dogs, photos } = souvenir;
   const mine = user?.id === author.id;
   const detail = onOpen === undefined;
+  const paw = usePaw(souvenir.id, souvenir.pawedByMe, souvenir.pawCount);
 
   const photoActions = {
     onReport: mine
@@ -112,7 +114,7 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
         ) : null}
       </View>
 
-      <SouvenirPhotos photos={photos} {...photoActions} />
+      <SouvenirPhotos photos={photos} paw={paw} {...photoActions} />
 
       <View style={{ padding: spacing.lg, gap: spacing.md }}>
         {souvenir.text ? (
@@ -134,11 +136,7 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
         ) : null}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <PawButton
-            souvenirId={souvenir.id}
-            pawed={souvenir.pawedByMe}
-            count={souvenir.pawCount}
-          />
+          <PawButton paw={paw} />
           <CommentsCount count={souvenir.commentCount} onPress={onOpen} />
         </View>
       </View>
@@ -208,6 +206,8 @@ function CommentsCount({ count, onPress }: { count: number; onPress?: () => void
 
 interface SouvenirPhotosProps {
   photos: readonly Photo[];
+  /** The souvenir's paw: a double tap on a photo gives it (charter 4.22). */
+  paw: PawState;
   onReport?: (photo: Photo) => void;
   onDelete?: (photo: Photo) => void | Promise<unknown>;
   canDelete?: (photo: Photo) => boolean;
@@ -217,21 +217,29 @@ interface SouvenirPhotosProps {
  * One photo large, two side by side, more in a grid of three columns, all edge to edge across the
  * card; each opens the viewer.
  */
-function SouvenirPhotos({ photos, ...actions }: SouvenirPhotosProps) {
+function SouvenirPhotos({ photos, paw, ...actions }: SouvenirPhotosProps) {
   const { colors } = useTheme();
   const [opened, setOpened] = useState(false);
   if (photos.length === 0) return null;
   if (photos.length > 1) {
-    return <PhotoGrid photos={photos} columns={photos.length === 2 ? 2 : 3} flush {...actions} />;
+    return (
+      <PhotoGrid
+        photos={photos}
+        columns={photos.length === 2 ? 2 : 3}
+        flush
+        onDoubleTap={paw.give}
+        {...actions}
+      />
+    );
   }
   const photo = photos[0]!;
   const ratio = Math.min(MAX_RATIO, Math.max(MIN_RATIO, photo.width / Math.max(1, photo.height)));
   return (
     <>
-      <PressableScale
-        accessibilityRole="button"
+      <PhotoTarget
         accessibilityLabel={format(t.photo.openPhoto, { index: 1, total: 1 })}
-        onPress={() => setOpened(true)}
+        onOpen={() => setOpened(true)}
+        onDoubleTap={paw.give}
         style={{
           aspectRatio: ratio,
           overflow: 'hidden',
@@ -247,7 +255,7 @@ function SouvenirPhotos({ photos, ...actions }: SouvenirPhotosProps) {
           accessible={false}
           style={{ width: '100%', height: '100%' }}
         />
-      </PressableScale>
+      </PhotoTarget>
       <PhotoViewer photos={photos} visible={opened} onClose={() => setOpened(false)} {...actions} />
     </>
   );

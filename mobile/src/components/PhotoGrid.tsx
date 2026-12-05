@@ -7,7 +7,7 @@ import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { PhotoViewer, type PhotoViewerProps } from './PhotoViewer';
-import { PressableScale } from './PressableScale';
+import { PhotoTarget } from './PhotoTarget';
 import { RemoteImage } from './RemoteImage';
 
 export interface PhotoGridProps extends Pick<
@@ -22,6 +22,11 @@ export interface PhotoGridProps extends Pick<
    * between the photos. The caller's container clips the outer edge.
    */
   flush?: boolean;
+  /**
+   * A double tap on a photo (a paw, charter 4.22). Given, it stamps a paw on the photo and a single
+   * tap waits a moment for a second one before it opens the viewer.
+   */
+  onDoubleTap?: (photo: Photo) => void;
 }
 
 /**
@@ -29,7 +34,13 @@ export interface PhotoGridProps extends Pick<
  * original photo, from that one on; `onDelete` and `onReport` (and the rights
  * `canDelete`, `canReport`) are those of the viewer.
  */
-export function PhotoGrid({ photos, columns = 3, flush = false, ...actions }: PhotoGridProps) {
+export function PhotoGrid({
+  photos,
+  columns = 3,
+  flush = false,
+  onDoubleTap,
+  ...actions
+}: PhotoGridProps) {
   const { colors, radii, spacing, borderWidths } = useTheme();
   const [opened, setOpened] = useState<number | null>(null);
   const gap = flush ? borderWidths.thin : spacing.xs;
@@ -43,13 +54,13 @@ export function PhotoGrid({ photos, columns = 3, flush = false, ...actions }: Ph
       >
         {photos.map((photo, index) => (
           <View key={photo.id} style={{ width: `${100 / columns}%`, padding: gap / 2 }}>
-            <PressableScale
-              accessibilityRole="button"
+            <PhotoTarget
               accessibilityLabel={format(t.photo.openPhoto, {
                 index: index + 1,
                 total: photos.length,
               })}
-              onPress={() => setOpened(index)}
+              onOpen={() => setOpened(index)}
+              onDoubleTap={onDoubleTap ? () => onDoubleTap(photo) : undefined}
               style={{
                 aspectRatio: 1,
                 borderRadius: flush ? 0 : radii.sm,
@@ -66,7 +77,7 @@ export function PhotoGrid({ photos, columns = 3, flush = false, ...actions }: Ph
                 accessible={false}
                 style={{ width: '100%', height: '100%' }}
               />
-            </PressableScale>
+            </PhotoTarget>
           </View>
         ))}
       </View>

@@ -796,10 +796,29 @@ are `info`. The mascot keeps its own colours in dark.
 
 ### 4.22 Reactions
 
-- **Maps to:** `PawButton.tsx`.
-- Paw glyph, fawn when given, with its count; comment count next to it; 44 targets.
-- Double tap on a photo: the paw stamps (spring with bounce, tilted −12°), medium impact, the count
-  changes without a width jump. With Reduce Motion: fade in and out, the count still changes.
+**In code** since E1.
+
+- **Maps to:** `PawButton.tsx` (`PawButton`, `PawStamp`, the `usePaw` hook), `PhotoTarget.tsx`,
+  `SouvenirCard.tsx`, `PhotoViewer.tsx`.
+- Paw glyph, fawn when given, with its count; comment count next to it; 44 targets. The count has
+  tabular digits, so it does not shift when it changes.
+- Double tap on a photo of a souvenir (the single photo and the photos of the grid): the paw stamps
+  on that photo (spring with bounce, `motion.springs.pop`, tilted −12°, token `motion.pawStamp`),
+  medium impact, the count changes without a width jump. With Reduce Motion: fade in and out, the
+  count still changes, the haptic stays.
+- The paw button does the same for a tap and is the accessible control: a double tap is never the
+  only way. The button gives the medium impact when it puts the paw on and a selection tick when it
+  takes it back.
+- A double tap on a photo of a souvenir already pawed stamps again and gives the haptic, and does
+  not take the paw back (taking it back is the button's job).
+- A single tap on a photo opens the viewer as before, after `motion.doubleTapWindow` (250 ms): that
+  is how a double tap is told from a single one. A photo grid without a paw (organisation photos,
+  reports) opens at once.
+- **Photo viewer:** a pinch zooms about the fingers up to 4× (`photoZoom.max`); a double tap zooms to
+  2.5× about the tap (`photoZoom.doubleTap`, 220 ms) and back to fit. One finger moves the photo
+  while it is zoomed, never past its edges; paging between photos waits until it is back to fit.
+  It is back to fit when the photo changes and when the viewer closes. With Reduce Motion the double
+  tap changes the zoom at once. Swiping between photos and closing work when not zoomed.
 
 ## 5. Screen templates
 
@@ -990,7 +1009,7 @@ The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outsid
 |---|---|---|
 | Press on a control | Short spring, scale 0.96 (0.98 for a card); ripple on Android | None |
 | Selection (chip, tab, menu item, segment) | State change in 140 ms | Selection tick |
-| Paw reaction | Spring with bounce, the paw stamps | Medium impact |
+| Paw reaction (double tap on a photo, or the button) | Spring with bounce, the paw stamps | Medium impact |
 | Success (registration, publication, friend accepted) | Animated confirmation, 320 ms | Success notification |
 | Error | Light shake of the field | Error notification |
 | Menu, sheet | Spring from its origin, 220 ms | None |
@@ -1003,6 +1022,8 @@ The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outsid
 | `motion.durations.menuOut`, `motion.durations.fade` | 140, 180 | In code |
 | `motion.durations.fast`, `base`, `slow` | 140, 220, 320 | In code |
 | `motion.durations.toast`, `toastWithAction` | 4000, 7000 | In code (B8): how long a toast stays, longer with its action |
+| `motion.pawStamp`, `motion.doubleTapWindow` | tilt −12°, from 0.3 to 3 times an `xl` icon, held 500 ms; a second tap within 250 ms is a double tap | In code (E1) |
+| `photoZoom` | `max` 4, `doubleTap` 2.5 (photo viewer) | In code (E1) |
 | `motion.springs.pop` (paw) | damping 14, stiffness 300, mass 0.7 (damping ratio 0.48, about 18 % overshoot, settles in about 400 ms) | In code |
 | `motion.springs.sheet` | damping 37, stiffness 480, mass 0.7 (critically damped: no bounce, settles in about 220 ms) | In code |
 | `haptics.selection`, `haptics.impactLight` (renamed from `lightImpact`) | `lib/haptics.ts` | In code |
@@ -1220,12 +1241,14 @@ On 04/12/2026, the app does not follow this charter. Not in code:
 - **Mascot and coat block:** in code since B7 (`Mascot`, `CoatBlock`, `EmptyState` with the mascot,
   `react-native-svg`). The feed uses the coat block (the first new walk, with a map strip and a caption
   line under it) and the happy mascot of its greeting; the other screens do not yet (phase D).
+- **Reactions (E1):** the paw stamp on a double tap of a photo, the haptic and the photo viewer's
+  zoom are in code (4.22, 7); the gallery has a « Paw reaction » section.
 - **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
   headers, sheets and Android back of phase F are not.
 - **Screens:** migrated family by family (phase D); the families not listed here are not migrated.
   - Feed (« Fil », step D1): greeting row, coat block, `media` souvenir card, end of the feed with the
     asleep mascot (E3, `ListEnd`). Not in code:
-    the compact « … » menu of a souvenir header, the paw stamp on a double tap of a photo (4.22) and
+    the compact « … » menu of a souvenir header and
     the zoom transition from a photo to the souvenir (7.1, not done); the other cards (new dog, birthday, care request) keep their buttons for now.
   - Discussions (step D2): inbox, conversation and walk thread.
   - Profile (step D3): own profile, another member's profile, edit profile, reviews; no cover photo,

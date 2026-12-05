@@ -13,6 +13,7 @@ import { useLineLimit, useTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 import { useListGroupPosition } from './ListGroup';
+import { switchThumbColor } from './SwitchRow';
 import { Text } from './Text';
 
 export interface ListRowToggle {
@@ -193,6 +194,7 @@ export function ListRow({
           onValueChange={toggle.onValueChange}
           disabled={toggle.disabled}
           trackColor={{ true: colors.primary, false: colors.border }}
+          thumbColor={switchThumbColor(colors, toggle.value)}
           // The row is the one element for a screen reader.
           accessible={false}
           importantForAccessibility="no-hide-descendants"

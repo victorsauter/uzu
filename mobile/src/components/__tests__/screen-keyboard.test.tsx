@@ -184,30 +184,34 @@ describe('a docked footer (the ActionBar)', () => {
 });
 
 describe('scrollTargetToReveal', () => {
-  const base = { offset: 0, viewportHeight: 400, margin: 16 };
+  // Window coordinates: the visible part runs from 100 to 500 (keyboard and docked bar below it).
+  const base = { offset: 0, visibleTop: 100, visibleBottom: 500, margin: 16 };
 
   it('leaves a field that is in view where it is', () => {
-    expect(scrollTargetToReveal({ ...base, fieldTop: 100, fieldBottom: 150 })).toBeNull();
+    expect(scrollTargetToReveal({ ...base, fieldTop: 200, fieldBottom: 250 })).toBeNull();
   });
 
   it('scrolls a field hidden under the docked footer or the keyboard up into view', () => {
-    // Bottom at 600 + 16 margin in a 400 high view: scroll by 216, the top (580) stays visible.
-    expect(scrollTargetToReveal({ ...base, fieldTop: 540, fieldBottom: 600 })).toBe(216);
-  });
-
-  it('never pushes the top of a tall field out of view', () => {
-    expect(scrollTargetToReveal({ ...base, fieldTop: 500, fieldBottom: 1000 })).toBe(484);
-  });
-
-  it('brings back a field scrolled above the visible part', () => {
-    expect(scrollTargetToReveal({ ...base, offset: 300, fieldTop: 120, fieldBottom: 170 })).toBe(
-      104,
+    // Bottom at 600 + 16 margin, the visible part ends at 500: scroll by 116.
+    expect(scrollTargetToReveal({ ...base, offset: 40, fieldTop: 540, fieldBottom: 600 })).toBe(
+      156,
     );
   });
 
-  it('does nothing while the size of the view is unknown', () => {
+  it('never pushes the top of a tall field out of view', () => {
+    // It would need 516 to show the bottom, but only 384 before the top (600) reaches the edge.
+    expect(scrollTargetToReveal({ ...base, fieldTop: 600, fieldBottom: 1000 })).toBe(484);
+  });
+
+  it('brings back a field that sits above the visible part', () => {
+    expect(scrollTargetToReveal({ ...base, offset: 300, fieldTop: 60, fieldBottom: 110 })).toBe(
+      244,
+    );
+  });
+
+  it('does nothing while the visible part is unknown or empty', () => {
     expect(
-      scrollTargetToReveal({ ...base, viewportHeight: 0, fieldTop: 540, fieldBottom: 600 }),
+      scrollTargetToReveal({ ...base, visibleBottom: 100, fieldTop: 540, fieldBottom: 600 }),
     ).toBeNull();
   });
 });

@@ -7,7 +7,8 @@ import { iconSizes, useTheme, type ColorTokens, type IconSize } from '@/theme';
  * App icons, mapped to native symbols: SF Symbols on iOS, Material Symbols on
  * Android and web (expo-symbols, no font to load). Add a name here before use.
  */
-const icons = {
+/** The symbol of each icon per platform (exported for the tests of the platform rules). */
+export const icons = {
   map: { ios: 'map', android: 'map', web: 'map' },
   feed: { ios: 'newspaper', android: 'newspaper', web: 'newspaper' },
   calendar: { ios: 'calendar', android: 'calendar_month', web: 'calendar_month' },
@@ -37,7 +38,7 @@ const icons = {
   refresh: { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' },
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
   sliders: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' },
-  more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
+  more: { ios: 'ellipsis', android: 'more_vert', web: 'more_horiz' },
   locate: { ios: 'location', android: 'my_location', web: 'my_location' },
   gift: { ios: 'gift', android: 'cake', web: 'cake' },
   comment: { ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' },

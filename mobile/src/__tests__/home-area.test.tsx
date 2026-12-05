@@ -7,6 +7,7 @@ import { formatDistance } from '@/lib/geo';
 import { format, t } from '@/strings';
 import { authResponse, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { pressHeaderItem } from '@/test/nodes';
 import { lightTheme } from '@/theme';
 
 const APP_DIR = './src/app';
@@ -268,7 +269,7 @@ describe('my saved area', () => {
 
     expect(screen.getByLabelText(t.homeArea.label).props.value).toBe(cell.label);
     expect(screen.getByLabelText(t.homeArea.mapA11y)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: t.common.cancel }));
+    await pressHeaderItem(t.common.cancel);
     expect(await screen.findByTestId('map-circle')).toBeTruthy();
   });
 

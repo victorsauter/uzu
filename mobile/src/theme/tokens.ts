@@ -441,6 +441,15 @@ export const grabber = {
   sideSlop: 80,
 } as const;
 
+/**
+ * Native header metrics (charter 5.2). `sideReserve`: the width kept free at each side of the
+ * centred title of an iOS form header, the size of the « Annuler » capsule plus its margin, so the
+ * title stays centred and is cut with an ellipsis instead of being pushed aside.
+ */
+export const headerMetrics = {
+  sideReserve: 112,
+} as const;
+
 /** Border widths (charter 3.5). */
 export const borderWidths = {
   /** Hairline between rows and under a bar: one physical pixel. */

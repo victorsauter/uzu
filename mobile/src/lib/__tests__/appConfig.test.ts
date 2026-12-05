@@ -191,6 +191,10 @@ describe('createConfig', () => {
     expect(createConfig(context, {}).ios?.config?.usesNonExemptEncryption).toBe(false);
   });
 
+  it('turns the Android predictive back gesture on (charter 9; seen only in a development build)', () => {
+    expect(createConfig(context, {}).android?.predictiveBackGestureEnabled).toBe(true);
+  });
+
   it('reads the Android Maps key and the Firebase file from the environment', () => {
     const config = createConfig(context, {
       GOOGLE_MAPS_ANDROID_API_KEY: ' key-1 ',

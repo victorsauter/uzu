@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { useHeaderInsetBehavior } from '@/lib/stackHeader';
 import { useTheme } from '@/theme';
 
 import { FormScrollProvider } from './FormScroll';
@@ -169,6 +170,7 @@ export function Screen({
 }: PropsWithChildren<ScreenProps>) {
   const { colors, spacing } = useTheme();
   const tabBarInset = useTabBarInset();
+  const headerInset = useHeaderInsetBehavior();
   const ownScrollRef = useRef<ScrollViewInstance>(null);
   const scrollRef = externalScrollRef ?? ownScrollRef;
   const rootRef = useRef<ViewInstance>(null);
@@ -237,6 +239,8 @@ export function Screen({
           tabBarPadding > 0 && { paddingBottom: endPadding(content) + tabBarPadding },
         ]}
         keyboardShouldPersistTaps="handled"
+        // iOS: under a glass header the system insets the scroll below it (`useHeaderInsetBehavior`).
+        contentInsetAdjustmentBehavior={headerInset}
         onScroll={(event) => {
           scrollOffset.current = event.nativeEvent.contentOffset.y;
         }}

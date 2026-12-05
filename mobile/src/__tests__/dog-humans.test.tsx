@@ -68,7 +68,7 @@ describe('« Ajouter un humain »', () => {
     expect(screen).toHavePathname(`/dogs/${testDog.id}/invite`);
     expect(await screen.findByText(t.dogInvitation.roleTitle)).toBeTruthy();
     // The title is the navigation bar's alone: it is not repeated as a heading in the content.
-    expect(screen.queryByText('Ajouter un humain à Biscotte')).toBeNull();
+    expect(screen.getAllByText('Ajouter un humain à Biscotte')).toHaveLength(1);
     expect(JSON.stringify(screen.toJSON())).toContain('"title":"Ajouter un humain à Biscotte"');
   });
 

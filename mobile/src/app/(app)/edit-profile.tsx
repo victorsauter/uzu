@@ -28,6 +28,7 @@ import {
   type ProfileFormValues,
 } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
+import { formHeaderOptions } from '@/lib/stackHeader';
 import { takePendingInvitation } from '@/lib/pendingInvitation';
 import { endWelcome } from '@/lib/welcomeNudge';
 import { SigningExpiryFrame } from '@/signing';
@@ -37,11 +38,14 @@ import { useTheme } from '@/theme';
 /** Edit my profile; `?welcome=1` adds the first-run sentence (new member). */
 export default function EditProfileScreen() {
   const { welcome } = useLocalSearchParams<{ welcome?: string }>();
+  const router = useFocusedRouter();
   return (
     // A modal sheet covers the banner of the root layout: it brings its own.
     <SigningExpiryFrame>
       <Screen>
-        <Stack.Screen options={{ title: t.profile.editTitle }} />
+        <Stack.Screen
+          options={formHeaderOptions({ title: t.profile.editTitle, onCancel: () => router.back() })}
+        />
         <EditProfileForm welcome={Boolean(welcome)} />
       </Screen>
     </SigningExpiryFrame>

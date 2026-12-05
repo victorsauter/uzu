@@ -41,7 +41,7 @@ with its test, exactly as the charter describes it.
 3. **Tokens only.** Colours from `useTheme().colors`, spacing, radii, typography roles, motion and
    shadows from the theme. No literal colour, size, radius, weight or duration.
 4. **Both platforms.** The content layer is identical on iOS and Android. The navigation layer
-   follows the platform (charter section 9). Press feedback: scale on iOS, ripple on Android (both from `PressableScale`, the only press primitive).
+   follows the platform (charter section 9). Headers come from `stackScreenOptions`, `formHeaderOptions` and `backItemOptions` (`src/lib/stackHeader.tsx`): never a custom `headerLeft` view on iOS (iOS 26 puts it in a glass capsule that ignores the theme); use a native header item. Press feedback: scale on iOS, ripple on Android (both from `PressableScale`, the only press primitive).
 5. **States.** Loading (skeleton of the real size), empty (mascot « curious », one sentence, at most
    one primary button), error, disabled (with its reason), and for lists the end « Tu es à jour. ».
 6. **Accessibility.** Targets 44 on iOS and 48 on Android, French labels on icon buttons, 130 %

@@ -10,7 +10,6 @@ import { lightTheme, ThemeProvider } from '@/theme';
 
 import {
   DetailScreen,
-  FormCancel,
   formHeaderLayout,
   formHeaderOptions,
   FormScreen,
@@ -85,31 +84,37 @@ describe('form header (charter 5.2)', () => {
     expect(formHeaderLayout('android')).toEqual({ titleAlign: 'left', cancel: 'icon' });
   });
 
-  it('draws « Annuler » as text on iOS', async () => {
+  it('declares « Annuler » as a native header item on iOS, in place of the back button', () => {
     const onCancel = jest.fn();
-    await renderTemplate(<FormCancel onCancel={onCancel} />);
-    await fireEvent.press(screen.getByRole('button', { name: t.common.cancel }));
-    expect(onCancel).toHaveBeenCalled();
-  });
-
-  it('draws a close icon on Android, labelled', async () => {
-    Platform.OS = 'android';
-    const onCancel = jest.fn();
-    await renderTemplate(<FormCancel onCancel={onCancel} />);
-    expect(screen.queryByText(t.common.cancel)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: t.common.close }));
-    expect(onCancel).toHaveBeenCalled();
-  });
-
-  it('puts the cancel control in place of the back button, and nothing at the right', () => {
-    const options = formHeaderOptions({ title: 'Nouvelle balade', onCancel: () => {} });
+    const options = formHeaderOptions({ title: 'Nouvelle balade', onCancel, os: 'ios' });
     expect(options).toMatchObject({
       title: 'Nouvelle balade',
       headerTitleAlign: 'center',
       headerBackVisible: false,
     });
-    expect(options.headerRight()).toBeNull();
-    expect(formHeaderOptions({ title: 'Titre' })).not.toHaveProperty('headerLeft');
+    expect(options).not.toHaveProperty('headerLeft');
+    const [item] = options.unstable_headerLeftItems!({ tintColor: undefined, canGoBack: false });
+    expect(item).toMatchObject({ type: 'button', label: t.common.cancel });
+    (item as { onPress: () => void }).onPress();
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  it('draws a close icon on Android, labelled, with a left-aligned title', async () => {
+    const onCancel = jest.fn();
+    const options = formHeaderOptions({ title: 'Nouvelle balade', onCancel, os: 'android' });
+    expect(options).toMatchObject({ headerTitleAlign: 'left', headerBackVisible: false });
+    expect(options).not.toHaveProperty('unstable_headerLeftItems');
+    await renderTemplate(<>{options.headerLeft!({ canGoBack: false })}</>);
+    expect(screen.queryByText(t.common.cancel)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t.common.close }));
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  it('has no left control without onCancel (the back button stays)', () => {
+    expect(formHeaderOptions({ title: 'Titre', os: 'ios' })).not.toHaveProperty(
+      'unstable_headerLeftItems',
+    );
+    expect(formHeaderOptions({ title: 'Titre', os: 'android' })).not.toHaveProperty('headerLeft');
   });
 
   // The native header itself is drawn by the platform, not in tests: its options are checked above.

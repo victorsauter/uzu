@@ -601,6 +601,8 @@ describe('the states', () => {
     await type('zzzz');
     expect(await screen.findByText('Aucun résultat pour « zzzz »')).toBeTruthy();
     expect(screen.getByText(t.search.noResultsMessage)).toBeTruthy();
+    // The curious mascot of the « search without result » moment (charter 4.21).
+    expect(screen.getByTestId('mascot-curious', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('shows an error with a retry, which searches again', async () => {

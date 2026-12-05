@@ -66,7 +66,8 @@ describe('notification settings', () => {
       t.notifications.socialHint,
       t.notifications.careHint,
     ]) {
-      expect(screen.getByText(hint)).toBeTruthy();
+      // Up to four lines: the longest explanations (social, care) were cut at two.
+      expect(screen.getByText(hint).props.numberOfLines).toBe(4);
     }
     expect(toggleOf(t.notifications.messages).props.accessibilityState.checked).toBe(false);
     expect(toggleOf(t.notifications.reminders).props.accessibilityState.checked).toBe(true);

@@ -1,22 +1,34 @@
 import { Stack } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
-import { Text } from '@/components';
+import { IconButton, Text } from '@/components';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
 /** The legal stack is the first screen of its own navigator: it brings its own « Retour ». */
-function BackButton() {
+export function BackButton() {
   const router = useGuardedRouter();
   const { minTouchSize } = useTheme();
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  // Android: the back arrow of the other screens, not a word crowding the title.
+  if (Platform.OS === 'android') {
+    return (
+      <IconButton
+        icon="back"
+        variant="compact"
+        accessibilityLabel={t.common.back}
+        onPress={goBack}
+      />
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t.common.back}
       hitSlop={8}
       style={{ minHeight: minTouchSize, justifyContent: 'center' }}
-      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      onPress={goBack}
     >
       <Text variant="label" color="primary">
         {t.common.back}

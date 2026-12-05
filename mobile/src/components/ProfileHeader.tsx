@@ -23,14 +23,15 @@ export interface ProfileHeaderProps {
   /** API calendar date (`2026-11-17`). */
   memberSince?: string | null;
   activeRecently?: boolean;
-  /** A round control at the top right, above the avatar (my own profile: the Agenda button). */
+  /** A round control at the top right, beside the name (my own profile: the Agenda button). */
   action?: ReactNode;
 }
 
 /**
  * Top of a member's profile (charter 6.4): no cover photo. The avatar (96) and, on the same row,
  * the name (`title`), the commune and « Membre depuis … »; the « Actif récemment » chip under the
- * row when it applies. A round control sits at the top right when `action` is given.
+ * row when it applies. A round control sits at the top right, on the line of the name, when
+ * `action` is given.
  */
 export function ProfileHeader({
   name,
@@ -44,15 +45,20 @@ export function ProfileHeader({
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.sm }}>
-      {action ? (
-        <View testID="profile-header-action" style={{ alignItems: 'flex-end' }}>
-          {action}
-        </View>
-      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
         <Avatar name={name} photo={photo} size="xl" />
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text variant="title">{title ?? name}</Text>
+          {/* The round control shares the first line with the name: no row of its own above the avatar. */}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
+            <Text variant="title" style={{ flex: 1 }}>
+              {title ?? name}
+            </Text>
+            {action ? (
+              <View testID="profile-header-action" style={{ alignItems: 'flex-end' }}>
+                {action}
+              </View>
+            ) : null}
+          </View>
           {areaLabel ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
               <Icon name="pin" size="sm" color="textMuted" />

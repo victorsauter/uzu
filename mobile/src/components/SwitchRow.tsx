@@ -1,8 +1,18 @@
 import { Platform, Pressable, Switch, View } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { useTheme, type ColorTokens } from '@/theme';
 
 import { Text } from './Text';
+
+/**
+ * The thumb of the Android switch: without it the system draws its own accent (a blue knob on our
+ * fawn track). `onPrimary` on the track when on, a quiet grey when off. iOS keeps its white knob
+ * (`undefined`).
+ */
+export function switchThumbColor(colors: ColorTokens, on: boolean): string | undefined {
+  if (Platform.OS !== 'android') return undefined;
+  return on ? colors.onPrimary : colors.textMuted;
+}
 
 export interface SwitchRowProps {
   label: string;
@@ -49,6 +59,7 @@ export function SwitchRow({ label, description, value, onValueChange, disabled }
         onValueChange={onValueChange}
         disabled={disabled}
         trackColor={{ true: colors.primary, false: colors.border }}
+        thumbColor={switchThumbColor(colors, value)}
       />
     </Pressable>
   );

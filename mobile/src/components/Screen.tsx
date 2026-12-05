@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type PropsWithChildren,
@@ -7,9 +8,11 @@ import {
   type RefObject,
 } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  TextInput,
   View,
   type RefreshControlProps,
   type ScrollViewInstance,
@@ -88,6 +91,38 @@ export function measureScreenTop(
   else view.measureInWindow((_x, y) => onTop(y));
 }
 
+/**
+ * Where to scroll so that a focused field is not left under the docked footer or the keyboard: the
+ * offset that brings the field's bottom (plus `margin`) to the bottom of the visible part, never
+ * pushing its top out of view. `null` when the field is already in view. The field and the visible
+ * part are in window coordinates (what `measureInWindow` and the keyboard's `screenY` give), so the
+ * result does not depend on the scroll view having finished its own layout; `offset` is the
+ * current scroll offset.
+ */
+export function scrollTargetToReveal({
+  fieldTop,
+  fieldBottom,
+  offset,
+  visibleTop,
+  visibleBottom,
+  margin,
+}: {
+  fieldTop: number;
+  fieldBottom: number;
+  offset: number;
+  visibleTop: number;
+  visibleBottom: number;
+  margin: number;
+}): number | null {
+  if (visibleBottom <= visibleTop) return null;
+  if (fieldTop - margin < visibleTop)
+    return Math.max(0, offset - (visibleTop - (fieldTop - margin)));
+  if (fieldBottom + margin <= visibleBottom) return null;
+  const down = fieldBottom + margin - visibleBottom;
+  const room = Math.max(0, fieldTop - margin - visibleTop);
+  return Math.max(0, offset + Math.min(down, room));
+}
+
 /** The bottom padding a content style gives (`paddingBottom`, else `paddingVertical`, else `padding`). */
 function endPadding(style: ViewStyle): number {
   const value = style.paddingBottom ?? style.paddingVertical ?? style.padding;
@@ -140,6 +175,34 @@ export function Screen({
   const [windowTop, setWindowTop] = useState(0);
   const [footerHeight, setFooterHeight] = useState(0);
   const hasFooter = footer !== undefined && footer !== null && footer !== false;
+  const scrollOffset = useRef(0);
+  // The keyboard shrinks the scroll view but does not scroll to the field that opened it: when that
+  // field is one of ours and hides under the docked footer, bring it into view.
+  useEffect(() => {
+    if (!scroll || !avoidKeyboard) return;
+    const subscription = Keyboard.addListener('keyboardDidShow', (event) => {
+      const input = TextInput.State.currentlyFocusedInput?.();
+      if (!input) return;
+      // Android resizes the window after this event: measure once the layout has settled.
+      const settle = Platform.OS === 'android' ? 150 : 0;
+      setTimeout(
+        () =>
+          input.measureInWindow((_x, y, _width, height) => {
+            const target = scrollTargetToReveal({
+              fieldTop: y,
+              fieldBottom: y + height,
+              offset: scrollOffset.current,
+              visibleTop: windowTop,
+              visibleBottom: event.endCoordinates.screenY - footerHeight,
+              margin: spacing.lg,
+            });
+            if (target !== null) scrollRef.current?.scrollTo({ y: target, animated: true });
+          }),
+        settle,
+      );
+    });
+    return () => subscription.remove();
+  }, [scroll, avoidKeyboard, scrollRef, windowTop, footerHeight, spacing.lg]);
   // A docked footer takes the tab bar's place: the tab bar steps aside while this screen is on
   // top, and the content pads for the footer only.
   useHideTabBar(hasFooter && tabBarInset > 0);
@@ -174,6 +237,10 @@ export function Screen({
           tabBarPadding > 0 && { paddingBottom: endPadding(content) + tabBarPadding },
         ]}
         keyboardShouldPersistTaps="handled"
+        onScroll={(event) => {
+          scrollOffset.current = event.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
         refreshControl={refreshControl}
         scrollIndicatorInsets={
           hasFooter

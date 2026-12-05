@@ -1,5 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert, Dimensions } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
+import {
+  createGestureController,
+  getByGestureTestId,
+} from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
@@ -7,9 +12,24 @@ import { useState } from 'react';
 import { ApiError } from '@/api/errors';
 import type { Photo } from '@/api/types';
 import { format, t } from '@/strings';
+import { motion } from '@/theme';
 import { renderWithTheme } from '@/test/render';
 
 import { PhotoViewer, type PhotoViewerProps } from '..';
+
+// `withTiming` and `useReducedMotion` are spied on: the animations run on the UI thread, out of
+// reach of a test, so what is checked is what the viewer asks for.
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated');
+  return {
+    ...actual,
+    __esModule: true,
+    withTiming: jest.fn(actual.withTiming),
+    useReducedMotion: jest.fn(actual.useReducedMotion),
+  };
+});
+const timing = jest.mocked(Reanimated.withTiming);
+const reducedMotion = jest.mocked(Reanimated.useReducedMotion);
 
 const metrics = {
   frame: { x: 0, y: 0, width: 400, height: 800 },
@@ -63,7 +83,12 @@ describe('PhotoViewer', () => {
   beforeEach(() => {
     alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });
-  afterEach(() => alert.mockRestore());
+  afterEach(() => {
+    alert.mockRestore();
+    timing.mockClear();
+    reducedMotion.mockReset();
+    reducedMotion.mockReturnValue(false);
+  });
 
   it('shows nothing while closed', async () => {
     await renderViewer({ visible: false });
@@ -93,6 +118,110 @@ describe('PhotoViewer', () => {
     await renderViewer({ onClose });
     await fireEvent.press(screen.getByRole('button', { name: t.photo.viewerClose }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('zoom', () => {
+    /** The animated moves of the zoom (scale and offsets), told from the fades by their duration. */
+    const zoomTimings = () =>
+      timing.mock.calls.filter(([, config]) => config?.duration === motion.durations.base);
+    const pagerEnabled = () => screen.getByTestId('photo-pager').props.scrollEnabled !== false;
+    const doubleTap = (n: number, x = 300, y = 200) =>
+      act(() => {
+        const controller = createGestureController(
+          getByGestureTestId(`photo-double-tap-photo-${n}`),
+        );
+        controller.begin();
+        controller.activate({ x, y });
+        controller.end();
+      });
+    const pinch = (n: number, scale: number) =>
+      act(() => {
+        const controller = createGestureController(getByGestureTestId(`photo-pinch-photo-${n}`));
+        controller.begin();
+        controller.activate({ scale: 1, focalX: 200, focalY: 400 });
+        controller.update({ scale, focalX: 200, focalY: 400 });
+        controller.end();
+      });
+
+    it('pages while the photo is fitted', async () => {
+      await renderViewer();
+      expect(pagerEnabled()).toBe(true);
+    });
+
+    it('zooms in with a double tap, with an animated transition, and out with the next one', async () => {
+      await renderViewer();
+      await doubleTap(1);
+      await waitFor(() => expect(pagerEnabled()).toBe(false));
+      expect(zoomTimings()).toHaveLength(3);
+
+      await doubleTap(1);
+      await waitFor(() => expect(pagerEnabled()).toBe(true));
+    });
+
+    it('zooms at once with Reduce Motion', async () => {
+      reducedMotion.mockReturnValue(true);
+      await renderViewer();
+      await doubleTap(1);
+      await waitFor(() => expect(pagerEnabled()).toBe(false));
+      expect(zoomTimings()).toHaveLength(0);
+    });
+
+    it('zooms with a pinch, and is back to fit when the pinch is almost closed', async () => {
+      await renderViewer();
+      await pinch(1, 2);
+      await waitFor(() => expect(pagerEnabled()).toBe(false));
+
+      await pinch(1, 0.3);
+      await waitFor(() => expect(pagerEnabled()).toBe(true));
+    });
+
+    it('moves the photo with one finger only while it is zoomed', async () => {
+      const panEnabled = () => getByGestureTestId('photo-pan-photo-1').config.enabled;
+      await renderViewer();
+      expect(panEnabled()).toBe(false);
+
+      await doubleTap(1);
+      await waitFor(() => expect(panEnabled()).toBe(true));
+      await act(async () => {
+        const pan = createGestureController(getByGestureTestId('photo-pan-photo-1'));
+        pan.begin();
+        pan.activate();
+        pan.update({ translationX: 5000, translationY: -5000 });
+        pan.end();
+      });
+      // Beyond its edges the photo is held, and the viewer still pages once it is back to fit.
+      await doubleTap(1);
+      await waitFor(() => expect(panEnabled()).toBe(false));
+      expect(pagerEnabled()).toBe(true);
+    });
+
+    it('is back to fit, and pages again, when the photo changes', async () => {
+      await renderViewer();
+      await doubleTap(1);
+      await waitFor(() => expect(pagerEnabled()).toBe(false));
+
+      await swipeTo(1);
+      await waitFor(() => expect(pagerEnabled()).toBe(true));
+      expect(screen.getByLabelText(counter(2))).toBeTruthy();
+    });
+
+    it('is back to fit when the viewer is closed and opened again', async () => {
+      await renderViewer();
+      await doubleTap(1);
+      await waitFor(() => expect(pagerEnabled()).toBe(false));
+      await screen.unmount();
+
+      await renderViewer();
+      expect(pagerEnabled()).toBe(true);
+    });
+
+    it('still closes while it is zoomed', async () => {
+      const onClose = jest.fn();
+      await renderViewer({ onClose });
+      await doubleTap(1);
+      await fireEvent.press(screen.getByRole('button', { name: t.photo.viewerClose }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('rights', () => {

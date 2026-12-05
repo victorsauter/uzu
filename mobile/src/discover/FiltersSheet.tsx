@@ -41,7 +41,7 @@ export function FiltersSheet({
   selection,
   resultCount,
 }: FiltersSheetProps) {
-  const { colors, spacing, minTouchSize } = useTheme();
+  const { spacing, minTouchSize } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const sheet = useRef<BottomSheet>(null);

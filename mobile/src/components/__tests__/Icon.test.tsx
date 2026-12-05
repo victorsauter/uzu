@@ -2,7 +2,7 @@ import { renderWithTheme } from '@/test/render';
 import { iconNodes } from '@/test/nodes';
 import { darkColors, iconSizes, lightColors, type IconSize } from '@/theme/tokens';
 
-import { Icon, nearestIconSize } from '../Icon';
+import { Icon, icons, nearestIconSize } from '../Icon';
 
 describe('Icon', () => {
   it.each(Object.entries(iconSizes) as [IconSize, number][])(
@@ -25,6 +25,11 @@ describe('Icon', () => {
     expect(iconNodes().at(-1)!.props.tintColor).toBe(darkColors.primary);
     await renderWithTheme(<Icon name="paw" color="#123456" />);
     expect(iconNodes().at(-1)!.props.tintColor).toBe('#123456');
+  });
+
+  it('draws « … » horizontal on iOS and vertical on Android (charter 9)', () => {
+    expect(icons.more.ios).toBe('ellipsis');
+    expect(icons.more.android).toBe('more_vert');
   });
 
   it('is hidden from screen readers: the text around it carries the meaning', async () => {

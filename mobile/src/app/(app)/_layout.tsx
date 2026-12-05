@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useGuardedRouter } from '@/lib/navigation';
+import { stackScreenOptions } from '@/lib/stackHeader';
 import { useSession } from '@/auth';
 import { takePendingInvitation, usePendingInvitation } from '@/lib/pendingInvitation';
 import { takePendingLink, usePendingLink } from '@/lib/pendingLink';
@@ -24,7 +25,7 @@ import { useTheme } from '@/theme';
  * `edit-profile`), before the welcome choice.
  */
 export default function AppLayout() {
-  const { colors } = useTheme();
+  const theme = useTheme();
   const { user } = useSession();
   const router = useGuardedRouter();
 
@@ -52,15 +53,7 @@ export default function AppLayout() {
   }, [user, linkWaiting, welcomeOpen, router]);
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.primary,
-        headerTitleStyle: { color: colors.text },
-        headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
+    <Stack screenOptions={stackScreenOptions(theme)}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="agenda" options={{ title: t.agenda.title }} />
       <Stack.Screen name="report" options={{ title: t.report.title }} />

@@ -7,6 +7,7 @@ import { setSignInNotice } from '@/lib/signInNotice';
 import { format, t } from '@/strings';
 import { authResponse, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
+import { pressHeaderItem } from '@/test/nodes';
 
 const APP_DIR = './src/app';
 
@@ -329,7 +330,7 @@ describe('legal texts', () => {
     await fireEvent.press(await screen.findByText(t.auth.legalTerms));
     await screen.findByText(t.legal.provisionalNotice);
 
-    await fireEvent.press(screen.getByRole('button', { name: t.common.back }));
+    await pressHeaderItem(t.common.back);
     expect(await screen.findByText(t.app.tagline)).toBeTruthy();
     expect(screen).toHavePathname('/sign-in');
   });

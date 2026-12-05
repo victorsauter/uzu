@@ -827,7 +827,9 @@ A new screen picks one template. It invents nothing.
 **In code (B8):** `DetailScreen`, `FormScreen`, `ListScreen` and `SettingsScreen` in
 `mobile/src/components/templates/`, built on `Screen` (and its `footer` for the `ActionBar`), with
 `status` and the `loading`, `empty` and `error` slots and pull to refresh. The compact header after
-scroll and the floating back and « … » of 5.1 are not in them yet (navigation layer, phase 6). The
+scroll (the system glass header on iOS, a small opaque bar with a hairline on Android, set by
+`stackScreenOptions` in `mobile/src/lib/stackHeader.tsx`, phase F1) is in the stack. The floating
+back and « … » of 5.1 are not in the templates. The
 end of a list draws the asleep mascot on its sand disc; the default empty and error slots are
 `EmptyState` and `ErrorState`. The screens adopt the templates in phase D.
 
@@ -1073,8 +1075,8 @@ What `Link.AppleZoom` needs:
 Why it is not adopted:
 
 - **Header:** the documentation recommends avoiding it between screens that have a header, because of
-  known visual glitches. `souvenirs/[id]` shows the navigation header (`t.souvenir.detailTitle`) until
-  phase F replaces the headers.
+  known visual glitches. `souvenirs/[id]` shows the navigation header (`t.souvenir.detailTitle`), now the
+  platform header of `stackScreenOptions` (phase F1).
 - **Navigation today:** a feed card is a `Pressable` that calls `router.push`, not a `Link`. Using the
   component means turning it into `Link asChild`, which changes the card's accessibility and press
   behaviour (`SouvenirCard.tsx`, a file of line E1).
@@ -1117,7 +1119,7 @@ do (« Impossible d'envoyer le souvenir. Réessaie. »).
 | Tab bar | Floating glass capsule, four tabs, create « + » 56 at its right | Same shape, opaque, 12 above the gesture zone; no Material navigation bar |
 | Create button | Round 56, fawn, right of the capsule | Same (not the square Material floating action button) |
 | Header | Large title on tabs; compact glass header after scroll | Opaque small top app bar; hairline when scrolled |
-| Back | Chevron | Arrow with a shaft; predictive back (disabled in `app.config.ts` today) |
+| Back | Chevron | Arrow with a shaft; predictive back (enabled in `app.config.ts`; not visible in Expo Go, so not verified on a device) |
 | More | Horizontal « … » | Vertical three dots |
 | Floating controls | Glass circle 44 | Opaque circle 48 with shadow |
 | Sheets | System material | Opaque, drag handle 32 × 4 |
@@ -1263,8 +1265,14 @@ On 04/12/2026, the app does not follow this charter. Not in code:
   line under it) and the happy mascot of its greeting; the other screens do not yet (phase D).
 - **Reactions (E1):** the paw stamp on a double tap of a photo, the haptic and the photo viewer's
   zoom are in code (4.22, 7); the gallery has a « Paw reaction » section.
-- **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068); the
-  headers, sheets and Android back of phase F are not.
+- **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068). **Headers
+  (F1):** `stackScreenOptions` gives the stack the glass header on iOS (no background of our own, the
+  content scrolls under it) and an opaque `surface` bar with a hairline and a left-aligned title on
+  Android; back is a chevron on iOS and an arrow on Android, « … » is horizontal on iOS and vertical
+  on Android; the form header is « Annuler » (a native header item, so it reads in light and dark)
+  with a centred, one-line title on iOS, and a close icon with a left-aligned title on Android;
+  `edit-profile`, `dogs/[id]/invite` and the legal pages use it. Predictive back is enabled in
+  `app.config.ts` (not verifiable in Expo Go). The sheets of phase F are not in code.
 - **Screens:** migrated family by family (phase D); the families not listed here are not migrated.
   - Feed (« Fil », step D1): greeting row, coat block, `media` souvenir card, end of the feed with the
     asleep mascot (E3, `ListEnd`). Not in code:

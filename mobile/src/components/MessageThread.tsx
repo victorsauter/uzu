@@ -22,6 +22,7 @@ import {
   type ThreadRow,
   type ThreadSource,
 } from '@/lib/thread';
+import { useHeaderInsetBehavior } from '@/lib/stackHeader';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -85,6 +86,7 @@ export function MessageThread({
     focused,
   );
   const { pending, send, retry, discard } = useSendThreadMessage(source);
+  const headerInset = useHeaderInsetBehavior();
   const listRef = useRef<FlatList<ThreadRow>>(null);
   const stickToBottom = useRef(true);
 
@@ -181,6 +183,8 @@ export function MessageThread({
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
+        // iOS: the oldest message starts below the glass header, then scrolls under it.
+        contentInsetAdjustmentBehavior={headerInset}
         maintainVisibleContentPosition={{ minIndexForVisible: 1 }}
         onScrollEndDrag={onUserScrollEnd}
         onMomentumScrollEnd={onUserScrollEnd}

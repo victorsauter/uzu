@@ -8,6 +8,7 @@ import type { DogMemberRole } from '@/api/types';
 import { Badge, DetailScreen, Icon, ListGroup, ListRow, SectionHeader, Text } from '@/components';
 import { dogRights } from '@/lib/dogMembers';
 import { useFocusedRouter } from '@/lib/hooks';
+import { formHeaderOptions } from '@/lib/stackHeader';
 import { SigningExpiryFrame } from '@/signing';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -124,7 +125,12 @@ function InviteHumanScreen() {
         primary: { label: t.dogInvitation.share, loading: sharing, onPress: () => void share() },
       }}
     >
-      <Stack.Screen options={{ title: format(t.dogInvitation.sheetTitle, { name }) }} />
+      <Stack.Screen
+        options={formHeaderOptions({
+          title: format(t.dogInvitation.sheetTitle, { name }),
+          onCancel: () => router.back(),
+        })}
+      />
       <SectionHeader first title={t.dogInvitation.roleTitle} />
       <View accessibilityRole="radiogroup">
         <ListGroup>

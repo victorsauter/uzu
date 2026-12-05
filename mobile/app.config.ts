@@ -272,7 +272,8 @@ export function createConfig({ config }: ConfigContext, env: ConfigEnv = process
         'android.permission.CAMERA',
         'android.permission.POST_NOTIFICATIONS',
       ],
-      predictiveBackGestureEnabled: false,
+      // Android 13 and later: the back gesture previews where it goes (charter 9). Not visible in Expo Go.
+      predictiveBackGestureEnabled: true,
       ...(googleServicesFile ? { googleServicesFile } : {}),
     },
     web: {

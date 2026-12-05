@@ -94,6 +94,7 @@ with its test, exactly as the charter describes it.
 | Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52; `icon`; `IconButton` tonal, on material, compact; `TextLink` | `Button` (`variant`, `size`, `icon`), `IconButton`, `TextLink`, `buttonLabels`, `buttonPaddings` |
 | Type | display 34/40 · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · caption 13/18 · captionStrong 13/18 | `typography` (with `display` and `captionStrong`), `fonts`, `displayLetterSpacing` (the display face is chosen by `Text`), `buttonLabels` |
 | Docked bar and templates | primary 52 docked, reason above it (`caption`), tonal + primary, stacks at 130 %; toast 4 s (7 s with « Annuler »); dog selector avatars 44 with ring 2 and check 20; slots 32, at most 8 then « +N » | `ActionBar` (through `Screen` `footer` or a template's `actionBar`), `Toast`, `DogSelector`, `SlotsSummary`, `avatarMarks`, `templates/*` |
+| Sheet | opaque `surface`, top radius 28, handle 32 × 4, dimmed backdrop; `@gorhom/bottom-sheet` kept (ADR 0070) | `sheetChrome` from `SheetChrome.tsx` (`{...sheetChrome}` on the `BottomSheet`), `sheet` tokens |
 | Motion | press 0.96 · 140 selection · 220 menu, sheet · 320 success | `motion.durations` (`fast` 140 · `base` 220 · `slow` 320), `motion.springs` (`pop`, `sheet`) |
 | Haptics | selection tick · medium impact (paw) · success · error | `haptics`: `selection`, `impactLight`, `impactMedium`, `success`, `warning`, `error` |
 

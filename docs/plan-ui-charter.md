@@ -198,7 +198,7 @@ Consequences for the phases below:
 - [x] `avatarSizes = { xs: 24, sm: 32, md: 44, lg: 64, xl: 96 }`; `iconSizes = { sm: 16, md: 20, lg: 24, xl: 32 }`.
 - [x] `borderWidths = { hairline, thin: 1, control: 1.5 }`; `opacity = { disabled, pressed, veil }`.
 - [x] `typography.display` (34/40, 800) and `typography.captionStrong` (13/18, 600).
-- [ ] Remove the 21 inline `fontWeight` overrides as the primitives move (phases B and D of the migration plan).
+- [x] Remove the 21 inline `fontWeight` overrides as the primitives move (phases B and D of the migration plan). None left in screens and components outside `Text` (checked 05/12/2026).
 - [x] Colours: `successSoft`, `warningSoft` (light and dark) with their pairs in `theme.test.ts`.
       Dark values landed with A2b (next item).
 - [x] Dark values of the charter (section 3.1 of the charter: lighter `background`, `surface`,
@@ -228,12 +228,12 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [x] `TextLink` with a 44 pt target.
 - [x] `TextField` at 52; `DateField` and a `SelectField` drawn as fields. `DateTimeField`, `Stepper` and `SwitchRow` aligned on 4.10 too (B5).
 - [x] `Avatar` takes a size name; `Skeleton` shapes use the same sizes. `Icon` takes a size name too, and `AvatarStack` is on the scale (B6).
-- [ ] `EmptyState`: mascot, one primary action (in code since B7); used for every empty list that is a muted line today (screens, phase D).
+- [x] `EmptyState`: mascot, one primary action (in code since B7); used for every empty list that is a muted line today (screens, phase D).
 - [x] `Toast` (confirmation capsule) and `ActionBar` (docked bar on `Material`, keyboard aware); `DogSelector` and `SlotsSummary` (B8, gallery only until phase D).
 - [x] `Mascot`: the five expressions, built from the SVG files of `mobile/assets/brand/`. `react-native-svg` was added in B7
       (Expo SDK 58, included in Expo Go), because the charter requires an inline vector mascot,
       never a bitmap.
-- [ ] Every interactive primitive goes through `PressableScale`.
+- [ ] Every interactive primitive goes through `PressableScale`. Not done: about twenty files still use `Pressable` directly (for example `ListRow`, `SwitchRow`, `AnchoredMenu`, `SouvenirCard`, `AvatarStack`, the map panel); the primitives that draw a press feedback of their own were left.
 - **Done when:** the primitives render in the development-only gallery screen (`mobile/src/devtools/gallery/`, in code since A3 of the migration plan: one file per section, each primitive adds its own), tests green.
 
 ## Phase 4 — Screen templates and migration
@@ -241,41 +241,41 @@ Each item: the component, its tests in `components/__tests__/`, its entry in the
 - [x] Templates: `DetailScreen`, `FormScreen` (docked primary, blocker reason above it), `ListScreen`,
       `SettingsScreen`. Loading, error and loaded states share the same edges (B8, in
       `mobile/src/components/templates/`; the screens adopt them in phase D).
-- [ ] 4a Tabs: feed (remove the header « Souvenir » button, spacing, one card pattern, full-bleed photos,
+- [x] 4a Tabs (not done: the compact « … » menu of a souvenir header, the other feed cards' buttons, see charter 13): feed (remove the header « Souvenir » button, spacing, one card pattern, full-bleed photos,
       whole card pressable), inbox (friend requests at the top, chips scroll to the edge, count aligned
       with the time), profile (avatar alignment, equal stat tiles, one agenda button placement),
       discover (chip heights, material, notice).
-- [ ] 4b Detail: walk, dog, user, organisation, souvenir, care request, care — one header block, fact
+- [x] 4b Detail (not done: the floating back and « … » outside the walk detail, see charter 13): walk, dog, user, organisation, souvenir, care request, care — one header block, fact
       chips instead of key/value cards, actions per the table of the charter (secondary and destructive
       in the « … » menu).
-- [ ] 4c Forms: walk, dog, organisation, care request, souvenir, edit profile, carer profile, home area,
+- [x] 4c Forms: walk, dog, organisation, care request, souvenir, edit profile, carer profile, home area,
       report, review.
-- [ ] 4d Lists and settings: friends, agenda, notifications, blocked, members, calendar sync,
+- [x] 4d Lists and settings: friends, agenda, notifications, blocked, members, calendar sync,
       delete account (soft danger for the reversible, filled danger only on the final confirmation).
-- [ ] 4e First run: sign-in with the logo, welcome.
+- [x] 4e First run: sign-in with the logo, welcome.
 - One family per branch and pull request, split by files so that agents can work in parallel.
 - **Done when:** lint guards are errors; screenshots of every touched screen in light and dark.
 
 ## Phase 5 — Moments and mascot
 
-- [ ] Paw reaction: double tap on a photo, the paw stamps (spring `pop`), the count rolls, medium impact.
-- [ ] Joining a walk: the button becomes the success state, success haptic, the date line.
-- [ ] Publishing a souvenir, friend accepted, review sent: confirmation capsule and success haptic.
-- [ ] Empty states and end of feed with the mascot.
-- [ ] Photo viewer: pinch and double-tap zoom.
-- [ ] Zoom transition from a feed photo to the souvenir (`Link.AppleZoom` is alpha: evaluate first).
+- [x] Paw reaction: double tap on a photo, the paw stamps (spring `pop`), the count rolls, medium impact.
+- [x] Joining a walk: the button becomes the success state, success haptic, the date line.
+- [x] Publishing a souvenir, friend accepted, review sent: confirmation capsule and success haptic.
+- [x] Empty states and end of feed with the mascot.
+- [x] Photo viewer: pinch and double-tap zoom.
+- [ ] Zoom transition from a feed photo to the souvenir (`Link.AppleZoom` is alpha: evaluate first). Not done: evaluated on paper only, charter 7.1.
 - Every animation honours Reduce Motion.
 
 ## Phase 6 — Navigation layer per platform (Liquid Glass on iOS 26 and later, opaque on Android)
 
 - [x] Tab bar per the decision of phase 0 (one app-drawn bar on both platforms, ADR 0068, step C1).
-- [ ] Stack headers: transparent with the scroll edge effect; header actions through the toolbar API.
-- [ ] Sheets: form sheet with detents for the create menu and the filters, to compare with the current
-      `@gorhom/bottom-sheet`.
-- [ ] No custom background behind bars; no glass on glass; one tinted control per view.
-- [ ] Fallbacks: Reduce Transparency and iOS before 26 (solid surface).
-- [ ] Android: the app-drawn opaque tab bar (capsule and round create button, question 7), opaque
-      sheets and docked bars, the back arrow and predictive back; no blur.
+- [x] Stack headers: transparent with the scroll edge effect; header actions through the toolbar API. Done in F1: the system glass header on iOS, an opaque bar on Android; the form header is a native header item.
+- [x] Sheets: form sheet with detents for the create menu and the filters, to compare with the current
+      `@gorhom/bottom-sheet`. Done in F2: compared on paper with the system form sheet, `@gorhom/bottom-sheet` kept with one shared shape (ADR 0070).
+- [x] No custom background behind bars; no glass on glass; one tinted control per view.
+- [x] Fallbacks: Reduce Transparency and iOS before 26 (solid surface).
+- [x] Android: the app-drawn opaque tab bar (capsule and round create button, question 7), opaque
+      sheets and docked bars, the back arrow and predictive back; no blur. Predictive back is enabled but not verifiable in Expo Go.
 - Check each API in the Expo SDK 58 documentation before use; several are marked alpha.
 
 ## Phase 7 — Visual direction layer

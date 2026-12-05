@@ -728,6 +728,9 @@ describe('the end of the feed', () => {
     await openFeed({ 'GET /api/v1/feed': () => ok(page([souvenirItem()])) });
 
     expect(await screen.findByTestId('feed-end')).toHaveTextContent(t.states.upToDate);
+    // The asleep mascot sits on its sand disc, 44 in 56 (charter 5.3, 4.21).
+    expect(screen.getByTestId('mascot-asleep', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('feed-end-disc', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('does not say it while the next page is still to come', async () => {
@@ -735,6 +738,7 @@ describe('the end of the feed', () => {
 
     await screen.findByText('Belle balade au bord du lac.');
     expect(screen.queryByTestId('feed-end')).toBeNull();
+    expect(screen.queryByTestId('mascot-asleep', { includeHiddenElements: true })).toBeNull();
   });
 });
 

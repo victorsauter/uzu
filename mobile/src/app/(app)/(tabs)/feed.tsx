@@ -14,6 +14,7 @@ import {
   FeedCard,
   FeedFilterChips,
   firstName,
+  ListEnd,
   Mascot,
   Screen,
   SkeletonList,
@@ -231,16 +232,8 @@ export default function FeedScreen() {
                 />
               </View>
             ) : items.length > 0 && !hasNextPage ? (
-              // The end of the feed (charter 5.3, 6.1). No mascot: the greeting has the screen's one.
-              <Text
-                testID="feed-end"
-                variant="caption"
-                color="textMuted"
-                align="center"
-                style={{ paddingTop: spacing.md }}
-              >
-                {t.states.upToDate}
-              </Text>
+              // The end of the feed (charter 5.3, 4.21): the asleep mascot and « Tu es à jour. ».
+              <ListEnd testID="feed-end" />
             ) : undefined
           }
           refreshControl={

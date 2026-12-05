@@ -5,7 +5,13 @@ import { renderWithTheme } from '@/test/render';
 
 import { lightTheme } from '@/theme';
 
-import { measureScreenTop, paddingAboveFooter, Screen, screenEdges } from '../Screen';
+import {
+  measureScreenTop,
+  paddingAboveFooter,
+  Screen,
+  screenEdges,
+  scrollTargetToReveal,
+} from '../Screen';
 
 // Records the props `Screen` gives to `KeyboardAvoidingView`.
 const mockKeyboardAvoidingView = jest.fn();
@@ -174,5 +180,38 @@ describe('a docked footer (the ActionBar)', () => {
     expect(StyleSheet.flatten(screen.getByTestId('form').props.style).paddingBottom).toBe(
       80 + spacing.xl,
     );
+  });
+});
+
+describe('scrollTargetToReveal', () => {
+  // Window coordinates: the visible part runs from 100 to 500 (keyboard and docked bar below it).
+  const base = { offset: 0, visibleTop: 100, visibleBottom: 500, margin: 16 };
+
+  it('leaves a field that is in view where it is', () => {
+    expect(scrollTargetToReveal({ ...base, fieldTop: 200, fieldBottom: 250 })).toBeNull();
+  });
+
+  it('scrolls a field hidden under the docked footer or the keyboard up into view', () => {
+    // Bottom at 600 + 16 margin, the visible part ends at 500: scroll by 116.
+    expect(scrollTargetToReveal({ ...base, offset: 40, fieldTop: 540, fieldBottom: 600 })).toBe(
+      156,
+    );
+  });
+
+  it('never pushes the top of a tall field out of view', () => {
+    // It would need 516 to show the bottom, but only 384 before the top (600) reaches the edge.
+    expect(scrollTargetToReveal({ ...base, fieldTop: 600, fieldBottom: 1000 })).toBe(484);
+  });
+
+  it('brings back a field that sits above the visible part', () => {
+    expect(scrollTargetToReveal({ ...base, offset: 300, fieldTop: 60, fieldBottom: 110 })).toBe(
+      244,
+    );
+  });
+
+  it('does nothing while the visible part is unknown or empty', () => {
+    expect(
+      scrollTargetToReveal({ ...base, visibleBottom: 100, fieldTop: 540, fieldBottom: 600 }),
+    ).toBeNull();
   });
 });

@@ -22,13 +22,15 @@ interface FigureProps {
 function Figure({ count, label, stacked, onPress, accessibilityHint }: FigureProps) {
   const { spacing } = useTheme();
   // Side by side the three cards have the same height (the cell stretches, the card fills it) and
-  // their label wraps between words; stacked, each one is a line across the screen.
+  // their label wraps between words, and the three figures sit on one line whatever the labels
+  // (flex-start: a label on two lines does not push its figure down); stacked, each one is a line
+  // across the screen.
   const card = (
     <Card
       style={
         stacked
           ? { flexDirection: 'row', alignItems: 'center', gap: spacing.md }
-          : { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xs }
+          : { flex: 1, alignItems: 'center', justifyContent: 'flex-start', gap: spacing.xs }
       }
     >
       <Text variant="title" align={stacked ? 'left' : 'center'}>

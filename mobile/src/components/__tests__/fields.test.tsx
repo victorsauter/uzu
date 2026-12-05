@@ -11,7 +11,7 @@ import { DateTimeField } from '../DateTimeField';
 import { FieldRow } from '../FieldShell';
 import { SelectField } from '../SelectField';
 import { Stepper } from '../Stepper';
-import { SwitchRow } from '../SwitchRow';
+import { SwitchRow, switchThumbColor } from '../SwitchRow';
 import { TextField } from '../TextField';
 
 // The native picker is replaced by components that record what they receive.
@@ -500,6 +500,20 @@ describe('SwitchRow', () => {
     expect(flat(screen.getByText('La balade revient chaque semaine.')).fontSize).toBe(
       lightTheme.typography.caption.fontSize,
     );
+  });
+
+  it('gives the Android switch its own thumb colours, so the system blue never shows', () => {
+    const original = Platform.OS;
+    try {
+      Platform.OS = 'android';
+      expect(switchThumbColor(lightTheme.colors, true)).toBe(lightTheme.colors.onPrimary);
+      expect(switchThumbColor(lightTheme.colors, false)).toBe(lightTheme.colors.textMuted);
+      // iOS keeps its white knob.
+      Platform.OS = 'ios';
+      expect(switchThumbColor(lightTheme.colors, true)).toBeUndefined();
+    } finally {
+      Platform.OS = original;
+    }
   });
 
   it('exposes the state to screen readers', async () => {

@@ -27,6 +27,7 @@ export {
 } from './CountBadge';
 export { StickerBadge, type StickerBadgeProps, type StickerBadgeTone } from './StickerBadge';
 export { CreateMenu, type CreateMenuProps } from './CreateMenu';
+export { sheetChrome, SheetBackground, SheetBackdrop, SheetHandle } from './SheetChrome';
 export { CandidateRow, type CandidateRowProps } from './CandidateRow';
 export { AgendaEntryRow, type AgendaEntryRowProps } from './AgendaEntryRow';
 export { CareFacts, type CareFact, type CareFactsProps } from './CareFacts';

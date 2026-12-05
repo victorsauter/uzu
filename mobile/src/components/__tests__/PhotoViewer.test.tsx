@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Alert, Dimensions } from 'react-native';
+import { Alert, Dimensions, StyleSheet } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import {
   createGestureController,
@@ -7,12 +7,13 @@ import {
 } from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactElement } from 'react';
+import type { ViewStyle } from 'react-native';
 import { useState } from 'react';
 
 import { ApiError } from '@/api/errors';
 import type { Photo } from '@/api/types';
 import { format, t } from '@/strings';
-import { motion } from '@/theme';
+import { motion, viewerColors } from '@/theme';
 import { renderWithTheme } from '@/test/render';
 
 import { PhotoViewer, type PhotoViewerProps } from '..';
@@ -118,6 +119,14 @@ describe('PhotoViewer', () => {
     await renderViewer({ onClose });
     await fireEvent.press(screen.getByRole('button', { name: t.photo.viewerClose }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the close button as a white cross on a white veil, legible on the black', async () => {
+    await renderViewer();
+    const circle = screen.getByTestId('viewer-close').children[0] as unknown as {
+      props: { style: ViewStyle };
+    };
+    expect(StyleSheet.flatten(circle.props.style)?.backgroundColor).toBe(viewerColors.control);
   });
 
   describe('zoom', () => {

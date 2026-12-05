@@ -1,14 +1,10 @@
-import BottomSheet, {
-  BottomSheetBackdrop,
-  BottomSheetScrollView,
-  type BottomSheetBackdropProps,
-} from '@gorhom/bottom-sheet';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { defaultWalkFilters } from '@/api/walks';
-import { Button, ChoiceGroup, Text, useHideTabBar } from '@/components';
+import { Button, ChoiceGroup, sheetChrome, Text, useHideTabBar } from '@/components';
 import { haptics } from '@/lib/haptics';
 import type { MapSelection } from '@/lib/mapKinds';
 import { plural, t } from '@/strings';
@@ -45,7 +41,7 @@ export function FiltersSheet({
   selection,
   resultCount,
 }: FiltersSheetProps) {
-  const { colors, radii, spacing, minTouchSize } = useTheme();
+  const { spacing, minTouchSize } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const sheet = useRef<BottomSheet>(null);
@@ -70,19 +66,6 @@ export function FiltersSheet({
     return () => subscription.remove();
   }, [open, onClose]);
 
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        pressBehavior="close"
-        accessible={false}
-      />
-    ),
-    [],
-  );
-
   // Mounted the first time it opens, then kept: a `@gorhom/bottom-sheet` mounted closed does not
   // follow a later resize of its container on Android edge-to-edge, and peeked under the tab bar
   // (same pattern as `CreateMenu`).
@@ -96,13 +79,7 @@ export function FiltersSheet({
       maxDynamicContentSize={Math.round(window.height * 0.9)}
       enablePanDownToClose
       onClose={onClose}
-      backdropComponent={renderBackdrop}
-      backgroundStyle={{
-        backgroundColor: colors.background,
-        borderTopLeftRadius: radii.lg,
-        borderTopRightRadius: radii.lg,
-      }}
-      handleIndicatorStyle={{ backgroundColor: colors.border }}
+      {...sheetChrome}
       accessible={false}
     >
       <BottomSheetScrollView

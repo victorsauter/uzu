@@ -403,6 +403,8 @@ export const mascotColors = {
 export const viewerColors = {
   background: '#000000',
   foreground: '#FFFFFF',
+  /** The close button's circle on the black: a white veil, so that the white cross reads in both themes. */
+  control: 'rgba(255, 255, 255, 0.22)',
 } as const;
 
 /** The coat block's own measures (charter 4.7). */
@@ -439,6 +441,13 @@ export const grabber = {
   height: 5,
   /** How far its touch area stretches sideways (above and below it would reach the search field). */
   sideSlop: 80,
+} as const;
+
+/** The drag handle of a sheet (charter 3.7 and 4.20): 32 × 4, `border` coloured, `sheet.handlePadding` above and below. */
+export const sheet = {
+  handleWidth: 32,
+  handleHeight: 4,
+  handlePadding: 10,
 } as const;
 
 /**
@@ -682,6 +691,7 @@ export interface Theme {
   detailMap: typeof detailMap;
   statusDot: typeof statusDot;
   grabber: typeof grabber;
+  sheet: typeof sheet;
   dogTag: typeof dogTag;
   avatarMarks: typeof avatarMarks;
   borderWidths: typeof borderWidths;
@@ -718,6 +728,7 @@ export const lightTheme: Theme = {
   detailMap,
   statusDot,
   grabber,
+  sheet,
   dogTag,
   avatarMarks,
   borderWidths,

@@ -391,7 +391,7 @@ on 04/12/2026) or « new ».
 | `plain` | none | `primary` | Low-emphasis action, text link in a row; target 44 |
 | `dangerSoft` | `dangerSoft` | `danger` | Reversible destructive action (« Retirer ma zone ») |
 | `danger` | `danger` | `onDanger` | Irreversible action, in its confirmation only (« Supprimer mon compte ») |
-| On a coat block | Light: `background` on fawn; on warm black a dark tonal `#3A291B` (needs a token, Proposed). Dark: `primary` on fawn; `tonal` with a 1 px `primary` outline at 40 % on warm black | Light: `text` on fawn; sand on warm black. Dark: as the `primary` and `tonal` variants | The button inside a coat block (section 4.7) |
+| On a coat block | Light: `background` on fawn; on warm black a dark tonal `#3A291B` (the `coatButton` token, in code). Dark: `primary` on fawn; `tonal` with a 1 px `primary` outline at 40 % on warm black | Light: `text` on fawn; sand on warm black. Dark: as the `primary` and `tonal` variants | The button inside a coat block (section 4.7) |
 
 | Size | Height | Label | Horizontal padding |
 |---|---|---|---|
@@ -753,10 +753,10 @@ are `info`. The mascot keeps its own colours in dark.
 
 ### 4.20 Sheets
 
-- **Maps to:** `@gorhom/bottom-sheet` in `CreateMenu.tsx` and the filters sheet.
-- Top radius 28. Opens with a spring from its origin in 220 ms, no haptic.
-- Android: a drag handle 32 × 4 at the top, opaque `surface`.
-- Phase 6 compares the system form sheet with detents on iOS against the current component.
+- **Maps to:** `@gorhom/bottom-sheet` in `CreateMenu.tsx` and `FiltersSheet.tsx`, with the map panel (`PanelLayout.tsx`). **In code** since F2: the shared shape is `SheetChrome.tsx` (`sheetChrome`: `SheetBackground`, `SheetHandle`, `SheetBackdrop`).
+- Top radius 28 (`radii.xl`). Opens with a spring from its origin in 220 ms, no haptic.
+- Opaque `surface` in both themes; a drag handle 32 × 4 (`sheet` tokens) in `border`, on iOS as well as on Android (iOS system sheets have a grabber too). The map panel keeps its floating material and its own grabber (5.5), at the same radius.
+- The system form sheet with detents was compared with the current component: kept, no change of library ([ADR 0070](../adr/0070-sheets-keep-gorhom-bottom-sheet.md)). The system sheet was compared on paper, not tried on a device.
 
 ### 4.21 Mascot
 
@@ -1244,126 +1244,36 @@ Known differences between the mock-ups and this document (the document wins):
 
 ## 13. What is not in code yet
 
-On 04/12/2026, the app does not follow this charter. Not in code:
+On 05/12/2026, phases A to F of the migration are in code (tokens, primitives, templates, screens, moments, navigation layer, sheets). What is listed here is what is truly not done or not verified, each with its reason. A mark is removed in the pull request that resolves it.
 
-- **Tokens:** the dark palette is in code (A2b), with `darkShadows.card`, the dark theme's card shadow
-  (none). The roles `coatButton` and `onCoatButton` (the button inside a warm-black coat block) are in
-  code since B7, with `mascotSizes`, `mascotColors` and `coatBlock`. The scales of sections 3
-  and 7, the two type roles, the card shadow, the springs and the haptics map are in code; `Button`,
-  `IconButton`, `TextLink`, `PressableScale`, the fields, `Avatar`, `AvatarStack`, `Skeleton` and `Icon`
-  read them so far.
-- **Font:** none: Bricolage Grotesque is installed (ADR 0067). The coat block title
-  (`face="display"`) is in code since B7; the big number waits for its component; the 700 weight is shipped and no role uses it.
-- **Components:** none of section 4 besides the navigation layer. (The dog selector, Toast, docked
-  ActionBar, slots summary and the four screen templates are in code since B8, in the gallery only
-  until phase D.)
-  (`Button` variants and sizes, `IconButton`, `TextLink` and the press feedback of `PressableScale`
-  are in code since B1; the screens adopt `dangerSoft`, `plain` and `TextLink` in phase D. `Avatar`,
-  `AvatarStack`, `Skeleton` and `Icon` take their size names since B6.)
-- **Mascot and coat block:** in code since B7 (`Mascot`, `CoatBlock`, `EmptyState` with the mascot,
-  `react-native-svg`). The feed uses the coat block (the first new walk, with a map strip and a caption
-  line under it) and the happy mascot of its greeting; the other screens do not yet (phase D).
-- **Reactions (E1):** the paw stamp on a double tap of a photo, the haptic and the photo viewer's
-  zoom are in code (4.22, 7); the gallery has a « Paw reaction » section.
-- **Navigation:** the tab bar and its create button are in code (`TabBar.tsx`, ADR 0068). **Headers
-  (F1):** `stackScreenOptions` gives the stack the glass header on iOS (no background of our own, the
-  content scrolls under it) and an opaque `surface` bar with a hairline and a left-aligned title on
-  Android; back is a chevron on iOS and an arrow on Android, « … » is horizontal on iOS and vertical
-  on Android; the form header is « Annuler » (a native header item, so it reads in light and dark)
-  with a centred, one-line title on iOS, and a close icon with a left-aligned title on Android;
-  `edit-profile`, `dogs/[id]/invite` and the legal pages use it. Predictive back is enabled in
-  `app.config.ts` (not verifiable in Expo Go). The sheets of phase F are not in code.
-- **Screens:** migrated family by family (phase D); the families not listed here are not migrated.
-  - Feed (« Fil », step D1): greeting row, coat block, `media` souvenir card, end of the feed with the
-    asleep mascot (E3, `ListEnd`). Not in code:
-    the compact « … » menu of a souvenir header and
-    the zoom transition from a photo to the souvenir (7.1, not done); the other cards (new dog, birthday, care request) keep their buttons for now.
-  - Discussions (step D2): inbox, conversation and walk thread.
-  - Profile (step D3): own profile, another member's profile, edit profile, reviews; no cover photo,
-    « Mes chiens » as the sand coat block, grouped lists, the « … » menu of another member's profile.
-    The cover is gone from the API and the client (V2 §4.1, ADR 0069).
-  - Map and discovery (step D5): the « Carte » tab: round « Agenda » and « Ma position » buttons on
-    material (the native Google « my location » button is turned off), panel at radius 28 with the
-    search field, the chip row and the count caption, the selected walk as the fawn coat block (the
-    selected place as the tinted card), the « Position non disponible » notice as a warning banner,
-    the whole place card as one target, the « Liste » view on the same rules.
-  - Detail screens (step D7): dog page (facts as quiet cells in `FactGrid`, « Ses humains » and
-    « Ses copains de balade » as grouped lists, « Modifier » docked, « Ne plus m'occuper de »,
-    « Supprimer » and « Signaler » in the « … » menu), the dog invitation (landing screen with the
-    docked pair, role sheet as a grouped list), the organisation page, its members and its search
-    (list template), the souvenir page (the « … » menu of the author, comments with their own menu,
-    the composer docked like the message composer). Not in code: the floating back and « … » of 5.1
-    (the « … » sits in the content header) and the compact header after scroll.
-  - Walk detail (step D6): the map edge to edge with the floating « Retour » and « … » buttons (no
-    navigation header), the sheet at radius 28 with the sticker badge, title and organiser row, the
-    rendez-vous as the one warm-black coat block (date and time in one line, « Itinéraire »), the facts
-    as a 2 × 2 grid, « Participants » with the slots summary and member rows in a grouped list, and the
-    registration docked on one line (dog selector and the `primary` button, the reason above it). The
-    organiser's actions (edit, cancel, stop the series) and « Signaler » are in the « … » menu, the
-    destructive ones still confirm. The registered state's moment is in code since E2 (capsule and
-    « Tu y es ! » line, 6.2). Not in code: the tonal « Modifier mon inscription » bar (the capsule takes
-    the place of the primary button, the dogs already registered shown disabled in the bar), and the date and the time on two sides of the coat
-    block (one line of the display face).
-  - Walk form (step D9): `walks/new`, `walks/[id]/edit` on the form template: the fawn « Aperçu »
-    block (title, date and duration, place, as typed), three sections, « Chiens et règles » with the
-    stepper, the size chips and two segmented controls (« Laisse », « Accès », and the audience of a
-    souvenir), « Facultatif » on the optional fields, the map in the style of a field, the submit button
-    docked. Gap: the duration stays a stepper on its own line (15 minutes to 8 h, by 15), not a select
-    on the line of the date and time, because the app's menu cannot hold its 32 values and there is no
-    sheet to choose from yet. The placeholder of a multiline field is drawn by the field so that it wraps.
-  - Care details and agenda (step D8): the care request, the care and its journal on the detail
-    template (header block, `CareFacts` cells, section headers, secondary and destructive actions
-    in the « … » menu, the one primary action docked with `ActionBar`), `CareDisclaimer` as a
-    `tinted` card, the journal with its entries as souvenir cards under a section header and its
-    compact empty state, and the Agenda on the list template: one `ListGroup` per day under a
-    `SectionHeader`, rows (`AgendaEntryRow`) with the mascot empty state, « Demander une garde » as
-    a `TextLink` of 44. Not in code: the floating « … » of the navigation layer (the menu sits at
-    the right of the title for now) and the compact header after scroll.
-  - Care forms (step D11): the care request form (`care-requests/new`), the review form
-    (`care-requests/[id]/review`), `report`, `carer-profile` and `home-area` on the form template: the
-    header per platform, sections with `SectionHeader`, fields from the primitives (« Facultatif » on the
-    optional ones, never in a label or a helper), the one `primary` button docked. « Envoyer la demande » is
-    disabled, with its reason above it, until a kind is chosen; every other form keeps its validation on
-    press. The kinds and the people of a care request are `ListRow` radios in a grouped card; « Plus
-    tard » is the `secondary` of the bar; « Supprimer ma zone » and « Supprimer ce bloc » are `dangerSoft`
-    buttons (the confirmations are unchanged). `RatingInput` keeps its five radios, at `touchTarget`;
-    `ReviewPrompt` is the tinted card with a tonal button; `HomeAreaMap` is drawn like `MeetingPointPicker`
-    (`mapPicker`). Not in code: a fawn block on the review and report forms (only the care request has one).
-  - Dog, organisation and souvenir forms (step D10): `dogs/new`, `dogs/[id]/edit`, `organizations/new`,
-    `organizations/[id]/edit`, `souvenirs/new` on the form template, like the walk form: sections with
-    their headers, « Facultatif » on the optional fields (examples as placeholders), the submit button
-    docked as the only `primary`. The dog and organisation forms check the required fields when the
-    button is pressed (it is never disabled for that), as before; the organisation form (photos on
-    their way) and the souvenir composer (no photo yet, upload under way) disable it with the reason
-    above. `PhotoPicker` has two variants: `avatar` (person or dog; « Supprimer la photo » is a soft red
-    button) and `gallery` (the souvenir's grid of up to six photos); there is no cover variant. The
-    welcome's « Plus tard » on the first dog is the `tonal` secondary of the bar. Gap: the photo grid
-    of the organisation form (`OrganizationPhotos`) keeps its own tiles; it can move to the gallery variant.
-  - Lists and settings (step D12): « Mes amis » (and the friends of another member), « Personnes
-    bloquées » and the moderation list on the list template, « Notifications », « Calendrier » and
-    « Supprimer mon compte » on the settings template; one grouped card per list, `FriendRow` and
-    `AdminReportRow` on `ListRow` (68), switch rows of 56, text links with a 44 target. Friend requests
-    answer with a tonal « Accepter » and a plain « Ignorer » (the Discussions tab too); a profile holds
-    one `primary` at a time, whether the friend message or the « Écrire » message is being written
-    (both open: none). Filled red is only the button of the account deletion; « Arrêter la
-    synchronisation » is a red text row, the moderation actions are `dangerSoft`. Legal texts keep a
-    reading width of 640 (`readingWidth`, not a charter number). Not in code: the row « Supprimer mon
-    compte » at the bottom of the settings (that screen is in the profile family).
-  - Last screens (step D13): the sign-in screen (the neutral mascot over the name and the tagline, the
-    Apple and Google buttons, errors as a danger banner, the legal sentence with its two inline links), the
-    welcome (the wink mascot, the four choices as one `ListGroup` of `ListRow`s), the not-found screen
-    (`EmptyState`), `PhotoViewer` (on `viewerColors`, the close button an `IconButton` `material`) and the
-    signing reminders. Components that no screen imports any more are deleted (`CareCard`). Gap: the legal
-    links of the sign-in stay inline in their sentence (a `TextLink` is a block of 44, not a word).
-- **Lint guards** against literal values: errors since step D13 (`mobile/eslint.config.js`,
-  `no-restricted-syntax`, and a test for colour literals). No screen or component is exempt, the primitives
-  included; only `src/theme/` (the token files), tests, test helpers and the development tools are outside
-  the guards, and the colour test's allow list is empty. The photo viewer's black and white are the
-  `viewerColors` token.
-- **Feed greeting with a count:** in code (step D1): the endpoint, `useVisitFeed()` and the caption of
-  `newCountCaption()` (V2 §4.8).
-- **Product ideas set aside (Default):** « Ta prochaine balade » in the inbox, weekly rhythm, « one
-  year ago » memories, weekly recap. Each needs a specification line.
+**Not done (design or code):**
+
+- **Zoom transition from a feed photo to the souvenir (7.1).** Not done: `Link.AppleZoom` is alpha and was evaluated on paper only (7.1); the photo opens the souvenir with the normal push.
+- **Tonal « Modifier mon inscription » bar (6.2).** Not done: the capsule takes the place of the primary button, but the registered dogs are not shown disabled in the bar with a tonal button; the registration screen has no edit mode yet.
+- **Compact « … » menu of a souvenir header (feed card).** Not done: `SouvenirCard` has no menu; the author's « … » menu is on the souvenir page only.
+- **Other feed cards (new dog, birthday, care request)** keep their buttons; they are not moved to the one card pattern.
+- **Floating back and « … » of 5.1 on the detail screens other than the walk detail.** Not done: the dog, organisation, souvenir and care screens use the stack header, with the « … » at the right of the title or in the content header. The compact header after scroll is the system header (F1).
+- **Walk form duration** stays a stepper on its own line (15 minutes to 8 h): the app's menu cannot hold its 32 values and there is no select sheet.
+- **Date and time on two sides of the walk detail coat block** (one line of the display face today).
+- **Fawn block on the review and report forms** (only the care request form has one).
+- **`OrganizationPhotos`** keeps its own tiles; it can move to the gallery variant of `PhotoPicker`.
+- **The big number** of the display face waits for a component that uses it; the 700 weight is shipped and no text role uses it.
+- **Dropping the profile cover columns.** The API clears the three cover columns and queues the files for erasure; a later migration, one release after this one is live everywhere, drops the columns (ADR 0069, status Proposed: not shipped).
+- **Product ideas set aside (Default):** « Ta prochaine balade » in the inbox, weekly rhythm, « one year ago » memories, weekly recap. Each needs a specification line.
+
+**Not verified (seen nowhere, or not on a real device):**
+
+- **Android predictive back:** enabled in `app.config.ts` (`predictiveBackGestureEnabled`); Expo Go cannot show it.
+- **Haptics, Liquid Glass on a real iPhone, VoiceOver and TalkBack:** not checked on a real device (the simulator and the emulator draw no haptic and no real glass; no screen reader was run).
+- **Reduce Motion** is honoured in code and tested; its effect was not seen on a device.
+- **The system form sheet** (ADR 0070): compared on paper, never run.
+
+**Open design points and known defects (from the device pass, `NOTES/phase-D-device-pass.md`):**
+
+- **iOS tab bar transparency in light mode:** the glass capsule is very transparent over a map or a light page and the round « + » blends into the content. Reduce Transparency makes it opaque. Open design point (is the material denser in light?).
+- **Walk detail action bar at 130 % text:** the bar stacks its lines and eats the viewport.
+- **Android map pins without a glyph on the emulator** (sometimes), and **Google map tiles staying light in dark mode** until the map is reloaded: both seen on the emulator only, cause not found.
+- **Photo viewer close button contrast:** fixed in F2 (a white veil and a white cross on the black, `viewerColors.control`), seen on iOS and Android in both themes.
 
 The migration (tokens, primitives, templates, screens, moments, navigation layer) is planned in
 [plan-ui-charter.md](../plan-ui-charter.md).

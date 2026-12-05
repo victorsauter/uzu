@@ -35,7 +35,9 @@ import { format, t } from '@/strings';
 import { photoZoom, useTheme, viewerColors } from '@/theme';
 
 import { Button } from './Button';
-import { IconButton, useIconButtonMetrics } from './IconButton';
+import { Icon } from './Icon';
+import { useIconButtonMetrics } from './IconButton';
+import { PressableScale } from './PressableScale';
 import { RemoteImage } from './RemoteImage';
 import { Text } from './Text';
 
@@ -93,7 +95,7 @@ function ViewerBody({
   canReport,
 }: Omit<PhotoViewerProps, 'visible'>) {
   const { spacing } = useTheme();
-  const closeBox = useIconButtonMetrics('material').box;
+  const { box: closeBox, drawn: closeDrawn } = useIconButtonMetrics('material');
   const window = useWindowDimensions();
   const insets = useWindowInsets();
   const [index, setIndex] = useState(initialIndex);
@@ -179,12 +181,34 @@ function ViewerBody({
           justifyContent: 'space-between',
         }}
       >
-        <IconButton
-          icon="close"
-          variant="material"
+        <PressableScale
+          testID="viewer-close"
+          accessibilityRole="button"
           accessibilityLabel={t.photo.viewerClose}
           onPress={onClose}
-        />
+          ripple={{ color: viewerColors.foreground, borderless: true, radius: closeBox / 2 }}
+          style={{
+            width: closeBox,
+            height: closeBox,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {/* Not the glass of the other floating controls: on black it turns tan. A white veil and a
+              white cross read the same in both themes. */}
+          <View
+            style={{
+              width: closeDrawn,
+              height: closeDrawn,
+              borderRadius: closeDrawn / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: viewerColors.control,
+            }}
+          >
+            <Icon name="close" size="md" color={viewerColors.foreground} />
+          </View>
+        </PressableScale>
         <Text
           accessibilityLabel={counter}
           style={{ color: viewerColors.foreground }}

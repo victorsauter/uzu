@@ -20,6 +20,7 @@ import {
   darkTheme,
   dogTag,
   grabber,
+  sheet,
   iconSizes,
   lightColors,
   lightTheme,
@@ -180,6 +181,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(detailMap).toEqual({ height: 250 });
     expect(statusDot).toEqual({ size: 10, inset: 6 });
     expect(grabber).toEqual({ width: 36, height: 5, sideSlop: 80 });
+    expect(sheet).toEqual({ handleWidth: 32, handleHeight: 4, handlePadding: 10 });
   });
 
   it('has the coat block button colours of the charter, light and dark', () => {
@@ -323,6 +325,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.detailMap).toBe(detailMap);
     expect(theme.statusDot).toBe(statusDot);
     expect(theme.grabber).toBe(grabber);
+    expect(theme.sheet).toBe(sheet);
     expect(theme.borderWidths).toBe(borderWidths);
     expect(theme.opacity).toBe(opacity);
     expect(theme.buttonLabels).toBe(buttonLabels);

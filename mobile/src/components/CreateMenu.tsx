@@ -1,10 +1,6 @@
-import BottomSheet, {
-  BottomSheetBackdrop,
-  BottomSheetScrollView,
-  type BottomSheetBackdropProps,
-} from '@gorhom/bottom-sheet';
+import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import type { Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,6 +14,7 @@ import { useTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
+import { sheetChrome } from './SheetChrome';
 import { Text } from './Text';
 
 export interface CreateMenuProps {
@@ -90,7 +87,7 @@ const ACTIONS: Record<CreateActionId, ActionDefinition> = {
 export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
   const router = useGuardedRouter();
   const myDogs = useMyDogs();
-  const { colors, radii, spacing, minTouchSize } = useTheme();
+  const { colors, spacing, minTouchSize } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const sheet = useRef<BottomSheet>(null);
@@ -118,19 +115,6 @@ export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
     return () => subscription.remove();
   }, [visible, onClose]);
 
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        pressBehavior="close"
-        accessible={false}
-      />
-    ),
-    [],
-  );
-
   function choose(id: CreateActionId) {
     haptics.selection();
     onClose();
@@ -147,13 +131,7 @@ export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
       maxDynamicContentSize={Math.round(window.height * 0.9)}
       enablePanDownToClose
       onClose={onClose}
-      backdropComponent={renderBackdrop}
-      backgroundStyle={{
-        backgroundColor: colors.background,
-        borderTopLeftRadius: radii.lg,
-        borderTopRightRadius: radii.lg,
-      }}
-      handleIndicatorStyle={{ backgroundColor: colors.border }}
+      {...sheetChrome}
       accessible={false}
     >
       <BottomSheetScrollView

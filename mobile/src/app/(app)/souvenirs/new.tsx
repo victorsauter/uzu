@@ -26,6 +26,7 @@ import {
   SwitchRow,
   Text,
   TextField,
+  useToast,
 } from '@/components';
 import { journalRights } from '@/lib/care';
 import { formatWalkStart } from '@/lib/dates';
@@ -62,6 +63,7 @@ export default function NewSouvenirScreen() {
   const { spacing } = useTheme();
   const router = useFocusedRouter();
   const create = useCreateSouvenir();
+  const toast = useToast();
   const myDogs = useMyDogs();
   const organized = useMyWalks('Organizer', 'Past');
   const joined = useMyWalks('Participant', 'Past');
@@ -160,6 +162,7 @@ export default function NewSouvenirScreen() {
         audience,
         showInFeed,
       });
+      toast.show({ message: t.toast.souvenirPublished });
       if (careParam) router.back();
       else router.replace({ pathname: '/souvenirs/[id]', params: { id: souvenir.id } });
     } catch (error) {

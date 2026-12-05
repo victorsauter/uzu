@@ -531,6 +531,12 @@ export const motion = {
   /** A larger surface (a card) moves less. */
   pressedScaleLarge: 0.98,
   /**
+   * The shake of a field in error (charter 7, « light shake »): `distance` points each side, over
+   * `duration` ms in four moves (left, right, back halfway, at rest). Not an animation of a
+   * spring: a short, even swing.
+   */
+  shake: { distance: 6, duration: 240 },
+  /**
    * The paw stamped on a photo by a double tap (charter 4.22, 7): tilted by `tilt`, it lands from
    * `startScale` of its resting size with the `pop` spring, stays `hold` ms, then fades out. It is
    * an icon of the `xl` size drawn `restScale` times larger.

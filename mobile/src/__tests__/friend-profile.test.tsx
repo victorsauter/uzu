@@ -293,6 +293,7 @@ describe('friend button', () => {
 
     expect(await screen.findByRole('button', { name: 'Ami' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: '4 amis' })).toBeTruthy();
+    expect(await screen.findByText(t.toast.friendAccepted)).toBeTruthy();
     expect(calls.some((call) => call.path.endsWith('/accept'))).toBe(true);
   });
 

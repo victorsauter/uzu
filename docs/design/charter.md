@@ -928,7 +928,7 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 
 ### 6.2 Walk detail
 
-**In code** since D6 (the registered state is static until E2).
+**In code** since D6; the registered state's moment (the capsule, the happy-mascot line) since E2.
 
 1. The map at the top, full width (about 250), under the top inset, with floating back and « … ».
 2. A sheet rising over the map (`background`, top radius 28): sticker badge « Chaque semaine »,
@@ -947,9 +947,16 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 **Registered state:**
 
 - On success, the button turns into the « Inscrit » success capsule in place (320 ms, success
-  haptic, nothing jumps), with the happy mascot.
-- At rest: a line with the happy mascot (« Tu y es ! On se retrouve jeudi à 18:30. »); the docked bar
-  shows the registered dogs and a `tonal` « Modifier mon inscription ».
+  haptic, nothing jumps), with the happy mascot. **In code** since E2 (`SuccessCapsule` in the
+  `ActionBar` through its `done` prop): the fill turns from `primary` to `successSoft` and the check
+  comes in over `motion.durations.slow`; Reduce Motion draws it at rest at once. Only a registration
+  that is in (every dog accepted) has the moment: a request waiting for the organiser keeps its message
+  and has no haptic. The capsule stays while no other dog is chosen (also when the screen opens on a
+  registered walk, drawn at rest, without a haptic); choosing another dog gives the button back.
+- At rest: a line with the happy mascot (« Tu y es ! On se retrouve jeudi à 18:30. », day and time
+  of the walk). **In code** since E2. The docked bar shows the registered dogs and a `tonal`
+  « Modifier mon inscription ». **Not in code:** that tonal button (the capsule takes the place of the
+  primary one, the dogs stay in the bar, disabled).
 - The organiser's actions are in the « … » menu.
 
 ### 6.3 Map
@@ -1012,6 +1019,18 @@ The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outsid
 | Paw reaction (double tap on a photo, or the button) | Spring with bounce, the paw stamps | Medium impact |
 | Success (registration, publication, friend accepted) | Animated confirmation, 320 ms | Success notification |
 | Error | Light shake of the field | Error notification |
+
+**Success and error moments** (**In code** since E2):
+
+- Registration: the button turns into the « Inscrit » capsule (6.2), success haptic from the panel.
+- Publishing a souvenir, accepting a friend request, sending a review: a `Toast` (4.16) whose
+  success kind asks for the success haptic; « Souvenir publié », « Demande d'ami acceptée »,
+  « Avis envoyé » (`t.toast`).
+- A form submit that fails validation (client or server): once per submit, an error haptic (never one
+  per field), the screen scrolls to the first field in error (the highest on screen) and that field
+  shakes once. All of it lives in `FormScroll` (`useScrollToFirstError`, `FieldAnchor`), so every form
+  gets it through the fields' `name`, with no per-screen code. Outside a scrolling `Screen` only the
+  haptic is requested. Reduce Motion: no shake, the haptic, the error message and the scroll stay.
 | Menu, sheet | Spring from its origin, 220 ms | None |
 
 | Token | Value | Status |
@@ -1022,6 +1041,7 @@ The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outsid
 | `motion.durations.menuOut`, `motion.durations.fade` | 140, 180 | In code |
 | `motion.durations.fast`, `base`, `slow` | 140, 220, 320 | In code |
 | `motion.durations.toast`, `toastWithAction` | 4000, 7000 | In code (B8): how long a toast stays, longer with its action |
+| `motion.shake` | `distance` 6 points each side, `duration` 240 ms in four moves (left, right, back halfway, at rest) | In code (E2). **Decided** here: the charter only said « light shake » |
 | `motion.pawStamp`, `motion.doubleTapWindow` | tilt −12°, from 0.3 to 3 times an `xl` icon, held 500 ms; a second tap within 250 ms is a double tap | In code (E1) |
 | `photoZoom` | `max` 4, `doubleTap` 2.5 (photo viewer) | In code (E1) |
 | `motion.springs.pop` (paw) | damping 14, stiffness 300, mass 0.7 (damping ratio 0.48, about 18 % overshoot, settles in about 400 ms) | In code |
@@ -1272,9 +1292,9 @@ On 04/12/2026, the app does not follow this charter. Not in code:
     as a 2 × 2 grid, « Participants » with the slots summary and member rows in a grouped list, and the
     registration docked on one line (dog selector and the `primary` button, the reason above it). The
     organiser's actions (edit, cancel, stop the series) and « Signaler » are in the « … » menu, the
-    destructive ones still confirm. Not in code: the registered state's animation, the « Tu y es ! » line
-    and the « Modifier mon inscription » bar (step E2: the registered state stays static, the dogs
-    already registered shown disabled in the bar), and the date and the time on two sides of the coat
+    destructive ones still confirm. The registered state's moment is in code since E2 (capsule and
+    « Tu y es ! » line, 6.2). Not in code: the tonal « Modifier mon inscription » bar (the capsule takes
+    the place of the primary button, the dogs already registered shown disabled in the bar), and the date and the time on two sides of the coat
     block (one line of the display face).
   - Walk form (step D9): `walks/new`, `walks/[id]/edit` on the form template: the fawn « Aperçu »
     block (title, date and duration, place, as typed), three sections, « Chiens et règles » with the

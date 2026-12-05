@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { sessionStore } from '@/auth/sessionStore';
@@ -113,8 +114,12 @@ describe('create a walk', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Petit' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Moyen' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Grand' }));
+    jest.mocked(Haptics.notificationAsync).mockClear();
     await fireEvent.press(screen.getByRole('button', { name: t.walk.create }));
 
+    // Three fields in error, one error haptic for the failed submit.
+    await waitFor(() => expect(Haptics.notificationAsync).toHaveBeenCalledWith('error'));
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
     expect(screen.getAllByText(t.common.required)).toHaveLength(2); // title, label
     expect(screen.getByText(t.walk.sizesRequired)).toBeTruthy();
     expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(0);

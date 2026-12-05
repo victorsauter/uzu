@@ -26,6 +26,7 @@ import {
   SkeletonList,
   Text,
   TextLink,
+  useToast,
 } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -74,6 +75,7 @@ function MyFriends() {
   const friends = useFriends();
   const publicMe = usePublicUser(me?.id ?? '');
   const accept = useAcceptFriendRequest();
+  const toast = useToast();
   const ignore = useIgnoreFriendRequest();
   const cancel = useCancelFriendRequest();
   const send = useSendFriendRequest();
@@ -136,7 +138,14 @@ function MyFriends() {
                       })}
                       variant="tonal"
                       disabled={answering}
-                      onPress={() => write(() => accept.mutate(request.id, options))}
+                      onPress={() =>
+                        write(() =>
+                          accept.mutate(request.id, {
+                            ...options,
+                            onSuccess: () => toast.show({ message: t.toast.friendAccepted }),
+                          }),
+                        )
+                      }
                     />
                     <Button
                       label={t.friends.ignore}

@@ -229,7 +229,7 @@ describe('the walk registration of a regular carer', () => {
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walk.id}` });
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'Biscotte' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Inscrire Biscotte' }));
-    expect(await screen.findByText(t.walk.registeredOpen)).toBeTruthy();
+    expect(await screen.findByRole('text', { name: t.walk.registered })).toBeTruthy();
     expect(calls.find((call) => call.method === 'POST')!.json).toEqual({ dogIds: [testDog.id] });
   });
 

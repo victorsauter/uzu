@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
@@ -169,6 +170,9 @@ describe('publishing a souvenir', () => {
     await fireEvent.press(publishButton());
 
     await waitFor(() => expect(screen).toHavePathname('/souvenirs/new-souvenir'));
+    // The toast and its success haptic follow the publication.
+    expect(await screen.findByText(t.toast.souvenirPublished)).toBeTruthy();
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
     const uploads = calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/photos');
     expect(uploads).toHaveLength(2);
     expect((uploads[0]!.form?.get('file') as File).name).toBe('a.jpg');

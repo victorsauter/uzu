@@ -269,6 +269,11 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(shadows.card.shadowOpacity).toBeLessThan(shadows.floating.shadowOpacity);
   });
 
+  it('has the shake of a field in error: a short even swing inside the success duration', () => {
+    expect(motion.shake).toEqual({ distance: 6, duration: 240 });
+    expect(motion.shake.duration).toBeLessThan(motion.durations.slow);
+  });
+
   it('has the motion durations and the two new springs', () => {
     expect(motion.durations).toEqual({
       fast: 140,

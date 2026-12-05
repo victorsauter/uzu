@@ -7,6 +7,8 @@ import { ApiError, errorMessage } from '@/api/errors';
 import type { Dog, UserSummary, WalkDetail } from '@/api/types';
 import { useCancelRegistration, useRegisterDogs } from '@/api/walks';
 import { useSession } from '@/auth';
+import { formatDay, formatTime } from '@/lib/dates';
+import { haptics } from '@/lib/haptics';
 import { careDogsForWalk, hasLegalCategoryDog } from '@/lib/care';
 import { dogRights, isOwnerRole } from '@/lib/dogMembers';
 import { offerNotifications } from '@/notifications';
@@ -22,6 +24,7 @@ import { ErrorState } from './ErrorState';
 import { ListGroup } from './ListGroup';
 import { ListRow } from './ListRow';
 import { InlineLoading } from './LoadingState';
+import { Mascot } from './Mascot';
 import { SectionHeader } from './SectionHeader';
 import { Text } from './Text';
 import { isWalkFull } from './WalkCard';
@@ -113,6 +116,8 @@ export function useWalkRegistration({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [membersOnly, setMembersOnly] = useState(false);
+  // The user just registered (every registration accepted): the button turns into the capsule.
+  const [justJoined, setJustJoined] = useState(false);
   const full = isWalkFull(walk);
   // The dogs I may register: owners and regular carers (rights matrix, ADR 0050), and the dogs of a
   // care that covers the start of this walk (one-off carer, a link wins over a care).
@@ -137,6 +142,7 @@ export function useWalkRegistration({
   function toggle(id: string) {
     setMessage(null);
     setError(null);
+    setJustJoined(false);
     setSelected((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
@@ -150,7 +156,13 @@ export function useWalkRegistration({
       onSuccess: (registrations) => {
         setSelected([]);
         const pending = registrations.some((r) => r.status === 'Pending');
-        setMessage(pending ? t.walk.registeredApproval : t.walk.registeredOpen);
+        // The success moment (charter 6.2) is for a registration that is in; a request waiting for
+        // the organiser keeps its message and has no haptic.
+        if (pending) setMessage(t.walk.registeredApproval);
+        else {
+          setJustJoined(true);
+          haptics.success();
+        }
         // Meaningful moment to offer notifications (asked once, never when unavailable).
         void offerNotifications();
       },
@@ -175,7 +187,10 @@ export function useWalkRegistration({
           text: t.walk.cancelRegistration,
           style: 'destructive',
           onPress: () =>
-            cancel.mutate(registrationId, { onError: (e) => setError(errorMessage(e)) }),
+            cancel.mutate(registrationId, {
+              onSuccess: () => setJustJoined(false),
+              onError: (e) => setError(errorMessage(e)),
+            }),
         },
       ],
     );
@@ -199,6 +214,11 @@ export function useWalkRegistration({
   const loading = open && (dogs.isPending || cares.isPending);
   const canPick = choices.some((choice) => !choice.unavailableReason);
   const barShown = open && !loading && !dogs.isError && !full && registrable.length > 0;
+
+  // Registered: one of my dogs is in, by my own registration (a dog another owner registered keeps
+  // its reason « Déjà inscrit par … »). The capsule stands in for the button while no other dog is chosen.
+  const accepted = walk.myRegistrations.some((registration) => registration.status === 'Accepted');
+  const registered = open && (justJoined || accepted) && selected.length === 0;
 
   const registrations =
     mine.length > 0 ? (
@@ -292,9 +312,27 @@ export function useWalkRegistration({
       </Text>
     ) : null;
 
-  const hasSection = registrations || instead || refusal || (!barShown && (message || error));
+  const registeredLine =
+    open && accepted ? (
+      <View
+        testID="registered-line"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
+      >
+        <Mascot expression="happy" size="sm" />
+        <Text style={{ flex: 1 }}>
+          {format(t.walk.registeredLine, {
+            day: formatDay(walk.startsAt).toLocaleLowerCase('fr'),
+            time: formatTime(walk.startsAt),
+          })}
+        </Text>
+      </View>
+    ) : null;
+
+  const hasSection =
+    registeredLine || registrations || instead || refusal || (!barShown && (message || error));
   const section = hasSection ? (
     <View testID="registration" style={{ gap: spacing.md }}>
+      {registeredLine}
       {registrations}
       {instead}
       {refusal}
@@ -326,8 +364,14 @@ export function useWalkRegistration({
           loading: register.isPending,
           onPress: submit,
         },
+        done: registered ? { label: t.walk.registered, animate: justJoined } : undefined,
         // The answer of the server takes the place of the reason, above the bar where the finger is.
-        reason: error || message ? undefined : canPick ? t.walk.registerPick : t.walk.registerNone,
+        reason:
+          error || message || registered
+            ? undefined
+            : canPick
+              ? t.walk.registerPick
+              : t.walk.registerNone,
         summary:
           error ??
           message ??

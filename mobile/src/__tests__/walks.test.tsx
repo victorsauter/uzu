@@ -1,4 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { Alert } from 'react-native';
 
@@ -151,6 +152,7 @@ describe('walk detail and registration', () => {
   });
 
   it('registers on an open walk: « Inscrit »', async () => {
+    jest.mocked(Haptics.notificationAsync).mockClear();
     let detail = walk;
     const { calls } = mockApi({
       ...routes(),
@@ -178,16 +180,21 @@ describe('walk detail and registration', () => {
     await fireEvent.press(await screen.findByRole('checkbox', { name: testDog.name }));
     await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${testDog.name}` }));
 
-    expect(await screen.findByText(t.walk.registeredOpen)).toBeTruthy();
+    // The button turned into the « Inscrit » capsule, in place, and the success haptic was asked for.
+    expect(await screen.findByRole('text', { name: t.walk.registered })).toBeTruthy();
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
     expect(calls.find((c) => c.method === 'POST')!.json).toEqual({ dogIds: [testDog.id] });
     expect(await screen.findByText(t.walk.myRegistrations)).toBeTruthy();
     expect(screen.getByText('Acceptée')).toBeTruthy();
-    // Static registered state (the animated one is E2): the dog stays in the bar, disabled, and the
-    // button says why it is off.
+    // The dog stays in the bar, disabled; the capsule stands where the button was, and the line of
+    // the happy mascot gives the date.
     expect(
       screen.getByRole('checkbox', { name: `${testDog.name}, ${t.walk.alreadyRegistered}` }),
     ).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.walk.registerIdle })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: t.walk.registerIdle })).toBeNull();
+    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
+    expect(screen.getByTestId('registered-line')).toHaveTextContent(/Tu y es ! On se retrouve/);
   });
 
   it('registers on an approval walk: « En attente de validation »', async () => {
@@ -207,8 +214,26 @@ describe('walk detail and registration', () => {
     });
     await openWalk();
     await fireEvent.press(await screen.findByRole('checkbox', { name: testDog.name }));
+    jest.mocked(Haptics.notificationAsync).mockClear();
     await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${testDog.name}` }));
     expect(await screen.findByText(t.walk.registeredApproval)).toBeTruthy();
+    // A request waiting for the organiser is not the success moment: no capsule, no haptic.
+    expect(screen.queryByTestId('action-bar-done')).toBeNull();
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('opens a walk I am already in with the « Inscrit » capsule at rest and the dated line', async () => {
+    mockApi(
+      routes(
+        walkDetail({
+          myRegistrations: [{ id: 'reg-1', dogId: testDog.id, status: 'Accepted' }],
+        }),
+      ),
+    );
+    await openWalk();
+    expect(await screen.findByRole('text', { name: t.walk.registered })).toBeTruthy();
+    expect(screen.getByTestId('registered-line')).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
   });
 
   it('shows the organizer’s decision when I pull the page', async () => {

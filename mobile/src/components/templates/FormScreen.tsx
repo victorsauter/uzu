@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
 import type { PropsWithChildren, ReactNode, RefObject } from 'react';
-import type { ScrollViewInstance } from 'react-native';
+import { Platform, type ScrollViewInstance } from 'react-native';
 import type { Edge } from 'react-native-safe-area-context';
 
 import { formHeaderLayout, formHeaderOptions, type FormHeaderLayout } from '@/lib/stackHeader';
-import { useTheme } from '@/theme';
+import { useTheme, type Theme } from '@/theme';
 
 import { ActionBar, type ActionBarProps } from '../ActionBar';
+import { useHeaderEdge } from '../HeaderEdge';
 import { Screen } from '../Screen';
 import { stateSlot, type ScreenStateProps } from './states';
 
@@ -24,7 +25,28 @@ export interface FormHeaderProps {
  */
 export function FormHeader({ title, onCancel }: FormHeaderProps) {
   const theme = useTheme();
+  // iOS: the edge of the header at rest, drawn by the `Screen` that holds this header.
+  useHeaderEdge();
   return <Stack.Screen options={formHeaderOptions({ title, onCancel, theme })} />;
+}
+
+/**
+ * The space between the iOS glass header and the preview block: 8, as the mock-ups « Formulaire »
+ * draw it (the form starts 8 under the header bar), where the screen inset is 16. The system
+ * insets the scroll content below the header by itself, so this is only what comes on top of that.
+ * Without a preview the first section title keeps the inset of 16; Android has a flat bar and
+ * keeps it too.
+ */
+export function formTopPadding({
+  preview,
+  spacing,
+  os = Platform.OS,
+}: {
+  preview: boolean;
+  spacing: Pick<Theme['spacing'], 'sm'>;
+  os?: typeof Platform.OS;
+}): { paddingTop?: number } {
+  return os === 'ios' && preview ? { paddingTop: spacing.sm } : {};
 }
 
 export interface FormScreenProps extends ScreenStateProps {
@@ -59,31 +81,29 @@ export function FormScreen({
   children,
   ...states
 }: PropsWithChildren<FormScreenProps>) {
+  const { spacing } = useTheme();
+  // Inside the `Screen`, which draws the header's iOS edge on its behalf (`useHeaderEdge`).
   const header = title ? <FormHeader title={title} onCancel={onCancel} /> : null;
   const slot = stateSlot(states);
   if (slot !== null) {
     return (
-      <>
+      <Screen scroll={false} edges={edges} testID={testID}>
         {header}
-        <Screen scroll={false} edges={edges} testID={testID}>
-          {slot}
-        </Screen>
-      </>
+        {slot}
+      </Screen>
     );
   }
   return (
-    <>
+    <Screen
+      edges={edges}
+      contentStyle={{ gap: 0, ...formTopPadding({ preview: preview != null, spacing }) }}
+      scrollRef={scrollRef}
+      testID={testID}
+      footer={actionBar ? <ActionBar {...actionBar} /> : undefined}
+    >
       {header}
-      <Screen
-        edges={edges}
-        contentStyle={{ gap: 0 }}
-        scrollRef={scrollRef}
-        testID={testID}
-        footer={actionBar ? <ActionBar {...actionBar} /> : undefined}
-      >
-        {preview}
-        {children}
-      </Screen>
-    </>
+      {preview}
+      {children}
+    </Screen>
   );
 }

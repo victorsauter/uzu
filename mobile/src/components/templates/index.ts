@@ -2,6 +2,7 @@ export { DetailScreen, type DetailScreenProps } from './DetailScreen';
 export {
   formHeaderLayout,
   formHeaderOptions,
+  formTopPadding,
   FormHeader,
   FormScreen,
   type FormHeaderLayout,

@@ -25,6 +25,7 @@ import { useHeaderInsetBehavior } from '@/lib/stackHeader';
 import { useTheme, type ColorTokens } from '@/theme';
 
 import { FormScrollProvider } from './FormScroll';
+import { HeaderEdge, HeaderEdgeContext } from './HeaderEdge';
 import { useHideTabBar, useTabBarInset } from './TabBar';
 
 export interface ScreenProps {
@@ -182,6 +183,8 @@ export function Screen({
   const rootRef = useRef<ViewInstance>(null);
   const [windowTop, setWindowTop] = useState(0);
   const [footerHeight, setFooterHeight] = useState(0);
+  // A form header asks for its iOS edge (`useHeaderEdge`).
+  const [headerEdge, setHeaderEdge] = useState(false);
   const hasFooter = footer !== undefined && footer !== null && footer !== false;
   const scrollOffset = useRef(0);
   // The keyboard shrinks the scroll view but does not scroll to the field that opened it: when that
@@ -271,38 +274,41 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView
-      ref={rootRef}
-      edges={screenEdges(edges, hasFooter)}
-      style={{ flex: 1, backgroundColor: colors[background] }}
-      onLayout={() =>
-        measureScreenTop(rootRef.current, (y) => {
-          if (Number.isFinite(y)) setWindowTop(Math.max(0, y));
-        })
-      }
-    >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-        keyboardVerticalOffset={windowTop}
-        enabled={avoidKeyboard}
+    <HeaderEdgeContext.Provider value={setHeaderEdge}>
+      <SafeAreaView
+        ref={rootRef}
+        edges={screenEdges(edges, hasFooter)}
+        style={{ flex: 1, backgroundColor: colors[background] }}
+        onLayout={() =>
+          measureScreenTop(rootRef.current, (y) => {
+            if (Number.isFinite(y)) setWindowTop(Math.max(0, y));
+          })
+        }
       >
-        {hasFooter ? (
-          // The footer is laid over the bottom of this view, which the keyboard padding shrinks.
-          <View style={{ flex: 1 }}>
-            {body}
-            <View
-              testID="screen-footer"
-              style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
-              onLayout={(event) => setFooterHeight(Math.round(event.nativeEvent.layout.height))}
-            >
-              {footer}
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior="padding"
+          keyboardVerticalOffset={windowTop}
+          enabled={avoidKeyboard}
+        >
+          {hasFooter ? (
+            // The footer is laid over the bottom of this view, which the keyboard padding shrinks.
+            <View style={{ flex: 1 }}>
+              {body}
+              <View
+                testID="screen-footer"
+                style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
+                onLayout={(event) => setFooterHeight(Math.round(event.nativeEvent.layout.height))}
+              >
+                {footer}
+              </View>
             </View>
-          </View>
-        ) : (
-          body
-        )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          ) : (
+            body
+          )}
+        </KeyboardAvoidingView>
+        {headerEdge ? <HeaderEdge /> : null}
+      </SafeAreaView>
+    </HeaderEdgeContext.Provider>
   );
 }

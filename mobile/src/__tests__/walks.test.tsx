@@ -676,9 +676,9 @@ describe('walk detail layout (mock-ups « Balade », issue #86)', () => {
     expect(calls.find((c) => c.method === 'POST')!.json).toEqual({ dogIds: [small.id] });
   });
 
-  it('chooses nothing on a walk I already had a registration on', async () => {
+  it('chooses nothing on a walk where my registration was declined', async () => {
     await open(
-      walkDetail({ myRegistrations: [{ id: 'reg-9', dogId: testDog.id, status: 'Cancelled' }] }),
+      walkDetail({ myRegistrations: [{ id: 'reg-9', dogId: testDog.id, status: 'Declined' }] }),
     );
     const bar = within(await screen.findByTestId('registration-bar'));
     expect(bar.getByRole('checkbox', { name: testDog.name })).not.toBeChecked();
@@ -744,8 +744,8 @@ describe('defaultDogSelection', () => {
     expect(defaultDogSelection([], none)).toEqual([]);
   });
 
-  it('chooses nothing once I have a registration, whatever its status, or another owner joined', () => {
-    for (const status of ['Pending', 'Accepted', 'Declined', 'Cancelled'] as const) {
+  it('chooses nothing once I have a pending, accepted or declined registration, or another owner joined', () => {
+    for (const status of ['Pending', 'Accepted', 'Declined'] as const) {
       expect(
         defaultDogSelection(choices, {
           myRegistrations: [{ id: 'r', dogId: 'b', status }],
@@ -760,6 +760,16 @@ describe('defaultDogSelection', () => {
       }),
     ).toEqual([]);
   });
+});
+
+it('chooses the first dog again when my only registrations were cancelled', () => {
+  const choices = [{ id: 'b', unavailableReason: null }];
+  expect(
+    defaultDogSelection(choices, {
+      myRegistrations: [{ id: 'r', dogId: 'b', status: 'Cancelled' }],
+      myDogsRegistrations: [],
+    }),
+  ).toEqual(['b']);
 });
 
 describe('organizer tools', () => {

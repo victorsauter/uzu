@@ -1160,8 +1160,9 @@ on the mock-ups « Balade, inscrit » in #87.
    sentence (no card). The souvenir section follows a finished walk.
 8. Registration bar, docked, **one line**: the dog selector (44 avatars) and the `primary` button
    next to it, 12 apart. The first dog that may come is chosen beforehand (`defaultDogSelection`: the
-   first choice without an unavailable reason, none once the member has a registration on the walk or
-   another owner registered one of the dogs), so the button reads « Inscrire Filou » at once; the member
+   first choice without an unavailable reason, none once the member has a pending, accepted or declined
+   registration on the walk or another owner registered one of the dogs; a cancelled registration
+   does not count), so the button reads « Inscrire Filou » at once; the member
    can still change the choice, and the request is the same. Unchecked, the button is disabled and its
    reason « Choisis au moins un chien » shows just above the bar (`caption`), as section 4.17 requires.
 

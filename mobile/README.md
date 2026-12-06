@@ -32,7 +32,7 @@ Other screens are pushed above the tabs: walk, dog, member profile, souvenir, ca
 Every screen, component, style, animation and piece of copy follows the UI charter: [`docs/design/charter.md`](../docs/design/charter.md) (ADR 0066). It gives the scales (control heights, rows, avatars, icons, radii, type roles), the components, the five screen templates, motion and haptics, the voice and the iOS and Android rules.
 
 - **Ahead of the code:** the charter marks what is « proposed, not in code yet ». Until the migration ([`docs/plan-ui-charter.md`](../docs/plan-ui-charter.md)) adds it, use the existing tokens of `src/theme/tokens.ts` and the components of `src/components/`, and flag the gap; do not invent local values.
-- **Mock-ups:** drawn images of the key screens on iOS and Android in [`docs/design/mockups/`](../docs/design/mockups/); where they disagree with the charter, the charter wins.
+- **Mock-ups:** drawn images of the key screens on iOS and Android in [`docs/design/mockups/`](../docs/design/mockups/); the screens match them (issues #81 to #91, owner decision: the mock-up wins), and the charter records the values and the few accepted differences (charter section 13).
 - **Agents:** the `uzu-ui` skill ([`.claude/skills/uzu-ui/SKILL.md`](../.claude/skills/uzu-ui/SKILL.md)) holds the hard rules and the checklist to run before reporting.
 
 ### Display typeface

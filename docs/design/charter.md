@@ -1535,12 +1535,22 @@ Known differences between the mock-ups and this document (the document wins):
 
 On 05/12/2026, phases A to F of the migration are in code (tokens, primitives, templates, screens, moments, navigation layer, sheets). What is listed here is what is truly not done or not verified, each with its reason. A mark is removed in the pull request that resolves it.
 
+On 06/12/2026 the seven mock-up screens (Carte, Fil, Balade, Balade inscrit, Discussions, Formulaire, Profil) were matched to their mock-ups on iOS and Android, light and dark (issues #81 to #91, pull requests #92 to #100), with the owner's decisions recorded in #81: the mock-up wins on every style point, the blocks the mock-ups did not draw were drawn in additional mock-ups and approved, and iOS keeps Apple Maps (ADR 0071).
+
+**Accepted differences from the mock-ups (owner decision or platform limit):**
+
+- **iOS map palette:** Apple Maps takes no custom style; iOS keeps muted Apple Maps with its own colours, road shields, logo and blue-green dark map (ADR 0071). Android draws the mock-up palette.
+- **iOS stack header at rest** is the system glass header; the mock-up draws a flat bar (the bar and its edge appear once content scrolls under it).
+- **Joined walk in dark:** the walk sheet keeps `#2A2420` (« Balade » mock-up) where the « Inscrit » mock-up draws a `#1E1A17` page; cards on the sheet are `surfaceMuted`.
+- **Shadows and blur** are the platform's (system blur under the cream fill on iOS, `boxShadow` on Android): close to the CSS of the mock-ups, not pixel-identical.
+- **Android touch targets** stay at least 48 where the mock-up draws 44; the drawn glyphs are the same.
+- **Small sizes kept on the existing scales** where the mock-up uses an off-scale value (for example the organiser avatar 44, the « Itinéraire » icon 20), listed in the pull requests.
+
 **Not done (design or code):**
 
 - **Zoom transition from a feed photo to the souvenir (7.1).** Not done: `Link.AppleZoom` is alpha and was evaluated on paper only (7.1); the photo opens the souvenir with the normal push.
 - **Other feed cards (new dog, birthday, care request)** keep their buttons; they are not moved to the one card pattern.
 - **Floating back and « … » of 5.1 on the detail screens other than the walk detail.** Not done: the dog, organisation, souvenir and care screens use the stack header, with the « … » at the right of the title or in the content header. The compact header after scroll is the system header (F1).
-- **Date and time on two sides of the walk detail coat block** (one line of the display face today).
 - **Fawn block on the review and report forms** (only the care request form has one).
 - **`OrganizationPhotos`** keeps its own tiles; it can move to the gallery variant of `PhotoPicker`.
 - **The big number** of the display face waits for a component that uses it; the 700 weight is shipped and no text role uses it.
@@ -1553,12 +1563,13 @@ On 05/12/2026, phases A to F of the migration are in code (tokens, primitives, t
 - **Haptics, Liquid Glass on a real iPhone, VoiceOver and TalkBack:** not checked on a real device (the simulator and the emulator draw no haptic and no real glass; no screen reader was run).
 - **Reduce Motion** is honoured in code and tested; its effect was not seen on a device.
 - **The system form sheet** (ADR 0070): compared on paper, never run.
+- **The mock-up screens at 130 % text and with Reduce Transparency** (#82 to #90): covered by tests where the layout changes, not looked at on a device.
 
 **Open design points and known defects (from the device pass, `NOTES/phase-D-device-pass.md`):**
 
 - **iOS tab bar transparency in light mode:** settled by #81 and #82: the capsule is the mock-up's near-solid cream (blur under `rgba(251,246,236,0.72)`), no longer Liquid Glass.
 - **Walk detail action bar at 130 % text:** the bar stacks its lines and eats the viewport.
-- **Android map pins without a glyph on the emulator** (sometimes), and **Google map tiles staying light in dark mode** until the map is reloaded: both seen on the emulator only, cause not found.
+- **Android map pins and dark map:** fixed in #83 (pins redraw after a theme switch, the dark style follows at run time).
 - **Photo viewer close button contrast:** fixed in F2 (a white veil and a white cross on the black, `viewerColors.control`), seen on iOS and Android in both themes.
 
 The migration (tokens, primitives, templates, screens, moments, navigation layer) is planned in

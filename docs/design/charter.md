@@ -199,6 +199,8 @@ with the splash screen held, and chosen in one place, `Text` ([ADR 0067](../adr/
 | `caption` | 13 / 18 | 400 | System | Metadata, helper text, time | In code |
 | `captionStrong` | 13 / 18 | 600 | System | Badge, overline (kicker), « Facultatif » | In code |
 | `displayCompact` | 30 / 34 | 800 | Display | The feed greeting « Bonjour Marie » only (the mock-up draws it one step under `display`; « Discussions » keeps `display` 34 / 40) | In code (#82) |
+| `detail` | 15 / 20 | 400 | System | The value of a settings row (« Altkirch », « 8 amis »), the commune line of a profile, the empty sentence of « Mes organisations » | In code (#90) |
+| `tileTitle` | 18 / 22 | 800 | Display | The name on a dog tile of « Mes chiens » (mock-up M-Profil) | In code (#90) |
 
 Where the display face is allowed, and nowhere else:
 
@@ -208,6 +210,7 @@ Where the display face is allowed, and nowhere else:
 | Detail screen title | `title` 28 / 34 | 800 |
 | Title of a coat block | 22 / 28 (`heading` metrics) | 800 |
 | Big number (date and time in the rendez-vous block, a figure) | 28 / 34 (`title` metrics) | 800 |
+| Name on a dog tile (« Mes chiens ») | `tileTitle` 18 / 22 | 800 |
 
 Rules:
 
@@ -218,8 +221,9 @@ Rules:
 - If the display font fails to load (or has not answered after 4 seconds), the system font is used
   with the metrics and weights of the tokens (`title` falls back to 700), without the letter spacing.
   **In code.**
-- `Text` is the only place that chooses the face: `display` and `title` use it, and `face="display"`
-  puts another role in it for the two other places of the table above.
+- `Text` is the only place that chooses the face: `display`, `displayCompact`, `title` and `tileTitle` use it,
+  and `face="display"` puts another role in it for the two other places of the table above (the title
+  of a coat block, a big number).
 
 ### 3.3 Spacing and layout
 
@@ -447,7 +451,7 @@ on 04/12/2026) or « new ».
 
 ### 4.4 Chip
 
-- **Maps to:** `Chip.tsx` (**In code**: one `Chip` with `kind` `filter`, `choice`, `floating` or `tag`,
+- **Maps to:** `Chip.tsx` (**In code**: one `Chip` with `kind` `filter`, `choice`, `floating`, `tag` or `interest`,
   an optional `icon`, `leading` element, `trailingIcon` and `count`; `ChipFace` is the same drawing
   without the touch, for a control that opens a menu of its own; `ChipRow` is the scrolling row with
   its fade). `MapFilterChips.tsx`, `FeedFilterChips.tsx`, `InboxFilters.tsx`, `ChoiceGroup` and
@@ -459,6 +463,7 @@ on 04/12/2026) or « new ».
 | Form choice | 44 | same | same, plus a check icon 20 |
 | Floating (on the map material) | 44 | on `Material` | tinted |
 | Dog tag | 28, not a button | `primarySoft` fill, round thumbnail 20 (an exception to the avatar scale, inside the 28 tag) and the name | — |
+| Interest | 28, not a button | `surfaceMuted` fill, `text` label 13 / 600 (`captionStrong`), padding 10 either side (`profileLayout.interestTagPadding`): the interests of a member (`TagList`, the default; `kind="tag"` keeps the fawn tag for a candidate's highlights) | — |
 
 Rules:
 
@@ -539,7 +544,7 @@ only (« Chaque semaine », « 8 places restantes »).
 
 - **Maps to:** `CoatBlock.tsx` (**In code** since B7; shown in the development gallery only, the screens
   adopt it in phase D). Props: `coat` (`fawn`, `warmBlack`, `sand`), `kicker`, `title`, `text`,
-  `button`, `sticker` (a `StickerBadge`), `strip` (the map strip slot), `caption` (a line under the
+  `button`, `action` (a link with a plus in the header row, see below), `sticker` (a `StickerBadge`), `strip` (the map strip slot), `caption` (a line under the
   strip, the place of a walk), `children` (content between the text and the strip: the dog cards of
   the profile's sand block), `onPress` and `onPressIn` (the whole block is the target; the inner button
   is then only drawn and hidden from the screen reader).
@@ -561,6 +566,7 @@ only (« Chaque semaine », « 8 places restantes »).
 | Warm black (the « Rendez-vous » block) | `surfaceMuted` | figures and text `text` | small label `primary` | `tonal` (`coatButton`, which is `primarySoft` in dark, `onCoatButton` label) with a 1 px `primary` outline at 40 % opacity (`coatBlock.darkButtonOutlineOpacity`) |
 | Sand | `surfaceMuted` | title `text` | none | Tonal or plain; cards inside it use `surface` |
 
+- **Header action (In code, #90):** `action` draws a link at the right of the title on a row of 44 (« + Ajouter un chien » of « Mes chiens »): plus 20 (stroke 2) and a `label` 15 / 600 in the title colour (`primary` in dark), target 44 (48 on Android) reaching 8 past the block's padding; the block is then 12 from its top (the row makes up the 4), 16 at the sides and the bottom. Without `action` the padding is 16 all round.
 - A map strip inside it: height about 96 (`coatBlock.stripHeight`, **In code**), radius 12, with the pin.
 - The light button of the fawn block (light) and the tonal button of the warm-black block are drawn by
   `CoatBlock` itself (no `Button` variant has these colours); the fawn block in dark and the sand block
@@ -582,13 +588,14 @@ only (« Chaque semaine », « 8 places restantes »).
 | Row | Height | Content |
 |---|---|---|
 | Simple | 56 | Icon 24, title (`subheading`), optional value (`caption`), chevron |
+| Profile list (#90) | 56 | Icon 24 in `primary`, title (`subheading`), value as a `figure` (17 / 600, `text`: « 5 ») or a `detail` (15, regular, `textMuted`: « 8 amis », « Altkirch »), chevron when it opens something |
 | Avatar | 68 | Avatar 44, title, caption, trailing element |
 | Conversation | 68 | Avatar 44, name, one-line preview, time and count aligned right |
 | Switch | 56 | Label (`body`), switch at the right |
 
 - The whole row is the target. Pressed state: `surfaceMuted` on iOS, ripple on Android.
-- A destructive row is plain `danger` text, no icon fill.
-- **In code:** `ListRow` takes `icon` or `avatar`, `title`, `subtitle`, `value`, then a trailing
+- A destructive row is plain `danger` text, no icon fill; it may keep its chevron when it opens a screen (« Supprimer mon compte »).
+- **In code:** `ListRow` takes `icon` (`iconColor` `text` by default, `primary` for the fawn icons of the profile lists) or `avatar`, `title`, `subtitle`, `value` (`valueVariant` `caption` by default, `detail` or `figure`), then a trailing
   chevron (the default on a pressable row), `toggle` (a switch: the row is the `switch`) or a
   `trailing` slot. Heights are `rowHeights.md` and `rowHeights.lg` as minimums (the row grows at
   large text). The hairline sits above each row but the first, drawn by the row, inset 16 plus
@@ -737,7 +744,9 @@ are `info`. The mascot keeps its own colours in dark.
 - Capsule 64 high, radius 32, padding 4, 16 from the screen sides. Active tab: a pill behind its
   icon (24, stroke 1.8) and label, which differs by platform (below).
 - Icons are drawn from the mock-up SVG paths (`iconGlyphs`, names `tabMap`, `tabFeed`, `tabInbox`,
-  `tabProfile`; `react-native-svg`): a folded map, a rounded document with three lines, one round
+  `tabProfile`, and, for the profile (6.4), `rowRoute`, `rowPaw` (stroke 1.6), `rowFriends`, `rowPhotos`,
+  `rowSouvenirs`, `rowCarer`, `rowReviews`, `rowSearch`, `rowPlus`, `plusStrong` and `checkStrong` (stroke 2),
+  `mapPin`, `editPencil`; a shape may carry its own `strokeWidth`; `react-native-svg`): a folded map, a rounded document with three lines, one round
   speech bubble, a person outline without a circle. Labels: iOS 10 / 12 / 600 for every tab; Android
   11 / 14, 700 active and 500 inactive (`tabLabels`).
 - Create button: 56, `primary` fill, `onPrimary` plus icon, label « Créer »; gap about 10 from the
@@ -800,7 +809,7 @@ are `info`. The mascot keeps its own colours in dark.
 | Asleep | Offline, nothing new, end of feed |
 
 - Size: 40–56 next to a line of text; 96 in an empty state; at most once per screen. **In code:**
-  `size` `sm` 44 (small form), `md` 56 (next to a line of text), `lg` 96 (empty state, default;
+  `size` `xs` 35 (the head drawn 32 wide: the top left of my profile, #90), `sm` 44 (small form), `md` 56 (next to a line of text), `lg` 96 (empty state, default;
   `mascotSizes`); the drawing is square.
 - **In code (E3), by place:** neutral at sign-in; happy in the feed greeting; wink on the welcome
   screen; curious in `EmptyState` (default) and for a search without result (map search, panel and list
@@ -988,17 +997,46 @@ left), other results as quiet cards (title, date and distance line).
 
 ### 6.4 Profile
 
-1. Header: no cover photo (**Decided**; the cover is removed from the API and the photos already
-   uploaded are erased; specified in V2 §4.1). Avatar 96 and the
-   name (`title`) with « Membre depuis … » on one row; the round « Agenda » button at the top right.
-2. Bio (`body`), interest tags (28).
-3. « Modifier mon profil » (`tonal`).
-4. « Mes chiens » as the sand coat block, holding the dog cards (avatar 64, name, breed, size) and
-   « Ajouter un chien ».
-5. « Mon activité »: a grouped list (walks done, walk companions, friends, souvenirs, « Je peux
-   garder des chiens »).
-6. « Réglages »: a grouped list of rows of 56.
-7. « Compte »: « Se déconnecter », then « Supprimer mon compte » as plain `danger` text.
+My own profile follows the mock-up M-Profil (iOS and Android, light and dark; the content layer is the
+same on both). Top to bottom:
+
+1. A top row of 44: the happy mascot (`xs`, the head 32 by 33) at the left, the Agenda at the right as
+   the flat tonal disc (`AgendaButton`, 44, `primarySoft` fill, `primary` icon), 8 above the header.
+2. Header (no cover photo, **Decided**; the cover is removed from the API and the photos already
+   uploaded are erased; specified in V2 §4.1): a row 108 high with the avatar 96 and a column of
+   text, gap 4: the name alone (`title`, one line: « Marie Schmitt », no « Bonjour … ! »), the commune
+   with a map pin 16 (`detail`, `text`), « Membre depuis … » (`caption`, `textMuted`) and the green
+   « Actif récemment » badge (`success`, check drawn at 2). 12 below it: the bio (`body`), the interest
+   tags (`interest` chip: 28, `surfaceMuted`, 13 / 600), then « Modifier mon profil » (`tonal`, 44, with
+   a pencil 20).
+3. « Mes chiens » as the sand coat block: « + Ajouter un chien » is the link of its header row (hidden
+   at 20 owned dogs, where a sentence says why), then the dogs as a **grid of two columns** (gap 12) of
+   centred tiles (`DogTile`: `surface`, radius 12, padding 12 and 8, picture 64, the name in the display
+   face 18, the breed and the size on two lines, 13 `textMuted`). What a row card showed only when it
+   applies stays under the size: « Gardien régulier », the legal category, « aussi avec … ». One column at
+   large text. A member without a dog sees the invitation sentence and the same link.
+4. « Mon activité » (`heading`, then one grouped list of 56 rows, icons 24 in `primary`, hairlines inset 52):
+   « Balades faites » and « Compagnons de balade » with their figure (`figure`, not pressable), « Mes amis »
+   with « N amis » (`detail`, plus « N demandes reçues » under it when some wait) and a chevron, « Avis reçus »
+   when there are reviews, « Photos » and « Souvenirs », « Je peux garder des chiens » (first, before the
+   figures, for a member without a dog). **Photos and Souvenirs have no list screen of their own:** both rows
+   open my public profile (`/users/[id]`), which holds the gallery and the souvenirs with « + Souvenir »;
+   a screen of their own would be a new screen and is not drawn.
+5. « Mes organisations » (**Decided**, extra mock-up of 2026-12-06): the same look as « Mon activité » (22
+   heading, grouped icon list). Without an organisation, a sentence (`detail`, `textMuted`) and the two
+   rows « Trouver une organisation » (search) and « Créer une organisation » (plus); with some, their cards
+   come first, then the same two rows.
+6. « Réglages »: one grouped list of 56 rows without icons: « Modération » (administrators only), «
+   Affichage des balades », « Ma zone » (its commune as a `detail` value), notifications, blocked people,
+   the two legal texts. « Affichage des balades » is one row with a chevron that opens a menu of the two
+   views, the chosen one ticked (the system menu on iOS, the app's `AnchoredMenu` elsewhere, as `MenuPill`);
+   the setting and its storage are unchanged.
+7. Below it, in the same section, **one** grouped card without a title: « Se déconnecter », then « Supprimer
+   mon compte » as plain `danger` text with its chevron.
+
+Another member's profile keeps its own layout (figures as cards, « À propos », dogs as row cards); it
+shares `ProfileHeader`, so its header has the new row, pin and green badge, and its interests the quiet
+`interest` tags. Its « … » menu stays at the right of the name.
 
 ### 6.5 Inbox (« Discussions »)
 

@@ -164,6 +164,26 @@ describe('Chip content', () => {
     expect(screen.getByRole('button', { name: 'Filtres' })).toBeTruthy();
   });
 
+  it('takes the gap and the padding of a screen mock-up, 8 and 14 on the Discussions chips', async () => {
+    await renderWithTheme(
+      <Chip label="Balades" icon="pawMark" gap={8} paddingHorizontal={14} testID="chip" />,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('face-chip').props.style)).toMatchObject({
+      gap: 8,
+      paddingLeft: 14,
+      paddingRight: 14,
+    });
+  });
+
+  it('keeps the charter gap and padding without them', async () => {
+    await renderWithTheme(<Chip label="Balades" icon="pawMark" testID="chip" />);
+    expect(StyleSheet.flatten(screen.getByTestId('face-chip').props.style)).toMatchObject({
+      gap: lightTheme.spacing.xs,
+      paddingLeft: lightTheme.spacing.md,
+      paddingRight: lightTheme.spacing.lg,
+    });
+  });
+
   it('shows no count at 0', async () => {
     await renderWithTheme(<Chip label="Filtres" count={0} countTestID="count" />);
     expect(screen.queryByTestId('count', { includeHiddenElements: true })).toBeNull();
@@ -319,6 +339,28 @@ describe('ChipRow', () => {
 
     await fireEvent.scroll(row, scrolled(300));
     expect(fade('end')).toBeNull();
+  });
+
+  it('has a long fade of 48, opaque from 85 %, when asked', async () => {
+    await renderWithTheme(
+      <ChipRow testID="row" longFade>
+        {chips}
+      </ChipRow>,
+    );
+    const row = screen.getByTestId('row');
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { width: 300 } } });
+    await fireEvent(row, 'contentSizeChange', 600, 40);
+    const style = StyleSheet.flatten(fade('end')!.props.style);
+    expect(style.width).toBe(48);
+    expect(style.backgroundImage).toContain(`${lightColors.background} 85%`);
+  });
+
+  it('keeps the 24 fade by default', async () => {
+    await renderWithTheme(<ChipRow testID="row">{chips}</ChipRow>);
+    const row = screen.getByTestId('row');
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { width: 300 } } });
+    await fireEvent(row, 'contentSizeChange', 600, 40);
+    expect(StyleSheet.flatten(fade('end')!.props.style).width).toBe(lightTheme.spacing.xl);
   });
 
   it('hides its fade from screen readers and lets touches through', async () => {

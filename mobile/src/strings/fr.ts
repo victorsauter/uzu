@@ -832,8 +832,29 @@ export const fr = {
       'Chaque demande de garde ouvre une discussion avec la personne qui se propose.',
     findWalk: 'Trouver une balade',
     loadMoreFailed: 'La suite des discussions n’a pas pu être chargée.',
-    /** Last message of a row: « Hugo : on se gare où ? ». */
+    /** Under the title, when the lists are read: how many conversations hold unread messages. */
+    captionNone: 'Rien de nouveau à renifler.',
+    /** The number of conversations with unread messages in words, 2 to 10 (then digits). */
+    captionCounts: {
+      2: 'Deux',
+      3: 'Trois',
+      4: 'Quatre',
+      5: 'Cinq',
+      6: 'Six',
+      7: 'Sept',
+      8: 'Huit',
+      9: 'Neuf',
+      10: 'Dix',
+    } as Record<number, string>,
+    caption: 'Une discussion à renifler.|{count} discussions à renifler.',
+    /** Last message of a row: « Hugo : on se gare où ? » (the author's first name). */
     lastMessage: '{name} : {text}',
+    /** The last message of a row is mine. */
+    lastMessageOwn: 'Toi : {text}',
+    /** The block at the top of the tab: the next walk I am in, and the way into its discussion. */
+    nextWalk: 'Ta prochaine balade',
+    nextWalkOpen: 'Ouvrir la discussion',
+    nextWalkA11y: 'Ta prochaine balade, {title}, {when}',
     /** The last message was removed or hidden: the API sends neither its text nor its author. */
     lastMessageUnavailable: 'Message indisponible',
     noMessage: 'Pas encore de message',
@@ -1445,6 +1466,8 @@ export const fr = {
     hoursMinutes: '{hours} h {minutes}',
     /** « lundi 7 décembre à 11 h 15 ». */
     dayAtTime: '{day} à {time}',
+    /** « jeudi 10 déc. · 18:30 » (the next walk of the Discussions tab). */
+    dayDotTime: '{day} · {time}',
     /** Age of a souvenir or a comment. */
     justNow: 'À l’instant',
     minutesAgo: 'Il y a {minutes} min',

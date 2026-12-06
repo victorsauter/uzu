@@ -5,6 +5,7 @@ import {
   formatDuration,
   formatExactMoment,
   formatMonthYear,
+  formatNextWalkStart,
   formatRelative,
   formatTime,
   formatWalkStart,
@@ -202,5 +203,16 @@ describe('formatExactMoment', () => {
     expect(formatExactMoment(new Date(2027, 0, 4, 0, 30), now)).toBe(
       'lundi 4 janvier 2027 à 0 h 30',
     );
+  });
+});
+
+describe('formatNextWalkStart', () => {
+  it('writes the weekday, the day and the short month, then the time', () => {
+    expect(formatNextWalkStart(new Date(2026, 11, 10, 18, 30), now)).toBe('jeudi 10 déc. · 18:30');
+  });
+
+  it('names today and tomorrow', () => {
+    expect(formatNextWalkStart(new Date(2026, 10, 18, 18, 30), now)).toBe('Aujourd’hui · 18:30');
+    expect(formatNextWalkStart(new Date(2026, 10, 19, 8, 5), now)).toBe('Demain · 08:05');
   });
 });

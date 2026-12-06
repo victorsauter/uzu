@@ -12,7 +12,11 @@ import {
   borderWidths,
   buttonLabels,
   buttonPaddings,
+  chipFade,
   coatBlock,
+  conversationRow,
+  nextWalkCard,
+  screenCaption,
   mapPicker,
   detailMap,
   controlHeights,
@@ -178,6 +182,56 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(darkBoxShadows.capsule).toBe('0 8px 24px rgba(0,0,0,0.45)');
     expect(lightTheme.boxShadows).toBe(boxShadows);
     expect(darkTheme.boxShadows).toBe(darkBoxShadows);
+  });
+
+  it('has the conversation row, next-walk block and caption measures of the Discussions mock-up (issue 88)', () => {
+    expect(conversationRow).toEqual({
+      lineGap: 2,
+      metaGap: 8,
+      glyph: 22,
+      title: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+      preview: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+      previewUnread: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+      badge: { paddingHorizontal: 6, label: { fontSize: 12, lineHeight: 20, fontWeight: '700' } },
+    });
+    expect(nextWalkCard).toEqual({
+      minHeight: 96,
+      paddingTop: 14,
+      paddingBottom: 10,
+      title: { fontSize: 20, lineHeight: 24 },
+      bodyHeight: 44,
+      kickerGap: 6,
+      pill: {
+        paddingHorizontal: 14,
+        label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+      },
+    });
+    // The block is made of 14 + title 24 + 4 + body 44 + 10.
+    expect(
+      nextWalkCard.paddingTop +
+        nextWalkCard.title.lineHeight +
+        lightTheme.spacing.xs +
+        nextWalkCard.bodyHeight +
+        nextWalkCard.paddingBottom,
+    ).toBe(nextWalkCard.minHeight);
+    expect(screenCaption).toEqual({ fontSize: 15, lineHeight: 20, fontWeight: '400' });
+    expect(chipFade).toEqual({ width: 48, solidStop: 0.85 });
+    expect(lightTheme.conversationRow).toBe(conversationRow);
+    expect(darkTheme.nextWalkCard).toBe(nextWalkCard);
+  });
+
+  it('has the lighter hairline between conversation rows, light and dark', () => {
+    expect(lightColors.rowHairline).toBe('#EFE4D4');
+    // rgba(246,238,226,0.14): 0.14 of 255 is 36, `24` in hex.
+    expect(darkColors.rowHairline).toBe('#F6EEE224');
+  });
+
+  it('draws the paw filled and the person and house as outlines', () => {
+    expect(iconGlyphs.pawMark).toHaveLength(5);
+    expect(iconGlyphs.pawMark.every((shape) => shape.filled === true)).toBe(true);
+    for (const name of ['personMark', 'houseMark'] as const) {
+      expect(iconGlyphs[name].some((shape) => 'filled' in shape)).toBe(false);
+    }
   });
 
   it('has the avatar and icon sizes', () => {

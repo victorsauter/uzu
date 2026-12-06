@@ -1,8 +1,10 @@
+import { screen } from '@testing-library/react-native';
+
 import { renderWithTheme } from '@/test/render';
 import { iconNodes } from '@/test/nodes';
 import { darkColors, iconSizes, lightColors, type IconSize } from '@/theme/tokens';
 
-import { Icon, icons, nearestIconSize } from '../Icon';
+import { GlyphSvg, Icon, icons, nearestIconSize } from '../Icon';
 
 describe('Icon', () => {
   it.each(Object.entries(iconSizes) as [IconSize, number][])(
@@ -58,5 +60,28 @@ describe('nearestIconSize', () => {
   it('keeps the smaller size on a tie', () => {
     expect(nearestIconSize(18)).toBe('sm');
     expect(nearestIconSize(22)).toBe('md');
+  });
+});
+
+describe('the glyphs of the Discussions mock-up', () => {
+  const glyphs = () => screen.getAllByTestId(/^glyph-/, { includeHiddenElements: true });
+
+  it('draws the paw filled with the colour and no stroke, at the size of the scale', async () => {
+    await renderWithTheme(<Icon name="pawMark" size="md" color="primary" />);
+    const [svg] = glyphs();
+    expect(svg!.props).toMatchObject({ testID: 'glyph-pawMark', width: iconSizes.md });
+    // Four toes and the pad: five filled shapes, the toes ellipses.
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.match(/RNSVGEllipse/g)).toHaveLength(4);
+    expect(tree.match(/RNSVGPath/g)).toHaveLength(1);
+  });
+
+  it('draws a glyph at any side, in a colour of the theme', async () => {
+    await renderWithTheme(<GlyphSvg name="houseMark" side={22} color="primary" />, 'dark');
+    expect(glyphs()[0]!.props).toMatchObject({
+      width: 22,
+      height: 22,
+      stroke: darkColors.primary,
+    });
   });
 });

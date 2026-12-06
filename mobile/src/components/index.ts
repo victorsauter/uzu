@@ -125,6 +125,7 @@ export { MessageComposer } from './MessageComposer';
 export { MessageThread, type MessageThreadProps } from './MessageThread';
 export { ConversationRow, type ConversationRowProps } from './ConversationRow';
 export { InboxFilters, type InboxFiltersProps } from './InboxFilters';
+export { NextWalkCard, type NextWalkCardProps } from './NextWalkCard';
 export { MeetingPointPicker, type MeetingPointPickerProps } from './MeetingPointPicker';
 export { PawButton, PawStamp, usePaw, type PawButtonProps, type PawState } from './PawButton';
 export { PhotoGrid, type PhotoGridProps } from './PhotoGrid';

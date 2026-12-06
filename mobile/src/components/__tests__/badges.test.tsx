@@ -71,6 +71,22 @@ describe('CountBadge', () => {
     expect(style(screen.getByText('5')).color).toBe(lightColors.onPrimary);
   });
 
+  it('is the count of a conversation row: padded 6, the number in 12/700 (Discussions mock-up)', async () => {
+    await renderWithTheme(
+      <CountBadge count={2} tone="primary" variant="row" accessibilityLabel="2 non lus" />,
+    );
+    expect(style(screen.getByLabelText('2 non lus'))).toMatchObject({
+      minWidth: 20,
+      minHeight: 20,
+      paddingHorizontal: 6,
+    });
+    expect(style(screen.getByText('2'))).toMatchObject({
+      fontSize: 12,
+      lineHeight: 20,
+      fontWeight: '700',
+    });
+  });
+
   it('shows two digits and caps at 99+', async () => {
     await renderWithTheme(
       <>

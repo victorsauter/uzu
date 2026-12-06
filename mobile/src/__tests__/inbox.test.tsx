@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { StyleSheet, type StyleProp, type TextStyle } from 'react-native';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
 import type { ConversationSummary, FriendRequest, UnreadCount } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
@@ -113,9 +113,14 @@ describe('the inbox', () => {
     // A walk discussion: « Hugo : on se gare où ? ».
     expect(screen.getByText('Hugo : on se gare où ?')).toBeTruthy();
     expect(screen.getByText(otherUser.displayName)).toBeTruthy();
-    // A care conversation has its tag; its removed last message shows as unavailable.
+    // A care conversation is a house avatar, not a « Garde » tag; a screen reader still hears it.
     expect(screen.getByText('Promenade avec Hugo Bernard')).toBeTruthy();
-    expect(screen.getByText(enumLabel('ConversationKind', 'Care'))).toBeTruthy();
+    expect(screen.queryByText(enumLabel('ConversationKind', 'Care'))).toBeNull();
+    expect(
+      screen.getByRole('button', {
+        name: new RegExp(`^Promenade avec Hugo Bernard, ${enumLabel('ConversationKind', 'Care')}`),
+      }),
+    ).toBeTruthy();
     expect(screen.getByText(t.inbox.lastMessageUnavailable)).toBeTruthy();
     // Unread counts on the right.
     expect(screen.getByLabelText(plural(t.inbox.unread, 2))).toBeTruthy();
@@ -177,6 +182,218 @@ describe('the inbox', () => {
       await screen.findByRole('button', { name: new RegExp(`^${otherUser.displayName}`) }),
     );
     await waitFor(() => expect(screen).toHavePathname(`/conversations/${directId}`));
+  });
+});
+
+const hugo = 'Hugo Bernard';
+const myName = 'Léa Martin';
+const inSeconds = (seconds: number) => new Date(Date.now() + seconds * 1000);
+const myWalk = (
+  id: string,
+  title: string,
+  startsAt: Date,
+  overrides: Record<string, unknown> = {},
+) => ({
+  id,
+  title,
+  startsAt: startsAt.toISOString(),
+  durationMinutes: 90,
+  location: { latitude: 46.2, longitude: 6.1 },
+  locationLabel: 'Parc',
+  maxDogs: 8,
+  acceptedDogsCount: 2,
+  allowedSizes: ['Small'],
+  leashRule: 'LeashRequired',
+  access: 'Public',
+  status: 'Scheduled',
+  organizer: null,
+  isProfessional: false,
+  organization: null,
+  repeatsWeekly: false,
+  hasBlockedParticipant: false,
+  myRegistrations: [{ id: 'r1', dogId: null, status: 'Accepted' }],
+  ...overrides,
+});
+const roleOf = (call: MockRequest) => /role=(\w+)/.exec(call.path)?.[1];
+
+/** My upcoming walks: the ones I organise, then the ones I joined. */
+function walksRoutes(organized: unknown[], joined: unknown[]): Record<string, MockHandler> {
+  return {
+    'GET /api/v1/me/walks': (call) => ok(roleOf(call) === 'Organizer' ? organized : joined),
+  };
+}
+
+describe('the mock-up of the Discussions tab (issue 88)', () => {
+  const day = 24 * 3600;
+
+  it('says under the title how many conversations hold unread messages, in words', async () => {
+    await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    // The walk (2 unread) and the private conversation (1): two conversations to sniff.
+    expect(screen.getByText('Deux discussions à renifler.')).toBeTruthy();
+  });
+
+  it('says nothing is new when every conversation is read', async () => {
+    await openInbox(
+      inboxRoutes({
+        'GET /api/v1/me/conversations': () =>
+          ok({ items: [{ ...walkConversation, unreadCount: 0 }], next: null }),
+      }),
+    );
+    expect(await screen.findByText(t.inbox.captionNone)).toBeTruthy();
+  });
+
+  it('writes « Toi : » for my own last message, the first name for someone else, nothing in a private chat', async () => {
+    const own: ConversationSummary = {
+      ...walkConversation,
+      id: 'c0c0c0c0-0000-4000-8000-0000000000e1',
+      title: 'Balade du dimanche',
+      lastMessage: {
+        text: 'Bien sûr, on fera les présentations',
+        authorName: myName,
+        createdAt: minutesAgo(9),
+      },
+    };
+    const ownDirect: ConversationSummary = {
+      ...directConversation,
+      id: 'c0c0c0c0-0000-4000-8000-0000000000e2',
+      title: 'Léonie Muller',
+      lastMessage: { text: 'Filou aussi', authorName: myName, createdAt: minutesAgo(40) },
+    };
+    await openInbox(
+      inboxRoutes({
+        'GET /api/v1/me/conversations': () =>
+          ok({
+            items: [
+              {
+                ...walkConversation,
+                lastMessage: { ...walkConversation.lastMessage!, authorName: hugo },
+              },
+              own,
+              ownDirect,
+              directConversation,
+            ],
+            next: null,
+          }),
+      }),
+    );
+    await screen.findByText('Tour du lac');
+    // Someone else in a walk: the first name only.
+    expect(screen.getByText('Hugo : on se gare où ?')).toBeTruthy();
+    expect(screen.queryByText(new RegExp(`^${hugo} :`))).toBeNull();
+    // Mine, in a walk and in a private conversation.
+    expect(screen.getByText('Toi : Bien sûr, on fera les présentations')).toBeTruthy();
+    expect(screen.getByText('Toi : Filou aussi')).toBeTruthy();
+    // Someone else in a private conversation: no prefix, the title already names them.
+    expect(screen.getByText('À samedi !')).toBeTruthy();
+  });
+
+  it('draws a care conversation with a house avatar and no « Garde » tag, and a walk one with a filled paw', async () => {
+    await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    // Each glyph is drawn once in its chip and once in its row, at the avatar's 22.
+    const sizes = (name: string) =>
+      screen
+        .getAllByTestId(`glyph-${name}`, { includeHiddenElements: true })
+        .map((node) => node.props.width);
+    expect(sizes('houseMark')).toEqual([lightTheme.iconSizes.md, lightTheme.conversationRow.glyph]);
+    expect(sizes('pawMark')).toEqual([lightTheme.iconSizes.md, lightTheme.conversationRow.glyph]);
+    expect(screen.queryByText(enumLabel('ConversationKind', 'Care'))).toBeNull();
+  });
+
+  it('puts an icon before « Balades », « Privées » and « Gardes », none before « Toutes »', async () => {
+    await openInbox(inboxRoutes());
+    await screen.findByText('Tour du lac');
+    const icons = (filter: 'All' | 'Walks' | 'Direct' | 'Care') =>
+      within(filterChip(filter)).queryAllByTestId(/^glyph-/, { includeHiddenElements: true });
+    expect(icons('All')).toHaveLength(0);
+    expect(icons('Walks')[0]!.props.testID).toBe('glyph-pawMark');
+    expect(icons('Direct')[0]!.props.testID).toBe('glyph-personMark');
+    expect(icons('Care')[0]!.props.testID).toBe('glyph-houseMark');
+  });
+
+  describe('« Ta prochaine balade »', () => {
+    it('shows the nearest walk I am accepted on, and opens its discussion', async () => {
+      const soon = myWalk(
+        'b1b1b1b1-0000-4000-8000-000000000001',
+        'Petit tour du soir',
+        inSeconds(2 * day),
+      );
+      const later = myWalk(
+        'b2b2b2b2-0000-4000-8000-000000000002',
+        'Balade du dimanche',
+        inSeconds(5 * day),
+      );
+      await openInbox({
+        ...inboxRoutes(),
+        ...walksRoutes([], [later, soon]),
+        [`GET /api/v1/walks/${soon.id}`]: () => ok(walkDetail({ isOrganizer: false })),
+        [`GET /api/v1/walks/${soon.id}/messages`]: () => ok({ items: [], hasMore: false }),
+      });
+      const card = await screen.findByTestId('next-walk-card');
+      expect(within(card).getByText(t.inbox.nextWalk)).toBeTruthy();
+      expect(within(card).getByText('Petit tour du soir')).toBeTruthy();
+      expect(
+        within(card).getByText(t.inbox.nextWalkOpen, { includeHiddenElements: true }),
+      ).toBeTruthy();
+      expect(within(card).queryByText('Balade du dimanche')).toBeNull();
+
+      await fireEvent.press(card);
+      await waitFor(() => expect(screen).toHavePathname(`/walks/${soon.id}/messages`));
+    });
+
+    it('is the first block of the list, above the friend requests', async () => {
+      const walk = myWalk(
+        'b1b1b1b1-0000-4000-8000-000000000001',
+        'Petit tour du soir',
+        inSeconds(day),
+      );
+      await openInbox({ ...inboxRoutes({}, [nadiaRequest]), ...walksRoutes([walk], []) });
+      await screen.findByTestId('next-walk-card');
+      await screen.findByText(t.inbox.requestsTitle);
+      const order = screen
+        .getAllByText(new RegExp(`^(${t.inbox.requestsTitle}|${t.inbox.nextWalk})$`))
+        .map((node) => node.props.children);
+      expect(order).toEqual([t.inbox.nextWalk, t.inbox.requestsTitle]);
+    });
+
+    it('is hidden without an upcoming walk: none, only pending, cancelled or already started', async () => {
+      await openInbox({
+        ...inboxRoutes(),
+        ...walksRoutes(
+          [
+            myWalk('b3b3b3b3-0000-4000-8000-000000000003', 'Annulée', inSeconds(day), {
+              status: 'Cancelled',
+            }),
+          ],
+          [
+            myWalk('b4b4b4b4-0000-4000-8000-000000000004', 'En attente', inSeconds(day), {
+              myRegistrations: [{ id: 'r2', dogId: null, status: 'Pending' }],
+            }),
+            myWalk('b5b5b5b5-0000-4000-8000-000000000005', 'Déjà commencée', inSeconds(-600)),
+          ],
+        ),
+      });
+      await screen.findByText('Tour du lac');
+      await waitFor(() => expect(screen.queryByTestId('next-walk-card')).toBeNull());
+    });
+
+    it('shows on « Balades » and stays out of the private and care lists', async () => {
+      const walk = myWalk(
+        'b1b1b1b1-0000-4000-8000-000000000001',
+        'Petit tour du soir',
+        inSeconds(day),
+      );
+      await openInbox({ ...inboxRoutes(), ...walksRoutes([walk], []) });
+      await screen.findByTestId('next-walk-card');
+      await fireEvent.press(filterChip('Walks'));
+      expect(await screen.findByTestId('next-walk-card')).toBeTruthy();
+      await fireEvent.press(filterChip('Direct'));
+      await waitFor(() => expect(screen.queryByTestId('next-walk-card')).toBeNull());
+      await fireEvent.press(filterChip('Care'));
+      await screen.findByText('Promenade avec Hugo Bernard');
+      expect(screen.queryByTestId('next-walk-card')).toBeNull();
+    });
   });
 });
 

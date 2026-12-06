@@ -82,38 +82,61 @@ export function nearestIconSize(points: number): IconSize {
   );
 }
 
+export interface GlyphSvgProps {
+  name: keyof typeof iconGlyphs;
+  /** Side of the drawing in points (the glyph is drawn in a 24 box and scaled to it). */
+  side: number;
+  /** Theme color name, or any color. */
+  color?: keyof ColorTokens | ColorValue;
+}
+
+/**
+ * A glyph of `iconGlyphs` at any side, for the few drawings the mock-ups give in a size outside the
+ * `iconSizes` scale (the 22 paw of a conversation avatar). `Icon` draws the same thing at a size of
+ * the scale. Hidden from screen readers.
+ */
+export function GlyphSvg({ name, side, color = 'text' }: GlyphSvgProps) {
+  const { colors } = useTheme();
+  const tint = String(
+    typeof color === 'string' && color in colors ? colors[color as keyof ColorTokens] : color,
+  );
+  return (
+    <Svg
+      testID={`glyph-${name}`}
+      width={side}
+      height={side}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={tint}
+      strokeWidth={tabBar.iconStroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      {(iconGlyphs[name] as readonly GlyphShape[]).map((shape, index) => {
+        // A shape may draw its own stroke (the paw of a row, a check) or be filled (the paw mark);
+        // the others use the Svg's.
+        const look = shape.filled
+          ? { fill: tint, stroke: 'none' }
+          : shape.strokeWidth === undefined
+            ? {}
+            : { strokeWidth: shape.strokeWidth };
+        if ('path' in shape) return <Path key={index} d={shape.path} {...look} />;
+        if ('rect' in shape) return <Rect key={index} {...shape.rect} {...look} />;
+        if ('ellipse' in shape) return <Ellipse key={index} {...shape.ellipse} {...look} />;
+        return <Circle key={index} {...shape.circle} {...look} />;
+      })}
+    </Svg>
+  );
+}
+
 /** Decorative icon: hidden from screen readers, the surrounding text carries the meaning. */
 export function Icon({ name, size = 'lg', color = 'text' }: IconProps) {
   const { colors } = useTheme();
   const tint =
     typeof color === 'string' && color in colors ? colors[color as keyof ColorTokens] : color;
-  if (isGlyph(name)) {
-    const side = iconSizes[size];
-    return (
-      <Svg
-        testID={`glyph-${name}`}
-        width={side}
-        height={side}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke={String(tint)}
-        strokeWidth={tabBar.iconStroke}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        accessible={false}
-        importantForAccessibility="no-hide-descendants"
-      >
-        {(iconGlyphs[name] as readonly GlyphShape[]).map((shape, index) => {
-          // A shape may draw its own stroke (the paw of a row, a check); the others use the Svg's.
-          const stroke = shape.strokeWidth === undefined ? {} : { strokeWidth: shape.strokeWidth };
-          if ('path' in shape) return <Path key={index} d={shape.path} {...stroke} />;
-          if ('rect' in shape) return <Rect key={index} {...shape.rect} {...stroke} />;
-          if ('ellipse' in shape) return <Ellipse key={index} {...shape.ellipse} {...stroke} />;
-          return <Circle key={index} {...shape.circle} {...stroke} />;
-        })}
-      </Svg>
-    );
-  }
+  if (isGlyph(name)) return <GlyphSvg name={name} side={iconSizes[size]} color={tint} />;
   return (
     <SymbolView
       name={icons[name]}

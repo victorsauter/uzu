@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { useTheme, type ColorTokens } from '@/theme';
 
 import { PressableScale } from './PressableScale';
 
@@ -28,11 +28,30 @@ export interface CardProps {
   accessible?: boolean;
   testID?: string;
   /**
+   * The card sits on the walk sheet, which is `surface` in dark (charter 5.1): it then takes
+   * `surfaceMuted`, one step above the sheet like the fact tiles, so it still reads. Light: no change.
+   */
+  onSheet?: boolean;
+  /**
    * For what is outside the card (margins, `alignSelf`, a `flex`) and, until the screens move to
    * the variants, the layout of what is inside (`flexDirection`, `gap`). Padding and `overflow`
    * overrides are what `list` and `media` replace; `overflow: 'hidden'` here cuts the iOS shadow.
    */
   style?: StyleProp<ViewStyle>;
+}
+
+/**
+ * The fills of a card and of its pressed rows: `surface` and `surfaceMuted`, or, on the dark walk
+ * sheet, `surfaceMuted` and `surface` (the pressed row goes one step down instead of up).
+ */
+export function useCardFills(onSheet = false): {
+  fill: keyof ColorTokens;
+  pressed: keyof ColorTokens;
+} {
+  const { dark } = useTheme();
+  return onSheet && dark
+    ? { fill: 'surfaceMuted', pressed: 'surface' }
+    : { fill: 'surface', pressed: 'surfaceMuted' };
 }
 
 /**
@@ -52,13 +71,15 @@ export function Card({
   accessibilityLabel,
   accessible,
   testID,
+  onSheet,
   style,
 }: PropsWithChildren<CardProps>) {
   const { colors, radii, spacing, shadows } = useTheme();
+  const fills = useCardFills(onSheet);
   const tinted = variant === 'tinted';
   const clipped = variant === 'list' || variant === 'media';
   const base: ViewStyle = {
-    backgroundColor: tinted ? colors.primarySoft : colors.surface,
+    backgroundColor: tinted ? colors.primarySoft : colors[fills.fill],
     borderRadius: radii.lg,
     ...(tinted ? undefined : shadows.card),
     ...(clipped ? undefined : { padding: spacing.lg, gap: spacing.sm }),
@@ -89,7 +110,9 @@ export function Card({
         // One press feedback per platform: on iOS the scale of `PressableScale` and a fill (not on
         // the tinted card, which keeps its own); on Android the ripple of `PressableScale`, clipped
         // to the radius of the card, and no fill.
-        pressed && !tinted && Platform.OS !== 'android' && { backgroundColor: colors.surfaceMuted },
+        pressed &&
+          !tinted &&
+          Platform.OS !== 'android' && { backgroundColor: colors[fills.pressed] },
         style,
       ]}
     >

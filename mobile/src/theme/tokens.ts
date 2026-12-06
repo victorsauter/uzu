@@ -111,6 +111,21 @@ export interface ColorTokens {
   slotEmpty: string;
   slotEmptyGlyph: string;
   /**
+   * The sand participants block of a walk with dogs in (mock-ups « Balade, inscrit »): its fill
+   * (`#E9C9A0` light, `#362F29` dark), the count « 3 / 8 » (`#5C3A1C`, `#E0A06C` dark) and the line
+   * « 5 places restantes » (`#5C3A1C`, `#BFAE9A` dark).
+   */
+  participantsFill: string;
+  participantsCount: string;
+  participantsCaption: string;
+  /** Empty slot on that block: dashed ring and outline paw (`rgba(31,26,23,0.45)` light; `#6B5D50` and `#BFAE9A` dark). */
+  slotEmptyOnSand: string;
+  slotEmptyGlyphOnSand: string;
+  /** Between the member's own dog and its fawn ring in the slots (`#FBF6EC` light, the block's `#362F29` dark). */
+  slotMineGap: string;
+  /** Hairline between the member rows of a walk (`rgba(31,26,23,0.08)` light, `rgba(246,238,226,0.14)` dark). */
+  memberRowHairline: string;
+  /**
    * Map markers other than walks (walks keep `primary`, or `pro` for professional ones), ADR 0054.
    * Each kind also has its own glyph: the colour is never the only cue. `pinX` is the mark
    * (and the dashed ring of an approximate marker), `onPinX` the glyph drawn on it.
@@ -174,6 +189,13 @@ export const lightColors: ColorTokens = {
   compactBarEdge: '#1F1A1714',
   slotEmpty: '#1F1A1759',
   slotEmptyGlyph: '#1F1A1759',
+  participantsFill: '#E9C9A0',
+  participantsCount: '#5C3A1C',
+  participantsCaption: '#5C3A1C',
+  slotEmptyOnSand: '#1F1A1773',
+  slotEmptyGlyphOnSand: '#1F1A1773',
+  slotMineGap: '#FBF6EC',
+  memberRowHairline: '#1F1A1714',
   pinCarer: '#3B6B34',
   onPinCarer: '#FFFFFF',
   pinBusiness: '#2B5A8A',
@@ -229,6 +251,13 @@ export const darkColors: ColorTokens = {
   compactBarEdge: '#FFFFFF24',
   slotEmpty: '#4D4239',
   slotEmptyGlyph: '#BFAE9A',
+  participantsFill: '#362F29',
+  participantsCount: '#E0A06C',
+  participantsCaption: '#BFAE9A',
+  slotEmptyOnSand: '#6B5D50',
+  slotEmptyGlyphOnSand: '#BFAE9A',
+  slotMineGap: '#362F29',
+  memberRowHairline: '#F6EEE224',
   pinCarer: '#9DCB8D',
   onPinCarer: '#10240C',
   pinBusiness: '#93BBE8',
@@ -589,8 +618,12 @@ export const iconSizes = {
 
 export type AvatarSize = keyof typeof avatarSizes;
 export type IconSize = keyof typeof iconSizes;
-/** `Avatar` also draws the 20 thumbnail inside a dog tag (`dogTag.thumbnail`), an exception to the scale. */
-export type AvatarFaceSize = AvatarSize | 'tag' | 'post' | 'postTag';
+/**
+ * `Avatar` also draws the 20 thumbnail inside a dog tag (`dogTag.thumbnail`), the author and dog tag
+ * of a post card (`postCard`) and the 34 slot of the participants summary (`participantsBlock.slot`),
+ * exceptions to the scale.
+ */
+export type AvatarFaceSize = AvatarSize | 'tag' | 'post' | 'postTag' | 'slot';
 
 /**
  * Letters of an avatar without a photo, by avatar size (charter 4.11): about 40 % of the diameter,
@@ -608,6 +641,8 @@ export const avatarInitials = {
   post: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
   /** The thumbnail of the dog tag of a post (`postCard.tag.thumbnail`, 24). */
   postTag: { fontSize: 10, lineHeight: 13, fontWeight: '700' },
+  /** A slot of the participants summary (`participantsBlock.slot`). */
+  slot: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
 } as const satisfies Record<
   AvatarFaceSize,
   { fontSize: number; lineHeight: number; fontWeight: '700' }
@@ -623,6 +658,7 @@ export const avatarGlyphs = {
   tag: 'sm',
   post: 'md',
   postTag: 'sm',
+  slot: 'sm',
 } as const satisfies Record<AvatarFaceSize, IconSize>;
 
 /** `AvatarStack` (charter 4.11): the ring that cuts each picture from its neighbour, and the overlap. */
@@ -912,6 +948,20 @@ export const detailTopBar = {
   height: Platform.OS === 'ios' ? 48 : 64,
   iosTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   androidTitle: { fontSize: 20, lineHeight: 28, fontWeight: '500' },
+} as const;
+
+/**
+ * The participants of a walk (mock-ups « Balade, inscrit »): the slots of 34 spread over the width
+ * of the block, the member rows (the person first: name 16/22/600 over « avec Filou · Moyen »
+ * 14/20), the line of the happy mascot under them (10 from the mascot), and the bubble drawn in the
+ * 44 disc of the discussion card.
+ */
+export const participantsBlock = {
+  slot: 34,
+  rowTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  rowSubtitle: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  lineGap: 10,
+  threadGlyph: 22,
 } as const;
 
 /**
@@ -1396,6 +1446,7 @@ export interface Theme {
   detailMap: typeof detailMap;
   overMediaBlur: typeof overMediaBlur;
   detailTopBar: typeof detailTopBar;
+  participantsBlock: typeof participantsBlock;
   mapColors: MapColorTokens;
   mapPins: typeof mapPins;
   userDot: typeof userDot;
@@ -1452,6 +1503,7 @@ export const lightTheme: Theme = {
   detailMap,
   overMediaBlur,
   detailTopBar,
+  participantsBlock,
   mapColors: lightMapColors,
   mapPins,
   userDot,

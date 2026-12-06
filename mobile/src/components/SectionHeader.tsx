@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { useTheme } from '@/theme';
+import { useTheme, type ColorTokens } from '@/theme';
 
 import { Text } from './Text';
 import { TextLink } from './TextLink';
@@ -26,6 +26,8 @@ export interface SectionHeaderProps {
    * `label` (15/600) on the title's baseline.
    */
   compact?: boolean;
+  /** Colour of the figure (`textMuted` by default): `participantsCount` on the sand participants block. */
+  figureColor?: keyof ColorTokens;
   testID?: string;
 }
 
@@ -40,6 +42,7 @@ export function SectionHeader({
   figure,
   first = false,
   compact = false,
+  figureColor = 'textMuted',
   testID,
 }: SectionHeaderProps) {
   const { spacing, touchTarget, typography, compactSectionTitle } = useTheme();
@@ -81,7 +84,7 @@ export function SectionHeader({
           />
         </View>
       ) : figure ? (
-        <Text variant={compact ? 'label' : 'caption'} color="textMuted">
+        <Text variant={compact ? 'label' : 'caption'} color={figureColor}>
           {figure}
         </Text>
       ) : null}

@@ -93,6 +93,20 @@ describe('ActionBar', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
+  it('draws the main action tonal when asked: « Modifier mon inscription » (#81)', async () => {
+    const onPress = jest.fn();
+    await renderBar(
+      <ActionBar primary={{ label: 'Modifier mon inscription', onPress, variant: 'tonal' }} />,
+    );
+    const button = screen.getByRole('button', { name: 'Modifier mon inscription' });
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+      minHeight: controlHeights.lg,
+      backgroundColor: lightTheme.colors.primarySoft,
+    });
+    await fireEvent.press(button);
+    expect(onPress).toHaveBeenCalled();
+  });
+
   it('shows the reason of a disabled primary just above it, and only while it is disabled', async () => {
     const { rerender } = await renderBar(
       <ActionBar

@@ -19,6 +19,8 @@ export interface ListGroupProps {
   testID?: string;
   /** Outside the card only (margins); the card itself is drawn by the `list` variant. */
   style?: StyleProp<ViewStyle>;
+  /** On the walk sheet: see `CardProps.onSheet`. */
+  onSheet?: boolean;
 }
 
 /**
@@ -30,10 +32,10 @@ export interface ListGroupProps {
  * Children are the rows, directly: `null`, `false` and `undefined` are skipped, but a fragment
  * counts as one row (give the group its rows inline or in an array, not wrapped).
  */
-export function ListGroup({ children, testID, style }: PropsWithChildren<ListGroupProps>) {
+export function ListGroup({ children, testID, style, onSheet }: PropsWithChildren<ListGroupProps>) {
   const rows = Children.toArray(children);
   return (
-    <Card variant="list" testID={testID} style={style}>
+    <Card variant="list" testID={testID} style={style} onSheet={onSheet}>
       {rows.map((row, index) => (
         <ListGroupContext.Provider
           // `Children.toArray` gave every child a key.

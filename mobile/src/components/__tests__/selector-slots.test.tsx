@@ -1,10 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
 import { setFontScale } from '@/test/fontScale';
 import { renderWithTheme } from '@/test/render';
-import { lightTheme, touchTargets } from '@/theme';
+import { lightColors, lightTheme, participantsBlock, touchTargets } from '@/theme';
 
 import {
   DogSelector,
@@ -70,6 +70,23 @@ describe('DogSelector', () => {
     expect(screen.getByRole('checkbox', { name: 'Biscotte, Petit, choisi' })).toBeChecked();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Biscotte, Petit, choisi' }));
     expect(screen.getByRole('checkbox', { name: 'Biscotte, Petit' })).not.toBeChecked();
+  });
+
+  it('draws a registered dog chosen, with its check, enabled, and reads it « inscrit »', async () => {
+    const onToggle = jest.fn();
+    await renderWithTheme(
+      <DogSelector
+        dogs={[{ ...dogs[0]!, registered: true }, dogs[1]!]}
+        selected={[]}
+        onToggle={onToggle}
+      />,
+    );
+    const filou = screen.getByRole('checkbox', { name: 'Filou, Moyen, inscrit' });
+    expect(filou).toBeChecked();
+    expect(filou).toBeEnabled();
+    expect(screen.getByTestId('dog-selector-check-filou')).toBeTruthy();
+    await fireEvent.press(filou);
+    expect(onToggle).toHaveBeenCalledWith('filou');
   });
 
   it('calls onToggle with the id of the dog pressed', async () => {
@@ -209,13 +226,38 @@ describe('SlotsSummary', () => {
     expect(screen.getAllByTestId('slot-mine')).toHaveLength(1);
   });
 
-  it('draws empty slots as dashed circles of the slot size', async () => {
+  it('draws empty slots as dashed circles of 34, the mock-up slot', async () => {
     await renderWithTheme(<SlotsSummary dogs={[]} capacity={4} />);
-    const inner = screen.getAllByTestId('slot-empty')[0]!.children[0] as unknown as {
-      props: { style: StyleProp<ViewStyle> };
-    };
-    const circle: ViewStyle = StyleSheet.flatten(inner.props.style) ?? {};
+    const circle: ViewStyle = StyleSheet.flatten(
+      screen.getAllByTestId('slot-empty')[0]!.props.style,
+    );
     expect(circle.borderStyle).toBe('dashed');
-    expect(circle.width).toBe(avatarSizes.sm);
+    expect(circle.width).toBe(participantsBlock.slot);
+    expect(circle.borderColor).toBe(lightColors.slotEmpty);
+  });
+
+  it('spreads the slots over the width, and darkens the empty ones on the sand block', async () => {
+    await renderWithTheme(<SlotsSummary dogs={[]} capacity={4} onSand testID="slots" />);
+    expect(StyleSheet.flatten(screen.getByTestId('slots').props.style)).toMatchObject({
+      justifyContent: 'space-between',
+    });
+    const circle: ViewStyle = StyleSheet.flatten(
+      screen.getAllByTestId('slot-empty')[0]!.props.style,
+    );
+    expect(circle.borderColor).toBe(lightColors.slotEmptyOnSand);
+  });
+
+  it('rings my dog with a gap then the fawn ring, the others with a surface ring', async () => {
+    await renderWithTheme(
+      <SlotsSummary
+        dogs={[
+          { id: 'a', name: 'Filou', mine: true },
+          { id: 'b', name: 'Pixel' },
+        ]}
+        capacity={4}
+      />,
+    );
+    const ring = StyleSheet.flatten(screen.getByTestId('slot-mine').props.style);
+    expect(ring).toMatchObject({ top: -4, borderWidth: 2, borderColor: lightColors.primary });
   });
 });

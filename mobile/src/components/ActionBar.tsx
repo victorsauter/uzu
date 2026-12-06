@@ -19,6 +19,11 @@ export interface ActionBarAction {
   loading?: boolean;
   icon?: IconName;
   accessibilityLabel?: string;
+  /**
+   * For `primary` only: `tonal` draws the main action of a screen that has no primary to offer, such
+   * as « Modifier mon inscription » on a walk I joined (mock-ups « Balade, inscrit », #81).
+   */
+  variant?: 'primary' | 'tonal';
 }
 
 export interface ActionBarProps {
@@ -157,7 +162,7 @@ export function ActionBar({
       ) : (
         <Button
           size="lg"
-          variant="primary"
+          variant={primary.variant ?? 'primary'}
           label={primary.label}
           onPress={primary.onPress}
           disabled={primary.disabled}

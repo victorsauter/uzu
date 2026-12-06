@@ -20,6 +20,11 @@ export interface DogSelectorDog {
   detail?: string;
   /** Why it cannot be chosen (« Déjà inscrit »): the toggle is then disabled and reads the reason. */
   unavailableReason?: string | null;
+  /**
+   * Already registered on the walk by me (mock-ups « Balade, inscrit »): drawn chosen, with the ring
+   * and the check, and read « inscrit »; pressing it calls `onToggle` (the caller offers to cancel).
+   */
+  registered?: boolean;
 }
 
 export interface DogSelectorProps {
@@ -44,12 +49,14 @@ export function dogSelectorLabel(dog: DogSelectorDog, selected: boolean): string
   if (dog.unavailableReason) {
     return format(t.dogSelector.unavailable, { label: base, reason: dog.unavailableReason });
   }
+  if (dog.registered) return format(t.dogSelector.registered, { label: base });
   return selected ? format(t.dogSelector.selected, { label: base }) : base;
 }
 
 /**
  * The member's dogs as round avatars of 44 on one line, each a toggle (charter 4.12). A chosen dog
- * gets a fawn ring and a check; a dog without a photo shows the paw on sand. The line scrolls when
+ * gets a fawn ring and a check, and so does a dog already registered (`registered`); a dog without
+ * a photo shows the paw on sand. The line scrolls when
  * the dogs do not fit. Controlled: `selected` and `onToggle`.
  */
 export function DogSelector({
@@ -72,8 +79,8 @@ export function DogSelector({
       contentContainerStyle={{ gap: spacing.sm }}
     >
       {dogs.map((dog) => {
-        const isSelected = selected.includes(dog.id);
         const disabled = Boolean(dog.unavailableReason);
+        const isSelected = selected.includes(dog.id) || (Boolean(dog.registered) && !disabled);
         return (
           <PressableScale
             key={dog.id}

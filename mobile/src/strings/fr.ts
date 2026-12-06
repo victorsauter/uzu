@@ -679,14 +679,15 @@ export const fr = {
     organizationA11y: 'Voir la page de l’organisation {name}',
     participants: 'Participants',
     noParticipants: 'Aucun chien inscrit pour l’instant.',
-    /** A participant row: the owner's line says « Toi » for my own dog. */
+    /** A member row: « Toi » in place of my name. */
     you: 'Toi',
-    participantA11y: '{dog}, {size}, avec {owner}',
-    /** Dog brought by a carer (regular or one-off): « Oslo y va avec Thomas » and the chip « En garde ». */
-    goesWith: 'y va avec {name}',
-    goesWithA11y: '{dog}, {size}, y va avec {name}, en garde',
     inCare: 'En garde',
     participantActionsA11y: 'Actions pour {dog}',
+    /** A member row, the person first (mock-ups « Balade, inscrit »): « avec Filou · Moyen ». */
+    withDog: 'avec {dog} · {size}',
+    withDogNoSize: 'avec {dog}',
+    memberA11y: '{name}, avec {dog}, {size}',
+    memberInCareA11y: '{name}, avec {dog}, {size}, en garde',
     viewName: 'Voir {name}',
     removeFromWalk: 'Retirer de la balade',
     cancelledBanner: 'Cette balade est annulée.',
@@ -706,7 +707,6 @@ export const fr = {
     /** My dog, registered by another of its owners. */
     alreadyRegisteredBy: 'Déjà inscrit par {name}',
     alreadyPendingBy: 'Demande envoyée par {name}',
-    registeredBy: 'par {name}',
     /** No dog I may register (a member without a dog, or whose carer link or care does not cover this walk). */
     noDogTitle: 'Tu n’as pas de chien à inscrire',
     noDogMessage:
@@ -717,7 +717,10 @@ export const fr = {
     /** At rest under a registration: the happy mascot and the date (charter 6.2). */
     registeredLine: 'Tu y es ! On se retrouve {day} à {time}.',
     registeredApproval: 'Demande envoyée : en attente de validation par l’organisateur.',
-    myRegistrations: 'Mes inscriptions',
+    /** The tonal button of the docked bar once I have a registration (#81): its menu cancels. */
+    editRegistration: 'Modifier mon inscription',
+    /** An option of that menu: short, so that it holds on one line of the menu. */
+    cancelRegistrationOf: 'Désinscrire {name}',
     cancelRegistration: 'Annuler l’inscription',
     cancelRegistrationTitle: 'Annuler l’inscription de {name} ?',
     cancelRegistrationMessage: 'Sa place sera libérée.',
@@ -1507,6 +1510,8 @@ export const fr = {
     withDetail: '{name}, {detail}',
     selected: '{label}, choisi',
     unavailable: '{label}, {reason}',
+    /** A dog already registered on the walk, drawn chosen in the bar. */
+    registered: '{label}, inscrit',
   },
   /** Slots summary of a walk (charter 4.13): read as one count, the slots are decorative. */
   slotsSummary: {

@@ -100,7 +100,7 @@ Soft pairs:
 
 | Token | Light | Dark | Pair | Use | Status |
 |---|---|---|---|---|---|
-| `successSoft` | `#E4ECD3` (In code) | `#333D25` (Decided) | `success` on it | « Inscrit » capsule, success badge | In code (light and dark) |
+| `successSoft` | `#E4ECD3` (In code) | `#333D25` (Decided) | `success` on it | Success capsule of the `ActionBar` (`done`; the walk detail no longer uses it since #87), success badge | In code (light and dark) |
 | `warningSoft` | `#F6E3B8` (In code) | `#493A1E` (Decided) | `warning` on it | « Bientôt complet » badge, warning banner | In code (light and dark) |
 
 **Dark palette of the charter** (**Decided**, 04/12/2026; **in code** since A2b). The owner looked at dark
@@ -558,6 +558,10 @@ only (« Chaque semaine », « 8 places restantes »).
   while pressed, except `tinted`.
 - **No nested cards.** A card never holds another card: inside a card, a group is a plain `View`
   or a `tinted` block (no second shadow, no border).
+- **On the walk sheet (`onSheet`, #87).** The walk detail sheet is `surface` in dark (6.2), so a card
+  on it would not read: with `onSheet` it takes `surfaceMuted` in dark (one step above the sheet, like
+  the fact tiles) and its pressed rows go to `surface`; light is unchanged. `ListGroup` passes it on;
+  the participant rows and the discussion card of the walk detail use it (`useCardFills`).
 
 ### 4.7 Coat block
 
@@ -709,20 +713,29 @@ are `info`. The mascot keeps its own colours in dark.
 - Selected: a fawn ring and a check (18 since #86, `avatarMarks.check`). A dog without a photo: the
   paw on sand.
 - Each avatar is a toggle with a label (« Filou, Moyen, choisi »).
+- **Registered (#87, mock-ups « Balade, inscrit »):** a dog the member registered on the walk himself
+  (accepted, still cancellable) is drawn chosen, ring and check, and stays enabled; it reads
+  « Filou, inscrit » (`registered`). Pressing it asks to cancel that registration (the confirmation of
+  6.2), it does not toggle a choice.
 
 ### 4.13 Slots summary
 
-- **Maps to:** `SlotsSummary.tsx` (**In code**, B8: slots of `avatarSizes.sm`, the rule of eight
-  in `slotsLayout`); `ParticipantsCard.tsx` is redrawn on it in phase D.
-- One slot per place of the walk (eight for an eight-place walk), in one line, sharing the width.
+- **Maps to:** `SlotsSummary.tsx` (**In code**: slots of 34 since #87, `participantsBlock.slot`, the
+  rule of eight in `slotsLayout`); `ParticipantsCard.tsx` draws it.
+- One slot per place of the walk (eight for an eight-place walk), in one line, spread over the width
+  (`space-between`, the mock-ups « Balade, inscrit »).
 - **More than eight places (Decided):** eight slots, then a « +N » marker for the places not drawn
   (« +4 » for a twelve-place walk); the summary never wraps to a second line. A walk without a place
   limit shows only the registered dogs, with the same « +N » beyond eight.
 - A filled slot shows the dog's photo; an empty slot is a dashed circle with an outline paw (since
   #86: edge `slotEmpty`, paw `rowPaw` 16 in `slotEmptyGlyph`, the mock-up values).
-- The member's own dog gets a fawn ring.
+- The member's own dog gets a fawn ring: a 2 gap (`slotMineGap`, the colour under the slot), then a
+  2 `primary` ring; the others a 2 ring of `surface`. The member's own dogs come first (#87).
+- On the sand participants block (`onSand`, 6.2) the empty slots are darker: `slotEmptyOnSand`, paw
+  `slotEmptyGlyphOnSand`.
 - It is a summary: decorative for the screen reader, which reads the count (« 3 chiens sur 8 »).
-- Under it, one row per member (section 4.8, avatar row 68), the whole row tappable.
+- Under it, one row per member (section 4.8, avatar row 68, `ParticipantRow`), the whole row
+  tappable: see 6.2.
 
 ### 4.14 EmptyState
 
@@ -1099,9 +1112,10 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 
 ### 6.2 Walk detail
 
-**In code** since D6; the registered state's moment (the capsule, the happy-mascot line) since E2.
+**In code** since D6; the happy-mascot line since E2.
 
-Redrawn on the mock-ups « Balade » (iOS and Android, light and dark) in #86.
+Redrawn on the mock-ups « Balade » (iOS and Android, light and dark) in #86, and its registered state
+on the mock-ups « Balade, inscrit » in #87.
 
 1. The map at the top, full width, under the top inset (`detailMap.height`: 244 on iOS, 208 on
    Android), with the round `overMedia` back and « … » over it (section 4.2); once scrolled, the
@@ -1121,11 +1135,29 @@ Redrawn on the mock-ups « Balade » (iOS and Android, light and dark) in #86.
    line: « Gabarits », « Laisse » (« Obligatoire » or « Facultative »), « Accès », « Durée ».
 5. Description and Règles (when the walk has them), each a compact SectionHeader (section 4.9) and its
    text.
-6. Participants: compact SectionHeader with « 0 / 8 »; slots summary; one row per member (« Toi »,
-   « avec Filou · Moyen »). Empty: the curious mascot (tilted -12°) and « Aucun chien inscrit pour
+6. Participants (#87, mock-ups « Balade, inscrit »), with at least one dog in: a sand block
+   (`participantsFill`, radius 20, padding 16; it is not a coat block: no pattern, no sticker, so rule 3
+   still counts one coat block, the rendez-vous). In it the compact SectionHeader « Participants » with
+   « 3 / 8 » in `participantsCount`, the slots summary (`onSand`, 4.13), then « 5 places restantes »
+   (or « Complet ») in `participantsCaption`. Under the block, 12 apart, one grouped card of member
+   rows (`ParticipantRow`, row 68): the person first (avatar 44, « Toi » or the name 16 / 22 / 600,
+   « avec Filou · Moyen » 14 / 20 `textMuted`), the dog's small photo (32), a chevron; hairline
+   `memberRowHairline` inset 72. No size chip and no « … » button: badges show only for a status other
+   than accepted, a legal category, or a dog in care. Order: my accepted rows, my own pending or
+   declined registrations (cancelled ones are not shown), then the others. Empty (no dog in): the plain
+   compact header, the slots, the curious mascot (tilted -12°) and « Aucun chien inscrit pour
    l'instant. » in `detail` `textMuted`.
-7. « Discussion de la balade » closes the page: the thread card for a member, only the muted sentence
-   for a walk not joined (no card). The souvenir section follows a finished walk.
+   **Row actions (where the former « … » menus and « Mes inscriptions » went):** pressing a row runs
+   its only action, or opens the app's menu at the finger (`AnchoredMenu`, on both platforms) when it
+   has several: « Voir {person} » (not on my own row), « Voir {dog} », « Annuler l'inscription » on a
+   registration I may cancel (spec 4.3: its author or an owner of the dog, before the start; a regular
+   carer only his own, ADR 0050), « Retirer » for the organiser (also by swipe). The organiser's
+   requests keep their ✕ / ✓ buttons. Screen readers get the same actions as accessibility actions.
+7. « Discussion de la balade » closes the page. For a member (organiser or a dog accepted): one card
+   with one row of 68, a tonal disc of 44 (`primarySoft`) with the bubble (22, `primary`), « Ouvrir la
+   discussion » over « Échange avec l'organisateur et les personnes inscrites. » (14 / 20 `textMuted`)
+   and a chevron; the whole card opens `walks/[id]/messages`. For a walk not joined, only the muted
+   sentence (no card). The souvenir section follows a finished walk.
 8. Registration bar, docked, **one line**: the dog selector (44 avatars) and the `primary` button
    next to it, 12 apart. The first dog that may come is chosen beforehand (`defaultDogSelection`: the
    first choice without an unavailable reason, none once the member has a registration on the walk or
@@ -1133,19 +1165,26 @@ Redrawn on the mock-ups « Balade » (iOS and Android, light and dark) in #86.
    can still change the choice, and the request is the same. Unchecked, the button is disabled and its
    reason « Choisis au moins un chien » shows just above the bar (`caption`), as section 4.17 requires.
 
-**Registered state:**
+**Registered state** (#87, mock-ups « Balade, inscrit », iOS and Android, light and dark):
 
-- On success, the button turns into the « Inscrit » success capsule in place (320 ms, success
-  haptic, nothing jumps), with the happy mascot. **In code** since E2 (`SuccessCapsule` in the
-  `ActionBar` through its `done` prop): the fill turns from `primary` to `successSoft` and the check
-  comes in over `motion.durations.slow`; Reduce Motion draws it at rest at once. Only a registration
-  that is in (every dog accepted) has the moment: a request waiting for the organiser keeps its message
-  and has no haptic. The capsule stays while no other dog is chosen (also when the screen opens on a
-  registered walk, drawn at rest, without a haptic); choosing another dog gives the button back.
-- At rest: a line with the happy mascot (« Tu y es ! On se retrouve jeudi à 18:30. », day and time
-  of the walk). **In code** since E2. The docked bar shows the registered dogs and a `tonal`
-  « Modifier mon inscription ». **Not in code:** that tonal button (the capsule takes the place of the
-  primary one, the dogs stay in the bar, disabled).
+- **Decided in #81, in code since #87:** once the member has a registration he may cancel, the docked
+  bar keeps the dog selector (his registered dogs drawn chosen, 4.12) and its primary button becomes
+  the `tonal` « Modifier mon inscription » (52 high; light `primarySoft` `#F5E8D7` with `primary`
+  `#9C5626` 17 / 600, dark `#453222` with `#E0A06C`). It replaces the « Inscrit » success capsule,
+  which the walk no longer shows. Choosing another dog gives back « Inscrire {chien} ». The bar with
+  only that button also shows on a full walk, or when no other dog can come, as long as there is a
+  registration to cancel; a pending request has it too.
+- « Modifier mon inscription » opens the app's menu on the button, one option per registration the
+  member may cancel (« Désinscrire Filou »), then the confirmation (« Annuler l'inscription de Filou ? »,
+  « Garder » / « Annuler l'inscription »). The same confirmation follows « Annuler l'inscription » in a
+  row's menu and the press on a registered dog in the bar.
+- On success: the success haptic only (a request waiting for the organiser has none).
+- At rest: under the rows, a line with the happy mascot (« Tu y es ! On se retrouve jeudi à 18:30. »:
+  « aujourd'hui », « demain », the weekday within the coming week, then the day with its date; and the
+  time). There is no « Mes inscriptions » section: my registrations, pending ones too, are rows of the
+  participants block.
+- The organiser's own bar is the same bar when he registered a dog of his; his other tools stay in the
+  « … » menu and on the rows.
 - The organiser's actions are in the « … » menu.
 
 ### 6.3 Map
@@ -1275,7 +1314,7 @@ Drawn from the mock-up `M-Discussions` (issue 88, the mock-up wins, #81).
 
 **Success and error moments** (**In code** since E2):
 
-- Registration: the button turns into the « Inscrit » capsule (6.2), success haptic from the panel.
+- Registration: the success haptic from the panel; the bar turns to the tonal « Modifier mon inscription » (6.2, #87; no capsule any more).
 - Publishing a souvenir, accepting a friend request, sending a review: a `Toast` (4.16) whose
   success kind asks for the success haptic; « Souvenir publié », « Demande d'ami acceptée »,
   « Avis envoyé » (`t.toast`).
@@ -1484,8 +1523,6 @@ Known differences between the mock-ups and this document (the document wins):
   apply;
 - the inbox mock-up shows « Ta prochaine balade », built in issue 88 (6.5); the feed mock-up a greeting
   with a count, outside the specification (the owner wants it, see 6.1);
-- the registered-state mock-ups draw the participants summary on a sand block; the charter has only
-  one coat block there, the rendez-vous (6.2);
 - the boards draw the form choice chip at 36 with a 16 check, and the mascot at 56 or 32; the scales
   of sections 4.4, 4.14 and 4.21 apply;
 - the moments board draws the weekly rhythm idea, which is set aside;
@@ -1501,7 +1538,6 @@ On 05/12/2026, phases A to F of the migration are in code (tokens, primitives, t
 **Not done (design or code):**
 
 - **Zoom transition from a feed photo to the souvenir (7.1).** Not done: `Link.AppleZoom` is alpha and was evaluated on paper only (7.1); the photo opens the souvenir with the normal push.
-- **Tonal « Modifier mon inscription » bar (6.2).** Not done: the capsule takes the place of the primary button, but the registered dogs are not shown disabled in the bar with a tonal button; the registration screen has no edit mode yet.
 - **Other feed cards (new dog, birthday, care request)** keep their buttons; they are not moved to the one card pattern.
 - **Floating back and « … » of 5.1 on the detail screens other than the walk detail.** Not done: the dog, organisation, souvenir and care screens use the stack header, with the « … » at the right of the title or in the content header. The compact header after scroll is the system header (F1).
 - **Date and time on two sides of the walk detail coat block** (one line of the display face today).

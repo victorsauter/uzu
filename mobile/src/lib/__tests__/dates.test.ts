@@ -8,6 +8,7 @@ import {
   formatNextWalkStart,
   formatRelative,
   formatShortWalkStart,
+  formatSoonDay,
   formatTime,
   formatWalkStart,
   walkEnd,
@@ -224,5 +225,22 @@ describe('formatShortWalkStart', () => {
     expect(formatShortWalkStart(new Date(2026, 10, 19, 8, 0), now)).toBe('Demain à 08:00');
     // « ven. 20 nov. », never « vendredi 20 novembre »: the compact row has one line.
     expect(formatShortWalkStart(new Date(2026, 10, 20, 11, 0), now)).toBe('ven. 20 nov. à 11:00');
+  });
+});
+
+describe('formatSoonDay', () => {
+  it('says « aujourd’hui » and « demain » in lower case', () => {
+    expect(formatSoonDay(new Date(2026, 10, 18, 18, 30), now)).toBe('aujourd’hui');
+    expect(formatSoonDay(new Date(2026, 10, 19, 18, 30), now)).toBe('demain');
+  });
+
+  it('says the weekday alone within the coming week', () => {
+    expect(formatSoonDay(new Date(2026, 10, 19 + 1, 18, 30), now)).toBe('vendredi');
+    expect(formatSoonDay(new Date(2026, 10, 24, 18, 30), now)).toBe('mardi');
+  });
+
+  it('adds the date further on, where the weekday alone would be another day', () => {
+    expect(formatSoonDay(new Date(2026, 10, 26, 18, 30), now)).toBe('jeudi 26 nov.');
+    expect(formatSoonDay(new Date(2026, 10, 25, 18, 30), now)).toBe('mercredi 25 nov.');
   });
 });

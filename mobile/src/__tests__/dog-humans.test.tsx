@@ -6,7 +6,16 @@ import type { DogMember, UserSummary } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { formatDate } from '@/lib/dates';
 import { format, t } from '@/strings';
-import { authResponse, dogMember, dogWith, testDog, testUser, walkDetail } from '@/test/fixtures';
+import {
+  authResponse,
+  dogMember,
+  dogWith,
+  otherUser,
+  participant,
+  testDog,
+  testUser,
+  walkDetail,
+} from '@/test/fixtures';
 import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
 
@@ -612,7 +621,9 @@ describe('registering my dog when another owner already did', () => {
       name: 'Biscotte, Déjà inscrit par Camille',
     });
     expect(choice.props.accessibilityState).toMatchObject({ disabled: true });
-    expect(screen.getByRole('button', { name: t.walk.registerIdle })).toBeDisabled();
+    // As an owner of the dog I may cancel it: the bar offers « Modifier mon inscription ».
+    expect(screen.queryByRole('button', { name: t.walk.registerIdle })).toBeNull();
+    expect(screen.getByRole('button', { name: t.walk.editRegistration })).toBeEnabled();
   });
 
   it('says « Demande envoyée par {prénom} » for a pending request', async () => {
@@ -637,7 +648,9 @@ describe('registering my dog when another owner already did', () => {
         ],
       }),
     );
-    expect(await screen.findByRole('checkbox', { name: 'Biscotte, Déjà inscrit' })).toBeTruthy();
+    // My own registration: the dog is drawn chosen in the bar, « inscrit ».
+    const choice = await screen.findByRole('checkbox', { name: 'Biscotte, inscrit' });
+    expect(choice.props.accessibilityState).toMatchObject({ checked: true, disabled: false });
   });
 
   it('lets me pick a dog nobody registered', async () => {
@@ -646,30 +659,50 @@ describe('registering my dog when another owner already did', () => {
     expect(choice.props.accessibilityState).toMatchObject({ disabled: false });
   });
 
-  it('lists the registration in « Mes inscriptions » with « par {prénom} »', async () => {
+  it('shows the registration as Camille’s row of the participants, which I may cancel', async () => {
     await openWalk(
       walkDetail({
+        participants: [
+          participant(testDog, 'reg-c', {
+            ...otherUser,
+            id: camille.id,
+            displayName: camille.displayName,
+          }),
+        ],
         myDogsRegistrations: [
           { id: 'reg-c', dogId: testDog.id, status: 'Accepted', registeredBy: camille },
         ],
       }),
     );
-    expect(await screen.findByText(t.walk.myRegistrations)).toBeTruthy();
-    expect(screen.getByText('par Camille')).toBeTruthy();
+    const row = await screen.findByTestId('participant-reg-c');
+    expect(within(row).getByText(camille.displayName)).toBeTruthy();
+    expect(within(row).getByText('avec Biscotte · Moyen')).toBeTruthy();
+    expect(row.props.accessibilityActions).toContainEqual({
+      name: 'cancel',
+      label: t.walk.cancelRegistration,
+    });
+    expect(screen.queryByText('Mes inscriptions')).toBeNull();
   });
 
-  it('does not repeat my own registration, nor say « par » for it', async () => {
+  it('does not repeat my own registration: one row, « Toi »', async () => {
     await openWalk(
       walkDetail({
+        participants: [
+          participant(testDog, 'reg-m', {
+            ...otherUser,
+            id: testUser.id,
+            displayName: testUser.displayName,
+          }),
+        ],
         myRegistrations: [{ id: 'reg-m', dogId: testDog.id, status: 'Accepted' }],
         myDogsRegistrations: [
           { id: 'reg-m', dogId: testDog.id, status: 'Accepted', registeredBy: testUser },
         ],
       }),
     );
-    expect(await screen.findByText(t.walk.myRegistrations)).toBeTruthy();
-    expect(screen.getAllByText(t.walk.cancelRegistration)).toHaveLength(1);
-    expect(screen.queryByText(/^par /)).toBeNull();
+    expect(await screen.findByTestId('participant-reg-m')).toBeTruthy();
+    expect(screen.getAllByTestId(/^participant-reg-/)).toHaveLength(1);
+    expect(screen.getByText(t.walk.you)).toBeTruthy();
   });
 
   it('cancels a registration another owner made, after a confirmation that names them', async () => {
@@ -688,8 +721,12 @@ describe('registering my dog when another owner already did', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walk.id}` });
+    // « Modifier mon inscription », then « Annuler l'inscription de Biscotte » in its menu.
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.editRegistration }));
     await fireEvent.press(
-      await screen.findByRole('button', { name: `${t.walk.cancelRegistration} : Biscotte` }),
+      screen.getByRole('menuitem', {
+        name: format(t.walk.cancelRegistrationOf, { name: 'Biscotte' }),
+      }),
     );
 
     expect(alert).toHaveBeenCalledWith(

@@ -5,7 +5,7 @@ import type { Participant } from '@/api/types';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { ParticipantRow } from '@/components';
-import { t } from '@/strings';
+import { format, t } from '@/strings';
 import {
   authResponse,
   dogMember,
@@ -230,7 +230,7 @@ describe('the walk registration of a regular carer', () => {
     // The first dog that can come is chosen beforehand.
     await screen.findByRole('checkbox', { name: 'Biscotte, choisi' });
     await fireEvent.press(screen.getByRole('button', { name: 'Inscrire Biscotte' }));
-    expect(await screen.findByRole('text', { name: t.walk.registered })).toBeTruthy();
+    await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     expect(calls.find((call) => call.method === 'POST')!.json).toEqual({ dogIds: [testDog.id] });
   });
 
@@ -243,9 +243,11 @@ describe('the walk registration of a regular carer', () => {
         ],
       }),
     );
-    expect(await screen.findByText(t.walk.myRegistrations)).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.editRegistration }));
     expect(
-      await screen.findByRole('button', { name: `${t.walk.cancelRegistration} : Biscotte` }),
+      screen.getByRole('menuitem', {
+        name: format(t.walk.cancelRegistrationOf, { name: 'Biscotte' }),
+      }),
     ).toBeTruthy();
   });
 
@@ -257,11 +259,12 @@ describe('the walk registration of a regular carer', () => {
         ],
       }),
     );
-    expect(await screen.findByText('par Camille')).toBeTruthy();
     // My dogs are loaded once the dog can be told apart from a deleted one.
     expect(
       await screen.findByRole('checkbox', { name: 'Biscotte, Déjà inscrit par Camille' }),
     ).toBeTruthy();
+    // A regular carer does not cancel the owner's registration: no « Modifier mon inscription ».
+    expect(screen.queryByRole('button', { name: t.walk.editRegistration })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Annuler l’inscription/ })).toBeNull();
   });
 
@@ -297,13 +300,14 @@ describe('« En garde » on a walk’s participants', () => {
   }
 
   it.each(['RegularCarer', 'OneOffCarer'] as const)(
-    'says « Oslo y va avec Thomas » and « En garde » for %s',
+    'shows Thomas « avec Oslo · Moyen » and « En garde » for %s',
     async (broughtAs) => {
       await show(broughtAs);
-      expect(screen.getByText('y va avec Thomas')).toBeTruthy();
+      expect(screen.getByText('Thomas')).toBeTruthy();
+      expect(screen.getByText('avec Oslo · Moyen')).toBeTruthy();
       expect(screen.getByText('En garde')).toBeTruthy();
       expect(
-        screen.getByRole('button', { name: 'Oslo, moyen, y va avec Thomas, en garde' }),
+        screen.getByRole('button', { name: 'Thomas, avec Oslo, moyen, en garde' }),
       ).toBeTruthy();
     },
   );
@@ -311,13 +315,14 @@ describe('« En garde » on a walk’s participants', () => {
   it('shows no chip when the owner brings the dog', async () => {
     await show('Owner');
     expect(screen.queryByText('En garde')).toBeNull();
-    expect(screen.queryByText(/y va avec/)).toBeNull();
     expect(screen.getByText('Thomas')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Thomas, avec Oslo, moyen' })).toBeTruthy();
   });
 
-  it('says « y va avec toi » when I am the carer', async () => {
+  it('says « Toi » when I am the carer', async () => {
     await show('RegularCarer', true);
-    expect(screen.getByText('y va avec toi')).toBeTruthy();
+    expect(screen.getByText(t.walk.you)).toBeTruthy();
+    expect(screen.getByText('avec Oslo · Moyen')).toBeTruthy();
     expect(screen.getByText('En garde')).toBeTruthy();
   });
 
@@ -337,7 +342,8 @@ describe('« En garde » on a walk’s participants', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/walks/${detail.id}` });
-    expect(await screen.findByText('y va avec Thomas')).toBeTruthy();
+    expect(await screen.findByText('Thomas')).toBeTruthy();
+    expect(screen.getByText('avec Oslo · Moyen')).toBeTruthy();
     expect(screen.getAllByText('En garde')).toHaveLength(1);
   });
 });

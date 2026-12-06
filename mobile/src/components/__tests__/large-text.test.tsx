@@ -80,8 +80,9 @@ describe('line limits', () => {
 });
 
 describe('participant row', () => {
-  it('cuts the dog and owner lines at one line at the normal size, shows them whole when enlarged', async () => {
+  it('cuts the owner and dog lines at one line at the normal size, shows them whole when enlarged', async () => {
     setFontScale(1);
+    const dogLine = 'avec Mademoiselle Biscotte de la Forêt · Petit';
     await renderWithTheme(
       <ParticipantRow
         participant={participant({ ...otherDog, name: 'Mademoiselle Biscotte de la Forêt' }, 'r1')}
@@ -89,13 +90,11 @@ describe('participant row', () => {
         onOpenOwner={() => {}}
       />,
     );
-    expect(screen.getByText('Mademoiselle Biscotte de la Forêt').props.numberOfLines).toBe(1);
+    expect(screen.getByText(dogLine).props.numberOfLines).toBe(1);
     expect(screen.getByText('Hugo Bernard').props.numberOfLines).toBe(1);
 
     await setFontScaleLive(LARGE);
-    expect(screen.getByText('Mademoiselle Biscotte de la Forêt').props.numberOfLines).toBe(
-      undefined,
-    );
+    expect(screen.getByText(dogLine).props.numberOfLines).toBeUndefined();
     expect(screen.getByText('Hugo Bernard').props.numberOfLines).toBeUndefined();
   });
 });

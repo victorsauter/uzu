@@ -5,7 +5,7 @@ import * as Reanimated from 'react-native-reanimated';
 import { withAlpha } from '@/lib/color';
 import { haptics } from '@/lib/haptics';
 import { renderWithTheme } from '@/test/render';
-import { controlHeights, darkColors, lightColors, lightTheme, typography } from '@/theme';
+import { controlHeights, darkColors, lightColors, lightTheme, typography, walkForm } from '@/theme';
 
 import { Chip, ChipRow, ChoiceGroup, type ChipKind } from '..';
 
@@ -97,7 +97,7 @@ describe('Chip dog (mock-up M-Fil)', () => {
 describe('Chip heights', () => {
   it.each([
     ['filter', controlHeights.sm],
-    ['choice', controlHeights.md],
+    ['choice', controlHeights.sm],
     ['floating', controlHeights.md],
     ['tag', 28],
   ] as const)('draws the %s kind %i high at least, as a capsule', async (kind, height) => {
@@ -106,8 +106,9 @@ describe('Chip heights', () => {
     expect(style(face).minHeight).toBe(height);
     expect(style(face)).not.toHaveProperty('height');
     expect(style(face).borderRadius).toBeGreaterThanOrEqual(height / 2);
+    // The form choice chip's label is 14 (mock-ups « Formulaire »), the others the 15 of `label`.
     expect(style(screen.getByText('Moyen'))).toMatchObject({
-      fontSize: typography.label.fontSize,
+      fontSize: kind === 'choice' ? walkForm.choiceChip.label.fontSize : typography.label.fontSize,
       fontWeight: typography.label.fontWeight,
     });
   });
@@ -174,7 +175,7 @@ describe('Chip fills', () => {
 describe('Chip content', () => {
   it('shows a check on a selected form choice only', async () => {
     await renderWithTheme(<Chip kind="choice" label="Petit" selected />);
-    expect(symbols()).toEqual(['check:md:onPro']);
+    expect(symbols()).toEqual(['checkChip:sm:onPro']);
     await screen.unmount();
     await renderWithTheme(<Chip kind="choice" label="Grand" selected={false} />);
     expect(symbols()).toEqual([]);
@@ -252,7 +253,7 @@ describe('Chip accessibility and touch', () => {
     );
     for (const [id, height] of [
       ['filter', controlHeights.sm],
-      ['choice', controlHeights.md],
+      ['choice', controlHeights.sm],
       ['floating', controlHeights.md],
     ] as const) {
       const slop = screen.getByTestId(id).props.hitSlop as

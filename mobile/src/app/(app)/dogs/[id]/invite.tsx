@@ -1,14 +1,22 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 
 import { useCreateDogInvitation, useDog } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import type { DogMemberRole } from '@/api/types';
-import { Badge, DetailScreen, Icon, ListGroup, ListRow, SectionHeader, Text } from '@/components';
+import {
+  Badge,
+  DetailScreen,
+  FormHeader,
+  Icon,
+  ListGroup,
+  ListRow,
+  SectionHeader,
+  Text,
+} from '@/components';
 import { dogRights } from '@/lib/dogMembers';
 import { useFocusedRouter } from '@/lib/hooks';
-import { formHeaderOptions } from '@/lib/stackHeader';
 import { SigningExpiryFrame } from '@/signing';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -125,11 +133,9 @@ function InviteHumanScreen() {
         primary: { label: t.dogInvitation.share, loading: sharing, onPress: () => void share() },
       }}
     >
-      <Stack.Screen
-        options={formHeaderOptions({
-          title: format(t.dogInvitation.sheetTitle, { name }),
-          onCancel: () => router.back(),
-        })}
+      <FormHeader
+        title={format(t.dogInvitation.sheetTitle, { name })}
+        onCancel={() => router.back()}
       />
       <SectionHeader first title={t.dogInvitation.roleTitle} />
       <View accessibilityRole="radiogroup">

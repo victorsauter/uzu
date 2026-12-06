@@ -8,6 +8,7 @@ import {
   useLargeText,
   useTheme,
   type ColorTokens,
+  type IconSize,
   type Theme,
 } from '@/theme';
 
@@ -21,12 +22,12 @@ import { Text } from './Text';
  * row that holds two fields side by side, and the pressable box of the date, time and select fields.
  */
 
-/** Label above a field, with « Facultatif » at the right of the same line. */
+/** Label above a field (13 semi-bold, mock-ups « Formulaire »), with « Facultatif » at the right of the same line. */
 export function FieldLabel({ label, optional }: { label: string; optional?: boolean }) {
   const { spacing } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm }}>
-      <Text variant="label" color="textMuted" style={{ flexShrink: 1 }}>
+      <Text variant="captionStrong" color="textMuted" style={{ flexShrink: 1 }}>
         {label}
       </Text>
       {optional ? (
@@ -65,28 +66,37 @@ export function fieldBorderColor(
   return state.error ? colors.danger : state.focused ? colors.primary : colors.border;
 }
 
+/** What `fieldBoxStyle` takes: the border colour, and for a multiline field its first height. */
+export interface FieldBoxOptions {
+  borderColor: string;
+  multiline?: boolean;
+  /** Lines of text a multiline field starts at: 3 by default, 1 for a field that grows as it is typed in. */
+  lines?: number;
+}
+
 /**
  * The box of every field: 52 high as a minimum that follows the text size (never a fixed height),
  * radius `radii.md`, border `borderWidths.control`, `surface` fill. A multiline field starts at
- * three lines of text.
+ * three lines of text, or at `lines`: one line is 52 high with its text centred, and grows.
  */
-export function fieldBoxStyle(
-  theme: Theme,
-  fontScale: number,
-  options: { borderColor: string; multiline?: boolean },
-) {
-  const { colors, radii, spacing, borderWidths, controlHeights, typography } = theme;
-  const threeLines = typography.body.lineHeight * 3 + spacing.sm * 2 + borderWidths.control * 2;
+export function fieldBoxStyle(theme: Theme, fontScale: number, options: FieldBoxOptions) {
+  const { colors, radii, spacing, borderWidths, controlHeights, typography, fieldBox } = theme;
+  const lines = options.multiline ? (options.lines ?? 3) : 1;
+  const paddingVertical =
+    options.multiline && lines === 1
+      ? (controlHeights.lg - typography.body.lineHeight - borderWidths.control * 2) / 2
+      : spacing.sm;
+  const tallest = typography.body.lineHeight * lines + spacing.sm * 2 + borderWidths.control * 2;
   return {
     minHeight: options.multiline
-      ? scaledSize(Math.max(controlHeights.lg, threeLines), fontScale, 3)
+      ? scaledSize(Math.max(controlHeights.lg, tallest), fontScale, 3)
       : scaledSize(controlHeights.lg, fontScale),
     borderRadius: radii.md,
     borderWidth: borderWidths.control,
     borderColor: options.borderColor,
     backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: fieldBox.paddingHorizontal,
+    paddingVertical,
   } as const;
 }
 
@@ -96,8 +106,7 @@ export function useFieldBox() {
   const fontScale = useFontScale();
   return {
     theme,
-    box: (options: { borderColor: string; multiline?: boolean }) =>
-      fieldBoxStyle(theme, fontScale, options),
+    box: (options: FieldBoxOptions) => fieldBoxStyle(theme, fontScale, options),
   };
 }
 
@@ -131,6 +140,15 @@ export interface PickerBoxProps {
   disabled?: boolean;
   /** Accessibility label, when it is not « label : value ». */
   accessibilityLabel?: string;
+  /** Size of the icon: `md` (20) by default, `sm` (16) for the chevron of the time and duration fields. */
+  iconSize?: IconSize;
+  /**
+   * The compact form of the walk form's date row (mock-ups « Formulaire »): 12 each side instead of
+   * 14, the icon 6 from the value, the value on one line.
+   */
+  compact?: boolean;
+  /** Digits of the same width (the time). */
+  tabular?: boolean;
 }
 
 /** A field that opens something when pressed: drawn as a text field, with an icon at the right. */
@@ -143,9 +161,12 @@ export function PickerBox({
   error,
   disabled,
   accessibilityLabel,
+  iconSize = 'md',
+  compact = false,
+  tabular = false,
 }: PickerBoxProps) {
   const { theme, box } = useFieldBox();
-  const { colors, spacing, opacity } = theme;
+  const { colors, spacing, opacity, walkForm } = theme;
   const shown = value ?? placeholder ?? '';
   return (
     <PressableScale
@@ -161,16 +182,22 @@ export function PickerBox({
         {
           flexDirection: 'row',
           alignItems: 'center',
-          gap: spacing.sm,
+          gap: compact ? walkForm.dateRow.gap : spacing.sm,
           opacity: disabled ? opacity.disabled : 1,
           overflow: 'hidden',
         },
+        compact ? { paddingHorizontal: walkForm.dateRow.fieldPaddingHorizontal } : null,
       ]}
     >
-      <Text variant="body" color={value === undefined ? 'textMuted' : 'text'} style={{ flex: 1 }}>
+      <Text
+        variant="body"
+        color={value === undefined ? 'textMuted' : 'text'}
+        numberOfLines={compact ? 1 : undefined}
+        style={[{ flex: 1 }, tabular ? { fontVariant: ['tabular-nums'] } : null]}
+      >
         {shown}
       </Text>
-      <Icon name={icon} size="md" color="textMuted" />
+      <Icon name={icon} size={iconSize} color="textMuted" />
     </PressableScale>
   );
 }

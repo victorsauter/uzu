@@ -443,6 +443,18 @@ export const iconGlyphs = {
   rowPlus: [{ path: 'M12 5v14M5 12h14' }],
   /** « + Ajouter un chien »: a plus drawn at 2. */
   plusStrong: [{ path: 'M12 5v14M5 12h14', strokeWidth: 2 }],
+  /** The calendar of the date field of the walk form (mock-ups « Formulaire »), drawn at 1.8. */
+  calendarField: [
+    { rect: { x: 3.5, y: 5, width: 17, height: 15.5, rx: 2.5 } },
+    { path: 'M3.5 10h17M8 3v4M16 3v4' },
+  ],
+  /** The chevron of the time and duration fields of the walk form, drawn at 2. */
+  chevronField: [{ path: 'M6 9l6 6 6-6', strokeWidth: 2 }],
+  /** The check of a selected form choice chip (mock-ups « Formulaire »): 2.4. */
+  checkChip: [{ path: 'M5 12.5 10 17.5 19 7', strokeWidth: 2.4 }],
+  /** The minus and the plus of the stepper's discs (mock-ups « Formulaire »): 12 long, drawn at 2. */
+  minusField: [{ path: 'M6 12h12', strokeWidth: 2 }],
+  plusField: [{ path: 'M6 12h12M12 6v12', strokeWidth: 2 }],
   /** « Actif récemment »: a check drawn at 2. */
   checkStrong: [{ path: 'M5 12.5l4.5 4.5L19 7.5', strokeWidth: 2 }],
   /** The commune line of a profile. */
@@ -805,6 +817,50 @@ export const profileLayout = {
   dogColumns: 2,
 } as const;
 
+/** The box of every field (charter 4.10). */
+export const fieldBox = {
+  /** Space between a field's border and its text (mock-ups « Formulaire »: 14). */
+  paddingHorizontal: 14,
+} as const;
+
+/**
+ * The walk form's own measures (mock-ups « Formulaire »): what the scales of the charter do not
+ * hold. The colours are roles of the theme.
+ */
+export const walkForm = {
+  /** The preview block at the top: 88 high at least, padding 20, the lines 4 apart. */
+  preview: {
+    minHeight: 88,
+    padding: 20,
+    gap: 4,
+    /** Title in the display face, 20/24 (not the `heading` 22/28). */
+    title: { fontSize: 20, lineHeight: 24 },
+    /** The date line: 14/20. */
+    date: { fontSize: 14, lineHeight: 20 },
+    /** The « Aperçu » sticker: 26 high, 12 each side, 16 from the right and 14 from the bottom. */
+    sticker: { height: 26, paddingHorizontal: 12, right: 16, bottom: 14 },
+  },
+  /**
+   * The date, time and duration row: the date takes what is left, the time 96 and the duration 84
+   * (a duration with minutes, « 1 h 30 », widens its column to fit); 8 between the columns.
+   */
+  dateRow: { timeWidth: 96, durationWidth: 84, fieldPaddingHorizontal: 12, gap: 6 },
+  /** The small map under the meeting point label: 92 high, radius 16. */
+  mapPreview: { height: 92, radius: 16 },
+  /** The disc of a stepper button, inside its 44 touch target. */
+  stepperDisc: 36,
+  /** The form choice chip (« Gabarits admis »): 36 high, 14 each side, label 14/600, check 16. */
+  choiceChip: { paddingHorizontal: 14, gap: 6, label: { fontSize: 14, lineHeight: 20 } },
+  /** The switch of a bordered switch row: 51 by 31, a 27 thumb 2 from the edge, its soft shadow. */
+  switchTrack: {
+    width: 51,
+    height: 31,
+    thumb: 27,
+    inset: 2,
+    shadow: '0 2px 4px rgba(31, 26, 23, 0.25)',
+  },
+} as const;
+
 /** The map that places a point in a form (the meeting point of a walk, the area of a profile). */
 export const mapPicker = {
   height: 240,
@@ -1005,6 +1061,8 @@ export const sheet = {
   handleWidth: 32,
   handleHeight: 4,
   handlePadding: 10,
+  /** The dimmed backdrop of a sheet drawn in a `Modal` (`@gorhom/bottom-sheet` dims at the same 50 %). */
+  scrim: 'rgba(0, 0, 0, 0.5)',
 } as const;
 
 /**
@@ -1333,6 +1391,8 @@ export interface Theme {
   factTile: typeof factTile;
   compactSectionTitle: typeof compactSectionTitle;
   mapPicker: typeof mapPicker;
+  fieldBox: typeof fieldBox;
+  walkForm: typeof walkForm;
   detailMap: typeof detailMap;
   overMediaBlur: typeof overMediaBlur;
   detailTopBar: typeof detailTopBar;
@@ -1387,6 +1447,8 @@ export const lightTheme: Theme = {
   factTile,
   compactSectionTitle,
   mapPicker,
+  fieldBox,
+  walkForm,
   detailMap,
   overMediaBlur,
   detailTopBar,

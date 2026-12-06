@@ -30,6 +30,8 @@ import {
   darkTheme,
   dogTag,
   postCard,
+  fieldBox,
+  walkForm,
   grabber,
   mapPanel,
   sheet,
@@ -301,7 +303,12 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
       darkOpacity: 0.4,
       android: { width: 32, height: 4, top: 12, gap: 8, opacity: 0.4 },
     });
-    expect(sheet).toEqual({ handleWidth: 32, handleHeight: 4, handlePadding: 10 });
+    expect(sheet).toEqual({
+      handleWidth: 32,
+      handleHeight: 4,
+      handlePadding: 10,
+      scrim: 'rgba(0, 0, 0, 0.5)',
+    });
   });
 
   it('has the profile measures and the roles added by the profile mock-up', () => {
@@ -698,5 +705,53 @@ describe('the walk detail tokens (mock-ups « Balade »)', () => {
 
   it('draws the navigation arrow of « Itinéraire » from the mock-up', () => {
     expect(iconGlyphs.navigate).toEqual([{ path: 'M4 12 20 4l-8 16-2-6-6-2z' }]);
+  });
+});
+
+describe('the walk form tokens (mock-ups « Formulaire »)', () => {
+  it('has the preview block, the date row, the small map and the 36 stepper discs', () => {
+    expect(walkForm.preview).toMatchObject({
+      minHeight: 88,
+      padding: 20,
+      gap: 4,
+      title: { fontSize: 20, lineHeight: 24 },
+      date: { fontSize: 14, lineHeight: 20 },
+      sticker: { height: 26, paddingHorizontal: 12, right: 16, bottom: 14 },
+    });
+    expect(walkForm.dateRow).toEqual({
+      timeWidth: 96,
+      durationWidth: 84,
+      fieldPaddingHorizontal: 12,
+      gap: 6,
+    });
+    expect(walkForm.mapPreview).toEqual({ height: 92, radius: 16 });
+    expect(walkForm.stepperDisc).toBe(36);
+    expect(walkForm.choiceChip).toMatchObject({
+      paddingHorizontal: 14,
+      gap: 6,
+      label: { fontSize: 14, lineHeight: 20 },
+    });
+  });
+
+  it('draws the switch of the weekly repeat as the 51 by 31 iOS shape', () => {
+    expect(walkForm.switchTrack).toMatchObject({ width: 51, height: 31, thumb: 27, inset: 2 });
+    // The thumb sits inside the track, with its inset on both sides.
+    expect(walkForm.switchTrack.thumb + 2 * walkForm.switchTrack.inset).toBe(
+      walkForm.switchTrack.height,
+    );
+  });
+
+  it('insets the text of every field by 14', () => {
+    expect(fieldBox.paddingHorizontal).toBe(14);
+    expect(lightTheme.fieldBox).toBe(fieldBox);
+    expect(darkTheme.walkForm).toBe(walkForm);
+  });
+
+  it('has the glyphs of the fields and the chips', () => {
+    expect(iconGlyphs.chevronField).toEqual([{ path: 'M6 9l6 6 6-6', strokeWidth: 2 }]);
+    expect(iconGlyphs.checkChip).toEqual([{ path: 'M5 12.5 10 17.5 19 7', strokeWidth: 2.4 }]);
+    expect(iconGlyphs.minusField).toEqual([{ path: 'M6 12h12', strokeWidth: 2 }]);
+    expect(iconGlyphs.plusField).toEqual([{ path: 'M6 12h12M12 6v12', strokeWidth: 2 }]);
+    expect(iconGlyphs.calendarField.length).toBeGreaterThan(0);
   });
 });

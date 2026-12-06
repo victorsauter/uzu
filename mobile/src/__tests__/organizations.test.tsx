@@ -18,6 +18,7 @@ import {
 } from '@/test/fixtures';
 import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
+import { placeMeetingPoint } from '@/test/walkForm';
 
 const APP_DIR = './src/app';
 const orgPath = `/api/v1/organizations/${orgId}`;
@@ -624,9 +625,7 @@ describe('members screen', () => {
 
 /** The person touches the map: the meeting point is a deliberate choice. */
 async function placePin() {
-  await fireEvent(screen.getByTestId('meeting-point-map'), 'press', {
-    nativeEvent: { coordinate: { latitude: 47.5287, longitude: 7.1912 } },
-  });
+  await placeMeetingPoint();
 }
 
 describe('professional walks', () => {

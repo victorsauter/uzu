@@ -4,12 +4,28 @@ import type { ScrollViewInstance } from 'react-native';
 import type { Edge } from 'react-native-safe-area-context';
 
 import { formHeaderLayout, formHeaderOptions, type FormHeaderLayout } from '@/lib/stackHeader';
+import { useTheme } from '@/theme';
 
 import { ActionBar, type ActionBarProps } from '../ActionBar';
 import { Screen } from '../Screen';
 import { stateSlot, type ScreenStateProps } from './states';
 
 export { formHeaderLayout, formHeaderOptions, type FormHeaderLayout };
+
+export interface FormHeaderProps {
+  title: string;
+  /** « Annuler » (iOS) or the close icon (Android) at the left. */
+  onCancel?: () => void;
+}
+
+/**
+ * The native header of a form, for a screen that is not on `FormScreen` (it sets its options from
+ * the theme: the colour of « Annuler » and of the Android bar).
+ */
+export function FormHeader({ title, onCancel }: FormHeaderProps) {
+  const theme = useTheme();
+  return <Stack.Screen options={formHeaderOptions({ title, onCancel, theme })} />;
+}
 
 export interface FormScreenProps extends ScreenStateProps {
   /** Title of the native header; the template then sets the header (`formHeaderOptions`). */
@@ -43,7 +59,7 @@ export function FormScreen({
   children,
   ...states
 }: PropsWithChildren<FormScreenProps>) {
-  const header = title ? <Stack.Screen options={formHeaderOptions({ title, onCancel })} /> : null;
+  const header = title ? <FormHeader title={title} onCancel={onCancel} /> : null;
   const slot = stateSlot(states);
   if (slot !== null) {
     return (

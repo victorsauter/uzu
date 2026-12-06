@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { useTheme, type ColorTokens } from '@/theme';
+import type { ColorValue } from 'react-native';
 
 import { Text } from './Text';
 
@@ -15,6 +16,11 @@ export interface CountBadgeProps {
   tone?: CountBadgeTone;
   /** What a screen reader says (« 3 messages non lus »): the caller knows what is counted. */
   accessibilityLabel: string;
+  /**
+   * The badge of a tab icon (mock-up): a 2 px ring in this colour, the colour of the bar under it,
+   * 18 at least, the number in 11/14/700. Without it, the badge of a conversation row (20).
+   */
+  ring?: ColorValue;
 }
 
 const palette: Record<CountBadgeTone, { background: keyof ColorTokens; text: keyof ColorTokens }> =
@@ -32,10 +38,35 @@ export function countBadgeText(count: number): string {
  * A count in a circle of 20 that grows into a capsule for two digits. Shows nothing at 0 (or
  * less). Not a button: the caller places it and gives its label.
  */
-export function CountBadge({ count, tone = 'danger', accessibilityLabel }: CountBadgeProps) {
-  const { colors, radii, spacing, badgeSizes } = useTheme();
+export function CountBadge({ count, tone = 'danger', accessibilityLabel, ring }: CountBadgeProps) {
+  const { colors, radii, spacing, badgeSizes, tabBadge } = useTheme();
   if (!(count > 0)) return null;
   const { background, text } = palette[tone];
+  if (ring !== undefined) {
+    return (
+      <View
+        accessible
+        accessibilityRole="text"
+        accessibilityLabel={accessibilityLabel}
+        style={{
+          alignSelf: 'flex-start',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minWidth: tabBadge.size,
+          minHeight: tabBadge.size,
+          paddingHorizontal: tabBadge.paddingHorizontal,
+          borderRadius: radii.pill,
+          borderWidth: tabBadge.ring,
+          borderColor: ring,
+          backgroundColor: colors[background],
+        }}
+      >
+        <Text variant="captionStrong" color={text} align="center" style={tabBadge.label}>
+          {countBadgeText(count)}
+        </Text>
+      </View>
+    );
+  }
   return (
     <View
       accessible

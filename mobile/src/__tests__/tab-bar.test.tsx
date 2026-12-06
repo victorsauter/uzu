@@ -22,11 +22,13 @@ import { mockApi, ok, type MockHandler } from '@/test/mockApi';
 import { renderWithTheme } from '@/test/render';
 import {
   createButtonSize,
+  darkColors,
   LARGE_TEXT_SCALE,
   lightColors,
   motion,
   spacing,
   tabBar,
+  tabLabels,
   touchTargets,
 } from '@/theme';
 
@@ -257,7 +259,7 @@ describe('the active pill', () => {
     const pill = await screen.findByTestId('tab-bar-pill');
     expect(given(pill)).toMatchObject({
       width: 70,
-      backgroundColor: lightColors.primarySoft,
+      backgroundColor: lightColors.tabPillIos,
       transform: [{ translateX: 70 }],
       transitionDuration: motion.durations.fast,
     });
@@ -272,8 +274,150 @@ describe('the active pill', () => {
     await layOutTabs();
 
     expect(screen.queryByTestId('tab-bar-pill')).toBeNull();
-    expect(style(screen.getByTestId('tab-feed')).backgroundColor).toBe(lightColors.primarySoft);
+    expect(style(screen.getByTestId('tab-feed')).backgroundColor).toBe(lightColors.tabPillIos);
     expect(style(screen.getByTestId('tab-index')).backgroundColor).toBeUndefined();
+  });
+});
+
+describe('the tab bar of the mock-ups (issue 82)', () => {
+  afterEach(() => {
+    Platform.OS = 'ios';
+  });
+
+  const labelOf = (route: string, text: string) =>
+    within(screen.getByTestId(`tab-${route}`)).getByText(text);
+
+  it('sets every label of iOS in 10/12/600, active or not', async () => {
+    await openAt('/feed');
+    await screen.findByText(t.feed.emptyTitle);
+    for (const [route, text] of [
+      ['index', t.tabs.discover],
+      ['feed', t.tabs.feed],
+      ['inbox', t.tabs.inbox],
+      ['profile', t.tabs.profile],
+    ] as const) {
+      expect(style(labelOf(route, text))).toMatchObject(tabLabels.ios);
+    }
+    expect(tabLabels.ios).toEqual({ fontSize: 10, lineHeight: 12, fontWeight: '600' });
+  });
+
+  it('colours iOS: fawn on a fawn tint for the active tab, warm black for the others', async () => {
+    await openAt('/feed');
+    await screen.findByText(t.feed.emptyTitle);
+    expect(style(labelOf('feed', t.tabs.feed)).color).toBe(lightColors.primary);
+    expect(style(labelOf('profile', t.tabs.profile)).color).toBe(lightColors.tabInactive);
+    expect(lightColors.tabInactive).toBe('#1F1A17');
+    expect(lightColors.tabPillIos).toBe('#9C562624');
+  });
+
+  it('colours iOS in dark: `textMuted` for the others, a `#453222` pill under the fawn tab', async () => {
+    await renderWithTheme(<></>, 'dark');
+    expect(darkColors.tabInactive).toBe(darkColors.textMuted);
+    expect(darkColors.tabPillIos).toBe('#453222');
+    expect(darkColors.tabPillAndroid).toBe('#453222');
+    expect(darkColors.tabActiveAndroid).toBe(darkColors.primary);
+  });
+
+  it('sets the labels of Android in 11/14, 700 for the active tab and 500 for the others', async () => {
+    Platform.OS = 'android';
+    await openAt('/feed');
+    await screen.findByText(t.feed.emptyTitle);
+    expect(style(labelOf('feed', t.tabs.feed))).toMatchObject(tabLabels.androidActive);
+    expect(style(labelOf('inbox', t.tabs.inbox))).toMatchObject(tabLabels.android);
+    expect(tabLabels.androidActive).toEqual({ fontSize: 11, lineHeight: 14, fontWeight: '700' });
+    expect(tabLabels.android).toEqual({ fontSize: 11, lineHeight: 14, fontWeight: '500' });
+  });
+
+  it('puts the active tab of Android on the sand pill with a warm-black label and icon', async () => {
+    Platform.OS = 'android';
+    jest.mocked(Reanimated.useReducedMotion).mockReturnValue(true);
+    await openAt('/feed');
+    await screen.findByText(t.feed.emptyTitle);
+    await layOutTabs();
+    expect(style(screen.getByTestId('tab-feed')).backgroundColor).toBe(lightColors.infoSoft);
+    expect(lightColors.tabPillAndroid).toBe(lightColors.infoSoft);
+    expect(style(labelOf('feed', t.tabs.feed)).color).toBe('#1F1A17');
+    expect(style(labelOf('profile', t.tabs.profile)).color).toBe(lightColors.tabInactive);
+    const icon = within(screen.getByTestId('tab-feed')).getByTestId('glyph-tabFeed', {
+      includeHiddenElements: true,
+    });
+    expect(icon.props.stroke).toBe('#1F1A17');
+  });
+
+  it('draws the four mock-up icons, 24 box, stroke 1.8', async () => {
+    await openAt('/feed');
+    await screen.findByText(t.feed.emptyTitle);
+    for (const [route, glyph] of [
+      ['index', 'tabMap'],
+      ['feed', 'tabFeed'],
+      ['inbox', 'tabInbox'],
+      ['profile', 'tabProfile'],
+    ] as const) {
+      const svg = within(screen.getByTestId(`tab-${route}`)).getByTestId(`glyph-${glyph}`, {
+        includeHiddenElements: true,
+      });
+      expect(svg.props).toMatchObject({ width: 24, height: 24, strokeWidth: 1.8 });
+    }
+    expect(tabBar.iconStroke).toBe(1.8);
+  });
+
+  it('rings the unread badge in the capsule colour (cream on iOS, `surface` on Android), 18 high at least', async () => {
+    const unread = {
+      'GET /api/v1/me/conversations/unread-count': () =>
+        ok({ total: 6, walks: 3, direct: 3, care: 0 }),
+    };
+    await openAt('/', unread);
+    const hidden = { includeHiddenElements: true };
+    const badge = await screen.findByLabelText('6', hidden);
+    expect(style(badge)).toMatchObject({
+      minWidth: 18,
+      minHeight: 18,
+      borderWidth: 2,
+      borderColor: lightColors.background,
+      backgroundColor: '#A8322A',
+    });
+    expect(style(within(badge).getByText('6', hidden))).toMatchObject({
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: '700',
+    });
+    expect(lightColors.danger).toBe('#A8322A');
+  });
+
+  it('rings the unread badge in `surface` on Android', async () => {
+    Platform.OS = 'android';
+    await openAt('/', {
+      'GET /api/v1/me/conversations/unread-count': () =>
+        ok({ total: 6, walks: 3, direct: 3, care: 0 }),
+    });
+    const badge = await screen.findByLabelText('6', { includeHiddenElements: true });
+    expect(style(badge).borderColor).toBe(lightColors.surface);
+  });
+
+  it('is the cream capsule on iOS and the opaque capsule on Android', async () => {
+    await openAt('/feed');
+    await screen.findByText(t.feed.emptyTitle);
+    expect(style(screen.getByTestId('tab-bar-capsule')).boxShadow).toBe(
+      '0 8px 24px rgba(31,26,23,0.14)',
+    );
+    expect(style(screen.getByTestId('create-tab-button'))).toMatchObject({
+      borderColor: lightColors.createEdge,
+    });
+  });
+
+  it('draws the capsule of Android opaque, with the shadow of the mock-up', async () => {
+    Platform.OS = 'android';
+    await openAt('/feed');
+    await screen.findByText(t.feed.emptyTitle);
+    const capsule = screen.getByTestId('tab-bar-capsule');
+    expect(style(capsule).boxShadow).toBe('0 6px 18px rgba(31,26,23,0.16)');
+    const layer = style(capsule.children[0] as never);
+    expect(layer).toMatchObject({
+      backgroundColor: lightColors.surface,
+      borderColor: lightColors.border,
+      borderWidth: 1,
+    });
+    expect(style(screen.getByTestId('create-tab-button')).borderColor).toBeUndefined();
   });
 });
 

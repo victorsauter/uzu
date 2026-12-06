@@ -1104,6 +1104,12 @@ export const mapPanel = {
   row: { gap: 12, lineGap: 2 },
   /** The small sticker of the hero (mock-up: 26 high, 10 each side). */
   sticker: { height: 26, paddingHorizontal: 10 },
+  /**
+   * The middle position of the panel on iOS, as a share of the screen: the mock-up « Carte » (iOS)
+   * draws the panel 408 high on its 844 screen (its top at 436, 51.7 % down). Android's mock-up
+   * follows « half the visible map » instead, which the shared rule gives.
+   */
+  middleIos: { panel: 408, screen: 844 },
 } as const;
 
 /** The drag handle of a sheet (charter 3.7 and 4.20): 32 × 4, `border` coloured, `sheet.handlePadding` above and below. */

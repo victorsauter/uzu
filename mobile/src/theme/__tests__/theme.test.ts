@@ -377,6 +377,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(mapPanel.hero.kickerHeight).toBe(28);
     expect(mapPanel.sticker).toEqual({ height: 26, paddingHorizontal: 10 });
     expect(mapPanel.row).toEqual({ gap: 12, lineGap: 2 });
+    expect(mapPanel.middleIos).toEqual({ panel: 408, screen: 844 });
     expect(controlHeights.lg).toBe(52);
     expect(lightColors.panel).toBe('#FBF6EC');
     expect(lightColors.panelCard).toBe('#FFFDF9');

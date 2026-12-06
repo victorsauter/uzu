@@ -981,10 +981,21 @@ Order, top to bottom:
    left-aligned title on Android. Nothing at the right. **« Annuler » (#81, #89)** is plain `primary`
    text with no pill (a native header item with `variant: 'plain'` and `hidesSharedBackground`, label
    and tint `primary`); it was checked over the iOS 26 glass header in light and dark, at rest and over
-   scrolled content, and is legible. The glass header at rest is the system's (the mock-up draws a flat
-   bar); the bar and its border appear as the content scrolls under it. **Android:** a bare close glyph
-   (no disc) and a 20 / 500 title on a bar of the page colour, no hairline.
+   scrolled content, and is legible. The glass header itself is the system's (the mock-up draws a flat tinted bar), but its
+   **bottom edge is drawn at rest** as in the mock-ups: a 1 px border (`compactBarEdge`, `rgba(31,26,23,0.08)`
+   in light, white at 14 % in dark) and the soft shadow `0 8px 24px` under it (`boxShadows.compactBar`),
+   the same two tokens as the compact bar of the detail screens. `FormHeader` asks the `Screen` that holds
+   it for them (`useHeaderEdge`; `HeaderEdge` draws a transparent box of the header's height over the
+   content), so every iOS form header has them: the walk form (new and edit), the dog, organisation,
+   care request, souvenir, report, carer profile and home area forms, « Modifier mon profil » and the dog
+   invitation. **Android:** a bare close glyph (no disc) and a 20 / 500 title on a bar of the page
+   colour, no hairline.
 2. Optional preview block (the strong element; `WalkPreview` for the walk form, a coat block elsewhere).
+   On iOS it starts **8 under the header bar**, as the mock-up draws it (`formTopPadding`: the system
+   already insets the content below the glass header, so only the 8 comes on top); without a preview the
+   first section keeps the screen inset of 16, and so does Android. The system header is 116 high on an
+   iPhone 17 (62 under the status bar and a 54 bar) where the mock-up draws 102, so in absolute terms the
+   preview is 14 lower than in the picture: the gap under the bar is the mock-up's.
 3. Sections in groups, with SectionHeaders; fields of 52, label above.
 4. Docked ActionBar with the `primary` button (52); when it is disabled, the reason sits just above it.
 
@@ -1063,6 +1074,13 @@ light and dark. The sizes the scales do not hold are the token group `mapPanel`.
   A cancelled walk is struck through and dimmed. The whole row opens the result.
 - **Which result is first:** the list is sorted by distance; the walk or place touched on the map is
   brought to the top, so it becomes the coat block.
+- **Middle position:** on iOS the panel is **408 high on the mock-up's 844 screen** (its top 51.7 % down,
+  `mapPanel.middleIos`), a share of the container, under the two limits below. On Android it is half of
+  the visible map (below the buttons), as the Android mock-up draws it. The shared « half the visible
+  map » rule put the iOS panel 5 % of the screen too low (on an iPhone 17 the controls zone is 126: 62
+  under the status bar and the buttons, so half the visible map is 43 % of the screen against the
+  mock-up's 48 %). In both, the middle is never less than the low position plus one card's top (small
+  screen, large text) and always leaves some map above.
 - **Low position (collapsed):** the panel shows exactly the grabber, the search field and the chip row,
   above the tab bar. The count and the list are in a body that fades out (and is hidden from screen
   readers and touches) at that position, so nothing peeks out around the bar (defect M13); they come back
@@ -1541,7 +1559,7 @@ On 06/12/2026 the seven mock-up screens (Carte, Fil, Balade, Balade inscrit, Dis
 **Accepted differences from the mock-ups (owner decision or platform limit):**
 
 - **iOS map palette:** Apple Maps takes no custom style; iOS keeps muted Apple Maps with its own colours, road shields, logo and blue-green dark map (ADR 0071). Android draws the mock-up palette.
-- **iOS stack header at rest** is the system glass header; the mock-up draws a flat bar (the bar and its edge appear once content scrolls under it).
+- **iOS stack header at rest** is the system glass header, clear at rest where the mock-up draws a flat tinted bar. The edge of the form header (border and shadow) is drawn (section 5.2); the bar's fill is not, and the system header is 116 high on an iPhone 17 against the 102 drawn.
 - **Joined walk in dark:** the walk sheet keeps `#2A2420` (« Balade » mock-up) where the « Inscrit » mock-up draws a `#1E1A17` page; cards on the sheet are `surfaceMuted`.
 - **Shadows and blur** are the platform's (system blur under the cream fill on iOS, `boxShadow` on Android): close to the CSS of the mock-ups, not pixel-identical.
 - **Android touch targets** stay at least 48 where the mock-up draws 44; the drawn glyphs are the same.

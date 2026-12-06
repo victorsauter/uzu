@@ -35,7 +35,7 @@ import { haptics } from '@/lib/haptics';
 import type { UserLocation } from '@/lib/location';
 import { format, t } from '@/strings';
 import { withAlpha } from '@/lib/color';
-import { useLargeText, useTheme } from '@/theme';
+import { mapPanel, useLargeText, useTheme } from '@/theme';
 
 import { FiltersSheet } from './FiltersSheet';
 import {
@@ -83,24 +83,37 @@ const GRABBER_ACTION: Record<PanelPosition, string> = {
  * low plus one card's top (on a small screen with large text, half the map would barely differ
  * from low) and always leaving some map above. High is the whole view (the sheet's own top inset
  * stops it under the buttons).
+ *
+ * The middle one is where the mock-up puts it. Android's mock-up draws it at half the visible map
+ * (below the buttons), which the shared rule gives. The iOS mock-up draws the panel 48 % of the
+ * screen high (top at 51.7 %), whereas half the visible map is 43 % on a phone with a Dynamic
+ * Island (its top inset and the buttons make a controls zone of 126): the panel sat 5 % of the
+ * screen too low. On iOS the middle is therefore that share of the container
+ * (`mapPanel.middleIos`), under the same two limits.
  */
 export function panelSnapPoints({
   pinnedHeight,
   containerHeight,
   controlsHeight,
   bottomInset = 0,
+  os = Platform.OS,
 }: {
   pinnedHeight: number;
   containerHeight: number;
   controlsHeight: number;
   bottomInset?: number;
+  os?: typeof Platform.OS;
 }) {
   const low = pinnedHeight + bottomInset;
   const visible = containerHeight - controlsHeight;
   if (visible <= 0) {
     return { snapPoints: [low, '50%', '100%'], lowHeight: low, middleHeight: low + 140 };
   }
-  const middle = Math.max(Math.min(Math.max(visible / 2, low + 140), visible - 80), low + 1);
+  const wanted =
+    os === 'ios'
+      ? Math.round((containerHeight * mapPanel.middleIos.panel) / mapPanel.middleIos.screen)
+      : visible / 2;
+  const middle = Math.max(Math.min(Math.max(wanted, low + 140), visible - 80), low + 1);
   return { snapPoints: [low, middle, '100%'], lowHeight: low, middleHeight: middle };
 }
 

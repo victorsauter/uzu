@@ -12,6 +12,7 @@ import {
   DetailScreen,
   formHeaderLayout,
   formHeaderOptions,
+  formTopPadding,
   FormScreen,
   ListScreen,
   SectionHeader,
@@ -207,6 +208,33 @@ describe('FormScreen', () => {
     expect(content.padding).toBe(spacing.lg);
     // Sections space themselves with their SectionHeader (24 above, 12 below).
     expect(content.gap).toBe(0);
+  });
+
+  it('starts the preview 8 under the iOS header (the mock-up), not 16', async () => {
+    await renderTemplate(
+      <FormScreen testID="form" preview={<Text>aperçu</Text>}>
+        <Text>champs</Text>
+      </FormScreen>,
+    );
+    const content = StyleSheet.flatten(screen.getByTestId('form').props.contentContainerStyle);
+    expect(content.paddingTop).toBe(spacing.sm);
+    expect(content.padding).toBe(spacing.lg);
+    expect(formTopPadding({ preview: true, spacing, os: 'ios' })).toEqual({ paddingTop: 8 });
+  });
+
+  it('keeps the screen inset above the first section, and on Android', async () => {
+    // No preview: the first section title keeps the 16.
+    expect(formTopPadding({ preview: false, spacing, os: 'ios' })).toEqual({});
+    // Android has a flat bar and the inset of 16 above the preview.
+    expect(formTopPadding({ preview: true, spacing, os: 'android' })).toEqual({});
+    await renderTemplate(
+      <FormScreen testID="form">
+        <Text>champs</Text>
+      </FormScreen>,
+    );
+    const content = StyleSheet.flatten(screen.getByTestId('form').props.contentContainerStyle);
+    expect(content.paddingTop).toBeUndefined();
+    expect(content.padding).toBe(spacing.lg);
   });
 
   it('shows the error slot in place of the form and its bar', async () => {

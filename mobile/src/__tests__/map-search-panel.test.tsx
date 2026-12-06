@@ -290,6 +290,37 @@ describe('the panel positions', () => {
     expect(middleHeight).toBeGreaterThanOrEqual(260 + 140);
   });
 
+  it('puts the middle position of iOS where the mock-up draws it: the panel 408 of 844 high', () => {
+    // iPhone 17 (874 high, 62 under the status bar, buttons to 126): the panel top is 51.7 % down.
+    const args = { pinnedHeight: 128, containerHeight: 874, controlsHeight: 126, bottomInset: 98 };
+    const ios = panelSnapPoints({ ...args, os: 'ios' });
+    expect(ios.middleHeight).toBe(Math.round((874 * 408) / 844));
+    expect((874 - ios.middleHeight) / 874).toBeCloseTo(436 / 844, 2);
+    // The mock-up's own screen gives its own numbers back.
+    expect(
+      panelSnapPoints({ ...args, containerHeight: 844, controlsHeight: 111, os: 'ios' })
+        .middleHeight,
+    ).toBe(408);
+  });
+
+  it('keeps half of the visible map as the middle position of Android', () => {
+    const args = { pinnedHeight: 128, containerHeight: 914, controlsHeight: 92, bottomInset: 98 };
+    expect(panelSnapPoints({ ...args, os: 'android' }).middleHeight).toBe((914 - 92) / 2);
+  });
+
+  it('still keeps the middle position of iOS one card above the low one, and map above it', () => {
+    // Large text: a tall pinned top on a smaller screen, where the mock-up's share would be too low.
+    const { lowHeight, middleHeight } = panelSnapPoints({
+      pinnedHeight: 200,
+      containerHeight: 700,
+      controlsHeight: 100,
+      bottomInset: 98,
+      os: 'ios',
+    });
+    expect(middleHeight).toBe(lowHeight + 140);
+    expect(middleHeight).toBeLessThanOrEqual(700 - 100 - 80);
+  });
+
   it('falls back to percentages before the view is measured', () => {
     const { snapPoints } = panelSnapPoints({
       pinnedHeight: 150,

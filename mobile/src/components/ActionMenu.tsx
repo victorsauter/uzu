@@ -20,8 +20,11 @@ export interface ActionMenuProps {
   label: string;
   actions: readonly ActionMenuAction[];
   onAction: (id: string) => void;
-  /** `compact` (default): a quiet circle in a card header. `material`: over a map or a photo. */
-  variant?: 'compact' | 'material';
+  /**
+   * `compact` (default): a quiet circle in a card header. `material`: over a map or a photo.
+   * `overMedia`: over the hero map of a detail screen; `bar`: in its compact title bar (`IconButton`).
+   */
+  variant?: 'compact' | 'material' | 'overMedia' | 'bar';
   testID?: string;
 }
 

@@ -32,8 +32,9 @@ export interface ParticipantsCardProps {
 
 /**
  * The participants of a walk (charter 6.2): the requests to validate (organiser only), then the
- * section « Participants » with its figure (« 3 / 8 »), the slots summary and one `ListRow` per
- * member in a `ListGroup`. Without a dog, the curious mascot and one sentence.
+ * section « Participants » with its figure (« 3 / 8 », the compact titles of the walk page), the
+ * slots summary and one `ListRow` per member in a `ListGroup`. Without a dog, the curious mascot
+ * (small, slanted by 12 degrees) and one quiet sentence.
  */
 export function ParticipantsCard({
   walk,
@@ -48,14 +49,14 @@ export function ParticipantsCard({
   acceptingId,
   decliningId,
 }: ParticipantsCardProps) {
-  const { spacing } = useTheme();
+  const { spacing, detailMap } = useTheme();
   const requests = organizer ? walk.pendingRegistrations : [];
 
   return (
     <View testID="participants">
       {requests.length > 0 ? (
         <View testID="pending-requests">
-          <SectionHeader title={plural(t.walk.pendingCount, requests.length)} />
+          <SectionHeader title={plural(t.walk.pendingCount, requests.length)} compact />
           <ListGroup>
             {requests.map((request) => (
               <ParticipantRow
@@ -84,6 +85,7 @@ export function ParticipantsCard({
         title={t.walk.participants}
         figure={`${walk.acceptedDogsCount} / ${walk.maxDogs}`}
         first={requests.length === 0}
+        compact
       />
       <View style={{ gap: spacing.md }}>
         <SlotsSummary
@@ -97,9 +99,15 @@ export function ParticipantsCard({
           capacity={walk.maxDogs}
         />
         {walk.participants.length === 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <Mascot expression="curious" size="sm" />
-            <Text color="textMuted" style={{ flexShrink: 1 }}>
+          // The small slanted mascot of the mock-ups (« Balade »), beside one quiet sentence.
+          <View
+            testID="participants-empty"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
+          >
+            <View style={{ transform: [{ rotate: detailMap.mascotTilt }] }}>
+              <Mascot expression="curious" size="xs" />
+            </View>
+            <Text variant="detail" color="textMuted" style={{ flexShrink: 1 }}>
               {t.walk.noParticipants}
             </Text>
           </View>

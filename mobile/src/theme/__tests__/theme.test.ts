@@ -17,8 +17,12 @@ import {
   conversationRow,
   nextWalkCard,
   screenCaption,
+  compactSectionTitle,
+  factTile,
   mapPicker,
   detailMap,
+  detailTopBar,
+  overMediaBlur,
   controlHeights,
   createButtonSize,
   darkColors,
@@ -268,9 +272,13 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
       ink: '#14100D',
       tongue: '#D9705F',
     });
-    expect(coatBlock).toEqual({ stripHeight: 96, darkButtonOutlineOpacity: 0.4 });
+    expect(coatBlock).toEqual({
+      stripHeight: 96,
+      darkButtonOutlineOpacity: 0.4,
+      splitTitle: { fontSize: 26, lineHeight: 30, fontWeight: '800' },
+      kickerGap: 2,
+    });
     expect(mapPicker).toEqual({ height: 240 });
-    expect(detailMap).toEqual({ height: 250 });
     expect(statusDot).toEqual({ size: 10, inset: 6 });
     expect(grabber).toEqual({
       width: 36,
@@ -382,8 +390,8 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(darkTheme.dogTag).toBe(dogTag);
   });
 
-  it('has the marks of a selected or own avatar (ring 2, check 20)', () => {
-    expect(avatarMarks).toEqual({ ring: 2, check: 20 });
+  it('has the marks of a selected or own avatar (ring 2, check 18 of the mock-ups)', () => {
+    expect(avatarMarks).toEqual({ ring: 2, check: 18 });
     expect(lightTheme.avatarMarks).toBe(avatarMarks);
     expect(darkTheme.avatarMarks).toBe(avatarMarks);
   });
@@ -551,5 +559,93 @@ describe('the avatar tokens', () => {
   it('has the stack ring, its overlap and the skeleton pulse', () => {
     expect(avatarStack).toEqual({ ring: 2, overlap: 0.3 });
     expect(skeletonPulse).toEqual({ low: 0.45, duration: 800 });
+  });
+});
+
+describe('the walk detail tokens (mock-ups « Balade »)', () => {
+  it('has the hero map, the sheet over it and its text metrics (iOS values in tests)', () => {
+    expect(detailMap).toEqual({
+      height: 244,
+      overlap: 28,
+      sheetPaddingTop: 20,
+      stickerTop: -14,
+      stickerLeft: 20,
+      stickerClearance: 20,
+      handleTop: 12,
+      handleOpacity: 0.4,
+      titleLineHeight: 30,
+      organizerName: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+      mascotTilt: '-12deg',
+    });
+    // The sheet rises over the map by its own radius.
+    expect(detailMap.overlap).toBe(radii.xl);
+    expect(detailTopBar).toEqual({
+      height: 48,
+      iosTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+      androidTitle: { fontSize: 20, lineHeight: 28, fontWeight: '500' },
+    });
+    expect(factTile).toEqual({
+      height: 52,
+      radius: 16,
+      columns: [1.2, 1],
+      label: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
+    });
+    expect(compactSectionTitle).toEqual({ fontSize: 20, lineHeight: 26, fontWeight: '700' });
+    expect(overMediaBlur).toEqual({ tint: 'default', intensity: 50 });
+    expect(lightTheme.detailMap).toBe(detailMap);
+    expect(darkTheme.factTile).toBe(factTile);
+  });
+
+  it.each([
+    ['ios', 244, 20, 20, 48],
+    ['android', 208, 24, 16, 64],
+  ] as const)(
+    'on %s the map is %p high, the sheet pads %p, the sticker is %p from its left, the bar %p',
+    (os, mapHeight, paddingTop, stickerLeft, barHeight) => {
+      jest.isolateModules(() => {
+        const { Platform } = jest.requireActual<typeof import('react-native')>('react-native');
+        jest.replaceProperty(Platform, 'OS', os);
+        const tokens = jest.requireActual<typeof import('../tokens')>('../tokens');
+        expect(tokens.detailMap.height).toBe(mapHeight);
+        expect(tokens.detailMap.height - tokens.detailMap.overlap).toBe(os === 'ios' ? 216 : 180);
+        expect(tokens.detailMap.sheetPaddingTop).toBe(paddingTop);
+        expect(tokens.detailMap.stickerLeft).toBe(stickerLeft);
+        expect(tokens.detailTopBar.height).toBe(barHeight);
+      });
+      jest.restoreAllMocks();
+    },
+  );
+
+  it('has the colours of the buttons over the map, the compact bar and the empty slots', () => {
+    expect(lightColors).toMatchObject({
+      overMediaFill: '#14100D52',
+      overMediaEdge: '#FFFFFF47',
+      onOverMedia: '#FFFFFF',
+      compactBarEdge: '#1F1A1714',
+      slotEmpty: '#1F1A1759',
+      slotEmptyGlyph: '#1F1A1759',
+    });
+    expect(darkColors).toMatchObject({
+      overMediaFill: '#2A2420A8',
+      overMediaEdge: '#FFFFFF24',
+      onOverMedia: darkColors.text,
+      compactBarEdge: '#FFFFFF24',
+      slotEmpty: darkColors.border,
+      slotEmptyGlyph: darkColors.textMuted,
+    });
+    expect(boxShadows).toMatchObject({
+      overMedia: '0 8px 24px rgba(31,26,23,0.14)',
+      overMediaOpaque: '0 2px 6px rgba(31,26,23,0.2)',
+      compactBar: '0 8px 24px rgba(31,26,23,0.08)',
+    });
+    expect(darkBoxShadows).toMatchObject({
+      overMedia: '0 8px 24px rgba(0,0,0,0.45)',
+      overMediaOpaque: '0 6px 18px rgba(0,0,0,0.5)',
+      compactBar: '0 8px 24px rgba(0,0,0,0.45)',
+    });
+  });
+
+  it('draws the navigation arrow of « Itinéraire » from the mock-up', () => {
+    expect(iconGlyphs.navigate).toEqual([{ path: 'M4 12 20 4l-8 16-2-6-6-2z' }]);
   });
 });

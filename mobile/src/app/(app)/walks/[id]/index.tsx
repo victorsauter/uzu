@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardedRouter } from '@/lib/navigation';
@@ -21,13 +21,17 @@ import {
   Banner,
   CoatBlock,
   DetailScreen,
+  DetailTopBar,
   ErrorState,
-  IconButton,
+  FactGrid,
+  Icon,
   InlineLoading,
+  isTopBarCompact,
   isWalkFull,
   ListGroup,
   ListRow,
   ParticipantsCard,
+  PressableScale,
   Screen,
   SectionHeader,
   SkeletonList,
@@ -39,13 +43,14 @@ import {
   StyledMapView,
   walkStyle,
   type ActionMenuAction,
+  type DetailTopBarVariant,
   type WalkRegistration,
 } from '@/components';
 import { isDefinitiveError } from '@/components/ErrorState';
 import { hasLegalCategoryDog } from '@/lib/care';
 import {
   formatDuration,
-  formatShortDay,
+  formatMeetingDay,
   formatTime,
   formatWalkStart,
   walkTiming,
@@ -66,52 +71,40 @@ async function openInMaps(walk: WalkDetail) {
 }
 
 /**
- * The screen and the round buttons floating over its top (charter 6.2): « Retour » at the left and,
- * when the walk has actions for me, the « … » menu at the right. The navigation header is off: the
- * map takes its place, under the status bar.
+ * The screen and its navigation layer (charter 5.1, 6.2; mock-ups « Balade »): the round « Retour »
+ * and, when the walk has actions for me, the « … » menu floating over the map, then, once the map
+ * is scrolled away, the compact bar with the walk's title (`DetailTopBar`). The navigation header is
+ * off: the map takes its place, under the status bar.
  */
 function WalkFrame({
   menu,
+  title = '',
+  compact = false,
   back = true,
   children,
 }: {
-  menu?: ReactNode;
+  menu?: (variant: DetailTopBarVariant) => ReactNode;
+  /** The title of the compact bar. */
+  title?: string;
+  /** The map is scrolled away: the compact bar replaces the round buttons. */
+  compact?: boolean;
   /** `false` where the screen already offers its own « Retour » (a walk that cannot be found). */
   back?: boolean;
   children: ReactNode;
 }) {
-  const { colors, spacing } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const router = useGuardedRouter();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
       {children}
-      <View
-        testID="walk-floating-bar"
-        pointerEvents="box-none"
-        style={{
-          position: 'absolute',
-          top: insets.top + spacing.sm,
-          left: spacing.lg,
-          right: spacing.lg,
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        {back ? (
-          <IconButton
-            icon="back"
-            variant="material"
-            accessibilityLabel={t.walk.backA11y}
-            onPress={() => router.back()}
-          />
-        ) : (
-          <View />
-        )}
-        {menu}
-      </View>
+      <DetailTopBar
+        compact={compact}
+        title={title}
+        backLabel={t.walk.backA11y}
+        onBack={back ? () => router.back() : undefined}
+        menu={menu}
+      />
     </View>
   );
 }
@@ -202,26 +195,64 @@ function FullWalk({ walk, ...refresh }: { walk: WalkDetail } & RefreshProps) {
   return <WalkDetailContent walk={walk} partial={false} registration={registration} {...refresh} />;
 }
 
-/** A fact of the walk: a quiet cell with its label (`caption`) and its value (`label`). */
-function Fact({ label, value }: { label: string; value: string }) {
-  const { colors, radii, spacing } = useTheme();
+/**
+ * A person or an organisation behind the walk (mock-ups « Balade »): a plain row of 44 on the
+ * sheet, not a card: the avatar (44), the caption above (« Organisée par ») and the name under it
+ * (16/22/600), a chevron when it opens a page.
+ */
+function OrganizerRow({
+  caption,
+  name,
+  avatar,
+  accessibilityLabel,
+  onPress,
+  testID,
+}: {
+  caption: string;
+  name: string;
+  avatar?: ReactNode;
+  accessibilityLabel?: string;
+  onPress?: () => void;
+  testID?: string;
+}) {
+  const { spacing, controlHeights, detailMap } = useTheme();
+  const content = (
+    <>
+      {avatar}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="caption" color="textMuted">
+          {caption}
+        </Text>
+        <Text numberOfLines={1} style={detailMap.organizerName}>
+          {name}
+        </Text>
+      </View>
+      {onPress ? <Icon name="chevron" size="md" color="textMuted" /> : null}
+    </>
+  );
+  const row = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: controlHeights.md,
+  } as const;
+  if (!onPress) {
+    return (
+      <View testID={testID} style={row}>
+        {content}
+      </View>
+    );
+  }
   return (
-    <View
-      accessible
-      accessibilityLabel={`${label} : ${value}`}
-      style={{
-        flexGrow: 1,
-        flexBasis: '45%',
-        backgroundColor: colors.surface,
-        borderRadius: radii.md,
-        padding: spacing.md,
-      }}
+    <PressableScale
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={row}
     >
-      <Text variant="caption" color="textMuted">
-        {label}
-      </Text>
-      <Text variant="label">{value}</Text>
-    </View>
+      {content}
+    </PressableScale>
   );
 }
 
@@ -243,12 +274,15 @@ function WalkDetailContent({
 } & RefreshProps) {
   const router = useGuardedRouter();
   const { user } = useSession();
-  const { colors, radii, spacing, detailMap } = useTheme();
+  const { spacing, detailMap, detailTopBar } = useTheme();
+  const insets = useSafeAreaInsets();
   const accept = useAcceptRegistration(walk.id);
   const decline = useDeclineRegistration(walk.id);
   const cancelWalk = useCancelWalk(walk.id);
   const stopSeries = useStopSeries(walk.id);
   const [organizerError, setOrganizerError] = useState<string | null>(null);
+  // The map is scrolled away: the compact bar with the title takes the round buttons' place.
+  const [compact, setCompact] = useState(false);
 
   const cancelled = walk.status === 'Cancelled';
   const timing = walkTiming(walk);
@@ -333,77 +367,108 @@ function WalkDetailContent({
     else if (action === 'report') router.push(reportHref('walk', walk.id, walk.title));
   }
 
+  // The sheet rises over the bottom of the map (`DetailScreen` `sheet`, charter 3.4, 6.2).
   const map = (
-    <>
-      <View style={{ height: detailMap.height }}>
-        <StyledMapView
-          testID="walk-map"
-          style={{ flex: 1 }}
-          initialRegion={regionAround(walk.location, 0.01)}
-          scrollEnabled={false}
-          zoomEnabled={false}
-          rotateEnabled={false}
-          pitchEnabled={false}
-        >
-          <PinMarker
-            kind={walkStyle(walk.isProfessional)}
-            pinTestID="walk-pin"
-            coordinate={walk.location}
-            title={walk.locationLabel}
-          />
-        </StyledMapView>
-      </View>
-      {/* The sheet rising over the map: its top corners (charter 3.4, 6.2). */}
-      <View
-        testID="walk-sheet-top"
-        style={{
-          height: radii.xl,
-          marginTop: -radii.xl,
-          backgroundColor: colors.background,
-          borderTopLeftRadius: radii.xl,
-          borderTopRightRadius: radii.xl,
-        }}
-      />
-    </>
+    <View style={{ height: detailMap.height }}>
+      <StyledMapView
+        testID="walk-map"
+        style={{ flex: 1 }}
+        initialRegion={regionAround(walk.location, 0.01)}
+        // Android: the Google logo sits at the bottom left of the map, under the sheet. Pad the map so
+        // it shows whole above the sheet, and above the sticker of a weekly walk. iOS keeps Apple's
+        // mark as it is.
+        mapPadding={
+          Platform.OS === 'android'
+            ? {
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: detailMap.overlap + (walk.repeatsWeekly ? detailMap.stickerClearance : 0),
+              }
+            : undefined
+        }
+        scrollEnabled={false}
+        zoomEnabled={false}
+        rotateEnabled={false}
+        pitchEnabled={false}
+      >
+        <PinMarker
+          kind={walkStyle(walk.isProfessional)}
+          pinTestID="walk-pin"
+          coordinate={walk.location}
+          title={walk.locationLabel}
+        />
+      </StyledMapView>
+    </View>
   );
 
-  const header = (
-    <View style={{ gap: spacing.sm }}>
-      {cancelled ? <Banner message={t.walk.cancelledBanner} /> : null}
-      {!cancelled && timing === 'past' ? <Banner message={t.walk.pastBanner} /> : null}
-      {!cancelled && timing === 'started' ? <Banner message={t.walk.startedBanner} /> : null}
-      {walk.hasBlockedParticipant ? (
-        <Banner tone="warning" message={t.walk.blockedWarning} />
-      ) : null}
-      {!partial && hasLegalCategoryDog(walk.participants.map((participant) => participant.dog)) ? (
-        <Banner tone="warning" message={t.walk.legalBanner} />
-      ) : null}
+  const banners = [
+    cancelled ? <Banner key="cancelled" message={t.walk.cancelledBanner} /> : null,
+    !cancelled && timing === 'past' ? <Banner key="past" message={t.walk.pastBanner} /> : null,
+    !cancelled && timing === 'started' ? (
+      <Banner key="started" message={t.walk.startedBanner} />
+    ) : null,
+    walk.hasBlockedParticipant ? (
+      <Banner key="blocked" tone="warning" message={t.walk.blockedWarning} />
+    ) : null,
+    !partial && hasLegalCategoryDog(walk.participants.map((participant) => participant.dog)) ? (
+      <Banner key="legal" tone="warning" message={t.walk.legalBanner} />
+    ) : null,
+  ].filter(Boolean);
+  const badges = [
+    walk.isProfessional ? <Badge key="pro" tone="pro" label={t.walk.professional} /> : null,
+    walk.access === 'Approval' ? (
+      <Badge key="approval" tone="info" label={t.walk.approval} />
+    ) : null,
+    full ? <Badge key="full" tone="danger" label={t.walk.full} /> : null,
+    walk.hasBlockedParticipant ? (
+      <Badge
+        key="blocked"
+        tone="warning"
+        icon="warning"
+        label={t.walk.blockedParticipant}
+        accessibilityLabel={t.walk.blockedParticipantA11y}
+      />
+    ) : null,
+  ].filter(Boolean);
 
-      {walk.repeatsWeekly ? <StickerBadge icon="repeat" label={t.walk.weekly} /> : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        {walk.isProfessional ? <Badge tone="pro" label={t.walk.professional} /> : null}
-        {walk.access === 'Approval' ? <Badge tone="info" label={t.walk.approval} /> : null}
-        {full ? <Badge tone="danger" label={t.walk.full} /> : null}
-        {walk.hasBlockedParticipant ? (
-          <Badge
-            tone="warning"
-            icon="warning"
-            label={t.walk.blockedParticipant}
-            accessibilityLabel={t.walk.blockedParticipantA11y}
-          />
-        ) : null}
+  // The top of the sheet (mock-ups « Balade »): title and date line 4 apart, then the organiser row,
+  // 12 below; the « Chaque semaine » sticker sits on the sheet's edge (`sheetEdge`).
+  const header = (
+    <View>
+      {banners.length > 0 ? (
+        <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>{banners}</View>
+      ) : null}
+      {badges.length > 0 ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: spacing.xs,
+            marginBottom: spacing.sm,
+          }}
+        >
+          {badges}
+        </View>
+      ) : null}
+      <View style={{ gap: spacing.xs }}>
+        <Text
+          variant="title"
+          accessibilityRole="header"
+          style={{ lineHeight: detailMap.titleLineHeight }}
+        >
+          {walk.title}
+        </Text>
+        <Text variant="detail" color="textMuted">
+          {`${formatWalkStart(walk.startsAt)} · ${formatDuration(walk.durationMinutes)}`}
+        </Text>
       </View>
-      <Text variant="title" accessibilityRole="header">
-        {walk.title}
-      </Text>
-      <Text color="textMuted">
-        {`${formatWalkStart(walk.startsAt)} · ${formatDuration(walk.durationMinutes)}`}
-      </Text>
-      <ListGroup>
+      <View style={{ marginTop: spacing.md, gap: spacing.md }}>
         {walk.organizer ? (
-          <ListRow
-            title={walk.organizer.displayName}
-            subtitle={t.walk.organizer}
+          <OrganizerRow
+            testID="walk-organizer"
+            caption={t.walk.organizer}
+            name={walk.organizer.displayName}
             avatar={
               <Avatar
                 name={walk.organizer.displayName}
@@ -416,75 +481,98 @@ function WalkDetailContent({
             onPress={() => openUser(walk.organizer!.id)}
           />
         ) : (
-          <ListRow
-            title={t.walk.organizerDeleted}
-            subtitle={t.walk.organizer}
+          <OrganizerRow
+            testID="walk-organizer"
+            caption={t.walk.organizer}
+            name={t.walk.organizerDeleted}
             avatar={<Avatar name="" size="md" decorative />}
           />
         )}
         {walk.organization ? (
-          <ListRow
-            title={walk.organization.name}
-            subtitle={t.walk.organizationOf}
+          <OrganizerRow
+            caption={t.walk.organizationOf}
+            name={walk.organization.name}
+            avatar={<Avatar name="" placeholderIcon="building" size="md" decorative />}
             accessibilityLabel={format(t.walk.organizationA11y, { name: walk.organization.name })}
             onPress={() => openOrganization(walk.organization!.id)}
           />
         ) : null}
-      </ListGroup>
+      </View>
     </View>
   );
 
   return (
     <WalkFrame
+      title={walk.title}
+      compact={compact}
       menu={
-        menuActions.length > 0 ? (
-          <ActionMenu
-            testID="walk-menu"
-            variant="material"
-            label={t.walk.moreA11y}
-            actions={menuActions}
-            onAction={onMenuAction}
-          />
-        ) : undefined
+        menuActions.length > 0
+          ? (variant) => (
+              <ActionMenu
+                testID="walk-menu"
+                variant={variant}
+                label={t.walk.moreA11y}
+                actions={menuActions}
+                onAction={onMenuAction}
+              />
+            )
+          : undefined
       }
     >
       <DetailScreen
         testID="walk-detail"
         media={map}
+        sheet
+        sheetEdge={
+          walk.repeatsWeekly ? <StickerBadge icon="repeat" label={t.walk.weekly} /> : undefined
+        }
         header={header}
         actionBar={registration?.actionBar}
         refreshing={refreshing}
         onRefresh={onRefresh}
+        onScrollOffset={(offset) =>
+          setCompact(isTopBarCompact(offset, detailMap.height, detailTopBar.height, insets.top))
+        }
       >
-        <View style={{ marginTop: spacing.lg }}>
+        <View style={{ marginTop: spacing.md }}>
           {/* The only coat block of the screen: where and when to meet. */}
           <CoatBlock
             coat="warmBlack"
+            layout="split"
             kicker={t.walk.meetingPointKicker}
-            title={`${formatShortDay(walk.startsAt)} · ${formatTime(walk.startsAt)}`}
+            title={formatMeetingDay(walk.startsAt)}
+            titleEnd={formatTime(walk.startsAt)}
             text={walk.locationLabel}
-            button={{ label: t.walk.directions, onPress: () => void openInMaps(walk) }}
+            button={{
+              label: t.walk.directions,
+              icon: 'navigate',
+              onPress: () => void openInMaps(walk),
+            }}
           />
         </View>
 
         {/* The number of dogs is the figure of the participants section, further down. */}
-        <View
-          testID="walk-facts"
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md }}
-        >
-          <Fact label={t.walk.factSizes} value={sizesLabel(walk.allowedSizes)} />
-          <Fact label={t.walk.leash} value={enumLabel('LeashRule', walk.leashRule)} />
-          <Fact label={t.walk.access} value={enumLabel('WalkAccess', walk.access)} />
-          <Fact label={t.walk.duration} value={formatDuration(walk.durationMinutes)} />
+        <View style={{ marginTop: spacing.md }}>
+          <FactGrid
+            testID="walk-facts"
+            variant="tile"
+            facts={[
+              { label: t.walk.factSizes, value: sizesLabel(walk.allowedSizes) },
+              { label: t.walk.leash, value: t.walk.leashFact[walk.leashRule] },
+              { label: t.walk.access, value: enumLabel('WalkAccess', walk.access) },
+              { label: t.walk.duration, value: formatDuration(walk.durationMinutes) },
+            ]}
+          />
         </View>
 
         {partial ? (
           <InlineLoading />
         ) : (
           <>
-            <SectionHeader title={t.walk.description} />
+            {/* Not in the original mock-up: placed by the owner's extra mock-up (#81). */}
+            <SectionHeader title={t.walk.description} compact />
             <Text>{walk.description || t.walk.noDescription}</Text>
-            <SectionHeader title={t.walk.rules} />
+            <SectionHeader title={t.walk.rules} compact />
             <Text>{walk.rules || t.walk.noRules}</Text>
 
             <View style={{ marginTop: spacing.xl }}>
@@ -523,7 +611,8 @@ function WalkDetailContent({
               <View style={{ marginTop: spacing.xl }}>{registration.section}</View>
             ) : null}
 
-            <SectionHeader title={t.thread.title} />
+            {/* Closes the page (owner's extra mock-up, #81): a quiet sentence until my dog is in. */}
+            <SectionHeader title={t.thread.title} compact />
             {canUseThread(walk) ? (
               <ListGroup>
                 <ListRow
@@ -537,12 +626,14 @@ function WalkDetailContent({
                 />
               </ListGroup>
             ) : (
-              <Text color="textMuted">{t.thread.hiddenReason}</Text>
+              <Text variant="detail" color="textMuted" testID="thread-hidden-reason">
+                {t.thread.hiddenReason}
+              </Text>
             )}
 
             {canShareSouvenirFromWalk(walk) ? (
               <>
-                <SectionHeader title={t.souvenir.sectionTitle} />
+                <SectionHeader title={t.souvenir.sectionTitle} compact />
                 <ListGroup>
                   <ListRow
                     icon="photo"

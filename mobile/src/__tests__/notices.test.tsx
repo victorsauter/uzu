@@ -70,7 +70,7 @@ describe('the reminder of the registration panel', () => {
 
   it('appears once a category 1 or 2 dog is chosen, and goes when it is unchecked', async () => {
     await openWalk(walk, [testDog, myCategory2Dog] as never);
-    // Nothing chosen yet: nothing to warn about.
+    // Only the first dog is chosen beforehand, without a category: nothing to warn about.
     expect(screen.queryByText(t.walk.legalRegisterReminder)).toBeNull();
 
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'Rex' }));
@@ -83,7 +83,8 @@ describe('the reminder of the registration panel', () => {
 
   it('does not appear for a dog without a category', async () => {
     await openWalk(walk, [testDog, myCategory2Dog] as never);
-    await fireEvent.press(await screen.findByRole('checkbox', { name: testDog.name }));
+    // The first dog, chosen beforehand, has no category.
+    await screen.findByRole('checkbox', { name: `${testDog.name}, choisi` });
     expect(screen.queryByText(t.walk.legalRegisterReminder)).toBeNull();
   });
 });

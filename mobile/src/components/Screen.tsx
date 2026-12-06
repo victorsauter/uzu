@@ -22,7 +22,7 @@ import {
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { useHeaderInsetBehavior } from '@/lib/stackHeader';
-import { useTheme } from '@/theme';
+import { useTheme, type ColorTokens } from '@/theme';
 
 import { FormScrollProvider } from './FormScroll';
 import { useHideTabBar, useTabBarInset } from './TabBar';
@@ -64,6 +64,10 @@ export interface ScreenProps {
    * last title stays visible) or `none`, for a thread whose list ends right on the docked bar.
    */
   footerGap?: 'section' | 'none';
+  /** Called with the vertical offset of the scroll view each time it scrolls (a compact header that appears). */
+  onScrollOffset?: (y: number) => void;
+  /** The colour behind the content, `background` by default: the walk page's sheet is `surface` in dark. */
+  background?: keyof ColorTokens;
 }
 
 /**
@@ -167,6 +171,8 @@ export function Screen({
   avoidKeyboard = true,
   footer,
   footerGap = 'section',
+  onScrollOffset,
+  background = 'background',
 }: PropsWithChildren<ScreenProps>) {
   const { colors, spacing } = useTheme();
   const tabBarInset = useTabBarInset();
@@ -243,6 +249,7 @@ export function Screen({
         contentInsetAdjustmentBehavior={headerInset}
         onScroll={(event) => {
           scrollOffset.current = event.nativeEvent.contentOffset.y;
+          onScrollOffset?.(scrollOffset.current);
         }}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
@@ -267,7 +274,7 @@ export function Screen({
     <SafeAreaView
       ref={rootRef}
       edges={screenEdges(edges, hasFooter)}
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: colors[background] }}
       onLayout={() =>
         measureScreenTop(rootRef.current, (y) => {
           if (Number.isFinite(y)) setWindowTop(Math.max(0, y));

@@ -355,3 +355,86 @@ describe('CoatBlock as one target', () => {
     expect(screen.getByRole('button', { name: 'Ajouter un chien' })).toBeTruthy();
   });
 });
+
+describe('CoatBlock split layout (the « Rendez-vous » block of the mock-ups « Balade »)', () => {
+  const meeting = (scheme: 'light' | 'dark' = 'light', onPress = () => {}) =>
+    renderWithTheme(
+      <CoatBlock
+        coat="warmBlack"
+        layout="split"
+        kicker="Rendez-vous"
+        title="jeudi 10 déc."
+        titleEnd="18:30"
+        text="Parking de la mairie, Seppois-le-Haut"
+        button={{ label: 'Itinéraire', icon: 'navigate', onPress }}
+      />,
+      scheme,
+    );
+
+  it('puts the kicker over the day at the left and the time at the right, both 26/30, bottom-aligned', async () => {
+    await meeting();
+    const row = screen.getByTestId('coat-split-title-row');
+    expect(flat(row)).toMatchObject({
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+    });
+    const left = row.children[0] as unknown as { props: { style?: unknown } };
+    expect(flat(left)).toMatchObject({ gap: 2 });
+    for (const text of ['jeudi 10 déc.', '18:30']) {
+      expect(flat(screen.getByText(text))).toMatchObject({
+        fontSize: 26,
+        lineHeight: 30,
+        color: lightTheme.colors.onPro,
+      });
+    }
+    expect(labelColour('Rendez-vous')).toBe(lightTheme.colors.infoSoft);
+  });
+
+  it('puts the address and the button with its icon on one row, 12 under the first', async () => {
+    const onPress = jest.fn();
+    await meeting('light', onPress);
+    expect(block('warmBlack')).toMatchObject({ gap: 12, padding: 16, borderRadius: 28 });
+    const row = screen.getByTestId('coat-split-text-row');
+    expect(flat(row)).toMatchObject({ flexDirection: 'row', alignItems: 'center', gap: 12 });
+    expect(flat(screen.getByText('Parking de la mairie, Seppois-le-Haut'))).toMatchObject({
+      flex: 1,
+      fontSize: 15,
+      lineHeight: 20,
+    });
+    const itinerary = button('Itinéraire');
+    expect(row).toContainElement(itinerary);
+    expect(flat(itinerary)).toMatchObject({
+      backgroundColor: '#3A291B',
+      minHeight: 44,
+      paddingLeft: 14,
+      paddingRight: 16,
+      gap: 6,
+    });
+    expect(screen.getByTestId('glyph-navigate', { includeHiddenElements: true }).props.stroke).toBe(
+      lightTheme.colors.onCoatButton,
+    );
+    await fireEvent.press(itinerary);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the dark tonal button with its outline, and the fawn kicker', async () => {
+    await meeting('dark');
+    expect(block('warmBlack').backgroundColor).toBe(darkTheme.colors.surfaceMuted);
+    expect(flat(button('Itinéraire'))).toMatchObject({
+      backgroundColor: darkTheme.colors.coatButton,
+      borderColor: withAlpha(darkTheme.colors.primary, 0.4),
+    });
+    expect(labelColour('Rendez-vous')).toBe(darkTheme.colors.primary);
+  });
+
+  it('leaves the stacked layout as it was (no split rows)', async () => {
+    await renderWithTheme(
+      <CoatBlock coat="warmBlack" title="T" button={{ label: 'Itinéraire', onPress: () => {} }} />,
+    );
+    expect(screen.queryByTestId('coat-split-title-row')).toBeNull();
+    expect(block('warmBlack')).toMatchObject({ gap: 8 });
+    expect(flat(button('Itinéraire'))).toMatchObject({ paddingHorizontal: 18 });
+    expect(flat(button('Itinéraire')).paddingLeft).toBeUndefined();
+  });
+});

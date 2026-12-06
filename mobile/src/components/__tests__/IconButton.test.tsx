@@ -269,3 +269,78 @@ describe('IconButton press feedback', () => {
     });
   });
 });
+
+describe('IconButton over the hero map (overMedia, mock-ups « Balade »)', () => {
+  const circleOf = () => StyleSheet.flatten(screen.getByTestId('ib-face-circle').props.style);
+  /** Every colour drawn in the tree, as text: the fill of the glass sits deep inside the circle. */
+  const fills = () => JSON.stringify(screen.toJSON());
+
+  it.each([
+    ['light', lightTheme, '#FFFFFF'],
+    ['dark', darkTheme, darkTheme.colors.text],
+  ] as const)(
+    'on iOS: a dark glass circle of 44 with a 1 px edge and a light glyph (%s)',
+    async (scheme, theme, glyph) => {
+      await renderButton('overMedia', scheme);
+      expect(faceStyle()).toMatchObject({ width: 44, height: 44 });
+      expect(circleOf()).toMatchObject({
+        width: 44,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: theme.colors.overMediaEdge,
+        boxShadow: theme.boxShadows.overMedia,
+      });
+      expect(circleOf().backgroundColor).toBeUndefined();
+      // The dark fill is laid over the blur, inside the circle.
+      expect(fills()).toContain(theme.colors.overMediaFill);
+      expect(iconNodes()[0]!.props).toMatchObject({ size: 24, tintColor: glyph });
+    },
+  );
+
+  it('on Android: an opaque surface circle of 48, a text glyph, the mock-up shadow', async () => {
+    Platform.OS = 'android';
+    await renderButton('overMedia');
+    expect(faceStyle()).toMatchObject({ width: 48, height: 48 });
+    expect(circleOf()).toMatchObject({
+      width: 48,
+      backgroundColor: lightTheme.colors.surface,
+      boxShadow: '0 2px 6px rgba(31,26,23,0.2)',
+    });
+    expect(circleOf().borderWidth).toBeUndefined();
+    expect(fills()).not.toContain(lightTheme.colors.overMediaFill);
+    expect(iconNodes()[0]!.props).toMatchObject({ size: 24, tintColor: lightTheme.colors.text });
+    expect(boxStyle()).toMatchObject({ width: 48, height: 48 });
+  });
+
+  it('on Android in dark: the surface circle gets a 1 px border', async () => {
+    Platform.OS = 'android';
+    await renderButton('overMedia', 'dark');
+    expect(circleOf()).toMatchObject({
+      backgroundColor: darkTheme.colors.surface,
+      borderWidth: 1,
+      borderColor: darkTheme.colors.border,
+      boxShadow: darkTheme.boxShadows.overMediaOpaque,
+    });
+    expect(iconNodes()[0]!.props.tintColor).toBe(darkTheme.colors.text);
+  });
+
+  it('leaves the material variant untouched (the map buttons)', async () => {
+    Platform.OS = 'android';
+    await renderButton('material');
+    expect(screen.queryByTestId('ib-face-circle')).toBeNull();
+    expect(iconNodes()[0]!.props).toMatchObject({ size: 20, tintColor: lightTheme.colors.primary });
+  });
+});
+
+describe('IconButton in the compact title bar (bar)', () => {
+  it.each([
+    ['ios', 44, lightTheme.colors.primary],
+    ['android', 48, lightTheme.colors.text],
+  ] as const)('on %s: a bare glyph of 24 in a box of %p', async (os, box, tint) => {
+    Platform.OS = os;
+    await renderButton('bar');
+    expect(boxStyle()).toMatchObject({ width: box, height: box });
+    expect(circle()).not.toHaveProperty('backgroundColor');
+    expect(iconNodes()[0]!.props).toMatchObject({ size: 24, tintColor: tint });
+  });
+});

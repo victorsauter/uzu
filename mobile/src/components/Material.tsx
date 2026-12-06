@@ -255,7 +255,7 @@ function subscribeReduceTransparency(listener: () => void) {
 const reduceTransparencySnapshot = () => reduceTransparency;
 
 /** « Réduire la transparence » is on (iOS): materials become opaque. */
-function useReduceTransparency(): boolean {
+export function useReduceTransparency(): boolean {
   return useSyncExternalStore(
     subscribeReduceTransparency,
     reduceTransparencySnapshot,

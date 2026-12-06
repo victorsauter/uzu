@@ -440,6 +440,8 @@ on 04/12/2026) or « new ».
 | On material | 44 on iOS, 48 on Android | Glass circle (iOS) or opaque `surface` circle with shadow (Android), over a map or photo |
 | Map (`variant="map"`) | 44 on iOS, 48 on Android | The two round buttons over the « Carte » (« Agenda », « Ma position »): `Material` `tint="cream"`, never glass. iOS: cream capsule; Android: `#FFFDF9` with a 1 px `#E3D3BC` border and `boxShadows.mapButtonOpaque` (`0 2px 8px`, 16 %). Glyph `primary` in light, `text` (`#F6EEE2`) in dark, on `#2A2420` with `#4D4239`. **In code** (#84) |
 | Compact | 36, target 44 | Quiet circle inside a card header (« … ») |
+| Over media (`overMedia`, #86) | 44 on iOS, 48 on Android | iOS: dark glass circle (`overMediaFill` over a blur `overMediaBlur`, 1 px `overMediaEdge`, shadow `overMedia`), `onOverMedia` glyph 24. Android: opaque `surface` circle, `text` glyph 24, shadow `overMediaOpaque`; in dark a 1 px `border` edge. iOS with Reduce Transparency draws the Android circle |
+| Bar (`bar`, #86) | target (44 iOS, 48 Android) | Bare glyph 24 in a compact title bar: `primary` on iOS, `text` on Android |
 
 - Every icon button has an accessibility label in French (« Retour », « Plus d'actions », « Agenda »);
   the prop is required.
@@ -447,6 +449,8 @@ on 04/12/2026) or « new ».
   drawn in it. The compact circle is `surfaceMuted` with a `text` icon 20 (the charter said only
   « quiet circle »). On Android the material circle is `Material`'s solid surface (`materialFallback`,
   nearly opaque) with the floating shadow.
+- The back and « … » buttons over the hero map of a detail screen use `overMedia` (mock-ups « Balade »);
+  the `material` and `map` variants are unchanged.
 
 ### 4.3 TextLink
 
@@ -585,6 +589,13 @@ only (« Chaque semaine », « 8 places restantes »).
   `CoatBlock` itself (no `Button` variant has these colours); the fawn block in dark and the sand block
   use `Button` (`primary`, `tonal`). The kicker is `onPrimary` (fawn), sand `infoSoft` (warm black) or
   `info` (sand) in light; `primary` or `textMuted` in dark.
+- **Split layout (In code, #86):** `layout="split"` draws the « Rendez-vous » block of the walk page
+  in two rows 12 apart (the block's gap): the kicker over the title at the left (2 apart,
+  `coatBlock.kickerGap`) and `titleEnd` at the right, both in the display face 26 / 30
+  (`coatBlock.splitTitle`) and bottom-aligned; then the text (`detail`, it wraps) at the left and the
+  button at the right. `button.icon` puts a glyph 20 before the label (the navigation arrow of
+  « Itinéraire »; padding 14 before the icon, 16 after the label). The default `stacked` layout is
+  unchanged.
 - **At most one per screen.** Never two blocks of the same weight.
 - When the block opens something, the whole block is the target; its light button repeats the same
   action and is read as one element by the screen reader.
@@ -625,6 +636,9 @@ only (« Chaque semaine », « 8 places restantes »).
   `first` for the first section of a screen (no 24 above). The title has the role `header`. The
   action is a `TextLink` (4.3, role `button`), pulled back so that the row keeps the height of its
   title.
+- **Compact (In code, #86):** `compact` draws the title 20 / 26 / 700 (`compactSectionTitle`) and the
+  figure in `label` (15 / 600, `textMuted`) on the title's baseline, same 24 / 12 rhythm. Used by the
+  sections of the walk page (Description, Règles, Participants, Discussion, Souvenir).
 
 ### 4.10 Fields
 
@@ -688,7 +702,8 @@ are `info`. The mascot keeps its own colours in dark.
   the action bar; the circle is `Avatar` `kind="dog"`, so the paw on sand is the shared fallback; ring and check from `avatarMarks`); the walk registration panel
   (`WalkRegistrationPanel.tsx`) moves onto it in phase D.
 - The member's dogs as round avatars of 44, in one line.
-- Selected: a fawn ring and a check. A dog without a photo: the paw on sand.
+- Selected: a fawn ring and a check (18 since #86, `avatarMarks.check`). A dog without a photo: the
+  paw on sand.
 - Each avatar is a toggle with a label (« Filou, Moyen, choisi »).
 
 ### 4.13 Slots summary
@@ -699,7 +714,8 @@ are `info`. The mascot keeps its own colours in dark.
 - **More than eight places (Decided):** eight slots, then a « +N » marker for the places not drawn
   (« +4 » for a twelve-place walk); the summary never wraps to a second line. A walk without a place
   limit shows only the registered dogs, with the same « +N » beyond eight.
-- A filled slot shows the dog's photo; an empty slot is a dashed circle with an outline paw.
+- A filled slot shows the dog's photo; an empty slot is a dashed circle with an outline paw (since
+  #86: edge `slotEmpty`, paw `rowPaw` 16 in `slotEmptyGlyph`, the mock-up values).
 - The member's own dog gets a fawn ring.
 - It is a summary: decorative for the screen reader, which reads the count (« 3 chiens sur 8 »).
 - Under it, one row per member (section 4.8, avatar row 68), the whole row tappable.
@@ -741,7 +757,8 @@ are `info`. The mascot keeps its own colours in dark.
   on the keyboard through the screen's keyboard padding; a `summary` line may replace the reason;
   two buttons stack at 130 % text).
 - Docked at the bottom of a form or detail screen, over the content, inside the safe area.
-- Holds the primary button (52) or one line: dog selector + primary button.
+- Holds the primary button (52) or one line: dog selector + primary button, 12 apart (`spacing.md`,
+  since #86; it was 8).
 - When the primary button is disabled, its reason shows just above it (`caption`), never under it.
 - iOS: the cream material of the tab bar (4.18), top corners radius 24, 1 px edge at the top and sides,
   shadow `0 -8 24`. Android: opaque `surface`, square, 1 px top `border` and a soft upward shadow
@@ -926,6 +943,18 @@ Order, top to bottom:
 - Secondary actions in the « … » menu, delete included. A secondary action that must be visible is a
   `tonal` button in the content.
 - After scroll, a compact header with the title (glass on iOS, opaque with hairline on Android).
+  **In code (#86):** `DetailTopBar` (templates). Over the media, the round `overMedia` back and « … »
+  float at the top inset plus 8, 16 from the sides. Once the sheet reaches the bar
+  (`isTopBarCompact`), they fade into a bar under the status bar: iOS 48 high, glass (`Material` tint
+  over a blur, `capsuleFill`, 1 px `compactBarEdge`, shadow `compactBar`), title 16 / 22 / 600 centred
+  between `bar` icon buttons; Android 64 high, opaque (`background`, `surface` in dark), 1 px `border`,
+  title 20 / 28 / 500 at the left after the back arrow (`detailTopBar`). With Reduce Transparency the
+  iOS bar is opaque too.
+- **Sheet (In code, #86):** `DetailScreen` `sheet` draws the body as a sheet rising 28 over the media
+  (`detailMap.overlap`), top radius 28, `background` (`surface` in dark), padding top 20 on iOS and 24
+  on Android, with the Android drag handle (32 × 4, `textMuted` at 40 %, 12 from the top). `sheetEdge`
+  holds what sits astride its top edge (the sticker badge, 14 above it, 20 from the left on iOS and 16
+  on Android).
 - Strong element: one coat block (for a walk, the rendez-vous).
 
 ### 5.2 Form
@@ -1049,19 +1078,37 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 
 **In code** since D6; the registered state's moment (the capsule, the happy-mascot line) since E2.
 
-1. The map at the top, full width (about 250), under the top inset, with floating back and « … ».
-2. A sheet rising over the map (`background`, top radius 28): sticker badge « Chaque semaine »,
-   title, date line, organiser row (avatar 44, « Organisée par »).
-3. Rendez-vous as the warm-black coat block: kicker « Rendez-vous », big date and time in the display
-   face, address, dark tonal button « Itinéraire ».
-4. Facts as a 2 × 2 grid of quiet cells: « Gabarits », « Laisse », « Accès », « Durée » (label `caption`, value
-   `label`).
-5. Participants: SectionHeader with « 0 / 8 »; slots summary; one row per member (« Toi », « avec
-   Filou · Moyen »). Empty: mascot « curious » 44 and « Aucun chien inscrit pour l'instant. »
-6. Registration bar, docked, **one line**: the dog selector (44 avatars) and the `primary` button
-   next to it. With no dog chosen the button is disabled and its reason « Choisis au moins un chien »
-   shows just above the bar (`caption`), as section 4.17 requires; with a dog chosen the button reads
-   « Inscrire Filou ».
+Redrawn on the mock-ups « Balade » (iOS and Android, light and dark) in #86.
+
+1. The map at the top, full width, under the top inset (`detailMap.height`: 244 on iOS, 208 on
+   Android), with the round `overMedia` back and « … » over it (section 4.2); once scrolled, the
+   compact title bar (section 5.1). On Android the map is padded at the bottom by the sheet's
+   overlap, plus `detailMap.stickerClearance` (20) on a weekly walk, so the Google logo shows whole
+   above the sheet and the sticker (Google's terms); iOS keeps Apple's mark unpadded.
+2. A sheet rising 28 over the map (section 5.1): sticker badge « Chaque semaine » astride its top edge
+   (14 above, 20 from the left on iOS, 16 on Android, tilted -2°), title (`title`, line 30), date line
+   (`detail`, `textMuted`), then the organiser as a plain row: avatar 44, « Organisée par » (`caption`)
+   over the name (16 / 22 / 600), chevron; the whole row opens the profile.
+3. Rendez-vous as the warm-black coat block in the split layout (section 4.7): kicker « Rendez-vous »
+   over the long day (« jeudi 10 déc. ») at the left and the time at the right, both 26 / 30 in the
+   display face; then the address and the dark tonal « Itinéraire » with the navigation arrow on one
+   row (it opens the directions).
+4. Facts as a 2 × 2 grid of tiles (`FactGrid` `variant="tile"`, `factTile`): height 52, radius 16,
+   `surface` (`surfaceMuted` in dark), columns 1.2 : 1, label 12 / 16 `textMuted`, value `label` on one
+   line: « Gabarits », « Laisse » (« Obligatoire » or « Facultative »), « Accès », « Durée ».
+5. Description and Règles (when the walk has them), each a compact SectionHeader (section 4.9) and its
+   text.
+6. Participants: compact SectionHeader with « 0 / 8 »; slots summary; one row per member (« Toi »,
+   « avec Filou · Moyen »). Empty: the curious mascot (tilted -12°) and « Aucun chien inscrit pour
+   l'instant. » in `detail` `textMuted`.
+7. « Discussion de la balade » closes the page: the thread card for a member, only the muted sentence
+   for a walk not joined (no card). The souvenir section follows a finished walk.
+8. Registration bar, docked, **one line**: the dog selector (44 avatars) and the `primary` button
+   next to it, 12 apart. The first dog that may come is chosen beforehand (`defaultDogSelection`: the
+   first choice without an unavailable reason, none once the member has a registration on the walk or
+   another owner registered one of the dogs), so the button reads « Inscrire Filou » at once; the member
+   can still change the choice, and the request is the same. Unchecked, the button is disabled and its
+   reason « Choisis au moins un chien » shows just above the bar (`caption`), as section 4.17 requires.
 
 **Registered state:**
 

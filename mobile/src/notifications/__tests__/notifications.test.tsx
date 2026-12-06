@@ -672,7 +672,8 @@ describe('asking for permission', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await sessionStore.set(authResponse());
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walkId}` });
-    await fireEvent.press(await screen.findByRole('checkbox', { name: dog.name }));
+    // The first dog that can come is chosen beforehand.
+    await screen.findByRole('checkbox', { name: `${dog.name}, choisi` });
     await fireEvent.press(screen.getByRole('button', { name: /^Inscrire/ }));
     await waitFor(() =>
       expect(alert).toHaveBeenCalledWith(

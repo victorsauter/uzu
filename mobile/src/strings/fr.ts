@@ -657,6 +657,8 @@ export const fr = {
     /** Label of the cell of the facts grid (the form keeps « Gabarits admis »). */
     factSizes: 'Gabarits',
     leash: 'Laisse',
+    /** Value of the « Laisse » cell of the facts: the label already says « Laisse ». */
+    leashFact: { LeashRequired: 'Obligatoire', OffLeashAllowed: 'Facultative' },
     access: 'Accès',
     rules: 'Règles',
     noRules: 'Pas de règle particulière.',

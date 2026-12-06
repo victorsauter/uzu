@@ -15,6 +15,11 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   hint?: string;
   /** Name in the form's errors, to scroll to it when it is the first in error. */
   name?: string;
+  /**
+   * With `multiline`: the lines the box starts at (3 by default). One line is a 52 field that grows
+   * as the text does (the description and the rules of a walk), its placeholder kept on one line.
+   */
+  lines?: number;
 }
 
 /**
@@ -33,16 +38,22 @@ export function TextField({
   hint,
   name,
   multiline,
+  lines,
   onFocus,
   onBlur,
   ...props
 }: TextFieldProps) {
   const { theme, box } = useFieldBox();
-  const { colors, typography, spacing, borderWidths } = theme;
+  const { colors, typography, borderWidths, fieldBox } = theme;
   const [focused, setFocused] = useState(false);
   const [typed, setTyped] = useState(props.defaultValue ?? '');
   const text = props.value ?? typed;
   const wrapsPlaceholder = Boolean(multiline && props.placeholder);
+  const boxStyle = box({
+    borderColor: fieldBorderColor(colors, { error, focused }),
+    multiline,
+    lines,
+  });
 
   return (
     <FieldFrame name={name} label={label} optional={optional} error={error} hint={hint}>
@@ -61,11 +72,7 @@ export function TextField({
             setFocused(false);
             onBlur?.(event);
           }}
-          style={[
-            typography.body,
-            box({ borderColor: fieldBorderColor(colors, { error, focused }), multiline }),
-            { color: colors.text },
-          ]}
+          style={[typography.body, boxStyle, { color: colors.text }]}
           {...props}
           onChangeText={(next) => {
             setTyped(next);
@@ -80,12 +87,14 @@ export function TextField({
             importantForAccessibility="no-hide-descendants"
             style={{
               position: 'absolute',
-              top: borderWidths.control + spacing.sm,
-              left: borderWidths.control + spacing.md,
-              right: borderWidths.control + spacing.md,
+              top: borderWidths.control + boxStyle.paddingVertical,
+              left: borderWidths.control + fieldBox.paddingHorizontal,
+              right: borderWidths.control + fieldBox.paddingHorizontal,
             }}
           >
-            <Text color="textMuted">{props.placeholder}</Text>
+            <Text color="textMuted" numberOfLines={lines === 1 ? 1 : undefined}>
+              {props.placeholder}
+            </Text>
           </View>
         ) : null}
       </View>

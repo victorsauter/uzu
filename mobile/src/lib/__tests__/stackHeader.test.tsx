@@ -33,7 +33,12 @@ describe('stack header options (charter 3.7 and 9)', () => {
   });
 
   it('keeps the form cancel as a native item on iOS (not a custom view in a glass capsule)', () => {
-    const options = formHeaderOptions({ title: 'Titre', onCancel: () => {}, os: 'ios' });
+    const options = formHeaderOptions({
+      title: 'Titre',
+      onCancel: () => {},
+      theme: lightTheme,
+      os: 'ios',
+    });
     expect(options.headerLeft).toBeUndefined();
     expect(options.unstable_headerLeftItems).toBeDefined();
     expect(options.headerTitle).toBeDefined();

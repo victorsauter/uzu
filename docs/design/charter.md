@@ -472,7 +472,7 @@ on 04/12/2026) or « new ».
 | Kind | Height | Unselected | Selected |
 |---|---|---|---|
 | Filter | 36 | `surfaceMuted` fill, `text` label, no border | Light: `text` fill, `background` label. Dark: `pro` fill, `onPro` label |
-| Form choice | 44 | same | same, plus a check icon 20 |
+| Form choice | 36 | same | same, plus a check icon 16 (`checkChip`, drawn at 2.4) |
 | Floating (on the map material) | 44 | on `Material` | tinted |
 | Dog tag | 28, not a button | `primarySoft` fill, round thumbnail 20 (an exception to the avatar scale, inside the 28 tag) and the name | — |
 | Interest | 28, not a button | `surfaceMuted` fill, `text` label 13 / 600 (`captionStrong`), padding 10 either side (`profileLayout.interestTagPadding`): the interests of a member (`TagList`, the default; `kind="tag"` keeps the fawn tag for a candidate's highlights) | — |
@@ -493,6 +493,7 @@ Rules:
   with a `selected` state; a chip that only opens something has none).
 - Disabled: `surfaceMuted` fill and `textMuted` label, never a lowered opacity (**In code**).
 - A 36 chip keeps a touch target of `touchTarget` through `hitSlop`.
+- **Form choice (#89, mock-ups « Formulaire »):** 36 high, padding 14, gap 6 between the check and the label, label 14 / 600 (`walkForm.choiceChip`); a row of them is at least `controlHeights.md` high and centres its chips. It applies to every form that uses `kind="choice"` (walk, dog, care request, organizer choice).
 - Press feedback is `PressableScale`'s: a scale on iOS, on Android a ripple in the label colour,
   clipped to the capsule (a floating chip is not clipped, so as not to cut the shadow of its
   material). A dog tag has none: it is not pressable.
@@ -647,20 +648,21 @@ only (« Chaque semaine », « 8 places restantes »).
 **Text field** (`TextField.tsx`, **In code**, aligned on 04/12/2026):
 
 - Height 52 as a minimum (`controlHeights.lg`, it grows with enlarged text), radius 12, border 1.5 px `border` (`primary` on focus, `danger` on error), `surface` fill.
-- Label above (`label`, in `textMuted`). « Facultatif » at the right of the label line, `caption` in `textMuted` (`optional` prop; the string is `t.common.optional`).
+- Label above (`captionStrong`, 13 / 600, in `textMuted`: the label of every field, #89). Text inset 14 on each side (`fieldBox.paddingHorizontal`). « Facultatif » at the right of the label line, `caption` in `textMuted` (`optional` prop; the string is `t.common.optional`).
 - **Placeholder = an example** (« Par exemple : Tour du lac tranquille. »).
 - **Helper text under the field = a rule** (`caption`). The error replaces the helper, in `danger`.
-- Multiline: same border and radius, grows with its text, minimum three lines.
+- Multiline: same border and radius, grows with its text, minimum three lines. `lines={1}` keeps the 52 box with one line of text centred in it (the walk description and rules, #89).
 
-**Date, time, duration and select** (`DateField.tsx`, `DateTimeField.tsx`, `SelectField.tsx`, **In code**):
+**Date, time, duration and select** (`DateField.tsx`, `DateTimeField.tsx`, `DurationField.tsx`, `SelectField.tsx`, **In code**):
 drawn exactly like a text field, 52 high, with a calendar, clock or chevron icon (20) at the right.
+**Date row of the walk form (#89, `DateTimeField` with `shortDay` and `trailing`):** one row of three columns under two labels: the date takes the room left (« jeu. 10 déc. », calendar icon 20), the time is 96 wide with a chevron-down 16, the duration 84 wide at least with a chevron-down 16 (`walkForm.dateRow`, fields padded 12, 6 apart); « Date et heure » is over the date and the time, « Durée » over the duration. The duration column grows to its text when « 1 h 30 » does not fit 84. At enlarged text the three stack. **Duration (`DurationField`, decision of #81):** a picker, not a stepper: it shows « 1 h » and opens a `SelectSheet` (4.20) of the values from 15 min to 8 h by 15 (32 values, same bounds as before), the chosen one checked and scrolled into view, the range (« Entre 15 min et 8 h. ») as its subtitle; choosing a value applies it and closes the sheet.
 Date and time may sit side by side on one line (`FieldRow`: each takes an equal share, they stack at
 130 % text; `DateTimeField` uses it for its day and its time). `SelectField` shows a value or a
 placeholder and calls `onPress`; the caller opens its menu or sheet. The existing `DateField` keeps its
 clear button under the field.
 
 **Stepper** (`Stepper.tsx`, **In code**): a 52 field holding the value, with « − » and « + » round
-buttons of 44 at the right (touch target `touchTarget`), disabled at the bounds. Each button has a
+buttons at the right: each is a 44 touch target holding a 36 disc (`walkForm.stepperDisc`, #89) with the minus or the plus drawn at 12 long (`minusField`, `plusField`), disabled at the bounds. Each button has a
 label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
 locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
 
@@ -672,7 +674,7 @@ Screen readers get a radio group (radios with their `selected` state). Two to fo
 
 **Switch row** (`SwitchRow.tsx`, **In code**): for a **true yes / no** (« Répéter chaque semaine »).
 At least 56 high (`rowHeights.md`), the whole row toggles, label `body`, the platform switch at the right; helper text under it when the choice has a
-consequence.
+consequence. The `field` variant (#89, the walk form) draws the row inside a bordered box like a field (radius 12, border 1.5, `surface`, inset 14) with the helper under the box and no section title of its own; the switch is the platform's on iOS (white thumb on the fawn track) and, on Android, a drawn 51 by 31 switch with a 27 thumb (`walkForm.switchTrack`), the shape of the mock-ups.
 
 ### 4.11 Avatar and its fallbacks
 
@@ -818,6 +820,7 @@ are `info`. The mascot keeps its own colours in dark.
 - **Maps to:** `@gorhom/bottom-sheet` in `CreateMenu.tsx` and `FiltersSheet.tsx`, with the map panel (`PanelLayout.tsx`). **In code** since F2: the shared shape is `SheetChrome.tsx` (`sheetChrome`: `SheetBackground`, `SheetHandle`, `SheetBackdrop`).
 - Top radius 28 (`radii.xl`). Opens with a spring from its origin in 220 ms, no haptic.
 - Opaque `surface` in both themes; a drag handle 32 × 4 (`sheet` tokens) in `border`, on iOS as well as on Android (iOS system sheets have a grabber too). The map panel keeps its floating material and its own grabber (5.5), at the same radius.
+- **`SelectSheet` (#89, `SelectSheet.tsx`):** a list of values to choose one from (the duration of a walk). Same chrome as above (opaque `surface`, top radius 28, handle, dimmed backdrop `sheet.scrim`), drawn in a `Modal` so that any screen can open it from within its content, which `@gorhom/bottom-sheet` cannot (it needs a full-screen host). Rows of `touchTarget`, the chosen one in `primary` with a check; a touch on a row applies and closes, a touch on the backdrop or the Android back button closes without a choice.
 - The system form sheet with detents was compared with the current component: kept, no change of library ([ADR 0070](../adr/0070-sheets-keep-gorhom-bottom-sheet.md)). The system sheet was compared on paper, not tried on a device.
 
 ### 4.21 Mascot
@@ -962,8 +965,13 @@ Order, top to bottom:
 ### 5.2 Form
 
 1. Header: « Annuler » at the left and a centred title on iOS; a close icon at the left and a
-   left-aligned title on Android. Nothing at the right.
-2. Optional preview coat block (the strong element).
+   left-aligned title on Android. Nothing at the right. **« Annuler » (#81, #89)** is plain `primary`
+   text with no pill (a native header item with `variant: 'plain'` and `hidesSharedBackground`, label
+   and tint `primary`); it was checked over the iOS 26 glass header in light and dark, at rest and over
+   scrolled content, and is legible. The glass header at rest is the system's (the mock-up draws a flat
+   bar); the bar and its border appear as the content scrolls under it. **Android:** a bare close glyph
+   (no disc) and a 20 / 500 title on a bar of the page colour, no hairline.
+2. Optional preview block (the strong element; `WalkPreview` for the walk form, a coat block elsewhere).
 3. Sections in groups, with SectionHeaders; fields of 52, label above.
 4. Docked ActionBar with the `primary` button (52); when it is disabled, the reason sits just above it.
 
@@ -1238,14 +1246,22 @@ Drawn from the mock-up `M-Discussions` (issue 88, the mock-up wins, #81).
 ### 6.6 New walk form
 
 1. Header per platform (template 5.2).
-2. Fawn preview coat block « Aperçu »: the title and date as typed.
-3. « La balade »: « Titre », « Description » (« Facultatif »), date and time and duration as 52 fields on one
-   line.
-4. « Point de rendez-vous »: the map picker (tap to move the pin) and « Repère du rendez-vous ».
-5. « Chiens et règles »: stepper « Nombre maximum de chiens », form choice chips « Gabarits admis »,
-   segmented « Laisse », « Règles » (« Facultatif »), segmented « Accès ».
-6. Switch row « Répéter chaque semaine » with its helper text.
-7. Docked « Créer la balade » (`primary` 52).
+2. Preview block (`WalkPreview`, #89): the fawn block, the quiet `primarySoft` one in dark, 88 high at least,
+   padding 20, radius 28; the title in the display face 20 / 24 on one line (« Ta balade » while it is
+   empty), the long day, the time and the duration under it (« jeudi 10 décembre à 18:30 · 1 h », 14 / 20),
+   and the « Aperçu » sticker (26 high) at the bottom right. Not a button, not a coat block.
+3. « La balade » (section titles 20 / 26): « Titre », « Description » (« Facultatif », one 52 line,
+   « Le parcours, le rythme, ce qu'il faut savoir »), then the date row of 4.10: date, time and duration
+   on one line, the duration a picker.
+4. « Point de rendez-vous »: « Repère du rendez-vous », then a small non-interactive map (92 high, radius
+   16, the pin `MapPin`). Touching it opens the full map in a full-screen modal (the unchanged
+   `MeetingPointPicker`: touch the map or drag the pin) closed by « Terminer ». Chosen because no sheet
+   or pushed screen existed for it and the picker already did the job: only how it is reached changed.
+5. « Chiens et règles »: stepper « Nombre maximum de chiens » (36 discs), 36 high form choice chips
+   « Gabarits admis », segmented « Laisse », « Règles » (« Facultatif », « Règles supplémentaires »),
+   segmented « Accès », then « Répéter chaque semaine » as a bordered switch row (no section title of its
+   own) with its helper text under it.
+6. Docked « Créer la balade » (`primary` 52).
 
 ## 7. Motion and haptics
 
@@ -1488,7 +1504,6 @@ On 05/12/2026, phases A to F of the migration are in code (tokens, primitives, t
 - **Tonal « Modifier mon inscription » bar (6.2).** Not done: the capsule takes the place of the primary button, but the registered dogs are not shown disabled in the bar with a tonal button; the registration screen has no edit mode yet.
 - **Other feed cards (new dog, birthday, care request)** keep their buttons; they are not moved to the one card pattern.
 - **Floating back and « … » of 5.1 on the detail screens other than the walk detail.** Not done: the dog, organisation, souvenir and care screens use the stack header, with the « … » at the right of the title or in the content header. The compact header after scroll is the system header (F1).
-- **Walk form duration** stays a stepper on its own line (15 minutes to 8 h): the app's menu cannot hold its 32 values and there is no select sheet.
 - **Date and time on two sides of the walk detail coat block** (one line of the display face today).
 - **Fawn block on the review and report forms** (only the care request form has one).
 - **`OrganizationPhotos`** keeps its own tiles; it can move to the gallery variant of `PhotoPicker`.

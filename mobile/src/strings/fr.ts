@@ -756,22 +756,24 @@ export const fr = {
     // Form
     title: 'Titre',
     titleHint: 'Par exemple : Tour du lac tranquille.',
-    descriptionHint: 'Le parcours, le rythme, ce qu’il faut savoir.',
-    /** Kicker and empty title of the preview block of the walk form. */
+    descriptionHint: 'Le parcours, le rythme, ce qu’il faut savoir',
+    /** Sticker and empty title of the preview block of the walk form. */
     previewKicker: 'Aperçu',
     previewTitleEmpty: 'Ta balade',
     sectionWalk: 'La balade',
     sectionDogs: 'Chiens et règles',
-    sectionRepeat: 'Répétition',
-    /** Label of the map in the « Point de rendez-vous » section. */
-    meetingPointOnMap: 'Position sur la carte',
     startsAt: 'Date et heure',
     pickDate: 'Choisir la date',
     pickTime: 'Choisir l’heure',
+    pickDuration: 'Choisir la durée',
     startsAtPast: 'La balade doit commencer dans le futur.',
     startsAtTooFar: 'La balade ne peut pas commencer dans plus d’un an.',
     meetingPointHint: 'Touche la carte ou fais glisser le repère pour placer le rendez-vous.',
     meetingPointMap: 'Carte du point de rendez-vous',
+    /** The small map of the form: it opens the full map where the pin is placed. */
+    meetingPointPreview: 'Carte du point de rendez-vous, touche pour déplacer le repère',
+    /** Button that closes the full map where the pin was placed. */
+    meetingPointDone: 'Terminer',
     meetingPointRequired:
       'Place le repère sur le point de rendez-vous : touche la carte ou fais glisser le repère.',
     meetingPointNoLocation:
@@ -779,7 +781,7 @@ export const fr = {
     locationLabel: 'Repère du rendez-vous',
     locationLabelHint: 'Par exemple : devant l’entrée du parc, côté fontaine.',
     maxDogs: 'Nombre maximum de chiens',
-    rulesHint: 'Règles supplémentaires.',
+    rulesHint: 'Règles supplémentaires',
     sizesRequired: 'Choisis au moins un gabarit.',
     stepperDecrease: 'Diminuer {label}',
     stepperIncrease: 'Augmenter {label}',

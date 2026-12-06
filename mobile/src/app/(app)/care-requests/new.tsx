@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { useCreateCareRequest } from '@/api/care';
@@ -10,9 +10,9 @@ import { useSession } from '@/auth';
 import {
   CareDisclaimer,
   CareRequestForm,
+  FormHeader,
   FormScreen,
   Screen,
-  formHeaderOptions,
   type CarePerson,
 } from '@/components';
 import { emptyCareRequestForm, toCreateCareRequest } from '@/lib/care';
@@ -94,7 +94,7 @@ export default function NewCareRequestScreen() {
   if (!disclaimer.accepted) {
     return (
       <Screen edges={['left', 'right', 'bottom']}>
-        <Stack.Screen options={formHeaderOptions({ title: t.care.newTitle, onCancel: cancel })} />
+        <FormHeader title={t.care.newTitle} onCancel={cancel} />
         <CareDisclaimer onAccept={disclaimer.accept} />
       </Screen>
     );

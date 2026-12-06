@@ -2,8 +2,10 @@ export { DetailScreen, type DetailScreenProps } from './DetailScreen';
 export {
   formHeaderLayout,
   formHeaderOptions,
+  FormHeader,
   FormScreen,
   type FormHeaderLayout,
+  type FormHeaderProps,
   type FormScreenProps,
 } from './FormScreen';
 export { ListScreen, type ListScreenProps } from './ListScreen';

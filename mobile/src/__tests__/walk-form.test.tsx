@@ -2,10 +2,12 @@ import * as Haptics from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { sessionStore } from '@/auth/sessionStore';
+import { formatShortDay } from '@/lib/dates';
 import { validateWalk, emptyWalkForm, toCreateWalkRequest } from '@/lib/forms';
 import { t } from '@/strings';
 import { authResponse, testUser, walkDetail } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { placeMeetingPoint } from '@/test/walkForm';
 
 const APP_DIR = './src/app';
 const created = walkDetail({
@@ -26,11 +28,9 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
-/** The person touches the map: the meeting point is now a deliberate choice. */
+/** The person places the pin on the full map: the meeting point is now a deliberate choice. */
 async function placePin(coordinate = { latitude: 47.5287, longitude: 7.1912 }) {
-  await fireEvent(screen.getByTestId('meeting-point-map'), 'press', {
-    nativeEvent: { coordinate },
-  });
+  await placeMeetingPoint(coordinate);
 }
 
 async function openNewWalk() {
@@ -276,21 +276,20 @@ describe('edit a walk', () => {
 });
 
 describe('walk form on the form template (charter 6.6)', () => {
-  it('shows the fawn preview block, which follows the title and the place as they are typed', async () => {
+  it('shows the preview block with its sticker, which follows the title as it is typed', async () => {
     mockApi({});
     await openNewWalk();
 
-    expect(screen.getAllByTestId(/^coat-block-/)).toHaveLength(1);
-    expect(screen.getByTestId('coat-block-fawn')).toBeTruthy();
+    // One preview, no coat block: the block of the mock-ups, with the « Aperçu » sticker.
+    expect(screen.getByTestId('walk-preview')).toBeTruthy();
+    expect(screen.queryByTestId(/^coat-block-/)).toBeNull();
     expect(screen.getByText(t.walk.previewKicker)).toBeTruthy();
     expect(screen.getByText(t.walk.previewTitleEmpty)).toBeTruthy();
 
     await fireEvent.changeText(screen.getByLabelText(t.walk.title), 'Tour du lac');
-    await fireEvent.changeText(screen.getByLabelText(t.walk.locationLabel), 'Fontaine');
     expect(screen.queryByText(t.walk.previewTitleEmpty)).toBeNull();
-    // Title in the block (the field holds it as its value, not as text), then the place in its caption.
+    // The title in the block (the field holds it as its value, not as text).
     expect(screen.getByText('Tour du lac')).toBeTruthy();
-    expect(screen.getByText('Fontaine')).toBeTruthy();
   });
 
   it('is cut into sections, with « Facultatif » on the two optional fields and nowhere else', async () => {
@@ -299,12 +298,7 @@ describe('walk form on the form template (charter 6.6)', () => {
 
     const headers = screen.getAllByRole('header').map((node) => node.props.children);
     expect(headers).toEqual(
-      expect.arrayContaining([
-        t.walk.sectionWalk,
-        t.walk.meetingPoint,
-        t.walk.sectionDogs,
-        t.walk.sectionRepeat,
-      ]),
+      expect.arrayContaining([t.walk.sectionWalk, t.walk.meetingPoint, t.walk.sectionDogs]),
     );
     expect(screen.getAllByText(t.common.optional)).toHaveLength(2); // description, rules
     expect(screen.queryByText(/facultatif/)).toBeNull();
@@ -343,6 +337,135 @@ describe('walk form on the form template (charter 6.6)', () => {
 
     expect(screen.getByTestId('action-bar-primary')).toHaveTextContent(t.common.save);
     expect(screen.queryByText(t.walk.repeatWeekly)).toBeNull();
-    expect(screen.queryByText(t.walk.sectionRepeat)).toBeNull();
+  });
+});
+
+describe('walk form rows of the mock-ups (issue #89)', () => {
+  async function openDurationSheet() {
+    await fireEvent.press(screen.getByRole('button', { name: `${t.walk.duration} : 1 h` }));
+    return screen.findByTestId('duration-sheet');
+  }
+
+  it('puts the date, the time and the duration on one row, under their two labels', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    // « Date et heure » over the date and the time, « Durée » over the duration.
+    expect(screen.getByText(t.walk.startsAt)).toBeTruthy();
+    expect(screen.getByText(t.walk.duration)).toBeTruthy();
+    expect(screen.getByRole('button', { name: new RegExp(`^${t.walk.pickDate} : `) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: new RegExp(`^${t.walk.pickTime} : `) })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `${t.walk.duration} : 1 h` })).toBeTruthy();
+  });
+
+  it('writes the day short, « jeu. 10 déc. »', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    const dateButton = screen.getByRole('button', { name: new RegExp(`^${t.walk.pickDate} : `) });
+    expect(dateButton.props.accessibilityLabel).toMatch(/: \p{L}+\. \d{1,2} \p{L}+\.?$/u);
+    expect(formatShortDay(new Date('2026-12-10T18:30:00'))).toBe('jeu. 10 déc.');
+  });
+
+  it('chooses the duration in a sheet of 32 values, from 15 min to 8 h', async () => {
+    mockApi({});
+    await openNewWalk();
+    expect(screen.queryByTestId('duration-sheet')).toBeNull();
+
+    await openDurationSheet();
+    const labels = screen.getAllByRole('menuitem').map((node) => node.props.accessibilityLabel);
+    expect(labels).toHaveLength(32);
+    expect(labels[0]).toBe('15 min');
+    expect(labels[1]).toBe('30 min');
+    expect(labels[3]).toBe('1 h');
+    expect(labels[31]).toBe('8 h');
+    // The range is said under the title, and the current value is the checked one.
+    expect(screen.getByText('Entre 15 min et 8 h.')).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: '1 h' })).toBeSelected();
+  });
+
+  it('applies the chosen duration to the preview and to the request, then closes the sheet', async () => {
+    const { calls } = mockApi({
+      'POST /api/v1/walks': () => ok(created),
+      'GET /api/v1/walks/new-walk-id': () => ok(created),
+      'GET /api/v1/me/dogs': () => ok([]),
+    });
+    await openNewWalk();
+
+    await openDurationSheet();
+    await fireEvent.press(screen.getByRole('menuitem', { name: '2 h' }));
+
+    expect(screen.queryByTestId('duration-sheet')).toBeNull();
+    expect(screen.getByRole('button', { name: `${t.walk.duration} : 2 h` })).toBeTruthy();
+    expect(screen.getByTestId('walk-preview')).toHaveTextContent(/ · 2 h/);
+
+    await fireEvent.changeText(screen.getByLabelText(t.walk.title), 'Balade du soir');
+    await fireEvent.changeText(screen.getByLabelText(t.walk.locationLabel), 'Fontaine');
+    await placePin();
+    await fireEvent.press(screen.getByRole('button', { name: t.walk.create }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')!.json).toMatchObject({ durationMinutes: 120 });
+  });
+
+  it('closes the duration sheet from its backdrop without changing the duration', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    await openDurationSheet();
+    await fireEvent.press(screen.getByTestId('duration-sheet-backdrop'));
+    expect(screen.queryByTestId('duration-sheet')).toBeNull();
+    expect(screen.getByRole('button', { name: `${t.walk.duration} : 1 h` })).toBeTruthy();
+  });
+
+  it('shows the meeting point as a small map that opens the full map, and « Terminer » closes it', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    expect(screen.getByTestId('meeting-point-preview')).toBeTruthy();
+    // The full map is not there until the small one is touched.
+    expect(screen.queryByTestId('meeting-point-map')).toBeNull();
+    expect(screen.queryByTestId('meeting-point-modal')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: t.walk.meetingPointPreview }));
+    expect(screen.getByTestId('meeting-point-modal')).toBeTruthy();
+    expect(screen.getByTestId('meeting-point-map')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: t.walk.meetingPointDone }));
+    expect(screen.queryByTestId('meeting-point-modal')).toBeNull();
+    expect(screen.queryByTestId('meeting-point-map')).toBeNull();
+  });
+
+  it('puts the weekly repeat in a bordered row without a section of its own', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    const headers = screen.getAllByRole('header').map((node) => node.props.children);
+    // The preview title is a heading too; the sections are the three after it.
+    expect(headers).toEqual([
+      t.walk.previewTitleEmpty,
+      t.walk.sectionWalk,
+      t.walk.meetingPoint,
+      t.walk.sectionDogs,
+    ]);
+    expect(screen.getByText(t.walk.repeatWeekly)).toBeTruthy();
+    // The helper stays, under the box.
+    expect(screen.getByText(t.walk.repeatWeeklyHint)).toBeTruthy();
+  });
+
+  it('words the description and the rules as in the mock-ups', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    expect(screen.getByPlaceholderText(t.walk.descriptionHint)).toBeTruthy();
+    expect(screen.getByPlaceholderText(t.walk.rulesHint)).toBeTruthy();
+    expect(t.walk.rulesHint).toBe('Règles supplémentaires');
+  });
+
+  it('shows the start and the duration in words in the preview', async () => {
+    mockApi({});
+    await openNewWalk();
+
+    // « lundi 7 décembre à 10:00 · 1 h »: the long day, the time, then the duration.
+    expect(screen.getByTestId('walk-preview')).toHaveTextContent(/\d{1,2}:\d{2} · 1 h/);
   });
 });

@@ -65,6 +65,15 @@ export function formatWalkStart(date: Date | string, now: Date = new Date()): st
 }
 
 /**
+ * « jeudi 10 décembre à 18:30 »: the start of the walk in the preview block of the walk form, which
+ * always says the day (never « Demain »), as the mock-ups do.
+ */
+export function formatLongWalkStart(date: Date | string): string {
+  const value = new Date(date);
+  return format(t.walk.when, { day: dayFormat.format(value), time: formatTime(value) });
+}
+
+/**
  * « jeudi 10 déc. · 18:30 », « Aujourd’hui · 18:30 », « Demain · 18:30 »: the start of the walk in
  * the « Ta prochaine balade » block of the Discussions tab.
  */

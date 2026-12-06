@@ -16,6 +16,8 @@ export interface StickerBadgeProps {
   accessibilityLabel?: string;
   /** The smaller form of the map's first result (`mapPanel.sticker`: 26 high, 10 each side). */
   compact?: boolean;
+  /** Another height and side padding, when the screen's mock-up draws them (the preview of the walk form: 26, 12). */
+  measures?: { height: number; paddingHorizontal: number };
 }
 
 /**
@@ -32,6 +34,7 @@ export function StickerBadge({
   icon,
   accessibilityLabel,
   compact = false,
+  measures,
 }: StickerBadgeProps) {
   const { dark, colors, radii, spacing, badgeSizes, borderWidths, stickerBadge, mapPanel } =
     useTheme();
@@ -71,8 +74,10 @@ export function StickerBadge({
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing.xs,
-          minHeight: compact ? mapPanel.sticker.height : badgeSizes.sticker,
-          paddingHorizontal: compact ? mapPanel.sticker.paddingHorizontal : spacing.md,
+          minHeight: measures?.height ?? (compact ? mapPanel.sticker.height : badgeSizes.sticker),
+          paddingHorizontal:
+            measures?.paddingHorizontal ??
+            (compact ? mapPanel.sticker.paddingHorizontal : spacing.md),
           borderRadius: radii.pill,
           borderWidth: borderWidths.control,
           borderColor: outline,

@@ -22,7 +22,7 @@ export interface StepperProps {
 }
 
 /**
- * A 52 field holding the value, with « − » and « + » buttons of 44 at its right (charter 4.10);
+ * A 52 field holding the value, with « − » and « + » buttons at its right: 36 discs in 44 targets (charter 4.10);
  * announced as an adjustable element by screen readers.
  *
  * The two buttons are built here from `PressableScale` and `Icon`: they should move to `IconButton`.
@@ -40,7 +40,7 @@ export function Stepper({
   hint,
 }: StepperProps) {
   const { theme, box } = useFieldBox();
-  const { colors, radii, spacing, controlHeights, touchTarget } = theme;
+  const { colors, radii, spacing, controlHeights, touchTarget, walkForm } = theme;
   const clamp = (next: number) => Math.min(max, Math.max(min, next));
   const display = formatValue(value);
   // The button is drawn at `controlHeights.md`; on Android its touch target is 48.
@@ -64,15 +64,26 @@ export function Stepper({
           height: controlHeights.md,
           alignItems: 'center',
           justifyContent: 'center',
-          borderRadius: radii.pill,
-          backgroundColor: disabled ? colors.surfaceMuted : colors.primarySoft,
         }}
       >
-        <Icon
-          name={direction < 0 ? 'minus' : 'plus'}
-          size="md"
-          color={disabled ? 'textMuted' : 'primary'}
-        />
+        {/* The disc is 36 inside the 44 target (mock-ups « Formulaire »). */}
+        <View
+          testID={direction < 0 ? 'stepper-disc-minus' : 'stepper-disc-plus'}
+          style={{
+            width: walkForm.stepperDisc,
+            height: walkForm.stepperDisc,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: radii.pill,
+            backgroundColor: disabled ? colors.surfaceMuted : colors.primarySoft,
+          }}
+        >
+          <Icon
+            name={direction < 0 ? 'minusField' : 'plusField'}
+            size="md"
+            color={disabled ? 'textMuted' : 'primary'}
+          />
+        </View>
       </PressableScale>
     );
   };
@@ -85,7 +96,7 @@ export function Stepper({
           {
             flexDirection: 'row',
             alignItems: 'center',
-            gap: spacing.sm,
+            gap: spacing.xs,
             // The buttons sit close to the edge of the field, their own padding is enough.
             paddingVertical: 0,
             paddingRight: spacing.xs,

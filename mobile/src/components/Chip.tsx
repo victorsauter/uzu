@@ -22,7 +22,7 @@ import { Text } from './Text';
 /**
  * The four chips of the charter (4.4):
  * - `filter` (36): a filter or a quick choice on a surface of the screen;
- * - `choice` (44): a choice of a form, with a check when selected;
+ * - `choice` (36): a choice of a form, with a check when selected, in a row of 44;
  * - `floating` (44): on the map material, tinted when selected;
  * - `tag` (28): a label, not a button (the highlights of a candidate);
  * - `dog` (32): the dog tag of a post's reaction row (mock-up M-Fil): a `surfaceMuted` capsule with a 24 thumbnail and a 14 / 600 label;
@@ -101,13 +101,14 @@ export function ChipFace({
     buttonLabels,
     motion,
     profileLayout,
+    walkForm,
   } = useTheme();
   const reducedMotion = useReducedMotion();
   const floating = kind === 'floating';
   const palette = chipColors(kind, selected, disabled);
   const labelColor = chipLabelColor(kind, selected, disabled);
   const height =
-    kind === 'filter'
+    kind === 'filter' || kind === 'choice'
       ? controlHeights.sm
       : kind === 'dog'
         ? postCard.tag.height
@@ -116,38 +117,49 @@ export function ChipFace({
           : controlHeights.md;
   const interest = kind === 'interest';
   const dogChip = kind === 'dog';
-  const showsCheck = kind === 'choice' && selected;
-  const shownIcon: IconName | undefined = showsCheck ? 'check' : icon;
+  const choice = kind === 'choice';
+  const showsCheck = choice && selected;
+  const shownIcon: IconName | undefined = showsCheck ? 'checkChip' : icon;
   const hasLeading = Boolean(leading);
 
   const layout = {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: gap ?? (dogChip ? postCard.tag.gap : spacing.xs),
+    gap: gap ?? (dogChip ? postCard.tag.gap : choice ? walkForm.choiceChip.gap : spacing.xs),
     minHeight: height,
     paddingVertical: spacing.xs,
     paddingLeft: interest
       ? profileLayout.interestTagPadding
       : dogChip
         ? postCard.tag.paddingLeft
-        : (paddingHorizontal ?? (hasLeading ? spacing.xs : shownIcon ? spacing.md : spacing.lg)),
+        : choice
+          ? (paddingHorizontal ?? walkForm.choiceChip.paddingHorizontal)
+          : (paddingHorizontal ?? (hasLeading ? spacing.xs : shownIcon ? spacing.md : spacing.lg)),
     paddingRight: interest
       ? profileLayout.interestTagPadding
       : dogChip
         ? postCard.tag.paddingRight
-        : (paddingHorizontal ?? (trailingIcon || count ? spacing.md : spacing.lg)),
+        : choice
+          ? (paddingHorizontal ?? walkForm.choiceChip.paddingHorizontal)
+          : (paddingHorizontal ?? (trailingIcon || count ? spacing.md : spacing.lg)),
     borderRadius: floating ? controlHeights.md / 2 : radii.pill,
   } as const;
 
   const content = (
     <>
       {leading}
-      {shownIcon ? <Icon name={shownIcon} size="md" color={labelColor} /> : null}
+      {shownIcon ? (
+        <Icon name={shownIcon} size={showsCheck ? 'sm' : 'md'} color={labelColor} />
+      ) : null}
       <Text
         variant={interest ? 'captionStrong' : 'label'}
         color={labelColor}
-        style={dogChip ? [buttonLabels.sm, { flexShrink: 1 }] : { flexShrink: 1 }}
+        style={[
+          { flexShrink: 1 },
+          dogChip ? buttonLabels.sm : null,
+          choice ? walkForm.choiceChip.label : null,
+        ]}
       >
         {label}
       </Text>
@@ -206,7 +218,7 @@ export interface ChipProps extends Omit<ChipFaceProps, 'testID'> {
 }
 
 /**
- * One chip (charter 4.4), in four kinds (`kind`): filter 36, form choice 44 with a check, floating
+ * One chip (charter 4.4), in four kinds (`kind`): filter 36, form choice 36 with a check, floating
  * 44 on the map material and dog tag 28. A capsule, label 15 / 600. Selected, it is filled warm
  * black (`pro` in dark); disabled, muted. The visible height is smaller than the touch target on
  * a filter chip: `hitSlop` brings it to `touchTarget`.
@@ -235,7 +247,7 @@ export function Chip({
     );
   }
 
-  const height = kind === 'filter' ? controlHeights.sm : controlHeights.md;
+  const height = kind === 'filter' || kind === 'choice' ? controlHeights.sm : controlHeights.md;
   const ticks = haptic ?? selected !== undefined;
   return (
     <PressableScale
@@ -286,12 +298,12 @@ export type ChoiceGroupProps<T extends string> = ChoiceGroupBaseProps<T> &
   );
 
 /**
- * Row of form choice chips (44, with a check when selected) to pick one value (`value`/`onChange`)
+ * Row of form choice chips (36 in a row of 44, with a check when selected) to pick one value (`value`/`onChange`)
  * or several (`multiple`). Typical use with an enum: options built from `enumValues.DogSize` and
  * `enumLabel()`.
  */
 export function ChoiceGroup<T extends string>(props: ChoiceGroupProps<T>) {
-  const { spacing } = useTheme();
+  const { spacing, controlHeights } = useTheme();
   const isSelected = (value: T) =>
     props.multiple ? props.value.includes(value) : props.value === value;
 
@@ -311,7 +323,15 @@ export function ChoiceGroup<T extends string>(props: ChoiceGroupProps<T>) {
     <View
       accessibilityRole={props.multiple ? undefined : 'radiogroup'}
       accessibilityLabel={props.accessibilityLabel}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}
+      // The chips are 36 in a row of 44, their touch target (mock-ups « Formulaire »).
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        alignContent: 'center',
+        minHeight: controlHeights.md,
+        gap: spacing.sm,
+      }}
     >
       {props.options.map((option) => (
         <Chip

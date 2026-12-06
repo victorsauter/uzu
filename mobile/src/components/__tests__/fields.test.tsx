@@ -54,6 +54,23 @@ describe('TextField', () => {
     });
   });
 
+  it('insets the text by 14 and, on one line, keeps the 52 high box with its text centred', async () => {
+    await renderWithTheme(
+      <TextField label="Description" value="" lines={1} onChangeText={() => {}} multiline />,
+    );
+    const style = flat(screen.getByLabelText('Description'));
+    expect(style).toMatchObject({
+      minHeight: lightTheme.controlHeights.lg,
+      paddingHorizontal: lightTheme.fieldBox.paddingHorizontal,
+    });
+    // The vertical padding is what is left of the 52 around one line of text and the borders.
+    const { lineHeight } = lightTheme.typography.body;
+    const border = lightTheme.borderWidths.control;
+    expect(style.paddingVertical).toBe(
+      (lightTheme.controlHeights.lg - lineHeight - 2 * border) / 2,
+    );
+  });
+
   it('takes its colours from the dark theme', async () => {
     await renderWithTheme(<TextField label="Titre" value="" onChangeText={() => {}} />, 'dark');
     expect(flat(screen.getByLabelText('Titre'))).toMatchObject({
@@ -412,7 +429,7 @@ describe('Stepper', () => {
       />,
     );
 
-  it('holds the value in a 52 field with two round buttons of 44 and their French labels', async () => {
+  it('holds the value in a 52 field with two buttons of 44 holding a disc of 36, and their French labels', async () => {
     await renderStepper(5);
     const less = screen.getByRole('button', { name: 'Diminuer nombre maximum de chiens' });
     const more = screen.getByRole('button', { name: 'Augmenter nombre maximum de chiens' });
@@ -420,6 +437,12 @@ describe('Stepper', () => {
       expect(flat(button)).toMatchObject({
         width: lightTheme.controlHeights.md,
         height: lightTheme.controlHeights.md,
+      });
+    }
+    for (const id of ['stepper-disc-minus', 'stepper-disc-plus']) {
+      expect(flat(screen.getByTestId(id))).toMatchObject({
+        width: lightTheme.walkForm.stepperDisc,
+        height: lightTheme.walkForm.stepperDisc,
         borderRadius: lightTheme.radii.pill,
         backgroundColor: lightTheme.colors.primarySoft,
       });
@@ -457,7 +480,7 @@ describe('Stepper', () => {
 
     await renderStepper(10, onChange);
     expect(screen.getByRole('button', { name: /Augmenter/ })).toBeDisabled();
-    expect(flat(screen.getByRole('button', { name: /Augmenter/ })).backgroundColor).toBe(
+    expect(flat(screen.getByTestId('stepper-disc-plus')).backgroundColor).toBe(
       lightTheme.colors.surfaceMuted,
     );
   });
@@ -511,6 +534,65 @@ describe('SwitchRow', () => {
       // iOS keeps its white knob.
       Platform.OS = 'ios';
       expect(switchThumbColor(lightTheme.colors, true)).toBeUndefined();
+    } finally {
+      Platform.OS = original;
+    }
+  });
+
+  it('draws the field variant as a bordered 56 high box with the helper under the box', async () => {
+    await renderWithTheme(
+      <SwitchRow
+        variant="field"
+        label="Répéter chaque semaine"
+        description="La balade revient chaque semaine."
+        value={false}
+        onValueChange={() => {}}
+      />,
+    );
+    const box = boxOf(screen.getByText('Répéter chaque semaine'));
+    expect(box).toMatchObject({
+      minHeight: lightTheme.rowHeights.md,
+      borderRadius: lightTheme.radii.md,
+      borderWidth: lightTheme.borderWidths.control,
+      borderColor: lightTheme.colors.border,
+      backgroundColor: lightTheme.colors.surface,
+      paddingHorizontal: lightTheme.fieldBox.paddingHorizontal,
+    });
+    // The helper is not inside the box.
+    expect(screen.getByText('La balade revient chaque semaine.')).toBeTruthy();
+    expect(() => boxOf(screen.getByText('La balade revient chaque semaine.'))).toThrow(
+      'no box found',
+    );
+  });
+
+  it('toggles the field variant from the row', async () => {
+    const onValueChange = jest.fn();
+    await renderWithTheme(
+      <SwitchRow
+        variant="field"
+        label="Répéter chaque semaine"
+        value={false}
+        onValueChange={onValueChange}
+      />,
+    );
+    await fireEvent.press(screen.getByText('Répéter chaque semaine'));
+    expect(onValueChange).toHaveBeenCalledWith(true);
+  });
+
+  it('draws its own 51 by 31 switch on Android in the field variant', async () => {
+    const original = Platform.OS;
+    try {
+      Platform.OS = 'android';
+      await renderWithTheme(
+        <SwitchRow variant="field" label="Répéter" value onValueChange={() => {}} />,
+      );
+      const track = screen.getByRole('switch', { name: 'Répéter' });
+      expect(flat(track)).toMatchObject({
+        width: lightTheme.walkForm.switchTrack.width,
+        height: lightTheme.walkForm.switchTrack.height,
+        backgroundColor: lightTheme.colors.primary,
+      });
+      expect(track).toBeChecked();
     } finally {
       Platform.OS = original;
     }

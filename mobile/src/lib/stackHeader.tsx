@@ -6,7 +6,7 @@ import { Platform, useWindowDimensions, View } from 'react-native';
 import { IconButton } from '@/components/IconButton';
 import { Text } from '@/components/Text';
 import { t } from '@/strings';
-import { borderWidths, headerMetrics, type Theme } from '@/theme';
+import { borderWidths, detailTopBar, headerMetrics, type Theme } from '@/theme';
 
 /**
  * Centred title of an iOS form header: one line, kept clear of « Annuler » on both sides so the
@@ -19,7 +19,7 @@ export function FormHeaderTitle({ children }: { children: string }) {
     <Text
       variant="subheading"
       numberOfLines={1}
-      style={{ maxWidth: width - 2 * headerMetrics.sideReserve }}
+      style={[detailTopBar.iosTitle, { maxWidth: width - 2 * headerMetrics.sideReserve }]}
     >
       {children}
     </Text>
@@ -84,19 +84,37 @@ export function formHeaderLayout(os: typeof Platform.OS): FormHeaderLayout {
  *
  * On iOS « Annuler » is a native header item, not a custom view: iOS 26 wraps a custom `headerLeft`
  * in a glass capsule whose colour ignores the app's theme (fawn text on light grey in dark mode),
- * while a native item is drawn and tinted by the system, so it reads in light and dark.
+ * while a native item is drawn by the system. It is plain fawn text (`primary`, mock-ups
+ * « Formulaire », decision of issue #81): `hidesSharedBackground` removes the glass pill the system
+ * would draw around a bar item, and the label colour is set on the item. Android: a bare close
+ * glyph, no disc, and a bar on the page colour with the title at 20 / 500, as the small top app bar
+ * of the mock-up.
  */
 export function formHeaderOptions({
   title,
   onCancel,
+  theme,
   os = Platform.OS,
 }: {
   title: string;
   onCancel?: () => void;
+  theme: Pick<Theme, 'colors'>;
   os?: typeof Platform.OS;
 }): NativeStackNavigationOptions {
+  const { colors } = theme;
   const { titleAlign, cancel } = formHeaderLayout(os);
   const options: NativeStackNavigationOptions = { title, headerTitleAlign: titleAlign };
+  if (os === 'android') {
+    options.headerStyle = { backgroundColor: colors.background };
+    options.headerBackground = () => (
+      <View style={{ flex: 1, backgroundColor: colors.background }} />
+    );
+    options.headerTitleStyle = {
+      color: colors.text,
+      fontSize: detailTopBar.androidTitle.fontSize,
+      fontWeight: detailTopBar.androidTitle.fontWeight,
+    };
+  }
   if (!onCancel) return options;
   if (cancel === 'text') {
     return {
@@ -104,7 +122,15 @@ export function formHeaderOptions({
       headerBackVisible: false,
       headerTitle: ({ children }) => <FormHeaderTitle>{children}</FormHeaderTitle>,
       unstable_headerLeftItems: () => [
-        { type: 'button', label: t.common.cancel, onPress: onCancel },
+        {
+          type: 'button',
+          label: t.common.cancel,
+          onPress: onCancel,
+          variant: 'plain',
+          hidesSharedBackground: true,
+          tintColor: colors.primary,
+          labelStyle: { color: colors.primary },
+        },
       ],
     };
   }
@@ -114,7 +140,7 @@ export function formHeaderOptions({
     headerLeft: () => (
       <IconButton
         icon="close"
-        variant="compact"
+        variant="bar"
         accessibilityLabel={t.common.close}
         onPress={onCancel}
       />

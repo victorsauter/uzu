@@ -5,6 +5,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { t } from '@/strings';
 import { authResponse, testUser, walkDetail } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { placeMeetingPoint } from '@/test/walkForm';
 
 const APP_DIR = './src/app';
 const walkId = 'a1a1a1a1-0000-4000-8000-000000000001';
@@ -32,9 +33,7 @@ async function fillNewWalk() {
   await fireEvent.changeText(screen.getByLabelText(t.walk.title), 'Balade du dimanche');
   await fireEvent.changeText(screen.getByLabelText(t.walk.locationLabel), 'Fontaine');
   // The meeting point must be placed by the person.
-  await fireEvent(screen.getByTestId('meeting-point-map'), 'press', {
-    nativeEvent: { coordinate: { latitude: 47.5287, longitude: 7.1912 } },
-  });
+  await placeMeetingPoint();
 }
 
 describe('weekly repeat in the walk form', () => {

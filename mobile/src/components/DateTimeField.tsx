@@ -2,12 +2,14 @@ import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
-import { useState } from 'react';
-import { Platform } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Platform, View } from 'react-native';
 
-import { formatDay, formatTime } from '@/lib/dates';
+import { formatDay, formatShortDay, formatTime } from '@/lib/dates';
+import { useLargeText, useTheme } from '@/theme';
 
-import { FieldFrame, FieldRow, PickerBox } from './FieldShell';
+import { FieldFrame, FieldLabel, FieldMessage, FieldRow, PickerBox } from './FieldShell';
+import { FieldAnchor } from './FormScroll';
 
 export interface DateTimeFieldProps {
   label: string;
@@ -25,6 +27,15 @@ export interface DateTimeFieldProps {
   hint?: string;
   /** Name in the form's errors, to scroll to it when it is the first in error. */
   name?: string;
+  /** The day as « jeu. 10 déc. » (a form that must say the day, not « Demain »). */
+  shortDay?: boolean;
+  /**
+   * A third column at the right of the time, with its own label: the duration of the walk (mock-ups
+   * « Formulaire »). It switches the row to its three-column form: the day takes what is left, the
+   * time 96, this column 84 or the width of its content. The label of the field then covers the day
+   * and the time only.
+   */
+  trailing?: { label: string; error?: string; children: ReactNode };
 }
 
 type Mode = 'date' | 'time';
@@ -40,7 +51,9 @@ function merge(base: Date, picked: Date, mode: Mode): Date {
 /**
  * Day and time of an event, in the device's time zone: two fields side by side (each takes half,
  * they stack at 130 % text), drawn like text fields with a calendar and a clock icon (charter 4.10).
- * Android opens the system dialogs; iOS shows the inline calendar or the time wheel.
+ * With `trailing`, the three-column row of the walk form: the day with a calendar, the time with a
+ * chevron, and the extra column (the duration) with its own label. Android opens the system
+ * dialogs; iOS shows the inline calendar or the time wheel.
  */
 export function DateTimeField({
   label,
@@ -54,9 +67,13 @@ export function DateTimeField({
   error,
   hint,
   name,
+  shortDay = false,
+  trailing,
 }: DateTimeFieldProps) {
   const [open, setOpen] = useState<Mode | null>(null);
-  const day = formatDay(value);
+  const { spacing, walkForm } = useTheme();
+  const stacked = useLargeText();
+  const day = shortDay ? formatShortDay(value) : formatDay(value);
   const time = formatTime(value);
 
   function handleChange(mode: Mode) {
@@ -81,6 +98,75 @@ export function DateTimeField({
     }
   }
 
+  const picker =
+    open && Platform.OS === 'ios' ? (
+      <DateTimePicker
+        value={value}
+        mode={open}
+        display={open === 'date' ? 'inline' : 'spinner'}
+        locale="fr-FR"
+        minimumDate={open === 'date' ? minimumDate : undefined}
+        maximumDate={open === 'date' ? maximumDate : undefined}
+        minuteInterval={5}
+        onChange={handleChange(open)}
+      />
+    ) : null;
+
+  if (trailing) {
+    // Two groups side by side, each with its label over its fields: the label of the day and the
+    // time spans both of them, as the grid of the mock-up does. At 130 % text everything stacks.
+    return (
+      <FieldAnchor name={name} style={{ gap: spacing.xs }}>
+        <View
+          testID="date-time-row"
+          style={{ flexDirection: stacked ? 'column' : 'row', gap: spacing.sm }}
+        >
+          <View style={{ flex: stacked ? undefined : 1, minWidth: 0, gap: spacing.xs }}>
+            <FieldLabel label={label} optional={optional} />
+            <View style={{ flexDirection: stacked ? 'column' : 'row', gap: spacing.sm }}>
+              <View style={{ flex: stacked ? undefined : 1, minWidth: 0 }}>
+                <PickerBox
+                  compact
+                  label={dateA11yLabel}
+                  value={day}
+                  icon="calendarField"
+                  error={error}
+                  accessibilityLabel={`${dateA11yLabel} : ${day}`}
+                  onPress={() => openPicker('date')}
+                />
+              </View>
+              <View style={{ width: stacked ? undefined : walkForm.dateRow.timeWidth }}>
+                <PickerBox
+                  compact
+                  tabular
+                  label={timeA11yLabel}
+                  value={time}
+                  icon="chevronField"
+                  iconSize="sm"
+                  error={error}
+                  accessibilityLabel={`${timeA11yLabel} : ${time}`}
+                  onPress={() => openPicker('time')}
+                />
+              </View>
+            </View>
+          </View>
+          <View
+            style={{
+              minWidth: stacked ? undefined : walkForm.dateRow.durationWidth,
+              flexShrink: 0,
+              gap: spacing.xs,
+            }}
+          >
+            <FieldLabel label={trailing.label} />
+            {trailing.children}
+          </View>
+        </View>
+        <FieldMessage error={error ?? trailing.error} hint={hint} />
+        {picker}
+      </FieldAnchor>
+    );
+  }
+
   return (
     <FieldFrame name={name} label={label} optional={optional} error={error} hint={hint}>
       <FieldRow testID="date-time-row">
@@ -101,18 +187,7 @@ export function DateTimeField({
           onPress={() => openPicker('time')}
         />
       </FieldRow>
-      {open && Platform.OS === 'ios' ? (
-        <DateTimePicker
-          value={value}
-          mode={open}
-          display={open === 'date' ? 'inline' : 'spinner'}
-          locale="fr-FR"
-          minimumDate={open === 'date' ? minimumDate : undefined}
-          maximumDate={open === 'date' ? maximumDate : undefined}
-          minuteInterval={5}
-          onChange={handleChange(open)}
-        />
-      ) : null}
+      {picker}
     </FieldFrame>
   );
 }

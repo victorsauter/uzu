@@ -5,7 +5,7 @@ import { enumValues, type DogSize, type LeashRule, type WalkAccess } from '@/api
 import { ApiError, errorMessage } from '@/api/errors';
 import type { GeoPoint } from '@/api/types';
 import type { LocationStatus } from '@/lib/location';
-import { formatDuration, formatWalkStart, latestWalkStart } from '@/lib/dates';
+import { formatDuration, formatLongWalkStart, latestWalkStart } from '@/lib/dates';
 import { openAppSettings } from '@/lib/linking';
 import {
   limits,
@@ -20,11 +20,11 @@ import { useTheme } from '@/theme';
 
 import { Banner } from './Banner';
 import { ChoiceGroup } from './Chip';
-import { CoatBlock } from './CoatBlock';
 import { DateTimeField } from './DateTimeField';
+import { DurationField } from './DurationField';
 import { FieldFrame } from './FieldShell';
 import { FieldAnchor, useScrollToFirstError } from './FormScroll';
-import { MeetingPointPicker } from './MeetingPointPicker';
+import { MeetingPointPreview } from './MeetingPointPreview';
 import { SectionHeader } from './SectionHeader';
 import { SegmentedControl } from './SegmentedControl';
 import { Stepper } from './Stepper';
@@ -32,6 +32,7 @@ import { SwitchRow } from './SwitchRow';
 import { FormScreen } from './templates';
 import { Text } from './Text';
 import { TextField } from './TextField';
+import { WalkPreview } from './WalkPreview';
 
 export interface WalkFormProps {
   initial: WalkFormValues;
@@ -172,12 +173,9 @@ export function WalkForm({
 
   const section = { gap: spacing.md } as const;
   const preview = (
-    <CoatBlock
-      coat="fawn"
-      kicker={t.walk.previewKicker}
+    <WalkPreview
       title={current.title.trim() || t.walk.previewTitleEmpty}
-      text={`${formatWalkStart(current.startsAt)} · ${formatDuration(current.durationMinutes)}`}
-      caption={current.locationLabel.trim() || undefined}
+      when={`${formatLongWalkStart(current.startsAt)} · ${formatDuration(current.durationMinutes)}`}
     />
   );
 
@@ -190,7 +188,7 @@ export function WalkForm({
       actionBar={{ primary: { label: submitLabel, loading: submitting, onPress: submit } }}
     >
       <ScrollBridge onReady={setScrollToErrors} />
-      <SectionHeader title={t.walk.sectionWalk} />
+      <SectionHeader title={t.walk.sectionWalk} compact />
       <View style={section}>
         <TextField
           name="title"
@@ -212,6 +210,7 @@ export function WalkForm({
           placeholder={t.walk.descriptionHint}
           maxLength={limits.walkDescription}
           multiline
+          lines={1}
         />
         <DateTimeField
           name="startsAt"
@@ -223,20 +222,24 @@ export function WalkForm({
           dateA11yLabel={t.walk.pickDate}
           timeA11yLabel={t.walk.pickTime}
           error={errors.startsAt}
+          shortDay
+          trailing={{
+            label: t.walk.duration,
+            error: errors.durationMinutes,
+            children: (
+              <DurationField
+                name="durationMinutes"
+                value={values.durationMinutes}
+                onChange={(minutes) => set('durationMinutes', minutes)}
+                min={limits.walkDurationMin}
+                max={limits.walkDurationMax}
+                step={limits.walkDurationStep}
+                error={errors.durationMinutes}
+                hint={durationRangeHint()}
+              />
+            ),
+          }}
         />
-        <FieldAnchor name="durationMinutes">
-          <Stepper
-            label={t.walk.duration}
-            value={values.durationMinutes}
-            onChange={(minutes) => set('durationMinutes', minutes)}
-            min={limits.walkDurationMin}
-            max={limits.walkDurationMax}
-            step={limits.walkDurationStep}
-            formatValue={formatDuration}
-            error={errors.durationMinutes}
-            hint={durationRangeHint()}
-          />
-        </FieldAnchor>
         {organizations.length > 0 ? (
           <FieldFrame
             name="organizationId"
@@ -254,7 +257,7 @@ export function WalkForm({
         ) : null}
       </View>
 
-      <SectionHeader title={t.walk.meetingPoint} />
+      <SectionHeader title={t.walk.meetingPoint} compact />
       <View style={section}>
         {locationStatus === 'denied' || locationStatus === 'unavailable' ? (
           <Banner
@@ -267,29 +270,31 @@ export function WalkForm({
             }
           />
         ) : null}
-        <TextField
-          name="locationLabel"
-          label={t.walk.locationLabel}
-          value={values.locationLabel}
-          onChangeText={(text) => set('locationLabel', text)}
-          error={errors.locationLabel}
-          placeholder={t.walk.locationLabelHint}
-          maxLength={limits.walkLocationLabel}
-        />
-        <MeetingPointPicker
-          name="location"
-          label={t.walk.meetingPointOnMap}
-          value={current.location}
-          recenterOn={pinMoved ? null : userLocation}
-          onChange={(point) => {
-            setPinMoved(true);
-            set('location', point);
-          }}
-          error={errors.location}
-        />
+        {/* The field and the small map are one group: 8 apart, not the 12 of the section. */}
+        <View style={{ gap: spacing.sm }}>
+          <TextField
+            name="locationLabel"
+            label={t.walk.locationLabel}
+            value={values.locationLabel}
+            onChangeText={(text) => set('locationLabel', text)}
+            error={errors.locationLabel}
+            placeholder={t.walk.locationLabelHint}
+            maxLength={limits.walkLocationLabel}
+          />
+          <MeetingPointPreview
+            name="location"
+            value={current.location}
+            recenterOn={pinMoved ? null : userLocation}
+            onChange={(point) => {
+              setPinMoved(true);
+              set('location', point);
+            }}
+            error={errors.location}
+          />
+        </View>
       </View>
 
-      <SectionHeader title={t.walk.sectionDogs} />
+      <SectionHeader title={t.walk.sectionDogs} compact />
       <View style={section}>
         <FieldAnchor name="maxDogs">
           <Stepper
@@ -328,6 +333,7 @@ export function WalkForm({
           placeholder={t.walk.rulesHint}
           maxLength={limits.walkRules}
           multiline
+          lines={1}
         />
         <FieldFrame name="access" label={t.walk.access} error={errors.access}>
           <SegmentedControl
@@ -337,19 +343,17 @@ export function WalkForm({
             onChange={(access) => set('access', access)}
           />
         </FieldFrame>
-      </View>
-
-      {allowRepeat ? (
-        <>
-          <SectionHeader title={t.walk.sectionRepeat} />
+        {allowRepeat ? (
           <SwitchRow
+            variant="field"
             label={t.walk.repeatWeekly}
             description={t.walk.repeatWeeklyHint}
             value={values.repeatWeekly}
             onValueChange={(repeat) => set('repeatWeekly', repeat)}
           />
-        </>
-      ) : null}
+        ) : null}
+      </View>
+
       {formError ? (
         <View style={{ marginTop: spacing.xl }}>
           <Text color="danger" accessibilityLiveRegion="polite">

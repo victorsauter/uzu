@@ -92,6 +92,9 @@ describe('typography', () => {
       'dog.legalReminder',
       'dogInvitation.shareMessage',
       'organization.websiteHint',
+      // Placeholders of the walk form: an example, drawn without a full stop in the mock-up.
+      'walk.descriptionHint',
+      'walk.rulesHint',
       'report.subjectMessage',
       'enums.ReportContentKind.Message',
     ]);

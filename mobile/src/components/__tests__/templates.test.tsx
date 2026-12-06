@@ -6,7 +6,7 @@ import { Platform, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { t } from '@/strings';
-import { lightTheme, ThemeProvider } from '@/theme';
+import { darkTheme, lightTheme, ThemeProvider } from '@/theme';
 
 import {
   DetailScreen,
@@ -86,7 +86,12 @@ describe('form header (charter 5.2)', () => {
 
   it('declares « Annuler » as a native header item on iOS, in place of the back button', () => {
     const onCancel = jest.fn();
-    const options = formHeaderOptions({ title: 'Nouvelle balade', onCancel, os: 'ios' });
+    const options = formHeaderOptions({
+      title: 'Nouvelle balade',
+      onCancel,
+      theme: lightTheme,
+      os: 'ios',
+    });
     expect(options).toMatchObject({
       title: 'Nouvelle balade',
       headerTitleAlign: 'center',
@@ -95,15 +100,46 @@ describe('form header (charter 5.2)', () => {
     expect(options).not.toHaveProperty('headerLeft');
     const [item] = options.unstable_headerLeftItems!({ tintColor: undefined, canGoBack: false });
     expect(item).toMatchObject({ type: 'button', label: t.common.cancel });
+    // Plain fawn text, no glass pill around it (mock-ups « Formulaire », decision of issue #81).
+    expect(item).toMatchObject({
+      variant: 'plain',
+      hidesSharedBackground: true,
+      tintColor: colors.primary,
+      labelStyle: { color: colors.primary },
+    });
     (item as { onPress: () => void }).onPress();
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it('draws « Annuler » in the fawn of the dark theme in dark', () => {
+    const options = formHeaderOptions({
+      title: 'Nouvelle balade',
+      onCancel: jest.fn(),
+      theme: darkTheme,
+      os: 'ios',
+    });
+    const [item] = options.unstable_headerLeftItems!({ tintColor: undefined, canGoBack: false });
+    expect(item).toMatchObject({
+      variant: 'plain',
+      tintColor: darkTheme.colors.primary,
+      labelStyle: { color: darkTheme.colors.primary },
+    });
+    expect(darkTheme.colors.primary).not.toBe(lightTheme.colors.primary);
+  });
+
   it('draws a close icon on Android, labelled, with a left-aligned title', async () => {
     const onCancel = jest.fn();
-    const options = formHeaderOptions({ title: 'Nouvelle balade', onCancel, os: 'android' });
+    const options = formHeaderOptions({
+      title: 'Nouvelle balade',
+      onCancel,
+      theme: lightTheme,
+      os: 'android',
+    });
     expect(options).toMatchObject({ headerTitleAlign: 'left', headerBackVisible: false });
     expect(options).not.toHaveProperty('unstable_headerLeftItems');
+    // A small top app bar on the page colour, no band, the title at 20 / 500.
+    expect(options.headerStyle).toEqual({ backgroundColor: colors.background });
+    expect(options.headerTitleStyle).toMatchObject({ fontSize: 20, fontWeight: '500' });
     await renderTemplate(<>{options.headerLeft!({ canGoBack: false })}</>);
     expect(screen.queryByText(t.common.cancel)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: t.common.close }));
@@ -111,10 +147,12 @@ describe('form header (charter 5.2)', () => {
   });
 
   it('has no left control without onCancel (the back button stays)', () => {
-    expect(formHeaderOptions({ title: 'Titre', os: 'ios' })).not.toHaveProperty(
+    expect(formHeaderOptions({ title: 'Titre', theme: lightTheme, os: 'ios' })).not.toHaveProperty(
       'unstable_headerLeftItems',
     );
-    expect(formHeaderOptions({ title: 'Titre', os: 'android' })).not.toHaveProperty('headerLeft');
+    expect(
+      formHeaderOptions({ title: 'Titre', theme: lightTheme, os: 'android' }),
+    ).not.toHaveProperty('headerLeft');
   });
 
   // The native header itself is drawn by the platform, not in tests: its options are checked above.

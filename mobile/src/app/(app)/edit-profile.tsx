@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { enumValues, type InterestTag } from '@/api/enums';
@@ -12,6 +12,7 @@ import {
   Button,
   ChoiceGroup,
   FieldAnchor,
+  FormHeader,
   PhotoPicker,
   Screen,
   SwitchRow,
@@ -28,7 +29,6 @@ import {
   type ProfileFormValues,
 } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
-import { formHeaderOptions } from '@/lib/stackHeader';
 import { takePendingInvitation } from '@/lib/pendingInvitation';
 import { endWelcome } from '@/lib/welcomeNudge';
 import { SigningExpiryFrame } from '@/signing';
@@ -43,9 +43,7 @@ export default function EditProfileScreen() {
     // A modal sheet covers the banner of the root layout: it brings its own.
     <SigningExpiryFrame>
       <Screen>
-        <Stack.Screen
-          options={formHeaderOptions({ title: t.profile.editTitle, onCancel: () => router.back() })}
-        />
+        <FormHeader title={t.profile.editTitle} onCancel={() => router.back()} />
         <EditProfileForm welcome={Boolean(welcome)} />
       </Screen>
     </SigningExpiryFrame>

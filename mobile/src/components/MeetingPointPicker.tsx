@@ -20,10 +20,12 @@ export interface MeetingPointPickerProps {
   recenterOn?: GeoPoint | null;
   error?: string;
   name?: string;
-  /** Texts of the walk's meeting point, unless another use (my area) gives its own. */
-  label?: string;
+  /** Texts of the walk's meeting point, unless another use (my area) gives its own. `null`: no label. */
+  label?: string | null;
   hint?: string;
   mapLabel?: string;
+  /** The map takes all the height there is (the full screen of the walk form), not `mapPicker.height`. */
+  fill?: boolean;
 }
 
 const PICKER_DELTA = 0.01;
@@ -41,6 +43,7 @@ export function MeetingPointPicker({
   label = t.walk.meetingPoint,
   hint = t.walk.meetingPointHint,
   mapLabel = t.walk.meetingPointMap,
+  fill = false,
 }: MeetingPointPickerProps) {
   const { colors, radii, spacing, borderWidths, mapPicker } = useTheme();
   const map = useRef<MapView>(null);
@@ -50,11 +53,11 @@ export function MeetingPointPicker({
   }, [recenterOn]);
 
   return (
-    <FieldAnchor name={name} style={{ gap: spacing.xs }}>
-      <FieldLabel label={label} />
+    <FieldAnchor name={name} style={[{ gap: spacing.xs }, fill ? { flex: 1 } : null]}>
+      {label ? <FieldLabel label={label} /> : null}
       <View
         style={{
-          height: mapPicker.height,
+          ...(fill ? { flex: 1 } : { height: mapPicker.height }),
           borderRadius: radii.md,
           overflow: 'hidden',
           borderWidth: borderWidths.control,

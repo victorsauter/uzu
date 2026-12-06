@@ -35,7 +35,7 @@ describe('auth gate', () => {
     expect(screen).toHavePathname('/');
 
     await fireEvent.press(screen.getByText(t.tabs.profile));
-    expect(await screen.findByText('Bonjour Léa Martin !')).toBeTruthy();
+    expect(await screen.findByText('Léa Martin')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: t.auth.signOut }));
 

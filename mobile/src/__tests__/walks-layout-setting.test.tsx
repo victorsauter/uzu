@@ -34,57 +34,63 @@ async function open(url: '/' | '/profile') {
   await renderRouter(APP_DIR, { initialUrl: url });
 }
 
-const group = () => screen.findByLabelText(t.discoverLayout.title);
+const row = () => screen.findByRole('button', { name: new RegExp(`^${t.discoverLayout.title}`) });
+
+/** Opens the menu of the row and presses one of its entries. */
+async function choose(label: string) {
+  await fireEvent.press(await row());
+  await fireEvent.press(await screen.findByRole('menuitem', { name: label }));
+  // The menu fades out before it goes.
+  await waitFor(() => expect(screen.queryByRole('menuitem')).toBeNull());
+}
 
 describe('« Affichage des balades » setting', () => {
-  it('offers the two views in a radio group, the panel being checked by default', async () => {
+  it('is one row with a chevron in « Réglages », not an inline chooser', async () => {
     await open('/profile');
 
-    const choices = await group();
-    const panel = within(choices).getByRole('radio', { name: t.discoverLayout.panel });
-    const list = within(choices).getByRole('radio', { name: t.discoverLayout.list });
-    expect(within(choices).getAllByRole('radio')).toHaveLength(2);
-    expect(panel).toBeChecked();
-    expect(list).not.toBeChecked();
-    // The checked card carries a tick as well as its border: not colour alone.
-    expect(within(panel).getByTestId('layout-checked')).toBeTruthy();
-    expect(within(list).queryByTestId('layout-checked')).toBeNull();
-    // Each card explains its view.
-    expect(panel.props.accessibilityHint).toBe(t.discoverLayout.panelHint);
-    expect(choices.props.accessibilityRole).toBe('radiogroup');
-    expect(screen.getByText(t.discoverLayout.listHint)).toBeTruthy();
+    const entry = await row();
+    expect(within(entry).getByText(t.discoverLayout.title)).toBeTruthy();
+    // It says the chosen view, the panel by default, and no radio card is drawn.
+    expect(entry.props.accessibilityLabel).toBe(
+      `${t.discoverLayout.title}, ${t.discoverLayout.panel}`,
+    );
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByText(t.discoverLayout.list)).toBeNull();
   });
 
-  it('keeps the cards at least 44 points tall', async () => {
+  it('opens a menu of the two views with the chosen one checked', async () => {
     await open('/profile');
-    const choices = await group();
-    for (const radio of within(choices).getAllByRole('radio')) {
-      const style = Object.assign({}, ...[radio.props.style].flat(Infinity).filter(Boolean));
-      expect(style.minHeight).toBeGreaterThanOrEqual(44);
-    }
+
+    await fireEvent.press(await row());
+    const panel = await screen.findByRole('menuitem', { name: t.discoverLayout.panel });
+    const list = screen.getByRole('menuitem', { name: t.discoverLayout.list });
+    expect(panel.props.accessibilityState).toMatchObject({ checked: true });
+    expect(list.props.accessibilityState).toMatchObject({ checked: false });
   });
 
-  it('chooses « Liste »: the card is checked and the choice is remembered', async () => {
+  it('chooses « Liste »: the row says it and the choice is remembered', async () => {
     await open('/profile');
-    const choices = await group();
 
-    await fireEvent.press(within(choices).getByRole('radio', { name: t.discoverLayout.list }));
+    await choose(t.discoverLayout.list);
 
-    expect(within(choices).getByRole('radio', { name: t.discoverLayout.list })).toBeChecked();
-    expect(within(choices).getByRole('radio', { name: t.discoverLayout.panel })).not.toBeChecked();
     await waitFor(() => expect(stored()).toBe('list'));
+    expect((await row()).props.accessibilityLabel).toBe(
+      `${t.discoverLayout.title}, ${t.discoverLayout.list}`,
+    );
   });
 
-  it('shows the stored choice as checked', async () => {
+  it('shows the stored choice', async () => {
     (jest.requireMock('expo-secure-store') as { __store: Map<string, string> }).__store.set(
       DISCOVER_LAYOUT_STORAGE_KEY,
       'list',
     );
     await open('/profile');
 
-    const choices = await group();
-    await waitFor(() =>
-      expect(within(choices).getByRole('radio', { name: t.discoverLayout.list })).toBeChecked(),
+    await waitFor(async () =>
+      expect((await row()).props.accessibilityLabel).toBe(
+        `${t.discoverLayout.title}, ${t.discoverLayout.list}`,
+      ),
     );
   });
 
@@ -93,18 +99,14 @@ describe('« Affichage des balades » setting', () => {
     expect(await screen.findByTestId('bottom-sheet')).toBeTruthy();
 
     await act(() => router.navigate('/profile'));
-    await fireEvent.press(
-      within(await group()).getByRole('radio', { name: t.discoverLayout.list }),
-    );
+    await choose(t.discoverLayout.list);
     await act(() => router.navigate('/'));
 
     expect(await screen.findByRole('button', { name: t.discover.showMapA11y })).toBeTruthy();
     expect(screen.queryByTestId('bottom-sheet')).toBeNull();
 
     await act(() => router.navigate('/profile'));
-    await fireEvent.press(
-      within(await group()).getByRole('radio', { name: t.discoverLayout.panel }),
-    );
+    await choose(t.discoverLayout.panel);
     await act(() => router.navigate('/'));
     expect(await screen.findByTestId('bottom-sheet')).toBeTruthy();
   });

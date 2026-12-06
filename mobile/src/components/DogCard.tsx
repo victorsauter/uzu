@@ -10,6 +10,7 @@ import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { Card } from './Card';
 import { LegalCategoryBadge } from './LegalCategoryBadge';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 export function dogSummary(dog: Dog): string {
@@ -93,5 +94,70 @@ export function DogCard({ dog, onPress, profileUserId, showMyRole = false }: Dog
         </View>
       </View>
     </Card>
+  );
+}
+
+/**
+ * Dog as a tile of the two-column grid of « Mes chiens » (charter 6.4, mock-up M-Profil): a centred
+ * `surface` tile (radius 12, padding 12 and 8) with the picture (64), the name in the display face
+ * and, on two lines, the breed (when known) and the size. What the row card adds only when it
+ * applies stays, centred under them: « Gardien régulier », the legal category, « aussi avec … ».
+ * The whole tile is the target.
+ */
+export function DogTile({ dog, onPress, profileUserId, showMyRole = false }: DogCardProps) {
+  const { colors, radii, spacing } = useTheme();
+  const intent = useIntentPrefetch();
+  const lines = useLineLimit(1);
+  const size = enumLabel('DogSize', dog.size);
+  const also = profileUserId ? alsoWithPhrase(dog.members, profileUserId) : null;
+  const carerLabel = showMyRole && dog.myRole === 'Carer' ? enumLabel('DogMyRole', 'Carer') : null;
+  return (
+    <PressableScale
+      size="large"
+      onPress={onPress}
+      onPressIn={onPress ? () => intent.dog(dog.id) : undefined}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={[dog.name, dog.breed, size, carerLabel, also].filter(Boolean).join(', ')}
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        gap: spacing.sm,
+        paddingVertical: spacing.md,
+        paddingHorizontal: spacing.sm,
+        borderRadius: radii.md,
+        backgroundColor: colors.surface,
+      }}
+    >
+      <Avatar name={dog.name} photo={dog} size="lg" kind="dog" decorative />
+      <View style={{ alignItems: 'center', gap: spacing.xs / 2, alignSelf: 'stretch' }}>
+        <Text variant="tileTitle" align="center" numberOfLines={lines}>
+          {dog.name}
+        </Text>
+        <Text variant="caption" color="textMuted" align="center">
+          {dog.breed ? `${dog.breed}\n${size}` : size}
+        </Text>
+      </View>
+      {carerLabel ? (
+        <View>
+          <Badge label={carerLabel} tone="primary" />
+        </View>
+      ) : null}
+      {dog.legalCategory && dog.legalCategory !== 'None' ? (
+        <View>
+          <LegalCategoryBadge category={dog.legalCategory} />
+        </View>
+      ) : null}
+      {also ? (
+        <Text
+          testID="dog-also-with"
+          variant="caption"
+          color="textMuted"
+          align="center"
+          numberOfLines={lines}
+        >
+          {also}
+        </Text>
+      ) : null}
+    </PressableScale>
   );
 }

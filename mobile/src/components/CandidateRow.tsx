@@ -85,7 +85,7 @@ export function CandidateRow({
           />
         </View>
         {reviews ? <RatingSummary summary={reviews} /> : null}
-        {highlights.length > 0 ? <TagList labels={highlights} /> : null}
+        {highlights.length > 0 ? <TagList labels={highlights} kind="tag" /> : null}
         {application.message ? <Text>{application.message}</Text> : null}
         {onOpenConversation ? (
           <Button

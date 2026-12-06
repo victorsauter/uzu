@@ -191,6 +191,38 @@ describe('ListRow', () => {
     }
   });
 
+  it('draws a value as a quiet detail (15, regular, muted) or as a figure (17, 600, text)', async () => {
+    await renderWithTheme(
+      <>
+        <ListRow title="Ma zone" value="Altkirch" valueVariant="detail" onPress={() => {}} />
+        <ListRow title="Balades faites" value="5" valueVariant="figure" />
+      </>,
+    );
+    expect(style(screen.getByText('Altkirch'))).toMatchObject({
+      fontSize: typography.detail.fontSize,
+      lineHeight: typography.detail.lineHeight,
+      fontWeight: typography.detail.fontWeight,
+      color: lightColors.textMuted,
+    });
+    expect(style(screen.getByText('5'))).toMatchObject({
+      fontSize: typography.subheading.fontSize,
+      fontWeight: typography.subheading.fontWeight,
+      color: lightColors.text,
+    });
+  });
+
+  it('draws the leading icon in `primary` when asked, and in `text` by default', async () => {
+    await renderWithTheme(
+      <>
+        <ListRow title="Photos" icon="rowPhotos" iconColor="primary" />
+        <ListRow title="Souvenirs" icon="rowSouvenirs" />
+      </>,
+    );
+    const [photos, souvenirs] = screen.getAllByTestId(/^glyph-/, { includeHiddenElements: true });
+    expect(photos!.props.stroke).toBe(lightColors.primary);
+    expect(souvenirs!.props.stroke).toBe(lightColors.text);
+  });
+
   it('keeps the subtitle to the lines asked for, and to none at all at large text', async () => {
     await renderWithTheme(
       <>

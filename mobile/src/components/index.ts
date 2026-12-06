@@ -54,7 +54,7 @@ export { DateField, type DateFieldProps } from './DateField';
 export { DateTimeField, type DateTimeFieldProps } from './DateTimeField';
 export { FieldFrame, FieldMessage, FieldRow } from './FieldShell';
 export { DogBuddies, type DogBuddiesProps } from './DogBuddies';
-export { DogCard, dogSummary } from './DogCard';
+export { DogCard, DogTile, dogSummary } from './DogCard';
 export { DogTagPicker, type DogTagPickerProps } from './DogTagPicker';
 export { DogForm, type DogFormProps } from './DogForm';
 export { EmptyState, type EmptyStateProps, type StateAction } from './EmptyState';

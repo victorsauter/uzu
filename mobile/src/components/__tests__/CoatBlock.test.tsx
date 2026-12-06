@@ -178,6 +178,57 @@ describe('CoatBlock button', () => {
   );
 });
 
+describe('CoatBlock header action', () => {
+  it('puts the link at the right of the title on a row of 44, and the block 12 from its top', async () => {
+    const onPress = jest.fn();
+    await renderWithTheme(
+      <CoatBlock coat="sand" title="Mes chiens" action={{ label: 'Ajouter un chien', onPress }} />,
+    );
+    expect(block('sand')).toMatchObject({
+      padding: 16,
+      paddingTop: 12,
+    });
+    const row = screen.getByText('Mes chiens').parent!;
+    expect(flat(row)).toMatchObject({
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      minHeight: 44,
+    });
+    await fireEvent.press(button('Ajouter un chien'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    // A link, not a button at the foot of the block.
+    expect(screen.queryByTestId('coat-block-button-face')).toBeNull();
+  });
+
+  it('draws the link in the title colour in light, and in fawn in dark', async () => {
+    await renderWithTheme(
+      <CoatBlock
+        coat="sand"
+        title="Mes chiens"
+        action={{ label: 'Ajouter un chien', onPress: () => {} }}
+      />,
+    );
+    expect(labelColour('Ajouter un chien')).toBe(lightTheme.colors.text);
+    await renderWithTheme(
+      <CoatBlock
+        coat="sand"
+        title="Mes chiens"
+        action={{ label: 'Ajouter un chien', onPress: () => {} }}
+      />,
+      'dark',
+    );
+    expect(screen.getAllByText('Ajouter un chien').map((node) => flat(node).color)).toContain(
+      darkTheme.colors.primary,
+    );
+  });
+
+  it('keeps the 16 padding all round without an action', async () => {
+    await renderWithTheme(<CoatBlock coat="sand" title="Mes chiens" />);
+    expect(block('sand')).toMatchObject({ padding: 16 });
+    expect(block('sand')).not.toHaveProperty('paddingTop');
+  });
+});
+
 describe('CoatBlock slots', () => {
   it('draws the sticker badge beside the button', async () => {
     await renderWithTheme(

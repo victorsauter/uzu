@@ -385,7 +385,7 @@ describe('refreshing the walks', () => {
   /** Leaves the tab and comes back to it, `secondsAway` later. */
   async function leaveAndReturn(secondsAway: number, clock: { offsetMs: number }) {
     await act(() => router.navigate('/profile'));
-    await screen.findByLabelText(t.discoverLayout.title);
+    await screen.findByRole('button', { name: new RegExp(`^${t.discoverLayout.title}`) });
     clock.offsetMs += secondsAway * 1000;
     await act(() => router.navigate('/'));
     await settle();
@@ -479,7 +479,7 @@ describe('refreshing the walks', () => {
       await settle();
 
       await act(() => router.navigate('/profile'));
-      await screen.findByLabelText(t.discoverLayout.title);
+      await screen.findByRole('button', { name: new RegExp(`^${t.discoverLayout.title}`) });
       await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS * 3));
 
       expect(searchCalls(calls)).toHaveLength(1);

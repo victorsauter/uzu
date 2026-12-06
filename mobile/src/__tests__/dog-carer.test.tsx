@@ -160,7 +160,7 @@ describe('my dogs: the dogs I look after', () => {
     expect(await screen.findByText('Oslo')).toBeTruthy();
     expect(screen.getAllByText('Gardien régulier')).toHaveLength(1);
     expect(screen.getByLabelText(/^Oslo, .*Gardien régulier/)).toBeTruthy();
-    expect(screen.getByLabelText(/^Biscotte, [^,]*$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Biscotte, (?!.*Gardien régulier)/)).toBeTruthy();
   });
 
   it('counts only the dogs I own towards the limit of 20', async () => {

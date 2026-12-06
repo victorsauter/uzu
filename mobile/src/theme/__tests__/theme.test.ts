@@ -37,6 +37,9 @@ import {
   rowHeights,
   shadows,
   statusDot,
+  profileLayout,
+  iconGlyphs,
+  type GlyphShape,
   skeletonPulse,
   stickerBadge,
   tabBadge,
@@ -194,7 +197,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
   });
 
   it('has the mascot sizes, its own colours and the coat block measures', () => {
-    expect(mascotSizes).toEqual({ sm: 44, md: 56, lg: 96 });
+    expect(mascotSizes).toEqual({ xs: 35, sm: 44, md: 56, lg: 96 });
     expect(mascotColors).toEqual({
       fawn: '#9C5626',
       brown: '#5C3A1C',
@@ -209,6 +212,41 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(statusDot).toEqual({ size: 10, inset: 6 });
     expect(grabber).toEqual({ width: 36, height: 5, sideSlop: 80 });
     expect(sheet).toEqual({ handleWidth: 32, handleHeight: 4, handlePadding: 10 });
+  });
+
+  it('has the profile measures and the roles added by the profile mock-up', () => {
+    expect(profileLayout).toEqual({
+      headerRowHeight: 108,
+      interestTagPadding: 10,
+      dogColumns: 2,
+    });
+    expect(typography.detail).toEqual({ fontSize: 15, lineHeight: 20, fontWeight: '400' });
+    expect(typography.tileTitle).toEqual({ fontSize: 18, lineHeight: 22, fontWeight: '800' });
+  });
+
+  it('draws the profile icons from the mock-up paths, a few with their own stroke', () => {
+    for (const name of [
+      'rowRoute',
+      'rowPaw',
+      'rowFriends',
+      'rowPhotos',
+      'rowSouvenirs',
+      'rowCarer',
+      'rowSearch',
+      'rowPlus',
+      'plusStrong',
+      'checkStrong',
+      'mapPin',
+      'editPencil',
+    ] as const) {
+      expect(iconGlyphs[name].length).toBeGreaterThan(0);
+    }
+    const strokes = (shapes: readonly GlyphShape[]) =>
+      shapes.map((shape) => shape.strokeWidth);
+    expect(strokes(iconGlyphs.plusStrong)).toEqual([2]);
+    expect(strokes(iconGlyphs.checkStrong)).toEqual([2]);
+    expect(new Set(strokes(iconGlyphs.rowPaw))).toEqual(new Set([1.6]));
+    expect(strokes(iconGlyphs.rowRoute).every((width) => width === undefined)).toBe(true);
   });
 
   it('has the coat block button colours of the charter, light and dark', () => {
@@ -259,8 +297,10 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
       'subheading',
       'body',
       'label',
+      'detail',
       'caption',
       'captionStrong',
+      'tileTitle',
     ]);
   });
 
@@ -353,6 +393,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.mapPicker).toBe(mapPicker);
     expect(theme.detailMap).toBe(detailMap);
     expect(theme.statusDot).toBe(statusDot);
+    expect(theme.profileLayout).toBe(profileLayout);
     expect(theme.grabber).toBe(grabber);
     expect(theme.sheet).toBe(sheet);
     expect(theme.borderWidths).toBe(borderWidths);

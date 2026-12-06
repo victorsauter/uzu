@@ -41,9 +41,10 @@ describe('profile tab', () => {
     });
     await openProfile();
 
-    expect(await screen.findByText('Bonjour Léa Martin !')).toBeTruthy();
+    expect(await screen.findByText('Léa Martin')).toBeTruthy();
     expect(await screen.findByText('Biscotte')).toBeTruthy();
-    expect(screen.getByText('Moyen · À l’aise')).toBeTruthy();
+    // Breed and size, on two lines of the tile.
+    expect(screen.getByText('Border collie\nMoyen')).toBeTruthy();
     expect(await screen.findByText('Marcheuse du dimanche')).toBeTruthy();
     expect(screen.getByRole('button', { name: t.dog.add })).toBeTruthy();
   });
@@ -139,7 +140,7 @@ describe('edit profile', () => {
     await fireEvent.changeText(screen.getByLabelText(t.profile.bio), ' Salut ! ');
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
 
-    expect(await screen.findByText('Bonjour Léa M. !')).toBeTruthy();
+    expect(await screen.findByText('Léa M.')).toBeTruthy();
     expect(screen).toHavePathname('/profile');
     expect(calls.find((c) => c.method === 'PATCH')?.json).toEqual({
       displayName: 'Léa M.',

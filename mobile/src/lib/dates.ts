@@ -91,6 +91,11 @@ export function formatShortWalkStart(date: Date | string, now: Date = new Date()
   });
 }
 
+/** « jeudi 10 déc. »: the day of the « Rendez-vous » block of a walk (the time is beside it). */
+export function formatMeetingDay(date: Date | string): string {
+  return cardDayFormat.format(new Date(date));
+}
+
 /** « sam. 22 nov. » (compact, for form buttons). */
 export function formatShortDay(date: Date | string): string {
   return shortDayFormat.format(new Date(date));

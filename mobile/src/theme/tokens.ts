@@ -98,6 +98,19 @@ export interface ColorTokens {
    */
   carerMark: string;
   /**
+   * The round buttons floating over the hero map of a detail screen on iOS (`IconButton`
+   * `overMedia`, mock-ups « Balade »): the dark glass fill laid over the blur (`rgba(20,16,13,0.32)`
+   * light, `rgba(42,36,32,0.66)` dark), its 1 px edge and the glyph (white, `text` in dark).
+   */
+  overMediaFill: string;
+  overMediaEdge: string;
+  onOverMedia: string;
+  /** Bottom edge of the compact title bar of a scrolled detail screen on iOS (`rgba(31,26,23,0.08)` light). */
+  compactBarEdge: string;
+  /** Empty slot of the slots summary: its dashed ring and its outline paw (`rgba(31,26,23,0.35)` light). */
+  slotEmpty: string;
+  slotEmptyGlyph: string;
+  /**
    * Map markers other than walks (walks keep `primary`, or `pro` for professional ones), ADR 0054.
    * Each kind also has its own glyph: the colour is never the only cue. `pinX` is the mark
    * (and the dashed ring of an approximate marker), `onPinX` the glyph drawn on it.
@@ -155,6 +168,12 @@ export const lightColors: ColorTokens = {
   panel: '#FBF6EC',
   panelCard: '#FFFDF9',
   carerMark: '#3B6B34',
+  overMediaFill: '#14100D52',
+  overMediaEdge: '#FFFFFF47',
+  onOverMedia: '#FFFFFF',
+  compactBarEdge: '#1F1A1714',
+  slotEmpty: '#1F1A1759',
+  slotEmptyGlyph: '#1F1A1759',
   pinCarer: '#3B6B34',
   onPinCarer: '#FFFFFF',
   pinBusiness: '#2B5A8A',
@@ -204,6 +223,12 @@ export const darkColors: ColorTokens = {
   panel: '#2A2420',
   panelCard: '#362F29',
   carerMark: '#B5CC8A',
+  overMediaFill: '#2A2420A8',
+  overMediaEdge: '#FFFFFF24',
+  onOverMedia: '#F6EEE2',
+  compactBarEdge: '#FFFFFF24',
+  slotEmpty: '#4D4239',
+  slotEmptyGlyph: '#BFAE9A',
   pinCarer: '#9DCB8D',
   onPinCarer: '#10240C',
   pinBusiness: '#93BBE8',
@@ -464,6 +489,8 @@ export const iconGlyphs = {
   ],
   /** The magnifier of the map's search field. */
   searchMark: [{ circle: { cx: 11, cy: 11, r: 6.5 } }, { path: 'M16 16l4 4' }],
+  /** « Itinéraire » of the « Rendez-vous » block (mock-ups « Balade »): the navigation arrow. */
+  navigate: [{ path: 'M4 12 20 4l-8 16-2-6-6-2z' }],
 } as const satisfies Record<string, readonly GlyphShape[]>;
 
 /**
@@ -624,8 +651,8 @@ export const stickerBadge = {
 export const avatarMarks = {
   /** Width of the ring around the avatar. */
   ring: 2,
-  /** Diameter of the check disc at the bottom right of a selected avatar. */
-  check: 20,
+  /** Diameter of the check disc at the bottom right of a selected avatar (mock-ups « Balade »: 18). */
+  check: 18,
 } as const;
 
 /**
@@ -682,7 +709,27 @@ export const coatBlock = {
   stripHeight: 96,
   /** Opacity of the `primary` outline of the button in the dark warm-black block (ADR 0066 decision 15). */
   darkButtonOutlineOpacity: 0.4,
+  /**
+   * The `split` layout (the « Rendez-vous » block, mock-ups « Balade »): the day and the time in the
+   * display face, 26/30, and the 2 between the kicker and the day under it.
+   */
+  splitTitle: { fontSize: 26, lineHeight: 30, fontWeight: '800' },
+  kickerGap: 2,
 } as const;
+
+/**
+ * The `tile` facts of a walk (mock-ups « Balade »): cells of 52, radius 16, label 12/16, two columns
+ * of 1.2 and 1 shares of the width.
+ */
+export const factTile = {
+  height: 52,
+  radius: 16,
+  columns: [1.2, 1],
+  label: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
+} as const;
+
+/** Section titles of the walk page (Description, Règles, Participants, Discussion): 20/26/700. */
+export const compactSectionTitle = { fontSize: 20, lineHeight: 26, fontWeight: '700' } as const;
 
 /** Measures of the profile screens that no other scale holds (charter 6.4, mock-up M-Profil). */
 export const profileLayout = {
@@ -699,9 +746,46 @@ export const mapPicker = {
   height: 240,
 } as const;
 
-/** The map at the top of the walk page, under the status bar, edge to edge (charter 6.2: about 250). */
+/**
+ * The map at the top of the walk page, under the status bar, edge to edge, and the sheet rising over
+ * it (mock-ups « Balade »).
+ */
 export const detailMap = {
-  height: 250,
+  /** Height of the map, status bar included: 244 on iOS, 208 on Android. */
+  height: Platform.OS === 'ios' ? 244 : 208,
+  /** How far the sheet rises over the bottom of the map: its top radius (`radii.xl`). */
+  overlap: 28,
+  /** Padding above the content of the sheet: 20 on iOS, 24 on Android (under the drag handle). */
+  sheetPaddingTop: Platform.OS === 'ios' ? 20 : 24,
+  /** The sticker badge astride the top edge of the sheet: 14 above it, 20 (iOS) or 16 (Android) from its left. */
+  stickerTop: -14,
+  stickerLeft: Platform.OS === 'ios' ? 20 : 16,
+  /** The drag handle of the sheet on Android (`sheet` size): 12 from its top, `textMuted` at 40 %. */
+  handleTop: 12,
+  handleOpacity: 0.4,
+  /** The title of the sheet: `title` on a line of 30 (mock-up 28/30). */
+  titleLineHeight: 30,
+  /** The name of the organiser row, 16/22/600. */
+  organizerName: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  /** The mascot of the empty participants line, slanted. */
+  mascotTilt: '-12deg',
+} as const;
+
+/**
+ * The round buttons over the hero map on iOS (`IconButton` `overMedia`): the system blur under
+ * `overMediaFill` (the mock-up's `blur(20px)`).
+ */
+export const overMediaBlur = { tint: 'default', intensity: 50 } as const;
+
+/**
+ * The compact title bar of a scrolled detail screen (charter 5.1, mock-ups « Balade, inscrit »):
+ * under the status bar, 48 high on iOS (glass, centred title 16/22/600) and 64 on Android (opaque
+ * small top app bar, title 20/28/500 at the left).
+ */
+export const detailTopBar = {
+  height: Platform.OS === 'ios' ? 48 : 64,
+  iosTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  androidTitle: { fontSize: 20, lineHeight: 28, fontWeight: '500' },
 } as const;
 
 /**
@@ -1075,6 +1159,11 @@ export interface BoxShadowTokens {
   panel: string;
   /** A round button over a map on Android (an opaque circle), lighter than the tab bar's. */
   mapButtonOpaque: string;
+  /** The round buttons over the hero map (`IconButton` `overMedia`): glass on iOS, opaque on Android. */
+  overMedia: string;
+  overMediaOpaque: string;
+  /** The compact title bar of a scrolled detail screen on iOS. */
+  compactBar: string;
 }
 
 export const boxShadows: BoxShadowTokens = {
@@ -1086,6 +1175,9 @@ export const boxShadows: BoxShadowTokens = {
   dockOpaque: '0 -2px 12px rgba(31,26,23,0.08)',
   panel: '0 -6px 24px rgba(31,26,23,0.10)',
   mapButtonOpaque: '0 2px 8px rgba(31,26,23,0.16)',
+  overMedia: '0 8px 24px rgba(31,26,23,0.14)',
+  overMediaOpaque: '0 2px 6px rgba(31,26,23,0.2)',
+  compactBar: '0 8px 24px rgba(31,26,23,0.08)',
 };
 
 export const darkBoxShadows: BoxShadowTokens = {
@@ -1097,6 +1189,9 @@ export const darkBoxShadows: BoxShadowTokens = {
   dockOpaque: '0 -6px 18px rgba(0,0,0,0.5)',
   panel: '0 -6px 24px rgba(0,0,0,0.4)',
   mapButtonOpaque: '0 6px 18px rgba(0,0,0,0.5)',
+  overMedia: '0 8px 24px rgba(0,0,0,0.45)',
+  overMediaOpaque: '0 6px 18px rgba(0,0,0,0.5)',
+  compactBar: '0 8px 24px rgba(0,0,0,0.45)',
 };
 
 /** One shadow of `shadows`, widened so that a theme can swap values. */
@@ -1159,8 +1254,12 @@ export interface Theme {
   mascotSizes: typeof mascotSizes;
   mascotColors: typeof mascotColors;
   coatBlock: typeof coatBlock;
+  factTile: typeof factTile;
+  compactSectionTitle: typeof compactSectionTitle;
   mapPicker: typeof mapPicker;
   detailMap: typeof detailMap;
+  overMediaBlur: typeof overMediaBlur;
+  detailTopBar: typeof detailTopBar;
   mapColors: MapColorTokens;
   mapPins: typeof mapPins;
   userDot: typeof userDot;
@@ -1208,8 +1307,12 @@ export const lightTheme: Theme = {
   mascotSizes,
   mascotColors,
   coatBlock,
+  factTile,
+  compactSectionTitle,
   mapPicker,
   detailMap,
+  overMediaBlur,
+  detailTopBar,
   mapColors: lightMapColors,
   mapPins,
   userDot,

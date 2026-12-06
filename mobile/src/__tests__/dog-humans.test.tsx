@@ -642,7 +642,7 @@ describe('registering my dog when another owner already did', () => {
 
   it('lets me pick a dog nobody registered', async () => {
     await openWalk();
-    const choice = await screen.findByRole('checkbox', { name: 'Biscotte' });
+    const choice = await screen.findByRole('checkbox', { name: 'Biscotte, choisi' });
     expect(choice.props.accessibilityState).toMatchObject({ disabled: false });
   });
 

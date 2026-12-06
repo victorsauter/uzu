@@ -1,6 +1,8 @@
+import { BlurView } from 'expo-blur';
 import { useEffect, type ReactNode, type Ref } from 'react';
 import {
   Platform,
+  StyleSheet,
   View,
   type PressableProps,
   type StyleProp,
@@ -13,7 +15,7 @@ import { currentTouchTarget } from '@/lib/touchTarget';
 import { useTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
-import { Material } from './Material';
+import { Material, useReduceTransparency } from './Material';
 import { PressableScale } from './PressableScale';
 
 /**
@@ -21,8 +23,13 @@ import { PressableScale } from './PressableScale';
  * circle with a shadow (Android). `map`: the round buttons floating over the « Carte » (« Agenda »,
  * « Ma position »): the near-solid cream capsule of the mock-ups (never glass), a fawn glyph in
  * light and a light one in dark. `compact`: a quiet circle, 36 drawn, in a card header (« … »).
+ * `overMedia`: over the hero map of a detail screen (mock-ups « Balade »): on iOS a dark glass
+ * circle of 44 (the blur under `overMediaFill`, a 1 px `overMediaEdge`, an `onOverMedia` glyph), on
+ * Android, and with « Réduire la transparence », an opaque `surface` circle (48 on Android) with a
+ * `text` glyph, its shadow, and a 1 px `border` in dark. `bar`: a glyph without a circle, in the
+ * compact title bar of a scrolled detail screen (`primary` on iOS, `text` on Android).
  */
-export type IconButtonVariant = 'tonal' | 'material' | 'map' | 'compact';
+export type IconButtonVariant = 'tonal' | 'material' | 'map' | 'compact' | 'overMedia' | 'bar';
 
 /**
  * The drawn size of the circle and the size of the box that holds it, in points (charter 4.2):
@@ -37,6 +44,8 @@ export function useIconButtonMetrics(variant: IconButtonVariant): { drawn: numbe
     material: Platform.OS === 'ios' ? controlHeights.md : target,
     map: Platform.OS === 'ios' ? controlHeights.md : target,
     compact: controlHeights.sm,
+    overMedia: Platform.OS === 'ios' ? controlHeights.md : target,
+    bar: target,
   }[variant];
   return { drawn, box: Math.max(drawn, target) };
 }
@@ -65,8 +74,10 @@ export function IconButtonFace({
   faceRef,
   testID,
 }: IconButtonFaceProps) {
-  const { colors, dark, motion } = useTheme();
+  const { colors, motion, dark, borderWidths, boxShadows, overMediaBlur } = useTheme();
   const { drawn } = useIconButtonMetrics(variant);
+  const reduceTransparency = useReduceTransparency();
+  const overGlass = variant === 'overMedia' && Platform.OS === 'ios' && !reduceTransparency;
   const shown = useSharedValue(hidden ? 0 : 1);
   useEffect(() => {
     shown.set(withTiming(hidden ? 0 : 1, { duration: motion.durations.fade }));
@@ -80,13 +91,23 @@ export function IconButtonFace({
     alignItems: 'center',
     justifyContent: 'center',
   };
+  const glyphColor =
+    variant === 'compact' || (variant === 'map' && dark)
+      ? colors.text
+      : variant === 'overMedia'
+        ? overGlass
+          ? colors.onOverMedia
+          : colors.text
+        : variant === 'bar'
+          ? Platform.OS === 'ios'
+            ? colors.primary
+            : colors.text
+          : colors.primary;
+  // Over the map and in the compact bar the glyph is the navigation size of the mock-ups (24).
+  const glyphSize = variant === 'overMedia' || variant === 'bar' ? 'lg' : 'md';
   const glyph = (
     <Animated.View style={iconStyle}>
-      <Icon
-        name={icon}
-        size="md"
-        color={variant === 'compact' || (variant === 'map' && dark) ? colors.text : colors.primary}
-      />
+      <Icon name={icon} size={glyphSize} color={glyphColor} />
     </Animated.View>
   );
 
@@ -100,6 +121,42 @@ export function IconButtonFace({
         <Material tint="cream" mapButton hidden={hidden} style={circle}>
           {glyph}
         </Material>
+      ) : variant === 'overMedia' ? (
+        <View
+          testID={testID ? `${testID}-circle` : undefined}
+          style={[
+            circle,
+            overGlass
+              ? {
+                  boxShadow: boxShadows.overMedia,
+                  borderWidth: borderWidths.thin,
+                  borderColor: colors.overMediaEdge,
+                }
+              : {
+                  boxShadow: boxShadows.overMediaOpaque,
+                  backgroundColor: colors.surface,
+                  ...(dark ? { borderWidth: borderWidths.thin, borderColor: colors.border } : null),
+                },
+          ]}
+        >
+          {overGlass ? (
+            // The glass itself, clipped to the circle: the system blur under the dark fill.
+            <View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { borderRadius: drawn / 2, overflow: 'hidden' }]}
+            >
+              <BlurView
+                tint={overMediaBlur.tint}
+                intensity={overMediaBlur.intensity}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overMediaFill }]} />
+            </View>
+          ) : null}
+          {glyph}
+        </View>
+      ) : variant === 'bar' ? (
+        <View style={circle}>{glyph}</View>
       ) : (
         <View
           style={[
@@ -152,7 +209,11 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ ...accessibilityState, disabled: inactive }}
       disabled={inactive}
-      ripple={{ color: colors.primary, borderless: true, radius: box / 2 }}
+      ripple={{
+        color: variant === 'overMedia' || variant === 'bar' ? colors.text : colors.primary,
+        borderless: true,
+        radius: box / 2,
+      }}
       style={[
         {
           width: box,

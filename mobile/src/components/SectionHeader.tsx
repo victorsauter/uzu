@@ -21,6 +21,11 @@ export interface SectionHeaderProps {
   figure?: string;
   /** The first section of a screen: no 24 above (the screen's own padding is there). */
   first?: boolean;
+  /**
+   * The walk page's titles (mock-ups « Balade »): 20/26 instead of `heading`, and the figure in
+   * `label` (15/600) on the title's baseline.
+   */
+  compact?: boolean;
   testID?: string;
 }
 
@@ -34,25 +39,36 @@ export function SectionHeader({
   action,
   figure,
   first = false,
+  compact = false,
   testID,
 }: SectionHeaderProps) {
-  const { spacing, touchTarget, typography } = useTheme();
+  const { spacing, touchTarget, typography, compactSectionTitle } = useTheme();
+  const titleLine = compact ? compactSectionTitle.lineHeight : typography.heading.lineHeight;
   // The link is as tall as a touch target: pull its extra height back, so that the row keeps the
   // height of its title and the 12 below stays 12.
-  const pull = Math.max(0, (touchTarget - typography.heading.lineHeight) / 2);
+  const pull = Math.max(0, (touchTarget - titleLine) / 2);
   return (
     <View
       testID={testID}
       style={{
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: compact && !action ? 'baseline' : 'center',
         justifyContent: 'space-between',
         gap: spacing.md,
         marginTop: first ? 0 : spacing.xl,
         marginBottom: spacing.md,
       }}
     >
-      <Text variant="heading" accessibilityRole="header" style={{ flexShrink: 1 }}>
+      <Text
+        variant="heading"
+        accessibilityRole="header"
+        style={[
+          { flexShrink: 1 },
+          compact
+            ? { fontSize: compactSectionTitle.fontSize, lineHeight: compactSectionTitle.lineHeight }
+            : null,
+        ]}
+      >
         {title}
       </Text>
       {action ? (
@@ -65,7 +81,7 @@ export function SectionHeader({
           />
         </View>
       ) : figure ? (
-        <Text variant="caption" color="textMuted">
+        <Text variant={compact ? 'label' : 'caption'} color="textMuted">
           {figure}
         </Text>
       ) : null}

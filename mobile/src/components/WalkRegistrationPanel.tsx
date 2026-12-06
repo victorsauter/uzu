@@ -89,8 +89,27 @@ export function dogUnavailableReason(
 }
 
 /**
+ * The dogs chosen when the walk opens (mock-ups « Balade »: the bar reads « Inscrire Filou » at
+ * once): the first of my dogs that can be picked (`unavailableReason` empty: size allowed, not
+ * already registered by anyone). Nothing is chosen on a walk I already have a registration on,
+ * whatever its status (in, waiting, declined or cancelled), or that another owner of one of my dogs
+ * joined with it: the bar then shows that state, and a second registration stays a choice.
+ */
+export function defaultDogSelection(
+  choices: readonly { id: string; unavailableReason?: string | null }[],
+  walk: Pick<WalkDetail, 'myRegistrations' | 'myDogsRegistrations'>,
+): string[] {
+  const touched =
+    walk.myRegistrations.length > 0 || walk.myDogsRegistrations.some((r) => isActive(r.status));
+  if (touched) return [];
+  const first = choices.find((choice) => !choice.unavailableReason);
+  return first ? [first.id] : [];
+}
+
+/**
  * Registration on a walk (charter 6.2): my registrations with their status (cancellable) in the
- * content, and the docked bar with the dog selector and the primary button, « Inscrire Filou ».
+ * content, and the docked bar with the dog selector and the primary button, « Inscrire Filou », the
+ * first dog that can come chosen beforehand (`defaultDogSelection`); the member may change it.
  * Dogs whose size is not allowed or that are already registered are shown disabled with the
  * reason. The reason why the button is disabled shows above the bar; the confirmation and the
  * refusals of the server take the same place.
@@ -112,7 +131,8 @@ export function useWalkRegistration({
   const cares = useMyCares('Carer', 'Upcoming', open);
   const register = useRegisterDogs(walk.id);
   const cancel = useCancelRegistration(walk.id);
-  const [selected, setSelected] = useState<string[]>([]);
+  // `null` until the member touches the selection: the first dog that can come is chosen meanwhile.
+  const [picked, setPicked] = useState<string[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [membersOnly, setMembersOnly] = useState(false);
@@ -132,6 +152,7 @@ export function useWalkRegistration({
     photo: dog,
     unavailableReason: dogUnavailableReason(dog, walk, user?.id),
   }));
+  const selected = picked ?? defaultDogSelection(choices, walk);
   const selectedDogs = registrable.filter((dog) => selected.includes(dog.id));
 
   const dogOf = (dogId: string | null): Pick<RegistrableDog, 'name'> & Partial<RegistrableDog> =>
@@ -143,9 +164,7 @@ export function useWalkRegistration({
     setMessage(null);
     setError(null);
     setJustJoined(false);
-    setSelected((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
+    setPicked(selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id]);
   }
 
   function submit() {
@@ -154,7 +173,7 @@ export function useWalkRegistration({
     setMembersOnly(false);
     register.mutate(selected, {
       onSuccess: (registrations) => {
-        setSelected([]);
+        setPicked([]);
         const pending = registrations.some((r) => r.status === 'Pending');
         // The success moment (charter 6.2) is for a registration that is in; a request waiting for
         // the organiser keeps its message and has no haptic.

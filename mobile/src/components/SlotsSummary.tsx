@@ -116,12 +116,12 @@ export function SlotsSummary({ dogs, capacity, testID }: SlotsSummaryProps) {
               borderRadius: radii.pill,
               borderWidth: borderWidths.control,
               borderStyle: 'dashed',
-              borderColor: colors.border,
+              borderColor: colors.slotEmpty,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Icon name="paw" size="sm" color="textMuted" />
+            <Icon name="rowPaw" size="sm" color="slotEmptyGlyph" />
           </View>
         </View>
       ))}

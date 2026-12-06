@@ -233,9 +233,10 @@ export function ActionBar({
         ) : (
           <>
             {noteText}
+            {/* 12 between the elements of the line, as in every docked bar of the mock-ups. */}
             <View
               testID="action-bar-buttons"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
             >
               {leadingElement}
               {secondaryButton}

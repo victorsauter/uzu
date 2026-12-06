@@ -13,3 +13,9 @@ export {
   type SettingsScreenProps,
 } from './SettingsScreen';
 export { stateSlot, type ScreenStateProps, type ScreenStatus } from './states';
+export {
+  DetailTopBar,
+  isTopBarCompact,
+  type DetailTopBarProps,
+  type DetailTopBarVariant,
+} from './DetailTopBar';

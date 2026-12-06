@@ -205,7 +205,7 @@ describe('the walk registration of a regular carer', () => {
 
   it('offers the dog I look after among the dogs to register', async () => {
     await openWalk();
-    const choice = await screen.findByRole('checkbox', { name: 'Biscotte' });
+    const choice = await screen.findByRole('checkbox', { name: 'Biscotte, choisi' });
     expect(choice.props.accessibilityState).toMatchObject({ disabled: false });
   });
 
@@ -227,7 +227,8 @@ describe('the walk registration of a regular carer', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walk.id}` });
-    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Biscotte' }));
+    // The first dog that can come is chosen beforehand.
+    await screen.findByRole('checkbox', { name: 'Biscotte, choisi' });
     await fireEvent.press(screen.getByRole('button', { name: 'Inscrire Biscotte' }));
     expect(await screen.findByRole('text', { name: t.walk.registered })).toBeTruthy();
     expect(calls.find((call) => call.method === 'POST')!.json).toEqual({ dogIds: [testDog.id] });
@@ -272,7 +273,8 @@ describe('the walk registration of a regular carer', () => {
     });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/walks/${walk.id}` });
-    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Biscotte' }));
+    // The first dog that can come is chosen beforehand.
+    await screen.findByRole('checkbox', { name: 'Biscotte, choisi' });
     await fireEvent.press(screen.getByRole('button', { name: 'Inscrire Biscotte' }));
     expect(await screen.findByText(t.errors['dog.not_found'])).toBeTruthy();
   });

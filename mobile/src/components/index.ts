@@ -18,7 +18,12 @@ export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card, type CardProps, type CardVariant } from './Card';
-export { CoatBlock, type CoatBlockCoat, type CoatBlockProps } from './CoatBlock';
+export {
+  CoatBlock,
+  type CoatBlockCoat,
+  type CoatBlockLayout,
+  type CoatBlockProps,
+} from './CoatBlock';
 export {
   CountBadge,
   countBadgeText,
@@ -58,7 +63,7 @@ export { DogCard, DogTile, dogSummary } from './DogCard';
 export { DogTagPicker, type DogTagPickerProps } from './DogTagPicker';
 export { DogForm, type DogFormProps } from './DogForm';
 export { EmptyState, type EmptyStateProps, type StateAction } from './EmptyState';
-export { FactGrid, type Fact, type FactGridProps } from './FactGrid';
+export { FactGrid, type Fact, type FactGridProps, type FactGridVariant } from './FactGrid';
 export { FeedCard, type FeedCardProps } from './FeedCard';
 export { FeedFilterChips, type FeedFilterChipsProps } from './FeedFilterChips';
 export { ErrorState, isNotFoundError, leaveScreen, type ErrorStateProps } from './ErrorState';
@@ -196,6 +201,7 @@ export {
 } from './ParticipantRow';
 export { ParticipantsCard, type ParticipantsCardProps } from './ParticipantsCard';
 export {
+  defaultDogSelection,
   dogUnavailableReason,
   useWalkRegistration,
   type WalkRegistration,

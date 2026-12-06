@@ -136,7 +136,7 @@ describe('the rights matrix on the dog page, level by level', () => {
         });
         await signIn();
         await renderRouter(APP_DIR, { initialUrl: `/walks/${walk.id}` });
-        return (await screen.findByRole('checkbox', { name: 'Biscotte' })) !== null;
+        return (await screen.findByRole('checkbox', { name: /^Biscotte/ })) !== null;
       },
     },
     {

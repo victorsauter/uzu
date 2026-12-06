@@ -57,7 +57,7 @@ describe('my profile (charter 6.4)', () => {
       justifyContent: 'space-between',
       height: 44,
     });
-    expect(within(row).getByTestId('mascot-happy', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(row).getByTestId('mascot-neutral', { includeHiddenElements: true })).toBeTruthy();
     expect(within(row).getByTestId('agenda-button')).toBe(agenda);
     // The title is the name alone, not « Bonjour … ! », and the Agenda is not on its line.
     expect(await screen.findByText(testUser.displayName)).toBeTruthy();

@@ -224,7 +224,7 @@ export default function ProfileScreen() {
             height: controlHeights.md,
           }}
         >
-          <Mascot expression="happy" size="xs" />
+          <Mascot expression="neutral" size="xs" />
           <AgendaButton />
         </View>
         <View style={{ gap: spacing.md }}>

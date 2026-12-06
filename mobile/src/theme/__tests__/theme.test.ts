@@ -241,8 +241,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     ] as const) {
       expect(iconGlyphs[name].length).toBeGreaterThan(0);
     }
-    const strokes = (shapes: readonly GlyphShape[]) =>
-      shapes.map((shape) => shape.strokeWidth);
+    const strokes = (shapes: readonly GlyphShape[]) => shapes.map((shape) => shape.strokeWidth);
     expect(strokes(iconGlyphs.plusStrong)).toEqual([2]);
     expect(strokes(iconGlyphs.checkStrong)).toEqual([2]);
     expect(new Set(strokes(iconGlyphs.rowPaw))).toEqual(new Set([1.6]));

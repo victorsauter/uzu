@@ -802,7 +802,7 @@ are `info`. The mascot keeps its own colours in dark.
 
 | Expression | Where |
 |---|---|
-| Neutral | Logo, sign-in screen |
+| Neutral | Logo, sign-in screen, the top row of my profile |
 | Happy | Success, registration confirmed, feed greeting |
 | Wink | Tip, welcome |
 | Curious | Empty state, search without result |
@@ -1000,7 +1000,7 @@ left), other results as quiet cards (title, date and distance line).
 My own profile follows the mock-up M-Profil (iOS and Android, light and dark; the content layer is the
 same on both). Top to bottom:
 
-1. A top row of 44: the happy mascot (`xs`, the head 32 by 33) at the left, the Agenda at the right as
+1. A top row of 44: the neutral mascot (`xs`, the head 32 by 33) at the left, the Agenda at the right as
    the flat tonal disc (`AgendaButton`, 44, `primarySoft` fill, `primary` icon), 8 above the header.
 2. Header (no cover photo, **Decided**; the cover is removed from the API and the photos already
    uploaded are erased; specified in V2 §4.1): a row 108 high with the avatar 96 and a column of

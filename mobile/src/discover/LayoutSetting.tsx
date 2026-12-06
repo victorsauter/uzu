@@ -25,6 +25,8 @@ export function LayoutRow() {
   const anchorRef = useRef<ViewInstance>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
+  // The system menu hugs its content: the row is given the width of its group explicitly.
+  const [rowWidth, setRowWidth] = useState<number | undefined>(undefined);
   // While the stored choice is read, the default is shown: it is what most people have.
   const current = layout ?? 'panel';
   const chosen = options.find((option) => option.value === current)?.label;
@@ -37,22 +39,28 @@ export function LayoutRow() {
 
   if (NativeMenuView) {
     return (
-      <NativeMenuView
-        testID="layout-row"
-        title={t.discoverLayout.title}
-        // A row fills the width of its group, like the trigger of a `MenuPill` fills its pill.
-        style={{ alignSelf: 'stretch' }}
-        actions={options.map((option) => ({
-          id: option.value,
-          title: option.label,
-          state: option.value === current ? 'on' : 'off',
-        }))}
-        onPressAction={({ nativeEvent }) => choose(nativeEvent.event as DiscoverLayout)}
-      >
-        <View accessible accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
-          <ListRow title={t.discoverLayout.title} chevron />
-        </View>
-      </NativeMenuView>
+      <View onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}>
+        <NativeMenuView
+          testID="layout-row"
+          title={t.discoverLayout.title}
+          style={{ width: rowWidth }}
+          actions={options.map((option) => ({
+            id: option.value,
+            title: option.label,
+            state: option.value === current ? 'on' : 'off',
+          }))}
+          onPressAction={({ nativeEvent }) => choose(nativeEvent.event as DiscoverLayout)}
+        >
+          <View
+            accessible
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel}
+            style={{ width: rowWidth }}
+          >
+            <ListRow title={t.discoverLayout.title} chevron />
+          </View>
+        </NativeMenuView>
+      </View>
     );
   }
 

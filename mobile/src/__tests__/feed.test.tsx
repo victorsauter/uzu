@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import * as Location from 'expo-location';
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import type { FeedItem, FeedPage } from '@/api/types';
@@ -616,6 +617,16 @@ describe('the greeting', () => {
     expect(await screen.findByText(format(t.feed.greetingNamed, { name: 'Léa' }))).toBeTruthy();
     expect(screen.getByTestId('mascot-happy', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole('header', { name: /Bonjour/ })).toBeTruthy();
+  });
+
+  it('sets the greeting title in 30/34, one step under « Discussions » (34/40)', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])), ...visitRoute(0) });
+
+    const title = await screen.findByText(format(t.feed.greetingNamed, { name: 'Léa' }));
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({
+      fontSize: 30,
+      lineHeight: 34,
+    });
   });
 
   it('says what is new since the last visit, in words up to nine', async () => {

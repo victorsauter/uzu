@@ -44,7 +44,7 @@ function FeedSkeleton() {
 }
 
 /**
- * The greeting row (charter 6.1): the happy mascot, « Bonjour Marie » in the display role and the
+ * The greeting row (charter 6.1): the happy mascot, « Bonjour Marie » in the `displayCompact` role (30/34) and the
  * caption of what is new under it, then the agenda button at the right. The caption waits for the
  * answer of the visit, so that « Tu es à jour. » is never shown and then replaced.
  */
@@ -61,7 +61,7 @@ function Greeting({ caption }: { caption: string | null }) {
     >
       <Mascot expression="happy" size="md" />
       <View style={{ flex: 1 }}>
-        <Text variant="display">{title}</Text>
+        <Text variant="displayCompact">{title}</Text>
         {caption !== null ? (
           <Text variant="body" color="textMuted" accessibilityLiveRegion="polite">
             {caption}

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, Platform, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useLargeText, useTheme } from '@/theme';
+import { dockRadius, useLargeText, useTheme } from '@/theme';
 
 import { Button } from './Button';
 import type { IconName } from './Icon';
@@ -123,7 +123,7 @@ export function ActionBar({
   onHeightChange,
   testID,
 }: ActionBarProps) {
-  const { spacing } = useTheme();
+  const { spacing, borderWidths } = useTheme();
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
   const largeText = useLargeText();
@@ -207,7 +207,12 @@ export function ActionBar({
       <Material
         variant="dock"
         style={{
-          paddingTop: spacing.md,
+          // iOS: the glass-like bar has rounded top corners (24); Android's is square.
+          ...(Platform.OS === 'ios'
+            ? { borderTopLeftRadius: dockRadius, borderTopRightRadius: dockRadius }
+            : null),
+          // Android: 15 + the 1 px border of the mock-up, so 16 from the top edge; iOS: 12.
+          paddingTop: Platform.OS === 'android' ? spacing.lg - borderWidths.thin : spacing.md,
           paddingHorizontal: spacing.lg,
           paddingBottom: actionBarBottomPadding({
             safeBottom: insets.bottom,

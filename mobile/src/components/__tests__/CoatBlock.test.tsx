@@ -438,3 +438,114 @@ describe('CoatBlock split layout (the « Rendez-vous » block of the mock-ups «
     expect(flat(button('Itinéraire')).paddingLeft).toBeUndefined();
   });
 });
+
+describe('CoatBlock feed layout (mock-up M-Fil)', () => {
+  const feedBlock = (scheme: 'light' | 'dark' = 'light', onPress?: () => void) =>
+    renderWithTheme(
+      <CoatBlock
+        layout="feed"
+        kicker="Nouvelle balade près de toi"
+        title="Petit tour du soir au village"
+        text="jeudi 10 décembre à 18:30 · 1 h"
+        strip={<View testID="strip-content" />}
+        caption="Parking de la mairie, Seppois-le-Haut · à 10 km"
+        sticker={<StickerBadge label="8 places restantes" />}
+        button={{ label: 'Voir la balade', onPress: onPress ?? (() => {}) }}
+      />,
+      scheme,
+    );
+
+  it('has the padding 20 and the groups 14 apart, in the radius 28', async () => {
+    await feedBlock();
+    expect(block('fawn')).toMatchObject({ padding: 20, gap: 14, borderRadius: 28 });
+  });
+
+  it('draws the kicker with the paw, the title in 24 / 28 and the date in 15 / 20', async () => {
+    await feedBlock();
+    expect(
+      screen.getByTestId('glyph-pawMark', { includeHiddenElements: true }).props,
+    ).toMatchObject({
+      width: 16,
+      height: 16,
+    });
+    expect(flat(screen.getByText('Nouvelle balade près de toi'))).toMatchObject({
+      fontSize: 13,
+      fontWeight: '600',
+    });
+    expect(flat(screen.getByText('Petit tour du soir au village'))).toMatchObject({
+      fontSize: 24,
+      lineHeight: 28,
+    });
+    expect(flat(screen.getByText('jeudi 10 décembre à 18:30 · 1 h'))).toMatchObject({
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: '400',
+    });
+  });
+
+  it('draws the strip at 96 with a radius of 16, and the sticker over its top right corner', async () => {
+    await feedBlock();
+    const strip = screen.getByTestId('coat-block-strip');
+    expect(flat(strip)).toMatchObject({ height: 96 });
+    const inner = strip.children[0] as unknown as { props: { style: object } };
+    expect(StyleSheet.flatten(inner.props.style)).toMatchObject({
+      borderRadius: 16,
+      overflow: 'hidden',
+    });
+    const overlay = screen.getByTestId('coat-block-strip-sticker');
+    expect(overlay.parent).toBe(strip);
+    expect(flat(overlay)).toMatchObject({ position: 'absolute', top: 10, right: 8 });
+    expect(screen.getByLabelText('8 places restantes')).toBeTruthy();
+  });
+
+  it('draws the place line under the strip in 13 / 500, in the colour of the text', async () => {
+    await feedBlock();
+    expect(flat(screen.getByText('Parking de la mairie, Seppois-le-Haut · à 10 km'))).toMatchObject(
+      {
+        fontSize: 13,
+        lineHeight: 18,
+        fontWeight: '500',
+        color: lightTheme.colors.onPrimary,
+      },
+    );
+  });
+
+  it('draws the button as the cream capsule of the block, 44 high, 16 / 600, with nothing beside it', async () => {
+    await feedBlock();
+    expect(flat(button('Voir la balade'))).toMatchObject({
+      backgroundColor: lightTheme.colors.background,
+      minHeight: 44,
+    });
+    expect(flat(screen.getByText('Voir la balade'))).toMatchObject({
+      fontSize: 16,
+      lineHeight: 20,
+      fontWeight: '600',
+      color: lightTheme.colors.text,
+    });
+    // Not in a row with the sticker: the sticker is on the strip, the button is a child of the block.
+    expect(flat(button('Voir la balade').parent!).flexDirection).not.toBe('row');
+  });
+
+  it('draws the button in fawn with the dark label in dark, and the block in primarySoft', async () => {
+    await feedBlock('dark');
+    expect(block('fawn').backgroundColor).toBe(darkTheme.colors.primarySoft);
+    expect(flat(button('Voir la balade'))).toMatchObject({
+      backgroundColor: darkTheme.colors.primary,
+    });
+    expect(labelColour('Voir la balade')).toBe(darkTheme.colors.onPrimary);
+    expect(labelColour('Nouvelle balade près de toi')).toBe(darkTheme.colors.primary);
+    expect(labelColour('jeudi 10 décembre à 18:30 · 1 h')).toBe(darkTheme.colors.textMuted);
+  });
+
+  it('leaves the standard layout as it was: padding 16, gap 8, the sticker beside the button', async () => {
+    await renderWithTheme(
+      <CoatBlock
+        title="T"
+        button={{ label: 'Voir la balade', onPress: () => {} }}
+        sticker={<StickerBadge label="8 places restantes" />}
+      />,
+    );
+    expect(block('fawn')).toMatchObject({ padding: 16, gap: 8 });
+    expect(screen.queryByTestId('coat-block-strip-sticker')).toBeNull();
+  });
+});

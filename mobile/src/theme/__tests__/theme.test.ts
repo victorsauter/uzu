@@ -29,6 +29,7 @@ import {
   darkShadows,
   darkTheme,
   dogTag,
+  postCard,
   grabber,
   mapPanel,
   sheet,
@@ -263,7 +264,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
   });
 
   it('has the mascot sizes, its own colours and the coat block measures', () => {
-    expect(mascotSizes).toEqual({ xs: 35, sm: 44, md: 56, lg: 96 });
+    expect(mascotSizes).toEqual({ xs: 35, sm: 44, md: 56, lg: 96, greeting: 52 });
     expect(mascotColors).toEqual({
       fawn: '#9C5626',
       brown: '#5C3A1C',
@@ -277,6 +278,16 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
       darkButtonOutlineOpacity: 0.4,
       splitTitle: { fontSize: 26, lineHeight: 30, fontWeight: '800' },
       kickerGap: 2,
+      feed: {
+        padding: 20,
+        groupGap: 14,
+        titleGap: 4,
+        kickerGap: 6,
+        mapGap: 8,
+        stripRadius: 16,
+        stickerInset: 10,
+        buttonLabel: { fontSize: 16, lineHeight: 20, fontWeight: '600' },
+      },
     });
     expect(mapPicker).toEqual({ height: 240 });
     expect(statusDot).toEqual({ size: 10, inset: 6 });
@@ -416,14 +427,23 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
       'displayCompact',
       'title',
       'heading',
+      'blockTitle',
       'subheading',
       'body',
+      'bodyStrong',
       'label',
       'detail',
       'caption',
+      'captionMedium',
       'captionStrong',
       'tileTitle',
     ]);
+  });
+
+  it('has the roles of the feed mock-up: the block title, the author name and the place line', () => {
+    expect(typography.blockTitle).toEqual({ fontSize: 24, lineHeight: 28, fontWeight: '800' });
+    expect(typography.bodyStrong).toEqual({ fontSize: 16, lineHeight: 22, fontWeight: '600' });
+    expect(typography.captionMedium).toEqual({ fontSize: 13, lineHeight: 18, fontWeight: '500' });
   });
 
   it('has the light soft colours of the charter', () => {
@@ -543,12 +563,43 @@ describe('touchTarget', () => {
   });
 });
 
+describe('the post card tokens', () => {
+  it('has the measures of the feed mock-up', () => {
+    expect(postCard).toEqual({
+      headerHeight: 68,
+      headerPaddingRight: 8,
+      avatar: 40,
+      glyph: 22,
+      photoHeight: 180,
+      photoGap: 2,
+      reactionPadding: 10,
+      reactionGap: 6,
+      reactionsGap: 4,
+      tag: { height: 32, thumbnail: 24, paddingLeft: 4, paddingRight: 12, gap: 6 },
+    });
+    expect(lightTheme.postCard).toBe(postCard);
+    expect(darkTheme.postCard).toBe(postCard);
+  });
+
+  it('draws the « … » of a post header as three filled dots', () => {
+    expect(iconGlyphs.moreMark).toHaveLength(3);
+    expect(iconGlyphs.moreMark.every((shape) => shape.filled === true)).toBe(true);
+  });
+});
+
 describe('the avatar tokens', () => {
   it('has one initials style and one glyph size per avatar size', () => {
-    // The five sizes of the scale, and `tag`: the thumbnail of a dog tag (an exception).
-    expect(Object.keys(avatarInitials)).toEqual([...Object.keys(avatarSizes), 'tag']);
-    expect(Object.keys(avatarGlyphs)).toEqual([...Object.keys(avatarSizes), 'tag']);
-    const diameters = { ...avatarSizes, tag: dogTag.thumbnail };
+    // The five sizes of the scale, and the exceptions: `tag`, the thumbnail of a dog tag, and `post`
+    // and `postTag`, the author and the dog tag of a post card.
+    const faces = [...Object.keys(avatarSizes), 'tag', 'post', 'postTag'];
+    expect(Object.keys(avatarInitials)).toEqual(faces);
+    expect(Object.keys(avatarGlyphs)).toEqual(faces);
+    const diameters = {
+      ...avatarSizes,
+      tag: dogTag.thumbnail,
+      post: postCard.avatar,
+      postTag: postCard.tag.thumbnail,
+    };
     for (const size of Object.keys(diameters) as (keyof typeof diameters)[]) {
       // The letters stay inside the circle, the glyph is smaller than the circle.
       expect(avatarInitials[size].lineHeight).toBeLessThan(diameters[size]);

@@ -481,6 +481,12 @@ export const iconGlyphs = {
   ],
   /** The « Ma position » button over a map: the arrow of a position. */
   locateMark: [{ path: 'M20 4 4 10.5l7 2.5 2.5 7z' }],
+  /** The « … » of a post header: three filled dots. */
+  moreMark: [
+    { circle: { cx: 5.5, cy: 12, r: 1.7 }, filled: true },
+    { circle: { cx: 12, cy: 12, r: 1.7 }, filled: true },
+    { circle: { cx: 18.5, cy: 12, r: 1.7 }, filled: true },
+  ],
   /** The « Filtres » chip: two sliders. */
   slidersMark: [
     { path: 'M4 7h9M17 7h3M4 17h3M11 17h9' },
@@ -572,7 +578,7 @@ export const iconSizes = {
 export type AvatarSize = keyof typeof avatarSizes;
 export type IconSize = keyof typeof iconSizes;
 /** `Avatar` also draws the 20 thumbnail inside a dog tag (`dogTag.thumbnail`), an exception to the scale. */
-export type AvatarFaceSize = AvatarSize | 'tag';
+export type AvatarFaceSize = AvatarSize | 'tag' | 'post' | 'postTag';
 
 /**
  * Letters of an avatar without a photo, by avatar size (charter 4.11): about 40 % of the diameter,
@@ -586,6 +592,10 @@ export const avatarInitials = {
   xl: { fontSize: 38, lineHeight: 48, fontWeight: '700' },
   /** The thumbnail of a dog tag (`dogTag.thumbnail`). */
   tag: { fontSize: 8, lineHeight: 10, fontWeight: '700' },
+  /** The author of a post (`postCard.avatar`, 40). */
+  post: { fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  /** The thumbnail of the dog tag of a post (`postCard.tag.thumbnail`, 24). */
+  postTag: { fontSize: 10, lineHeight: 13, fontWeight: '700' },
 } as const satisfies Record<
   AvatarFaceSize,
   { fontSize: number; lineHeight: number; fontWeight: '700' }
@@ -599,6 +609,8 @@ export const avatarGlyphs = {
   lg: 'xl',
   xl: 'xl',
   tag: 'sm',
+  post: 'md',
+  postTag: 'sm',
 } as const satisfies Record<AvatarFaceSize, IconSize>;
 
 /** `AvatarStack` (charter 4.11): the ring that cuts each picture from its neighbour, and the overlap. */
@@ -669,6 +681,8 @@ export const mascotSizes = {
   sm: 44,
   md: 56,
   lg: 96,
+  /** The feed greeting (mock-up M-Fil: the head drawn 48 wide; the square holds the drawing's margin, hence 52). */
+  greeting: 52,
 } as const;
 
 /**
@@ -715,6 +729,56 @@ export const coatBlock = {
    */
   splitTitle: { fontSize: 26, lineHeight: 30, fontWeight: '800' },
   kickerGap: 2,
+  /**
+   * The roomier layout of the feed's new walk (`CoatBlock` `layout="feed"`, mock-up M-Fil): padding
+   * 20, the title group, the map group and the button 14 apart.
+   */
+  feed: {
+    padding: 20,
+    groupGap: 14,
+    /** Between the kicker, the title and the date line. */
+    titleGap: 4,
+    /** Between the paw and the kicker's words. */
+    kickerGap: 6,
+    /** Between the map strip and the place line. */
+    mapGap: 8,
+    /** Corner of the map strip. */
+    stripRadius: 16,
+    /** From the top and the right of the strip to the sticker badge's face. */
+    stickerInset: 10,
+    /** The label of the button across the block: 16 / 20 / 600. */
+    buttonLabel: { fontSize: 16, lineHeight: 20, fontWeight: '600' },
+  },
+} as const;
+
+/**
+ * The post card of the feed (a souvenir, mock-up M-Fil): a 68 high header with a 40 avatar and a
+ * bare « … » of 44, two photos 180 high 2 apart, and one row of reactions (paw, comments) with the
+ * dog tag pushed to the right.
+ */
+export const postCard = {
+  headerHeight: 68,
+  /** Between the « … » button and the card's right edge. */
+  headerPaddingRight: 8,
+  /** The author's picture (`Avatar` size `post`). */
+  avatar: 40,
+  /** The glyphs of the card: the « … », the paw and the comment bubble. */
+  glyph: 22,
+  /** Height of the photos of a pair, and the gap between them. */
+  photoHeight: 180,
+  photoGap: 2,
+  /** A reaction (paw, comments): 10 each side, 6 between its glyph and its count; 4 between reactions. */
+  reactionPadding: 10,
+  reactionGap: 6,
+  reactionsGap: 4,
+  /** The dog tag of the reaction row (`Chip` kind `dog`): 32 high, a thumbnail of 24 (`Avatar` size `postTag`). */
+  tag: {
+    height: 32,
+    thumbnail: 24,
+    paddingLeft: 4,
+    paddingRight: 12,
+    gap: 6,
+  },
 } as const;
 
 /**
@@ -982,12 +1046,18 @@ export const typography = {
   displayCompact: { fontSize: 30, lineHeight: 34, fontWeight: '800' },
   title: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
   heading: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
+  /** The title of the feed's new-walk block, one step above `heading` (mock-up M-Fil: 24/28/800, display face). */
+  blockTitle: { fontSize: 24, lineHeight: 28, fontWeight: '800' },
   subheading: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
   body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
+  /** The name of the author of a post (mock-up M-Fil: 16/22 semibold). */
+  bodyStrong: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   label: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   /** A quiet detail at the size of `label` but regular: the value of a settings row (« Altkirch »), the commune of a profile. */
   detail: { fontSize: 15, lineHeight: 20, fontWeight: '400' },
   caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  /** The place line of the feed's new-walk block (mock-up M-Fil: 13/18 medium). */
+  captionMedium: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   /** Badge, overline (kicker), « Facultatif ». */
   captionStrong: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
   /** Name on a tile (a dog of « Mes chiens »): the display face, 18/22/800 (`Text` chooses the face). */
@@ -1275,6 +1345,7 @@ export interface Theme {
   mapPanel: typeof mapPanel;
   sheet: typeof sheet;
   dogTag: typeof dogTag;
+  postCard: typeof postCard;
   avatarMarks: typeof avatarMarks;
   conversationRow: typeof conversationRow;
   nextWalkCard: typeof nextWalkCard;
@@ -1328,6 +1399,7 @@ export const lightTheme: Theme = {
   mapPanel,
   sheet,
   dogTag,
+  postCard,
   avatarMarks,
   conversationRow,
   nextWalkCard,

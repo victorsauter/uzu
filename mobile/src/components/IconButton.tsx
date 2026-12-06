@@ -14,7 +14,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { currentTouchTarget } from '@/lib/touchTarget';
 import { useTheme } from '@/theme';
 
-import { Icon, type IconName } from './Icon';
+import { GlyphSvg, Icon, type IconName } from './Icon';
 import { Material, useReduceTransparency } from './Material';
 import { PressableScale } from './PressableScale';
 
@@ -27,9 +27,12 @@ import { PressableScale } from './PressableScale';
  * circle of 44 (the blur under `overMediaFill`, a 1 px `overMediaEdge`, an `onOverMedia` glyph), on
  * Android, and with « Réduire la transparence », an opaque `surface` circle (48 on Android) with a
  * `text` glyph, its shadow, and a 1 px `border` in dark. `bar`: a glyph without a circle, in the
- * compact title bar of a scrolled detail screen (`primary` on iOS, `text` on Android).
+ * compact title bar of a scrolled detail screen (`primary` on iOS, `text` on Android). `plain`: no
+ * circle, the bare `moreMark` glyph (22, `textMuted`) in a box of 44: the « … » of a post header
+ * (mock-up M-Fil).
  */
-export type IconButtonVariant = 'tonal' | 'material' | 'map' | 'compact' | 'overMedia' | 'bar';
+export type IconButtonVariant =
+  'tonal' | 'material' | 'map' | 'compact' | 'overMedia' | 'bar' | 'plain';
 
 /**
  * The drawn size of the circle and the size of the box that holds it, in points (charter 4.2):
@@ -46,6 +49,7 @@ export function useIconButtonMetrics(variant: IconButtonVariant): { drawn: numbe
     compact: controlHeights.sm,
     overMedia: Platform.OS === 'ios' ? controlHeights.md : target,
     bar: target,
+    plain: controlHeights.md,
   }[variant];
   return { drawn, box: Math.max(drawn, target) };
 }
@@ -74,7 +78,7 @@ export function IconButtonFace({
   faceRef,
   testID,
 }: IconButtonFaceProps) {
-  const { colors, motion, dark, borderWidths, boxShadows, overMediaBlur } = useTheme();
+  const { colors, motion, dark, borderWidths, boxShadows, overMediaBlur, postCard } = useTheme();
   const { drawn } = useIconButtonMetrics(variant);
   const reduceTransparency = useReduceTransparency();
   const overGlass = variant === 'overMedia' && Platform.OS === 'ios' && !reduceTransparency;
@@ -107,7 +111,11 @@ export function IconButtonFace({
   const glyphSize = variant === 'overMedia' || variant === 'bar' ? 'lg' : 'md';
   const glyph = (
     <Animated.View style={iconStyle}>
-      <Icon name={icon} size={glyphSize} color={glyphColor} />
+      {variant === 'plain' ? (
+        <GlyphSvg name="moreMark" side={postCard.glyph} color="textMuted" />
+      ) : (
+        <Icon name={icon} size={glyphSize} color={glyphColor} />
+      )}
     </Animated.View>
   );
 
@@ -155,7 +163,7 @@ export function IconButtonFace({
           ) : null}
           {glyph}
         </View>
-      ) : variant === 'bar' ? (
+      ) : variant === 'bar' || variant === 'plain' ? (
         <View style={circle}>{glyph}</View>
       ) : (
         <View

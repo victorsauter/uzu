@@ -128,7 +128,7 @@ const LAUNCH_READS = [
   '/api/v1/me/care-requests?role=Carer&when=Upcoming&limit=50',
 ];
 
-const FEED_READ = '/api/v1/feed?filter=All&limit=20&lat=47.6234&lng=7.2376';
+const FEED_READ = '/api/v1/feed?filter=Nearby&limit=20&lat=47.6234&lng=7.2376';
 
 /** Longer than the throttle of the saved cache's writes. */
 const waitForSaved = (text: string) =>
@@ -302,7 +302,7 @@ describe('prefetch at launch', () => {
       const dogs = useMyDogs();
       const organizations = useMyOrganizations();
       const organized = useMyWalks('Organizer', 'Upcoming');
-      const feed = useFeed('All', { latitude: 47.6234, longitude: 7.2376 });
+      const feed = useFeed('Nearby', { latitude: 47.6234, longitude: 7.2376 });
       return (
         <Text testID="state">
           {[me, unread, inbox, requests, dogs, organizations, organized, feed]

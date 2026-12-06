@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
-import { feedItemKey, feedItems, useFeed } from '@/api/feed';
+import { FEED_DEFAULT_FILTER, feedItemKey, feedItems, useFeed } from '@/api/feed';
 import { feedVisitKeys, useVisitFeed, type LastFeedVisit } from '@/api/feedVisit';
 import type { FeedFilter, FeedItem, GeoPoint } from '@/api/types';
 import {
@@ -45,8 +45,10 @@ function FeedSkeleton() {
 
 /**
  * The greeting row (charter 6.1): the happy mascot, « Bonjour Marie » in the `displayCompact` role (30/34) and the
- * caption of what is new under it, then the agenda button at the right. The caption waits for the
- * answer of the visit, so that « Tu es à jour. » is never shown and then replaced.
+ * caption of what is new under it (`detail`, 15/20), then the agenda button at the right, centred on
+ * the row (the profile's disc, the same `AgendaButton`; the caption may take two lines beside it).
+ * The caption waits for the answer of the visit, so that « Tu es à jour. » is never shown and then
+ * replaced.
  */
 function Greeting({ caption }: { caption: string | null }) {
   const { spacing } = useTheme();
@@ -59,11 +61,11 @@ function Greeting({ caption }: { caption: string | null }) {
       testID="feed-greeting"
       style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
     >
-      <Mascot expression="happy" size="md" />
+      <Mascot expression="happy" size="greeting" />
       <View style={{ flex: 1 }}>
         <Text variant="displayCompact">{title}</Text>
         {caption !== null ? (
-          <Text variant="body" color="textMuted" accessibilityLiveRegion="polite">
+          <Text variant="detail" color="textMuted" accessibilityLiveRegion="polite">
             {caption}
           </Text>
         ) : null}
@@ -89,7 +91,7 @@ export default function FeedScreen() {
   const { colors, spacing } = useTheme();
   const tabBarInset = useTabBarInset();
   const location = useUserLocation();
-  const [filter, setFilter] = useState<FeedFilter>('All');
+  const [filter, setFilter] = useState<FeedFilter>(FEED_DEFAULT_FILTER);
   const [refreshing, setRefreshing] = useState(false);
   // The first read waits until the position is known or known to be missing, and for
   // `FEED_POSITION_WAIT_MS` at most. What it found is kept: a position arriving later is sent with
@@ -173,10 +175,10 @@ export default function FeedScreen() {
     );
   }
 
-  // The greeting row and the filter chips: above the loading and error states, and the first thing
-  // the list scrolls.
+  // The greeting row and the filter chips, 16 apart and 16 above the first card (the list's own
+  // gap is 12): above the loading and error states, and the first thing the list scrolls.
   const header = (
-    <View style={{ gap: spacing.sm }}>
+    <View style={{ gap: spacing.lg, paddingBottom: spacing.xs }}>
       <Greeting caption={caption} />
       <FeedFilterChips value={filter} onChange={setFilter} />
     </View>

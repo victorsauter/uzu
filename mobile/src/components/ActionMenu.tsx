@@ -23,8 +23,9 @@ export interface ActionMenuProps {
   /**
    * `compact` (default): a quiet circle in a card header. `material`: over a map or a photo.
    * `overMedia`: over the hero map of a detail screen; `bar`: in its compact title bar (`IconButton`).
+   * `plain`: the bare dots of a post header, with no circle.
    */
-  variant?: 'compact' | 'material' | 'overMedia' | 'bar';
+  variant?: 'compact' | 'material' | 'overMedia' | 'bar' | 'plain';
   testID?: string;
 }
 

@@ -1,18 +1,22 @@
 import { router } from 'expo-router';
 import * as Location from 'expo-location';
-import { StyleSheet } from 'react-native';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { Alert, StyleSheet } from 'react-native';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 
 import type { FeedItem, FeedPage } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
+import { chooseFromMenu, openMenu } from '@/test/menu';
+import { formatDistance } from '@/lib/geo';
 import { format, plural, t } from '@/strings';
 import {
   authResponse,
   dogSummary,
   otherDog,
   otherUser,
+  photoFixture,
   souvenir,
   testDog,
+  testUser,
   walkResult,
 } from '@/test/fixtures';
 import { FEED_POSITION_WAIT_MS } from '@/app/(app)/(tabs)/feed';
@@ -380,59 +384,58 @@ describe('the filters', () => {
           filter === 'Friends'
             ? souvenirItem({ text: 'Chez les amis' })
             : filter === 'Nearby'
-              ? souvenirItem({ text: 'Autour de moi' })
+              ? souvenirItem({ text: 'Dans mon coin' })
               : souvenirItem({ text: 'Tout le fil' }),
         ]),
       );
     },
   });
 
-  it('shows everything at first, with no chip lit', async () => {
+  it('opens on « Autour de moi », lit, and reads the feed with that filter', async () => {
     const { calls } = await openFeed(routes());
 
-    expect(await screen.findByText('Tout le fil')).toBeTruthy();
-    expect(chip(t.feed.nearby)).not.toBeSelected();
+    expect(await screen.findByText('Dans mon coin')).toBeTruthy();
+    expect(chip(t.feed.nearby)).toBeSelected();
     expect(chip(t.feed.friends)).not.toBeSelected();
-    expect(queryOf(feedCalls(calls)[0]!).get('filter')).toBe('All');
+    expect(queryOf(feedCalls(calls)[0]!).get('filter')).toBe('Nearby');
+    expect(feedCalls(calls).some((call) => queryOf(call).get('filter') === 'All')).toBe(false);
   });
 
-  it('reads the feed again with the chip pressed', async () => {
+  it('reads the feed again with the other chip pressed', async () => {
     const { calls } = await openFeed(routes());
-    await screen.findByText('Tout le fil');
-
-    await fireEvent.press(chip(t.feed.nearby));
-    expect(await screen.findByText('Autour de moi')).toBeTruthy();
-    expect(queryOf(feedCalls(calls).at(-1)!).get('filter')).toBe('Nearby');
-    expect(chip(t.feed.nearby)).toBeSelected();
+    await screen.findByText('Dans mon coin');
 
     await fireEvent.press(chip(t.feed.friends));
     expect(await screen.findByText('Chez les amis')).toBeTruthy();
     expect(queryOf(feedCalls(calls).at(-1)!).get('filter')).toBe('Friends');
+    expect(chip(t.feed.friends)).toBeSelected();
   });
 
   it('lights one chip at a time', async () => {
     await openFeed(routes());
-    await screen.findByText('Tout le fil');
+    await screen.findByText('Dans mon coin');
 
-    await fireEvent.press(chip(t.feed.nearby));
-    await screen.findByText('Autour de moi');
     await fireEvent.press(chip(t.feed.friends));
     await screen.findByText('Chez les amis');
-
     expect(chip(t.feed.friends)).toBeSelected();
     expect(chip(t.feed.nearby)).not.toBeSelected();
+
+    await fireEvent.press(chip(t.feed.nearby));
+    await screen.findByText('Dans mon coin');
+    expect(chip(t.feed.nearby)).toBeSelected();
+    expect(chip(t.feed.friends)).not.toBeSelected();
   });
 
   it('goes back to everything when the lit chip is pressed again', async () => {
-    await openFeed(routes());
-    await screen.findByText('Tout le fil');
+    const { calls } = await openFeed(routes());
+    await screen.findByText('Dans mon coin');
 
-    await fireEvent.press(chip(t.feed.nearby));
-    await screen.findByText('Autour de moi');
     await fireEvent.press(chip(t.feed.nearby));
 
     expect(await screen.findByText('Tout le fil')).toBeTruthy();
+    expect(queryOf(feedCalls(calls).at(-1)!).get('filter')).toBe('All');
     expect(chip(t.feed.nearby)).not.toBeSelected();
+    expect(chip(t.feed.friends)).not.toBeSelected();
   });
 });
 
@@ -629,6 +632,31 @@ describe('the greeting', () => {
     });
   });
 
+  it('has the Agenda disc at the right of the greeting, centred on the row, and opens the Agenda', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])), ...visitRoute(2) });
+
+    const row = await screen.findByTestId('feed-greeting');
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({
+      flexDirection: 'row',
+      alignItems: 'center',
+    });
+    const agenda = within(row).getByRole('button', { name: t.agenda.buttonA11y });
+    await fireEvent.press(agenda);
+    expect(screen).toHavePathname('/agenda');
+  });
+
+  it('sets the caption in 15/20 under the title, and the mascot at 52 (the head drawn 48)', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])), ...visitRoute(2) });
+
+    const caption = await screen.findByText('Deux nouvelles à renifler.');
+    expect(StyleSheet.flatten(caption.props.style)).toMatchObject({
+      fontSize: 15,
+      lineHeight: 20,
+    });
+    const mascot = screen.getByTestId('mascot-happy', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(mascot.props.style)).toMatchObject({ width: 52, height: 52 });
+  });
+
   it('says what is new since the last visit, in words up to nine', async () => {
     await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])), ...visitRoute(2) });
 
@@ -709,6 +737,63 @@ describe('the new walk as a coat block', () => {
     expect(screen.getByText(/Entrée du parc/)).toBeTruthy();
   });
 
+  it('lays the places left over the map strip, not beside the button', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () => ok(page([walkItem({ acceptedDogsCount: 2, maxDogs: 6 })])),
+    });
+
+    const strip = await screen.findByTestId('coat-block-strip');
+    const overlay = within(strip).getByTestId('coat-block-strip-sticker');
+    expect(within(overlay).getByText(plural(t.feed.placesLeft, 4))).toBeTruthy();
+    // The face of the sticker is 10 from the top and the right of the strip (the 2 of its shadow
+    // are taken off the right).
+    expect(StyleSheet.flatten(overlay.props.style)).toMatchObject({
+      position: 'absolute',
+      top: 10,
+      right: 8,
+    });
+    // The button is drawn across the block, with nothing beside it.
+    const face = screen.getByTestId('coat-block-button-face', { includeHiddenElements: true });
+    expect(within(face).getByText(t.feed.openWalk, { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      within(face).queryByText(plural(t.feed.placesLeft, 4), { includeHiddenElements: true }),
+    ).toBeNull();
+  });
+
+  it('writes the place first and the distance last, in the place line', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () => ok(page([walkItem({ locationLabel: 'Parking de la mairie' })])),
+    });
+
+    const distance = format(t.walk.distance, { distance: formatDistance(1250) });
+    const line = await screen.findByText(`Parking de la mairie · ${distance}`);
+    expect(StyleSheet.flatten(line.props.style)).toMatchObject({
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: '500',
+    });
+  });
+
+  it('is the roomier block of the mock-up: padding 20, groups 14 apart, title 24/28 and a paw before the kicker', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem({ title: 'Tour du lac' })])) });
+
+    const block = await screen.findByTestId('coat-block-fawn');
+    expect(StyleSheet.flatten(block.props.style)).toMatchObject({
+      padding: 20,
+      gap: 14,
+      borderRadius: 28,
+    });
+    expect(StyleSheet.flatten(screen.getByText('Tour du lac').props.style)).toMatchObject({
+      fontSize: 24,
+      lineHeight: 28,
+    });
+    expect(
+      within(block).getByTestId('glyph-pawMark', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    const strip = screen.getByTestId('coat-block-strip');
+    expect(StyleSheet.flatten(strip.props.style)).toMatchObject({ height: 96 });
+  });
+
   it('opens the walk from anywhere on the block', async () => {
     await openFeed({ 'GET /api/v1/feed': () => ok(page([walkItem()])) });
 
@@ -762,6 +847,152 @@ describe('a souvenir card of the feed', () => {
     await fireEvent.press(await screen.findByTestId('souvenir-card'));
 
     expect(screen).toHavePathname('/souvenirs/souvenir-card-open');
+  });
+});
+
+describe('the « … » of a souvenir card of the feed', () => {
+  const menuOf = (name: string) => format(t.souvenir.actionsA11y, { name });
+  const mine = (overrides: Parameters<typeof souvenir>[0] = {}) =>
+    souvenirItem({ author: testUser, text: 'Ma balade', ...overrides });
+
+  it('offers « Signaler » only on someone else’s souvenir, and opens the report', async () => {
+    const shown = souvenirItem({ author: otherUser });
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([shown])) });
+
+    await screen.findByText('Belle balade au bord du lac.');
+    expect(await openMenu(menuOf(otherUser.displayName))).toEqual([t.souvenir.report]);
+    await fireEvent.press(await screen.findByRole('menuitem', { name: t.souvenir.report }));
+
+    await waitFor(() => expect(screen).toHavePathname('/report'));
+    expect(screen).toHaveSearchParams({
+      kind: 'souvenir',
+      id: shown.souvenir!.id,
+      name: otherUser.displayName,
+    });
+  });
+
+  it('offers « Modifier le souvenir » and « Supprimer le souvenir » on mine, and no report', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([mine()])) });
+
+    await screen.findByText('Ma balade');
+    expect(await openMenu(menuOf(testUser.displayName))).toEqual([
+      t.souvenir.edit,
+      t.souvenir.delete,
+    ]);
+  });
+
+  it('opens my souvenir in edit mode with « Modifier le souvenir »', async () => {
+    const shown = mine();
+    await openFeed({
+      'GET /api/v1/feed': () => ok(page([shown])),
+      [`GET /api/v1/souvenirs/${shown.souvenir!.id}`]: () => ok(shown.souvenir),
+      [`GET /api/v1/souvenirs/${shown.souvenir!.id}/comments`]: () => ok({ items: [], next: null }),
+      'GET /api/v1/me/dogs': () => ok([testDog]),
+    });
+
+    await screen.findByText('Ma balade');
+    await chooseFromMenu(menuOf(testUser.displayName), t.souvenir.edit);
+
+    await waitFor(() => expect(screen).toHavePathname(`/souvenirs/${shown.souvenir!.id}`));
+    expect(await screen.findByRole('button', { name: t.souvenir.save })).toBeTruthy();
+  });
+
+  it('deletes my souvenir after a confirmation, and reads the feed again', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const shown = mine();
+    const { calls } = await openFeed({
+      'GET /api/v1/feed': () => ok(page([shown])),
+      [`DELETE /api/v1/souvenirs/${shown.souvenir!.id}`]: noContent,
+    });
+
+    await screen.findByText('Ma balade');
+    const reads = feedCalls(calls).length;
+    await chooseFromMenu(menuOf(testUser.displayName), t.souvenir.delete);
+    expect(alert.mock.calls.at(-1)![0]).toBe(t.souvenir.deleteConfirmTitle);
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
+    const buttons = alert.mock.calls.at(-1)![2] as { style?: string; onPress?: () => void }[];
+    await act(async () => buttons.find((button) => button.style === 'destructive')!.onPress!());
+
+    await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true));
+    await waitFor(() => expect(feedCalls(calls).length).toBeGreaterThan(reads));
+  });
+});
+
+describe('the post card of the feed, as in the mock-up', () => {
+  it('draws the header on 68, the avatar on 40 and the name in 16/22', async () => {
+    await openFeed({ 'GET /api/v1/feed': () => ok(page([souvenirItem({ author: otherUser })])) });
+
+    const header = await screen.findByTestId('souvenir-header');
+    expect(StyleSheet.flatten(header.props.style)).toMatchObject({
+      minHeight: 68,
+      paddingLeft: 16,
+      paddingRight: 8,
+    });
+    expect(
+      StyleSheet.flatten(screen.getAllByText(otherUser.displayName)[0]!.props.style),
+    ).toMatchObject({
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '600',
+    });
+  });
+
+  it('puts the paw, the comments and the dog tag, pushed to the right, on one row', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () =>
+        ok(page([souvenirItem({ dogs: [dogSummary(testDog)], pawCount: 6, commentCount: 3 })])),
+    });
+
+    const row = await screen.findByTestId('souvenir-reactions');
+    expect(
+      within(row).getByRole('button', { name: format(t.souvenir.pawA11y, { count: 6 }) }),
+    ).toBeTruthy();
+    expect(
+      within(row).getByRole('button', { name: new RegExp(plural(t.souvenir.commentCount, 3)) }),
+    ).toBeTruthy();
+    const dogs = within(row).getByTestId('souvenir-dogs');
+    expect(within(dogs).getByRole('button', { name: testDog.name })).toBeTruthy();
+    expect(StyleSheet.flatten(dogs.props.style)).toMatchObject({
+      flex: 1,
+      justifyContent: 'flex-end',
+    });
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    });
+  });
+
+  it('draws the paw filled in fawn once given, and the counts in 15/20 semibold', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () =>
+        ok(page([souvenirItem({ pawedByMe: true, pawCount: 6, commentCount: 3 })])),
+    });
+
+    const count = await screen.findByText('6');
+    expect(StyleSheet.flatten(count.props.style)).toMatchObject({
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: '600',
+    });
+    const row = screen.getByTestId('souvenir-reactions');
+    expect(within(row).getByTestId('glyph-pawMark', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(row).getByTestId('glyph-tabInbox', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('draws a pair of photos 180 high, 2 apart', async () => {
+    await openFeed({
+      'GET /api/v1/feed': () =>
+        ok(page([souvenirItem({ photos: [photoFixture(1), photoFixture(2)] })])),
+    });
+
+    const photos = await screen.findAllByTestId('photo-thumbnail');
+    expect(photos).toHaveLength(2);
+    // The photo sits in a cell of the pair: 180 high, 2 apart (1 of padding on each side).
+    let cell = photos[0]!.parent;
+    while (cell && StyleSheet.flatten(cell.props.style)?.height !== 180) cell = cell.parent;
+    expect(cell).toBeTruthy();
+    expect(StyleSheet.flatten(cell!.parent!.props.style)).toMatchObject({ padding: 1 });
   });
 });
 

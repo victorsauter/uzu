@@ -24,10 +24,11 @@ import { Text } from './Text';
  * - `filter` (36): a filter or a quick choice on a surface of the screen;
  * - `choice` (44): a choice of a form, with a check when selected;
  * - `floating` (44): on the map material, tinted when selected;
- * - `tag` (28): a label, not a button (a dog of a souvenir);
+ * - `tag` (28): a label, not a button (the highlights of a candidate);
+ * - `dog` (32): the dog tag of a post's reaction row (mock-up M-Fil): a `surfaceMuted` capsule with a 24 thumbnail and a 14 / 600 label;
  * - `interest` (28): the interest of a member, not a button: a quiet `surfaceMuted` capsule, label 13 / 600.
  */
-export type ChipKind = 'filter' | 'choice' | 'floating' | 'tag' | 'interest';
+export type ChipKind = 'filter' | 'choice' | 'floating' | 'tag' | 'interest' | 'dog';
 
 export interface ChipFaceProps {
   label: string;
@@ -60,7 +61,7 @@ function chipColors(
   disabled: boolean,
 ): { background: keyof ColorTokens; label: keyof ColorTokens } {
   if (kind === 'tag') return { background: 'primarySoft', label: 'text' };
-  if (kind === 'interest') return { background: 'surfaceMuted', label: 'text' };
+  if (kind === 'interest' || kind === 'dog') return { background: 'surfaceMuted', label: 'text' };
   if (disabled) return { background: 'surfaceMuted', label: 'textMuted' };
   if (selected) return { background: 'pro', label: 'onPro' };
   return { background: 'surfaceMuted', label: 'text' };
@@ -90,7 +91,17 @@ export function ChipFace({
   paddingHorizontal,
   testID,
 }: ChipFaceProps) {
-  const { colors, radii, spacing, controlHeights, dogTag, motion, profileLayout } = useTheme();
+  const {
+    colors,
+    radii,
+    spacing,
+    controlHeights,
+    dogTag,
+    postCard,
+    buttonLabels,
+    motion,
+    profileLayout,
+  } = useTheme();
   const reducedMotion = useReducedMotion();
   const floating = kind === 'floating';
   const palette = chipColors(kind, selected, disabled);
@@ -98,10 +109,13 @@ export function ChipFace({
   const height =
     kind === 'filter'
       ? controlHeights.sm
-      : kind === 'tag' || kind === 'interest'
-        ? dogTag.height
-        : controlHeights.md;
+      : kind === 'dog'
+        ? postCard.tag.height
+        : kind === 'tag' || kind === 'interest'
+          ? dogTag.height
+          : controlHeights.md;
   const interest = kind === 'interest';
+  const dogChip = kind === 'dog';
   const showsCheck = kind === 'choice' && selected;
   const shownIcon: IconName | undefined = showsCheck ? 'check' : icon;
   const hasLeading = Boolean(leading);
@@ -110,15 +124,19 @@ export function ChipFace({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: gap ?? spacing.xs,
+    gap: gap ?? (dogChip ? postCard.tag.gap : spacing.xs),
     minHeight: height,
     paddingVertical: spacing.xs,
     paddingLeft: interest
       ? profileLayout.interestTagPadding
-      : (paddingHorizontal ?? (hasLeading ? spacing.xs : shownIcon ? spacing.md : spacing.lg)),
+      : dogChip
+        ? postCard.tag.paddingLeft
+        : (paddingHorizontal ?? (hasLeading ? spacing.xs : shownIcon ? spacing.md : spacing.lg)),
     paddingRight: interest
       ? profileLayout.interestTagPadding
-      : (paddingHorizontal ?? (trailingIcon || count ? spacing.md : spacing.lg)),
+      : dogChip
+        ? postCard.tag.paddingRight
+        : (paddingHorizontal ?? (trailingIcon || count ? spacing.md : spacing.lg)),
     borderRadius: floating ? controlHeights.md / 2 : radii.pill,
   } as const;
 
@@ -129,7 +147,7 @@ export function ChipFace({
       <Text
         variant={interest ? 'captionStrong' : 'label'}
         color={labelColor}
-        style={{ flexShrink: 1 }}
+        style={dogChip ? [buttonLabels.sm, { flexShrink: 1 }] : { flexShrink: 1 }}
       >
         {label}
       </Text>
@@ -209,7 +227,7 @@ export function Chip({
   const { colors, radii, controlHeights } = useTheme();
   const faceTestID = testID ? `face-${testID}` : undefined;
 
-  if (kind === 'tag' || kind === 'interest') {
+  if (kind === 'tag' || kind === 'interest' || kind === 'dog') {
     return (
       <View testID={testID} accessible accessibilityLabel={accessibilityLabel ?? face.label}>
         <ChipFace {...face} kind={kind} testID={faceTestID} />

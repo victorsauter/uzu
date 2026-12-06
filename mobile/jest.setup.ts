@@ -148,6 +148,7 @@ jest.mock('react-native-maps', () => {
     anchor?: unknown;
     centerOffset?: unknown;
     tracksViewChanges?: boolean;
+    zIndex?: number;
     onPress?: () => void;
     onCalloutPress?: () => void;
     onDragEnd?: unknown;
@@ -163,6 +164,7 @@ jest.mock('react-native-maps', () => {
           anchor: props.anchor,
           centerOffset: props.centerOffset,
           tracksViewChanges: props.tracksViewChanges,
+          zIndex: props.zIndex,
           onPress: props.onPress,
           onCalloutPress: props.onCalloutPress,
           onDragEnd: props.onDragEnd,

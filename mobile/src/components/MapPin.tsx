@@ -155,6 +155,12 @@ export function pinPlacement(
   };
 }
 
+/**
+ * Stacking of the markers: the « Ta position » dot under the pins, the selected pin over the
+ * others. Apple Maps and Google Maps both read `zIndex`.
+ */
+export const MAP_LAYERS = { userDot: 0, pin: 1, selectedPin: 2 } as const;
+
 /** How long a marker keeps redrawing its view after a change, on Android (ms). */
 export const MARKER_REDRAW_MS = 500;
 
@@ -181,7 +187,7 @@ export function useTracksViewChanges(revision: string): boolean {
 
 export interface PinMarkerProps extends Omit<
   MapMarkerProps,
-  'children' | 'anchor' | 'centerOffset' | 'tracksViewChanges'
+  'children' | 'anchor' | 'centerOffset' | 'tracksViewChanges' | 'zIndex'
 > {
   kind: MapKindStyle;
   selected?: boolean;
@@ -191,8 +197,9 @@ export interface PinMarkerProps extends Omit<
 
 /**
  * A marker drawn as a `MapPin`, placed by the centre of its disc (or the tip of its tail when
- * selected). It is drawn again whenever the theme or the selection changes: without that, Android
- * kept the old colours after a switch to dark or light (issue #83).
+ * selected), over the « Ta position » dot, the selected one over the others. It is drawn again
+ * whenever the theme or the selection changes: without that, Android kept the old colours after a
+ * switch to dark or light (issue #83).
  */
 export function PinMarker({ kind, selected = false, pinTestID, ...marker }: PinMarkerProps) {
   const { dark, mapPins } = useTheme();
@@ -204,6 +211,7 @@ export function PinMarker({ kind, selected = false, pinTestID, ...marker }: PinM
       key={Platform.OS === 'android' ? (dark ? 'dark' : 'light') : undefined}
       {...marker}
       {...pinPlacement(selected, mapPins)}
+      zIndex={selected ? MAP_LAYERS.selectedPin : MAP_LAYERS.pin}
       tracksViewChanges={tracksViewChanges}
     >
       <MapPin kind={kind} selected={selected} testID={pinTestID} />

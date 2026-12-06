@@ -9,7 +9,7 @@ export interface MapStyleRule {
 
 /**
  * The quiet warm map of the mock-ups as a Google Maps style (charter 4.17): plain ground, soft
- * green parks and woods, pale water, light roads drawn over a darker casing, small muted names,
+ * green parks, pale water, light roads drawn over a darker casing, small muted names,
  * and nothing else: no points of interest, no road shields, no transit, no icons. Read by every
  * map on Android (and by Google Maps on iOS, should the app use it: ADR 0071).
  */
@@ -32,10 +32,12 @@ export function googleMapStyle(colors: MapColorTokens): MapStyleRule[] {
     { featureType: 'administrative.neighborhood', stylers: [{ visibility: 'off' }] },
     { featureType: 'administrative.land_parcel', stylers: [{ visibility: 'off' }] },
     { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: colors.land }] },
+    // The vegetation cover of the countryside stays the plain ground (the mock-ups keep green for
+    // parks only): painting it green turned whole rural areas green.
     {
       featureType: 'landscape.natural.landcover',
       elementType: 'geometry',
-      stylers: [{ color: colors.park }],
+      stylers: [{ color: colors.land }],
     },
     { featureType: 'poi', stylers: [{ visibility: 'off' }] },
     {

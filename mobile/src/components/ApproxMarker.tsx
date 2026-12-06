@@ -28,7 +28,6 @@ export function ApproxMarker({ place, selected = false, onPress }: ApproxMarkerP
       identifier={`place-${place.id}`}
       coordinate={approximatePoint(place)}
       accessibilityLabel={`${place.title}, ${kind.label}, ${t.map.approximate}`}
-      zIndex={selected ? 1 : 0}
       onPress={onPress}
     />
   );

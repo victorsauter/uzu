@@ -133,7 +133,6 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
               identifier={`place-${place.id}`}
               coordinate={{ latitude: place.latitude, longitude: place.longitude }}
               accessibilityLabel={`${place.title}, ${PLACE_STYLES[place.kind].label}`}
-              zIndex={place.id === selectedPlaceId ? 1 : 0}
               onPress={() => onSelectPlace?.(place.id)}
             />
           ),
@@ -148,7 +147,6 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
               identifier={walk.id}
               coordinate={walk.location}
               accessibilityLabel={`${walk.title}, ${formatWalkStart(walk.startsAt)}`}
-              zIndex={walk.id === selectedId ? 1 : 0}
               onPress={() => onSelectWalk(walk.id)}
             />
           ) : (

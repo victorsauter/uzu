@@ -7,6 +7,7 @@ import { renderWithTheme } from '@/test/render';
 import { darkMapColors, lightMapColors, mapStyles, userDot } from '@/theme';
 
 import { StyledMapView } from '..';
+import { MAP_LAYERS } from '../MapPin';
 
 const hidden = { includeHiddenElements: true };
 const watchPosition = Location.watchPositionAsync as jest.Mock;
@@ -54,6 +55,7 @@ describe('« Ta position »', () => {
     expect(dot.props.accessibilityLabel).toBe(t.map.yourPosition);
     expect(dot.props.coordinate).toEqual({ latitude: 47.6234, longitude: 7.2376 });
     expect(dot.props.anchor).toEqual({ x: 0.5, y: 0.5 });
+    expect(dot.props.zIndex).toBe(MAP_LAYERS.userDot);
   });
 
   it('is an 18 white dot ringed 3 in fawn, in a 36 halo, in light', async () => {

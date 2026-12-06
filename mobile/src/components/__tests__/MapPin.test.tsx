@@ -9,7 +9,7 @@ import { ThemeProvider } from '@/theme';
 import { darkColors, darkMapColors, lightColors, lightMapColors, mapPins } from '@/theme/tokens';
 
 import { ApproxMarker, MapPin, PinMarker } from '..';
-import { MARKER_REDRAW_MS, pinPlacement } from '../MapPin';
+import { MAP_LAYERS, MARKER_REDRAW_MS, pinPlacement } from '../MapPin';
 
 const hidden = { includeHiddenElements: true };
 
@@ -143,6 +143,16 @@ describe('PinMarker after a theme switch (issue #83)', () => {
     const node = screen.getByTestId('marker');
     expect(node.props.tracksViewChanges).toBe(true);
     expect(node.props.anchor).toEqual(pinPlacement(true, mapPins).anchor);
+  });
+
+  it('sits over the « Ta position » dot, and over the other pins when selected', async () => {
+    const view = await renderWithTheme(marker('light'));
+    expect(screen.getByTestId('marker').props.zIndex).toBe(MAP_LAYERS.pin);
+    expect(MAP_LAYERS.pin).toBeGreaterThan(MAP_LAYERS.userDot);
+
+    await view.rerender(marker('light', true));
+    expect(screen.getByTestId('marker').props.zIndex).toBe(MAP_LAYERS.selectedPin);
+    expect(MAP_LAYERS.selectedPin).toBeGreaterThan(MAP_LAYERS.pin);
   });
 });
 

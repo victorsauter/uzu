@@ -7,7 +7,7 @@ import { useLivePosition } from '@/lib/location';
 import { t } from '@/strings';
 import { mapStyles, useTheme } from '@/theme';
 
-import { useTracksViewChanges } from './MapPin';
+import { MAP_LAYERS, useTracksViewChanges } from './MapPin';
 
 /**
  * How the map is drawn, by platform (ADR 0071, proposed). Android: Google Maps with the quiet
@@ -72,7 +72,7 @@ export function UserDot({ coordinate }: { coordinate: GeoPoint }) {
       coordinate={coordinate}
       anchor={{ x: 0.5, y: 0.5 }}
       tracksViewChanges={tracksViewChanges}
-      zIndex={-1}
+      zIndex={MAP_LAYERS.userDot}
       accessibilityLabel={t.map.yourPosition}
     >
       <View

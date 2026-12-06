@@ -106,11 +106,11 @@ describe.each([
     expect(style).toEqual(googleMapStyle(colors));
   });
 
-  it('paints the ground, the parks and the water', () => {
+  it('paints the ground (the countryside too), the parks and the water', () => {
     expect(colourOf(style, undefined, 'geometry')).toBe(colors.land);
     expect(colourOf(style, 'landscape', 'geometry')).toBe(colors.land);
     expect(colourOf(style, 'poi.park', 'geometry')).toBe(colors.park);
-    expect(colourOf(style, 'landscape.natural.landcover', 'geometry')).toBe(colors.park);
+    expect(colourOf(style, 'landscape.natural.landcover', 'geometry')).toBe(colors.land);
     expect(colourOf(style, 'water', 'geometry')).toBe(colors.water);
   });
 

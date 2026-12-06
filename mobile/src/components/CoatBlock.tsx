@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { View, type TextStyle } from 'react-native';
 
 import { hitSlopFor, currentTouchTarget } from '@/lib/touchTarget';
 import { withAlpha } from '@/lib/color';
@@ -17,9 +17,12 @@ export type CoatBlockCoat = 'fawn' | 'warmBlack' | 'sand';
  * `stacked` (default): kicker, title, text, then the button row, 8 apart. `split` (the « Rendez-vous »
  * block, mock-ups « Balade »): a first row with the kicker over the title at the left and `titleEnd`
  * at the right, both 26/30 in the display face and bottom-aligned; a second row with the text at the
- * left (it wraps) and the button at the right; 12 between the rows.
+ * left (it wraps) and the button at the right; 12 between the rows. `feed`: the roomier new walk of the
+ * feed (mock-up M-Fil): padding 20, three groups 14 apart (kicker with a paw, title 24/28 and date; map
+ * strip and place line; button), the sticker laid over the top right corner of the strip, the place
+ * line in 13/500 and the button as wide as the block.
  */
-export type CoatBlockLayout = 'stacked' | 'split';
+export type CoatBlockLayout = 'stacked' | 'split' | 'feed';
 
 export interface CoatBlockProps {
   coat?: CoatBlockCoat;
@@ -91,6 +94,8 @@ interface CoatButtonProps {
   labelColor: string;
   /** Colour of a 1 px outline, when the button has one. */
   outline?: string;
+  /** The label's own size (the feed's block draws 16 / 600, one step over `buttonLabels.md`). */
+  labelStyle?: TextStyle;
   onPress: () => void;
 }
 
@@ -99,7 +104,15 @@ interface CoatButtonProps {
  * (`background` fill, `text` label), and the tonal button of the warm-black block (`coatButton`,
  * `onCoatButton`, outlined in dark). Same size, capsule and press feedback as `Button` at `md`.
  */
-function CoatButton({ label, icon, fill, labelColor, outline, onPress }: CoatButtonProps) {
+function CoatButton({
+  label,
+  icon,
+  fill,
+  labelColor,
+  outline,
+  labelStyle,
+  onPress,
+}: CoatButtonProps) {
   const { radii, spacing, controlHeights, buttonLabels, buttonPaddings, borderWidths } = useTheme();
   return (
     <PressableScale
@@ -130,7 +143,7 @@ function CoatButton({ label, icon, fill, labelColor, outline, onPress }: CoatBut
       <Text
         variant="label"
         align="center"
-        style={[buttonLabels.md, { color: labelColor, flexShrink: 1 }]}
+        style={[buttonLabels.md, labelStyle, { color: labelColor, flexShrink: 1 }]}
       >
         {label}
       </Text>
@@ -167,10 +180,23 @@ export function CoatBlock({
   caption,
   children,
 }: CoatBlockProps) {
-  const { dark, colors, radii, spacing, coatBlock, controlHeights } = useTheme();
+  const { dark, colors, radii, spacing, coatBlock, controlHeights, stickerBadge } = useTheme();
   const palette = palettes[dark ? 'dark' : 'light'][coat];
 
   function drawButton(label: string, press: () => void, icon?: IconName) {
+    if (layout === 'feed' && coat === 'fawn') {
+      // The feed's new walk (mock-up M-Fil): the button across the block, 16 / 600; the light
+      // cream capsule in light, the fawn one in dark.
+      return (
+        <CoatButton
+          label={label}
+          fill={dark ? colors.primary : colors.background}
+          labelColor={dark ? colors.onPrimary : colors.text}
+          labelStyle={coatBlock.feed.buttonLabel}
+          onPress={press}
+        />
+      );
+    }
     if (coat === 'sand' || (coat === 'fawn' && dark)) {
       return (
         <Button
@@ -272,6 +298,70 @@ export function CoatBlock({
     </>
   );
 
+  const feedLayout = layout === 'feed';
+  const feedBlock = feedLayout ? (
+    <>
+      <View style={{ gap: coatBlock.feed.titleGap }}>
+        {kicker ? (
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', gap: coatBlock.feed.kickerGap }}
+          >
+            <Icon name="pawMark" size="sm" color={palette.kicker} />
+            <Text variant="captionStrong" color={palette.kicker}>
+              {kicker}
+            </Text>
+          </View>
+        ) : null}
+        <Text variant="blockTitle" face="display" color={palette.title}>
+          {title}
+        </Text>
+        {text ? (
+          <Text variant="detail" color={palette.text}>
+            {text}
+          </Text>
+        ) : null}
+      </View>
+      {children}
+      {strip || caption ? (
+        <View style={{ gap: coatBlock.feed.mapGap }}>
+          {strip ? (
+            <View testID="coat-block-strip" style={{ height: coatBlock.stripHeight }}>
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: coatBlock.feed.stripRadius,
+                  overflow: 'hidden',
+                }}
+              >
+                {strip}
+              </View>
+              {sticker ? (
+                // Over the top right corner of the strip; the badge's own margin (the room of its
+                // shadow) is taken off, so that its face is `stickerInset` from the edges.
+                <View
+                  testID="coat-block-strip-sticker"
+                  style={{
+                    position: 'absolute',
+                    top: coatBlock.feed.stickerInset,
+                    right: coatBlock.feed.stickerInset - stickerBadge.shadowOffset,
+                  }}
+                >
+                  {sticker}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          {caption ? (
+            <Text variant="captionMedium" color={palette.text}>
+              {caption}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {buttonElement}
+    </>
+  ) : null;
+
   const stackedInner = (
     <>
       {kicker ? (
@@ -358,12 +448,12 @@ export function CoatBlock({
   const frame = {
     backgroundColor: colors[palette.fill],
     borderRadius: radii.xl,
-    padding: spacing.lg,
+    padding: feedLayout ? coatBlock.feed.padding : spacing.lg,
     // With a header row of 44 the block is 12 from the top: the row's own height makes up the rest.
     ...(action ? { paddingTop: spacing.md } : null),
-    gap: layout === 'split' ? spacing.md : spacing.sm,
+    gap: layout === 'split' ? spacing.md : feedLayout ? coatBlock.feed.groupGap : spacing.sm,
   };
-  const inner = layout === 'split' ? splitInner : stackedInner;
+  const inner = layout === 'split' ? splitInner : feedLayout ? feedBlock : stackedInner;
 
   if (!onPress) {
     return (

@@ -37,7 +37,8 @@ export function Text({
   const theme = useTheme();
   const fontState = useDisplayFontState();
   const isDisplay = variant === 'display' || variant === 'displayCompact';
-  const isHeader = isDisplay || variant === 'title' || variant === 'heading';
+  const isHeader =
+    isDisplay || variant === 'title' || variant === 'heading' || variant === 'blockTitle';
   const wantsDisplayFace =
     face === 'display' || isDisplay || variant === 'title' || variant === 'tileTitle';
   const role = theme.typography[variant];

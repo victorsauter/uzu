@@ -84,8 +84,9 @@ function Kicker({ label }: { label: string }) {
 }
 
 /**
- * « Nouvelle balade près de toi »: day and time, the map strip with its pin, the place, the places
- * left as a sticker badge, and « Voir la balade ». As the fawn coat block the whole block opens the
+ * « Nouvelle balade près de toi »: day and time, the map strip with its pin and, over its top right
+ * corner, the places left as a sticker badge, the place then the distance, and « Voir la balade »
+ * across the block (mock-up M-Fil). As the fawn coat block the whole block opens the
  * walk (its button repeats that); as a plain card (`coatBlock` false) the whole card does, with no
  * button, since a card that only navigates has none (charter 4.6).
  */
@@ -106,7 +107,7 @@ function NewWalkCard({
   const left = Math.max(0, walk.maxDogs - walk.acceptedDogsCount);
   const where =
     walk.distanceMeters != null
-      ? `${format(t.walk.distance, { distance: formatDistance(walk.distanceMeters) })} · ${walk.locationLabel}`
+      ? `${walk.locationLabel} · ${format(t.walk.distance, { distance: formatDistance(walk.distanceMeters) })}`
       : walk.locationLabel;
   const when = `${formatWalkStart(walk.startsAt, now)} · ${formatDuration(walk.durationMinutes)}`;
   const placesLabel = left === 0 ? t.walk.full : plural(t.feed.placesLeft, left);
@@ -117,6 +118,7 @@ function NewWalkCard({
     return (
       <CoatBlock
         coat="fawn"
+        layout="feed"
         kicker={t.feed.newWalk}
         title={walk.title}
         text={when}

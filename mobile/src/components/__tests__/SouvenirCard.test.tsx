@@ -76,6 +76,50 @@ function deferred() {
   return { promise, settle };
 }
 
+describe('SouvenirCard header and menu (mock-up M-Fil)', () => {
+  it('draws the « … » menu when the card opens the souvenir, named after the author', async () => {
+    await renderCard(souvenir({ author: otherUser }), () => {});
+    expect(
+      screen.getByRole('button', {
+        name: format(t.souvenir.actionsA11y, { name: otherUser.displayName }),
+      }),
+    ).toBeTruthy();
+  });
+
+  it('has no menu on the own screen of the souvenir, which draws its own above the card', async () => {
+    await renderCard(souvenir({ author: otherUser }));
+    expect(screen.queryByTestId('souvenir-card-menu')).toBeNull();
+    expect(
+      screen.queryByRole('button', {
+        name: format(t.souvenir.actionsA11y, { name: otherUser.displayName }),
+      }),
+    ).toBeNull();
+    // The header keeps its 16 padding on both sides, without the button.
+    expect(StyleSheet.flatten(screen.getByTestId('souvenir-header').props.style)).toMatchObject({
+      minHeight: 68,
+      paddingLeft: 16,
+      paddingRight: 16,
+    });
+  });
+
+  it('puts the dog tags at the right of the row of reactions, one row for all', async () => {
+    await renderCard(souvenir({ dogs: [dogSummary(testDog), dogSummary(otherDog)] }), () => {});
+    const row = screen.getByTestId('souvenir-reactions');
+    const dogs = screen.getByTestId('souvenir-dogs');
+    expect(dogs.parent).toBe(row);
+    expect(StyleSheet.flatten(dogs.props.style)).toMatchObject({
+      flex: 1,
+      flexWrap: 'wrap',
+      justifyContent: 'flex-end',
+    });
+  });
+
+  it('draws no dog row when there is no dog tagged', async () => {
+    await renderCard(souvenir({ dogs: [] }), () => {});
+    expect(screen.queryByTestId('souvenir-dogs')).toBeNull();
+  });
+});
+
 describe('SouvenirCard', () => {
   it('shows the author, how long ago, the linked walk, the text, the dogs and the counts', async () => {
     await renderCard(

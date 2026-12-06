@@ -437,6 +437,7 @@ on 04/12/2026) or « new ».
 | Variant | Size | Look |
 |---|---|---|
 | Tonal | 44 | `primarySoft` circle, `primary` icon 20 |
+| Plain | 44 | No circle, the three dots (`moreMark`) 22 in `textMuted`: the « … » of a post header (**In code, #85**) |
 | On material | 44 on iOS, 48 on Android | Glass circle (iOS) or opaque `surface` circle with shadow (Android), over a map or photo |
 | Map (`variant="map"`) | 44 on iOS, 48 on Android | The two round buttons over the « Carte » (« Agenda », « Ma position »): `Material` `tint="cream"`, never glass. iOS: cream capsule; Android: `#FFFDF9` with a 1 px `#E3D3BC` border and `boxShadows.mapButtonOpaque` (`0 2px 8px`, 16 %). Glyph `primary` in light, `text` (`#F6EEE2`) in dark, on `#2A2420` with `#4D4239`. **In code** (#84) |
 | Compact | 36, target 44 | Quiet circle inside a card header (« … ») |
@@ -462,7 +463,7 @@ on 04/12/2026) or « new ».
 
 ### 4.4 Chip
 
-- **Maps to:** `Chip.tsx` (**In code**: one `Chip` with `kind` `filter`, `choice`, `floating`, `tag` or `interest`,
+- **Maps to:** `Chip.tsx` (**In code**: one `Chip` with `kind` `filter`, `choice`, `floating`, `tag`, `interest` or `dog` (the dog tag of a post's reaction row, 32 high, thumbnail 24, 14 / 600, `surfaceMuted`: `postCard.tag`),
   an optional `icon`, `leading` element, `trailingIcon` and `count`; `ChipFace` is the same drawing
   without the touch, for a control that opens a menu of its own; `ChipRow` is the scrolling row with
   its fade). `MapFilterChips.tsx`, `FeedFilterChips.tsx`, `InboxFilters.tsx`, `ChoiceGroup` and
@@ -585,6 +586,7 @@ only (« Chaque semaine », « 8 places restantes »).
 
 - **Header action (In code, #90):** `action` draws a link at the right of the title on a row of 44 (« + Ajouter un chien » of « Mes chiens »): plus 20 (stroke 2) and a `label` 15 / 600 in the title colour (`primary` in dark), target 44 (48 on Android) reaching 8 past the block's padding; the block is then 12 from its top (the row makes up the 4), 16 at the sides and the bottom. Without `action` the padding is 16 all round.
 - A map strip inside it: height about 96 (`coatBlock.stripHeight`, **In code**), radius 12, with the pin.
+- **`layout="feed"` (In code, #85):** the roomier new walk of the feed (6.1): padding 20, groups 14 apart (`coatBlock.feed`), a paw before the kicker, the title in `blockTitle` (24 / 28), the date line in `detail`, the strip with radius 16 and the sticker laid over its top right corner (10 in), the place line in `captionMedium` under it, and the button across the block in 16 / 600 (`coatBlock.feed.buttonLabel`). The default layout is unchanged.
 - The light button of the fawn block (light) and the tonal button of the warm-black block are drawn by
   `CoatBlock` itself (no `Button` variant has these colours); the fawn block in dark and the sand block
   use `Button` (`primary`, `tonal`). The kicker is `onPrimary` (fawn), sand `infoSoft` (warm black) or
@@ -860,8 +862,8 @@ are `info`. The mascot keeps its own colours in dark.
 
 - **Maps to:** `PawButton.tsx` (`PawButton`, `PawStamp`, the `usePaw` hook), `PhotoTarget.tsx`,
   `SouvenirCard.tsx`, `PhotoViewer.tsx`.
-- Paw glyph, fawn when given, with its count; comment count next to it; 44 targets. The count has
-  tabular digits, so it does not shift when it changes.
+- Paw glyph (`pawMark`, filled), fawn when given, the outline one (`rowPaw`) in `text` before, with its count; comment count next to it (the round bubble of the tab bar, `tabInbox`); glyphs 22, counts 15 / 600 (`postCard`), 44 targets, no pill behind. The count has
+  tabular digits, so it does not shift when it changes. The two sit on one row with the dog tag (6.1).
 - Double tap on a photo of a souvenir (the single photo and the photos of the grid): the paw stamps
   on that photo (spring with bounce, `motion.springs.pop`, tilted −12°, token `motion.pawStamp`),
   medium impact, the count changes without a width jump. With Reduce Motion: fade in and out, the
@@ -1057,20 +1059,33 @@ The mock-ups of section 12 show each pattern on iOS and Android.
 
 ### 6.1 Feed (« Fil »)
 
-1. Greeting row: mascot « happy » (48) and « Bonjour Marie » (`display`), a caption under it in
-   `textMuted`. The caption carries a count (« Deux nouvelles à renifler. »).
+1. Greeting row: mascot « happy » (the head drawn 48 wide, `mascotSizes.greeting` 52) and « Bonjour Marie » (`displayCompact`), a caption under it (`detail`, 15 / 20) in
+   `textMuted`, and **the Agenda at the right** (**Decided, #81**, version B of the extra mock-ups, **In code, #85**): the same `AgendaButton` as the profile's flat disc (44, `primarySoft` / dark `#453222`, `primary` icon), centred on the row; on iOS the caption then takes two lines beside it, which the owner accepted. The caption carries a count (« Deux nouvelles à renifler. »).
    **Decided:** the figure counts the souvenir and new-walk cards that appeared in the member's feed
    (filter « Tout », their own cards left out) since their last visit, kept on the account; with
    nothing new the caption is « Tu es à jour. ». « Une nouvelle à renifler. » for one; words up to
    nine, digits from 10; « Plus de 20 nouvelles à renifler. » beyond the cap. The word « aujourd'hui »
    is dropped, since the count covers more than the day. A visit is recorded when the tab is opened,
    at most once every 30 minutes. Specified in V2 §4.8.
-2. Filter chips « Autour de moi », « Mes amis ».
-3. A new walk near you as the fawn coat block: kicker « Nouvelle balade près de toi », title, date
-   line, map strip with the pin, sticker badge « 8 places restantes », place line, light button
-   « Voir la balade ».
-4. Souvenir card (`media`): header (avatar 44, name, « Il y a 2 jours », compact « … »), photos edge to
-   edge across the card width, text, dog tag, reaction row (paw, comments).
+2. Filter chips « Autour de moi », « Mes amis »: **« Autour de moi » is lit when the tab opens** (`FEED_DEFAULT_FILTER`, **In code, #85**, the mock-up's state; the launch prefetch reads it too); touching the lit chip again shows everything (`All`).
+3. A new walk near you as the fawn coat block in its `layout="feed"` (**In code, #85**): padding 20,
+   three groups 14 apart. Kicker with a paw 16 « Nouvelle balade près de toi », title `blockTitle`
+   (24 / 28, display face, may take two lines), date line (`detail`, 15 / 20); map strip (96, radius 16,
+   the pin) with the sticker badge « 8 places restantes » **over its top right corner** (10 from the
+   top and the right) and under it the place line, **place first, distance last** (`captionMedium`,
+   13 / 500); then « Voir la balade » **across the block** (44, 16 / 600, the cream capsule in light,
+   the `primary` one in dark). The next new walks are plain cards, whose place line follows the same order.
+4. Souvenir card (`media`, **In code, #85**): header of 68 (avatar 40, name `bodyStrong` 16 / 22,
+   « Il y a 2 jours », and **the « … » menu** as a bare 44 button with the three dots 22 in `textMuted`:
+   `IconButton` variant `plain`, `ActionMenu` variant `plain`), photos edge to edge across the card
+   width (a pair 180 high, 2 apart), text, then **one row of reactions** (the paw and the comments, 22
+   glyphs with their count in 15 / 600, 10 padding, 4 apart; the paw filled in `primary` once given,
+   the outline one in `text` before) with **the dog tag pushed to the right** (`Chip` kind `dog`: 32,
+   thumbnail 24, 14 / 600, `surfaceMuted`; several dogs wrap, still at the right; each opens its
+   dog). The « … » offers what the souvenir's own screen offers in its menu, no more: on mine « Modifier
+   le souvenir » (opens the souvenir in edit mode, `edit=1`) and « Supprimer le souvenir » (asks to
+   confirm), on someone else's « Signaler ». The souvenir's own screen keeps its menu above the card
+   and the card has none there. Tokens: `postCard`, `coatBlock.feed`.
 5. End of feed: the asleep mascot on its sand disc and « Tu es à jour. » (`ListEnd`, **In code**, as 5.3).
    The greeting's happy mascot is far above: at most one in view.
 
@@ -1471,7 +1486,6 @@ On 05/12/2026, phases A to F of the migration are in code (tokens, primitives, t
 
 - **Zoom transition from a feed photo to the souvenir (7.1).** Not done: `Link.AppleZoom` is alpha and was evaluated on paper only (7.1); the photo opens the souvenir with the normal push.
 - **Tonal « Modifier mon inscription » bar (6.2).** Not done: the capsule takes the place of the primary button, but the registered dogs are not shown disabled in the bar with a tonal button; the registration screen has no edit mode yet.
-- **Compact « … » menu of a souvenir header (feed card).** Not done: `SouvenirCard` has no menu; the author's « … » menu is on the souvenir page only.
 - **Other feed cards (new dog, birthday, care request)** keep their buttons; they are not moved to the one card pattern.
 - **Floating back and « … » of 5.1 on the detail screens other than the walk detail.** Not done: the dog, organisation, souvenir and care screens use the stack header, with the « … » at the right of the title or in the content header. The compact header after scroll is the system header (F1).
 - **Walk form duration** stays a stepper on its own line (15 minutes to 8 h): the app's menu cannot hold its 32 values and there is no select sheet.

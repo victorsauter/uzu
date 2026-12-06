@@ -85,7 +85,7 @@ const LAUNCH_PATHS = new Set([
 /** True for a read that the root layout sends at launch, whatever screen is on display. */
 export const isLaunchCall = (call: MockRequest) =>
   call.method === 'GET' &&
-  (LAUNCH_PATHS.has(call.path) || call.path.startsWith('/api/v1/feed?filter=All&limit=20&lat='));
+  (LAUNCH_PATHS.has(call.path) || call.path.startsWith('/api/v1/feed?filter=Nearby&limit=20&lat='));
 
 /**
  * The calls a screen made itself: without the reads the root layout sends at launch to keep the

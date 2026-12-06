@@ -21,7 +21,7 @@ import {
   unreadCountOptions,
 } from './conversations';
 import { dogOptions, myDogsOptions } from './dogs';
-import { feedOptions, feedPhotoUrls } from './feed';
+import { FEED_DEFAULT_FILTER, feedOptions, feedPhotoUrls } from './feed';
 import { friendRequestsOptions } from './friends';
 import { myOrganizationsOptions, organizationOptions } from './organizations';
 import { prefetchPhotos } from './photo';
@@ -66,32 +66,32 @@ export function prefetchLaunchQueries(queryClient: QueryClient): void {
 }
 
 /**
- * The first page of the feed (« Tout »), started once the device position is known: it is sent
+ * The first page of the feed (the tab's own filter, `FEED_DEFAULT_FILTER`), started once the device position is known: it is sent
  * with the request and the key says so, as on the screen (`useFeed`). Without a position the
  * screen decides by itself how long to wait for one, so nothing is started here.
  *
- * Nothing is started either when the screen was quicker: a feed (« Tout », with or without a
+ * Nothing is started either when the screen was quicker: a feed (that filter, with or without a
  * position) that is being read, or that was read since `since`, would only be read a second time
  * under the other key.
  */
 export function prefetchFeed(queryClient: QueryClient, position: GeoPoint, since = 0): void {
   const screenWasFirst = queryClient
     .getQueryCache()
-    .findAll({ queryKey: [...souvenirKeys.all, 'feed', 'All'] })
+    .findAll({ queryKey: [...souvenirKeys.all, 'feed', FEED_DEFAULT_FILTER] })
     .some((query) => query.state.fetchStatus === 'fetching' || query.state.dataUpdatedAt >= since);
   if (screenWasFirst) return;
-  void queryClient.prefetchInfiniteQuery(feedOptions('All', position));
+  void queryClient.prefetchInfiniteQuery(feedOptions(FEED_DEFAULT_FILTER, position));
 }
 
 /**
- * The photos of the first page of the feed (« Tout », whichever way the key says the position) and
+ * The photos of the first page of the feed (its default filter, whichever way the key says the position) and
  * of the inbox (« Toutes »), when `query` is one of them and holds data; nothing for any other query.
  */
 function firstPagePhotoUrls(query: Query): string[] {
   const data = query.state.data as InfiniteData<unknown, unknown> | undefined;
   const first = data?.pages?.[0];
   if (!first) return [];
-  if (matchQuery({ queryKey: [...souvenirKeys.all, 'feed', 'All'] }, query)) {
+  if (matchQuery({ queryKey: [...souvenirKeys.all, 'feed', FEED_DEFAULT_FILTER] }, query)) {
     return feedPhotoUrls(first as FeedPage);
   }
   if (matchQuery({ queryKey: conversationKeys.inbox('All') }, query)) {

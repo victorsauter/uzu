@@ -11,6 +11,12 @@ import type { FeedFilter, FeedItem, FeedPage, GeoPoint } from './types';
 export const FEED_PAGE_SIZE = 20;
 
 /**
+ * The filter the tab opens on: « Autour de moi » is lit, as in the mock-up M-Fil. Touching the lit
+ * chip again goes back to `All`. The launch prefetch reads this one.
+ */
+export const FEED_DEFAULT_FILTER: FeedFilter = 'Nearby';
+
+/**
  * The feed sits under the souvenirs' root, so a paw, a comment or a new souvenir (which all call
  * `souvenirsChanged`) make it current too. Only whether a position is sent is part of the key: the
  * position itself is never stored, and a small move must not read the feed again.

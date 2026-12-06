@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -17,7 +16,7 @@ import { currentTouchTarget } from '@/lib/touchTarget';
 import { format, t } from '@/strings';
 import { useTheme, viewerColors } from '@/theme';
 
-import { Icon } from './Icon';
+import { GlyphSvg, Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
@@ -105,51 +104,38 @@ export interface PawButtonProps {
 /**
  * The paw, the accessible way to react (charter 4.22): a tap shows the new state and count at once,
  * the request follows (`usePaw`). The double tap on a photo does the same for people who prefer
- * it. The count has tabular digits, so that it does not shift when it changes.
+ * it. Drawn as in the mock-up M-Fil: the filled fawn paw once given, the outline one in the text
+ * colour before, 22 big, with its count at the right in 15 / 600; no pill behind. The count has
+ * tabular digits, so that it does not shift when it changes. The refusal of a request (`paw.error`)
+ * is drawn by the card, under the row of reactions.
  */
 export function PawButton({ paw }: PawButtonProps) {
-  const { colors, radii, spacing } = useTheme();
+  const { radii, postCard } = useTheme();
   const label = format(paw.pawed ? t.souvenir.pawedA11y : t.souvenir.pawA11y, {
     count: paw.count,
   });
+  const tint = paw.pawed ? 'primary' : 'text';
   return (
-    <View style={{ gap: spacing.xs }}>
-      <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ selected: paw.pawed, busy: paw.pending }}
-        onPress={paw.toggle}
-        hitSlop={4}
-        style={{
-          minHeight: currentTouchTarget(),
-          flexDirection: 'row',
-          alignItems: 'center',
-          alignSelf: 'flex-start',
-          gap: spacing.xs,
-          paddingHorizontal: spacing.md,
-          borderRadius: radii.pill,
-          backgroundColor: paw.pawed ? colors.primarySoft : 'transparent',
-        }}
-      >
-        <Icon
-          name={paw.pawed ? 'pawFilled' : 'paw'}
-          size="md"
-          color={paw.pawed ? 'primary' : 'textMuted'}
-        />
-        <Text
-          variant="label"
-          color={paw.pawed ? 'primary' : 'textMuted'}
-          style={{ fontVariant: ['tabular-nums'] }}
-        >
-          {String(paw.count)}
-        </Text>
-      </PressableScale>
-      {paw.error ? (
-        <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-          {paw.error}
-        </Text>
-      ) : null}
-    </View>
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: paw.pawed, busy: paw.pending }}
+      onPress={paw.toggle}
+      hitSlop={4}
+      style={{
+        minHeight: currentTouchTarget(),
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: postCard.reactionGap,
+        paddingHorizontal: postCard.reactionPadding,
+        borderRadius: radii.pill,
+      }}
+    >
+      <GlyphSvg name={paw.pawed ? 'pawMark' : 'rowPaw'} side={postCard.glyph} color={tint} />
+      <Text variant="label" color={tint} style={{ fontVariant: ['tabular-nums'] }}>
+        {String(paw.count)}
+      </Text>
+    </PressableScale>
   );
 }
 

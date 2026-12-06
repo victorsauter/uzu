@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { cardPhotoSource } from '@/api/photo';
-import { useDeleteSouvenirPhoto } from '@/api/souvenirs';
+import { useDeleteSouvenir, useDeleteSouvenirPhoto } from '@/api/souvenirs';
 import type { Photo, Souvenir } from '@/api/types';
 import { useSession } from '@/auth';
 import { formatRelative } from '@/lib/dates';
@@ -12,11 +12,12 @@ import { currentTouchTarget, hitSlopFor } from '@/lib/touchTarget';
 import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
+import { ActionMenu, type ActionMenuAction } from './ActionMenu';
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { Card } from './Card';
 import { ChipFace } from './Chip';
-import { Icon } from './Icon';
+import { GlyphSvg, Icon } from './Icon';
 import { PawButton, usePaw, type PawState } from './PawButton';
 import { PhotoGrid } from './PhotoGrid';
 import { PhotoViewer } from './PhotoViewer';
@@ -41,14 +42,20 @@ export interface SouvenirCardProps {
 }
 
 /**
- * A souvenir (charter 4.6 `media`, 6.1): its author, how long ago and the linked walk, the photos
- * edge to edge across the card (one large, or a grid; a double tap on one gives a paw), then the text, the tagged dogs (each opens
- * its page), the audience when it is « Amis seulement », and the reactions row with the paw and the
- * comments count. A photo opens full screen, where « Signaler » reports it (someone else's
- * souvenir) and « Supprimer » deletes it (mine, on the souvenir's own screen, except the last one).
+ * A souvenir, the post card of the feed (charter 4.6 `media`, 6.1; mock-up M-Fil): a header of 68
+ * with its author, how long ago and, when the card opens the souvenir, the « … » menu; the linked
+ * walk and the audience when there are some; the photos edge to edge across the card (one large, a
+ * pair 180 high, or a grid; a double tap on one gives a paw), then the text and one row of
+ * reactions: the paw, the comments count and, pushed to the right, the tagged dogs (each opens its
+ * page). A photo opens full screen, where « Signaler » reports it (someone else's souvenir) and
+ * « Supprimer » deletes it (mine, on the souvenir's own screen, except the last one).
+ *
+ * The « … » menu offers what the souvenir's own screen offers in its menu: « Modifier le souvenir »
+ * (opens the souvenir in edit mode) and « Supprimer le souvenir » on mine, « Signaler » on someone
+ * else's. The souvenir's own screen (no `onOpen`) draws its menu above the card, so the card has none.
  */
 export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
-  const { spacing } = useTheme();
+  const { spacing, postCard } = useTheme();
   const router = useGuardedRouter();
   const { user } = useSession();
   const deletePhoto = useDeleteSouvenirPhoto(souvenir.id);
@@ -56,6 +63,7 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
   const mine = user?.id === author.id;
   const detail = onOpen === undefined;
   const paw = usePaw(souvenir.id, souvenir.pawedByMe, souvenir.pawCount);
+  const openAuthor = () => router.push({ pathname: '/users/[id]', params: { id: author.id } });
 
   const photoActions = {
     onReport: mine
@@ -64,55 +72,69 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
     onDelete: mine && detail ? (photo: Photo) => deletePhoto.mutateAsync(photo.id) : undefined,
     canDelete: () => photos.length > 1,
   };
+  const showsLinks = walk !== null || souvenir.audience === 'Friends';
 
   return (
     // The whole card opens the souvenir, but it is not one grouped button: the author, the walk,
     // the dogs and the paw must stay reachable by a screen reader (`accessible={false}`), which
     // opens the souvenir through the text or the comments count.
     <Card variant="media" onPress={onOpen} accessible={false} testID="souvenir-card">
-      <View style={{ padding: spacing.lg, gap: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+      <View
+        testID="souvenir-header"
+        style={{
+          minHeight: postCard.headerHeight,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.md,
+          paddingLeft: spacing.lg,
+          paddingRight: detail ? spacing.lg : postCard.headerPaddingRight,
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={format(t.souvenir.authorA11y, { name: author.displayName })}
+          onPress={openAuthor}
+        >
+          <Avatar name={author.displayName} photo={author} size="post" />
+        </Pressable>
+        <View style={{ flex: 1 }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={format(t.souvenir.authorA11y, { name: author.displayName })}
-            onPress={() => router.push({ pathname: '/users/[id]', params: { id: author.id } })}
+            onPress={openAuthor}
           >
-            <Avatar name={author.displayName} photo={author} size="md" />
+            <Text variant="bodyStrong">{author.displayName}</Text>
           </Pressable>
-          <View style={{ flex: 1 }}>
+          <Text variant="caption" color="textMuted">
+            {souvenir.editedAt
+              ? `${formatRelative(souvenir.createdAt)} · ${t.souvenir.editedMark}`
+              : formatRelative(souvenir.createdAt)}
+          </Text>
+        </View>
+        {detail ? null : <PostMenu souvenir={souvenir} mine={mine} />}
+      </View>
+
+      {showsLinks ? (
+        <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm }}>
+          {walk ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={format(t.souvenir.authorA11y, { name: author.displayName })}
-              onPress={() => router.push({ pathname: '/users/[id]', params: { id: author.id } })}
+              accessibilityLabel={format(t.souvenir.openWalkA11y, { title: walk.title })}
+              onPress={() => router.push({ pathname: '/walks/[id]', params: { id: walk.id } })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
             >
-              <Text variant="subheading">{author.displayName}</Text>
+              <Icon name="pin" size="sm" color="primary" />
+              <Text variant="captionStrong" color="primary" style={{ flexShrink: 1 }}>
+                {format(t.souvenir.onWalk, { title: walk.title })}
+              </Text>
             </Pressable>
-            <Text variant="caption" color="textMuted">
-              {souvenir.editedAt
-                ? `${formatRelative(souvenir.createdAt)} · ${t.souvenir.editedMark}`
-                : formatRelative(souvenir.createdAt)}
-            </Text>
-          </View>
+          ) : null}
+
+          {souvenir.audience === 'Friends' ? (
+            <Badge tone="info" icon="group" label={t.souvenir.friendsOnly} />
+          ) : null}
         </View>
-
-        {walk ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={format(t.souvenir.openWalkA11y, { title: walk.title })}
-            onPress={() => router.push({ pathname: '/walks/[id]', params: { id: walk.id } })}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}
-          >
-            <Icon name="pin" size="sm" color="primary" />
-            <Text variant="captionStrong" color="primary" style={{ flexShrink: 1 }}>
-              {format(t.souvenir.onWalk, { title: walk.title })}
-            </Text>
-          </Pressable>
-        ) : null}
-
-        {souvenir.audience === 'Friends' ? (
-          <Badge tone="info" icon="group" label={t.souvenir.friendsOnly} />
-        ) : null}
-      </View>
+      ) : null}
 
       <SouvenirPhotos photos={photos} paw={paw} {...photoActions} />
 
@@ -127,63 +149,125 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
           )
         ) : null}
 
-        {dogs.length > 0 ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {dogs.map((dog) => (
-              <DogTag key={dog.id} dog={dog} />
-            ))}
-          </View>
-        ) : null}
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <View
+          testID="souvenir-reactions"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: postCard.reactionsGap }}
+        >
           <PawButton paw={paw} />
           <CommentsCount count={souvenir.commentCount} onPress={onOpen} />
+          {dogs.length > 0 ? (
+            // Pushed to the right of the row; several dogs wrap, still at the right.
+            <View
+              testID="souvenir-dogs"
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'flex-end',
+                gap: spacing.sm,
+              }}
+            >
+              {dogs.map((dog) => (
+                <DogTag key={dog.id} dog={dog} />
+              ))}
+            </View>
+          ) : null}
         </View>
+        {paw.error ? (
+          <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
+            {paw.error}
+          </Text>
+        ) : null}
       </View>
     </Card>
   );
 }
 
 /**
- * A tagged dog: the dog tag of the charter (28 high, thumbnail 20, `primarySoft`). The charter draws
- * it as a label; here it keeps opening the dog's page, with a target brought up to `touchTarget`.
+ * The « … » of a post header: the actions the souvenir's own screen already offers in its menu
+ * (« Modifier le souvenir » and « Supprimer le souvenir » on mine, « Signaler » on someone else's).
+ * « Modifier » opens the souvenir in edit mode (`edit=1`), since the form lives there; « Supprimer »
+ * asks to confirm, then deletes it, and the feed is read again.
+ */
+function PostMenu({ souvenir, mine }: { souvenir: Souvenir; mine: boolean }) {
+  const router = useGuardedRouter();
+  const remove = useDeleteSouvenir(souvenir.id);
+  const actions: ActionMenuAction[] = mine
+    ? [
+        { id: 'edit', label: t.souvenir.edit },
+        { id: 'delete', label: t.souvenir.delete, destructive: true },
+      ]
+    : [{ id: 'report', label: t.souvenir.report }];
+
+  function confirmDelete() {
+    Alert.alert(t.souvenir.deleteConfirmTitle, t.souvenir.deleteConfirmMessage, [
+      { text: t.common.cancel, style: 'cancel' },
+      {
+        text: t.common.delete,
+        style: 'destructive',
+        onPress: () =>
+          remove.mutate(undefined, { onError: () => Alert.alert(t.souvenir.deleteFailed) }),
+      },
+    ]);
+  }
+
+  function onAction(action: string) {
+    if (action === 'edit')
+      router.push({ pathname: '/souvenirs/[id]', params: { id: souvenir.id, edit: '1' } });
+    else if (action === 'delete') confirmDelete();
+    else if (action === 'report')
+      router.push(reportHref('souvenir', souvenir.id, souvenir.author.displayName));
+  }
+
+  return (
+    <ActionMenu
+      testID="souvenir-card-menu"
+      variant="plain"
+      label={format(t.souvenir.actionsA11y, { name: souvenir.author.displayName })}
+      actions={actions}
+      onAction={onAction}
+    />
+  );
+}
+
+/**
+ * A tagged dog: the dog tag of the post card (32 high, thumbnail 24, `surfaceMuted`, mock-up M-Fil).
+ * The mock-up draws it as a link; it opens the dog's page, with a target brought up to `touchTarget`.
  */
 function DogTag({ dog }: { dog: Souvenir['dogs'][number] }) {
   const router = useGuardedRouter();
-  const { dogTag } = useTheme();
+  const { postCard } = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={dog.name}
       onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
-      hitSlop={hitSlopFor(dogTag.height)}
+      hitSlop={hitSlopFor(postCard.tag.height)}
     >
       <ChipFace
-        kind="tag"
+        kind="dog"
         label={dog.name}
-        leading={<Avatar name={dog.name} photo={dog} size="tag" kind="dog" />}
+        leading={<Avatar name={dog.name} photo={dog} size="postTag" kind="dog" />}
       />
     </PressableScale>
   );
 }
 
 function CommentsCount({ count, onPress }: { count: number; onPress?: () => void }) {
-  const { spacing } = useTheme();
+  const { postCard } = useTheme();
   const label = plural(t.souvenir.commentCount, count);
   const content = (
     <>
-      <Icon name="comment" size="md" color="textMuted" />
-      <Text variant="label" color="textMuted">
-        {String(count)}
-      </Text>
+      <GlyphSvg name="tabInbox" side={postCard.glyph} color="text" />
+      <Text variant="label">{String(count)}</Text>
     </>
   );
   const style = {
     minHeight: currentTouchTarget(),
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
+    gap: postCard.reactionGap,
+    paddingHorizontal: postCard.reactionPadding,
   } as const;
   if (!onPress) {
     return (
@@ -218,7 +302,7 @@ interface SouvenirPhotosProps {
  * card; each opens the viewer.
  */
 function SouvenirPhotos({ photos, paw, ...actions }: SouvenirPhotosProps) {
-  const { colors } = useTheme();
+  const { colors, postCard } = useTheme();
   const [opened, setOpened] = useState(false);
   if (photos.length === 0) return null;
   if (photos.length > 1) {
@@ -227,6 +311,10 @@ function SouvenirPhotos({ photos, paw, ...actions }: SouvenirPhotosProps) {
         photos={photos}
         columns={photos.length === 2 ? 2 : 3}
         flush
+        // A pair is 180 high, 2 apart (mock-up M-Fil); more photos stay a grid of squares.
+        {...(photos.length === 2
+          ? { cellHeight: postCard.photoHeight, gap: postCard.photoGap }
+          : null)}
         onDoubleTap={paw.give}
         {...actions}
       />

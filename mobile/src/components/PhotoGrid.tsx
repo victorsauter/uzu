@@ -27,6 +27,13 @@ export interface PhotoGridProps extends Pick<
    * tap waits a moment for a second one before it opens the viewer.
    */
   onDoubleTap?: (photo: Photo) => void;
+  /**
+   * A fixed height for every photo, in place of squares (a pair of photos 180 high in a post card).
+   * With it the grid is one row high and the gap `gap` (2) is only between the photos.
+   */
+  cellHeight?: number;
+  /** The gap between the photos, in place of the hairline (flush) or `spacing.xs`. */
+  gap?: number;
 }
 
 /**
@@ -39,18 +46,26 @@ export function PhotoGrid({
   columns = 3,
   flush = false,
   onDoubleTap,
+  cellHeight,
+  gap: gapOverride,
   ...actions
 }: PhotoGridProps) {
   const { colors, radii, spacing, borderWidths } = useTheme();
   const [opened, setOpened] = useState<number | null>(null);
-  const gap = flush ? borderWidths.thin : spacing.xs;
+  const gap = gapOverride ?? (flush ? borderWidths.thin : spacing.xs);
 
   return (
     <>
       <View
         accessibilityLabel={t.photo.gridLabel}
         // The cells carry half a gap on each side: pulled back, the grid lines up with its container.
-        style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -gap / 2 }}
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          marginHorizontal: -gap / 2,
+          // A fixed height has no row above or below to space from: the grid is exactly that high.
+          ...(cellHeight === undefined ? null : { marginVertical: -gap / 2 }),
+        }}
       >
         {photos.map((photo, index) => (
           <View key={photo.id} style={{ width: `${100 / columns}%`, padding: gap / 2 }}>
@@ -62,7 +77,7 @@ export function PhotoGrid({
               onOpen={() => setOpened(index)}
               onDoubleTap={onDoubleTap ? () => onDoubleTap(photo) : undefined}
               style={{
-                aspectRatio: 1,
+                ...(cellHeight === undefined ? { aspectRatio: 1 } : { height: cellHeight }),
                 borderRadius: flush ? 0 : radii.sm,
                 overflow: 'hidden',
                 backgroundColor: colors.surfaceMuted,

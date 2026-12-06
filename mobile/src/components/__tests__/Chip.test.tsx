@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Platform, processColor, StyleSheet } from 'react-native';
+import { Platform, processColor, StyleSheet, Text } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
 import { withAlpha } from '@/lib/color';
@@ -63,6 +63,33 @@ describe('Chip interest (mock-up M-Profil)', () => {
 
   it('is `surfaceMuted` in dark too', async () => {
     await renderWithTheme(<Chip kind="interest" label="Nature" testID="chip" />, 'dark');
+    expect(style(screen.getByTestId('face-chip')).backgroundColor).toBe(darkColors.surfaceMuted);
+  });
+});
+
+describe('Chip dog (mock-up M-Fil)', () => {
+  it('is a 32 high capsule on `surfaceMuted`, 4 on the thumbnail side and 12 on the other, label 14 / 600', async () => {
+    await renderWithTheme(
+      <Chip kind="dog" label="Biscotte" testID="chip" leading={<Text>thumb</Text>} />,
+    );
+    expect(style(screen.getByTestId('face-chip'))).toMatchObject({
+      minHeight: 32,
+      paddingLeft: 4,
+      paddingRight: 12,
+      gap: 6,
+      backgroundColor: lightColors.surfaceMuted,
+    });
+    expect(style(screen.getByText('Biscotte'))).toMatchObject({
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '600',
+      color: lightColors.text,
+    });
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('is `surfaceMuted` in dark too', async () => {
+    await renderWithTheme(<Chip kind="dog" label="Biscotte" testID="chip" />, 'dark');
     expect(style(screen.getByTestId('face-chip')).backgroundColor).toBe(darkColors.surfaceMuted);
   });
 });

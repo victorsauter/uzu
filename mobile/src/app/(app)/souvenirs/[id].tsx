@@ -59,7 +59,7 @@ import { useTheme } from '@/theme';
  * is no longer available.
  */
 export default function SouvenirScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
   const souvenir = useSouvenir(id);
   const comments = useSouvenirComments(id);
   const { colors } = useTheme();
@@ -89,6 +89,8 @@ export default function SouvenirScreen() {
   return (
     <SouvenirContent
       souvenir={souvenir.data}
+      // « Modifier le souvenir » of the feed card opens the souvenir in edit mode (the author only).
+      editOnOpen={edit === '1'}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -116,9 +118,12 @@ interface EditChanges {
 
 function SouvenirContent({
   souvenir,
+  editOnOpen,
   refreshControl,
 }: {
   souvenir: Souvenir;
+  /** Open on the edit form (ignored when I am not the author). */
+  editOnOpen: boolean;
   refreshControl: NonNullable<ScreenProps['refreshControl']>;
 }) {
   const { spacing } = useTheme();
@@ -130,7 +135,7 @@ function SouvenirContent({
   const remove = useDeleteSouvenir(souvenir.id);
   const untag = useUntagDog(souvenir.id);
   const create = useCreateComment(souvenir.id);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(editOnOpen && user?.id === souvenir.author.id);
   // The fields of the edit form, read from the souvenir when the author starts editing.
   const [draft, setDraft] = useState<EditChanges>({
     text: souvenir.text,

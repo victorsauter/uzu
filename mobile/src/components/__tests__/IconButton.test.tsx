@@ -75,6 +75,17 @@ describe('IconButton variants', () => {
     expect(iconNodes()[0]!.props.size).toBe(20);
   });
 
+  it('plain: no circle, the three dots at 22 in a box of 44 (the « … » of a post)', async () => {
+    await renderButton('plain');
+    expect(faceStyle()).toMatchObject({ width: 44, height: 44 });
+    expect(circle()).not.toHaveProperty('backgroundColor');
+    expect(boxStyle()).toMatchObject({ width: 44, height: 44 });
+    const dots = screen.getByTestId('glyph-moreMark', { includeHiddenElements: true });
+    expect(dots.props).toMatchObject({ width: 22, height: 22 });
+    // The system symbol is not drawn: the glyph of the mock-up is.
+    expect(iconNodes()).toHaveLength(0);
+  });
+
   it('material on iOS: 44, on glass where the system has it', async () => {
     jest.mocked(isLiquidGlassAvailable).mockReturnValue(true);
     jest.mocked(isGlassEffectAPIAvailable).mockReturnValue(true);

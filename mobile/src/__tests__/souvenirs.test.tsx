@@ -653,6 +653,26 @@ describe('the screen of a souvenir', () => {
     expect(screen.getByRole('button', { name: t.souvenir.save })).toBeTruthy();
   });
 
+  it('opens on the edit form with edit=1 when the souvenir is mine (the « … » of the feed card)', async () => {
+    const mine = mineSouvenir();
+    const served = souvenirRoutes(mine);
+    mockApi(served.routes);
+    await signInAndOpen(`/souvenirs/${served.id}?edit=1`);
+
+    expect(await screen.findByRole('button', { name: t.souvenir.save })).toBeTruthy();
+    expect(screen.getByDisplayValue(mine.text)).toBeTruthy();
+  });
+
+  it('ignores edit=1 on someone else’s souvenir: no form', async () => {
+    const theirs = souvenir({ text: 'Une photo du lac' });
+    const served = souvenirRoutes(theirs);
+    mockApi(served.routes);
+    await signInAndOpen(`/souvenirs/${served.id}?edit=1`);
+
+    await screen.findByText('Une photo du lac');
+    expect(screen.queryByRole('button', { name: t.souvenir.save })).toBeNull();
+  });
+
   it('deletes my souvenir after a confirmation', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const mine = mineSouvenir();

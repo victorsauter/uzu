@@ -10,10 +10,16 @@ import { Badge } from './Badge';
 import { Card } from './Card';
 import { Icon } from './Icon';
 import { KindMark } from './PlacePin';
+import { ResultHero } from './ResultHero';
+import { ResultRow, ResultRowFacts } from './ResultRow';
 import { Text } from './Text';
+
+/** `card` (default), or the two forms of the map's panel: `hero` (the first result), `row`. */
+export type PlaceCardVariant = 'card' | 'hero' | 'row';
 
 export interface PlaceCardProps {
   place: PlaceResponse;
+  variant?: PlaceCardVariant;
   /** Opens the place: the person's profile, the showcase page or the request. */
   onOpen: () => void;
   /** Where distances are measured from (the user, or the default centre). */
@@ -29,7 +35,13 @@ export interface PlaceCardProps {
  * request says its zone is approximate (ADR 0047). Touched on the map it turns into the soft fawn
  * `tinted` card with its « Sélectionné » badge (the fawn coat block is for the selected walk).
  */
-export function PlaceCard({ place, onOpen, origin, selected = false }: PlaceCardProps) {
+export function PlaceCard({
+  place,
+  variant = 'card',
+  onOpen,
+  origin,
+  selected = false,
+}: PlaceCardProps) {
   const { spacing, avatarSizes } = useTheme();
   const kind = PLACE_STYLES[place.kind];
   const approximate = isApproximate(place);
@@ -51,6 +63,39 @@ export function PlaceCard({ place, onOpen, origin, selected = false }: PlaceCard
   ]
     .filter(Boolean)
     .join(', ');
+  if (variant === 'hero') {
+    return (
+      <ResultHero
+        testID={`place-card-${place.id}`}
+        kind={kind}
+        kicker={kind.shortLabel}
+        title={place.title}
+        detail={place.subtitle ?? undefined}
+        place={
+          [distance, approximate ? t.map.approximate : null].filter(Boolean).join(' · ') ||
+          undefined
+        }
+        onPress={onOpen}
+        accessibilityLabel={summary}
+      />
+    );
+  }
+  if (variant === 'row') {
+    return (
+      <ResultRow
+        testID={`place-card-${place.id}`}
+        kind={kind}
+        title={place.title}
+        subtitle={
+          <ResultRowFacts>
+            {[kind.shortLabel, place.subtitle, distance].filter(Boolean).join(' · ')}
+          </ResultRowFacts>
+        }
+        onPress={onOpen}
+        accessibilityLabel={summary}
+      />
+    );
+  }
   return (
     // The whole card opens the place (charter 4.1: no button in a card that only navigates).
     <Card

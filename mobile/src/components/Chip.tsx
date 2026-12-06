@@ -328,6 +328,8 @@ export interface ChipRowProps {
    * mock-up), instead of `spacing.xl` fading evenly.
    */
   longFade?: boolean;
+  /** Width of the fade at the edge, when the screen's mock-up draws it other than `spacing.xl` (the map's 64). */
+  fadeWidth?: number;
   /** Layout of the row's box. */
   style?: StyleProp<ViewStyle>;
   /** Layout of the chips' line. */
@@ -348,6 +350,7 @@ export function ChipRow({
   bleed = true,
   fadeColor = 'background',
   longFade = false,
+  fadeWidth,
   style,
   contentContainerStyle,
   accessibilityLabel,
@@ -397,7 +400,7 @@ export function ChipRow({
         position: 'absolute',
         top: 0,
         bottom: 0,
-        width: longFade ? chipFade.width : spacing.xl,
+        width: fadeWidth ?? (longFade ? chipFade.width : spacing.xl),
         ...(side === 'start' ? { left: 0 } : { right: 0 }),
         backgroundImage: `linear-gradient(to ${side === 'start' ? 'left' : 'right'}, ${clear}, ${solid}${longFade ? ` ${chipFade.solidStop * 100}%` : ''})`,
       }}

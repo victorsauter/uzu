@@ -152,4 +152,95 @@ describe('WalkCard', () => {
     );
     expect(screen.getByText('à 10 m · Entrée du parc')).toBeTruthy();
   });
+
+  describe('hero (the first result of the map panel)', () => {
+    it('is the coat block with the kicker, the places left as a sticker, the date and the place', async () => {
+      const onPress = jest.fn();
+      await renderWithTheme(
+        <WalkCard
+          walk={walkResult({ acceptedDogsCount: 2, maxDogs: 10 })}
+          variant="hero"
+          onPress={onPress}
+        />,
+      );
+      expect(screen.getByTestId('result-hero')).toBeTruthy();
+      expect(screen.getByText(t.map.kindWalk)).toBeTruthy();
+      expect(screen.getByText(plural(t.walk.placesLeft, 8))).toBeTruthy();
+      expect(screen.getByText('Tour du lac')).toBeTruthy();
+      expect(screen.getByText(/ · 1 h 30$/)).toBeTruthy();
+      expect(screen.getByText(/Entrée du parc$/)).toBeTruthy();
+      expect(screen.queryByText(t.walk.selected)).toBeNull();
+      // One target for the whole block, named with what it opens.
+      expect(screen.getAllByRole('button')).toHaveLength(1);
+      expect(cardLabel().endsWith(t.map.openWalk)).toBe(true);
+      await fireEvent.press(screen.getByRole('button'));
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('says « Complet » on the sticker, and its states in the kicker', async () => {
+      await renderWithTheme(
+        <WalkCard
+          walk={walkResult({ acceptedDogsCount: 6, maxDogs: 6, isProfessional: true })}
+          variant="hero"
+          onPress={() => {}}
+        />,
+      );
+      expect(screen.getByText(t.walk.full)).toBeTruthy();
+      expect(screen.getByText(`${t.map.kindWalk} · ${t.walk.professional}`)).toBeTruthy();
+    });
+  });
+
+  describe('row (the other results of the map panel)', () => {
+    it('is one compact row with the title and the date, the distance and the places left in the subline', async () => {
+      const onPress = jest.fn();
+      await renderWithTheme(
+        <WalkCard
+          walk={walkResult({ acceptedDogsCount: 2, maxDogs: 5, distanceMeters: 280 })}
+          variant="row"
+          onPress={onPress}
+        />,
+      );
+      expect(screen.queryByTestId('result-hero')).toBeNull();
+      expect(screen.getByText('Tour du lac')).toBeTruthy();
+      expect(screen.getByText(/à 280 m/)).toBeTruthy();
+      expect(screen.getByText(plural(t.walk.placesCount, 3))).toBeTruthy();
+      expect(screen.getAllByRole('button')).toHaveLength(1);
+      await fireEvent.press(screen.getByRole('button'));
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('writes the places left with the plural rule, and « Complet » when there are none', async () => {
+      await renderWithTheme(
+        <WalkCard
+          walk={walkResult({ acceptedDogsCount: 5, maxDogs: 6 })}
+          variant="row"
+          onPress={() => {}}
+        />,
+      );
+      expect(screen.getByText('1 place')).toBeTruthy();
+      await renderWithTheme(
+        <WalkCard
+          walk={walkResult({ acceptedDogsCount: 6, maxDogs: 6 })}
+          variant="row"
+          onPress={() => {}}
+        />,
+      );
+      expect(screen.getByText(/Complet$/)).toBeTruthy();
+    });
+
+    it('strikes a cancelled walk through and says so', async () => {
+      await renderWithTheme(
+        <WalkCard walk={walkResult({ status: 'Cancelled' })} variant="row" onPress={() => {}} />,
+      );
+      const title = screen.getByText('Tour du lac');
+      expect(StyleSheet.flatten(title.props.style).textDecorationLine).toBe('line-through');
+      expect(cardLabel()).toContain(t.walk.cancelled);
+    });
+  });
+
+  it('keeps the plain card as the default, for the lists and the organisation page', async () => {
+    await renderWithTheme(<WalkCard walk={walkResult()} onPress={() => {}} />);
+    expect(screen.queryByTestId('result-hero')).toBeNull();
+    expect(screen.getByText('2/6 chiens')).toBeTruthy();
+  });
 });

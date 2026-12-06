@@ -14,6 +14,8 @@ export interface StickerBadgeProps {
   icon?: IconName;
   /** Read by screen readers instead of `label`. */
   accessibilityLabel?: string;
+  /** The smaller form of the map's first result (`mapPanel.sticker`: 26 high, 10 each side). */
+  compact?: boolean;
 }
 
 /**
@@ -29,8 +31,10 @@ export function StickerBadge({
   tone = 'sand',
   icon,
   accessibilityLabel,
+  compact = false,
 }: StickerBadgeProps) {
-  const { dark, colors, radii, spacing, badgeSizes, borderWidths, stickerBadge } = useTheme();
+  const { dark, colors, radii, spacing, badgeSizes, borderWidths, stickerBadge, mapPanel } =
+    useTheme();
   const offset = stickerBadge.shadowOffset;
   // Dark (ADR 0066 decision 16): sand fill, outline in `info`, shadow in `info` at 55 %.
   const fill = dark || tone === 'sand' ? colors.infoSoft : colors.background;
@@ -67,8 +71,8 @@ export function StickerBadge({
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing.xs,
-          minHeight: badgeSizes.sticker,
-          paddingHorizontal: spacing.md,
+          minHeight: compact ? mapPanel.sticker.height : badgeSizes.sticker,
+          paddingHorizontal: compact ? mapPanel.sticker.paddingHorizontal : spacing.md,
           borderRadius: radii.pill,
           borderWidth: borderWidths.control,
           borderColor: outline,

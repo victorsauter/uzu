@@ -100,9 +100,12 @@ export function MapSearchBar({
   Input = TextInput,
   testID = 'search-field',
 }: MapSearchBarProps) {
-  const { colors, radii, spacing, minTouchSize, typography } = useTheme();
+  const { colors, radii, spacing, minTouchSize, controlHeights, borderWidths, mapPanel, dark } =
+    useTheme();
   const fontScale = useFontScale();
-  const fieldHeight = scaledSize(minTouchSize, fontScale);
+  const fieldHeight = scaledSize(controlHeights.lg, fontScale);
+  // The input and the clear button fill the field inside its edge (52 − 2 × 1 is not 44: the mock-up centres a 44).
+  const innerHeight = scaledSize(controlHeights.md, fontScale);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
       <View
@@ -112,12 +115,17 @@ export function MapSearchBar({
           flexDirection: 'row',
           alignItems: 'center',
           minHeight: fieldHeight,
-          paddingLeft: spacing.md,
+          paddingLeft: mapPanel.field.paddingHorizontal,
+          paddingRight: value.length > 0 ? 0 : mapPanel.field.paddingHorizontal,
+          gap: mapPanel.field.gap,
           borderRadius: radii.pill,
-          backgroundColor: colors.surfaceMuted,
+          // A raised field with its own edge (mock-up « Carte »): 1 px in light, 1.5 px in dark.
+          backgroundColor: colors.surface,
+          borderWidth: dark ? borderWidths.control : borderWidths.thin,
+          borderColor: colors.border,
         }}
       >
-        <Icon name="search" size="md" color="textMuted" />
+        <Icon name="searchMark" size="md" color="textMuted" />
         <Input
           ref={inputRef}
           testID="search-input"
@@ -137,11 +145,10 @@ export function MapSearchBar({
           clearButtonMode="never"
           onSubmitEditing={() => Keyboard.dismiss()}
           style={[
-            typography.body,
+            mapPanel.field.input,
             {
               flex: 1,
-              minHeight: fieldHeight,
-              paddingHorizontal: spacing.sm,
+              minHeight: innerHeight,
               paddingVertical: spacing.xs,
               color: colors.text,
             },
@@ -155,7 +162,7 @@ export function MapSearchBar({
             onPress={() => onChangeText('')}
             style={{
               width: minTouchSize,
-              height: fieldHeight,
+              height: innerHeight,
               alignItems: 'center',
               justifyContent: 'center',
             }}

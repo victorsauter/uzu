@@ -148,7 +148,11 @@ describe('the panel', () => {
     const pinned = screen.getByTestId('panel-pinned');
     expect(within(pinned).getByTestId('search-input')).toBeTruthy();
     expect(within(pinned).getByTestId('map-filter-chips')).toBeTruthy();
-    await waitFor(() => expect(screen.getByTestId('panel-count')).toHaveTextContent('1 résultat'));
+    await waitFor(() =>
+      expect(screen.getByTestId('panel-count').props.accessibilityLabel).toBe(
+        '1 résultat à flairer autour de toi',
+      ),
+    );
   });
 });
 

@@ -246,7 +246,7 @@ describe('« Panneau » view — map and sliding panel', () => {
 
     expect(await screen.findByText(forest.title)).toBeTruthy();
     expect(screen.getByText(lake.title)).toBeTruthy();
-    expect(caption()).toHaveTextContent('2 balades');
+    expect(caption().props.accessibilityLabel).toContain('2 balades');
     expect(screen.getAllByTestId('map-marker')).toHaveLength(2);
   });
 
@@ -255,14 +255,14 @@ describe('« Panneau » view — map and sliding panel', () => {
     mockApi({ 'GET /api/v1/walks': () => ok(walks) });
     await open('panel');
     await screen.findByText(lake.title);
-    expect(caption()).toHaveTextContent('1 balade');
-    expect(caption()).not.toHaveTextContent('dans cette zone');
+    expect(caption().props.accessibilityLabel).toContain('1 balade');
+    expect(caption().props.accessibilityLabel).not.toContain('dans cette zone');
 
     walks = [];
     await act(() => jest.advanceTimersByTimeAsync(MAP_AUTO_REFRESH_MS));
     // The empty state has its own title again, and the caption is short.
     expect(await screen.findByText(t.discover.emptyTitle)).toBeTruthy();
-    expect(caption()).toHaveTextContent(t.discover.noWalkCount);
+    expect(caption().props.accessibilityLabel).toContain(t.discover.noWalkCount);
     // It sits in a wrapper at the top of the list, which does not stretch: centred in the
     // full-height list it would be off screen at the middle position.
     const state = screen.getByTestId('panel-list-state');
@@ -338,7 +338,7 @@ describe('« Panneau » view — map and sliding panel', () => {
     // Past the search's debounce (the router's tests run on fake timers).
     await act(() => jest.advanceTimersByTimeAsync(1000));
     expect(searchCalls(calls)).toHaveLength(searches);
-    expect(caption()).toHaveTextContent('2 balades');
+    expect(caption().props.accessibilityLabel).toContain('2 balades');
   });
 
   it('floats its controls over the map, the title kept for screen readers only', async () => {
@@ -1121,7 +1121,7 @@ describe('a search that is full, or that failed', () => {
     await open('panel');
 
     expect(await screen.findByText('100 balades affichées : zoome pour affiner')).toBeTruthy();
-    expect(screen.getByTestId('panel-count')).toHaveTextContent('100+ balades');
+    expect(screen.getByTestId('panel-count').props.accessibilityLabel).toContain('100+ balades');
     expect(screen.queryByText('100 balades')).toBeNull();
   });
 
@@ -1142,7 +1142,7 @@ describe('a search that is full, or that failed', () => {
     await open('panel');
     await screen.findByText('Balade 1');
 
-    expect(screen.getByTestId('panel-count')).toHaveTextContent('99 balades');
+    expect(screen.getByTestId('panel-count').props.accessibilityLabel).toContain('99 balades');
     expect(screen.queryByTestId('panel-capped')).toBeNull();
     expect(screen.queryByText(/affichées/)).toBeNull();
   });
@@ -1162,7 +1162,7 @@ describe('a search that is full, or that failed', () => {
     await open('panel');
 
     await screen.findAllByRole('button', { name: t.common.retry });
-    expect(screen.getByTestId('panel-count')).toHaveTextContent('');
+    expect(screen.getByTestId('panel-count').props.accessibilityLabel).toBeUndefined();
     // The empty-area title and caption are only for an area that really is empty.
     expect(screen.queryByText(t.discover.emptyTitle)).toBeNull();
     expect(screen.queryByText(t.discover.noWalkCount)).toBeNull();
@@ -1194,7 +1194,7 @@ describe('API out of reach while earlier walks are shown', () => {
     expect(await screen.findByText(stale)).toBeTruthy();
     // The old walks stay: the notice does not replace them.
     expect(screen.getByText(lake.title)).toBeTruthy();
-    expect(screen.getByTestId('panel-count')).toHaveTextContent('1 balade');
+    expect(screen.getByTestId('panel-count').props.accessibilityLabel).toContain('1 balade');
 
     setFailing(false);
     await act(() => jest.advanceTimersByTimeAsync(STALE_SEARCH_RETRY_MS));
@@ -1236,7 +1236,9 @@ describe('empty area (panel)', () => {
     mockApi({ 'GET /api/v1/walks': () => ok([]) });
     await open('panel');
     expect(await screen.findByText(t.discover.emptyMessage)).toBeTruthy();
-    expect(screen.getByTestId('panel-count')).toHaveTextContent(t.discover.noWalkCount);
+    expect(screen.getByTestId('panel-count').props.accessibilityLabel).toContain(
+      t.discover.noWalkCount,
+    );
     expect(screen.getAllByText(t.discover.emptyTitle)).toHaveLength(1);
   });
 });

@@ -433,3 +433,36 @@ describe('Chip press feedback', () => {
     expect(ripple('chip')).toBeUndefined();
   });
 });
+
+describe('Chip with a glyph, in the map panel', () => {
+  it('takes the gap and the side padding it is given, instead of the default ones', async () => {
+    await renderWithTheme(
+      <Chip
+        kind="floating"
+        label="Balades"
+        icon="pawMark"
+        gap={6}
+        paddingHorizontal={14}
+        testID="c"
+      />,
+    );
+    expect(style(screen.getByTestId('face-c'))).toMatchObject({
+      gap: 6,
+      paddingLeft: 14,
+      paddingRight: 14,
+    });
+  });
+
+  it('widens the fade at the end of its row when asked to', async () => {
+    await renderWithTheme(
+      <ChipRow testID="row" fadeWidth={64}>
+        <Chip kind="floating" label="Balades" />
+      </ChipRow>,
+    );
+    const row = screen.getByTestId('row');
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { width: 300 } } });
+    await fireEvent(row, 'contentSizeChange', 600, 40);
+    const fade = screen.getByTestId('chip-row-fade-end', { includeHiddenElements: true });
+    expect(style(fade).width).toBe(64);
+  });
+});

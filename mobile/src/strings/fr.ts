@@ -135,6 +135,8 @@ export const fr = {
       'Déplace la carte ou dézoome pour chercher ailleurs : la liste suit la zone visible. Tu peux aussi organiser ta propre balade.',
     emptyAction: 'Créer une balade',
     resultCount: '{count} balade|{count} balades',
+    /** After the number, in the count line of the map's panel (the number is drawn apart, big). */
+    resultCountLabel: 'balade à flairer autour de toi|balades à flairer autour de toi',
     /** Caption of the map's panel when the area holds no walk. */
     noWalkCount: 'Aucune balade',
     /** Caption of the map's panel when the search stopped at its maximum (« 100+ balades »). */
@@ -220,6 +222,10 @@ export const fr = {
     kindProfessional: 'Professionnel',
     kindClub: 'Club ou éducateur',
     kindCareRequest: 'Demande de garde',
+    /** The short names of a kind, in the kicker of the first result and under a compact row's title. */
+    kindCarerShort: 'Gardien',
+    kindClubShort: 'Club',
+    kindCareRequestShort: 'Demande',
     openWalk: 'Voir la balade',
     openProfile: 'Voir son profil',
     openShowcase: 'Voir la fiche',
@@ -229,6 +235,8 @@ export const fr = {
     selected: 'Sélectionné sur la carte',
     closeA11y: 'Fermer la fiche sélectionnée',
     resultCount: '{count} résultat|{count} résultats',
+    /** After the number, in the count line of the map's panel (the number is drawn apart, big). */
+    resultCountLabel: 'résultat à flairer autour de toi|résultats à flairer autour de toi',
     /** Caption of the map's panel when the area holds nothing. */
     noResultCount: 'Aucun résultat',
     emptyTitle: 'Rien dans cette zone',
@@ -627,6 +635,8 @@ export const fr = {
     places: '{taken}/{max} chiens',
     /** Sticker of the walk selected on the map (the fawn block). */
     placesLeft: '{count} place restante|{count} places restantes',
+    /** The places left of a walk in a compact row, said short and drawn in the fawn. */
+    placesCount: '{count} place|{count} places',
     placesA11y: '{count} chien inscrit sur {max}|{count} chiens inscrits sur {max}',
     full: 'Complet',
     approval: 'Sur approbation',

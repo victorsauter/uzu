@@ -78,6 +78,19 @@ export function formatNextWalkStart(date: Date | string, now: Date = new Date())
   return format(t.dates.dayDotTime, { day, time: formatTime(value) });
 }
 
+/**
+ * « Demain à 09:30 », or « ven. 11 déc. à 11:00 » for a later day: the short form of the compact
+ * rows of the map's panel.
+ */
+export function formatShortWalkStart(date: Date | string, now: Date = new Date()): string {
+  const value = new Date(date);
+  const near = [now, addDays(now, 1), addDays(now, -1)].some((day) => sameDay(value, day));
+  return format(t.walk.when, {
+    day: near ? formatDay(value, now) : formatShortDay(value),
+    time: formatTime(value),
+  });
+}
+
 /** « sam. 22 nov. » (compact, for form buttons). */
 export function formatShortDay(date: Date | string): string {
   return shortDayFormat.format(new Date(date));

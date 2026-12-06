@@ -18,9 +18,11 @@ import { PressableScale } from './PressableScale';
 
 /**
  * `tonal`: a `primarySoft` circle. `material`: over a map or a photo, on glass (iOS) or an opaque
- * circle with a shadow (Android). `compact`: a quiet circle, 36 drawn, in a card header (« … »).
+ * circle with a shadow (Android). `map`: the round buttons floating over the « Carte » (« Agenda »,
+ * « Ma position »): the near-solid cream capsule of the mock-ups (never glass), a fawn glyph in
+ * light and a light one in dark. `compact`: a quiet circle, 36 drawn, in a card header (« … »).
  */
-export type IconButtonVariant = 'tonal' | 'material' | 'compact';
+export type IconButtonVariant = 'tonal' | 'material' | 'map' | 'compact';
 
 /**
  * The drawn size of the circle and the size of the box that holds it, in points (charter 4.2):
@@ -33,6 +35,7 @@ export function useIconButtonMetrics(variant: IconButtonVariant): { drawn: numbe
   const drawn = {
     tonal: controlHeights.md,
     material: Platform.OS === 'ios' ? controlHeights.md : target,
+    map: Platform.OS === 'ios' ? controlHeights.md : target,
     compact: controlHeights.sm,
   }[variant];
   return { drawn, box: Math.max(drawn, target) };
@@ -41,7 +44,7 @@ export function useIconButtonMetrics(variant: IconButtonVariant): { drawn: numbe
 export interface IconButtonFaceProps {
   icon: IconName;
   variant?: IconButtonVariant;
-  /** Fades the circle away (material only); see `Material`. */
+  /** Fades the circle away (material and map only); see `Material`. */
   hidden?: boolean;
   /** Drawn over the circle, positioned by the caller (the dot of the Agenda button). */
   overlay?: ReactNode;
@@ -62,7 +65,7 @@ export function IconButtonFace({
   faceRef,
   testID,
 }: IconButtonFaceProps) {
-  const { colors, motion } = useTheme();
+  const { colors, dark, motion } = useTheme();
   const { drawn } = useIconButtonMetrics(variant);
   const shown = useSharedValue(hidden ? 0 : 1);
   useEffect(() => {
@@ -79,7 +82,11 @@ export function IconButtonFace({
   };
   const glyph = (
     <Animated.View style={iconStyle}>
-      <Icon name={icon} size="md" color={variant === 'compact' ? colors.text : colors.primary} />
+      <Icon
+        name={icon}
+        size="md"
+        color={variant === 'compact' || (variant === 'map' && dark) ? colors.text : colors.primary}
+      />
     </Animated.View>
   );
 
@@ -87,6 +94,10 @@ export function IconButtonFace({
     <View ref={faceRef} testID={testID} collapsable={false} style={{ width: drawn, height: drawn }}>
       {variant === 'material' ? (
         <Material hidden={hidden} style={circle}>
+          {glyph}
+        </Material>
+      ) : variant === 'map' ? (
+        <Material tint="cream" mapButton hidden={hidden} style={circle}>
           {glyph}
         </Material>
       ) : (

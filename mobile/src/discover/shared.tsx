@@ -26,6 +26,7 @@ import {
   FiltersPill,
   Icon,
   IconButton,
+  useIconButtonMetrics,
   MapFilterChips,
   Material,
   MenuPill,
@@ -194,6 +195,11 @@ export interface SearchAndFiltersProps {
   controls?: boolean;
   /** The chips go to the next line (large text) instead of scrolling sideways. */
   wrap?: boolean;
+  /**
+   * The row is on the results panel of the map (not on the screen's background): its fade runs
+   * into the panel's colour, and its 36 high chips sit 12 under the field and above what follows.
+   */
+  onPanel?: boolean;
   style?: ViewStyle;
 }
 
@@ -214,6 +220,7 @@ export function SearchAndFilters({
   field,
   controls = true,
   wrap = false,
+  onPanel = false,
   style,
 }: SearchAndFiltersProps) {
   const { spacing } = useTheme();
@@ -225,6 +232,10 @@ export function SearchAndFilters({
           value={selection}
           onChange={onSelectionChange}
           wrap={wrap}
+          fadeColor={onPanel ? 'panel' : undefined}
+          // The row is 44 high so that its chips keep their touch area inside the scroll view; on
+          // the panel the margin brings its layout back to the 36 of the chips.
+          style={onPanel && !wrap ? { marginVertical: -spacing.xs } : undefined}
           contentContainerStyle={wrap ? undefined : { paddingVertical: spacing.xs }}
           leading={
             <FiltersPill
@@ -304,7 +315,8 @@ export function MapTopControls({
   noticeAction?: { label: string; onPress: () => void };
   onHeightChange: (height: number) => void;
 }) {
-  const { spacing, minTouchSize, controlHeights } = useTheme();
+  const { spacing, minTouchSize } = useTheme();
+  const { drawn, box } = useIconButtonMetrics('map');
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -316,7 +328,8 @@ export function MapTopControls({
         top: 0,
         left: 0,
         right: 0,
-        paddingTop: insets.top,
+        // The mock-up puts the first button 12 under the status bar.
+        paddingTop: insets.top + spacing.md,
         // Keeps the panel, at its high position, a little away from the controls.
         paddingBottom: spacing.sm,
         gap: spacing.xs,
@@ -331,7 +344,7 @@ export function MapTopControls({
         style={{
           flexDirection: 'row',
           justifyContent: 'flex-end',
-          paddingRight: spacing.lg - (minTouchSize - controlHeights.md) / 2,
+          paddingRight: spacing.lg - (box - drawn) / 2,
         }}
       >
         <AgendaButton variant="floating" />
@@ -706,11 +719,20 @@ export function PlacesErrorNotice({ onRetry, style }: { onRetry: () => void; sty
   );
 }
 
+/** The count line of the panel: the number (drawn big) and the words after it. */
+export interface MapCount {
+  /** « 21 », « 100+ »; `null` when there is no number to show (loading, nothing found). */
+  number: string | null;
+  /** « résultats à flairer autour de toi », « Recherche… », « Aucun résultat ». */
+  label: string;
+}
+
 /**
- * The discreet count in the panel's header (the caption under the chips): a
- * short « 12 résultats », « 3 balades », « 100+ balades »; « Recherche… » while
- * nothing has answered yet; nothing (`null`) when the search failed and there
- * is nothing to show, where the list itself shows the error.
+ * The count line of the panel (« 21 résultats à flairer autour de toi », the number big, mock-up
+ * « Carte »): « 3 balades à flairer… » when only walks can be shown, « 100+ balades… » when the
+ * search stopped at its maximum; « Recherche… » while nothing has answered yet; « Aucun résultat »
+ * for nothing; nothing (`null`) when the search failed and there is nothing to show, where the list
+ * itself shows the error.
  */
 export function mapCountCaption({
   loading,
@@ -725,15 +747,19 @@ export function mapCountCaption({
   count: number;
   /** Only walks can be shown: the caption says « balades » rather than « résultats ». */
   walkWording: boolean;
-}): string | null {
-  if (loading) return t.map.loading;
+}): MapCount | null {
+  if (loading) return { number: null, label: t.map.loading };
   if (failed) return null;
-  if (walkWording) {
-    if (count === 0) return t.discover.noWalkCount;
-    if (isSearchCapped(count)) return format(t.discover.resultCountCapped, { count });
-    return plural(t.discover.resultCount, count);
+  if (count === 0) {
+    return { number: null, label: walkWording ? t.discover.noWalkCount : t.map.noResultCount };
   }
-  return count === 0 ? t.map.noResultCount : plural(t.map.resultCount, count);
+  if (walkWording) {
+    return {
+      number: isSearchCapped(count) ? `${count}+` : String(count),
+      label: plural(t.discover.resultCountLabel, count),
+    };
+  }
+  return { number: String(count), label: plural(t.map.resultCountLabel, count) };
 }
 
 export interface FloatingButtonProps {
@@ -799,8 +825,8 @@ export const FLOATING_BUTTON_HEIGHT = 52;
 export const FLOATING_LABEL_MAX_SCALE = 1.5;
 
 /**
- * Round « Ma position » button over a map, a capsule of the floating material
- * like the pills: recentres the map on the user. Not shown without a position
+ * Round « Ma position » button over a map, the cream circle of the « Agenda » button
+ * (`IconButton` variant `map`): recentres the map on the user. Not shown without a position
  * (permission refused or services off: the screen already says so, and there
  * is nothing to centre on). `hidden` makes it give way (and fade).
  */
@@ -820,8 +846,8 @@ export function LocateButton({
   return (
     <IconButton
       testID="locate-button"
-      icon="locate"
-      variant="material"
+      icon="locateMark"
+      variant="map"
       accessibilityLabel={t.discover.locate}
       hidden={hidden}
       onPress={() => map.current?.animateToRegion(regionAround(coords), 400)}

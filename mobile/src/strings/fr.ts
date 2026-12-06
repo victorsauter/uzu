@@ -205,6 +205,7 @@ export const fr = {
   },
   /** The map of everything on the first tab: chips, markers and their card (spec V2 §4.14, ADR 0054). */
   map: {
+    yourPosition: 'Ta position',
     filtersA11y: 'Ce que la carte montre',
     all: 'Tout',
     walks: 'Balades',

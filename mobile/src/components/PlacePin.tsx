@@ -4,6 +4,7 @@ import type { MapKindStyle } from '@/lib/mapKinds';
 import { useTheme } from '@/theme';
 
 import { Icon, nearestIconSize } from './Icon';
+import { MapPin } from './MapPin';
 
 export interface KindMarkProps {
   kind: MapKindStyle;
@@ -16,7 +17,7 @@ export interface KindMarkProps {
 
 /**
  * The round mark of a kind: its glyph on its colour (ADR 0054). Used on the
- * map, on the cards and in the chips, so a kind is told apart by its shape as
+ * cards and in the chips (the map draws `MapPin`), so a kind is told apart by its shape as
  * well as its colour. Decorative: the surrounding element carries the name.
  */
 export function KindMark({ kind, size = 24, outlined = false, testID }: KindMarkProps) {
@@ -42,20 +43,10 @@ export function KindMark({ kind, size = 24, outlined = false, testID }: KindMark
   );
 }
 
-/** Diameter of a place's pin, and of the selected one (as walk pins). */
-const PIN_SIZE = 30;
-const PIN_SIZE_SELECTED = 40;
-
 /**
- * The pin of an exact place (kennel, professional, club, educator): its mark,
- * centred on the address the organisation entered. Never used for a carer or a
- * care request, which are approximate markers without a circle (`ApproxMarker`).
+ * The pin of an exact place (kennel, professional, club, educator): a `MapPin` of its kind,
+ * centred on the address the organisation entered.
  */
 export function PlacePin({ kind, selected = false }: { kind: MapKindStyle; selected?: boolean }) {
-  const { shadows } = useTheme();
-  return (
-    <View testID="place-pin" style={shadows.floating}>
-      <KindMark kind={kind} size={selected ? PIN_SIZE_SELECTED : PIN_SIZE} outlined />
-    </View>
-  );
+  return <MapPin kind={kind} selected={selected} testID="place-pin" />;
 }

@@ -9,3 +9,4 @@ export {
   useLargeText,
   useLineLimit,
 } from './textScale';
+export { googleMapStyle, mapStyles, type MapStyleRule } from './mapStyle';

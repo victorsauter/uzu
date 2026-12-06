@@ -1,18 +1,24 @@
 import { forwardRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import type MapView from 'react-native-maps';
 
 import type { PlaceResponse, WalkSummary } from '@/api/types';
 import { formatWalkStart } from '@/lib/dates';
 import type { MapRegion } from '@/lib/geo';
-import { isApproximate, PLACE_STYLES } from '@/lib/mapKinds';
+import {
+  isApproximate,
+  PLACE_STYLES,
+  PRO_WALK_STYLE,
+  WALK_STYLE,
+  type MapKindStyle,
+} from '@/lib/mapKinds';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { ApproxMarker } from './ApproxMarker';
-import { Icon, nearestIconSize } from './Icon';
 import { Material } from './Material';
-import { PlacePin } from './PlacePin';
+import { MapPin, PinMarker } from './MapPin';
+import { StyledMapView } from './StyledMapView';
 import { Text } from './Text';
 
 export interface WalksMapProps {
@@ -77,15 +83,12 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
   },
   ref,
 ) {
-  const { colors, spacing, dark } = useTheme();
+  const { colors, spacing } = useTheme();
   return (
     <View style={{ flex: 1 }}>
-      <MapView
+      <StyledMapView
         ref={ref}
         testID="walks-map"
-        // Follows the app's theme. Android's Google Maps only reads it when the map
-        // is created (react-native-maps), and stayed light without it.
-        userInterfaceStyle={dark ? 'dark' : 'light'}
         accessibilityLabel={t.discover.mapLabel}
         style={{ flex: 1 }}
         initialRegion={initialRegion}
@@ -94,11 +97,8 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
           onRegionChange(region);
         }}
         onPanDrag={onUserMove}
+        // The app draws its own « Ta position » dot and its own round « Ma position » button.
         showsUserLocation={showsUserLocation}
-        // The app draws its own round « Ma position » button; the native one (Google Maps on
-        // Android, grey in dark mode) would sit behind it.
-        showsMyLocationButton={false}
-        toolbarEnabled={false}
         mapPadding={
           bottomInset > 0 || topInset > 0
             ? { top: topInset, left: 0, right: 0, bottom: bottomInset }
@@ -124,45 +124,47 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
               onPress={() => onSelectPlace?.(place.id)}
             />
           ) : (
-            <Marker
+            <PinMarker
               key={place.id}
               testID="place-marker"
+              pinTestID="place-pin"
+              kind={PLACE_STYLES[place.kind]}
+              selected={place.id === selectedPlaceId}
               identifier={`place-${place.id}`}
               coordinate={{ latitude: place.latitude, longitude: place.longitude }}
               accessibilityLabel={`${place.title}, ${PLACE_STYLES[place.kind].label}`}
               zIndex={place.id === selectedPlaceId ? 1 : 0}
               onPress={() => onSelectPlace?.(place.id)}
-            >
-              <PlacePin kind={PLACE_STYLES[place.kind]} selected={place.id === selectedPlaceId} />
-            </Marker>
+            />
           ),
         )}
         {walks.map((walk) =>
           onSelectWalk ? (
-            <Marker
+            <PinMarker
               key={walk.id}
+              pinTestID="walk-pin"
+              kind={walkStyle(walk.isProfessional)}
+              selected={walk.id === selectedId}
               identifier={walk.id}
               coordinate={walk.location}
               accessibilityLabel={`${walk.title}, ${formatWalkStart(walk.startsAt)}`}
               zIndex={walk.id === selectedId ? 1 : 0}
               onPress={() => onSelectWalk(walk.id)}
-            >
-              <WalkPin professional={walk.isProfessional} selected={walk.id === selectedId} />
-            </Marker>
+            />
           ) : (
-            <Marker
+            <PinMarker
               key={walk.id}
+              pinTestID="walk-pin"
+              kind={walkStyle(walk.isProfessional)}
               identifier={walk.id}
               coordinate={walk.location}
               title={walk.title}
               description={formatWalkStart(walk.startsAt)}
               onCalloutPress={() => onOpenWalk(walk.id)}
-            >
-              <WalkPin professional={walk.isProfessional} />
-            </Marker>
+            />
           ),
         )}
-      </MapView>
+      </StyledMapView>
       {searching ? (
         <View
           accessible
@@ -189,15 +191,16 @@ export const WalksMap = forwardRef<MapView, WalksMapProps>(function WalksMap(
   );
 });
 
-/** Diameter of a walk's pin, and of the selected one. */
-const PIN_SIZE = 30;
-const PIN_SIZE_SELECTED = 40;
+/** The style of a walk's pin: fawn with a paw, or the `pro` colour with a briefcase. */
+export function walkStyle(professional = false): MapKindStyle {
+  return professional ? PRO_WALK_STYLE : WALK_STYLE;
+}
 
 /**
- * A walk's pin: a round mark with a paw, centred on the meeting point, in the
- * primary colour (fawn), or in the `pro` colour for a professional walk (the
- * « Pro » label on its card says it too). The selected one is larger. Drawn by
- * the app (native pins take no glyph); the marker carries the accessible name.
+ * A walk's pin (a `MapPin`): a fawn disc with a paw, centred on the meeting point, or the `pro`
+ * colour with a briefcase for a professional walk (the « Pro » label on its card says it too).
+ * The selected one is larger, with a tail. For a marker of its own, use
+ * `PinMarker kind={walkStyle(professional)}`, which redraws it on a theme switch.
  */
 export function WalkPin({
   professional = false,
@@ -206,32 +209,5 @@ export function WalkPin({
   professional?: boolean;
   selected?: boolean;
 }) {
-  const { colors, radii, shadows } = useTheme();
-  const size = selected ? PIN_SIZE_SELECTED : PIN_SIZE;
-  return (
-    <View
-      testID="walk-pin"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[
-        shadows.floating,
-        {
-          width: size,
-          height: size,
-          borderRadius: radii.pill,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderWidth: selected ? 3 : 2,
-          borderColor: colors.surface,
-          backgroundColor: professional ? colors.pro : colors.primary,
-        },
-      ]}
-    >
-      <Icon
-        name="pawFilled"
-        size={nearestIconSize(size / 2)}
-        color={professional ? 'onPro' : 'onPrimary'}
-      />
-    </View>
-  );
+  return <MapPin kind={walkStyle(professional)} selected={selected} testID="walk-pin" />;
 }

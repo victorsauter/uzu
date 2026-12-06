@@ -1,14 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import type MapView from 'react-native-maps';
 
 import type { GeoPoint } from '@/api/types';
 import { regionAround } from '@/lib/geo';
+import { WALK_STYLE } from '@/lib/mapKinds';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { FieldLabel, FieldMessage } from './FieldShell';
 import { FieldAnchor } from './FormScroll';
+import { PinMarker } from './MapPin';
+import { StyledMapView } from './StyledMapView';
 
 export interface MeetingPointPickerProps {
   value: GeoPoint;
@@ -26,7 +29,7 @@ export interface MeetingPointPickerProps {
 const PICKER_DELTA = 0.01;
 
 /**
- * Map to place the meeting point: tap anywhere or drag the pin. Drawn like a field of the charter
+ * Map to place the meeting point: tap anywhere or drag the pin (the paw pin of a walk). Drawn like a field of the charter
  * (4.10): label above, box with the field's radius and border, helper replaced by the error.
  */
 export function MeetingPointPicker({
@@ -39,7 +42,7 @@ export function MeetingPointPicker({
   hint = t.walk.meetingPointHint,
   mapLabel = t.walk.meetingPointMap,
 }: MeetingPointPickerProps) {
-  const { colors, radii, spacing, borderWidths, mapPicker, dark } = useTheme();
+  const { colors, radii, spacing, borderWidths, mapPicker } = useTheme();
   const map = useRef<MapView>(null);
 
   useEffect(() => {
@@ -58,24 +61,23 @@ export function MeetingPointPicker({
           borderColor: error ? colors.danger : colors.border,
         }}
       >
-        <MapView
+        <StyledMapView
           ref={map}
           testID="meeting-point-map"
-          userInterfaceStyle={dark ? 'dark' : 'light'}
           accessibilityLabel={mapLabel}
           style={{ flex: 1 }}
           initialRegion={regionAround(value, PICKER_DELTA)}
           onPress={(event) => onChange(event.nativeEvent.coordinate)}
           showsUserLocation
-          toolbarEnabled={false}
         >
-          <Marker
+          <PinMarker
+            kind={WALK_STYLE}
+            pinTestID="walk-pin"
             coordinate={value}
             draggable
-            pinColor={colors.primary}
             onDragEnd={(event) => onChange(event.nativeEvent.coordinate)}
           />
-        </MapView>
+        </StyledMapView>
       </View>
       <FieldMessage error={error} hint={hint} />
     </FieldAnchor>

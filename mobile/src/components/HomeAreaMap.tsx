@@ -1,11 +1,13 @@
 import { View } from 'react-native';
-import MapView, { Circle } from 'react-native-maps';
+import { Circle } from 'react-native-maps';
 
 import type { HomeArea } from '@/api/types';
 import { withAlpha } from '@/lib/color';
 import { formatDistance, regionForRadius } from '@/lib/geo';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
+
+import { StyledMapView } from './StyledMapView';
 
 /** The circle is drawn with this much room around it. */
 const MARGIN = 1.5;
@@ -21,7 +23,7 @@ export interface HomeAreaMapProps {
  * as the meeting point picker is: the field's radius and border, the `mapPicker` height.
  */
 export function HomeAreaMap({ area }: HomeAreaMapProps) {
-  const { colors, radii, borderWidths, mapPicker, dark } = useTheme();
+  const { colors, radii, borderWidths, mapPicker } = useTheme();
   const center = { latitude: area.latitude, longitude: area.longitude };
   return (
     <View
@@ -33,11 +35,10 @@ export function HomeAreaMap({ area }: HomeAreaMapProps) {
         borderColor: colors.border,
       }}
     >
-      <MapView
+      <StyledMapView
         testID="home-area-map"
         // Remounted when the area changes: the initial region is only read once.
         key={`${area.latitude},${area.longitude},${area.radiusMeters}`}
-        userInterfaceStyle={dark ? 'dark' : 'light'}
         accessibilityLabel={format(t.homeArea.savedMapA11y, {
           radius: formatDistance(area.radiusMeters),
         })}
@@ -47,7 +48,6 @@ export function HomeAreaMap({ area }: HomeAreaMapProps) {
         zoomEnabled={false}
         rotateEnabled={false}
         pitchEnabled={false}
-        toolbarEnabled={false}
       >
         <Circle
           center={center}
@@ -56,7 +56,7 @@ export function HomeAreaMap({ area }: HomeAreaMapProps) {
           strokeWidth={borderWidths.control}
           fillColor={withAlpha(colors.primary, 0.2)}
         />
-      </MapView>
+      </StyledMapView>
     </View>
   );
 }

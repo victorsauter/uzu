@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import { Marker } from 'react-native-maps';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { errorMessage } from '@/api/errors';
@@ -21,6 +21,7 @@ import {
   PhotoGrid,
   SectionHeader,
   SkeletonList,
+  StyledMapView,
   Text,
   WalkCard,
   type ActionMenuAction,
@@ -78,7 +79,7 @@ export default function OrganizationDetailScreen() {
  * Plans » (the phone's maps app). Nothing at all when the owner gave neither point nor label.
  */
 function AddressSection({ organization }: { organization: OrganizationDetail }) {
-  const { colors, radii, spacing, dark } = useTheme();
+  const { colors, radii, spacing } = useTheme();
   const { latitude, longitude, addressLabel } = organization;
   const point = latitude !== null && longitude !== null ? { latitude, longitude } : null;
   if (!point && !addressLabel) return null;
@@ -90,9 +91,8 @@ function AddressSection({ organization }: { organization: OrganizationDetail }) 
       <Card style={{ gap: spacing.md }}>
         {point ? (
           <View style={{ height: ADDRESS_MAP_HEIGHT, borderRadius: radii.md, overflow: 'hidden' }}>
-            <MapView
+            <StyledMapView
               testID="organization-map"
-              userInterfaceStyle={dark ? 'dark' : 'light'}
               accessibilityLabel={format(t.organization.addressMapA11y, {
                 name: organization.name,
               })}
@@ -102,10 +102,9 @@ function AddressSection({ organization }: { organization: OrganizationDetail }) 
               zoomEnabled={false}
               rotateEnabled={false}
               pitchEnabled={false}
-              toolbarEnabled={false}
             >
               <Marker coordinate={point} title={place} pinColor={colors.primary} />
-            </MapView>
+            </StyledMapView>
           </View>
         ) : null}
         {addressLabel ? <Text>{addressLabel}</Text> : null}

@@ -255,3 +255,45 @@ export function useKnownPosition(enabled = true): GeoPoint | null {
   }, [enabled]);
   return position;
 }
+
+/** The live position moves the « Ta position » dot after this many metres. */
+const LIVE_POSITION_DISTANCE_M = 5;
+
+/**
+ * The device position, followed as it moves, for the « Ta position » dot the app draws on its
+ * maps instead of the system's blue dot (issue #83). It never asks for the permission: it reads
+ * it as it is (the screen asked already) and gives `null` without it. It starts from the last
+ * known position, then follows the device until `enabled` turns false or the screen goes.
+ */
+export function useLivePosition(enabled: boolean): GeoPoint | null {
+  const [position, setPosition] = useState<GeoPoint | null>(null);
+  if (!enabled && position !== null) setPosition(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    let subscription: Location.LocationSubscription | null = null;
+    void (async () => {
+      try {
+        const permission = await Location.getForegroundPermissionsAsync();
+        if (!active || !permission.granted) return;
+        const last = await Location.getLastKnownPositionAsync();
+        if (active && last) setPosition(toPoint(last));
+        const watching = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.Balanced, distanceInterval: LIVE_POSITION_DISTANCE_M },
+          (next) => {
+            if (active) setPosition(toPoint(next));
+          },
+        );
+        if (active) subscription = watching;
+        else watching.remove();
+      } catch {
+        // No position: no dot, as with the system's.
+      }
+    })();
+    return () => {
+      active = false;
+      subscription?.remove();
+    };
+  }, [enabled]);
+  return position;
+}

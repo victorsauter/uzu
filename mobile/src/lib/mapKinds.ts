@@ -80,10 +80,16 @@ export function toggleFamily(selection: MapSelection, family: MapFamily | 'all')
   return next.length === 0 || next.length === MAP_FAMILIES.length ? 'all' : next;
 }
 
+/** The glyphs of the map pins (`MapPin`), drawn by the app as in the mock-ups. */
+export type PinGlyphName = 'paw' | 'house' | 'briefcase' | 'building' | 'school' | 'hand';
+
 /** How a kind looks and what its card offers. */
 export interface MapKindStyle {
+  /** Its glyph on cards and chips (a native symbol). */
   glyph: IconName;
-  /** Colour of its mark (and of the dashed ring of an approximate one). */
+  /** Its glyph on a map pin. */
+  pinGlyph: PinGlyphName;
+  /** Colour of its mark and of its pin. */
   color: keyof ColorTokens;
   /** Colour of the glyph on the mark. */
   onColor: keyof ColorTokens;
@@ -95,14 +101,24 @@ export interface MapKindStyle {
 
 export const WALK_STYLE: MapKindStyle = {
   glyph: 'pawFilled',
+  pinGlyph: 'paw',
   color: 'primary',
   onColor: 'onPrimary',
   label: t.map.kindWalk,
   action: t.map.openWalk,
 };
 
+/** A professional walk: the strong colour of the coat, and a briefcase on its pin (mock-ups « Carte »). */
+export const PRO_WALK_STYLE: MapKindStyle = {
+  ...WALK_STYLE,
+  pinGlyph: 'briefcase',
+  color: 'pro',
+  onColor: 'onPro',
+};
+
 export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
   Carer: {
+    pinGlyph: 'house',
     glyph: 'house',
     color: 'pinCarer',
     onColor: 'onPinCarer',
@@ -110,6 +126,7 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     action: t.map.openProfile,
   },
   Kennel: {
+    pinGlyph: 'building',
     glyph: 'building',
     color: 'pinBusiness',
     onColor: 'onPinBusiness',
@@ -117,6 +134,7 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     action: t.map.openShowcase,
   },
   Professional: {
+    pinGlyph: 'building',
     glyph: 'building',
     color: 'pinBusiness',
     onColor: 'onPinBusiness',
@@ -124,6 +142,7 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     action: t.map.openShowcase,
   },
   Club: {
+    pinGlyph: 'school',
     glyph: 'school',
     color: 'pinClub',
     onColor: 'onPinClub',
@@ -131,6 +150,7 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     action: t.map.openShowcase,
   },
   CareRequest: {
+    pinGlyph: 'hand',
     glyph: 'handRaised',
     color: 'pinRequest',
     onColor: 'onPinRequest',

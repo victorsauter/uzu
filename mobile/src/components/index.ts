@@ -172,7 +172,7 @@ export {
   type WalkCardProps,
 } from './WalkCard';
 export { WalkForm, walkSubmitErrors, type WalkFormProps } from './WalkForm';
-export { WalkPin, WalksMap, type WalksMapProps } from './WalksMap';
+export { WalkPin, WalksMap, walkStyle, type WalksMapProps } from './WalksMap';
 export { ApproxMarker, type ApproxMarkerProps } from './ApproxMarker';
 export {
   FiltersPill,
@@ -182,6 +182,8 @@ export {
 } from './MapFilterChips';
 export { PlaceCard, type PlaceCardProps } from './PlaceCard';
 export { KindMark, PlacePin, type KindMarkProps } from './PlacePin';
+export { MapPin, PinMarker, type MapPinProps, type PinMarkerProps } from './MapPin';
+export { StyledMapView, UserDot } from './StyledMapView';
 export { ActionMenu, type ActionMenuAction, type ActionMenuProps } from './ActionMenu';
 export {
   ParticipantRow,

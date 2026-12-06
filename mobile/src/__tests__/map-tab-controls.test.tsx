@@ -109,13 +109,18 @@ describe('the native « my location » button', () => {
       __store: Map<string, string>;
     };
     __store.set(DISCOVER_LAYOUT_STORAGE_KEY, 'list');
+    jest
+      .mocked(Location.getLastKnownPositionAsync)
+      .mockResolvedValue({ coords: { latitude: 47.6234, longitude: 7.2376 } } as never);
     await open();
     const show = await screen.findByRole('button', { name: t.discover.showMapA11y });
     await fireEvent.press(show);
 
     const map = await screen.findByTestId('walks-map');
     expect(map.props.showsMyLocationButton).toBe(false);
-    expect(map.props.showsUserLocation).toBe(true);
+    // The app's « Ta position » dot, not the system's blue one.
+    expect(map.props.showsUserLocation).toBe(false);
+    expect(await within(map).findByTestId('user-dot')).toBeTruthy();
   });
 });
 

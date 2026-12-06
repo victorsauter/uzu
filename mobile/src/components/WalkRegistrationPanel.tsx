@@ -108,7 +108,9 @@ export function defaultDogSelection(
   walk: Pick<WalkDetail, 'myRegistrations' | 'myDogsRegistrations'>,
 ): string[] {
   const touched =
-    walk.myRegistrations.length > 0 || walk.myDogsRegistrations.some((r) => isActive(r.status));
+    // A cancelled registration is left behind: the walk is open to me again as before.
+    walk.myRegistrations.some((r) => r.status !== 'Cancelled') ||
+    walk.myDogsRegistrations.some((r) => isActive(r.status));
   if (touched) return [];
   const first = choices.find((choice) => !choice.unavailableReason);
   return first ? [first.id] : [];

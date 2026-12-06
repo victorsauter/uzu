@@ -315,8 +315,15 @@ export const tabBadge = {
 } as const;
 
 /** One shape of a drawn glyph: a path, or a rounded rectangle. */
-export type GlyphShape =
-  { path: string } | { rect: { x: number; y: number; width: number; height: number; rx: number } };
+export type GlyphShape = (
+  | { path: string }
+  | { rect: { x: number; y: number; width: number; height: number; rx: number } }
+  | { ellipse: { cx: number; cy: number; rx: number; ry: number } }
+  | { circle: { cx: number; cy: number; r: number } }
+) & {
+  /** Stroke of this shape when it is not `tabBar.iconStroke` (the paw of a row is 1.6, a check 2). */
+  strokeWidth?: number;
+};
 
 /**
  * Icons drawn from the SVG paths of the mock-ups (24 box, outline, `tabBar.iconStroke`, round caps
@@ -336,6 +343,63 @@ export const iconGlyphs = {
     { path: 'M12 4.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
     { path: 'M4.5 20a7.5 7.5 0 0 1 15 0' },
   ],
+  // The profile (mock-up M-Profil): leading icons of the activity rows, the header and the links.
+  /** « Balades faites »: a route between two points. */
+  rowRoute: [
+    { circle: { cx: 6, cy: 18, r: 2.2 } },
+    { circle: { cx: 18, cy: 6, r: 2.2 } },
+    { path: 'M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8' },
+  ],
+  /** « Compagnons de balade »: the paw, outlined thinner (1.6) than the other icons. */
+  rowPaw: [
+    { ellipse: { cx: 6, cy: 10, rx: 2, ry: 2.6 }, strokeWidth: 1.6 },
+    { ellipse: { cx: 10, cy: 6, rx: 2, ry: 2.7 }, strokeWidth: 1.6 },
+    { ellipse: { cx: 14, cy: 6, rx: 2, ry: 2.7 }, strokeWidth: 1.6 },
+    { ellipse: { cx: 18, cy: 10, rx: 2, ry: 2.6 }, strokeWidth: 1.6 },
+    {
+      path: 'M12 11c-3 0-5.5 3-5.5 5.6 0 1.6 1.2 2.4 2.6 2.4 1.1 0 1.9-.5 2.9-.5s1.8.5 2.9.5c1.4 0 2.6-.8 2.6-2.4C17.5 14 15 11 12 11z',
+      strokeWidth: 1.6,
+    },
+  ],
+  /** « Mes amis ». */
+  rowFriends: [
+    { circle: { cx: 9, cy: 8.5, r: 3.5 } },
+    { path: 'M2.5 20a6.5 6.5 0 0 1 13 0' },
+    { path: 'M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.5 14.2a6.5 6.5 0 0 1 4 5.8' },
+  ],
+  /** « Photos ». */
+  rowPhotos: [
+    { rect: { x: 3.5, y: 4.5, width: 17, height: 15, rx: 3 } },
+    { circle: { cx: 9, cy: 10, r: 1.8 } },
+    { path: 'M20.5 16l-5-5-8.5 8.5' },
+  ],
+  /** « Souvenirs »: a heart. */
+  rowSouvenirs: [
+    {
+      path: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z',
+    },
+  ],
+  /** « Je peux garder des chiens »: a house. */
+  rowCarer: [{ path: 'M4 11l8-6.5 8 6.5V20H4z' }, { path: 'M9.5 20v-5h5v5' }],
+  /** « Avis reçus » (not in the mock-up: a star in the same hand). */
+  rowReviews: [
+    { path: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z' },
+  ],
+  /** « Trouver une organisation ». */
+  rowSearch: [{ circle: { cx: 11, cy: 11, r: 6.5 } }, { path: 'M16 16l4.5 4.5' }],
+  /** « Créer une organisation ». */
+  rowPlus: [{ path: 'M12 5v14M5 12h14' }],
+  /** « + Ajouter un chien »: a plus drawn at 2. */
+  plusStrong: [{ path: 'M12 5v14M5 12h14', strokeWidth: 2 }],
+  /** « Actif récemment »: a check drawn at 2. */
+  checkStrong: [{ path: 'M5 12.5l4.5 4.5L19 7.5', strokeWidth: 2 }],
+  /** The commune line of a profile. */
+  mapPin: [
+    { path: 'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z' },
+    { circle: { cx: 12, cy: 10, r: 2.3 } },
+  ],
+  /** « Modifier mon profil ». */
+  editPencil: [{ path: 'M4 20h4L19 9l-4-4L4 16v4z' }, { path: 'M13.5 6.5l4 4' }],
 } as const satisfies Record<string, readonly GlyphShape[]>;
 
 /** Avatar diameters (charter 3.5). */
@@ -456,6 +520,11 @@ export const avatarMarks = {
  * empty state.
  */
 export const mascotSizes = {
+  /**
+   * The mascot at the top left of the profile (mock-up: the head drawn 32 by 33; the square holds
+   * the drawing's margin, hence 35).
+   */
+  xs: 35,
   sm: 44,
   md: 56,
   lg: 96,
@@ -499,6 +568,16 @@ export const coatBlock = {
   stripHeight: 96,
   /** Opacity of the `primary` outline of the button in the dark warm-black block (ADR 0066 decision 15). */
   darkButtonOutlineOpacity: 0.4,
+} as const;
+
+/** Measures of the profile screens that no other scale holds (charter 6.4, mock-up M-Profil). */
+export const profileLayout = {
+  /** The row of the header: the avatar (96) and its column of text, 12 taller than the avatar. */
+  headerRowHeight: 108,
+  /** Horizontal padding of an interest tag (28 high, capsule). */
+  interestTagPadding: 10,
+  /** Columns of the dog tiles of « Mes chiens ». */
+  dogColumns: 2,
 } as const;
 
 /** The map that places a point in a form (the meeting point of a walk, the area of a profile). */
@@ -580,9 +659,13 @@ export const typography = {
   subheading: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
   body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
   label: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  /** A quiet detail at the size of `label` but regular: the value of a settings row (« Altkirch »), the commune of a profile. */
+  detail: { fontSize: 15, lineHeight: 20, fontWeight: '400' },
   caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
   /** Badge, overline (kicker), « Facultatif ». */
   captionStrong: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  /** Name on a tile (a dog of « Mes chiens »): the display face, 18/22/800 (`Text` chooses the face). */
+  tileTitle: { fontSize: 18, lineHeight: 22, fontWeight: '800' },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
@@ -815,6 +898,7 @@ export interface Theme {
   mapPicker: typeof mapPicker;
   detailMap: typeof detailMap;
   statusDot: typeof statusDot;
+  profileLayout: typeof profileLayout;
   grabber: typeof grabber;
   sheet: typeof sheet;
   dogTag: typeof dogTag;
@@ -855,6 +939,7 @@ export const lightTheme: Theme = {
   mapPicker,
   detailMap,
   statusDot,
+  profileLayout,
   grabber,
   sheet,
   dogTag,

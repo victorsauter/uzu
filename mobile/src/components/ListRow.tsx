@@ -33,8 +33,15 @@ export interface ListRowProps {
    * a group is inset past it, which assumes 44.
    */
   avatar?: ReactNode;
+  /** Colour of the leading icon: `text` (default), or `primary` for the fawn icons of the profile lists. */
+  iconColor?: 'text' | 'primary';
   /** Trailing value (`caption`, `textMuted`): « Activées », « 3 ». */
   value?: string;
+  /**
+   * How the value is drawn: `caption` (default), `detail` (15, regular, `textMuted`: « Altkirch »,
+   * « 8 amis »), or `figure` (17, 600, `text`: a count that stands as the row's answer).
+   */
+  valueVariant?: 'caption' | 'detail' | 'figure';
   /**
    * Trailing chevron. Shown by default on a row that navigates (`onPress`, no `toggle`, no
    * `trailing`); pass `false` to hide it.
@@ -95,8 +102,10 @@ export function ListRow({
   title,
   subtitle,
   icon,
+  iconColor = 'text',
   avatar,
   value,
+  valueVariant = 'caption',
   chevron,
   toggle,
   trailing,
@@ -163,7 +172,7 @@ export function ListRow({
           }}
         />
       )}
-      {icon ? <Icon name={icon} size="lg" color={danger ? 'danger' : 'text'} /> : avatar}
+      {icon ? <Icon name={icon} size="lg" color={danger ? 'danger' : iconColor} /> : avatar}
       <View style={{ flex: 1 }}>
         <Text
           variant={toggle ? 'body' : 'subheading'}
@@ -184,7 +193,11 @@ export function ListRow({
         {below}
       </View>
       {value ? (
-        <Text variant="caption" color="textMuted" style={{ flexShrink: 1, textAlign: 'right' }}>
+        <Text
+          variant={valueVariant === 'figure' ? 'subheading' : valueVariant}
+          color={valueVariant === 'figure' ? 'text' : 'textMuted'}
+          style={{ flexShrink: 1, textAlign: 'right' }}
+        >
           {value}
         </Text>
       ) : null}

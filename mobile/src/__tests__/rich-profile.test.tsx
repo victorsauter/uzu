@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { enumLabel, plural, t } from '@/strings';
@@ -211,8 +211,9 @@ describe('my profile tab', () => {
   it('shows my commune, my interests and the figures other members see', async () => {
     await openMyProfile();
 
-    expect(await screen.findByText('Bonjour Léa Martin !')).toBeTruthy();
-    expect(screen.getByText('Altkirch')).toBeTruthy();
+    expect(await screen.findByText('Léa Martin')).toBeTruthy();
+    // The commune is in the header and, as the value of « Ma zone », in the settings.
+    expect(screen.getAllByText('Altkirch')).toHaveLength(2);
     expect(screen.getByText('Membre depuis novembre 2026')).toBeTruthy();
     expect(await screen.findByText(t.profile.activeRecently)).toBeTruthy();
     expect(screen.getByText('Nature')).toBeTruthy();
@@ -225,22 +226,13 @@ describe('my profile tab', () => {
     expect(screen.getByText('2')).toBeTruthy();
   });
 
-  it('opens « Je peux garder des chiens » and says whether it is visible', async () => {
+  it('opens « Je peux garder des chiens » from its row, without a subtitle', async () => {
     await openMyProfile(availableCarer);
 
-    const entry = await screen.findByRole('button', {
-      name: new RegExp(t.profile.carerEntry),
-    });
-    expect(await within(entry).findByText(t.profile.carerEntryAvailable)).toBeTruthy();
+    const entry = await screen.findByRole('button', { name: t.profile.carerEntry });
+    expect(entry).toBeTruthy();
     await fireEvent.press(entry);
     expect(screen).toHavePathname('/carer-profile');
-  });
-
-  it('says it is not visible while I am not available', async () => {
-    await openMyProfile(carerProfile());
-
-    const entry = await screen.findByRole('button', { name: new RegExp(t.profile.carerEntry) });
-    expect(await within(entry).findByText(t.profile.carerEntryOff)).toBeTruthy();
   });
 });
 

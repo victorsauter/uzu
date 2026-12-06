@@ -14,8 +14,10 @@ const samples: Record<TypographyVariant, string> = {
   subheading: 'Jeudi 10 déc. à 18 h 30',
   body: 'Une promenade tranquille au bord de l’étang, avec les chiens qui jouent.',
   label: 'Je m’inscris',
+  detail: 'Altkirch',
   caption: 'Il y a 5 minutes, à Seppois-le-Haut',
   captionStrong: 'Facultatif',
+  tileTitle: 'Filou',
 };
 
 /** The text roles as `Text` draws them (charter 3.2), each with its metrics, and the display face on `heading` and `title`. */

@@ -952,7 +952,7 @@ describe('on a profile', () => {
     expect(screen.queryByText(t.souvenir.galleryTitle)).toBeNull();
   });
 
-  it('puts « + Souvenir » on my own profile tab', async () => {
+  it('opens my public profile, with « + Souvenir », from the « Souvenirs » and « Photos » rows of my profile tab', async () => {
     const myId = testUser.id;
     mockApi({
       'GET /api/v1/me': () => ok(testUser),
@@ -967,9 +967,13 @@ describe('on a profile', () => {
     });
     await signInAndOpen('/profile');
 
+    // The profile tab no longer holds the sections: both are rows that lead to the public profile.
+    expect(screen.queryByText(t.souvenir.emptyMine)).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: t.souvenir.sectionTitle }));
+    await waitFor(() => expect(screen).toHavePathname(`/users/${myId}`));
+
     expect(await screen.findByText(t.souvenir.emptyMine)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t.souvenir.addA11y }));
-
     await waitFor(() => expect(screen).toHavePathname('/souvenirs/new'));
   });
 });

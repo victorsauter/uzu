@@ -271,9 +271,7 @@ export const fr = {
   discoverLayout: {
     title: 'Affichage des balades',
     panel: 'Carte et panneau',
-    panelHint: 'La carte en grand, avec les balades dans un panneau que tu fais glisser.',
     list: 'Liste',
-    listHint: 'Les balades en liste, la carte s’ouvre quand tu en as besoin.',
   },
   /** The « Balades » segment of the Agenda tab. */
   myWalks: {
@@ -898,7 +896,6 @@ export const fr = {
   profile: {
     /** Title of a public profile when the person does not exist (404). */
     notFoundTitle: 'Ce profil n’est pas disponible',
-    greeting: 'Bonjour {name} !',
     later: 'Plus tard',
     noBio: 'Pas encore de présentation.',
     editButton: 'Modifier mon profil',
@@ -925,7 +922,6 @@ export const fr = {
     activityWalks: 'Balades faites',
     activityBuddies: 'Compagnons de balade',
     activityReviews: 'Avis reçus',
-    accountTitle: 'Compte',
     /** The « … » button of another member's profile: « Actions pour Paul ». */
     actionsA11y: 'Actions pour {name}',
     about: 'À propos',

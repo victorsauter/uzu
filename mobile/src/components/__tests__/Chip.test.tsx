@@ -43,6 +43,30 @@ const symbols = () =>
 const given = (el: { props: { jestInlineStyle?: unknown } }) =>
   StyleSheet.flatten(el.props.jestInlineStyle as never) as Record<string, unknown>;
 
+describe('Chip interest (mock-up M-Profil)', () => {
+  it('is a 28 high capsule with a 13 / 600 label on `surfaceMuted`, 10 either side, and not a button', async () => {
+    await renderWithTheme(<Chip kind="interest" label="Nature" testID="chip" />);
+    const face = style(screen.getByTestId('face-chip'));
+    expect(face).toMatchObject({
+      minHeight: 28,
+      paddingLeft: 10,
+      paddingRight: 10,
+      backgroundColor: lightColors.surfaceMuted,
+    });
+    expect(style(screen.getByText('Nature'))).toMatchObject({
+      fontSize: typography.captionStrong.fontSize,
+      fontWeight: typography.captionStrong.fontWeight,
+      color: lightColors.text,
+    });
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('is `surfaceMuted` in dark too', async () => {
+    await renderWithTheme(<Chip kind="interest" label="Nature" testID="chip" />, 'dark');
+    expect(style(screen.getByTestId('face-chip')).backgroundColor).toBe(darkColors.surfaceMuted);
+  });
+});
+
 describe('Chip heights', () => {
   it.each([
     ['filter', controlHeights.sm],

@@ -1,8 +1,16 @@
 import { SymbolView } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
-import { iconGlyphs, iconSizes, tabBar, useTheme, type ColorTokens, type IconSize } from '@/theme';
+import {
+  iconGlyphs,
+  iconSizes,
+  tabBar,
+  useTheme,
+  type ColorTokens,
+  type GlyphShape,
+  type IconSize,
+} from '@/theme';
 
 /**
  * App icons, mapped to native symbols: SF Symbols on iOS, Material Symbols on
@@ -95,13 +103,14 @@ export function Icon({ name, size = 'lg', color = 'text' }: IconProps) {
         accessible={false}
         importantForAccessibility="no-hide-descendants"
       >
-        {iconGlyphs[name].map((shape, index) =>
-          'path' in shape ? (
-            <Path key={index} d={shape.path} />
-          ) : (
-            <Rect key={index} {...shape.rect} />
-          ),
-        )}
+        {(iconGlyphs[name] as readonly GlyphShape[]).map((shape, index) => {
+          // A shape may draw its own stroke (the paw of a row, a check); the others use the Svg's.
+          const stroke = shape.strokeWidth === undefined ? {} : { strokeWidth: shape.strokeWidth };
+          if ('path' in shape) return <Path key={index} d={shape.path} {...stroke} />;
+          if ('rect' in shape) return <Rect key={index} {...shape.rect} {...stroke} />;
+          if ('ellipse' in shape) return <Ellipse key={index} {...shape.ellipse} {...stroke} />;
+          return <Circle key={index} {...shape.circle} {...stroke} />;
+        })}
       </Svg>
     );
   }

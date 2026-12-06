@@ -6,6 +6,7 @@ import { withAlpha } from '@/lib/color';
 import { useTheme, type ColorTokens } from '@/theme';
 
 import { Button } from './Button';
+import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
@@ -21,6 +22,12 @@ export interface CoatBlockProps {
   text?: string;
   /** The button inside the block, at the bottom. */
   button?: { label: string; onPress: () => void };
+  /**
+   * A link with a plus at the right of the title, on a row of 44 (« + Ajouter un chien » of the
+   * sand block of « Mes chiens »): the block's header, not a button at its foot. With it the block
+   * is 12 from the top instead of 16, the row being 44 high.
+   */
+  action?: { label: string; onPress: () => void };
   /** A `StickerBadge` (a small status), drawn beside the button. */
   sticker?: ReactNode;
   /** The map strip slot (a map with its pin), drawn above the button with the radius of a photo in a block. */
@@ -127,6 +134,7 @@ export function CoatBlock({
   title,
   text,
   button,
+  action,
   sticker,
   strip,
   onPress,
@@ -135,7 +143,7 @@ export function CoatBlock({
   caption,
   children,
 }: CoatBlockProps) {
-  const { dark, colors, radii, spacing, coatBlock } = useTheme();
+  const { dark, colors, radii, spacing, coatBlock, controlHeights } = useTheme();
   const palette = palettes[dark ? 'dark' : 'light'][coat];
 
   function drawButton(label: string, press: () => void) {
@@ -172,9 +180,47 @@ export function CoatBlock({
           {kicker}
         </Text>
       ) : null}
-      <Text variant="heading" face="display" color={palette.title}>
-        {title}
-      </Text>
+      {action ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: controlHeights.md,
+            gap: spacing.md,
+          }}
+        >
+          <Text variant="heading" face="display" color={palette.title} style={{ flexShrink: 1 }}>
+            {title}
+          </Text>
+          {/* The link takes the block's title colour, and the fawn one in dark. */}
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            onPress={action.onPress}
+            ripple={{ color: colors[palette.title] }}
+            hitSlop={hitSlopFor(controlHeights.md)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.xs + spacing.xs / 2,
+              minHeight: controlHeights.md,
+              paddingHorizontal: spacing.sm,
+              // The label ends at the block's padding: the target reaches past it.
+              marginRight: -spacing.sm,
+            }}
+          >
+            <Icon name="plusStrong" size="md" color={dark ? 'primary' : palette.title} />
+            <Text variant="label" color={dark ? 'primary' : palette.title}>
+              {action.label}
+            </Text>
+          </PressableScale>
+        </View>
+      ) : (
+        <Text variant="heading" face="display" color={palette.title}>
+          {title}
+        </Text>
+      )}
       {text ? <Text color={palette.text}>{text}</Text> : null}
       {children}
       {strip ? (
@@ -228,6 +274,8 @@ export function CoatBlock({
     backgroundColor: colors[palette.fill],
     borderRadius: radii.xl,
     padding: spacing.lg,
+    // With a header row of 44 the block is 12 from the top: the row's own height makes up the rest.
+    ...(action ? { paddingTop: spacing.md } : null),
     gap: spacing.sm,
   };
 

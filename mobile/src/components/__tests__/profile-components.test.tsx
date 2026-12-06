@@ -6,7 +6,7 @@ import { plural, t } from '@/strings';
 import { setFontScale } from '@/test/fontScale';
 import { careReviewFixture, testDog } from '@/test/fixtures';
 import { renderWithTheme } from '@/test/render';
-import { avatarSizes, LARGE_TEXT_SCALE } from '@/theme';
+import { avatarSizes, darkTheme, LARGE_TEXT_SCALE, lightTheme } from '@/theme';
 
 import { DogCard } from '../DogCard';
 import { ListGroup } from '../ListGroup';
@@ -36,6 +36,43 @@ describe('ProfileHeader', () => {
     expect(screen.queryByLabelText(/couverture/i)).toBeNull();
     // No action given: nothing at the top right.
     expect(screen.queryByTestId('profile-header-action')).toBeNull();
+  });
+
+  it('is a row 108 high: the name on one line, the pin, the green « Actif récemment » in the text column', async () => {
+    await renderWithTheme(
+      <ProfileHeader
+        name="Marie Schmitt"
+        areaLabel="Altkirch"
+        memberSince="2025-10-02"
+        activeRecently
+      />,
+    );
+    const avatar = screen.getByLabelText('Photo de Marie Schmitt');
+    expect(flat(avatar.parent!)).toMatchObject({ flexDirection: 'row', minHeight: 108 });
+    const name = screen.getByText('Marie Schmitt');
+    expect(name.props.numberOfLines).toBe(1);
+    // The title is the name alone: no « Bonjour … ! ».
+    expect(screen.queryByText(/Bonjour/)).toBeNull();
+    // The commune is 15 in the text colour, after a pin of 16.
+    expect(flat(screen.getByText('Altkirch'))).toMatchObject({
+      fontSize: 15,
+      color: lightTheme.colors.text,
+    });
+    expect(screen.getByTestId('glyph-mapPin', { includeHiddenElements: true }).props).toMatchObject(
+      { width: 16, height: 16 },
+    );
+    // The badge is the success one, in the column of text with the commune and the date.
+    const badge = screen.getByLabelText(t.profile.activeRecently);
+    expect(flat(badge)).toMatchObject({ backgroundColor: lightTheme.colors.successSoft });
+    expect(screen.getByTestId('glyph-checkStrong', { includeHiddenElements: true })).toBeTruthy();
+    expect(badge.parent).toBe(screen.getByText('Altkirch').parent!.parent);
+  });
+
+  it('draws the badge in the dark success colours', async () => {
+    await renderWithTheme(<ProfileHeader name="Marie Schmitt" activeRecently />, 'dark');
+    expect(flat(screen.getByLabelText(t.profile.activeRecently)).backgroundColor).toBe(
+      darkTheme.colors.successSoft,
+    );
   });
 
   it('puts the round control it is given at the top right', async () => {

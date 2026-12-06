@@ -24,9 +24,10 @@ import { Text } from './Text';
  * - `filter` (36): a filter or a quick choice on a surface of the screen;
  * - `choice` (44): a choice of a form, with a check when selected;
  * - `floating` (44): on the map material, tinted when selected;
- * - `tag` (28): a label, not a button (a dog of a souvenir, an interest).
+ * - `tag` (28): a label, not a button (a dog of a souvenir);
+ * - `interest` (28): the interest of a member, not a button: a quiet `surfaceMuted` capsule, label 13 / 600.
  */
-export type ChipKind = 'filter' | 'choice' | 'floating' | 'tag';
+export type ChipKind = 'filter' | 'choice' | 'floating' | 'tag' | 'interest';
 
 export interface ChipFaceProps {
   label: string;
@@ -55,6 +56,7 @@ function chipColors(
   disabled: boolean,
 ): { background: keyof ColorTokens; label: keyof ColorTokens } {
   if (kind === 'tag') return { background: 'primarySoft', label: 'text' };
+  if (kind === 'interest') return { background: 'surfaceMuted', label: 'text' };
   if (disabled) return { background: 'surfaceMuted', label: 'textMuted' };
   if (selected) return { background: 'pro', label: 'onPro' };
   return { background: 'surfaceMuted', label: 'text' };
@@ -82,13 +84,18 @@ export function ChipFace({
   countTestID,
   testID,
 }: ChipFaceProps) {
-  const { colors, radii, spacing, controlHeights, dogTag, motion } = useTheme();
+  const { colors, radii, spacing, controlHeights, dogTag, motion, profileLayout } = useTheme();
   const reducedMotion = useReducedMotion();
   const floating = kind === 'floating';
   const palette = chipColors(kind, selected, disabled);
   const labelColor = chipLabelColor(kind, selected, disabled);
   const height =
-    kind === 'filter' ? controlHeights.sm : kind === 'tag' ? dogTag.height : controlHeights.md;
+    kind === 'filter'
+      ? controlHeights.sm
+      : kind === 'tag' || kind === 'interest'
+        ? dogTag.height
+        : controlHeights.md;
+  const interest = kind === 'interest';
   const showsCheck = kind === 'choice' && selected;
   const shownIcon: IconName | undefined = showsCheck ? 'check' : icon;
   const hasLeading = Boolean(leading);
@@ -100,8 +107,18 @@ export function ChipFace({
     gap: spacing.xs,
     minHeight: height,
     paddingVertical: spacing.xs,
-    paddingLeft: hasLeading ? spacing.xs : shownIcon ? spacing.md : spacing.lg,
-    paddingRight: trailingIcon || count ? spacing.md : spacing.lg,
+    paddingLeft: interest
+      ? profileLayout.interestTagPadding
+      : hasLeading
+        ? spacing.xs
+        : shownIcon
+          ? spacing.md
+          : spacing.lg,
+    paddingRight: interest
+      ? profileLayout.interestTagPadding
+      : trailingIcon || count
+        ? spacing.md
+        : spacing.lg,
     borderRadius: floating ? controlHeights.md / 2 : radii.pill,
   } as const;
 
@@ -109,7 +126,11 @@ export function ChipFace({
     <>
       {leading}
       {shownIcon ? <Icon name={shownIcon} size="md" color={labelColor} /> : null}
-      <Text variant="label" color={labelColor} style={{ flexShrink: 1 }}>
+      <Text
+        variant={interest ? 'captionStrong' : 'label'}
+        color={labelColor}
+        style={{ flexShrink: 1 }}
+      >
         {label}
       </Text>
       {count !== undefined && count > 0 ? (
@@ -188,10 +209,10 @@ export function Chip({
   const { colors, radii, controlHeights } = useTheme();
   const faceTestID = testID ? `face-${testID}` : undefined;
 
-  if (kind === 'tag') {
+  if (kind === 'tag' || kind === 'interest') {
     return (
       <View testID={testID} accessible accessibilityLabel={accessibilityLabel ?? face.label}>
-        <ChipFace {...face} kind="tag" testID={faceTestID} />
+        <ChipFace {...face} kind={kind} testID={faceTestID} />
       </View>
     );
   }

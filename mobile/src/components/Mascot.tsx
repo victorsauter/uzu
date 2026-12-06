@@ -9,8 +9,8 @@ import { mascotDrawings, mascotViewBox, type MascotNode } from './mascotDrawings
 /** The five expressions of the charter (4.21): where each one is used is in the charter's table. */
 export type MascotExpression = keyof typeof mascotDrawings;
 
-/** `sm` 44, `md` 56, `lg` 96 (`mascotSizes`). */
-export type MascotSize = 'sm' | 'md' | 'lg';
+/** `xs` 35 (the head drawn 32 wide), `sm` 44, `md` 56, `lg` 96 (`mascotSizes`). */
+export type MascotSize = 'xs' | 'sm' | 'md' | 'lg';
 
 export interface MascotProps {
   expression: MascotExpression;

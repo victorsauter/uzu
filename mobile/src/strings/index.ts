@@ -14,7 +14,7 @@ export const t = fr;
 const ELIDING_START = /^[aeiouàâäéèêëîïôöùûüœæ]/i;
 
 /**
- * Fills `{name}` placeholders: `format(t.profile.greeting, { name: 'Léa' })`.
+ * Fills `{name}` placeholders: `format(t.feed.greetingNamed, { name: 'Léa' })`.
  * French elision: « de {name} » becomes « d’Oscar » when the value starts with a vowel
  * (`h` and `y` are left alone: « de Hugo », « de Yannick »).
  */

@@ -1310,7 +1310,7 @@ platform documentation and drawn mock-ups.
 
 **Needs a specification line first** (`docs/specification-v2.md` or `docs/open-questions.md`):
 
-- the weekly rhythm, « one year ago » memories, the weekly recap (« Ta prochaine balade » in the inbox was built from the mock-up in issue 88, from data the app already loads; its specification line is still to write);
+- the weekly rhythm, « one year ago » memories, the weekly recap (« Ta prochaine balade » in the inbox was built from the mock-up in issue 88, from data the app already loads, and specified in `specification-v2.md` §Inbox);
 - any new data shown on a screen.
 
 ## 12. Mock-ups

@@ -718,6 +718,7 @@ Replaces V1 §4.4 for messages (ADR 0052). The notifications table is in §4.15.
 - **Care conversation**: the creator and the candidate only; the dogs' other owners have no access.
 - `PublicUserResponse.canMessage` and `ConversationResponse.canSend` follow `ContactRules` (and, for a walk, the V1 rule).
 - **Inbox**: `GET /me/conversations?filter` sorts by last message. `unreadCount` counts messages after `lastReadAt`, excluding mine, hidden and removed ones; `GET /me/conversations/unread-count` gives the total and the total per filter. `POST /conversations/{id}/read` sets `lastReadAt` to now. The « Demandes » section is served by `GET /me/friend-requests?direction=Received` (§4.6).
+- **« Ta prochaine balade » (inbox, client only).** On the « Toutes » and « Balades » filters, the inbox opens with the next walk the member can talk in: the earliest walk not started and not cancelled that they organise or where one of their dogs is `Accepted` (a pending request gives no access to the discussion). It is read from the existing agenda queries (`GET /me/walks`, roles organiser and participant, upcoming), with no new endpoint, and opens `walks/[id]/messages`. Absent when there is no such walk.
 - **No real time** (ADR 0008 confirmed): refresh on open and on return to the tab, every 15 s in an open conversation, push for the rest.
 - No photos in messages in V2.
 

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { renderWithTheme } from '@/test/render';
-import { darkColors, lightColors, shadows } from '@/theme/tokens';
+import { boxShadows, darkBoxShadows, darkColors, lightColors } from '@/theme/tokens';
 
 import { Material } from '..';
 
@@ -45,10 +45,54 @@ describe('Material', () => {
     expect(style().borderRadius).toBe(22);
   });
 
-  it('tints the glass with `materialTint` for the tab bar capsule (charter 4.18)', async () => {
-    withGlass(true);
-    await renderWithTheme(<Material testID="surface" tint="material" />, 'dark');
-    expect(surface().props.tintColor).toBe(darkColors.materialTint);
+  it.each([
+    ['light', lightColors, 'systemChromeMaterialLight'],
+    ['dark', darkColors, 'systemChromeMaterialDark'],
+  ] as const)(
+    'draws the cream capsule on the blur, never on glass, under `capsuleFill` with a 1 px edge (%s)',
+    async (scheme, colors, blur) => {
+      withGlass(true);
+      await renderWithTheme(
+        <Material testID="surface" tint="cream" style={{ borderRadius: 32 }} />,
+        scheme,
+      );
+      expect(surface().props.glassEffectStyle).toBeUndefined();
+      expect(blurTint()).toBe(blur);
+      const fill = (
+        layerElement().children[1] as unknown as { props: { style: StyleProp<ViewStyle> } }
+      ).props.style;
+      expect(StyleSheet.flatten(fill)?.backgroundColor).toBe(colors.capsuleFill);
+      expect(layer()).toMatchObject({
+        borderWidth: 1,
+        borderColor: colors.capsuleEdge,
+        borderRadius: 32,
+      });
+      expect(style().boxShadow).toBe(
+        scheme === 'light' ? boxShadows.capsule : darkBoxShadows.capsule,
+      );
+    },
+  );
+
+  it.each([
+    ['light', lightColors, boxShadows],
+    ['dark', darkColors, darkBoxShadows],
+  ] as const)(
+    'draws the cream capsule opaque on Android: `surface`, 1 px `border`, mock-up shadow (%s)',
+    async (scheme, colors, shades) => {
+      Platform.OS = 'android';
+      await renderWithTheme(<Material testID="surface" tint="cream" />, scheme);
+      expect(layer().backgroundColor).toBe(colors.surface);
+      expect(layer()).toMatchObject({ borderWidth: 1, borderColor: colors.border });
+      expect(blurTint()).toBeUndefined();
+      expect(style().boxShadow).toBe(shades.capsuleOpaque);
+    },
+  );
+
+  it('draws the cream capsule opaque with « Réduire la transparence »', async () => {
+    jest.mocked(AccessibilityInfo.isReduceTransparencyEnabled).mockResolvedValue(true);
+    await renderWithTheme(<Material testID="surface" tint="cream" />);
+    await waitFor(() => expect(layer().backgroundColor).toBe(lightColors.surface));
+    expect(style().boxShadow).toBe(boxShadows.capsuleOpaque);
   });
 
   it('tints the glass with the primary colour for the main action or an active filter', async () => {
@@ -108,35 +152,48 @@ describe('Material', () => {
   });
 
   describe('docked bar (`dock`, the ActionBar: charter 3.7 and 4.17)', () => {
-    it('is glass on iOS where available', async () => {
+    it('is the cream material on iOS, on the blur even where glass is available', async () => {
       withGlass(true);
       await renderWithTheme(<Material testID="surface" variant="dock" />);
-      expect(surface().props.glassEffectStyle).toEqual({ style: 'regular', animate: true });
+      expect(surface().props.glassEffectStyle).toBeUndefined();
+      expect(blurTint()).toBe('systemChromeMaterialLight');
     });
 
-    it('falls back on the blur on older iOS, with a hairline at the top and the upward shadow', async () => {
-      await renderWithTheme(<Material testID="surface" variant="dock" />);
-      expect(blurTint()).toBe('systemChromeMaterialLight');
-      expect(layer().borderTopWidth).toBe(StyleSheet.hairlineWidth);
+    it('has a 1 px edge at the top and sides, none at the bottom, and the upward shadow of the mock-up', async () => {
+      await renderWithTheme(
+        <Material
+          testID="surface"
+          variant="dock"
+          style={{ borderTopLeftRadius: 24, borderTopRightRadius: 24 }}
+        />,
+      );
+      expect(layer()).toMatchObject({
+        borderTopWidth: 1,
+        borderLeftWidth: 1,
+        borderRightWidth: 1,
+        borderColor: lightColors.capsuleEdge,
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+      });
       expect(layer().borderBottomWidth).toBeUndefined();
-      expect(layer()).toMatchObject({ borderColor: lightColors.separator });
-      expect(style().shadowOffset).toEqual(shadows.panel.shadowOffset);
-      expect(style().shadowOffset!.height).toBeLessThan(0);
+      expect(style().boxShadow).toBe(boxShadows.dock);
+      expect(boxShadows.dock).toContain('-8px');
     });
 
     it.each([
-      ['light', lightColors],
-      ['dark', darkColors],
+      ['light', lightColors, boxShadows, '0 -2px 12px rgba(31,26,23,0.08)'],
+      ['dark', darkColors, darkBoxShadows, '0 -6px 18px rgba(0,0,0,0.5)'],
     ] as const)(
-      'is the opaque surface on Android (%s), with a top hairline and an upward shadow',
-      async (scheme, colors) => {
+      'is the opaque surface on Android (%s), with a 1 px top border and an upward shadow',
+      async (scheme, colors, shades, shadow) => {
         Platform.OS = 'android';
         await renderWithTheme(<Material testID="surface" variant="dock" />, scheme);
         expect(layer().backgroundColor).toBe(colors.surface);
-        expect(layer()).toMatchObject({ borderColor: colors.border });
-        expect(layer().borderTopWidth).toBe(StyleSheet.hairlineWidth);
+        expect(layer()).toMatchObject({ borderColor: colors.border, borderTopWidth: 1 });
+        expect(layer().borderLeftWidth).toBeUndefined();
         expect(blurTint()).toBeUndefined();
-        expect(style().elevation).toBe(shadows.panel.elevation);
+        expect(style().boxShadow).toBe(shades.dockOpaque);
+        expect(shades.dockOpaque).toBe(shadow);
       },
     );
 

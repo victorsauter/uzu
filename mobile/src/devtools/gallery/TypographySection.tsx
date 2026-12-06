@@ -8,6 +8,7 @@ import { Section } from './Section';
 /** One French sample per role, with accents and descenders to see the line height at work. */
 const samples: Record<TypographyVariant, string> = {
   display: 'Bonjour Régis',
+  displayCompact: 'Bonjour Marie',
   title: 'Écran du jeudi',
   heading: 'Balades près de chez toi',
   subheading: 'Jeudi 10 déc. à 18 h 30',

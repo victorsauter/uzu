@@ -7,6 +7,8 @@ import {
   avatarSizes,
   avatarStack,
   badgeSizes,
+  boxShadows,
+  darkBoxShadows,
   borderWidths,
   buttonLabels,
   buttonPaddings,
@@ -37,7 +39,9 @@ import {
   statusDot,
   skeletonPulse,
   stickerBadge,
+  tabBadge,
   tabBar,
+  tabLabels,
   touchTarget,
   touchTargets,
   typography,
@@ -150,6 +154,29 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(tabBar.labelMinScale).toBeLessThan(1);
   });
 
+  it('has the tab labels, badge and icon strokes of the mock-ups (issue 82)', () => {
+    expect(tabLabels.ios).toEqual({ fontSize: 10, lineHeight: 12, fontWeight: '600' });
+    expect(tabLabels.android.fontWeight).toBe('500');
+    expect(tabLabels.androidActive).toEqual({ fontSize: 11, lineHeight: 14, fontWeight: '700' });
+    expect(tabBadge).toMatchObject({ size: 18, ring: 2, paddingHorizontal: 5 });
+    expect(tabBadge.label).toEqual({ fontSize: 11, lineHeight: 14, fontWeight: '700' });
+    expect(tabBar.iconStroke).toBe(1.8);
+    expect(tabBar.iconGap).toBe(2);
+  });
+
+  it('has the cream capsule colours and the shadows of the mock-ups', () => {
+    expect(lightColors.capsuleFill).toBe('#FBF6ECB8');
+    expect(lightColors.capsuleEdge).toBe('#FFFFFFB3');
+    expect(darkColors.capsuleFill).toBe('#2A2420A8');
+    expect(darkColors.capsuleEdge).toBe('#FFFFFF24');
+    expect(boxShadows.capsule).toBe('0 8px 24px rgba(31,26,23,0.14)');
+    expect(boxShadows.dock).toBe('0 -8px 24px rgba(31,26,23,0.10)');
+    expect(boxShadows.dockOpaque).toBe('0 -2px 12px rgba(31,26,23,0.08)');
+    expect(darkBoxShadows.capsule).toBe('0 8px 24px rgba(0,0,0,0.45)');
+    expect(lightTheme.boxShadows).toBe(boxShadows);
+    expect(darkTheme.boxShadows).toBe(darkBoxShadows);
+  });
+
   it('has the avatar and icon sizes', () => {
     expect(avatarSizes).toEqual({ xs: 24, sm: 32, md: 44, lg: 64, xl: 96 });
     expect(iconSizes).toEqual({ sm: 16, md: 20, lg: 24, xl: 32 });
@@ -223,8 +250,10 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
       lg: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
     });
     expect(buttonPaddings).toEqual({ sm: 14, md: 18, lg: 24 });
+    expect(typography.displayCompact).toEqual({ fontSize: 30, lineHeight: 34, fontWeight: '800' });
     expect(Object.keys(typography)).toEqual([
       'display',
+      'displayCompact',
       'title',
       'heading',
       'subheading',

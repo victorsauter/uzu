@@ -32,12 +32,13 @@ async function styleOf(
 }
 
 const otherRoles = (Object.keys(typography) as TypographyVariant[]).filter(
-  (role) => role !== 'display' && role !== 'title',
+  (role) => role !== 'display' && role !== 'displayCompact' && role !== 'title',
 );
 
 describe('Text, display typeface (ADR 0067)', () => {
   it.each([
     ['display', 34, 40],
+    ['displayCompact', 30, 34],
     ['title', 28, 34],
   ] as const)(
     'draws %s in the display family with its metrics, no synthetic weight and −0.02 em',

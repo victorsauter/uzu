@@ -36,8 +36,9 @@ export function Text({
 }: TextProps) {
   const theme = useTheme();
   const fontState = useDisplayFontState();
-  const isHeader = variant === 'display' || variant === 'title' || variant === 'heading';
-  const wantsDisplayFace = face === 'display' || variant === 'display' || variant === 'title';
+  const isDisplay = variant === 'display' || variant === 'displayCompact';
+  const isHeader = isDisplay || variant === 'title' || variant === 'heading';
+  const wantsDisplayFace = face === 'display' || isDisplay || variant === 'title';
   const role = theme.typography[variant];
   // The weight is chosen by the family (one file per weight): no `fontWeight` of the role, which
   // could make Android or iOS add a synthetic bold on top of an already bold file.

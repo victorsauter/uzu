@@ -760,6 +760,12 @@ export const detailMap = {
   /** The sticker badge astride the top edge of the sheet: 14 above it, 20 (iOS) or 16 (Android) from its left. */
   stickerTop: -14,
   stickerLeft: Platform.OS === 'ios' ? 20 : 16,
+  /**
+   * Android only: how far above the sheet the Google logo must sit to clear the sticker badge (its
+   * 14 above the edge, its tilt, a small gap). The map is padded at the bottom by `overlap`, plus
+   * this when the walk has the sticker, so the logo stays whole and visible (Google's terms).
+   */
+  stickerClearance: 20,
   /** The drag handle of the sheet on Android (`sheet` size): 12 from its top, `textMuted` at 40 %. */
   handleTop: 12,
   handleOpacity: 0.4,

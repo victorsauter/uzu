@@ -1,7 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
-import { Alert, Linking, StyleSheet } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet } from 'react-native';
 
 import type { Dog } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
@@ -391,6 +391,35 @@ describe('walk detail layout (mock-ups « Balade », issue #86)', () => {
     const edge = screen.getByTestId('detail-sheet-edge');
     expect(StyleSheet.flatten(edge.props.style)).toMatchObject({ position: 'absolute', top: -14 });
     expect(within(edge).getByText(t.walk.weekly)).toBeTruthy();
+  });
+
+  describe('the map attribution on Android', () => {
+    afterEach(() => {
+      Platform.OS = 'ios';
+    });
+
+    it('pads the map so the Google logo shows above the sheet and the sticker of a weekly walk', async () => {
+      Platform.OS = 'android';
+      await open();
+      // The sheet's overlap (28) and the clearance of the sticker (20).
+      expect(screen.getByTestId('walk-map').props.mapPadding).toEqual({
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 48,
+      });
+    });
+
+    it('pads it by the overlap only without the sticker', async () => {
+      Platform.OS = 'android';
+      await open(walkDetail({ repeatsWeekly: false }));
+      expect(screen.getByTestId('walk-map').props.mapPadding).toMatchObject({ bottom: 28 });
+    });
+
+    it('leaves the iOS map unpadded (Apple keeps its own mark)', async () => {
+      await open();
+      expect(screen.getByTestId('walk-map').props.mapPadding).toBeUndefined();
+    });
   });
 
   it('shows the organiser as a plain row, « Organisée par » above the name, that opens the profile', async () => {

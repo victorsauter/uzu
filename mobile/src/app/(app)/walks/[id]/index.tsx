@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardedRouter } from '@/lib/navigation';
@@ -374,6 +374,19 @@ function WalkDetailContent({
         testID="walk-map"
         style={{ flex: 1 }}
         initialRegion={regionAround(walk.location, 0.01)}
+        // Android: the Google logo sits at the bottom left of the map, under the sheet. Pad the map so
+        // it shows whole above the sheet, and above the sticker of a weekly walk. iOS keeps Apple's
+        // mark as it is.
+        mapPadding={
+          Platform.OS === 'android'
+            ? {
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: detailMap.overlap + (walk.repeatsWeekly ? detailMap.stickerClearance : 0),
+              }
+            : undefined
+        }
         scrollEnabled={false}
         zoomEnabled={false}
         rotateEnabled={false}

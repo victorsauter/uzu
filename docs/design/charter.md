@@ -449,8 +449,8 @@ on 04/12/2026) or « new ».
   drawn in it. The compact circle is `surfaceMuted` with a `text` icon 20 (the charter said only
   « quiet circle »). On Android the material circle is `Material`'s solid surface (`materialFallback`,
   nearly opaque) with the floating shadow.
-- The back and « … » buttons over the hero map of a detail screen use `overMedia` (mock-ups « Balade »),
-  not the material variant, which stays the one of the map controls.
+- The back and « … » buttons over the hero map of a detail screen use `overMedia` (mock-ups « Balade »);
+  the `material` and `map` variants are unchanged.
 
 ### 4.3 TextLink
 
@@ -1082,7 +1082,9 @@ Redrawn on the mock-ups « Balade » (iOS and Android, light and dark) in #86.
 
 1. The map at the top, full width, under the top inset (`detailMap.height`: 244 on iOS, 208 on
    Android), with the round `overMedia` back and « … » over it (section 4.2); once scrolled, the
-   compact title bar (section 5.1).
+   compact title bar (section 5.1). On Android the map is padded at the bottom by the sheet's
+   overlap, plus `detailMap.stickerClearance` (20) on a weekly walk, so the Google logo shows whole
+   above the sheet and the sticker (Google's terms); iOS keeps Apple's mark unpadded.
 2. A sheet rising 28 over the map (section 5.1): sticker badge « Chaque semaine » astride its top edge
    (14 above, 20 from the left on iOS, 16 on Android, tilted -2°), title (`title`, line 30), date line
    (`detail`, `textMuted`), then the organiser as a plain row: avatar 44, « Organisée par » (`caption`)

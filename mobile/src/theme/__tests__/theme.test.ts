@@ -570,6 +570,7 @@ describe('the walk detail tokens (mock-ups « Balade »)', () => {
       sheetPaddingTop: 20,
       stickerTop: -14,
       stickerLeft: 20,
+      stickerClearance: 20,
       handleTop: 12,
       handleOpacity: 0.4,
       titleLineHeight: 30,

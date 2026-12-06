@@ -1,8 +1,8 @@
 # ADR 0071 — iOS map style
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 06/12/2026
-- **Note:** draft written for issue #83. The three options were built far enough to be seen on the iOS simulator (iPhone 17, iOS 27.2, Expo Go) on the « Carte » tab and the walk hero, in light and dark. The owner chooses; until then iOS uses option (b).
+- **Note:** written for issue #83. The three options were built far enough to be seen on the iOS simulator (iPhone 17, iOS 27.2, Expo Go) on the « Carte » tab and the walk hero, in light and dark, and shown to the owner, who decided on 06/12/2026.
 - **Refines:** [ADR 0021](0021-map-and-mobile-location.md) (Apple Maps on iOS, Google Maps on Android), [ADR 0066](0066-ui-charter.md) (charter 4.23).
 
 ## Context
@@ -57,15 +57,16 @@ A published Android build already needs a Google Maps key (`GOOGLE_MAPS_ANDROID_
 
 ## Decision
 
-**Recommended (to be confirmed by the owner): (a) in the development and production builds, with (b) as the fallback when the Google provider is not available (Expo Go).** The project already depends on a Google Cloud project for the Android key; enabling « Maps SDK for iOS » on it gives one look on both platforms and the exact mock-ups, and the style is already written and tested. The fallback keeps Expo Go usable.
+**(b): Apple Maps, muted, without points of interest, on iOS; Google Maps with the warm style on Android.**
 
-If the owner prefers no Google key on iOS: **(b)**, as it is in code today, accepting the dark difference. (c) is not recommended: it splits the maps in two and needs a key anyway to show the real place.
+The owner does not require both platforms to look the same: iPhone users are used to Apple's Plans and Android users to Google Maps, so each platform keeps its own map. Google Maps on iOS would only be worth it for a clear visual gain, and the only gain is the exact mock-up palette, which does not justify a second Google key, a native rebuild and a blank map in Expo Go. The app's own pins, « Ta position » dot and panel carry the mock-ups' look on both platforms.
 
 ## Consequences
 
-- With (a): add the config plugin and the `GOOGLE_MAPS_IOS_API_KEY` variable (example file, README), switch `platformLook` in `StyledMapView.tsx` to the Google provider on iOS outside Expo Go, and verify a development build on a simulator and a phone. Google attribution must stay visible.
-- With (b): nothing to change; the charter's iOS line moves from « Default » to « Decided ».
-- Either way, the pins, the « Ta position » dot and their stacking are the app's own and identical on both platforms (charter 4.23).
+- Nothing more to build: `StyledMapView` already draws muted Apple Maps on iOS. No Google key on iOS.
+- Accepted differences on iOS: Apple's greens and greys, road shields, the Apple « Maps » and « Legal » marks, and a blue-green dark map instead of the mock-ups' green-grey.
+- Should a clear visual need appear later, option (a) stays possible: config plugin, `GOOGLE_MAPS_IOS_API_KEY`, Google provider outside Expo Go.
+- The pins, the « Ta position » dot and their stacking are the app's own and identical on both platforms (charter 4.23).
 
 ## Rejected alternatives
 

@@ -856,10 +856,10 @@ are `info`. The mascot keeps its own colours in dark.
 - **Android (Decided):** Google Maps with one `customMapStyle` built from those colours
   (`mapStyles.light`, `mapStyles.dark`): no point of interest, no road shield, no transit, no icon,
   no indoor plan. The style follows a theme switch at run time.
-- **iOS (Default, [ADR 0071](../adr/0071-ios-map-style.md), proposed):** Apple Maps takes no custom
-  style. Provisionally its muted variant (`mapType="mutedStandard"`) with points of interest,
-  buildings, compass and scale hidden. Apple's own palette, road shields and logo remain: a known
-  difference from the mock-ups until the ADR is decided.
+- **iOS (Decided, [ADR 0071](../adr/0071-ios-map-style.md)):** Apple Maps, which takes no custom
+  style: its muted variant (`mapType="mutedStandard"`) with points of interest, buildings, compass
+  and scale hidden. Each platform keeps its own map (owner decision): Apple's palette, road
+  shields, logo and blue-green dark map are accepted differences from the mock-ups.
 - **Pins:** a 36 disc (`mapPins.size`) in the kind's colour with a 2 edge (`mapPins.edge`; white in
   light, `#1E1A17` in dark), the `pin` shadow and an 18 glyph in the kind's `on*` colour. Glyphs are
   drawn in SVG on a 24 grid, never with the native symbols (Android markers are pictures of their

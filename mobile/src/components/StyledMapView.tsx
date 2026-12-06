@@ -10,7 +10,7 @@ import { mapStyles, useTheme } from '@/theme';
 import { MAP_LAYERS, useTracksViewChanges } from './MapPin';
 
 /**
- * How the map is drawn, by platform (ADR 0071, proposed). Android: Google Maps with the quiet
+ * How the map is drawn, by platform (ADR 0071). Android: Google Maps with the quiet
  * warm style of the mock-ups (`mapStyles`), light or dark. iOS: Apple Maps, which takes no custom
  * style: its muted variant, with the points of interest, buildings and traffic hidden, so that the
  * app's pins and dot carry the colour. Both follow the app's theme at run time.

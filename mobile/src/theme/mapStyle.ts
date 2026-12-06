@@ -11,7 +11,7 @@ export interface MapStyleRule {
  * The quiet warm map of the mock-ups as a Google Maps style (charter 4.17): plain ground, soft
  * green parks, pale water, light roads drawn over a darker casing, small muted names,
  * and nothing else: no points of interest, no road shields, no transit, no icons. Read by every
- * map on Android (and by Google Maps on iOS, should the app use it: ADR 0071).
+ * map on Android (iOS keeps muted Apple Maps: ADR 0071).
  */
 export function googleMapStyle(colors: MapColorTokens): MapStyleRule[] {
   return [

@@ -196,10 +196,15 @@ export { StyledMapView, UserDot } from './StyledMapView';
 export { ActionMenu, type ActionMenuAction, type ActionMenuProps } from './ActionMenu';
 export {
   ParticipantRow,
+  type ParticipantEntry,
   type ParticipantRequest,
   type ParticipantRowProps,
 } from './ParticipantRow';
-export { ParticipantsCard, type ParticipantsCardProps } from './ParticipantsCard';
+export {
+  ParticipantsCard,
+  type OwnRegistration,
+  type ParticipantsCardProps,
+} from './ParticipantsCard';
 export {
   defaultDogSelection,
   dogUnavailableReason,
@@ -222,6 +227,7 @@ export {
   type SlotsSummaryDog,
   type SlotsSummaryProps,
 } from './SlotsSummary';
+export { ThreadEntryCard, type ThreadEntryCardProps } from './ThreadEntryCard';
 export {
   toastBottom,
   toastDuration,

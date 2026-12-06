@@ -105,6 +105,22 @@ export function formatMeetingDay(date: Date | string): string {
   return cardDayFormat.format(new Date(date));
 }
 
+const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' });
+
+/**
+ * The day of the line « Tu y es ! On se retrouve jeudi à 18:30. » (mock-ups « Balade, inscrit »), in
+ * lower case: « aujourd’hui », « demain », the weekday alone within the coming week, « jeudi 10 déc. »
+ * further on (the weekday alone would then be another day).
+ */
+export function formatSoonDay(date: Date | string, now: Date = new Date()): string {
+  const value = new Date(date);
+  if (sameDay(value, now)) return t.dates.today.toLocaleLowerCase(LOCALE);
+  if (sameDay(value, addDays(now, 1))) return t.dates.tomorrow.toLocaleLowerCase(LOCALE);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const withinWeek = value >= startOfToday && value < addDays(startOfToday, 7);
+  return withinWeek ? weekdayFormat.format(value) : cardDayFormat.format(value);
+}
+
 /** « sam. 22 nov. » (compact, for form buttons). */
 export function formatShortDay(date: Date | string): string {
   return shortDayFormat.format(new Date(date));

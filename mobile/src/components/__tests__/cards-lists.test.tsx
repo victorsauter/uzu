@@ -56,6 +56,26 @@ describe('Card', () => {
     expect(style(screen.getByTestId('card'))).not.toHaveProperty('borderWidth');
   });
 
+  it('steps up to surfaceMuted on the dark walk sheet, which is surface', async () => {
+    await renderWithTheme(<Card testID="card" onSheet />, 'dark');
+    expect(style(screen.getByTestId('card')).backgroundColor).toBe(darkColors.surfaceMuted);
+  });
+
+  it('stays surface on the walk sheet in light', async () => {
+    await renderWithTheme(<Card testID="card" onSheet />);
+    expect(style(screen.getByTestId('card')).backgroundColor).toBe(lightColors.surface);
+  });
+
+  it('passes onSheet from a ListGroup to its card', async () => {
+    await renderWithTheme(
+      <ListGroup testID="group" onSheet>
+        <ListRow title="Filou" />
+      </ListGroup>,
+      'dark',
+    );
+    expect(style(screen.getByTestId('group')).backgroundColor).toBe(darkColors.surfaceMuted);
+  });
+
   it.each(['list', 'media'] as const)(
     'draws the %s card without padding, its content clipped to the corners in an inner view',
     async (variant) => {

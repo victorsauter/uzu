@@ -129,15 +129,15 @@ describe('typography', () => {
       'friends.walkedWithOthers',
       'search.withDogs',
       'auth.devDefaultIdentifier',
-      // « à environ 3 km », « y va avec Thomas », « par Léa », « modifié »: they complete a line.
+      // « à environ 3 km », « avec Filou · Moyen », « modifié »: they complete a line.
       'map.distanceApprox',
       'review.reportDeletedAuthor',
-      'walk.goesWith',
+      'walk.withDog',
+      'walk.withDogNoSize',
       'walk.distance',
       // « 21 » is drawn big before it: « résultats à flairer autour de toi ».
       'map.resultCountLabel',
       'discover.resultCountLabel',
-      'walk.registeredBy',
       'thread.sentAt',
       'souvenir.add',
       'souvenir.editedMark',

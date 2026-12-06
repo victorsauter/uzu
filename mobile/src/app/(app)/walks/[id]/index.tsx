@@ -38,6 +38,7 @@ import {
   sizesLabel,
   StickerBadge,
   Text,
+  ThreadEntryCard,
   useWalkRegistration,
   PinMarker,
   StyledMapView,
@@ -594,6 +595,10 @@ function WalkDetailContent({
                 }}
                 acceptingId={accept.isPending ? accept.variables : undefined}
                 decliningId={decline.isPending ? decline.variables : undefined}
+                mine={registration?.mine}
+                onCancel={registration?.cancel}
+                cancellingId={registration?.cancellingId}
+                footer={registration?.registeredLine}
               />
             </View>
 
@@ -611,20 +616,16 @@ function WalkDetailContent({
               <View style={{ marginTop: spacing.xl }}>{registration.section}</View>
             ) : null}
 
-            {/* Closes the page (owner's extra mock-up, #81): a quiet sentence until my dog is in. */}
+            {/* Closes the page (owner's extra mock-up, #81): a quiet sentence until my dog is in, then
+                the card « Ouvrir la discussion ». */}
             <SectionHeader title={t.thread.title} compact />
             {canUseThread(walk) ? (
-              <ListGroup>
-                <ListRow
-                  icon="comment"
-                  title={t.thread.open}
-                  subtitle={t.thread.entryHint}
-                  accessibilityLabel={t.thread.open}
-                  onPress={() =>
-                    router.push({ pathname: '/walks/[id]/messages', params: { id: walk.id } })
-                  }
-                />
-              </ListGroup>
+              <ThreadEntryCard
+                testID="thread-entry"
+                onPress={() =>
+                  router.push({ pathname: '/walks/[id]/messages', params: { id: walk.id } })
+                }
+              />
             ) : (
               <Text variant="detail" color="textMuted" testID="thread-hidden-reason">
                 {t.thread.hiddenReason}
@@ -650,6 +651,7 @@ function WalkDetailContent({
           </>
         )}
       </DetailScreen>
+      {registration?.menu}
     </WalkFrame>
   );
 }

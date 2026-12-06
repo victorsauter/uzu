@@ -6,7 +6,7 @@ import { Alert, Linking, Platform, StyleSheet } from 'react-native';
 import type { Dog } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { defaultDogSelection } from '@/components';
-import { formatMeetingDay, formatTime } from '@/lib/dates';
+import { formatMeetingDay, formatSoonDay, formatTime } from '@/lib/dates';
 import { format, t } from '@/strings';
 import {
   authResponse,
@@ -19,6 +19,7 @@ import {
   walkResult,
 } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { controlHeights, lightColors, spacing } from '@/theme';
 
 const APP_DIR = './src/app';
 const walk = walkDetail();
@@ -143,18 +144,18 @@ describe('walk detail and registration', () => {
     // The slots draw the registered dogs (one here).
     expect(screen.getByLabelText(`1 chien sur ${walk.maxDogs}`)).toBeTruthy();
     expect(screen.queryByText(`${walk.acceptedDogsCount}/${walk.maxDogs} chiens`)).toBeNull();
-    // The organizer's card, then the dog's row: its owner (here the organizer too) under its name.
+    // The organizer's row, then the member's row: the person first (here the organizer too).
     expect(screen.getAllByText(otherUser.displayName)).toHaveLength(2);
-    expect(screen.getByText('Pixel')).toBeTruthy();
-    // One row per dog: its size in a pill by its name; touching it opens the dog.
-    expect(screen.getByText('Petit')).toBeTruthy();
+    expect(screen.getByText('avec Pixel · Petit')).toBeTruthy();
+    // Touching the row opens its menu: the person or the dog.
     await fireEvent.press(
-      screen.getByRole('button', { name: `Pixel, petit, avec ${otherUser.displayName}` }),
+      screen.getByRole('button', { name: `${otherUser.displayName}, avec Pixel, petit` }),
     );
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Voir Pixel' }));
     expect(screen).toHavePathname(`/dogs/${otherDog.id}`);
   });
 
-  it('registers on an open walk: « Inscrit »', async () => {
+  it('registers on an open walk: the bar turns to « Modifier mon inscription »', async () => {
     jest.mocked(Haptics.notificationAsync).mockClear();
     let detail = walk;
     const { calls } = mockApi({
@@ -184,20 +185,21 @@ describe('walk detail and registration', () => {
     await screen.findByRole('checkbox', { name: `${testDog.name}, choisi` });
     await fireEvent.press(screen.getByRole('button', { name: `Inscrire ${testDog.name}` }));
 
-    // The button turned into the « Inscrit » capsule, in place, and the success haptic was asked for.
-    expect(await screen.findByRole('text', { name: t.walk.registered })).toBeTruthy();
+    // The button turned into the tonal « Modifier mon inscription » (#81), with the success haptic.
+    expect(await screen.findByRole('button', { name: t.walk.editRegistration })).toBeTruthy();
     expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
     expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
     expect(calls.find((c) => c.method === 'POST')!.json).toEqual({ dogIds: [testDog.id] });
-    expect(await screen.findByText(t.walk.myRegistrations)).toBeTruthy();
-    expect(screen.getByText('Acceptée')).toBeTruthy();
-    // The dog stays in the bar, disabled; the capsule stands where the button was, and the line of
-    // the happy mascot gives the date.
-    expect(
-      screen.getByRole('checkbox', { name: `${testDog.name}, ${t.walk.alreadyRegistered}` }),
-    ).toBeDisabled();
+    // No « Mes inscriptions »: my registration is the « Toi » row of the participants.
+    expect(screen.queryByText('Mes inscriptions')).toBeNull();
+    expect(within(screen.getByTestId('participant-reg-1')).getByText(t.walk.you)).toBeTruthy();
+    // The dog stays in the bar, chosen (ring and check), and the line of the happy mascot gives the day.
+    const dog = screen.getByRole('checkbox', { name: `${testDog.name}, inscrit` });
+    expect(dog).toBeChecked();
+    expect(dog).toBeEnabled();
+    expect(screen.getByTestId(`dog-selector-check-${testDog.id}`)).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.walk.registerIdle })).toBeNull();
-    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
+    expect(screen.queryByTestId('action-bar-done')).toBeNull();
     expect(screen.getByTestId('registered-line')).toHaveTextContent(/Tu y es ! On se retrouve/);
   });
 
@@ -227,7 +229,7 @@ describe('walk detail and registration', () => {
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 
-  it('opens a walk I am already in with the « Inscrit » capsule at rest and the dated line', async () => {
+  it('opens a walk I am already in with the tonal « Modifier mon inscription » and the dated line', async () => {
     mockApi(
       routes(
         walkDetail({
@@ -236,9 +238,129 @@ describe('walk detail and registration', () => {
       ),
     );
     await openWalk();
-    expect(await screen.findByRole('text', { name: t.walk.registered })).toBeTruthy();
+    const button = await screen.findByRole('button', { name: t.walk.editRegistration });
+    // Tonal, as in the mock-up: `primarySoft` fill, `primary` label.
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+      backgroundColor: lightColors.primarySoft,
+      minHeight: 52,
+    });
+    expect(within(button).getByText(t.walk.editRegistration)).toHaveStyle({
+      color: lightColors.primary,
+    });
     expect(screen.getByTestId('registered-line')).toBeTruthy();
-    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
+    expect(screen.queryByTestId('action-bar-done')).toBeNull();
+  });
+
+  it('cancels from « Modifier mon inscription »: its menu, then the confirmation', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { calls } = mockApi({
+      ...routes(
+        walkDetail({
+          myRegistrations: [{ id: 'reg-1', dogId: testDog.id, status: 'Accepted' }],
+        }),
+      ),
+      [`DELETE ${walkPath}/registrations/reg-1`]: () => new Response(null, { status: 204 }),
+    });
+    await openWalk();
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.editRegistration }), {
+      nativeEvent: { pageX: 200, pageY: 780, locationX: 80, locationY: 26 },
+    });
+    // On the button, not at the finger: from its left edge, clear of its height (52), never over it.
+    const item = screen.getByRole('menuitem', {
+      name: format(t.walk.cancelRegistrationOf, { name: testDog.name }),
+    });
+    let panel: typeof item | null = item;
+    while (panel && StyleSheet.flatten(panel.props.style)?.position !== 'absolute') {
+      panel = panel.parent;
+    }
+    expect(StyleSheet.flatten(panel!.props.style)).toMatchObject({
+      left: 200 - 80,
+      top: 780 - 26 + controlHeights.lg + spacing.xs,
+    });
+    await fireEvent.press(
+      screen.getByRole('menuitem', {
+        name: format(t.walk.cancelRegistrationOf, { name: testDog.name }),
+      }),
+    );
+    expect(alert.mock.calls[0]![0]).toBe(`Annuler l’inscription de ${testDog.name} ?`);
+    expect(alert.mock.calls[0]![1]).toBe(t.walk.cancelRegistrationMessage);
+    await confirmAlert(alert);
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'DELETE' && c.path.endsWith('/reg-1'))).toBe(true),
+    );
+  });
+
+  it('asks to cancel when I press my registered dog in the bar', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockApi(
+      routes(
+        walkDetail({
+          myRegistrations: [{ id: 'reg-1', dogId: testDog.id, status: 'Accepted' }],
+        }),
+      ),
+    );
+    await openWalk();
+    await fireEvent.press(
+      await screen.findByRole('checkbox', { name: `${testDog.name}, inscrit` }),
+    );
+    expect(alert.mock.calls[0]![0]).toBe(`Annuler l’inscription de ${testDog.name} ?`);
+    // Still registered until confirmed: the bar did not change.
+    expect(screen.getByRole('button', { name: t.walk.editRegistration })).toBeTruthy();
+  });
+
+  it('cancels my registration from my row of the participants', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { calls } = mockApi({
+      ...routes(
+        walkDetail({
+          acceptedDogsCount: 3,
+          participants: [participant(testDog, 'reg-1', { ...otherUser, id: testUser.id })],
+          myRegistrations: [{ id: 'reg-1', dogId: testDog.id, status: 'Accepted' }],
+        }),
+      ),
+      [`DELETE ${walkPath}/registrations/reg-1`]: () => new Response(null, { status: 204 }),
+    });
+    await openWalk();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: `${t.walk.you}, avec ${testDog.name}, moyen` }),
+    );
+    await fireEvent.press(screen.getByRole('menuitem', { name: t.walk.cancelRegistration }));
+    await confirmAlert(alert);
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
+  });
+
+  it('keeps « Modifier mon inscription » on a full walk I am in', async () => {
+    mockApi(
+      routes(
+        walkDetail({
+          acceptedDogsCount: 6,
+          myRegistrations: [{ id: 'reg-1', dogId: testDog.id, status: 'Accepted' }],
+        }),
+      ),
+    );
+    await openWalk();
+    const bar = within(await screen.findByTestId('registration-bar'));
+    expect(bar.getByRole('button', { name: t.walk.editRegistration })).toBeTruthy();
+    expect(bar.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('says the day of a walk within the week by its weekday alone', async () => {
+    const soon = new Date();
+    soon.setDate(soon.getDate() + 3);
+    soon.setHours(18, 30, 0, 0);
+    mockApi(
+      routes(
+        walkDetail({
+          startsAt: soon.toISOString(),
+          myRegistrations: [{ id: 'reg-1', dogId: testDog.id, status: 'Accepted' }],
+        }),
+      ),
+    );
+    await openWalk();
+    expect(await screen.findByTestId('registered-line')).toHaveTextContent(
+      `Tu y es ! On se retrouve ${formatSoonDay(soon)} à 18:30.`,
+    );
+    expect(formatSoonDay(soon)).toMatch(/^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)$/);
   });
 
   it('shows the organizer’s decision when I pull the page', async () => {
@@ -248,7 +370,9 @@ describe('walk detail and registration', () => {
     });
     mockApi({ ...routes(), [`GET ${walkPath}`]: () => ok(detail) });
     await openWalk();
+    // My request is a row of the participants, with its status.
     expect(await screen.findByText('En attente')).toBeTruthy();
+    expect(screen.queryByTestId('registered-line')).toBeNull();
 
     // Accepted by the organizer, elsewhere.
     detail = {
@@ -259,7 +383,7 @@ describe('walk detail and registration', () => {
       refreshControl: { props: { onRefresh: () => Promise<void> } };
     };
     await act(() => refreshControl.props.onRefresh());
-    expect(await screen.findByText('Acceptée')).toBeTruthy();
+    expect(await screen.findByTestId('registered-line')).toBeTruthy();
     expect(screen.queryByText('En attente')).toBeNull();
   });
 
@@ -344,8 +468,12 @@ describe('walk detail and registration', () => {
     });
     await openWalk();
     expect(await screen.findByText('En attente')).toBeTruthy();
+    // A request waiting: the bar offers « Modifier mon inscription » too.
+    await fireEvent.press(await screen.findByRole('button', { name: t.walk.editRegistration }));
     await fireEvent.press(
-      await screen.findByRole('button', { name: `${t.walk.cancelRegistration} : ${testDog.name}` }),
+      screen.getByRole('menuitem', {
+        name: format(t.walk.cancelRegistrationOf, { name: testDog.name }),
+      }),
     );
     expect(alert.mock.calls[0]![0]).toBe(`Annuler l’inscription de ${testDog.name} ?`);
     await confirmAlert(alert);
@@ -502,6 +630,25 @@ describe('walk detail layout (mock-ups « Balade », issue #86)', () => {
     expect(screen.queryByRole('button', { name: t.thread.open })).toBeNull();
   });
 
+  it('closes a joined walk with the card « Ouvrir la discussion », which opens the thread', async () => {
+    await open(
+      walkDetail({
+        participants: [participant(otherDog, 'reg-1')],
+        myRegistrations: [{ id: 'reg-9', dogId: testDog.id, status: 'Accepted' }],
+      }),
+    );
+    expect(screen.queryByTestId('thread-hidden-reason')).toBeNull();
+    const card = screen.getByRole('button', { name: t.thread.open });
+    expect(card).toHaveProp('accessibilityHint', t.thread.entryHint);
+    expect(within(card).getByText(t.thread.entryHint)).toBeTruthy();
+    // The 44 tonal disc with the bubble, as in the extra mock-up.
+    expect(
+      StyleSheet.flatten(within(card).getByTestId('thread-entry-disc').props.style),
+    ).toMatchObject({ width: 44, height: 44, backgroundColor: lightColors.primarySoft });
+    await fireEvent.press(card);
+    expect(screen).toHavePathname(`/walks/${walk.id}/messages`);
+  });
+
   it('docks the registration on one line, the first dog chosen: « Inscrire Biscotte »', async () => {
     await open();
     const bar = within(await screen.findByTestId('registration-bar'));
@@ -549,6 +696,13 @@ describe('walk detail layout (mock-ups « Balade », issue #86)', () => {
     expect(bar.getByRole('button', { name: t.walk.backA11y })).toBeTruthy();
     expect(bar.getByRole('button', { name: t.walk.moreA11y })).toBeTruthy();
     expect(screen.queryByTestId('detail-floating-bar')).toBeNull();
+    // Under the status bar, opaque enough to hide the content: 48 high on iOS, with its edge.
+    expect(StyleSheet.flatten(screen.getByTestId('detail-compact-bar').props.style)).toMatchObject({
+      position: 'absolute',
+      top: 0,
+      borderBottomWidth: 1,
+      borderColor: lightColors.compactBarEdge,
+    });
 
     await fireEvent.scroll(screen.getByTestId('walk-detail'), {
       nativeEvent: { contentOffset: { x: 0, y: 0 } },
@@ -705,7 +859,9 @@ describe('organizer tools', () => {
     const { calls } = await openMine(mine({ participants: [participant(otherDog, 'reg-1')] }), {
       [`POST ${walkPath}/registrations/reg-1/decline`]: () => ok({}),
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Actions pour Pixel' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: `${otherUser.displayName}, avec Pixel, petit` }),
+    );
     await fireEvent.press(screen.getByRole('menuitem', { name: t.walk.removeFromWalk }));
     expect(alert.mock.calls[0]![0]).toBe('Retirer Pixel de la balade ?');
     await confirmAlert(alert);

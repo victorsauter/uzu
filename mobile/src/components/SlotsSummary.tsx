@@ -25,6 +25,8 @@ export interface SlotsSummaryProps {
   dogs: SlotsSummaryDog[];
   /** The places of the walk, or `null` for a walk without a place limit. */
   capacity: number | null;
+  /** Drawn on the sand participants block (mock-ups « Balade, inscrit »): darker empty slots. */
+  onSand?: boolean;
   testID?: string;
 }
 
@@ -62,15 +64,34 @@ export function slotsSummaryLabel(registered: number, capacity: number | null): 
 }
 
 /**
- * The places of a walk on one line (charter 4.13): a filled slot shows the dog's photo (the
- * member's own dog with a fawn ring), an empty slot is a dashed circle with an outline paw. The
- * slots share the width. It is a summary: the screen reader reads only the count. The rows of the
- * members go under it, in a `ListGroup` drawn by the caller.
+ * The places of a walk on one line (charter 4.13, mock-ups « Balade »): slots of 34
+ * (`participantsBlock.slot`) spread over the width. A filled slot shows the dog's photo in a 2 ring
+ * of `surface`; the member's own dog has a 2 gap (`slotMineGap`) then a 2 fawn ring. An empty slot
+ * is a dashed circle with an outline paw. `onSand`: drawn on the sand participants block, where the
+ * empty slots are darker (`slotEmptyOnSand`). It is a summary: the screen reader reads only the
+ * count. The rows of the members go under it, in a `ListGroup` drawn by the caller.
  */
-export function SlotsSummary({ dogs, capacity, testID }: SlotsSummaryProps) {
-  const { avatarMarks, avatarSizes, colors, borderWidths, radii } = useTheme();
+export function SlotsSummary({ dogs, capacity, onSand = false, testID }: SlotsSummaryProps) {
+  const { avatarMarks, colors, borderWidths, radii, participantsBlock } = useTheme();
   const { filled, empty, more } = slotsLayout(dogs.length, capacity);
-  const cell = { flex: 1, alignItems: 'center', justifyContent: 'center' } as const;
+  const slot = participantsBlock.slot;
+  // A ring drawn around the photo, outside it, so that the slot keeps its size.
+  const ring = (offset: number, color: string, testID?: string) => (
+    <View
+      testID={testID}
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        top: -offset,
+        right: -offset,
+        bottom: -offset,
+        left: -offset,
+        borderRadius: radii.pill,
+        borderWidth: avatarMarks.ring,
+        borderColor: color,
+      }}
+    />
+  );
 
   return (
     <View
@@ -81,53 +102,52 @@ export function SlotsSummary({ dogs, capacity, testID }: SlotsSummaryProps) {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        minHeight: avatarSizes.sm + avatarMarks.ring * 2,
+        justifyContent: 'space-between',
+        minHeight: slot + avatarMarks.ring * 4,
       }}
     >
       {dogs.slice(0, filled).map((dog) => (
-        <View key={dog.id} style={cell} testID="slot-filled">
-          <View>
-            <Avatar name={dog.name} photo={dog.photo} kind="dog" size="sm" decorative />
-            {dog.mine ? (
-              // The ring sits around the photo, outside it, so that the slot keeps its size.
-              <View
-                testID="slot-mine"
-                style={{
-                  position: 'absolute',
-                  top: -avatarMarks.ring,
-                  right: -avatarMarks.ring,
-                  bottom: -avatarMarks.ring,
-                  left: -avatarMarks.ring,
-                  borderRadius: radii.pill,
-                  borderWidth: avatarMarks.ring,
-                  borderColor: colors.primary,
-                }}
-              />
-            ) : null}
-          </View>
+        <View key={dog.id} testID="slot-filled">
+          <Avatar name={dog.name} photo={dog.photo} kind="dog" size="slot" decorative />
+          {dog.mine ? (
+            <>
+              {ring(avatarMarks.ring, colors.slotMineGap)}
+              {ring(avatarMarks.ring * 2, colors.primary, 'slot-mine')}
+            </>
+          ) : (
+            ring(avatarMarks.ring, colors.surface)
+          )}
         </View>
       ))}
       {Array.from({ length: empty }, (_, index) => (
-        <View key={`empty-${index}`} style={cell} testID="slot-empty">
-          <View
-            style={{
-              width: avatarSizes.sm,
-              height: avatarSizes.sm,
-              borderRadius: radii.pill,
-              borderWidth: borderWidths.control,
-              borderStyle: 'dashed',
-              borderColor: colors.slotEmpty,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="rowPaw" size="sm" color="slotEmptyGlyph" />
-          </View>
+        <View
+          key={`empty-${index}`}
+          testID="slot-empty"
+          style={{
+            width: slot,
+            height: slot,
+            borderRadius: radii.pill,
+            borderWidth: borderWidths.control,
+            borderStyle: 'dashed',
+            borderColor: onSand ? colors.slotEmptyOnSand : colors.slotEmpty,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon
+            name="rowPaw"
+            size="sm"
+            color={onSand ? 'slotEmptyGlyphOnSand' : 'slotEmptyGlyph'}
+          />
         </View>
       ))}
       {more > 0 ? (
-        <View style={cell}>
-          <Text variant="captionStrong" color="textMuted" testID="slots-more">
+        <View style={{ minWidth: slot, alignItems: 'center' }}>
+          <Text
+            variant="captionStrong"
+            color={onSand ? 'participantsCaption' : 'textMuted'}
+            testID="slots-more"
+          >
             {`+${more}`}
           </Text>
         </View>

@@ -29,6 +29,7 @@ import {
   darkShadows,
   darkTheme,
   dogTag,
+  participantsBlock,
   postCard,
   fieldBox,
   walkForm,
@@ -597,8 +598,8 @@ describe('the post card tokens', () => {
 describe('the avatar tokens', () => {
   it('has one initials style and one glyph size per avatar size', () => {
     // The five sizes of the scale, and the exceptions: `tag`, the thumbnail of a dog tag, and `post`
-    // and `postTag`, the author and the dog tag of a post card.
-    const faces = [...Object.keys(avatarSizes), 'tag', 'post', 'postTag'];
+    // and `postTag`, the author and the dog tag of a post card, and `slot`, a slot of the participants.
+    const faces = [...Object.keys(avatarSizes), 'tag', 'post', 'postTag', 'slot'];
     expect(Object.keys(avatarInitials)).toEqual(faces);
     expect(Object.keys(avatarGlyphs)).toEqual(faces);
     const diameters = {
@@ -606,6 +607,7 @@ describe('the avatar tokens', () => {
       tag: dogTag.thumbnail,
       post: postCard.avatar,
       postTag: postCard.tag.thumbnail,
+      slot: participantsBlock.slot,
     };
     for (const size of Object.keys(diameters) as (keyof typeof diameters)[]) {
       // The letters stay inside the circle, the glyph is smaller than the circle.
@@ -673,6 +675,45 @@ describe('the walk detail tokens (mock-ups « Balade »)', () => {
       jest.restoreAllMocks();
     },
   );
+
+  it('has the sand participants block, its slots and the member rows (mock-ups « Balade, inscrit »)', () => {
+    expect(lightColors).toMatchObject({
+      participantsFill: lightColors.infoSoft,
+      participantsCount: lightColors.info,
+      participantsCaption: lightColors.info,
+      slotEmptyOnSand: '#1F1A1773',
+      slotEmptyGlyphOnSand: '#1F1A1773',
+      slotMineGap: lightColors.background,
+      memberRowHairline: '#1F1A1714',
+    });
+    expect(darkColors).toMatchObject({
+      participantsFill: darkColors.surfaceMuted,
+      participantsCount: darkColors.primary,
+      participantsCaption: darkColors.textMuted,
+      slotEmptyOnSand: '#6B5D50',
+      slotEmptyGlyphOnSand: darkColors.textMuted,
+      slotMineGap: darkColors.surfaceMuted,
+      memberRowHairline: '#F6EEE224',
+    });
+    expect(participantsBlock).toEqual({
+      slot: 34,
+      rowTitle: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+      rowSubtitle: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+      lineGap: 10,
+      threadGlyph: 22,
+    });
+    expect(lightTheme.participantsBlock).toBe(participantsBlock);
+    // The count and the caption read on the block, light and dark.
+    for (const colors of [lightColors, darkColors]) {
+      expect(contrast(colors.participantsCount, colors.participantsFill)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      expect(contrast(colors.participantsCaption, colors.participantsFill)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      expect(contrast(colors.text, colors.participantsFill)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 
   it('has the colours of the buttons over the map, the compact bar and the empty slots', () => {
     expect(lightColors).toMatchObject({

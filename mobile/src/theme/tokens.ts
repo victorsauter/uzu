@@ -591,6 +591,86 @@ export const detailMap = {
 } as const;
 
 /**
+ * Colours of every map (charter 4.17, mock-ups « Carte »): the quiet warm ground drawn by the map
+ * style of Android (`mapStyle.ts`), the edge of the app's pins and the « Ta position » dot. They
+ * are not theme roles: the map has its own palette, light and dark.
+ */
+export interface MapColorTokens {
+  /** Ground, built-up areas and the halo around labels. */
+  land: string;
+  /** Parks, woods and other green areas. */
+  park: string;
+  water: string;
+  /** Main roads, and their casing (the line drawn under them, wider). */
+  road: string;
+  roadCasing: string;
+  /** Small roads (the same as `road` in light). */
+  roadMinor: string;
+  /** Place and road names, small and muted. */
+  label: string;
+  /** Edge of a pin: white in light, the dark background in dark. */
+  pinEdge: string;
+  /** « Ta position »: the dot, its ring and the halo around it. */
+  userDot: string;
+  userDotRing: string;
+  userDotHalo: string;
+}
+
+export const lightMapColors: MapColorTokens = {
+  land: '#F1EADB',
+  park: '#DCE5C8',
+  water: '#CFE0E6',
+  road: '#FFFDF9',
+  roadCasing: '#E3D3BC',
+  roadMinor: '#FFFDF9',
+  label: '#62564A',
+  pinEdge: '#FFFFFF',
+  userDot: '#FFFFFF',
+  userDotRing: '#9C5626',
+  userDotHalo: 'rgba(156, 86, 38, 0.16)',
+};
+
+/** The dark map of the mock-ups: green-grey ground, and a blue position dot ringed in the background. */
+export const darkMapColors: MapColorTokens = {
+  land: '#272B25',
+  park: '#2B3828',
+  water: '#202D39',
+  road: '#525949',
+  roadCasing: '#343930',
+  roadMinor: '#40463A',
+  label: '#8C8778',
+  pinEdge: '#1E1A17',
+  userDot: '#6AA7F0',
+  userDotRing: '#1E1A17',
+  userDotHalo: 'rgba(106, 167, 240, 0.22)',
+};
+
+/**
+ * The app's pins on a map (mock-ups « Carte »): a disc with an edge and a glyph, larger when
+ * selected, with a pointer tail under it then. `tail` is the side of the square turned 45° that
+ * draws the tail; `tailTop` its top inside the selected pin's box (`selected` wide, `selectedBox`
+ * high). `labelHalo` is the width of the halo drawn around map labels by the Android style.
+ */
+export const mapPins = {
+  size: 36,
+  selected: 44,
+  selectedBox: 54,
+  edge: 2,
+  glyph: 18,
+  selectedGlyph: 22,
+  tail: 12,
+  tailTop: 34,
+  labelHalo: 3,
+} as const;
+
+/** « Ta position » (mock-ups « Carte »): an 18 dot with a 3 ring, in a 36 halo. */
+export const userDot = {
+  size: 18,
+  ring: 3,
+  halo: 36,
+} as const;
+
+/**
  * The small red dot that says something is waiting on a round button (the « Agenda » button: a
  * walk or a care within 24 hours). Drawn with a ring in the background colour (`borderWidths.control`).
  */
@@ -802,6 +882,30 @@ export const shadows = {
     shadowOffset: { width: 0, height: -2 },
     elevation: 12,
   },
+  /** A pin on the map (`0 2px 6px` at 25 % warm black). */
+  pin: {
+    shadowColor: '#1F1A17',
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  /** The selected pin, lifted (`0 4px 12px` at 32 %). */
+  pinSelected: {
+    shadowColor: '#1F1A17',
+    shadowOpacity: 0.32,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  /** The « Ta position » dot (`0 1px 3px` at 30 %). */
+  userDot: {
+    shadowColor: '#1F1A17',
+    shadowOpacity: 0.3,
+    shadowRadius: 1.5,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
 } as const;
 
 /**
@@ -864,6 +968,10 @@ export const darkShadows: ShadowTokens = {
     shadowOffset: { width: 0, height: 0 },
     elevation: 0,
   },
+  // On the dark map the pins and the dot cast a black shadow, stronger (mock-ups « Carte »).
+  pin: { ...shadows.pin, shadowColor: '#000', shadowOpacity: 0.45 },
+  pinSelected: { ...shadows.pinSelected, shadowColor: '#000', shadowOpacity: 0.5 },
+  userDot: { ...shadows.userDot, shadowColor: '#000', shadowOpacity: 0.5 },
 };
 
 /** Blur of the floating materials on iOS (expo-blur), by colour scheme. */
@@ -897,6 +1005,9 @@ export interface Theme {
   coatBlock: typeof coatBlock;
   mapPicker: typeof mapPicker;
   detailMap: typeof detailMap;
+  mapColors: MapColorTokens;
+  mapPins: typeof mapPins;
+  userDot: typeof userDot;
   statusDot: typeof statusDot;
   profileLayout: typeof profileLayout;
   grabber: typeof grabber;
@@ -938,6 +1049,9 @@ export const lightTheme: Theme = {
   coatBlock,
   mapPicker,
   detailMap,
+  mapColors: lightMapColors,
+  mapPins,
+  userDot,
   statusDot,
   profileLayout,
   grabber,
@@ -958,6 +1072,7 @@ export const darkTheme: Theme = {
   ...lightTheme,
   dark: true,
   colors: darkColors,
+  mapColors: darkMapColors,
   shadows: darkShadows,
   boxShadows: darkBoxShadows,
   material: materials.dark,

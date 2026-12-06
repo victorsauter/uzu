@@ -130,6 +130,9 @@ jest.mock('react-native-maps', () => {
           userInterfaceStyle: props.userInterfaceStyle,
           showsUserLocation: props.showsUserLocation,
           showsMyLocationButton: props.showsMyLocationButton,
+          customMapStyle: props.customMapStyle,
+          mapType: props.mapType,
+          showsPointsOfInterests: props.showsPointsOfInterests,
         } as object),
       },
       props.children,
@@ -143,6 +146,9 @@ jest.mock('react-native-maps', () => {
     testID?: string;
     coordinate?: unknown;
     anchor?: unknown;
+    centerOffset?: unknown;
+    tracksViewChanges?: boolean;
+    zIndex?: number;
     onPress?: () => void;
     onCalloutPress?: () => void;
     onDragEnd?: unknown;
@@ -156,6 +162,9 @@ jest.mock('react-native-maps', () => {
         ...({
           coordinate: props.coordinate,
           anchor: props.anchor,
+          centerOffset: props.centerOffset,
+          tracksViewChanges: props.tracksViewChanges,
+          zIndex: props.zIndex,
           onPress: props.onPress,
           onCalloutPress: props.onCalloutPress,
           onDragEnd: props.onDragEnd,
@@ -193,6 +202,8 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(async () => ({
     coords: { latitude: 47.6234, longitude: 7.2376 },
   })),
+  // Followed position (the « Ta position » dot): no move unless a test calls the callback.
+  watchPositionAsync: jest.fn(async () => ({ remove: jest.fn() })),
   // The phone's own geocoder: nothing found by default, and a commune for a reverse lookup; tests override them.
   geocodeAsync: jest.fn(async () => []),
   reverseGeocodeAsync: jest.fn(async () => [{ city: 'Altkirch' }]),

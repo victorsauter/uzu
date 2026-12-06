@@ -1,7 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGuardedRouter } from '@/lib/navigation';
@@ -36,7 +35,9 @@ import {
   StickerBadge,
   Text,
   useWalkRegistration,
-  WalkPin,
+  PinMarker,
+  StyledMapView,
+  walkStyle,
   type ActionMenuAction,
   type WalkRegistration,
 } from '@/components';
@@ -242,7 +243,7 @@ function WalkDetailContent({
 } & RefreshProps) {
   const router = useGuardedRouter();
   const { user } = useSession();
-  const { colors, radii, spacing, dark, detailMap } = useTheme();
+  const { colors, radii, spacing, detailMap } = useTheme();
   const accept = useAcceptRegistration(walk.id);
   const decline = useDeclineRegistration(walk.id);
   const cancelWalk = useCancelWalk(walk.id);
@@ -335,21 +336,22 @@ function WalkDetailContent({
   const map = (
     <>
       <View style={{ height: detailMap.height }}>
-        <MapView
+        <StyledMapView
           testID="walk-map"
-          userInterfaceStyle={dark ? 'dark' : 'light'}
           style={{ flex: 1 }}
           initialRegion={regionAround(walk.location, 0.01)}
           scrollEnabled={false}
           zoomEnabled={false}
           rotateEnabled={false}
           pitchEnabled={false}
-          toolbarEnabled={false}
         >
-          <Marker coordinate={walk.location} title={walk.locationLabel}>
-            <WalkPin professional={walk.isProfessional} />
-          </Marker>
-        </MapView>
+          <PinMarker
+            kind={walkStyle(walk.isProfessional)}
+            pinTestID="walk-pin"
+            coordinate={walk.location}
+            title={walk.locationLabel}
+          />
+        </StyledMapView>
       </View>
       {/* The sheet rising over the map: its top corners (charter 3.4, 6.2). */}
       <View

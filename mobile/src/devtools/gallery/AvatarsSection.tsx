@@ -34,6 +34,10 @@ const textRoles = Object.keys(typography) as TypographyVariant[];
 
 const iconNames: IconName[] = [
   'map',
+  'tabMap',
+  'tabFeed',
+  'tabInbox',
+  'tabProfile',
   'feed',
   'calendar',
   'conversations',

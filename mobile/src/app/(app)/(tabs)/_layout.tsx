@@ -52,27 +52,27 @@ export default function AppTabsLayout() {
       >
         <Tabs.Screen
           name="index"
-          options={{ title: t.tabs.discover, tabBarIcon: tabIcon('map') }}
+          options={{ title: t.tabs.discover, tabBarIcon: tabIcon('tabMap') }}
         />
         <Tabs.Screen
           name="feed"
           options={{
             title: t.tabs.feed,
-            tabBarIcon: tabIcon('feed'),
+            tabBarIcon: tabIcon('tabFeed'),
           }}
         />
         <Tabs.Screen
           name="inbox"
           options={{
             title: t.tabs.inbox,
-            tabBarIcon: tabIcon('conversations'),
+            tabBarIcon: tabIcon('tabInbox'),
             tabBarAccessibilityLabel:
               unreadTotal > 0 ? plural(t.tabs.inboxUnreadA11y, unreadTotal) : t.tabs.inbox,
           }}
         />
         <Tabs.Screen
           name="profile"
-          options={{ title: t.tabs.profile, tabBarIcon: tabIcon('person') }}
+          options={{ title: t.tabs.profile, tabBarIcon: tabIcon('tabProfile') }}
         />
       </Tabs>
       <CreateMenu

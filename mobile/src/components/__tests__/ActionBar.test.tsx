@@ -205,6 +205,22 @@ describe('ActionBar', () => {
     expect(materialStyle().paddingBottom).toBe(SAFE_BOTTOM);
   });
 
+  it('has 12 above its buttons on iOS and 16 from its top edge on Android (the mock-up: 15 + the 1 px border)', async () => {
+    await renderBar(<ActionBar primary={{ label: 'Enregistrer', onPress: () => {} }} />);
+    expect(materialStyle().paddingTop).toBe(12);
+    Platform.OS = 'android';
+    await renderBar(<ActionBar primary={{ label: 'Enregistrer', onPress: () => {} }} />);
+    expect(materialStyle().paddingTop).toBe(15);
+  });
+
+  it('rounds its top corners to 24 on iOS and stays square on Android (the mock-ups)', async () => {
+    await renderBar(<ActionBar primary={{ label: 'Enregistrer', onPress: () => {} }} />);
+    expect(materialStyle()).toMatchObject({ borderTopLeftRadius: 24, borderTopRightRadius: 24 });
+    Platform.OS = 'android';
+    await renderBar(<ActionBar primary={{ label: 'Enregistrer', onPress: () => {} }} />);
+    expect(materialStyle().borderTopLeftRadius).toBeUndefined();
+  });
+
   it('follows the keyboard once it has shown on Android', async () => {
     Platform.OS = 'android';
     const listeners = captureKeyboard();

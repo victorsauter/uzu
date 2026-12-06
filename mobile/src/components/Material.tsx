@@ -34,17 +34,21 @@ export interface MaterialProps {
    * `bar`: an edge-to-edge bar (under the status bar), on the blur, as iOS does
    * for its bars, without shadow, a hairline at the bottom.
    * `dock`: an edge-to-edge bar docked at the bottom of the screen (the `ActionBar`, charter 3.7
-   * and 4.17): on glass where available (blur on older iOS), a hairline at the top and the upward
-   * `panel` shadow; on Android and with « Réduire la transparence », the opaque `surface`.
+   * and 4.17): the cream material (see `tint`), 1 px edge at the top and sides and the upward
+   * shadow of the mock-up; on Android and with « Réduire la transparence », the opaque `surface`
+   * with a 1 px `border` at the top.
    */
   variant?: 'control' | 'bar' | 'dock';
   /** Tinted with the primary colour: the main action, an active filter. Text on it: `onPrimary`. */
   tinted?: boolean;
   /**
-   * Tint of untinted glass: `glass` (default, `glassTint`, light enough for a pill over the map)
-   * or `material` (`materialTint`, denser in dark): the tab bar capsule (charter 4.18).
+   * `glass` (default): untinted Liquid Glass, tinted with `glassTint`, light enough for a pill over
+   * the map. `cream`: the near-solid cream capsule of the mock-ups (the tab bar, owner decision of
+   * #81): never glass, the system blur under `capsuleFill`, a 1 px `capsuleEdge` and the mock-up's
+   * shadow; on Android and with « Réduire la transparence » the opaque `surface` with a 1 px
+   * `border`. The `dock` variant is always cream.
    */
-  tint?: 'glass' | 'material';
+  tint?: 'glass' | 'cream';
   /**
    * Fades the surface away. Glass dematerialises instead (Apple advises against
    * lowering its opacity: it stops rendering), so its content fades by itself.
@@ -67,9 +71,11 @@ export function Material({
   hidden = false,
   testID,
 }: PropsWithChildren<MaterialProps>) {
-  const { borderWidths, colors, dark, material, motion, shadows } = useTheme();
+  const { borderWidths, boxShadows, colors, dark, material, motion, shadows } = useTheme();
   const reduceTransparency = useReduceTransparency();
-  const kind = materialKind(variant, reduceTransparency);
+  const docked = variant === 'dock';
+  const cream = !tinted && (tint === 'cream' || docked);
+  const kind = materialKind(variant, cream, reduceTransparency);
   const shown = useSharedValue(hidden ? 0 : 1);
   useEffect(() => {
     shown.set(withTiming(hidden ? 0 : 1, { duration: motion.durations.fade }));
@@ -82,9 +88,7 @@ export function Material({
       <GlassView
         testID={testID}
         glassEffectStyle={{ style: hidden ? 'none' : 'regular', animate: true }}
-        tintColor={
-          tinted ? colors.primary : tint === 'material' ? colors.materialTint : colors.glassTint
-        }
+        tintColor={tinted ? colors.primary : colors.glassTint}
         colorScheme={dark ? 'dark' : 'light'}
         style={style}
       >
@@ -94,14 +98,23 @@ export function Material({
   }
 
   const corners = cornersOf(style);
-  const docked = variant === 'dock';
+  const opaque = kind === 'solid';
   const edge =
     variant === 'bar'
       ? { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.separator }
-      : docked
+      : cream
         ? {
-            borderTopWidth: borderWidths.hairline,
-            borderColor: kind === 'blur' ? colors.separator : colors.border,
+            // The mock-up draws the dock's border on its top and sides, not at the screen edge.
+            ...(docked && opaque
+              ? { borderTopWidth: borderWidths.thin }
+              : docked
+                ? {
+                    borderTopWidth: borderWidths.thin,
+                    borderLeftWidth: borderWidths.thin,
+                    borderRightWidth: borderWidths.thin,
+                  }
+                : { borderWidth: borderWidths.thin }),
+            borderColor: opaque ? colors.border : colors.capsuleEdge,
           }
         : {
             borderWidth: StyleSheet.hairlineWidth,
@@ -114,15 +127,28 @@ export function Material({
   const background = tinted
     ? colors.primary
     : kind === 'solid'
-      ? reduceTransparency || docked
+      ? reduceTransparency || cream
         ? colors.surface
         : colors.materialFallback
       : undefined;
+  const castShadow = cream
+    ? {
+        boxShadow: docked
+          ? opaque
+            ? boxShadows.dockOpaque
+            : boxShadows.dock
+          : opaque
+            ? boxShadows.capsuleOpaque
+            : boxShadows.capsule,
+      }
+    : floating
+      ? shadows.floating
+      : null;
 
   return (
     <Animated.View
       testID={testID}
-      style={[floating && shadows.floating, docked && shadows.panel, style, fadeStyle]}
+      style={[castShadow, style, fadeStyle]}
       pointerEvents={hidden ? 'none' : undefined}
     >
       {/* The material itself, clipped to the corners; the content (and the shadow) is not. */}
@@ -142,7 +168,12 @@ export function Material({
               intensity={material.intensity}
               style={StyleSheet.absoluteFill}
             />
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.materialTint }]} />
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: cream ? colors.capsuleFill : colors.materialTint },
+              ]}
+            />
           </>
         ) : null}
       </View>
@@ -175,9 +206,11 @@ function glassAvailable(): boolean {
 /** How a material of this variant is drawn here, following « Réduire la transparence ». */
 function materialKind(
   variant: MaterialProps['variant'],
+  cream: boolean,
   reduceTransparency: boolean,
 ): MaterialKind {
   if (reduceTransparency || Platform.OS !== 'ios') return 'solid';
+  if (cream) return 'blur';
   return variant !== 'bar' && glassAvailable() ? 'glass' : 'blur';
 }
 

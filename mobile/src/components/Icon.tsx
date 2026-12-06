@@ -1,7 +1,8 @@
 import { SymbolView } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
 
-import { iconSizes, useTheme, type ColorTokens, type IconSize } from '@/theme';
+import { iconGlyphs, iconSizes, tabBar, useTheme, type ColorTokens, type IconSize } from '@/theme';
 
 /**
  * App icons, mapped to native symbols: SF Symbols on iOS, Material Symbols on
@@ -51,7 +52,11 @@ export const icons = {
   handRaised: { ios: 'hand.raised.fill', android: 'front_hand', web: 'front_hand' },
 } as const;
 
-export type IconName = keyof typeof icons;
+export type IconName = keyof typeof icons | keyof typeof iconGlyphs;
+
+function isGlyph(name: IconName): name is keyof typeof iconGlyphs {
+  return name in iconGlyphs;
+}
 
 export interface IconProps {
   name: IconName;
@@ -74,6 +79,32 @@ export function Icon({ name, size = 'lg', color = 'text' }: IconProps) {
   const { colors } = useTheme();
   const tint =
     typeof color === 'string' && color in colors ? colors[color as keyof ColorTokens] : color;
+  if (isGlyph(name)) {
+    const side = iconSizes[size];
+    return (
+      <Svg
+        testID={`glyph-${name}`}
+        width={side}
+        height={side}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke={String(tint)}
+        strokeWidth={tabBar.iconStroke}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+      >
+        {iconGlyphs[name].map((shape, index) =>
+          'path' in shape ? (
+            <Path key={index} d={shape.path} />
+          ) : (
+            <Rect key={index} {...shape.rect} />
+          ),
+        )}
+      </Svg>
+    );
+  }
   return (
     <SymbolView
       name={icons[name]}

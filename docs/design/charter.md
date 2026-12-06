@@ -198,6 +198,7 @@ with the splash screen held, and chosen in one place, `Text` ([ADR 0067](../adr/
 | `label` | 15 / 20 | 600 | System | Button label (44), field label | In code |
 | `caption` | 13 / 18 | 400 | System | Metadata, helper text, time | In code |
 | `captionStrong` | 13 / 18 | 600 | System | Badge, overline (kicker), « Facultatif » | In code |
+| `displayCompact` | 30 / 34 | 800 | Display | The feed greeting « Bonjour Marie » only (the mock-up draws it one step under `display`; « Discussions » keeps `display` 34 / 40) | In code (#82) |
 
 Where the display face is allowed, and nowhere else:
 
@@ -266,7 +267,11 @@ Control heights, three only:
 
 Exception: the round create button is 56 (section 4.18), the token `createButtonSize` (**In code**).
 The tab bar's own measures (capsule 64, padding 4, gap 10 to the create button, 12 above the system
-navigation) are the token `tabBar` (**In code**, ADR 0068).
+navigation, 2 between icon and label, icon stroke 1.8) are the token `tabBar` (**In code**, ADR 0068).
+Its labels (`tabLabels`: iOS 10 / 12 / 600; Android 11 / 14 with 500 inactive and 700 active), its unread
+badge (`tabBadge`: 18 minimum, 2 ring, 11 / 14 / 700) and the top radius of the docked bar on iOS
+(`dockRadius` 24) come from the mock-ups, which win over the earlier charter values (owner decision of
+#81, applied in #82); they are not text roles.
 
 Row heights:
 
@@ -356,10 +361,10 @@ Rules:
 
 | Context | iOS | Android |
 |---|---|---|
-| Tab bar | Glass capsule (Liquid Glass on iOS 26 and later) | Opaque `surface` capsule, 1 px `border`, soft shadow; no blur |
+| Tab bar | Near-solid cream capsule: blur under `capsuleFill` (`rgba(251,246,236,0.72)`; dark `rgba(42,36,32,0.66)`), 1 px `capsuleEdge`, shadow `0 8 24` (#81, #82). Never Liquid Glass | Opaque `surface` capsule, 1 px `border`, shadow `0 6 18` |
 | Floating controls over the map or a photo | Glass circle 44 | Opaque `surface` circle 48 with shadow |
 | Compact header after scroll | Glass bar | Opaque small top app bar with a hairline |
-| Docked action bar | Glass bar | Opaque `surface`, 1 px top hairline, upward shadow |
+| Docked action bar | Same cream material as the tab bar, top radius 24, 1 px edge at the top and sides, shadow `0 -8 24` | Opaque `surface`, square, 1 px top `border`, shadow `0 -2 12` (dark `0 -6 18`) |
 | Sheets | System sheet material | Opaque `surface`, drag handle |
 | Content (cards, blocks, lists) | Never glass | Never glass |
 
@@ -368,7 +373,9 @@ Rules:
 - Glass only for the floating navigation and control layer. Never on content, never glass on glass.
 - `mobile/src/components/Material.tsx` (**In code**) already chooses: Liquid Glass on iOS 26 and later,
   blur under a tint on older iOS, a nearly opaque background on Android and the web, opaque with
-  Reduce Transparency.
+  Reduce Transparency. Its `cream` tint (the tab bar capsule, and the `dock` variant of the action
+  bar) is never glass: the system blur under `capsuleFill` on iOS, the opaque `surface` on Android
+  and with Reduce Transparency. Their shadows are the CSS `boxShadow` strings of `boxShadows`.
 - No custom background behind system bars.
 - Android: no `expo-blur`, no imitation of glass. Opaque tonal surfaces only.
 
@@ -497,7 +504,7 @@ only (« Chaque semaine », « 8 places restantes »).
 - **Dark (Decided, In code):** `infoSoft` fill, `text` label, 1.5 px outline in `info`
   (`#E9C9A0`), hard shadow 2 × 2 with no blur in `info` at 55 % opacity, same −2° rotation.
 
-**CountBadge** (`CountBadge.tsx`, **In code**, on the unread conversation rows since D2; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`.
+**CountBadge** (`CountBadge.tsx`, **In code**, on the unread conversation rows since D2; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`. On a tab icon (`ring` prop, #82) it is the mock-up's badge: 18 at least, `danger` fill, 2 px ring in the colour of the bar under it (iOS light `background`, otherwise `surface`), 11 / 14 / 700.
 
 | Use | Fill |
 |---|---|
@@ -716,7 +723,9 @@ are `info`. The mascot keeps its own colours in dark.
 - Docked at the bottom of a form or detail screen, over the content, inside the safe area.
 - Holds the primary button (52) or one line: dog selector + primary button.
 - When the primary button is disabled, its reason shows just above it (`caption`), never under it.
-- iOS: glass. Android: opaque `surface`, 1 px top hairline, upward shadow.
+- iOS: the cream material of the tab bar (4.18), top corners radius 24, 1 px edge at the top and sides,
+  shadow `0 -8 24`. Android: opaque `surface`, square, 1 px top `border` and a soft upward shadow
+  (`0 -2 12`; dark `0 -6 18`). The mock-up wins over the former « glass » and « hairline » (#81, #82).
 - The last section title of the content must stay visible above it.
 
 ### 4.18 Tab bar and create button
@@ -725,17 +734,28 @@ are `info`. The mascot keeps its own colours in dark.
 - **Decided:** a floating capsule with the four tabs (« Carte », « Fil », « Discussions », « Profil ») and a separate
   round create button « + » of 56 **at its right**, apart from it, on both platforms.
   ADR 0058 placed it in the centre; ADR 0066 partly supersedes it.
-- Capsule 64 high, radius 32, padding 4, 16 from the screen sides. Active tab: a sand pill behind its
-  icon (24) and label.
+- Capsule 64 high, radius 32, padding 4, 16 from the screen sides. Active tab: a pill behind its
+  icon (24, stroke 1.8) and label, which differs by platform (below).
+- Icons are drawn from the mock-up SVG paths (`iconGlyphs`, names `tabMap`, `tabFeed`, `tabInbox`,
+  `tabProfile`; `react-native-svg`): a folded map, a rounded document with three lines, one round
+  speech bubble, a person outline without a circle. Labels: iOS 10 / 12 / 600 for every tab; Android
+  11 / 14, 700 active and 500 inactive (`tabLabels`).
 - Create button: 56, `primary` fill, `onPrimary` plus icon, label « Créer »; gap about 10 from the
   capsule. Pressing it opens the « Créer » sheet; the active tab does not change.
-- iOS: glass capsule. Android: opaque, 12 above the gesture zone, no blur.
-- **Dark (Decided, in code):** iPhone glass tinted with `materialTint` (dark); Android opaque
-  `surface` with a 1 px `border`. Active tab: a `primarySoft` pill with a `primary` icon and label.
-  Create button: `primary` fill with an `onPrimary` plus. The light theme uses the same roles: the
-  « sand » pill is `primarySoft` with a `primary` icon and label (`primary` on `infoSoft` stays under
-  4.5:1 for a 13 label).
-- Unread count on « Discussions » with a `danger` CountBadge.
+- **Material (Decided in #81, in code since #82):** the near-solid cream capsule of the mock-ups, not
+  glass. iOS: the system blur under `capsuleFill` (`rgba(251,246,236,0.72)` light, `rgba(42,36,32,0.66)`
+  dark), 1 px `capsuleEdge` (white at 70 % light, 14 % dark), shadow `0 8 24` (`boxShadows.capsule`).
+  Android: opaque `surface`, 1 px `border`, shadow `0 6 18`, 12 above the gesture zone, no blur. With
+  Reduce Transparency iOS draws the Android capsule. This replaces the earlier « glass capsule ».
+- **Active tab, by platform (the mock-up wins, #81):** iOS: pill `tabPillIos` (`rgba(156,86,38,0.14)`
+  light, `#453222` dark), icon and label `primary`. Android: pill `tabPillAndroid` (sand `#E9C9A0`,
+  `infoSoft`, in light; `#453222` in dark), icon and label `tabActiveAndroid` (`#1F1A17` in light,
+  `#E0A06C` in dark). Inactive tabs: `tabInactive` (`#1F1A17` light, `textMuted` dark) on both. This
+  replaces the earlier `primarySoft` pill with a `primary` label on both platforms.
+- Create button: `primary` fill with an `onPrimary` plus; iOS 1 px `createEdge` and a fawn shadow
+  `0 8 24` (`boxShadows.create`), Android a fawn shadow `0 6 18`.
+- Unread count on « Discussions » with a `danger` CountBadge and a 2 px ring in the capsule colour
+  (`ring`, 4.5). Android Fil keeps the floating capsule (« Unifié » variant, #81).
 - **Built (Decided, ADR 0068):** one bar drawn by the app on both platforms, no native tabs. It floats
   over the tab screens, which scroll under it and keep its height at their end (`useTabBarInset`).
   iOS: on the home indicator's inset (12 above the edge without one). It steps aside while the
@@ -1116,23 +1136,24 @@ do (« Impossible d'envoyer le souvenir. Réessaie. »).
 
 | Element | iOS | Android |
 |---|---|---|
-| Tab bar | Floating glass capsule, four tabs, create « + » 56 at its right | Same shape, opaque, 12 above the gesture zone; no Material navigation bar |
+| Tab bar | Floating near-solid cream capsule (blur under a cream fill), four tabs, create « + » 56 at its right | Same shape, opaque, 12 above the gesture zone; no Material navigation bar |
 | Create button | Round 56, fawn, right of the capsule | Same (not the square Material floating action button) |
 | Header | Large title on tabs; compact glass header after scroll | Opaque small top app bar; hairline when scrolled |
 | Back | Chevron | Arrow with a shaft; predictive back (enabled in `app.config.ts`; not visible in Expo Go, so not verified on a device) |
 | More | Horizontal « … » | Vertical three dots |
 | Floating controls | Glass circle 44 | Opaque circle 48 with shadow |
 | Sheets | System material | Opaque, drag handle 32 × 4 |
-| Docked action bar | Glass | Opaque, top hairline, upward shadow |
+| Docked action bar | Cream material, top radius 24 | Opaque, square, 1 px top border, upward shadow |
 | Form header | « Annuler » left, centred title | Close icon left, left-aligned title |
 | Press feedback | Scale 0.96 | Ripple |
 | Body font | San Francisco | Roboto |
 | Blur | System (Liquid Glass, blur on older iOS) | None |
 | Touch target | 44 | 48 |
 
-**Dark navigation layer (Decided; the tab bar is in code, ADR 0068):** iOS glass tinted with
-`materialTint` (dark); Android opaque `surface` with a 1 px `border`; active tab `primarySoft` pill with
-a `primary` icon and label; round create button `primary` with an `onPrimary` plus (section 4.18).
+**Dark navigation layer (Decided; the tab bar is in code, ADR 0068, mock-up values since #82):** iOS cream
+capsule in dark (`capsuleFill` `rgba(42,36,32,0.66)`, `capsuleEdge` white at 14 %); Android opaque
+`surface` with a 1 px `border`; active tab a `#453222` pill with a `primary` icon and label on both;
+inactive tabs `textMuted`; round create button `primary` with an `onPrimary` plus (section 4.18).
 
 **Identical on both:** colours, display typeface, cards, coat blocks, sticker badges, mascot, photos,
 buttons, chips, reactions, spacing, radii, copy. Android gains width (412 vs 390 in the mock-ups):
@@ -1270,7 +1291,7 @@ On 05/12/2026, phases A to F of the migration are in code (tokens, primitives, t
 
 **Open design points and known defects (from the device pass, `NOTES/phase-D-device-pass.md`):**
 
-- **iOS tab bar transparency in light mode:** the glass capsule is very transparent over a map or a light page and the round « + » blends into the content. Reduce Transparency makes it opaque. Open design point (is the material denser in light?).
+- **iOS tab bar transparency in light mode:** settled by #81 and #82: the capsule is the mock-up's near-solid cream (blur under `rgba(251,246,236,0.72)`), no longer Liquid Glass.
 - **Walk detail action bar at 130 % text:** the bar stacks its lines and eats the viewport.
 - **Android map pins without a glyph on the emulator** (sometimes), and **Google map tiles staying light in dark mode** until the map is reloaded: both seen on the emulator only, cause not found.
 - **Photo viewer close button contrast:** fixed in F2 (a white veil and a white cross on the black, `viewerColors.control`), seen on iOS and Android in both themes.

@@ -17,6 +17,7 @@ import {
   LARGE_TEXT_SCALE,
   spacing,
   tabBar,
+  tabLabels,
   useFontScale,
   useTheme,
 } from '@/theme';
@@ -183,7 +184,7 @@ export function TabBar({
   onCreate,
   badges = {},
 }: TabBarProps) {
-  const { colors, radii, borderWidths, shadows, motion } = useTheme();
+  const { colors, radii, borderWidths, boxShadows, dark, motion } = useTheme();
   const reducedMotion = useReducedMotion();
   const keyboardShown = useKeyboardShown();
   const hiddenBySheet = useHiddenBySheet();
@@ -208,6 +209,12 @@ export function TabBar({
   // active tab draws its own pill.
   const slidingPill = !reducedMotion && activeLayout !== undefined;
   const android = Platform.OS === 'android';
+  // The pill and the colours of the active tab differ by platform in the mock-ups: iOS keeps the
+  // fawn on a fawn tint, Android a warm-black label on the sand pill (dark: fawn on the dark pill).
+  const pillColor = android ? colors.tabPillAndroid : colors.tabPillIos;
+  const activeColor = android ? 'tabActiveAndroid' : 'primary';
+  // The ring of the unread badge is the colour of the capsule under it.
+  const badgeRing = android || dark ? colors.surface : colors.background;
 
   const capsuleStyle = {
     flex: 1,
@@ -233,7 +240,7 @@ export function TabBar({
             left: 0,
             width: activeLayout.width,
             borderRadius: radii.pill,
-            backgroundColor: colors.primarySoft,
+            backgroundColor: pillColor,
             transform: [{ translateX: activeLayout.x }],
             transitionProperty: ['transform', 'width'],
             transitionDuration: motion.durations.fast,
@@ -244,7 +251,13 @@ export function TabBar({
         const focused = index === state.index;
         const { options } = descriptors[route.key]!;
         const label = typeof options.title === 'string' ? options.title : route.name;
-        const tint = focused ? colors.primary : colors.text;
+        const tintName = focused ? activeColor : 'tabInactive';
+        const tint = colors[tintName];
+        const labelStyle = android
+          ? focused
+            ? tabLabels.androidActive
+            : tabLabels.android
+          : tabLabels.ios;
         const count = badges[route.name] ?? 0;
         return (
           <PressableScale
@@ -287,29 +300,38 @@ export function TabBar({
               paddingHorizontal: spacing.xs,
               borderRadius: radii.pill,
               overflow: 'hidden',
-              backgroundColor: focused && !slidingPill ? colors.primarySoft : undefined,
+              backgroundColor: focused && !slidingPill ? pillColor : undefined,
             }}
           >
-            <View>
-              {options.tabBarIcon?.({ focused, color: tint, size: 0 }) ?? (
-                <Icon name="map" size="lg" color={tint} />
-              )}
-              {count > 0 ? (
-                <View
-                  testID={`tab-badge-${route.name}`}
-                  // The tab's own label already says the count.
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                  style={{ position: 'absolute', top: -spacing.xs, right: -spacing.md }}
-                >
-                  <CountBadge count={count} tone="danger" accessibilityLabel={String(count)} />
-                </View>
-              ) : null}
-            </View>
+            {options.tabBarIcon?.({ focused, color: tint, size: 0 }) ?? (
+              <Icon name="tabMap" size="lg" color={tint} />
+            )}
+            {count > 0 ? (
+              <View
+                testID={`tab-badge-${route.name}`}
+                // The tab's own label already says the count.
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  position: 'absolute',
+                  top: tabBar.badgeTop,
+                  left: '50%',
+                  marginLeft: tabBar.badgeOffsetX,
+                }}
+              >
+                <CountBadge
+                  count={count}
+                  tone="danger"
+                  accessibilityLabel={String(count)}
+                  ring={badgeRing}
+                />
+              </View>
+            ) : null}
             {showLabels ? (
               <Text
-                variant={focused ? 'captionStrong' : 'caption'}
-                color={focused ? 'primary' : 'text'}
+                variant="caption"
+                color={tintName}
+                style={[labelStyle, { marginTop: tabBar.iconGap }]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={tabBar.labelMinScale}
@@ -344,27 +366,11 @@ export function TabBar({
         opacity: hidden ? 0 : 1,
       }}
     >
-      {android ? (
-        <View
-          testID="tab-bar-capsule"
-          style={[
-            capsuleStyle,
-            shadows.floating,
-            {
-              backgroundColor: colors.surface,
-              borderWidth: borderWidths.thin,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          {tabs}
-        </View>
-      ) : (
-        // Charter 4.18: the capsule's glass is tinted with `materialTint`.
-        <Material testID="tab-bar-capsule" tint="material" style={capsuleStyle}>
-          {tabs}
-        </Material>
-      )}
+      {/* The mock-ups' near-solid cream capsule (owner decision of #81): blur under a cream fill on
+          iOS, the opaque `surface` on Android, never glass. */}
+      <Material testID="tab-bar-capsule" tint="cream" style={capsuleStyle}>
+        {tabs}
+      </Material>
       <PressableScale
         testID="create-tab-button"
         accessibilityRole="button"
@@ -374,17 +380,16 @@ export function TabBar({
           onCreate(active);
         }}
         ripple={{ color: colors.onPrimary }}
-        style={[
-          shadows.floating,
-          {
-            width: createButtonSize,
-            height: createButtonSize,
-            borderRadius: radii.pill,
-            backgroundColor: colors.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-          },
-        ]}
+        style={{
+          boxShadow: android ? boxShadows.createOpaque : boxShadows.create,
+          ...(android ? null : { borderWidth: borderWidths.thin, borderColor: colors.createEdge }),
+          width: createButtonSize,
+          height: createButtonSize,
+          borderRadius: radii.pill,
+          backgroundColor: colors.primary,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
       >
         <Icon name="plus" size="lg" color="onPrimary" />
       </PressableScale>

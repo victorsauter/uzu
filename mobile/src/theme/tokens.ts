@@ -61,6 +61,23 @@ export interface ColorTokens {
   glassTint: string;
   /** Light edge of a floating material drawn with the blur (iOS before Liquid Glass). */
   glassEdge: string;
+  /**
+   * Fill of the near-solid cream material of the tab bar capsule and the docked action bar on iOS
+   * (mock-up: `rgba(251,246,236,0.72)` light, `rgba(42,36,32,0.66)` dark), laid over the system blur.
+   */
+  capsuleFill: string;
+  /** 1 px edge of that material (mock-up: `rgba(255,255,255,0.7)` light, `0.14` dark). */
+  capsuleEdge: string;
+  /** 1 px edge of the round create button on iOS (mock-up: white at 35 % in light, 14 % in dark). */
+  createEdge: string;
+  /** Icon and label of an inactive tab (mock-up: warm black in light, `textMuted` in dark). */
+  tabInactive: string;
+  /** Active tab pill on iOS (mock-up: `rgba(156,86,38,0.14)` in light, `#453222` in dark). */
+  tabPillIos: string;
+  /** Active tab pill on Android (mock-up: sand `#E9C9A0` in light, `#453222` in dark). */
+  tabPillAndroid: string;
+  /** Icon and label of the active tab on Android (warm black in light, `#E0A06C` in dark). */
+  tabActiveAndroid: string;
   /** Hairline between rows of a material (menu items, under a floating header). */
   separator: string;
   /**
@@ -109,6 +126,13 @@ export const lightColors: ColorTokens = {
   materialFallback: '#FBF6ECF2',
   glassTint: '#FBF6EC99',
   glassEdge: '#FFFFFFB3',
+  capsuleFill: '#FBF6ECB8',
+  capsuleEdge: '#FFFFFFB3',
+  createEdge: '#FFFFFF59',
+  tabInactive: '#1F1A17',
+  tabPillIos: '#9C562624',
+  tabPillAndroid: '#E9C9A0',
+  tabActiveAndroid: '#1F1A17',
   separator: '#1F1A1726',
   pinCarer: '#3B6B34',
   onPinCarer: '#FFFFFF',
@@ -147,6 +171,13 @@ export const darkColors: ColorTokens = {
   materialFallback: '#2A2420F2',
   glassTint: '#1E1A1740',
   glassEdge: '#FFFFFF2E',
+  capsuleFill: '#2A2420A8',
+  capsuleEdge: '#FFFFFF24',
+  createEdge: '#FFFFFF24',
+  tabInactive: '#BFAE9A',
+  tabPillIos: '#453222',
+  tabPillAndroid: '#453222',
+  tabActiveAndroid: '#E0A06C',
   separator: '#F6EEE226',
   pinCarer: '#9DCB8D',
   onPinCarer: '#10240C',
@@ -250,7 +281,62 @@ export const tabBar = {
   labelsMinWidth: 216,
   /** Smallest a label may shrink to fit its tab before it would be cut. */
   labelMinScale: 0.85,
+  /** Between a tab's icon and its label. */
+  iconGap: 2,
+  /** Stroke of the tab icons, drawn in a 24 box (`iconStroke`). */
+  iconStroke: 1.8,
+  /** Where the unread badge sits on the icon: from the top of the tab, and from the icon's centre. */
+  badgeTop: 4,
+  badgeOffsetX: 6,
 } as const;
+
+/** Top corner radius of the docked action bar on iOS (mock-up: 24); on Android the bar is square. */
+export const dockRadius = 24;
+
+/**
+ * Labels of the tabs, from the mock-ups (not text roles: `Text` does not take them): iOS 10/12/600
+ * for every tab, Android 11/14 with 500 inactive and 700 active.
+ */
+export const tabLabels = {
+  ios: { fontSize: 10, lineHeight: 12, fontWeight: '600' },
+  android: { fontSize: 11, lineHeight: 14, fontWeight: '500' },
+  androidActive: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
+} as const;
+
+/**
+ * The unread badge of a tab (mock-up): 18 at least, radius 9, a 2 px ring in the colour of the bar
+ * under it, 11/14/700. The ring is inside the 18: the red disc is 14.
+ */
+export const tabBadge = {
+  size: 18,
+  ring: 2,
+  paddingHorizontal: 5,
+  label: { fontSize: 11, lineHeight: 14, fontWeight: '700' },
+} as const;
+
+/** One shape of a drawn glyph: a path, or a rounded rectangle. */
+export type GlyphShape =
+  { path: string } | { rect: { x: number; y: number; width: number; height: number; rx: number } };
+
+/**
+ * Icons drawn from the SVG paths of the mock-ups (24 box, outline, `tabBar.iconStroke`, round caps
+ * and joins), the same on iOS and Android: the four tabs. The symbols above stay for everything else.
+ */
+export const iconGlyphs = {
+  tabMap: [
+    { path: 'M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2z' },
+    { path: 'M9 4.5v13M15 6.5v13' },
+  ],
+  tabFeed: [
+    { rect: { x: 4, y: 3.5, width: 16, height: 17, rx: 3.5 } },
+    { path: 'M8 8.5h8M8 12.5h8M8 16.5h5' },
+  ],
+  tabInbox: [{ path: 'M20 11.5a8 8 0 0 1-11.7 7.1L4 19.8l1.2-4A8 8 0 1 1 20 11.5z' }],
+  tabProfile: [
+    { path: 'M12 4.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' },
+    { path: 'M4.5 20a7.5 7.5 0 0 1 15 0' },
+  ],
+} as const satisfies Record<string, readonly GlyphShape[]>;
 
 /** Avatar diameters (charter 3.5). */
 export const avatarSizes = {
@@ -485,8 +571,10 @@ export const opacity = {
 } as const;
 
 export const typography = {
-  /** Title of a tab screen (feed greeting, « Discussions »), big numbers. */
+  /** Title of a tab screen (« Discussions »), big numbers. */
   display: { fontSize: 34, lineHeight: 40, fontWeight: '800' },
+  /** The feed greeting, one step under `display` (mock-up: 30/34). */
+  displayCompact: { fontSize: 30, lineHeight: 34, fontWeight: '800' },
   title: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
   heading: { fontSize: 22, lineHeight: 28, fontWeight: '700' },
   subheading: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
@@ -633,6 +721,41 @@ export const shadows = {
   },
 } as const;
 
+/**
+ * Shadows of the chrome drawn from the mock-ups, as CSS `box-shadow` strings (React Native's
+ * `boxShadow`, on both platforms; an Android elevation cannot cast upwards). `*Opaque` is the
+ * variant of the opaque material (Android, « Réduire la transparence »).
+ */
+export interface BoxShadowTokens {
+  /** Tab bar capsule. */
+  capsule: string;
+  capsuleOpaque: string;
+  /** The round create button of the tab bar. */
+  create: string;
+  createOpaque: string;
+  /** The docked action bar, casting upwards. */
+  dock: string;
+  dockOpaque: string;
+}
+
+export const boxShadows: BoxShadowTokens = {
+  capsule: '0 8px 24px rgba(31,26,23,0.14)',
+  capsuleOpaque: '0 6px 18px rgba(31,26,23,0.16)',
+  create: '0 8px 24px rgba(156,86,38,0.32)',
+  createOpaque: '0 6px 18px rgba(156,86,38,0.32)',
+  dock: '0 -8px 24px rgba(31,26,23,0.10)',
+  dockOpaque: '0 -2px 12px rgba(31,26,23,0.08)',
+};
+
+export const darkBoxShadows: BoxShadowTokens = {
+  capsule: '0 8px 24px rgba(0,0,0,0.45)',
+  capsuleOpaque: '0 6px 18px rgba(0,0,0,0.5)',
+  create: '0 8px 24px rgba(0,0,0,0.45)',
+  createOpaque: '0 6px 18px rgba(0,0,0,0.5)',
+  dock: '0 -8px 24px rgba(0,0,0,0.45)',
+  dockOpaque: '0 -6px 18px rgba(0,0,0,0.5)',
+};
+
 /** One shadow of `shadows`, widened so that a theme can swap values. */
 export interface ShadowStyle {
   shadowColor: string;
@@ -680,6 +803,8 @@ export interface Theme {
   readingWidth: number;
   createButtonSize: number;
   tabBar: typeof tabBar;
+  tabLabels: typeof tabLabels;
+  tabBadge: typeof tabBadge;
   avatarSizes: typeof avatarSizes;
   iconSizes: typeof iconSizes;
   badgeSizes: typeof badgeSizes;
@@ -700,6 +825,7 @@ export interface Theme {
   buttonPaddings: typeof buttonPaddings;
   motion: typeof motion;
   shadows: ShadowTokens;
+  boxShadows: BoxShadowTokens;
   material: (typeof materials)['light' | 'dark'];
 }
 
@@ -717,6 +843,8 @@ export const lightTheme: Theme = {
   readingWidth,
   createButtonSize,
   tabBar,
+  tabLabels,
+  tabBadge,
   avatarSizes,
   iconSizes,
   badgeSizes,
@@ -737,6 +865,7 @@ export const lightTheme: Theme = {
   buttonPaddings,
   motion,
   shadows,
+  boxShadows,
   material: materials.light,
 };
 
@@ -745,5 +874,6 @@ export const darkTheme: Theme = {
   dark: true,
   colors: darkColors,
   shadows: darkShadows,
+  boxShadows: darkBoxShadows,
   material: materials.dark,
 };

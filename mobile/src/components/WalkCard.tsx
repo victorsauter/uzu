@@ -2,19 +2,31 @@ import { View } from 'react-native';
 
 import { useIntentPrefetch } from '@/api/prefetch';
 import type { GeoPoint, MyRegistration, WalkSummary } from '@/api/types';
-import { formatDuration, formatWalkStart } from '@/lib/dates';
+import { formatDuration, formatShortWalkStart, formatWalkStart } from '@/lib/dates';
 import { distanceMeters, formatDistance } from '@/lib/geo';
+import { WALK_STYLE } from '@/lib/mapKinds';
 import { enumLabel, format, plural, t } from '@/strings';
 import { useLineLimit, useTheme } from '@/theme';
 
 import { Badge } from './Badge';
 import { Card } from './Card';
 import { CoatBlock } from './CoatBlock';
+import { ResultHero } from './ResultHero';
+import { ResultRow, ResultRowFacts } from './ResultRow';
 import { StickerBadge } from './StickerBadge';
 import { Text } from './Text';
 
+/**
+ * `card` (default): the white card of the lists. `hero` and `row`: the two forms of the map's
+ * panel (mock-up « Carte »): the first result as a fawn coat block, the others as compact rows.
+ */
+export type WalkCardVariant = 'card' | 'hero' | 'row';
+
+const noop = () => {};
+
 export interface WalkCardProps {
   walk: WalkSummary;
+  variant?: WalkCardVariant;
   onPress?: () => void;
   /** Distance is measured from here when known (the user's position), else the API's. */
   origin?: GeoPoint | null;
@@ -56,6 +68,7 @@ export function sizesLabel(sizes: WalkSummary['allowedSizes']): string {
  */
 export function WalkCard({
   walk,
+  variant = 'card',
   onPress,
   origin,
   now = new Date(),
@@ -132,6 +145,78 @@ export function WalkCard({
       />
     ) : null,
   ].filter(Boolean);
+
+  if (variant === 'hero') {
+    // The first result of the panel: the fawn block, its states in the kicker, the places left on
+    // the sticker. The whole block opens the walk.
+    const kicker = [
+      t.map.kindWalk,
+      walk.isProfessional ? t.walk.professional : null,
+      cancelled ? t.walk.cancelled : null,
+      registration === 'pending' ? t.walk.pending : null,
+      registration === 'registered' ? t.walk.registered : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return (
+      <ResultHero
+        kind={WALK_STYLE}
+        kicker={kicker}
+        sticker={
+          full
+            ? t.walk.full
+            : plural(t.walk.placesLeft, Math.max(walk.maxDogs - walk.acceptedDogsCount, 0))
+        }
+        title={walk.title}
+        detail={`${when} · ${duration}`}
+        place={where}
+        onPress={onPress ?? noop}
+        onPressIn={onPress ? () => intent.walk(walk.id) : undefined}
+        accessibilityLabel={onPress ? `${summary}, ${t.map.openWalk}` : summary}
+      />
+    );
+  }
+
+  if (variant === 'row') {
+    const left = Math.max(walk.maxDogs - walk.acceptedDogsCount, 0);
+    const states = [
+      walk.isProfessional ? t.walk.professional : null,
+      cancelled ? t.walk.cancelled : null,
+      registration === 'pending' ? t.walk.pending : null,
+      registration === 'registered' ? t.walk.registered : null,
+    ].filter(Boolean);
+    const facts = [
+      formatShortWalkStart(walk.startsAt, now),
+      distance !== undefined
+        ? format(t.walk.distance, { distance: formatDistance(distance) })
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return (
+      <ResultRow
+        kind={WALK_STYLE}
+        title={walk.title}
+        struck={cancelled}
+        subtitle={
+          <ResultRowFacts>
+            {`${facts} · `}
+            {full ? (
+              t.walk.full
+            ) : (
+              <Text variant="captionStrong" color="primary">
+                {plural(t.walk.placesCount, left)}
+              </Text>
+            )}
+            {states.length > 0 ? ` · ${states.join(' · ')}` : ''}
+          </ResultRowFacts>
+        }
+        onPress={onPress ?? noop}
+        onPressIn={onPress ? () => intent.walk(walk.id) : undefined}
+        accessibilityLabel={summary}
+      />
+    );
+  }
 
   if (selected) {
     // The walk touched on the map is the strong element of the panel: the fawn coat block, with

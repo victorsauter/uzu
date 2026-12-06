@@ -222,11 +222,15 @@ describe('« Annuler » in the panel', () => {
       expect(sheetPosition()).toBe(position);
       expect(input().props.value).toBe('');
       expect(searchShown()).toBe(false);
-      // The list is back, with its data, the chips and the caption.
-      expect(screen.getByText(lake.title)).toBeTruthy();
+      // The list is back, with its data, the chips and the caption. At the low position the body
+      // is there but hidden under the tab bar, so it is looked up with the hidden elements too.
+      const all = { includeHiddenElements: true };
+      expect(screen.getByText(lake.title, all)).toBeTruthy();
       expect(screen.queryByTestId('search-results')).toBeNull();
       expect(screen.getByTestId('map-filter-chips')).toBeTruthy();
-      expect(screen.getByTestId('panel-count')).toHaveTextContent('2 résultats');
+      expect(screen.getByTestId('panel-count', all).props.accessibilityLabel).toContain(
+        '2 résultats',
+      );
     },
   );
 

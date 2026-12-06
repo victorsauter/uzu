@@ -131,6 +131,9 @@ describe('typography', () => {
       'review.reportDeletedAuthor',
       'walk.goesWith',
       'walk.distance',
+      // « 21 » is drawn big before it: « résultats à flairer autour de toi ».
+      'map.resultCountLabel',
+      'discover.resultCountLabel',
       'walk.registeredBy',
       'thread.sentAt',
       'souvenir.add',
@@ -294,6 +297,12 @@ describe('plural forms for 0, 1 and many', () => {
     expect(plural(t.map.resultCount, 1)).toBe('1 résultat');
     expect(plural(t.map.resultCount, 12)).toBe('12 résultats');
     expect(format(t.discover.resultCountCapped, { count: 100 })).toBe('100+ balades');
+    expect(plural(t.map.resultCountLabel, 1)).toBe('résultat à flairer autour de toi');
+    expect(plural(t.map.resultCountLabel, 21)).toBe('résultats à flairer autour de toi');
+    expect(plural(t.discover.resultCountLabel, 1)).toBe('balade à flairer autour de toi');
+    expect(plural(t.discover.resultCountLabel, 8)).toBe('balades à flairer autour de toi');
+    expect(plural(t.walk.placesCount, 1)).toBe('1 place');
+    expect(plural(t.walk.placesCount, 3)).toBe('3 places');
     expect(t.discover.noWalkCount).toBe('Aucune balade');
     expect(t.map.noResultCount).toBe('Aucun résultat');
   });

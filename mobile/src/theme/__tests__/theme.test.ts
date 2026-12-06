@@ -26,6 +26,7 @@ import {
   darkTheme,
   dogTag,
   grabber,
+  mapPanel,
   sheet,
   iconSizes,
   lightColors,
@@ -110,6 +111,13 @@ const pairs: [keyof ColorTokens, keyof ColorTokens, number][] = [
   ['pinClub', 'background', 3],
   ['pinRequest', 'surface', 3],
   ['pinRequest', 'background', 3],
+  // The results panel of the map (mock-up « Carte »): text, count and cards on the panel.
+  ['text', 'panel', 4.5],
+  ['textMuted', 'panel', 4.5],
+  ['text', 'panelCard', 4.5],
+  ['textMuted', 'panelCard', 4.5],
+  ['primary', 'panelCard', 4.5], // « 3 places » in a row
+  ['carerMark', 'successSoft', 3], // the house on its disc
 ];
 
 describe.each([
@@ -264,7 +272,16 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(mapPicker).toEqual({ height: 240 });
     expect(detailMap).toEqual({ height: 250 });
     expect(statusDot).toEqual({ size: 10, inset: 6 });
-    expect(grabber).toEqual({ width: 36, height: 5, sideSlop: 80 });
+    expect(grabber).toEqual({
+      width: 36,
+      height: 5,
+      sideSlop: 80,
+      top: 6,
+      gap: 5,
+      opacity: 0.3,
+      darkOpacity: 0.4,
+      android: { width: 32, height: 4, top: 12, gap: 8, opacity: 0.4 },
+    });
     expect(sheet).toEqual({ handleWidth: 32, handleHeight: 4, handlePadding: 10 });
   });
 
@@ -302,6 +319,50 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(strokes(iconGlyphs.rowRoute).every((width) => width === undefined)).toBe(true);
   });
 
+  it('draws the glyphs of the map panel from the mock-up paths: filled paw, outline house', () => {
+    expect(iconGlyphs.pawMark.every((shape) => shape.filled === true)).toBe(true);
+    expect((iconGlyphs.houseMark as readonly GlyphShape[]).some((shape) => shape.filled)).toBe(
+      false,
+    );
+    for (const name of [
+      'calendarMark',
+      'locateMark',
+      'slidersMark',
+      'searchMark',
+      'houseMark',
+    ] as const) {
+      expect(iconGlyphs[name].length).toBeGreaterThan(0);
+    }
+    expect(iconGlyphs.locateMark).toEqual([{ path: 'M20 4 4 10.5l7 2.5 2.5 7z' }]);
+  });
+
+  it('has the panel measures of the « Carte » mock-up and its colours, light and dark', () => {
+    expect(mapPanel.field).toEqual({
+      paddingHorizontal: 18,
+      gap: 10,
+      input: { fontSize: 17, lineHeight: 22, fontWeight: '400' },
+    });
+    expect(mapPanel.chip).toEqual({ paddingHorizontal: 14, gap: 6 });
+    expect(mapPanel.chipFade).toBe(64);
+    expect(mapPanel.count).toEqual({ height: 28, gap: 6 });
+    expect(mapPanel.hero.title).toEqual({ fontSize: 20, lineHeight: 24 });
+    expect(mapPanel.hero.placeWeight).toBe('500');
+    expect(mapPanel.hero.kickerHeight).toBe(28);
+    expect(mapPanel.sticker).toEqual({ height: 26, paddingHorizontal: 10 });
+    expect(mapPanel.row).toEqual({ gap: 12, lineGap: 2 });
+    expect(controlHeights.lg).toBe(52);
+    expect(lightColors.panel).toBe('#FBF6EC');
+    expect(lightColors.panelCard).toBe('#FFFDF9');
+    expect(lightColors.carerMark).toBe('#3B6B34');
+    expect(darkColors.panel).toBe('#2A2420');
+    expect(darkColors.panelCard).toBe('#362F29');
+    expect(darkColors.carerMark).toBe('#B5CC8A');
+    expect(boxShadows.panel).toBe('0 -6px 24px rgba(31,26,23,0.10)');
+    expect(darkBoxShadows.panel).toBe('0 -6px 24px rgba(0,0,0,0.4)');
+    expect(boxShadows.mapButtonOpaque).toBe('0 2px 8px rgba(31,26,23,0.16)');
+    expect(darkBoxShadows.mapButtonOpaque).toBe('0 6px 18px rgba(0,0,0,0.5)');
+  });
+
   it('has the coat block button colours of the charter, light and dark', () => {
     // Light: the tonal button of the warm-black block is #3A291B with a sand label (charter 4.7).
     expect(lightColors.coatButton).toBe('#3A291B');
@@ -329,7 +390,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
 
   it('has the border widths and the opacities', () => {
     expect(borderWidths).toEqual({ hairline: StyleSheet.hairlineWidth, thin: 1, control: 1.5 });
-    expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, veil: 0.5, ripple: 0.12 });
+    expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, ripple: 0.12 });
   });
 
   it('has the display and captionStrong roles, and the button label sizes apart', () => {
@@ -384,7 +445,6 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(darkShadows.card.elevation).toBe(0);
     expect(darkShadows.floating).toBe(shadows.floating);
     expect(darkShadows.menu).toBe(shadows.menu);
-    expect(darkShadows.panel).toBe(shadows.panel);
   });
 
   it('has the card shadow, with an Android elevation, in warm black', () => {

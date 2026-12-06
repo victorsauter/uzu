@@ -216,3 +216,16 @@ describe('large text', () => {
     }
   });
 });
+
+describe('StickerBadge compact (the first result of the map panel)', () => {
+  it('is 26 high with 10 on each side, still slanted', async () => {
+    await renderWithTheme(<StickerBadge label="8 places restantes" compact />);
+    expect(style(screen.getByTestId('sticker-badge-face'))).toMatchObject({
+      minHeight: 26,
+      paddingHorizontal: 10,
+    });
+    expect(style(screen.getByLabelText('8 places restantes')).transform).toEqual([
+      { rotate: '-2deg' },
+    ]);
+  });
+});

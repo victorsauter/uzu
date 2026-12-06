@@ -10,28 +10,22 @@ import {
   Keyboard,
   Platform,
   Pressable,
-  StyleSheet,
   View,
   type LayoutChangeEvent,
   type ViewInstance,
 } from 'react-native';
 import type MapView from 'react-native-maps';
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
+import Animated, { useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isSearchCapped } from '@/api/walks';
 import {
   EmptyState,
   ErrorState,
-  Material,
   PlaceCard,
   SkeletonList,
   Text,
+  useIconButtonMetrics,
   useTabBarInset,
   WalkCard,
   WalksMap,
@@ -40,6 +34,7 @@ import { DEFAULT_CENTER, regionAround } from '@/lib/geo';
 import { haptics } from '@/lib/haptics';
 import type { UserLocation } from '@/lib/location';
 import { format, t } from '@/strings';
+import { withAlpha } from '@/lib/color';
 import { useLargeText, useTheme } from '@/theme';
 
 import { FiltersSheet } from './FiltersSheet';
@@ -146,7 +141,11 @@ export function PanelLayout({
   location: UserLocation;
   filterState: DiscoverFilterState;
 }) {
-  const { colors, radii, spacing, shadows, minTouchSize, controlHeights, grabber } = useTheme();
+  const { dark, colors, radii, spacing, grabber: grabberTokens, mapPanel, motion } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const { box: buttonBox, drawn: buttonDrawn } = useIconButtonMetrics('map');
+  const grabber =
+    Platform.OS === 'android' ? { ...grabberTokens, ...grabberTokens.android } : grabberTokens;
   const insets = useSafeAreaInsets();
   const largeText = useLargeText();
   const { openWalk, createWalk, openPlace, openOrganization, openMember } = useDiscoverNavigation();
@@ -181,8 +180,6 @@ export function PanelLayout({
 
   const origin = location.coords ?? DEFAULT_CENTER;
   const items = useMemo(() => mapItems(walks, places, origin), [walks, places, origin]);
-  // Walk cards say they are walks once other kinds share the list.
-  const mixed = places.length > 0;
 
   // The low position follows the real height of the pinned top of the panel (grabber, search
   // field, chips), above the floating tab bar: larger text makes it taller, and the chips wrap
@@ -289,6 +286,9 @@ export function PanelLayout({
     walkWording: area.walkWording,
   });
   const action = GRABBER_ACTION[position];
+  // At the low position only the field and the chips show (see `panel-body`); while searching the
+  // results hide themselves.
+  const lowHidden = position === 0 && !searchOpen;
 
   const listEmpty =
     !located || area.pending ? (
@@ -338,11 +338,12 @@ export function PanelLayout({
         pointerEvents={position === 2 ? 'none' : 'box-none'}
         accessibilityElementsHidden={position === 2}
         importantForAccessibility={position === 2 ? 'no-hide-descendants' : 'auto'}
-        // The button (not its larger touch area) keeps the screen's margin.
+        // 8 under the Agenda button (which is 12 under the status bar); the button (not its
+        // larger touch area) keeps the screen's margin.
         style={{
           position: 'absolute',
-          top: insets.top + minTouchSize,
-          right: spacing.lg - (minTouchSize - controlHeights.md) / 2,
+          top: insets.top + spacing.md + buttonBox + spacing.sm,
+          right: spacing.lg - (buttonBox - buttonDrawn) / 2,
         }}
       >
         <LocateButton location={location} map={map} hidden={position === 2} />
@@ -379,7 +380,6 @@ export function PanelLayout({
         // The panel itself is not one accessible element: its handle and cards are.
         accessible={false}
         backgroundComponent={PanelBackground}
-        style={shadows.panel}
       >
         <View
           testID="panel-pinned"
@@ -392,10 +392,10 @@ export function PanelLayout({
             if (Math.abs(height - pinnedHeight) > 1) setPinnedHeight(height);
           }}
           style={{
-            paddingTop: spacing.sm,
-            paddingBottom: spacing.sm,
+            paddingTop: grabber.top,
+            // The mock-up's 12 under the chips, so that they do not touch the top of the tab bar.
+            paddingBottom: spacing.md,
             paddingHorizontal: spacing.lg,
-            gap: spacing.sm,
           }}
         >
           {/* The accessible button that moves the panel (low → middle → high → low): its
@@ -410,7 +410,7 @@ export function PanelLayout({
             onPress={() => moveTo(NEXT_POSITION[position])}
             hitSlop={{
               top: spacing.sm,
-              bottom: spacing.sm,
+              bottom: grabber.gap,
               left: grabber.sideSlop,
               right: grabber.sideSlop,
             }}
@@ -418,8 +418,13 @@ export function PanelLayout({
               alignSelf: 'center',
               width: grabber.width,
               height: grabber.height,
+              // Between the grabber and the field: 5 on iOS, 8 on Android (mock-up « Carte »).
+              marginBottom: grabber.gap,
               borderRadius: radii.pill,
-              backgroundColor: colors.border,
+              backgroundColor: withAlpha(
+                colors.textMuted,
+                dark ? grabber.darkOpacity : grabber.opacity,
+              ),
             }}
           />
           <SearchAndFilters
@@ -441,118 +446,145 @@ export function PanelLayout({
             }
             controls={!searchOpen}
             wrap={largeText}
+            onPanel
+            style={{ gap: spacing.md }}
           />
         </View>
-        {/* Under the chips, below the low position (hidden behind the tab bar there): the
-            count. Not while searching: the field and « Annuler » stand alone. */}
-        {searchOpen ? null : (
-          <View
-            testID="panel-count-band"
-            style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }}
-          >
-            {/* Not a live region: it changes at each move of the map. */}
-            <Text
+        {/* Everything under the pinned top (the count, the notices and the list): at the low position
+            the panel shows only the field and the chips above the tab bar, so the rest is hidden
+            instead of peeking out around the bar (mock-up « Carte », collapsed panel). */}
+        <Animated.View
+          testID="panel-body"
+          pointerEvents={lowHidden ? 'none' : 'box-none'}
+          accessibilityElementsHidden={lowHidden}
+          importantForAccessibility={lowHidden ? 'no-hide-descendants' : 'auto'}
+          style={{
+            flex: 1,
+            opacity: lowHidden ? 0 : 1,
+            transitionProperty: 'opacity',
+            transitionDuration: reducedMotion ? 0 : motion.durations.fade,
+          }}
+        >
+          {/* Under the chips, below the low position (hidden behind the tab bar there): the count.
+            Not while searching: the field and « Annuler » stand alone. */}
+          {searchOpen ? null : (
+            <View
               testID="panel-count"
-              variant="caption"
-              color="textMuted"
-              numberOfLines={largeText ? 2 : 1}
+              // Not a live region: it changes at each move of the map. Read as one sentence.
+              accessible
+              accessibilityLabel={
+                count ? [count.number, count.label].filter(Boolean).join(' ') : undefined
+              }
+              style={{
+                minHeight: mapPanel.count.height,
+                paddingHorizontal: spacing.lg,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: mapPanel.count.gap,
+              }}
             >
-              {count ?? ''}
-            </Text>
-          </View>
-        )}
-        {searchOpen ? (
-          // The search replaces the list (which comes back as it was: its data lives on). At
-          // the low position its rows are hidden: only the field shows.
-          <MapSearchResults
-            search={textSearch}
-            onChoose={chooseResult}
-            List={BottomSheetSectionList as unknown as SearchListComponent}
-            keyboardInset={keyboardInset}
-            hidden={position === 0}
-          />
-        ) : (
-          <>
-            <View>
-              {area.walksOn ? (
-                <StaleNotice
-                  isRefetchError={search.isRefetchError}
-                  dataUpdatedAt={search.dataUpdatedAt}
-                  style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }}
-                />
+              {count?.number ? (
+                <Text variant="heading" face="display" accessible={false}>
+                  {count.number}
+                </Text>
               ) : null}
-              {/* Without walks and with nothing to show, the list itself shows the error. */}
-              {area.placesFailed && (area.walksOn || items.length > 0) ? (
-                <PlacesErrorNotice
-                  onRetry={() => void area.placesQuery.refetch()}
-                  style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }}
-                />
-              ) : null}
+              <Text
+                variant="detail"
+                color="textMuted"
+                accessible={false}
+                numberOfLines={largeText ? 2 : 1}
+                style={{ flexShrink: 1 }}
+              >
+                {count?.label ?? ''}
+              </Text>
             </View>
-            {/* No pull-to-refresh here: at the high position it captures the downward
+          )}
+          {searchOpen ? (
+            // The search replaces the list (which comes back as it was: its data lives on). At
+            // the low position its rows are hidden: only the field shows.
+            <MapSearchResults
+              search={textSearch}
+              onChoose={chooseResult}
+              List={BottomSheetSectionList as unknown as SearchListComponent}
+              keyboardInset={keyboardInset}
+              hidden={position === 0}
+            />
+          ) : (
+            <>
+              <View>
+                {area.walksOn ? (
+                  <StaleNotice
+                    isRefetchError={search.isRefetchError}
+                    dataUpdatedAt={search.dataUpdatedAt}
+                    style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }}
+                  />
+                ) : null}
+                {/* Without walks and with nothing to show, the list itself shows the error. */}
+                {area.placesFailed && (area.walksOn || items.length > 0) ? (
+                  <PlacesErrorNotice
+                    onRetry={() => void area.placesQuery.refetch()}
+                    style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xs }}
+                  />
+                ) : null}
+              </View>
+              {/* No pull-to-refresh here: at the high position it captures the downward
             drag meant to lower the panel. The search refreshes by itself: when the map moves,
             when a filter changes, on coming back to the tab after 30 s, and every minute while
             the tab is shown (`MAP_AUTO_REFRESH_MS`, silent). The data changes under the list
             without moving it: nothing here resets the scroll offset. */}
-            <BottomSheetFlatList
-              ref={list}
-              testID="walks-panel-list"
-              data={shown}
-              extraData={selectedKey}
-              keyExtractor={(item: MapItem) => item.key}
-              contentContainerStyle={{
-                paddingHorizontal: spacing.lg,
-                paddingTop: spacing.xs,
-                // The last card scrolls clear of the floating tab bar.
-                paddingBottom: spacing.xl + tabBarInset,
-                gap: spacing.md,
-                flexGrow: 1,
-              }}
-              scrollIndicatorInsets={{ bottom: tabBarInset }}
-              renderItem={({ item }: { item: MapItem }) =>
-                item.type === 'walk' ? (
-                  item.key === selectedKey ? (
-                    // Touched on the map: the fawn coat block (the one strong element), the
-                    // whole block opens the walk.
+              <BottomSheetFlatList
+                ref={list}
+                testID="walks-panel-list"
+                data={shown}
+                extraData={selectedKey}
+                keyExtractor={(item: MapItem) => item.key}
+                contentContainerStyle={{
+                  paddingHorizontal: spacing.lg,
+                  paddingTop: spacing.md,
+                  // The last card scrolls clear of the floating tab bar.
+                  paddingBottom: spacing.xl + tabBarInset,
+                  gap: spacing.md,
+                  flexGrow: 1,
+                }}
+                scrollIndicatorInsets={{ bottom: tabBarInset }}
+                renderItem={({ item, index }: { item: MapItem; index: number }) => {
+                  // The first result is the one strong element of the panel (the walk touched on the
+                  // map comes first): a fawn coat block; the others are compact rows.
+                  const variant = index === 0 ? 'hero' : 'row';
+                  return item.type === 'walk' ? (
                     <WalkCard
                       walk={item.walk}
+                      variant={variant}
                       origin={location.coords}
-                      selected
-                      showKind={mixed}
+                      selected={item.key === selectedKey}
                       onPress={() => openWalk(item.walk.id)}
                     />
                   ) : (
-                    <WalkCard
-                      walk={item.walk}
+                    <PlaceCard
+                      place={item.place}
+                      variant={variant}
                       origin={location.coords}
-                      showKind={mixed}
-                      onPress={() => openWalk(item.walk.id)}
+                      selected={item.key === selectedKey}
+                      onOpen={() => openPlace(item.place)}
                     />
-                  )
-                ) : (
-                  <PlaceCard
-                    place={item.place}
-                    origin={location.coords}
-                    selected={item.key === selectedKey}
-                    onOpen={() => openPlace(item.place)}
-                  />
-                )
-              }
-              // At the top of the list, not centred in it: the list is as tall as the high
-              // position, so its centre is off screen at the middle one, where the loading,
-              // empty and error states (and « Réessayer ») must stay visible.
-              ListEmptyComponent={<View testID="panel-list-state">{listEmpty}</View>}
-              ListFooterComponent={
-                // The search stopped at its maximum: the list is partial.
-                area.walksOn && isSearchCapped(walks.length) ? (
-                  <Text testID="panel-capped" variant="caption" color="textMuted">
-                    {format(t.discover.zoneCountPartial, { count: walks.length })}
-                  </Text>
-                ) : undefined
-              }
-            />
-          </>
-        )}
+                  );
+                }}
+                // At the top of the list, not centred in it: the list is as tall as the high
+                // position, so its centre is off screen at the middle one, where the loading,
+                // empty and error states (and « Réessayer ») must stay visible.
+                ListEmptyComponent={<View testID="panel-list-state">{listEmpty}</View>}
+                ListFooterComponent={
+                  // The search stopped at its maximum: the list is partial.
+                  area.walksOn && isSearchCapped(walks.length) ? (
+                    <Text testID="panel-capped" variant="caption" color="textMuted">
+                      {format(t.discover.zoneCountPartial, { count: walks.length })}
+                    </Text>
+                  ) : undefined
+                }
+              />
+            </>
+          )}
+        </Animated.View>
       </BottomSheet>
       <MapTopControls
         notice={locationUnknown(location) ? t.discover.locationDenied : null}
@@ -572,32 +604,23 @@ export function PanelLayout({
 }
 
 /**
- * The panel's background: the floating material at the low and middle
- * positions, where it sits over the map like the pills; it turns opaque on the
- * way to the high position, where it holds a long list (as iOS sheets do).
- * The fade is a layer inside the material: glass must keep its full opacity.
- * At rest the layer already veils the glass a little (`PANEL_VEIL`), so that
- * the panel leans towards the warm background rather than the green of the map.
+ * The panel's background: solid, the cream `panel` of the mock-up (the `surface` in dark), radius 28
+ * at the top, and its shadow cast upwards (`0 -6px 24px`). Opaque at every position: no glass and
+ * nothing of the map showing through (owner decision of #81).
  */
-/** Opacity of the background layer over the panel's glass at the low and middle positions. */
-const PANEL_VEIL = 0.5;
-
-export function PanelBackground({ style, animatedIndex }: BottomSheetBackgroundProps) {
-  const { colors, radii } = useTheme();
-  const corners = { borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl };
-  const opaqueStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(animatedIndex.value, [1, 2], [PANEL_VEIL, 1], Extrapolation.CLAMP),
-  }));
+export function PanelBackground({ style }: BottomSheetBackgroundProps) {
+  const { colors, radii, boxShadows } = useTheme();
   return (
-    <Material style={[style, corners]}>
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          corners,
-          { backgroundColor: colors.background },
-          opaqueStyle,
-        ]}
-      />
-    </Material>
+    <View
+      style={[
+        style,
+        {
+          backgroundColor: colors.panel,
+          borderTopLeftRadius: radii.xl,
+          borderTopRightRadius: radii.xl,
+          boxShadow: boxShadows.panel,
+        },
+      ]}
+    />
   );
 }

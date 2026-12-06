@@ -86,6 +86,18 @@ export interface ColorTokens {
    */
   rowHairline: string;
   /**
+   * Fill of the map's results panel (mock-up « Carte »: `#FBF6EC` in light, the `surface` `#2A2420`
+   * in dark, where the screen background would be too dark under the cards).
+   */
+  panel: string;
+  /** Fill of a result card on that panel (mock-up: `#FFFDF9` in light, `#362F29` in dark). */
+  panelCard: string;
+  /**
+   * The glyph of the carer mark on its soft disc and in its chip (mock-up « Carte »: `#3B6B34` in
+   * light, `#B5CC8A` in dark; the disc is `successSoft`).
+   */
+  carerMark: string;
+  /**
    * Map markers other than walks (walks keep `primary`, or `pro` for professional ones), ADR 0054.
    * Each kind also has its own glyph: the colour is never the only cue. `pinX` is the mark
    * (and the dashed ring of an approximate marker), `onPinX` the glyph drawn on it.
@@ -140,6 +152,9 @@ export const lightColors: ColorTokens = {
   tabActiveAndroid: '#1F1A17',
   separator: '#1F1A1726',
   rowHairline: '#EFE4D4',
+  panel: '#FBF6EC',
+  panelCard: '#FFFDF9',
+  carerMark: '#3B6B34',
   pinCarer: '#3B6B34',
   onPinCarer: '#FFFFFF',
   pinBusiness: '#2B5A8A',
@@ -186,6 +201,9 @@ export const darkColors: ColorTokens = {
   tabActiveAndroid: '#E0A06C',
   separator: '#F6EEE226',
   rowHairline: '#F6EEE224',
+  panel: '#2A2420',
+  panelCard: '#362F29',
+  carerMark: '#B5CC8A',
   pinCarer: '#9DCB8D',
   onPinCarer: '#10240C',
   pinBusiness: '#93BBE8',
@@ -409,7 +427,7 @@ export const iconGlyphs = {
   ],
   /** « Modifier mon profil ». */
   editPencil: [{ path: 'M4 20h4L19 9l-4-4L4 16v4z' }, { path: 'M13.5 6.5l4 4' }],
-  /** The filled paw of the Discussions mock-up: walk avatar, « Balades » chip, next-walk kicker. */
+  /** The filled paw of the mock-ups: walk avatar, « Balades » chip, kicker of a walk, next-walk kicker. */
   pawMark: [
     { ellipse: { cx: 6, cy: 10, rx: 2, ry: 2.6 }, filled: true },
     { ellipse: { cx: 10, cy: 6, rx: 2, ry: 2.7 }, filled: true },
@@ -425,12 +443,27 @@ export const iconGlyphs = {
     { path: 'M12 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z' },
     { path: 'M5.5 19.5a6.5 6.5 0 0 1 13 0' },
   ],
-  /** The outline house of the care conversation avatar and the « Gardes » chip. */
+  /** The outline house of a carer (care conversation avatar, « Gardiens » chip, carer row). */
   houseMark: [
     { path: 'M4 11.5 12 5l8 6.5' },
     { path: 'M6 10v9.5h12V10' },
     { path: 'M10 19.5v-5h4v5' },
   ],
+  /** The « Agenda » button over a map. */
+  calendarMark: [
+    { rect: { x: 4, y: 5.5, width: 16, height: 14.5, rx: 3 } },
+    { path: 'M4 10h16M8.5 3.5v4M15.5 3.5v4' },
+  ],
+  /** The « Ma position » button over a map: the arrow of a position. */
+  locateMark: [{ path: 'M20 4 4 10.5l7 2.5 2.5 7z' }],
+  /** The « Filtres » chip: two sliders. */
+  slidersMark: [
+    { path: 'M4 7h9M17 7h3M4 17h3M11 17h9' },
+    { circle: { cx: 15, cy: 7, r: 2 } },
+    { circle: { cx: 9, cy: 17, r: 2 } },
+  ],
+  /** The magnifier of the map's search field. */
+  searchMark: [{ circle: { cx: 11, cy: 11, r: 6.5 } }, { path: 'M16 16l4 4' }],
 } as const satisfies Record<string, readonly GlyphShape[]>;
 
 /**
@@ -767,6 +800,50 @@ export const grabber = {
   height: 5,
   /** How far its touch area stretches sideways (above and below it would reach the search field). */
   sideSlop: 80,
+  /** From the top edge of the panel, and to what comes under it (mock-up « Carte »: the field starts at 16). */
+  top: 6,
+  gap: 5,
+  /** Opacity of the `textMuted` fill (the same in dark, on both platforms). */
+  opacity: 0.3,
+  darkOpacity: 0.4,
+  /** Material's handle is 32 by 4, 12 from the top, 8 above the field (the field starts at 24). */
+  android: { width: 32, height: 4, top: 12, gap: 8, opacity: 0.4 },
+} as const;
+
+/**
+ * The results panel of the « Carte » tab (mock-up M-Carte, iOS and Android): its search field, its
+ * chips' glyphs, the count line, the first result as a coat block and the compact rows. Sizes the
+ * scales do not hold; the colours are roles of the theme (`panel`, `panelCard`).
+ */
+export const mapPanel = {
+  /** The search field: `controlHeights.lg` high, a capsule, the glyph and the input 10 apart. */
+  field: {
+    paddingHorizontal: 18,
+    gap: 10,
+    /** Input text: 17 regular (not the 17 semi-bold of `subheading`). */
+    input: { fontSize: 17, lineHeight: 22, fontWeight: '400' },
+  },
+  /** A chip with a glyph: 14 each side and 6 between (the glyph is 20, `iconSizes.md`). */
+  chip: { paddingHorizontal: 14, gap: 6 },
+  /** The fade at the end of the chips' row: 64 wide, from clear to the panel's colour. */
+  chipFade: 64,
+  /** The count line: 28 high, the number and the words 6 apart. */
+  count: { height: 28, gap: 6 },
+  /** The first result as a coat block. */
+  hero: {
+    gap: 4,
+    /** The row of the kicker and the sticker. */
+    kickerHeight: 28,
+    kickerGap: 6,
+    /** Title in the display face, 20/24 (not the `heading` 22/28). */
+    title: { fontSize: 20, lineHeight: 24 },
+    /** The place line: 13 medium. */
+    placeWeight: '500',
+  },
+  /** A compact row: the disc and the text 12 apart, the two lines 2 apart. */
+  row: { gap: 12, lineGap: 2 },
+  /** The small sticker of the hero (mock-up: 26 high, 10 each side). */
+  sticker: { height: 26, paddingHorizontal: 10 },
 } as const;
 
 /** The drag handle of a sheet (charter 3.7 and 4.20): 32 × 4, `border` coloured, `sheet.handlePadding` above and below. */
@@ -804,8 +881,6 @@ export const opacity = {
   disabled: 0.5,
   /** A pressed row, card or image (Button, ParticipantsCard). */
   pressed: 0.85,
-  /** A veil laid over a surface to calm it (the background layer over the panel's glass). */
-  veil: 0.5,
   /** The tint of an Android ripple, laid over the control in its own foreground colour (Material: 12 %). */
   ripple: 0.12,
 } as const;
@@ -955,14 +1030,6 @@ export const shadows = {
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
-  /** Sliding panel, casting upwards. */
-  panel: {
-    shadowColor: '#000',
-    shadowOpacity: 0.14,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: -2 },
-    elevation: 12,
-  },
   /** A pin on the map (`0 2px 6px` at 25 % warm black). */
   pin: {
     shadowColor: '#1F1A17',
@@ -1004,6 +1071,10 @@ export interface BoxShadowTokens {
   /** The docked action bar, casting upwards. */
   dock: string;
   dockOpaque: string;
+  /** The results panel of the map, casting upwards. */
+  panel: string;
+  /** A round button over a map on Android (an opaque circle), lighter than the tab bar's. */
+  mapButtonOpaque: string;
 }
 
 export const boxShadows: BoxShadowTokens = {
@@ -1013,6 +1084,8 @@ export const boxShadows: BoxShadowTokens = {
   createOpaque: '0 6px 18px rgba(156,86,38,0.32)',
   dock: '0 -8px 24px rgba(31,26,23,0.10)',
   dockOpaque: '0 -2px 12px rgba(31,26,23,0.08)',
+  panel: '0 -6px 24px rgba(31,26,23,0.10)',
+  mapButtonOpaque: '0 2px 8px rgba(31,26,23,0.16)',
 };
 
 export const darkBoxShadows: BoxShadowTokens = {
@@ -1022,6 +1095,8 @@ export const darkBoxShadows: BoxShadowTokens = {
   createOpaque: '0 6px 18px rgba(0,0,0,0.5)',
   dock: '0 -8px 24px rgba(0,0,0,0.45)',
   dockOpaque: '0 -6px 18px rgba(0,0,0,0.5)',
+  panel: '0 -6px 24px rgba(0,0,0,0.4)',
+  mapButtonOpaque: '0 6px 18px rgba(0,0,0,0.5)',
 };
 
 /** One shadow of `shadows`, widened so that a theme can swap values. */
@@ -1092,6 +1167,7 @@ export interface Theme {
   statusDot: typeof statusDot;
   profileLayout: typeof profileLayout;
   grabber: typeof grabber;
+  mapPanel: typeof mapPanel;
   sheet: typeof sheet;
   dogTag: typeof dogTag;
   avatarMarks: typeof avatarMarks;
@@ -1140,6 +1216,7 @@ export const lightTheme: Theme = {
   statusDot,
   profileLayout,
   grabber,
+  mapPanel,
   sheet,
   dogTag,
   avatarMarks,

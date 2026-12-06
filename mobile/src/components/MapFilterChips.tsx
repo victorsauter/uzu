@@ -10,10 +10,10 @@ import {
   type MapSelection,
 } from '@/lib/mapKinds';
 import { plural, t } from '@/strings';
-import { iconSizes } from '@/theme';
+import { useTheme, type ColorTokens } from '@/theme';
 
 import { Chip, ChipRow } from './Chip';
-import { KindMark } from './PlacePin';
+import { Icon } from './Icon';
 
 export interface MapFilterChipsProps {
   value: MapSelection;
@@ -25,6 +25,8 @@ export interface MapFilterChipsProps {
   wrap?: boolean;
   /** Control placed before « Tout » in the same row (the « Filtres » pill). */
   leading?: ReactNode;
+  /** The colour behind the row, that its fade runs into (the panel's, over the panel). */
+  fadeColor?: keyof ColorTokens;
 }
 
 /**
@@ -41,7 +43,9 @@ export function MapFilterChips({
   contentContainerStyle,
   wrap = false,
   leading,
+  fadeColor,
 }: MapFilterChipsProps) {
+  const { mapPanel } = useTheme();
   const chips = (
     <>
       {leading}
@@ -68,6 +72,8 @@ export function MapFilterChips({
       testID="map-filter-chips"
       accessibilityLabel={t.map.filtersA11y}
       wrap={wrap}
+      fadeColor={fadeColor}
+      fadeWidth={mapPanel.chipFade}
       style={style}
       contentContainerStyle={contentContainerStyle}
     >
@@ -89,15 +95,23 @@ function MapChip({
   selected: boolean;
   onPress: () => void;
 }) {
+  const { mapPanel } = useTheme();
+  const mark = family ? FAMILY_CHIPS[family].style : undefined;
   return (
     <Chip
       testID={`map-chip-${id}`}
       label={label}
       selected={selected}
       onPress={onPress}
+      // The bare glyph of the family before the label, no disc (mock-up « Carte »); on the filled
+      // chip it takes the label's colour, so that it stays readable.
       leading={
-        family ? <KindMark kind={FAMILY_CHIPS[family].style} size={iconSizes.lg} /> : undefined
+        mark ? (
+          <Icon name={mark.markGlyph} size="md" color={selected ? 'onPro' : mark.markColor} />
+        ) : undefined
       }
+      gap={mapPanel.chip.gap}
+      paddingHorizontal={family ? mapPanel.chip.paddingHorizontal : undefined}
     />
   );
 }
@@ -118,6 +132,7 @@ export interface FiltersPillProps {
  * Opening a sheet is not a selection: no tick.
  */
 export function FiltersPill({ count, onPress, expanded = false }: FiltersPillProps) {
+  const { mapPanel } = useTheme();
   const active = count > 0;
   return (
     <Chip
@@ -125,7 +140,9 @@ export function FiltersPill({ count, onPress, expanded = false }: FiltersPillPro
       label={t.filters.pill}
       accessibilityLabel={active ? plural(t.filters.pillActiveA11y, count) : t.filters.pill}
       accessibilityHint={t.filters.pillHint}
-      icon="sliders"
+      icon="slidersMark"
+      gap={mapPanel.chip.gap}
+      paddingHorizontal={mapPanel.chip.paddingHorizontal}
       count={count}
       countTestID="filters-badge"
       selected={active}

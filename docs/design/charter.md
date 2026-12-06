@@ -75,6 +75,9 @@ These dark values are **in code** since the pull request A2b (`tokens.ts`, `dark
 | `surface` | `#FFFDF9` | `#2A2420` | Cards, fields, sheets, opaque bars on Android | In code |
 | `surfaceMuted` | `#F3EADC` | `#362F29` | Unselected filter chip, segmented track, disabled button fill, quiet cells | In code |
 | `border` | `#E3D3BC` | `#4D4239` | Field border, hairlines inside a grouped card | In code |
+| `panel` | `#FBF6EC` | `#2A2420` | The solid body of the map's results panel (section 5.5); in dark the same as `surface` | In code (#84) |
+| `panelCard` | `#FFFDF9` | `#362F29` | A compact result row of the map's panel, and its search field | In code (#84) |
+| `carerMark` | `#3B6B34` | `#B5CC8A` | The house glyph of the carer chip and rows (the carer pin's fill) | In code (#84) |
 | `text` | `#1F1A17` | `#F6EEE2` | Body text; selected chip fill in light (warm black) | In code |
 | `textMuted` | `#62564A` | `#BFAE9A` | Captions, labels of secondary information, disabled label | In code |
 | `primary` | `#9C5626` | `#E0A06C` | Fawn: the one primary button, links, active states, fawn coat block | In code |
@@ -329,16 +332,17 @@ Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opa
 | `borderWidths.control` | 1.5 | Border of a field or a control that must read as a control |
 | `statusDot.size`, `statusDot.inset` | 10, 6 | The red dot on the round « Agenda » button (a walk or a care within 24 hours), drawn with a `borderWidths.control` ring in `background`. **In code** (D5) |
 | `grabber.width`, `grabber.height`, `grabber.sideSlop` | 36, 5, 80 | The grabber of a bottom panel (section 5.5) and how far its touch area stretches sideways. **In code** (D5) |
+| `grabber.top`, `grabber.gap`, `grabber.opacity`, `grabber.darkOpacity`, `grabber.android` | 6, 5, 0.3, 0.4, 32 × 4 at 12 with 8 under | Where the grabber sits in the map panel: from its top edge, to the field under it, the `textMuted` fill, and the Material handle on Android. **In code** (#84) |
+| `mapPanel.*` | see section 5.5 | The sizes of the map's panel the scales do not hold: field, chip glyph, count line, first result, compact row, small sticker. **In code** (#84) |
 | `opacity.disabled` | 0.5 | A disabled control that keeps its look |
 | `opacity.pressed` | 0.85 | A pressed row, card or image |
-| `opacity.veil` | 0.5 | A veil over a surface |
 | `opacity.ripple` | 0.12 | The tint of an Android ripple: the control's foreground colour at 12 % (Material). **In code** |
 | `buttonPaddings` | `sm` 14, `md` 18, `lg` 24 | Horizontal padding of the three button sizes (section 4.1). **In code** |
 
-The three opacities are the values the app already used most (disabled 0.5 in `Button` and `Chip`,
-pressed 0.85 in `Button` and `ParticipantsCard`, veil 0.5 for the panel's background layer), so that
-adopting them changes nothing. There is no dark veil over a photo in the app today: `veil` has no
-photo-specific value yet.
+The opacities are the values the app already used most (disabled 0.5 in `Button` and `Chip`,
+pressed 0.85 in `Button` and `ParticipantsCard`), so that adopting them changes nothing. The veil of
+the map panel's background layer is gone (#84): the panel is solid. There is no dark veil over a photo
+in the app today.
 
 ### 3.6 Shadows
 
@@ -346,7 +350,8 @@ photo-specific value yet.
 |---|---|---|
 | `shadows.floating` | Floating control drawn without Liquid Glass | In code |
 | `shadows.menu` | Menu open under its pill | In code |
-| `shadows.panel` | Sliding panel, docked bar (casts upwards) | In code |
+| `boxShadows.panel` | The map's solid panel, casting upwards: `0 -6px 24px` at `rgba(31,26,23,0.10)` (dark `rgba(0,0,0,0.4)`), written as a `boxShadow` string so it is identical on both platforms | In code (#84) |
+| `boxShadows.mapButtonOpaque` | The round buttons floating over the map on Android: `0 2px 8px` at `rgba(31,26,23,0.16)` (dark `0 6px 18px` at `rgba(0,0,0,0.5)`) | In code (#84) |
 | `shadows.pin`, `shadows.pinSelected`, `shadows.userDot` | Map pins and the « Ta position » dot (section 4.23): `#1F1A17` at 0.25 (radius 3, offset 0 / 2), 0.32 for a selected pin (radius 6, offset 0 / 4), 0.3 for the dot; in dark `#000` at 0.45, 0.5 and 0.5 | In code |
 | `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (`Card` reads it; `darkShadows.card` is none) |
 
@@ -433,6 +438,7 @@ on 04/12/2026) or « new ».
 |---|---|---|
 | Tonal | 44 | `primarySoft` circle, `primary` icon 20 |
 | On material | 44 on iOS, 48 on Android | Glass circle (iOS) or opaque `surface` circle with shadow (Android), over a map or photo |
+| Map (`variant="map"`) | 44 on iOS, 48 on Android | The two round buttons over the « Carte » (« Agenda », « Ma position »): `Material` `tint="cream"`, never glass. iOS: cream capsule; Android: `#FFFDF9` with a 1 px `#E3D3BC` border and `boxShadows.mapButtonOpaque` (`0 2px 8px`, 16 %). Glyph `primary` in light, `text` (`#F6EEE2`) in dark, on `#2A2420` with `#4D4239`. **In code** (#84) |
 | Compact | 36, target 44 | Quiet circle inside a card header (« … ») |
 
 - Every icon button has an accessibility label in French (« Retour », « Plus d'actions », « Agenda »);
@@ -472,8 +478,12 @@ Rules:
   It is never clipped.
 - Label 15 / 600; icon 20 when there is one. Padding 16 (12 before an icon, 4 before a leading mark),
   height a minimum so that large text grows it. A screen whose mock-up draws it otherwise passes
-  `gap` and `paddingHorizontal` (the Discussions chips: 8 and 14); `ChipRow` `longFade` draws the
-  48 fade of that mock-up.
+  `gap` and `paddingHorizontal` (the Discussions chips: 8 and 14; the map's: 6 and 14); `ChipRow`
+  `longFade` draws the 48 fade of the Discussions mock-up, `fadeWidth` any other width (the map's 64).
+- **Chips of the map panel (#84):** the glyph is a plain 20 mark, not a coloured disc: the paw
+  (`pawMark`, `primary`) for « Balades », the house (`houseMark`, `carerMark`) for « Gardiens », and the
+  marks of the other kinds; in a selected chip the glyph takes the label colour. The row fades into the
+  panel's `panel` colour (`fadeColor`).
 - Selection: state change in 140 ms (the fill; none with Reduce Motion) and a selection tick (a chip
   with a `selected` state; a chip that only opens something has none).
 - Disabled: `surfaceMuted` fill and `textMuted` label, never a lowered opacity (**In code**).
@@ -780,7 +790,8 @@ are `info`. The mascot keeps its own colours in dark.
 
 - **Maps to:** `Material.tsx`, `AgendaButton.tsx`, `discover/shared.tsx`.
 - The top of the map holds only small round buttons: « Agenda » and « Ma position » (ADR 0054),
-  IconButton on material (44 iOS, 48 Android).
+  `IconButton` `variant="map"` (44 iOS, 48 Android, section 4.2), with the glyphs `calendarMark` and
+  `locateMark` (#84).
 - The search field and the filter chips stay in the bottom panel (section 5.5).
 
 ### 4.20 Sheets
@@ -963,14 +974,52 @@ The map is full bleed. Order:
    1. grabber;
    2. search field « Rechercher sur Uzu » (searches in place, ADR 0054);
    3. chip row: « Filtres » pill, then « Tout » and the kind chips, scrolling with a fade;
-   4. the list of results; the selected walk is the fawn coat block (the strong element).
+   4. the count line, then the list of results: the first result is the fawn coat block (the strong
+      element), the others are compact rows.
 3. Tab bar and create button under the panel.
 
-- The panel's low position shows exactly the search field and the chip row, above the tab bar.
-- The result count is a discreet caption above the list (« 21 résultats »), never a row with a button
-  (ADR 0060). The map mock-up draws it larger, with the figure in the display typeface: tone it down
-  to a caption when building.
+**In code** since #84, from the mock-ups « Carte » (`docs/design/mockups/map-*.png`), iOS and Android,
+light and dark. The sizes the scales do not hold are the token group `mapPanel`.
+
+- **Panel:** solid `panel` (`#FBF6EC`, dark `#2A2420`), top radius 28, no glass, no blur; a shadow
+  `0 -6px 24px` at 10 % (`boxShadows.panel`, same on both platforms). The grabber is 36 × 5 on iOS
+  (6 from the top edge, 5 above the field) and Material's 32 × 4 on Android (12 from the top, 8 above
+  the field), a `textMuted` fill at 30 % (40 % in dark and on Android).
+- **Search field:** 52 high (`controlHeights.lg`), radius 26, `panelCard` fill (`#FFFDF9`, dark
+  `#2A2420`) and a border of 1 `border` (dark 1.5, `#4D4239`); the `searchMark` glyph and the input 10
+  apart, padding 18, input 17 regular. Placeholder « Rechercher sur Uzu ».
+- **Chips:** see section 4.4 (« Filtres » pill with `slidersMark`, plain glyphs, 15 / 600).
+- **Count line:** 28 high, « **21** résultats à flairer autour de toi »: the number in the display face
+  22 / 800 (`heading` role weight overridden by the display family), the words in `body` `textMuted`,
+  6 apart. The plural rule applies (« 1 résultat », and « 1 balade à flairer… » in the walk wording);
+  « Recherche… » and « Aucun résultat » have no number; `100+` when the walk search is capped. Strings in
+  `fr.ts` (`map.resultCountLabel`, `discover.resultCountLabel`). Its accessibility label is the whole
+  sentence.
+- **First result (`ResultHero`):** a coat block of `primary` (dark: `primarySoft`, kicker `primary`,
+  title `text`, text `textMuted`), radius 28, padding 16, gap 4. Kicker row: the kind's glyph and the
+  kicker in `captionStrong` (« Balade », « Gardien », « Club »; the states of a walk join it:
+  « Balade · Pro »), and on the right the rotated sticker « 8 places restantes » (`StickerBadge`
+  `compact`: 26 high, 10 each side; « Complet » when full; none for a place). Title in the display
+  face 20 / 24, one line (wraps with large text). Date line 15 (`detail`), then the place line 13 / 500
+  (« à 200 m · Parking de la mairie, Seppois-le-Haut »). The whole block opens the result; no button.
+- **Other results (`ResultRow`):** a raised row of `panelCard`, radius 20, padding 16, `shadows.card`,
+  for every kind (walks, carers, kennels, clubs, care requests): a 44 disc in the soft colour of the
+  kind (`markSoft`, or the kind's colour at 14 %) holding its 20 glyph, a title in `subheading` 17 / 600
+  on one line, and under it one `caption` line: for a walk « dim. 13 déc. à 11:00 · à 280 m · **3 places** »
+  (`formatShortWalkStart`; the places left in `primary`, « Complet » when none; states after), for a place
+  the kind's short name, the subtitle and the distance (« Gardien · Seppois-le-Haut · à environ 470 m »).
+  A cancelled walk is struck through and dimmed. The whole row opens the result.
+- **Which result is first:** the list is sorted by distance; the walk or place touched on the map is
+  brought to the top, so it becomes the coat block.
+- **Low position (collapsed):** the panel shows exactly the grabber, the search field and the chip row,
+  above the tab bar. The count and the list are in a body that fades out (and is hidden from screen
+  readers and touches) at that position, so nothing peeks out around the bar (defect M13); they come back
+  when the panel is raised. While searching, the search content takes the panel as before.
+- The result count is never a row with a button (ADR 0060).
 - A walk card on the map shows no photo.
+- `WalkCard` and `PlaceCard` keep their white card as the default (`variant="card"`: the « Liste » view,
+  an organisation's page); `variant="hero"` and `variant="row"` are the two forms of the panel. The feed
+  and the Agenda do not use them (the feed redesign is #85).
 - The map itself, its pins and the « Ta position » dot follow section 4.23.
 
 ## 6. Patterns decided on real screens

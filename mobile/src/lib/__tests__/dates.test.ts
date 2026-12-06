@@ -7,6 +7,7 @@ import {
   formatMonthYear,
   formatNextWalkStart,
   formatRelative,
+  formatShortWalkStart,
   formatTime,
   formatWalkStart,
   walkEnd,
@@ -214,5 +215,14 @@ describe('formatNextWalkStart', () => {
   it('names today and tomorrow', () => {
     expect(formatNextWalkStart(new Date(2026, 10, 18, 18, 30), now)).toBe('Aujourd’hui · 18:30');
     expect(formatNextWalkStart(new Date(2026, 10, 19, 8, 5), now)).toBe('Demain · 08:05');
+  });
+});
+
+describe('formatShortWalkStart', () => {
+  it('names the near days and writes the others short, with the time', () => {
+    expect(formatShortWalkStart(new Date(2026, 10, 18, 18, 30), now)).toBe('Aujourd’hui à 18:30');
+    expect(formatShortWalkStart(new Date(2026, 10, 19, 8, 0), now)).toBe('Demain à 08:00');
+    // « ven. 20 nov. », never « vendredi 20 novembre »: the compact row has one line.
+    expect(formatShortWalkStart(new Date(2026, 10, 20, 11, 0), now)).toBe('ven. 20 nov. à 11:00');
   });
 });

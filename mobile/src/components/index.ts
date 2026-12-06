@@ -171,6 +171,7 @@ export {
   sizesLabel,
   WalkCard,
   type WalkCardProps,
+  type WalkCardVariant,
 } from './WalkCard';
 export { WalkForm, walkSubmitErrors, type WalkFormProps } from './WalkForm';
 export { WalkPin, WalksMap, walkStyle, type WalksMapProps } from './WalksMap';
@@ -181,7 +182,9 @@ export {
   type FiltersPillProps,
   type MapFilterChipsProps,
 } from './MapFilterChips';
-export { PlaceCard, type PlaceCardProps } from './PlaceCard';
+export { PlaceCard, type PlaceCardProps, type PlaceCardVariant } from './PlaceCard';
+export { ResultHero, type ResultHeroProps } from './ResultHero';
+export { ResultRow, ResultRowFacts, type ResultRowProps } from './ResultRow';
 export { KindMark, PlacePin, type KindMarkProps } from './PlacePin';
 export { MapPin, PinMarker, type MapPinProps, type PinMarkerProps } from './MapPin';
 export { StyledMapView, UserDot } from './StyledMapView';

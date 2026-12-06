@@ -291,9 +291,10 @@ describe('the card of a touched marker', () => {
     const card = await screen.findByTestId(`place-card-${carer.id}`);
     expect(within(card).getByText(carer.title)).toBeTruthy();
     expect(within(card).getByText(carer.subtitle!)).toBeTruthy();
-    expect(within(card).getByText(t.map.kindCarer)).toBeTruthy();
-    expect(within(card).getByText(t.map.selected)).toBeTruthy();
-    expect(within(card).getByText('Zone approximative, l’adresse reste privée.')).toBeTruthy();
+    expect(within(card).getByText(t.map.kindCarerShort)).toBeTruthy();
+    // The first result is the coat block: « Sélectionné sur la carte » is said, not drawn.
+    expect(card.props.accessibilityLabel).toContain(t.map.selected);
+    expect(within(card).getByText(/Zone approximative, l’adresse reste privée\./)).toBeTruthy();
     // The whole card is the one target, named with what it opens.
     expect(card).toHaveAccessibleName(new RegExp(`${t.map.openProfile}$`));
 
@@ -328,7 +329,7 @@ describe('the card of a touched marker', () => {
 
     await fireEvent.press(screen.getByTestId('zone-marker'));
     const card = await screen.findByTestId(`place-card-${request.id}`);
-    expect(within(card).getByText(t.map.approximate)).toBeTruthy();
+    expect(within(card).getByText(new RegExp(t.map.approximate))).toBeTruthy();
     await fireEvent.press(card);
     await waitFor(() => expect(screen).toHavePathname(`/care-requests/${request.careRequestId}`));
   });
@@ -378,7 +379,7 @@ describe('when GET /places fails', () => {
     expect(screen.getAllByTestId('map-marker')).toHaveLength(1);
     expect(await screen.findByText(t.map.placesError)).toBeTruthy();
     // The walk count stays the walk wording, not an error.
-    expect(screen.getByTestId('panel-count')).toHaveTextContent('1 balade');
+    expect(screen.getByTestId('panel-count').props.accessibilityLabel).toContain('1 balade');
 
     // A touched walk still opens.
     await fireEvent.press(screen.getByTestId('map-marker'));
@@ -405,7 +406,7 @@ describe('when GET /places fails', () => {
     await fireEvent.press(chip('clubs'));
     // The list shows the error; the caption under the chips says nothing.
     expect(await screen.findByText(t.states.errorTitle)).toBeTruthy();
-    expect(screen.getByTestId('panel-count')).toHaveTextContent('');
+    expect(screen.getByTestId('panel-count').props.accessibilityLabel).toBeUndefined();
     expect(screen.queryByText(lake.title)).toBeNull();
   });
 });

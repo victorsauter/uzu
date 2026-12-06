@@ -10,8 +10,7 @@ import { IconButton } from './IconButton';
 export interface AgendaButtonProps {
   /**
    * `header` (default): the round tonal button in the top row of a screen (feed, inbox).
-   * `floating`: the round button on the floating material, like the map's own controls, for the
-   * map and for a cover photo.
+   * `floating`: the round cream button of the map's own controls (`IconButton` variant `map`).
    */
   variant?: 'header' | 'floating';
 }
@@ -46,8 +45,9 @@ export function AgendaButton({ variant = 'header' }: AgendaButtonProps) {
   return (
     <IconButton
       testID="agenda-button"
-      icon="calendar"
-      variant={variant === 'floating' ? 'material' : 'tonal'}
+      // Over a map the mock-up draws its own calendar, the same on both platforms.
+      icon={variant === 'floating' ? 'calendarMark' : 'calendar'}
+      variant={variant === 'floating' ? 'map' : 'tonal'}
       accessibilityLabel={soon ? t.agenda.soonA11y : t.agenda.buttonA11y}
       onPress={() => router.push('/agenda')}
       overlay={dot}

@@ -95,6 +95,24 @@ describe('Material', () => {
     expect(style().boxShadow).toBe(boxShadows.capsuleOpaque);
   });
 
+  it('gives a round map button the light shadow of the mock-up when it is opaque', async () => {
+    Platform.OS = 'android';
+    await renderWithTheme(<Material testID="surface" tint="cream" mapButton />);
+    expect(layer().backgroundColor).toBe(lightColors.surface);
+    expect(layer().borderColor).toBe(lightColors.border);
+    expect(style().boxShadow).toBe(boxShadows.mapButtonOpaque);
+    expect(boxShadows.mapButtonOpaque).toBe('0 2px 8px rgba(31,26,23,0.16)');
+  });
+
+  it('keeps the tab bar shadow for the other opaque cream capsules, and the dark shadow in dark', async () => {
+    Platform.OS = 'android';
+    await renderWithTheme(<Material testID="surface" tint="cream" />);
+    expect(style().boxShadow).toBe(boxShadows.capsuleOpaque);
+    await renderWithTheme(<Material testID="surface" tint="cream" mapButton />, 'dark');
+    expect(style().boxShadow).toBe(darkBoxShadows.mapButtonOpaque);
+    expect(layer().backgroundColor).toBe(darkColors.surface);
+  });
+
   it('tints the glass with the primary colour for the main action or an active filter', async () => {
     withGlass(true);
     await renderWithTheme(<Material testID="surface" tinted />);

@@ -104,6 +104,42 @@ describe('IconButton variants', () => {
   });
 });
 
+describe('IconButton map variant (the round buttons over the Carte)', () => {
+  it('on iOS: 44, cream and never glass, with a fawn glyph of 20', async () => {
+    jest.mocked(isLiquidGlassAvailable).mockReturnValue(true);
+    jest.mocked(isGlassEffectAPIAvailable).mockReturnValue(true);
+    await renderButton('map');
+    expect(circle()).toMatchObject({ width: 44, height: 44, borderRadius: 22 });
+    expect(boxStyle()).toMatchObject({ width: 44, height: 44 });
+    expect(
+      (face().children[0] as { props: Record<string, unknown> }).props.glassEffectStyle,
+    ).toBeUndefined();
+    expect(iconNodes()[0]!.props).toMatchObject({
+      size: 20,
+      tintColor: lightTheme.colors.primary,
+    });
+  });
+
+  it('on Android: 48, opaque, with the light shadow and a 1 px edge', async () => {
+    Platform.OS = 'android';
+    await renderButton('map');
+    expect(circle()).toMatchObject({ width: 48, height: 48, borderRadius: 24 });
+    expect(boxStyle()).toMatchObject({ width: 48, height: 48 });
+    expect((circle() as { boxShadow?: string }).boxShadow).toBe(
+      lightTheme.boxShadows.mapButtonOpaque,
+    );
+  });
+
+  it('in dark: a light glyph, and the dark shadow', async () => {
+    Platform.OS = 'android';
+    await renderButton('map', 'dark');
+    expect(iconNodes()[0]!.props.tintColor).toBe(darkTheme.colors.text);
+    expect((circle() as { boxShadow?: string }).boxShadow).toBe(
+      darkTheme.boxShadows.mapButtonOpaque,
+    );
+  });
+});
+
 describe('IconButton touch target', () => {
   it.each([
     ['ios', 'tonal', 44],

@@ -93,8 +93,19 @@ export interface MapKindStyle {
   color: keyof ColorTokens;
   /** Colour of the glyph on the mark. */
   onColor: keyof ColorTokens;
+  /**
+   * The bare mark of the panel (mock-ups « Carte »): the glyph alone in a chip, on a soft disc in a
+   * compact row. The paw is filled, the house an outline; the other kinds keep their symbol.
+   */
+  markGlyph: IconName;
+  /** Colour of that glyph. */
+  markColor: keyof ColorTokens;
+  /** The soft disc behind it in a row; without one, the disc is `markColor` at a low opacity. */
+  markSoft?: keyof ColorTokens;
   /** What it is, on its card. */
   label: string;
+  /** The same, short (« Gardien »): the kicker of the first result and the line of a compact row. */
+  shortLabel: string;
   /** The card's only button. */
   action: string;
 }
@@ -104,7 +115,11 @@ export const WALK_STYLE: MapKindStyle = {
   pinGlyph: 'paw',
   color: 'primary',
   onColor: 'onPrimary',
+  markGlyph: 'pawMark',
+  markColor: 'primary',
+  markSoft: 'primarySoft',
   label: t.map.kindWalk,
+  shortLabel: t.map.kindWalk,
   action: t.map.openWalk,
 };
 
@@ -122,7 +137,11 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     glyph: 'house',
     color: 'pinCarer',
     onColor: 'onPinCarer',
+    markGlyph: 'houseMark',
+    markColor: 'carerMark',
+    markSoft: 'successSoft',
     label: t.map.kindCarer,
+    shortLabel: t.map.kindCarerShort,
     action: t.map.openProfile,
   },
   Kennel: {
@@ -130,7 +149,10 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     glyph: 'building',
     color: 'pinBusiness',
     onColor: 'onPinBusiness',
+    markGlyph: 'building',
+    markColor: 'pinBusiness',
     label: t.map.kindKennel,
+    shortLabel: t.map.kindKennel,
     action: t.map.openShowcase,
   },
   Professional: {
@@ -138,7 +160,10 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     glyph: 'building',
     color: 'pinBusiness',
     onColor: 'onPinBusiness',
+    markGlyph: 'building',
+    markColor: 'pinBusiness',
     label: t.map.kindProfessional,
+    shortLabel: t.map.kindProfessional,
     action: t.map.openShowcase,
   },
   Club: {
@@ -146,7 +171,10 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     glyph: 'school',
     color: 'pinClub',
     onColor: 'onPinClub',
+    markGlyph: 'school',
+    markColor: 'pinClub',
     label: t.map.kindClub,
+    shortLabel: t.map.kindClubShort,
     action: t.map.openShowcase,
   },
   CareRequest: {
@@ -154,7 +182,10 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     glyph: 'handRaised',
     color: 'pinRequest',
     onColor: 'onPinRequest',
+    markGlyph: 'handRaised',
+    markColor: 'pinRequest',
     label: t.map.kindCareRequest,
+    shortLabel: t.map.kindCareRequestShort,
     action: t.map.openRequest,
   },
 };

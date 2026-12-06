@@ -10,6 +10,7 @@ import { t } from '@/strings';
 import { authResponse, carerPlace, placeResult, walkResult } from '@/test/fixtures';
 import { setFontScale } from '@/test/fontScale';
 import { mockApi, ok } from '@/test/mockApi';
+import { lightColors } from '@/theme/tokens';
 
 /**
  * Where the search field and the chips live (ADR 0054, « Apple Maps » style):
@@ -122,8 +123,54 @@ describe('« panel » view', () => {
     await open('panel');
     await screen.findByText(lake.title);
     expect(screen.getByText(kennel.title)).toBeTruthy();
-    expect(screen.getByTestId('panel-count')).toHaveTextContent('3 résultats');
+    const count = within(screen.getByTestId('panel-count'));
+    // The number is drawn apart, big, before the words.
+    expect(count.getByText('3')).toBeTruthy();
+    expect(count.getByText('résultats à flairer autour de toi')).toBeTruthy();
+    expect(screen.getByTestId('panel-count').props.accessibilityLabel).toBe(
+      '3 résultats à flairer autour de toi',
+    );
     expect(screen.getByTestId('walks-panel-list')).toBeTruthy();
+  });
+
+  it('draws the first result as the coat block and the others as compact rows, every kind alike', async () => {
+    await open('panel');
+    const list = () => within(screen.getByTestId('walks-panel-list'));
+    await waitFor(() => expect(list().getAllByRole('button')).toHaveLength(3));
+
+    const cards = list().getAllByRole('button');
+    const fill = (card: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(card.props.style as ViewStyle)?.backgroundColor;
+    // The nearest result is the fawn coat block, whatever its kind; the rest are raised rows.
+    expect(fill(cards[0]!)).toBe(lightColors.primary);
+    expect(fill(cards[1]!)).toBe(lightColors.panelCard);
+    expect(fill(cards[2]!)).toBe(lightColors.panelCard);
+    // Walks, kennels and carers all reach the panel, each once.
+    for (const title of [lake.title, kennel.title, carer.title]) {
+      expect(list().getAllByText(title)).toHaveLength(1);
+    }
+  });
+
+  it('opens a place from its row', async () => {
+    await open('panel');
+    await screen.findByText(lake.title);
+
+    const list = within(screen.getByTestId('walks-panel-list'));
+    await fireEvent.press(list.getByTestId(`place-card-${kennel.id}`));
+    await waitFor(() => expect(screen.queryByTestId('walks-panel-list')).toBeNull());
+  });
+
+  it('draws the chips with a plain glyph, a paw for walks and a house for carers, no disc', async () => {
+    await open('panel');
+    await screen.findByText(lake.title);
+
+    const hidden = { includeHiddenElements: true };
+    const walks = within(screen.getByTestId('map-chip-walks'));
+    expect(walks.getByTestId('glyph-pawMark', hidden)).toBeTruthy();
+    const carers = within(screen.getByTestId('map-chip-carers'));
+    expect(carers.getByTestId('glyph-houseMark', hidden)).toBeTruthy();
+    // The glyph itself, not a coloured disc around it.
+    expect(walks.queryByTestId('kind-mark')).toBeNull();
   });
 
   it('pins the field and the chips only: the count sits under them, below the low position', async () => {
@@ -137,7 +184,10 @@ describe('« panel » view', () => {
     // A gap under the chips, so they do not touch the top of the tab bar.
     const style = StyleSheet.flatten(screen.getByTestId('panel-pinned').props.style);
     expect(style.paddingBottom).toBeGreaterThan(0);
-    expect(screen.getByTestId('panel-count').props.numberOfLines).toBe(1);
+    expect(
+      within(screen.getByTestId('panel-count')).getByText('résultats à flairer autour de toi').props
+        .numberOfLines,
+    ).toBe(1);
   });
 
   it('lets the last card scroll clear of the floating tab bar', async () => {
@@ -156,7 +206,42 @@ describe('« panel » view', () => {
     await open('panel');
     await screen.findByText(lake.title);
 
-    expect(screen.getByTestId('panel-count').props.numberOfLines).toBe(2);
+    expect(
+      within(screen.getByTestId('panel-count')).getByText('résultats à flairer autour de toi').props
+        .numberOfLines,
+    ).toBe(2);
+  });
+});
+
+describe('the collapsed panel (low position)', () => {
+  beforeEach(() => {
+    mockApi({
+      'GET /api/v1/walks': () => ok([lake]),
+      'GET /api/v1/places': () => ok([kennel, carer]),
+    });
+  });
+
+  it('shows the field and the chips and hides the count and the results above the tab bar', async () => {
+    await open('panel');
+    await screen.findByText(lake.title);
+    const body = () => screen.getByTestId('panel-body', { includeHiddenElements: true });
+    const sheetPosition = () =>
+      screen.getByTestId('bottom-sheet').props.accessibilityValue.now as number;
+
+    expect(sheetPosition()).toBe(1);
+    expect(StyleSheet.flatten(body().props.style).opacity).toBe(1);
+    expect(body().props.accessibilityElementsHidden).toBe(false);
+
+    await fireEvent.press(screen.getByTestId('panel-grabber'));
+    await fireEvent.press(screen.getByTestId('panel-grabber'));
+    expect(sheetPosition()).toBe(0);
+    expect(StyleSheet.flatten(body().props.style).opacity).toBe(0);
+    expect(body().props.pointerEvents).toBe('none');
+    expect(body().props.accessibilityElementsHidden).toBe(true);
+    // The field and the chips stay where they are, outside of the hidden body.
+    expect(screen.getByTestId('search-field')).toBeTruthy();
+    expect(screen.getByTestId('map-filter-chips')).toBeTruthy();
+    expect(within(body()).queryByTestId('search-field')).toBeNull();
   });
 });
 

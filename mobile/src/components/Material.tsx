@@ -50,6 +50,11 @@ export interface MaterialProps {
    */
   tint?: 'glass' | 'cream';
   /**
+   * `cream` only: the opaque (Android) shadow of a round button over a map, a light `0 2px 8px`,
+   * instead of the tab bar's `0 6px 18px` (mock-up « Carte »).
+   */
+  mapButton?: boolean;
+  /**
    * Fades the surface away. Glass dematerialises instead (Apple advises against
    * lowering its opacity: it stops rendering), so its content fades by itself.
    */
@@ -68,6 +73,7 @@ export function Material({
   variant = 'control',
   tinted = false,
   tint = 'glass',
+  mapButton = false,
   hidden = false,
   testID,
 }: PropsWithChildren<MaterialProps>) {
@@ -138,7 +144,9 @@ export function Material({
             ? boxShadows.dockOpaque
             : boxShadows.dock
           : opaque
-            ? boxShadows.capsuleOpaque
+            ? mapButton
+              ? boxShadows.mapButtonOpaque
+              : boxShadows.capsuleOpaque
             : boxShadows.capsule,
       }
     : floating

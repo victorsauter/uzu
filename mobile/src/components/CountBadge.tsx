@@ -21,6 +21,11 @@ export interface CountBadgeProps {
    * 18 at least, the number in 11/14/700. Without it, the badge of a conversation row (20).
    */
   ring?: ColorValue;
+  /**
+   * `row`: the count of a conversation row of the Discussions tab (mock-up): 20 high, padded 6,
+   * the number in 12/700. The default is the count of a chip.
+   */
+  variant?: 'default' | 'row';
 }
 
 const palette: Record<CountBadgeTone, { background: keyof ColorTokens; text: keyof ColorTokens }> =
@@ -38,8 +43,14 @@ export function countBadgeText(count: number): string {
  * A count in a circle of 20 that grows into a capsule for two digits. Shows nothing at 0 (or
  * less). Not a button: the caller places it and gives its label.
  */
-export function CountBadge({ count, tone = 'danger', accessibilityLabel, ring }: CountBadgeProps) {
-  const { colors, radii, spacing, badgeSizes, tabBadge } = useTheme();
+export function CountBadge({
+  count,
+  tone = 'danger',
+  accessibilityLabel,
+  ring,
+  variant = 'default',
+}: CountBadgeProps) {
+  const { colors, radii, spacing, badgeSizes, tabBadge, conversationRow } = useTheme();
   if (!(count > 0)) return null;
   const { background, text } = palette[tone];
   if (ring !== undefined) {
@@ -78,12 +89,17 @@ export function CountBadge({ count, tone = 'danger', accessibilityLabel, ring }:
         justifyContent: 'center',
         minWidth: badgeSizes.count,
         minHeight: badgeSizes.count,
-        paddingHorizontal: spacing.xs,
+        paddingHorizontal: variant === 'row' ? conversationRow.badge.paddingHorizontal : spacing.xs,
         borderRadius: radii.pill,
         backgroundColor: colors[background],
       }}
     >
-      <Text variant="captionStrong" color={text} align="center">
+      <Text
+        variant="captionStrong"
+        color={text}
+        align="center"
+        style={variant === 'row' ? conversationRow.badge.label : undefined}
+      >
         {countBadgeText(count)}
       </Text>
     </View>

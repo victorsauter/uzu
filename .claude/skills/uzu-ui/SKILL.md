@@ -72,8 +72,7 @@ with its test, exactly as the charter describes it.
 13. Display typeface (Bricolage Grotesque, installed: ADR 0067) only for screen titles, coat
     block titles, big numbers and the name on a dog tile (`tileTitle`). `Text` is the only place that chooses it: the roles `display` and
     `title` use it, `face="display"` is for a coat block title and a big number, nowhere else.
-14. Nothing outside the specification: product ideas seen in the mock-ups (« Ta prochaine balade »,
-    weekly rhythm, memories, weekly recap) are not built. The feed greeting with a count (what is new
+14. Nothing outside the specification: product ideas seen in the mock-ups (weekly rhythm, memories, weekly recap) are not built. The feed greeting with a count (what is new
     since the member's last visit) is decided but waits for its specification line.
 
 ## Quick reference

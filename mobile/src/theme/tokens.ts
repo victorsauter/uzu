@@ -81,6 +81,11 @@ export interface ColorTokens {
   /** Hairline between rows of a material (menu items, under a floating header). */
   separator: string;
   /**
+   * Hairline between the conversation rows of the Discussions tab, lighter than `border` (mock-up:
+   * `#EFE4D4` in light, `rgba(246,238,226,0.14)` in dark).
+   */
+  rowHairline: string;
+  /**
    * Map markers other than walks (walks keep `primary`, or `pro` for professional ones), ADR 0054.
    * Each kind also has its own glyph: the colour is never the only cue. `pinX` is the mark
    * (and the dashed ring of an approximate marker), `onPinX` the glyph drawn on it.
@@ -134,6 +139,7 @@ export const lightColors: ColorTokens = {
   tabPillAndroid: '#E9C9A0',
   tabActiveAndroid: '#1F1A17',
   separator: '#1F1A1726',
+  rowHairline: '#EFE4D4',
   pinCarer: '#3B6B34',
   onPinCarer: '#FFFFFF',
   pinBusiness: '#2B5A8A',
@@ -179,6 +185,7 @@ export const darkColors: ColorTokens = {
   tabPillAndroid: '#453222',
   tabActiveAndroid: '#E0A06C',
   separator: '#F6EEE226',
+  rowHairline: '#F6EEE224',
   pinCarer: '#9DCB8D',
   onPinCarer: '#10240C',
   pinBusiness: '#93BBE8',
@@ -323,6 +330,8 @@ export type GlyphShape = (
 ) & {
   /** Stroke of this shape when it is not `tabBar.iconStroke` (the paw of a row is 1.6, a check 2). */
   strokeWidth?: number;
+  /** Drawn filled with the icon colour and no stroke (the paw); outline otherwise. */
+  filled?: boolean;
 };
 
 /**
@@ -400,7 +409,79 @@ export const iconGlyphs = {
   ],
   /** « Modifier mon profil ». */
   editPencil: [{ path: 'M4 20h4L19 9l-4-4L4 16v4z' }, { path: 'M13.5 6.5l4 4' }],
+  /** The filled paw of the Discussions mock-up: walk avatar, « Balades » chip, next-walk kicker. */
+  pawMark: [
+    { ellipse: { cx: 6, cy: 10, rx: 2, ry: 2.6 }, filled: true },
+    { ellipse: { cx: 10, cy: 6, rx: 2, ry: 2.7 }, filled: true },
+    { ellipse: { cx: 14, cy: 6, rx: 2, ry: 2.7 }, filled: true },
+    { ellipse: { cx: 18, cy: 10, rx: 2, ry: 2.6 }, filled: true },
+    {
+      path: 'M12 11c-3 0-5.5 3-5.5 5.6 0 1.6 1.2 2.4 2.6 2.4 1.1 0 1.9-.5 2.9-.5s1.8.5 2.9.5c1.4 0 2.6-.8 2.6-2.4C17.5 14 15 11 12 11z',
+      filled: true,
+    },
+  ],
+  /** The outline person of the « Privées » chip. */
+  personMark: [
+    { path: 'M12 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z' },
+    { path: 'M5.5 19.5a6.5 6.5 0 0 1 13 0' },
+  ],
+  /** The outline house of the care conversation avatar and the « Gardes » chip. */
+  houseMark: [
+    { path: 'M4 11.5 12 5l8 6.5' },
+    { path: 'M6 10v9.5h12V10' },
+    { path: 'M10 19.5v-5h4v5' },
+  ],
 } as const satisfies Record<string, readonly GlyphShape[]>;
+
+/**
+ * The conversation row of the Discussions tab (mock-up `M-Discussions`): the title and the time on
+ * one baseline-aligned line, the preview and the unread count on the next. Not text roles: `Text`
+ * does not take them.
+ */
+export const conversationRow = {
+  /** Between the title line and the preview line. */
+  lineGap: 2,
+  /** Between the title and the time, between the preview and the unread count. */
+  metaGap: 8,
+  /** The glyph (paw, house) drawn in the 44 avatar circle of a walk or a care conversation. */
+  glyph: 22,
+  title: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  preview: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  previewUnread: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  /** The unread count: 20 high, padded 6, 12/700 (`badgeSizes.count` is its height). */
+  badge: {
+    paddingHorizontal: 6,
+    label: { fontSize: 12, lineHeight: 20, fontWeight: '700' },
+  },
+} as const;
+
+/**
+ * The « Ta prochaine balade » block at the top of the Discussions tab (mock-up `M-Discussions`):
+ * 96 high, radius `radii.xl`, a title in the display face, then the kicker and the date at the left
+ * of a pill that opens the walk's discussion.
+ */
+export const nextWalkCard = {
+  minHeight: 96,
+  paddingTop: 14,
+  paddingBottom: 10,
+  /** Title in the display face (not the `heading` role: 20/24, letter spacing as everywhere). */
+  title: { fontSize: 20, lineHeight: 24 },
+  /** The line under the title: the kicker and date, and the pill. */
+  bodyHeight: 44,
+  /** Between the paw and « Ta prochaine balade ». */
+  kickerGap: 6,
+  /** The drawn pill (36 = `controlHeights.sm`), label 14/20/600. */
+  pill: {
+    paddingHorizontal: 14,
+    label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  },
+} as const;
+
+/** The line under a tab title (« Trois discussions à renifler. »), 15/20 regular. Not a text role. */
+export const screenCaption = { fontSize: 15, lineHeight: 20, fontWeight: '400' } as const;
+
+/** The fade at the end of the Discussions chip row: 48 wide, opaque from 85 % (mock-up). */
+export const chipFade = { width: 48, solidStop: 0.85 } as const;
 
 /** Avatar diameters (charter 3.5). */
 export const avatarSizes = {
@@ -1014,6 +1095,10 @@ export interface Theme {
   sheet: typeof sheet;
   dogTag: typeof dogTag;
   avatarMarks: typeof avatarMarks;
+  conversationRow: typeof conversationRow;
+  nextWalkCard: typeof nextWalkCard;
+  screenCaption: typeof screenCaption;
+  chipFade: typeof chipFade;
   borderWidths: typeof borderWidths;
   opacity: typeof opacity;
   buttonLabels: typeof buttonLabels;
@@ -1058,6 +1143,10 @@ export const lightTheme: Theme = {
   sheet,
   dogTag,
   avatarMarks,
+  conversationRow,
+  nextWalkCard,
+  screenCaption,
+  chipFade,
   borderWidths,
   opacity,
   buttonLabels,

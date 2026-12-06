@@ -471,7 +471,9 @@ Rules:
 - A filter chip row scrolls horizontally to the screen edge and shows it with a fade at the edge.
   It is never clipped.
 - Label 15 / 600; icon 20 when there is one. Padding 16 (12 before an icon, 4 before a leading mark),
-  height a minimum so that large text grows it.
+  height a minimum so that large text grows it. A screen whose mock-up draws it otherwise passes
+  `gap` and `paddingHorizontal` (the Discussions chips: 8 and 14); `ChipRow` `longFade` draws the
+  48 fade of that mock-up.
 - Selection: state change in 140 ms (the fill; none with Reduce Motion) and a selection tick (a chip
   with a `selected` state; a chip that only opens something has none).
 - Disabled: `surfaceMuted` fill and `textMuted` label, never a lowered opacity (**In code**).
@@ -510,7 +512,7 @@ only (« Chaque semaine », « 8 places restantes »).
 - **Dark (Decided, In code):** `infoSoft` fill, `text` label, 1.5 px outline in `info`
   (`#E9C9A0`), hard shadow 2 × 2 with no blur in `info` at 55 % opacity, same −2° rotation.
 
-**CountBadge** (`CountBadge.tsx`, **In code**, on the unread conversation rows since D2; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`. On a tab icon (`ring` prop, #82) it is the mock-up's badge: 18 at least, `danger` fill, 2 px ring in the colour of the bar under it (iOS light `background`, otherwise `surface`), 11 / 14 / 700.
+**CountBadge** (`CountBadge.tsx`, **In code**, on the unread conversation rows since D2; `badgeSizes.count`): circle of 20 (grows to a capsule for two digits), white `captionStrong`. On a conversation row (`variant="row"`, issue 88) it is padded 6 with the number in 12 / 20 / 700. On a tab icon (`ring` prop, #82) it is the mock-up's badge: 18 at least, `danger` fill, 2 px ring in the colour of the bar under it (iOS light `background`, otherwise `surface`), 11 / 14 / 700.
 
 | Use | Fill |
 |---|---|
@@ -581,8 +583,8 @@ only (« Chaque semaine », « 8 places restantes »).
 
 - **Maps to:** `ListGroup.tsx` and `ListRow.tsx` (**In code**). `ListItem.tsx`,
   `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
-  (phase D; `ConversationRow.tsx` has, with D2: a `ListRow` with an avatar, `subtitleLines={1}`,
-  `emphasized` when unread, and a trailing slot with the time and the `CountBadge`); until then they only take their row height from `rowHeights`.
+  (phase D; `ConversationRow.tsx` has its own row since issue 88, drawn from the mock-up: see 6.5, it
+  reads the `ListGroup` position for its hairline); until then they only take their row height from `rowHeights`.
 - **Rule:** a list is **one grouped card** (`list` card) with inset hairlines (`border`, inset 16 from
   the left, or past the leading icon or avatar). Not one card per row.
 
@@ -1077,23 +1079,50 @@ shares `ProfileHeader`, so its header has the new row, pin and green badge, and 
 
 ### 6.5 Inbox (« Discussions »)
 
-1. Title « Discussions » (`display`) and, optionally, a caption with the light dog vocabulary.
-2. Chips « Toutes », « Balades », « Privées », « Gardes ».
-3. One grouped card of conversation rows (68): avatar 44 (initials on sand without a photo), name,
-   one-line preview, time at the right; a walk conversation shows a paw on a fawn circle as its avatar.
-4. Unread: stronger text (name and preview in `text`, weight 600), time in fawn, fawn CountBadge.
-5. Friend requests (« Demandes d'ami », a section header and a grouped card) come first, above the
-   conversations, under the filters they belong to (« Toutes », « Privées »).
-6. A conversation or a walk thread is a stack screen (no tab bar). Its composer is the docked bar
+Drawn from the mock-up `M-Discussions` (issue 88, the mock-up wins, #81).
+
+1. Title « Discussions » (`display`) and under it a caption, `screenCaption` 15 / 20 in `textMuted`, that
+   says how many conversations hold unread messages in words, with the light dog vocabulary:
+   « Trois discussions à renifler. » (`inboxCaption`: « Une discussion… », « Deux… » to « Dix… », then
+   digits; « Rien de nouveau à renifler. » when all is read). The Agenda button sits at the right,
+   centred on the title and caption block. Title block, chips and list are 16 apart.
+2. Chips « Toutes », « Balades », « Privées », « Gardes »: filter chips (36) with a 20 glyph before
+   the label of the last three (`pawMark` filled, `personMark`, `houseMark`, outlines), 8 between glyph and
+   label, 14 of padding, and a fade of `chipFade` (48, opaque from 85 %) where the row runs past the edge
+   (`ChipRow` `longFade`, `Chip` `gap` and `paddingHorizontal`).
+3. « Ta prochaine balade » (`NextWalkCard`, **In code**, issue 88), the first block of the list on
+   « Toutes » and « Balades »: the nearest walk that has not started, is not cancelled and whose
+   discussion I can open (one I organise, or one with an accepted registration of mine; `useNextWalk`
+   reads the Agenda's « Mes balades » queries, `nextWalk` picks it). Not drawn when there is none.
+   96 high at least (`nextWalkCard`), radius 28, padding 14 16 10: the title in the display face 20 / 24,
+   then the kicker (filled paw 16 and « Ta prochaine balade », `captionStrong`) and the date
+   (« jeudi 10 déc. · 18:30 », « Aujourd’hui · 18:30 », `caption`) at the left of the pill
+   « Ouvrir la discussion » (36 high, 14 / 600). Light: `pro` fill, `onPro` title and date, `infoSoft`
+   kicker, `background` pill with a `text` label. Dark: `surfaceMuted` fill, `text` title, `primary`
+   kicker, tonal pill (`coatButton`, `onCoatButton`, outlined `primary` at 40 %). The whole block opens
+   the walk's discussion; the pill only repeats it.
+4. One grouped card of conversation rows (68, `ConversationRow`): avatar 44, then two lines.
+   Line 1: the title (16 / 22 / 600) and, on its baseline, the time (`caption`; unread: `captionStrong`
+   in `primary`). Line 2: the preview (14 / 20, `textMuted`; unread: `text`, 600) and, at the right, the
+   unread `CountBadge` (`variant="row"`: 20 high, padded 6, 12 / 700). Hairline `rowHairline` (lighter than
+   `border`) inset 72. Tokens `conversationRow`.
+5. Previews: « Toi : … » for my own last message, the author's first name in a walk or care
+   conversation (« Julie : Bottes prêtes »), the bare text in a private one (the title already names
+   the person). The API sends only the author's name, so my own message is recognised by my display
+   name (`previewAuthor`).
+6. Avatars: initials on sand (or the photo) for a person; a walk conversation is a filled white paw 22
+   on a `primary` circle; a care conversation is a house 22 in `primary` on a `primarySoft` circle, with
+   **no « Garde » tag** (the label read by a screen reader still says « Garde »).
+7. Friend requests (« Demandes d'ami », a section header and a grouped card) come under the next-walk block
+   and above the conversations, under the filters they belong to (« Toutes », « Privées »). The mock-up
+   draws none; this is data, not a gap.
+8. A conversation or a walk thread is a stack screen (no tab bar). Its composer is the docked bar
    (material `dock`, `Screen` `footer`, `footerGap="none"` so that the list ends on the bar), which
    rides on the keyboard; the reason why sending is closed takes its place in the same bar. Own
    messages are fawn bubbles with `onPrimary` text, the others `surfaceMuted` with no border; the
    time sits inside the bubble (`caption`), days are separated by a centred `captionStrong` line;
    loading is a skeleton of two bubbles, empty and error use `EmptyState` and `ErrorState`.
    **In code** since D2.
-
-The « Ta prochaine balade » block at the top, drawn in the mock-ups, is outside the specification
-(section 13).
 
 ### 6.6 New walk form
 
@@ -1281,7 +1310,7 @@ platform documentation and drawn mock-ups.
 
 **Needs a specification line first** (`docs/specification-v2.md` or `docs/open-questions.md`):
 
-- the « Ta prochaine balade » block, the weekly rhythm, « one year ago » memories, the weekly recap;
+- the weekly rhythm, « one year ago » memories, the weekly recap (« Ta prochaine balade » in the inbox was built from the mock-up in issue 88, from data the app already loads; its specification line is still to write);
 - any new data shown on a screen.
 
 ## 12. Mock-ups
@@ -1326,8 +1355,8 @@ Known differences between the mock-ups and this document (the document wins):
   discreet caption;
 - some mock-ups use 40 or 34 avatars, 20 section titles and 13 field labels; the scales of section 3
   apply;
-- the inbox mock-up shows « Ta prochaine balade » and the feed mock-up a greeting with a count; both
-  are outside the specification (the owner wants the feed greeting, see 6.1);
+- the inbox mock-up shows « Ta prochaine balade », built in issue 88 (6.5); the feed mock-up a greeting
+  with a count, outside the specification (the owner wants it, see 6.1);
 - the registered-state mock-ups draw the participants summary on a sand block; the charter has only
   one coat block there, the rendez-vous (6.2);
 - the boards draw the form choice chip at 36 with a 16 check, and the mascot at 56 or 32; the scales
@@ -1355,7 +1384,7 @@ On 05/12/2026, phases A to F of the migration are in code (tokens, primitives, t
 - **`OrganizationPhotos`** keeps its own tiles; it can move to the gallery variant of `PhotoPicker`.
 - **The big number** of the display face waits for a component that uses it; the 700 weight is shipped and no text role uses it.
 - **Dropping the profile cover columns.** The API clears the three cover columns and queues the files for erasure; a later migration, one release after this one is live everywhere, drops the columns (ADR 0069, status Proposed: not shipped).
-- **Product ideas set aside (Default):** « Ta prochaine balade » in the inbox, weekly rhythm, « one year ago » memories, weekly recap. Each needs a specification line.
+- **Product ideas set aside (Default):** weekly rhythm, « one year ago » memories, weekly recap. Each needs a specification line.
 
 **Not verified (seen nowhere, or not on a real device):**
 

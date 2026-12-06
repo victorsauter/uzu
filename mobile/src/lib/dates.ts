@@ -25,6 +25,12 @@ const shortDayFormat = new Intl.DateTimeFormat(LOCALE, {
   month: 'short',
 });
 
+const cardDayFormat = new Intl.DateTimeFormat(LOCALE, {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+});
+
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
   a.getMonth() === b.getMonth() &&
@@ -56,6 +62,20 @@ export function formatDay(date: Date | string, now: Date = new Date()): string {
 /** « Demain à 09:30 » */
 export function formatWalkStart(date: Date | string, now: Date = new Date()): string {
   return format(t.walk.when, { day: formatDay(date, now), time: formatTime(date) });
+}
+
+/**
+ * « jeudi 10 déc. · 18:30 », « Aujourd’hui · 18:30 », « Demain · 18:30 »: the start of the walk in
+ * the « Ta prochaine balade » block of the Discussions tab.
+ */
+export function formatNextWalkStart(date: Date | string, now: Date = new Date()): string {
+  const value = new Date(date);
+  const day = sameDay(value, now)
+    ? t.dates.today
+    : sameDay(value, addDays(now, 1))
+      ? t.dates.tomorrow
+      : cardDayFormat.format(value);
+  return format(t.dates.dayDotTime, { day, time: formatTime(value) });
 }
 
 /** « sam. 22 nov. » (compact, for form buttons). */

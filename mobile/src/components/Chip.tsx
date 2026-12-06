@@ -46,6 +46,10 @@ export interface ChipFaceProps {
   count?: number;
   /** Test ID of the count: it has no label of its own, the chip's label says it. */
   countTestID?: string;
+  /** Gap between the icon and the label, when the screen's mock-up draws it wider than `spacing.xs`. */
+  gap?: number;
+  /** Horizontal padding, when the screen's mock-up draws it other than the 12 / 16 of the charter. */
+  paddingHorizontal?: number;
   testID?: string;
 }
 
@@ -82,6 +86,8 @@ export function ChipFace({
   trailingIcon,
   count,
   countTestID,
+  gap,
+  paddingHorizontal,
   testID,
 }: ChipFaceProps) {
   const { colors, radii, spacing, controlHeights, dogTag, motion, profileLayout } = useTheme();
@@ -104,21 +110,15 @@ export function ChipFace({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.xs,
+    gap: gap ?? spacing.xs,
     minHeight: height,
     paddingVertical: spacing.xs,
     paddingLeft: interest
       ? profileLayout.interestTagPadding
-      : hasLeading
-        ? spacing.xs
-        : shownIcon
-          ? spacing.md
-          : spacing.lg,
+      : (paddingHorizontal ?? (hasLeading ? spacing.xs : shownIcon ? spacing.md : spacing.lg)),
     paddingRight: interest
       ? profileLayout.interestTagPadding
-      : trailingIcon || count
-        ? spacing.md
-        : spacing.lg,
+      : (paddingHorizontal ?? (trailingIcon || count ? spacing.md : spacing.lg)),
     borderRadius: floating ? controlHeights.md / 2 : radii.pill,
   } as const;
 
@@ -323,6 +323,11 @@ export interface ChipRowProps {
   bleed?: boolean;
   /** Colour behind the row, that the fade at its edge fades into (a role of the theme). */
   fadeColor?: keyof ColorTokens;
+  /**
+   * The fade is `chipFade.width` wide and opaque from `chipFade.solidStop` (the Discussions
+   * mock-up), instead of `spacing.xl` fading evenly.
+   */
+  longFade?: boolean;
   /** Layout of the row's box. */
   style?: StyleProp<ViewStyle>;
   /** Layout of the chips' line. */
@@ -342,13 +347,14 @@ export function ChipRow({
   wrap = false,
   bleed = true,
   fadeColor = 'background',
+  longFade = false,
   style,
   contentContainerStyle,
   accessibilityLabel,
   accessibilityRole,
   testID,
 }: ChipRowProps) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, chipFade } = useTheme();
   const [metrics, setMetrics] = useState({ x: 0, width: 0, content: 0 });
 
   if (wrap) {
@@ -391,9 +397,9 @@ export function ChipRow({
         position: 'absolute',
         top: 0,
         bottom: 0,
-        width: spacing.xl,
+        width: longFade ? chipFade.width : spacing.xl,
         ...(side === 'start' ? { left: 0 } : { right: 0 }),
-        backgroundImage: `linear-gradient(to ${side === 'start' ? 'left' : 'right'}, ${clear}, ${solid})`,
+        backgroundImage: `linear-gradient(to ${side === 'start' ? 'left' : 'right'}, ${clear}, ${solid}${longFade ? ` ${chipFade.solidStop * 100}%` : ''})`,
       }}
     />
   );

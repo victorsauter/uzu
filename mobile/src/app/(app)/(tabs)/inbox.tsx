@@ -8,6 +8,7 @@ import {
   inboxItems,
   useInbox,
 } from '@/api/conversations';
+import { useNextWalk } from '@/api/agenda';
 import { errorMessage } from '@/api/errors';
 import {
   flattenPages,
@@ -25,6 +26,7 @@ import {
   FriendRow,
   InboxFilters,
   ListGroup,
+  NextWalkCard,
   Screen,
   SectionHeader,
   SkeletonList,
@@ -32,7 +34,9 @@ import {
   useTabBarInset,
   useToast,
 } from '@/components';
+import { useSession } from '@/auth';
 import { useRefetchOnFocus } from '@/lib/hooks';
+import { inboxCaption, unreadConversations } from '@/lib/inbox';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
 import { format, t } from '@/strings';
@@ -44,6 +48,9 @@ const emptyTexts: Record<ConversationFilter, { title: string; message: string }>
   Direct: { title: t.inbox.emptyDirectTitle, message: t.inbox.emptyDirectMessage },
   Care: { title: t.inbox.emptyCareTitle, message: t.inbox.emptyCareMessage },
 };
+
+/** The next walk of mine is shown above every conversation and above the walk ones. */
+const showsNextWalk = (filter: ConversationFilter) => filter === 'All' || filter === 'Walks';
 
 /** The friend requests appear under every conversation and under the private ones. */
 const showsRequests = (filter: ConversationFilter) => filter === 'All' || filter === 'Direct';
@@ -69,7 +76,8 @@ function InboxSkeleton() {
 export default function InboxScreen() {
   const router = useGuardedRouter();
   const queryClient = useQueryClient();
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, screenCaption } = useTheme();
+  const { user } = useSession();
   const tabBarInset = useTabBarInset();
   const [filter, setFilter] = useState<ConversationFilter>('All');
   const [refreshing, setRefreshing] = useState(false);
@@ -79,6 +87,7 @@ export default function InboxScreen() {
   const accept = useAcceptFriendRequest();
   const toast = useToast();
   const ignore = useIgnoreFriendRequest();
+  const nextWalk = useNextWalk();
   const items = useMemo(() => inboxItems(inbox.data), [inbox.data]);
   const requestItems = flattenPages(requests.data);
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = inbox;
@@ -86,6 +95,7 @@ export default function InboxScreen() {
   // Back in front: the conversations, the badge and the requests may have changed meanwhile.
   const { refetch: refetchInbox } = inbox;
   const { refetch: refetchRequests } = requests;
+  const { reload: reloadNextWalk } = nextWalk;
   const refreshAll = useCallback(
     () =>
       Promise.all([
@@ -100,7 +110,7 @@ export default function InboxScreen() {
   async function refresh() {
     setRefreshing(true);
     try {
-      await refreshAll();
+      await Promise.all([refreshAll(), reloadNextWalk()]);
     } finally {
       setRefreshing(false);
     }
@@ -108,6 +118,10 @@ export default function InboxScreen() {
 
   function loadMore() {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }
+
+  function openWalkThread(id: string) {
+    router.push({ pathname: '/walks/[id]/messages', params: { id } });
   }
 
   function open(conversation: ConversationSummary) {
@@ -145,6 +159,19 @@ export default function InboxScreen() {
       },
     });
   }
+
+  // « Ta prochaine balade », when a walk of mine is coming: the first block of the list.
+  const upcoming = nextWalk.walk;
+  const nextWalkCard =
+    showsNextWalk(filter) && upcoming ? (
+      <View style={{ marginHorizontal: spacing.lg, marginBottom: spacing.md }}>
+        <NextWalkCard
+          title={upcoming.title}
+          startsAt={upcoming.startsAt}
+          onPress={() => openWalkThread(upcoming.id)}
+        />
+      </View>
+    ) : null;
 
   const requestsSection =
     showsRequests(filter) && requestItems.length > 0 ? (
@@ -213,11 +240,18 @@ export default function InboxScreen() {
 
   return (
     <Screen scroll={false} padded={false} edges={['top', 'left', 'right']}>
-      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm }}>
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Text variant="display" accessibilityRole="header" style={{ flex: 1 }}>
-            {t.inbox.title}
-          </Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="display" accessibilityRole="header">
+              {t.inbox.title}
+            </Text>
+            {inbox.data ? (
+              <Text color="textMuted" style={screenCaption} testID="inbox-caption">
+                {inboxCaption(unreadConversations(items))}
+              </Text>
+            ) : null}
+          </View>
           <AgendaButton />
         </View>
         <InboxFilters value={filter} onChange={setFilter} />
@@ -245,19 +279,27 @@ export default function InboxScreen() {
           data={items.length > 0 ? [items] : []}
           keyExtractor={() => 'conversations'}
           contentContainerStyle={{
-            paddingTop: spacing.md,
+            paddingTop: spacing.lg,
             // The last row scrolls clear of the floating tab bar.
             paddingBottom: spacing.md + tabBarInset,
             flexGrow: 1,
           }}
           scrollIndicatorInsets={{ bottom: tabBarInset }}
-          ListHeaderComponent={requestsSection ?? undefined}
+          ListHeaderComponent={
+            nextWalkCard || requestsSection ? (
+              <>
+                {nextWalkCard}
+                {requestsSection}
+              </>
+            ) : undefined
+          }
           renderItem={({ item: group }) => (
             <ListGroup style={{ marginHorizontal: spacing.lg }}>
               {group.map((conversation) => (
                 <ConversationRow
                   key={conversation.id}
                   conversation={conversation}
+                  meName={user?.displayName}
                   onPress={() => open(conversation)}
                 />
               ))}

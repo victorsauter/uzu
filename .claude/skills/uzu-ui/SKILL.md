@@ -27,8 +27,10 @@ with its test, exactly as the charter describes it.
 ## Read first
 
 1. `docs/design/charter.md`: sections 2 (principles), 5 (templates) and the components you touch.
-2. The mock-up of the nearest screen in `docs/design/mockups/` (iOS and Android). The mock-ups are
-   drawings; where they disagree with the charter, the charter wins.
+2. The mock-up of the nearest screen in `docs/design/mockups/` (iOS and Android). The screens match
+   their mock-ups (owner decision in issue #81: the mock-up wins); the charter holds the values and
+   the accepted differences (section 13). A block no mock-up draws is drawn first and approved by
+   the owner before it is coded.
 3. The ADRs that fix the place of what you touch: 0029 (materials, menus), 0054 (map: search and
    chips in the bottom panel), 0058, 0066 and 0068 (tab bar, create button), 0030 and 0044 (palette, logo).
 

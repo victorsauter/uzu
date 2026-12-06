@@ -343,6 +343,7 @@ photo-specific value yet.
 | `shadows.floating` | Floating control drawn without Liquid Glass | In code |
 | `shadows.menu` | Menu open under its pill | In code |
 | `shadows.panel` | Sliding panel, docked bar (casts upwards) | In code |
+| `shadows.pin`, `shadows.pinSelected`, `shadows.userDot` | Map pins and the « Ta position » dot (section 4.23): `#1F1A17` at 0.25 (radius 3, offset 0 / 2), 0.32 for a selected pin (radius 6, offset 0 / 4), 0.3 for the dot; in dark `#000` at 0.45, 0.5 and 0.5 | In code |
 | `shadows.card` | Content cards: very soft, two layers in the mock-ups (`0 1px 2px` at 6 %, `0 6px 16px` at 5 %, warm black). One React Native shadow approximates them: `#1F1A17`, opacity 0.08, radius 8, offset 0 / 4, Android elevation 2 | In code (`Card` reads it; `darkShadows.card` is none) |
 
 Rules:
@@ -840,6 +841,41 @@ are `info`. The mascot keeps its own colours in dark.
   It is back to fit when the photo changes and when the viewer closes. With Reduce Motion the double
   tap changes the zoom at once. Swiping between photos and closing work when not zoomed.
 
+### 4.23 Maps, pins and « Ta position »
+
+**In code** since issue #83.
+
+- **Maps to:** `StyledMapView.tsx` (every map, with `UserDot`), `MapPin.tsx` (`MapPin`,
+  `PinMarker`, `MAP_LAYERS`), `theme/mapStyle.ts`, `lib/mapKinds.ts`. Every map of the app is a
+  `StyledMapView`, never a bare `MapView`: the « Carte » tab, the walk hero, the feed and coat block
+  strips, the meeting point picker, the home area and the organisation map.
+- **Map colours** (`mapColors`, light and dark, from the mock-ups « Carte »): ground `#F1EADB` /
+  `#272B25`, parks `#DCE5C8` / `#2B3828`, water `#CFE0E6` / `#202D39`, roads `#FFFDF9` on a
+  `#E3D3BC` casing / `#525949` on `#343930`, names `#62564A` / `#8C8778` with a halo of the ground.
+  The countryside stays the plain ground; only parks are green.
+- **Android (Decided):** Google Maps with one `customMapStyle` built from those colours
+  (`mapStyles.light`, `mapStyles.dark`): no point of interest, no road shield, no transit, no icon,
+  no indoor plan. The style follows a theme switch at run time.
+- **iOS (Default, [ADR 0071](../adr/0071-ios-map-style.md), proposed):** Apple Maps takes no custom
+  style. Provisionally its muted variant (`mapType="mutedStandard"`) with points of interest,
+  buildings, compass and scale hidden. Apple's own palette, road shields and logo remain: a known
+  difference from the mock-ups until the ADR is decided.
+- **Pins:** a 36 disc (`mapPins.size`) in the kind's colour with a 2 edge (`mapPins.edge`; white in
+  light, `#1E1A17` in dark), the `pin` shadow and an 18 glyph in the kind's `on*` colour. Glyphs are
+  drawn in SVG on a 24 grid, never with the native symbols (Android markers are pictures of their
+  view and lost them): the paw filled for a walk, a briefcase for a professional walk (`pro` fill),
+  outlines for the others (house for a carer, building for a kennel or a professional, school for a
+  club, hand for a care request). No ring, dashed or not, and no circle around a carer.
+- **Selected pin:** a 44 disc (`mapPins.selected`) with a 22 glyph and a pointer tail (a 12 square
+  turned 45°, `mapPins.tail`) under it; the tip of the tail points at the place (`pinPlacement`).
+- **« Ta position »:** the app's dot, not the system's blue dot: 18 (`userDot.size`) with a 3 ring in
+  a 36 halo; white ringed in fawn in light, blue `#6AA7F0` ringed in `#1E1A17` in dark. Drawn by
+  `StyledMapView` when `showsUserLocation` is set and the location permission is already granted
+  (it never asks), following the device. It takes no tap.
+- **Stacking (`MAP_LAYERS`):** the dot under the pins, the selected pin over the others.
+- **Theme switch:** a pin and the dot are drawn again when the theme or the selection changes
+  (`useTracksViewChanges`); on Android each theme gets a fresh native marker.
+
 ## 5. Screen templates
 
 A new screen picks one template. It invents nothing.
@@ -924,6 +960,7 @@ The map is full bleed. Order:
   (ADR 0060). The map mock-up draws it larger, with the figure in the display typeface: tone it down
   to a caption when building.
 - A walk card on the map shows no photo.
+- The map itself, its pins and the « Ta position » dot follow section 4.23.
 
 ## 6. Patterns decided on real screens
 

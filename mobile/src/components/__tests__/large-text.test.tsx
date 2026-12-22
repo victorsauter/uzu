@@ -17,7 +17,7 @@ import { Chip, ChipRow } from '../Chip';
 import { DogCard } from '../DogCard';
 import { EmptyState } from '../EmptyState';
 import { IconButton } from '../IconButton';
-import { ListItem } from '../ListItem';
+import { ListRow } from '../ListRow';
 import { MessageComposer } from '../MessageComposer';
 import { ParticipantRow } from '../ParticipantRow';
 import { SegmentedControl } from '../SegmentedControl';
@@ -66,7 +66,7 @@ describe('line limits', () => {
     await renderWithTheme(
       <>
         <DogCard dog={{ ...testDog, name: 'Mademoiselle Biscotte de la Forêt' }} />
-        <ListItem title="Une entrée de liste au titre très long" subtitle="Et son sous-titre" />
+        <ListRow title="Une entrée de liste au titre très long" subtitle="Et son sous-titre" />
       </>,
     );
     expect(screen.getByText('Mademoiselle Biscotte de la Forêt').props.numberOfLines).toBe(

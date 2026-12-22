@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import { View, type ViewInstance } from 'react-native';
 
 import { haptics } from '@/lib/haptics';
+import { currentTouchTarget } from '@/lib/touchTarget';
 import { format, t } from '@/strings';
-import { useTheme } from '@/theme';
 
 import { AnchoredMenu, type Anchor } from './AnchoredMenu';
 import { ChipFace, type ChoiceOption } from './Chip';
@@ -39,7 +39,6 @@ export function MenuPill<T extends string>({
   active = false,
   testID,
 }: MenuPillProps<T>) {
-  const { minTouchSize } = useTheme();
   const anchorRef = useRef<ViewInstance>(null);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -67,7 +66,7 @@ export function MenuPill<T extends string>({
           accessible
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
-          style={{ minHeight: minTouchSize, justifyContent: 'center' }}
+          style={{ minHeight: currentTouchTarget(), justifyContent: 'center' }}
         >
           <ChipFace kind="floating" label={text} selected={active} trailingIcon="chevronDown" />
         </View>
@@ -90,7 +89,7 @@ export function MenuPill<T extends string>({
             setAnchor({ x, y, width, height }),
           );
         }}
-        style={{ minHeight: minTouchSize, justifyContent: 'center' }}
+        style={{ minHeight: currentTouchTarget(), justifyContent: 'center' }}
       >
         <View ref={anchorRef} collapsable={false}>
           <ChipFace kind="floating" label={text} selected={active} trailingIcon="chevronDown" />

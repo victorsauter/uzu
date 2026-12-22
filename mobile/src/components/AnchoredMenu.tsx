@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { currentTouchTarget } from '@/lib/touchTarget';
 import { useWindowInsets } from '@/lib/windowInsets';
 import { useTheme } from '@/theme';
 
@@ -90,22 +91,23 @@ export function AnchoredMenu<T extends string>({
   onChoose: (value: T) => void;
   onClose: () => void;
 }) {
-  const { colors, radii, spacing, motion, shadows, minTouchSize, iconSizes } = useTheme();
+  const { colors, radii, spacing, motion, shadows, iconSizes } = useTheme();
+  const rowHeight = currentTouchTarget();
   const window = useWindowDimensions();
   const insets = useWindowInsets();
   const reducedMotion = useReducedMotion();
   const progress = useSharedValue(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const height = options.length * rowHeight;
   const { top, left, width, opensUp, originX } = placeMenu({
     anchor: anchor ?? { x: spacing.lg, y: insets.top, width: 0, height: 0 },
     window,
     insets,
     margin: spacing.lg,
     gap: spacing.xs,
-    height: options.length * minTouchSize,
+    height,
   });
-  const height = options.length * minTouchSize;
 
   useEffect(() => {
     if (!anchor) return;
@@ -191,7 +193,7 @@ export function AnchoredMenu<T extends string>({
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: spacing.sm,
-                  minHeight: minTouchSize,
+                  minHeight: rowHeight,
                   paddingHorizontal: spacing.lg,
                   backgroundColor: pressed ? colors.separator : 'transparent',
                   borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,

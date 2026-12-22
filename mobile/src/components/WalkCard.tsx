@@ -76,7 +76,7 @@ export function WalkCard({
   compact = false,
   showKind = false,
 }: WalkCardProps) {
-  const { spacing } = useTheme();
+  const { opacity, spacing } = useTheme();
   const intent = useIntentPrefetch();
   const titleLines = useLineLimit(2);
   const whereLines = useLineLimit(1);
@@ -259,7 +259,7 @@ export function WalkCard({
       onPress={onPress}
       onPressIn={onPress ? () => intent.walk(walk.id) : undefined}
       accessibilityLabel={summary}
-      style={cancelled ? { opacity: 0.75 } : undefined}
+      style={cancelled ? { opacity: opacity.cancelled } : undefined}
     >
       {topBadges.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>{topBadges}</View>

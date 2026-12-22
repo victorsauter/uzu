@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentType,
@@ -34,12 +35,14 @@ import {
   ErrorState,
   Icon,
   KindMark,
-  ListItem,
+  ListGroup,
+  ListRow,
   Text,
   useTabBarInset,
 } from '@/components';
 import { FAMILY_CHIPS, type MapFamily } from '@/lib/mapKinds';
 import { memberLine, organizationLine } from '@/lib/searchRows';
+import { currentTouchTarget } from '@/lib/touchTarget';
 import { format, t } from '@/strings';
 import { scaledSize, useFontScale, useTheme } from '@/theme';
 
@@ -61,8 +64,14 @@ import {
 
 /** A text input component: React Native's, or the bottom sheet's (`BottomSheetTextInput`). */
 export type SearchInputComponent = ComponentType<TextInputProps & RefAttributes<TextInputInstance>>;
+/**
+ * A section as the list draws it: its rows are one item, a grouped card (charter 4.8). The sections
+ * are short (`GET /search` caps them), so nothing is lost by not virtualising their rows.
+ */
+type SearchGroup = Omit<SearchSection, 'data'> & { data: SearchRow[][] };
+
 /** A section list component: React Native's, or the bottom sheet's (`BottomSheetSectionList`). */
-export type SearchListComponent = ComponentType<SectionListProps<SearchRow, SearchSection>>;
+export type SearchListComponent = ComponentType<SectionListProps<SearchRow[], SearchGroup>>;
 
 export interface MapSearchBarProps {
   value: string;
@@ -100,8 +109,7 @@ export function MapSearchBar({
   Input = TextInput,
   testID = 'search-field',
 }: MapSearchBarProps) {
-  const { colors, radii, spacing, minTouchSize, controlHeights, borderWidths, mapPanel, dark } =
-    useTheme();
+  const { colors, radii, spacing, controlHeights, borderWidths, mapPanel, dark } = useTheme();
   const fontScale = useFontScale();
   const fieldHeight = scaledSize(controlHeights.lg, fontScale);
   // The input and the clear button fill the field inside its edge (52 − 2 × 1 is not 44: the mock-up centres a 44).
@@ -161,7 +169,7 @@ export function MapSearchBar({
             accessibilityLabel={t.search.clear}
             onPress={() => onChangeText('')}
             style={{
-              width: minTouchSize,
+              width: currentTouchTarget(),
               height: innerHeight,
               alignItems: 'center',
               justifyContent: 'center',
@@ -178,7 +186,7 @@ export function MapSearchBar({
           accessibilityLabel={t.search.cancel}
           accessibilityHint={t.search.cancelHint}
           onPress={onCancel}
-          style={{ minHeight: minTouchSize, justifyContent: 'center' }}
+          style={{ minHeight: currentTouchTarget(), justifyContent: 'center' }}
         >
           <Text color="primary">{t.search.cancel}</Text>
         </Pressable>
@@ -199,13 +207,15 @@ export interface MapSearchResultsProps {
    * position, where only the field shows above the tab bar).
    */
   hidden?: boolean;
+  /** On the map's panel, which is `surface` in dark: the cards take the fill that reads on it. */
+  onPanel?: boolean;
 }
 
 /**
  * What answers the text: a status line of fixed height while a search is
  * active (the spinner comes and goes in it, so the list never jumps), then the
- * sections (« Catégories », « Professionnels », « Personnes », « Lieux »), and
- * under them a failure with « Réessayer », or « Aucun résultat » (never while
+ * sections (« Catégories », « Professionnels », « Personnes », « Lieux »), each
+ * one grouped card of `ListRow`s, and under them a failure with « Réessayer », or « Aucun résultat » (never while
  * rows already answer). Scrolling lowers the keyboard; a tap on a row works
  * with the keyboard up.
  */
@@ -215,12 +225,18 @@ export function MapSearchResults({
   List = SectionList,
   keyboardInset = 0,
   hidden = false,
+  onPanel = false,
 }: MapSearchResultsProps) {
   const { colors, spacing } = useTheme();
   const tabBarInset = useTabBarInset();
   // The keyboard, or the floating tab bar once the keyboard is down, covers the end of the list.
   const bottomInset = Math.max(keyboardInset, tabBarInset);
   const { active, refreshing, stale, data, hasResults, typed, query } = search;
+
+  const groups = useMemo<SearchGroup[]>(
+    () => search.sections.map((section) => ({ ...section, data: [section.data] })),
+    [search.sections],
+  );
 
   // What sits under the rows: a failure, or nothing found. Never while rows already answer.
   const footer = (() => {
@@ -231,7 +247,6 @@ export function MapSearchResults({
     if (data && !stale && !refreshing && !hasResults) {
       return (
         <EmptyState
-          icon="search"
           title={format(t.search.noResultsTitle, { query: typed })}
           message={t.search.noResultsMessage}
         />
@@ -264,8 +279,9 @@ export function MapSearchResults({
       ) : null}
       <List
         testID="search-results"
-        sections={search.sections}
-        keyExtractor={(row) => row.key}
+        sections={groups}
+        // One item per section: its key must not follow the first result, which changes as one types.
+        keyExtractor={() => 'rows'}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         stickySectionHeadersEnabled={false}
@@ -274,7 +290,7 @@ export function MapSearchResults({
         renderSectionHeader={({
           section,
         }: {
-          section: SectionListData<SearchRow, SearchSection>;
+          section: SectionListData<SearchRow[], SearchGroup>;
         }) => (
           <Text
             variant="label"
@@ -289,7 +305,13 @@ export function MapSearchResults({
             {section.title}
           </Text>
         )}
-        renderItem={({ item }) => <SearchResultRow row={item} onPress={() => onChoose(item)} />}
+        renderItem={({ item: rows }) => (
+          <ListGroup onSheet={onPanel} style={{ marginHorizontal: spacing.lg }}>
+            {rows.map((row) => (
+              <SearchResultRow key={row.key} row={row} onPress={() => onChoose(row)} />
+            ))}
+          </ListGroup>
+        )}
         ListFooterComponent={footer ? <View style={{ flex: 1 }}>{footer}</View> : undefined}
       />
     </View>
@@ -304,15 +326,15 @@ function PlaceMark() {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{
-        width: avatarSizes.sm,
-        height: avatarSizes.sm,
+        width: avatarSizes.md,
+        height: avatarSizes.md,
         borderRadius: radii.pill,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: colors.primarySoft,
       }}
     >
-      <Icon name="pin" size="sm" color="primary" />
+      <Icon name="pin" size="md" color="primary" />
     </View>
   );
 }
@@ -323,16 +345,14 @@ function PlaceMark() {
  */
 function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void }) {
   const { avatarSizes } = useTheme();
-  const chevron = <Icon name="chevron" size="sm" color="textMuted" />;
   switch (row.kind) {
     case 'category': {
       const { category } = row;
       return (
-        <ListItem
+        <ListRow
           title={category.label}
           accessibilityLabel={`${category.label}. ${t.search.categoryHint}`}
-          left={<KindMark kind={FAMILY_CHIPS[category.family].style} size={avatarSizes.sm} />}
-          right={chevron}
+          avatar={<KindMark kind={FAMILY_CHIPS[category.family].style} size={avatarSizes.md} />}
           onPress={onPress}
         />
       );
@@ -340,10 +360,10 @@ function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void
     case 'organization': {
       const { organization } = row;
       return (
-        <ListItem
+        <ListRow
           title={organization.name}
           subtitle={organizationLine(organization)}
-          left={
+          avatar={
             <Avatar
               name={organization.name}
               photo={organization}
@@ -351,7 +371,6 @@ function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void
               decorative
             />
           }
-          right={chevron}
           onPress={onPress}
         />
       );
@@ -359,11 +378,10 @@ function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void
     case 'member': {
       const { member } = row;
       return (
-        <ListItem
+        <ListRow
           title={member.displayName}
           subtitle={memberLine(member) || undefined}
-          left={<Avatar name={member.displayName} photo={member} decorative />}
-          right={chevron}
+          avatar={<Avatar name={member.displayName} photo={member} decorative />}
           onPress={onPress}
         />
       );
@@ -371,11 +389,10 @@ function SearchResultRow({ row, onPress }: { row: SearchRow; onPress: () => void
     case 'locality': {
       const { locality } = row;
       return (
-        <ListItem
+        <ListRow
           title={locality.label}
           accessibilityLabel={`${locality.label}. ${t.search.placeHint}`}
-          left={<PlaceMark />}
-          right={chevron}
+          avatar={<PlaceMark />}
           onPress={onPress}
         />
       );

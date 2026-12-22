@@ -312,13 +312,12 @@ export function PanelLayout({
       <ErrorState error={area.placesQuery.error} onRetry={() => area.placesQuery.refetch()} />
     ) : area.walkWording ? (
       <EmptyState
-        icon="paw"
         title={t.discover.emptyTitle}
         message={t.discover.emptyMessage}
         action={{ label: t.discover.emptyAction, onPress: createWalk }}
       />
     ) : (
-      <EmptyState icon="map" title={t.map.emptyTitle} message={t.map.emptyMessage} />
+      <EmptyState title={t.map.emptyTitle} message={t.map.emptyMessage} />
     );
 
   return (
@@ -518,6 +517,7 @@ export function PanelLayout({
             <MapSearchResults
               search={textSearch}
               onChoose={chooseResult}
+              onPanel
               List={BottomSheetSectionList as unknown as SearchListComponent}
               keyboardInset={keyboardInset}
               hidden={position === 0}

@@ -92,7 +92,6 @@ export {
 } from './IconButton';
 export { LegalCategoryBadge, type LegalCategoryBadgeProps } from './LegalCategoryBadge';
 export { LegalDocument, type LegalDocumentProps } from './LegalDocument';
-export { ListItem, type ListItemProps } from './ListItem';
 export { ListGroup, type ListGroupProps } from './ListGroup';
 export { ListRow, type ListRowProps, type ListRowToggle } from './ListRow';
 export { SectionHeader, type SectionHeaderAction, type SectionHeaderProps } from './SectionHeader';

@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { plural, t } from '@/strings';
 import { walkResult } from '@/test/fixtures';
 import { renderWithTheme } from '@/test/render';
+import { opacity } from '@/theme';
 
 import { WalkCard } from '../WalkCard';
 
@@ -144,6 +145,18 @@ describe('WalkCard', () => {
     );
     expect(screen.getByText(t.walk.cancelled)).toBeTruthy();
     expect(screen.getByText(t.walk.pending)).toBeTruthy();
+  });
+
+  it('sets the card of a cancelled walk back, and only that one', async () => {
+    const cardOpacity = () =>
+      StyleSheet.flatten(screen.getByRole('button').props.style).opacity as number | undefined;
+    const { unmount } = await renderWithTheme(
+      <WalkCard walk={walkResult({ status: 'Cancelled' })} onPress={() => {}} />,
+    );
+    expect(cardOpacity()).toBe(opacity.cancelled);
+    await unmount();
+    await renderWithTheme(<WalkCard walk={walkResult()} onPress={() => {}} />);
+    expect(cardOpacity()).toBeUndefined();
   });
 
   it('measures the distance from the user when the position is known', async () => {

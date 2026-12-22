@@ -19,6 +19,7 @@ import {
 } from '@/test/fixtures';
 import { setFontScale } from '@/test/fontScale';
 import { mockApi, ok, problemResponse, type MockRequest } from '@/test/mockApi';
+import { rowHeights } from '@/theme';
 
 /**
  * The map search, in place (spec V2 §4.17, ADR 0054): no screen of its own.
@@ -458,6 +459,32 @@ describe('a professional or a person', () => {
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(input().props.value).toBe('marie');
     expect(screen.getByText('Marie Schmitt')).toBeTruthy();
+  });
+});
+
+describe('the rows of the results', () => {
+  const separatorsIn = (button: string | RegExp) =>
+    within(screen.getByRole('button', { name: button })).queryAllByTestId('list-row-separator');
+
+  it('groups each section in one card: a hairline between its rows, none above the first', async () => {
+    mockMap({
+      'GET /api/v1/search': () => ok({ organizations: [kennel], members: [marie, julien] }),
+    });
+    await openSearch();
+    await type('ma');
+    await screen.findByText('Marie Schmitt');
+
+    // The first row of each section, then the second of the people.
+    expect(separatorsIn(new RegExp(`^${kennel.name}`))).toHaveLength(0);
+    expect(separatorsIn(/^Marie Schmitt/)).toHaveLength(0);
+    expect(separatorsIn(/^Julien Weber/)).toHaveLength(1);
+  });
+
+  it('gives every row the height of an avatar row, shortcuts included', async () => {
+    mockMap();
+    await openSearch();
+    const row = screen.getByRole('button', { name: /^Pensions/ });
+    expect(StyleSheet.flatten(row.props.style).minHeight).toBe(rowHeights.lg);
   });
 });
 

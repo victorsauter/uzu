@@ -49,6 +49,7 @@ import {
   showsWalks,
   type MapSelection,
 } from '@/lib/mapKinds';
+import { currentTouchTarget } from '@/lib/touchTarget';
 import { format, plural, t } from '@/strings';
 import { useLargeText, useTheme } from '@/theme';
 
@@ -279,7 +280,7 @@ export function DiscoverHeader({
   return (
     <View style={[{ gap: spacing.xs }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="display" accessibilityRole="header">
           {t.discover.title}
         </Text>
         <AgendaButton variant="floating" />
@@ -315,7 +316,7 @@ export function MapTopControls({
   noticeAction?: { label: string; onPress: () => void };
   onHeightChange: (height: number) => void;
 }) {
-  const { spacing, minTouchSize } = useTheme();
+  const { spacing } = useTheme();
   const { drawn, box } = useIconButtonMetrics('map');
   const insets = useSafeAreaInsets();
   return (
@@ -353,7 +354,7 @@ export function MapTopControls({
         <View
           pointerEvents="box-none"
           // Leaves the right edge to the « Ma position » button under the Agenda button.
-          style={{ paddingLeft: spacing.lg, paddingRight: spacing.lg + minTouchSize }}
+          style={{ paddingLeft: spacing.lg, paddingRight: spacing.lg + box }}
         >
           <Banner tone="warning" message={notice} action={noticeAction} />
         </View>
@@ -784,7 +785,7 @@ export function FloatingButton({
   onPress,
   testID,
 }: FloatingButtonProps) {
-  const { colors, spacing, minTouchSize } = useTheme();
+  const { colors, spacing } = useTheme();
   return (
     <PressableScale
       testID={testID}
@@ -800,7 +801,7 @@ export function FloatingButton({
           alignItems: 'center',
           gap: spacing.sm,
           minHeight: FLOATING_BUTTON_HEIGHT,
-          minWidth: minTouchSize * 2.5,
+          minWidth: currentTouchTarget() * 2.5,
           justifyContent: 'center',
           paddingHorizontal: spacing.xl,
           borderRadius: FLOATING_BUTTON_HEIGHT / 2,

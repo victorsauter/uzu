@@ -418,7 +418,7 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
 
   it('has the border widths and the opacities', () => {
     expect(borderWidths).toEqual({ hairline: StyleSheet.hairlineWidth, thin: 1, control: 1.5 });
-    expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, ripple: 0.12 });
+    expect(opacity).toEqual({ disabled: 0.5, pressed: 0.85, cancelled: 0.75, ripple: 0.12 });
   });
 
   it('has the display and captionStrong roles, and the button label sizes apart', () => {

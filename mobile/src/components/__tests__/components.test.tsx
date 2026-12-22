@@ -5,7 +5,7 @@ import { ApiError } from '@/api/errors';
 import { t } from '@/strings';
 import { renderWithTheme } from '@/test/render';
 
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -62,6 +62,8 @@ describe('TextField', () => {
 });
 
 describe('MenuPill', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   const metrics = {
     frame: { x: 0, y: 0, width: 400, height: 800 },
     insets: { top: 60, left: 0, right: 0, bottom: 30 },
@@ -92,6 +94,23 @@ describe('MenuPill', () => {
     expect(onChange).toHaveBeenCalledWith('b');
     await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Un' })).toBeNull());
   });
+
+  it.each([
+    ['ios', 44],
+    ['android', 48],
+  ] as const)(
+    'keeps the pill and its entries at the touch target of %s (%d)',
+    async (os, target) => {
+      jest.replaceProperty(Platform, 'OS', os);
+      await renderPill(() => {});
+      const minHeight = (el: { props: { style?: unknown } }) =>
+        StyleSheet.flatten(el.props.style as ViewStyle)?.minHeight;
+      const pill = screen.getByRole('button', { name: 'Choix, Un' });
+      expect(minHeight(pill)).toBe(target);
+      await fireEvent.press(pill);
+      expect(minHeight(screen.getByRole('menuitem', { name: 'Deux' }))).toBe(target);
+    },
+  );
 
   it('does not report the choice already made', async () => {
     const onChange = jest.fn();

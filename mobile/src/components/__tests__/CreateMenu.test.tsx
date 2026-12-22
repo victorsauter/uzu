@@ -151,7 +151,7 @@ describe('CreateMenu (the « Créer » sheet)', () => {
       souvenirSubtitle: 'Photos et quelques mots',
       dog: 'Ajouter un chien',
       dogSubtitle: 'Sa fiche et ses photos',
-      organization: 'Créer une fiche',
+      organization: 'Créer une organisation',
       organizationSubtitle: 'Pension, éducateur, club…',
     });
     expect(screen.getByRole('header', { name: t.create.title })).toBeTruthy();

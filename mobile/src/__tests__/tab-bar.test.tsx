@@ -125,7 +125,7 @@ describe('the tab bar', () => {
       false,
       false,
     ]);
-    expect(screen.queryByText(t.tabs.agenda)).toBeNull();
+    expect(screen.queryByText(t.agenda.title)).toBeNull();
   });
 
   it('shows the unread count on « Discussions » as a danger CountBadge, said in its label', async () => {

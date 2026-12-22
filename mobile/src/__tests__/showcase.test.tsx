@@ -152,7 +152,7 @@ describe('contact actions', () => {
 
     expect(screen.getByText('12 rue des Prés, 68000 Colmar')).toBeTruthy();
     expect(screen.queryByTestId('organization-map')).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Ouvrir dans (Plans|Maps)$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.organization.openInMaps })).toBeNull();
   });
 
   it('hands the phone, the website and the e-mail over to the system', async () => {
@@ -175,7 +175,7 @@ describe('contact actions', () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
     await openPage(kennel());
 
-    await fireEvent.press(screen.getByRole('button', { name: /^Ouvrir dans (Plans|Maps)$/ }));
+    await fireEvent.press(screen.getByRole('button', { name: t.organization.openInMaps }));
 
     await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
     expect(open.mock.calls[0]![0]).toContain('47.6');

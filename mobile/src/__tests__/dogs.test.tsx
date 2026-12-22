@@ -6,6 +6,7 @@ import type { Dog, DogMember } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { pickPhoto } from '@/lib/photoPicker';
 import { t } from '@/strings';
+import { frenchSpaces } from '@/strings/frenchSpaces';
 import { authResponse, dogMember, dogWith, testDog, testUser } from '@/test/fixtures';
 import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
@@ -333,7 +334,7 @@ describe('delete a dog', () => {
     await chooseFromMenu(dogMenu, t.common.delete);
 
     expect(alert).toHaveBeenCalledWith(
-      'Supprimer Biscotte ?',
+      frenchSpaces('Supprimer Biscotte ?'),
       expect.stringContaining('inscriptions à venir seront annulées'),
       expect.any(Array),
     );

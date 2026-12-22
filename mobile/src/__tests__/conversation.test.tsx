@@ -3,6 +3,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import type { Conversation, ConversationSummary } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { enumLabel, format, t } from '@/strings';
+import { frenchSpaces } from '@/strings/frenchSpaces';
 import {
   authResponse,
   candidateFixture,
@@ -124,7 +125,9 @@ describe('a private conversation', () => {
     expect(screen.queryByLabelText(t.thread.composerLabel)).toBeNull();
     // The sentence of the specification (§4.13), with the app's typographic apostrophe.
     expect(t.conversation.closed.replace(/’/g, "'")).toBe(
-      "Tu n'es plus en contact avec cette personne : ajoute-la en ami pour lui réécrire.",
+      frenchSpaces(
+        "Tu n'es plus en contact avec cette personne : ajoute-la en ami pour lui réécrire.",
+      ),
     );
   });
 
@@ -143,7 +146,7 @@ describe('a private conversation', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.thread.send }));
 
     expect(await screen.findByText(t.conversation.closed)).toBeTruthy();
-    expect(screen.getByText(new RegExp(t.errors['conversation.not_allowed']))).toBeTruthy();
+    expect(screen.getByText(t.errors['conversation.not_allowed'], { exact: false })).toBeTruthy();
   });
 
   it('shows « Discussion introuvable » for an unknown or hidden conversation, without a reason', async () => {

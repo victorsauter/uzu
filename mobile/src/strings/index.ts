@@ -1,14 +1,16 @@
 import type { EnumName, EnumValue } from '@/api/enums';
 
 import { fr } from './fr';
+import { withFrenchSpaces } from './frenchSpaces';
 
 export type { ApiErrorCode, Strings } from './fr';
 
 /**
  * Typed accessor to the French texts: `t.tabs.discover`, `t.auth.signOut`…
  * The app is French-only (V1); keep this indirection so a locale can be added later.
+ * The no-break spaces of French punctuation are added here: write ordinary spaces in `fr.ts`.
  */
-export const t = fr;
+export const t = withFrenchSpaces(fr);
 
 /** A vowel or a mute-looking start: « de » becomes « d’ » before it (Oscar, Élodie, Antoine). */
 const ELIDING_START = /^[aeiouàâäéèêëîïôöùûüœæ]/i;
@@ -42,5 +44,5 @@ export function plural(
 
 /** French label of an API enum value: `enumLabel('DogSize', 'Small')` → « Petit ». */
 export function enumLabel<E extends EnumName>(name: E, value: EnumValue<E>): string {
-  return (fr.enums[name] as Record<string, string>)[value] ?? value;
+  return (t.enums[name] as Record<string, string>)[value] ?? value;
 }

@@ -336,6 +336,7 @@ Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opa
 | `opacity.disabled` | 0.5 | A disabled control that keeps its look |
 | `opacity.pressed` | 0.85 | A pressed row, card or image |
 | `opacity.cancelled` | 0.75 | The card of a cancelled walk in a list: set back, still readable (`WalkCard`). **In code** (#112) |
+| `opacity.sending` | 0.6 | My message while it is being sent (`PendingBubble`). **In code** |
 | `opacity.ripple` | 0.12 | The tint of an Android ripple: the control's foreground colour at 12 % (Material). **In code** |
 | `buttonPaddings` | `sm` 14, `md` 18, `lg` 24 | Horizontal padding of the three button sizes (section 4.1). **In code** |
 
@@ -659,7 +660,7 @@ only (« Chaque semaine », « 8 places restantes »).
 
 **Date, time, duration and select** (`DateField.tsx`, `DateTimeField.tsx`, `DurationField.tsx`, `SelectField.tsx`, **In code**):
 drawn exactly like a text field, 52 high, with a calendar, clock or chevron icon (20) at the right.
-**Date row of the walk form (#89, `DateTimeField` with `shortDay` and `trailing`):** one row of three columns under two labels: the date takes the room left (« jeu. 10 déc. », calendar icon 20), the time is 96 wide with a chevron-down 16, the duration 84 wide at least with a chevron-down 16 (`walkForm.dateRow`, fields padded 12, 6 apart); « Date et heure » is over the date and the time, « Durée » over the duration. The duration column grows to its text when « 1 h 30 » does not fit 84. At enlarged text the three stack. **Duration (`DurationField`, decision of #81):** a picker, not a stepper: it shows « 1 h » and opens a `SelectSheet` (4.20) of the values from 15 min to 8 h by 15 (32 values, same bounds as before), the chosen one checked and scrolled into view, the range (« Entre 15 min et 8 h. ») as its subtitle; choosing a value applies it and closes the sheet.
+**Date row of the walk form (#89, `DateTimeField` with `shortDay` and `trailing`):** one row of three columns under two labels: the date takes the room left (« jeu. 10 déc. », calendar icon 20), the time is 96 wide with a chevron-down 16, the duration 84 wide at least with a chevron-down 16 (`walkForm.dateRow`, fields padded 12, 6 apart); « Date et heure » is over the date and the time, « Durée » over the duration. The duration column grows to its text when « 1 h 30 » does not fit 84. At enlarged text the three stack. **Duration (`DurationField`, decision of #81):** the one control for a duration ([ADR 0077](../adr/0077-screen-rules-of-23-december-2026.md)), a picker, not a stepper: it shows « 1 h » and opens a `SelectSheet` (4.20) of the values from 15 min to 8 h by 15 (32 values, same bounds as before), the chosen one checked and scrolled into view, the range (« Entre 15 min et 8 h. ») as its subtitle; choosing a value applies it and closes the sheet. On its own line (the care request form) it takes a `label`: it is then drawn like a `SelectField`, 52 high with a chevron 20 and its rule under it (« 3 h au maximum. »), and the list holds the values of that form (15 min to 3 h by 15 for a walk, 1 h to 14 h by 30 for a day).
 Date and time may sit side by side on one line (`FieldRow`: each takes an equal share, they stack at
 130 % text; `DateTimeField` uses it for its day and its time). `SelectField` shows a value or a
 placeholder and calls `onPress`; the caller opens its menu or sheet. The existing `DateField` keeps its
@@ -756,12 +757,17 @@ are `info`. The mascot keeps its own colours in dark.
 
 - **Maps to:** `Banner.tsx` (**In code**, tones `danger`, `warning`, `info`).
 - Information (sand), warning (`warningSoft`, **In code**), soft danger; each with an icon at `iconSizes.md` (20).
+- **A refused action outside a form is a danger banner** ([ADR 0077](../adr/0077-screen-rules-of-23-december-2026.md)): `live`, first element of the page,
+  which scrolls back to it (`scrollToTopOn`). This includes a button placed in the page (the friend
+  button of a profile, the actions of a moderation report): no red line next to the button. A form
+  follows 4.17.
 
 ### 4.16 Toast
 
 - **Maps to:** `Toast.tsx` (**In code**, B8: `ToastProvider` mounted once in the root layout,
   `useToast().show({ message, kind, action })`; one at a time; it stays `motion.durations.toast`
-  (4 s), `toastWithAction` (7 s) with its single action « Annuler »; it rises in `slow` (320 ms),
+  (4 s), `toastWithAction` (7 s) with its single action, « Annuler », or « Écrire » after a friend
+  request is accepted ([ADR 0077](../adr/0077-screen-rules-of-23-december-2026.md)); it rises in `slow` (320 ms),
   fades only under Reduce Motion; above the docked bar through `useToastClearance`).
 - A floating capsule (glass on iOS, opaque on Android) with a check and a short message
   (« Souvenir publié »). Appears in 320 ms with the success haptic and leaves by itself. No close
@@ -958,9 +964,11 @@ Order, top to bottom:
 3. Sticker badge (optional), title (`title`, display face), metadata line.
 4. Facts: a grid of quiet cells or fact chips, not key / value cards.
 5. Sections, 24 apart, each with a SectionHeader.
-6. Docked ActionBar with the primary action.
+6. Docked ActionBar with the primary action, when the page has one.
 
-- Secondary actions in the « … » menu, delete included. A secondary action that must be visible is a
+- Secondary actions in the « … » menu, delete included. **Editing is there too**, first and named
+  after its object (« Modifier le chien », « Modifier la balade »), never a docked button
+  ([ADR 0077](../adr/0077-screen-rules-of-23-december-2026.md)). A page whose only action would be editing docks nothing. A secondary action that must be visible is a
   `tonal` button in the content.
 - After scroll, a compact header with the title (glass on iOS, opaque with hairline on Android).
   **In code (#86):** `DetailTopBar` (templates). Over the media, the round `overMedia` back and « … »
@@ -1254,7 +1262,9 @@ same on both). Top to bottom:
 
 Another member's profile keeps its own layout (figures as cards, « À propos », dogs as row cards); it
 shares `ProfileHeader`, so its header has the new row, pin and green badge, and its interests the quiet
-`interest` tags. Its « … » menu stays at the right of the name.
+`interest` tags. Its « … » menu stays at the right of the name. **My own profile seen this way speaks in
+the first person** ([ADR 0077](../adr/0077-screen-rules-of-23-december-2026.md)): « Mes chiens », and « Mes amis » and « Avis reçus » as the hints of the
+figures, never my name in a label.
 
 ### 6.5 Inbox (« Discussions »)
 
@@ -1294,7 +1304,9 @@ Drawn from the mock-up `M-Discussions` (issue 88, the mock-up wins, #81).
    **no « Garde » tag** (the label read by a screen reader still says « Garde »).
 7. Friend requests (« Demandes d'ami », a section header and a grouped card) come under the next-walk block
    and above the conversations, under the filters they belong to (« Toutes », « Privées »). The mock-up
-   draws none; this is data, not a gap.
+   draws none; this is data, not a gap. A request shows the name, the message and « Accepter » /
+   « Ignorer », without a caption, as in « Mes amis ». Accepting does not leave the tab: the toast says
+   it, with « Écrire » to open the conversation ([ADR 0077](../adr/0077-screen-rules-of-23-december-2026.md)).
 8. A conversation or a walk thread is a stack screen (no tab bar). Its composer is the docked bar
    (material `dock`, `Screen` `footer`, `footerGap="none"` so that the list ends on the bar), which
    rides on the keyboard; the reason why sending is closed takes its place in the same bar. Own
@@ -1338,7 +1350,8 @@ Drawn from the mock-up `M-Discussions` (issue 88, the mock-up wins, #81).
 - Registration: the success haptic from the panel; the bar turns to the tonal « Modifier mon inscription » (6.2, #87; no capsule any more).
 - Publishing a souvenir, accepting a friend request, sending a review: a `Toast` (4.16) whose
   success kind asks for the success haptic; « Souvenir publié », « Demande d'ami acceptée »,
-  « Avis envoyé » (`t.toast`).
+  « Avis envoyé » (`t.toast`). Accepting a friend request never moves the person: the toast holds
+  « Écrire » ([ADR 0077](../adr/0077-screen-rules-of-23-december-2026.md)).
 - A form submit that fails validation (client or server): once per submit, an error haptic (never one
   per field), the screen scrolls to the first field in error (the highest on screen) and that field
   shakes once. A refusal without a field gives the same single haptic and its message in the

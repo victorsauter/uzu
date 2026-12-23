@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
@@ -45,6 +45,7 @@ import {
   type ActionMenuAction,
   type ScreenProps,
 } from '@/components';
+import { confirmDestructive } from '@/lib/confirm';
 import { isDogOwner } from '@/lib/dogMembers';
 import { useFocusedRouter, usePullToRefresh } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -143,31 +144,27 @@ function SouvenirContent({
 
   function confirmDelete() {
     setActionError(null);
-    Alert.alert(t.souvenir.deleteConfirmTitle, t.souvenir.deleteConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: () =>
-          remove.mutate(undefined, {
-            onSuccess: () => focusedRouter.back(),
-            onError: (error) => setActionError(errorMessage(error)),
-          }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.souvenir.deleteConfirmTitle,
+      message: t.souvenir.deleteConfirmMessage,
+      confirmLabel: t.common.delete,
+      onConfirm: () =>
+        remove.mutate(undefined, {
+          onSuccess: () => focusedRouter.back(),
+          onError: (error) => setActionError(errorMessage(error)),
+        }),
+    });
   }
 
   function confirmUntag(dogId: string, name: string) {
     setActionError(null);
-    Alert.alert(format(t.souvenir.untagConfirmTitle, { name }), t.souvenir.untagConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.souvenir.untag,
-        style: 'destructive',
-        onPress: () =>
-          untag.mutate(dogId, { onError: (error) => setActionError(errorMessage(error)) }),
-      },
-    ]);
+    confirmDestructive({
+      title: format(t.souvenir.untagConfirmTitle, { name }),
+      message: t.souvenir.untagConfirmMessage,
+      confirmLabel: t.souvenir.untag,
+      onConfirm: () =>
+        untag.mutate(dogId, { onError: (error) => setActionError(errorMessage(error)) }),
+    });
   }
 
   function startEditing() {
@@ -401,15 +398,13 @@ function Comments({
 
   function confirmDelete(comment: Comment) {
     onRefusal(null);
-    Alert.alert(t.souvenir.commentDeleteTitle, t.souvenir.commentDeleteMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: () =>
-          remove.mutate(comment.id, { onError: (cause) => onRefusal(errorMessage(cause)) }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.souvenir.commentDeleteTitle,
+      message: t.souvenir.commentDeleteMessage,
+      confirmLabel: t.common.delete,
+      onConfirm: () =>
+        remove.mutate(comment.id, { onError: (cause) => onRefusal(errorMessage(cause)) }),
+    });
   }
 
   return (

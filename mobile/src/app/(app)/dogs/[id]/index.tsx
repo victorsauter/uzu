@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
+import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
 import { careKeys, useOngoingCareForDog } from '@/api/care';
 import {
@@ -172,26 +173,24 @@ export default function DogDetailScreen() {
 
   function confirmDelete() {
     setActionError(null);
-    Alert.alert(format(t.dog.deleteConfirmTitle, { name: data.name }), t.dog.deleteConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: () => {
-          deleteDog.mutate(data.id, {
-            onSuccess: () => focusedRouter.back(),
-            onError: (error) => setActionError(errorMessage(error)),
-          });
-        },
+    confirmDestructive({
+      title: format(t.dog.deleteConfirmTitle, { name: data.name }),
+      message: t.dog.deleteConfirmMessage,
+      confirmLabel: t.common.delete,
+      onConfirm: () => {
+        deleteDog.mutate(data.id, {
+          onSuccess: () => focusedRouter.back(),
+          onError: (error) => setActionError(errorMessage(error)),
+        });
       },
-    ]);
+    });
   }
 
   function confirmLeave() {
     setActionError(null);
-    Alert.alert(
-      format(t.dog.leaveConfirmTitle, { name: data.name }),
-      format(
+    confirmDestructive({
+      title: format(t.dog.leaveConfirmTitle, { name: data.name }),
+      message: format(
         data.myRole === 'PrimaryOwner'
           ? t.dog.leavePrimaryConfirmMessage
           : data.myRole === 'Carer'
@@ -199,20 +198,14 @@ export default function DogDetailScreen() {
             : t.dog.leaveConfirmMessage,
         { name: data.name, others: listNames(otherOwners, 3) },
       ),
-      [
-        { text: t.common.cancel, style: 'cancel' },
-        {
-          text: t.dog.leaveConfirmAction,
-          style: 'destructive',
-          onPress: () => {
-            leaveDog.mutate(undefined, {
-              onSuccess: () => focusedRouter.back(),
-              onError: (error) => setActionError(errorMessage(error)),
-            });
-          },
-        },
-      ],
-    );
+      confirmLabel: t.dog.leaveConfirmAction,
+      onConfirm: () => {
+        leaveDog.mutate(undefined, {
+          onSuccess: () => focusedRouter.back(),
+          onError: (error) => setActionError(errorMessage(error)),
+        });
+      },
+    });
   }
 
   /** « … » menu of a human of the dog: what my rights allow on them, never on me or on the primary owner. */
@@ -234,25 +227,22 @@ export default function DogDetailScreen() {
   function confirmRemove(member: DogMember) {
     setActionError(null);
     const name = member.user.displayName;
-    Alert.alert(
-      format(t.dog.removeMemberTitle, { name }),
-      format(member.role === 'Owner' ? t.dog.removeCoOwnerMessage : t.dog.removeCarerMessage, {
-        name,
-        dog: data.name,
-      }),
-      [
-        { text: t.common.cancel, style: 'cancel' },
+    confirmDestructive({
+      title: format(t.dog.removeMemberTitle, { name }),
+      message: format(
+        member.role === 'Owner' ? t.dog.removeCoOwnerMessage : t.dog.removeCarerMessage,
         {
-          text: t.dog.removeMember,
-          style: 'destructive',
-          onPress: () => {
-            removeMember.mutate(member.user.id, {
-              onError: (error) => setActionError(errorMessage(error)),
-            });
-          },
+          name,
+          dog: data.name,
         },
-      ],
-    );
+      ),
+      confirmLabel: t.dog.removeMember,
+      onConfirm: () => {
+        removeMember.mutate(member.user.id, {
+          onError: (error) => setActionError(errorMessage(error)),
+        });
+      },
+    });
   }
 
   function confirmHandOver(member: DogMember) {
@@ -277,18 +267,17 @@ export default function DogDetailScreen() {
 
   function confirmCancelInvitation(invitationId: string) {
     setActionError(null);
-    Alert.alert(t.dog.cancelInvitationTitle, t.dog.cancelInvitationMessage, [
-      { text: t.dog.cancelInvitationKeep, style: 'cancel' },
-      {
-        text: t.dog.cancelInvitation,
-        style: 'destructive',
-        onPress: () => {
-          revokeInvitation.mutate(invitationId, {
-            onError: (error) => setActionError(errorMessage(error)),
-          });
-        },
+    confirmDestructive({
+      title: t.dog.cancelInvitationTitle,
+      message: t.dog.cancelInvitationMessage,
+      confirmLabel: t.dog.cancelInvitation,
+      cancelLabel: t.dog.cancelInvitationKeep,
+      onConfirm: () => {
+        revokeInvitation.mutate(invitationId, {
+          onError: (error) => setActionError(errorMessage(error)),
+        });
       },
-    ]);
+    });
   }
 
   // Secondary and destructive actions go to the « … » menu (charter 5.1): what my rights allow on

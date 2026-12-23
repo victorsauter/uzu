@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
+import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
 import { errorMessage } from '@/api/errors';
 import { useOrganization, useRemoveMembership, useRequestMembership } from '@/api/organizations';
@@ -228,30 +229,24 @@ function OrganizationContent({
 
   function confirmWithdraw() {
     setError(null);
-    Alert.alert(t.organization.withdrawTitle, t.organization.withdrawMessage, [
-      { text: t.organization.keep, style: 'cancel' },
-      {
-        text: t.organization.withdraw,
-        style: 'destructive',
-        onPress: () => remove.mutate(membership!.id, { onError }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.organization.withdrawTitle,
+      message: t.organization.withdrawMessage,
+      confirmLabel: t.organization.withdraw,
+      cancelLabel: t.organization.keep,
+      onConfirm: () => remove.mutate(membership!.id, { onError }),
+    });
   }
 
   function confirmLeave() {
     setError(null);
-    Alert.alert(
-      format(t.organization.leaveTitle, { name: organization.name }),
-      t.organization.leaveMessage,
-      [
-        { text: t.organization.keep, style: 'cancel' },
-        {
-          text: t.organization.leaveConfirm,
-          style: 'destructive',
-          onPress: () => remove.mutate(membership!.id, { onError }),
-        },
-      ],
-    );
+    confirmDestructive({
+      title: format(t.organization.leaveTitle, { name: organization.name }),
+      message: t.organization.leaveMessage,
+      confirmLabel: t.organization.leaveConfirm,
+      cancelLabel: t.organization.keep,
+      onConfirm: () => remove.mutate(membership!.id, { onError }),
+    });
   }
 
   // The primary action: join, or open the members; nothing while the page is only what a list knew.

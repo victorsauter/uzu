@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Share, View } from 'react-native';
+import { ActivityIndicator, Platform, Share, View } from 'react-native';
 
 import {
   useCalendarFeed,
@@ -20,6 +20,7 @@ import {
   Text,
 } from '@/components';
 import { googleCalendarAddUrl } from '@/lib/calendarFeed';
+import { confirmDestructive } from '@/lib/confirm';
 import { formatDate } from '@/lib/dates';
 import { openExternal } from '@/lib/linking';
 import { format, t } from '@/strings';
@@ -132,25 +133,21 @@ export default function CalendarSyncScreen() {
     });
 
   function confirmReset() {
-    Alert.alert(t.calendarSync.resetConfirmTitle, t.calendarSync.resetConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.calendarSync.resetConfirm,
-        style: 'destructive',
-        onPress: () => void run('reset', async () => void (await reset.mutateAsync())),
-      },
-    ]);
+    confirmDestructive({
+      title: t.calendarSync.resetConfirmTitle,
+      message: t.calendarSync.resetConfirmMessage,
+      confirmLabel: t.calendarSync.resetConfirm,
+      onConfirm: () => void run('reset', async () => void (await reset.mutateAsync())),
+    });
   }
 
   function confirmStop() {
-    Alert.alert(t.calendarSync.stopConfirmTitle, t.calendarSync.stopConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.calendarSync.stopConfirm,
-        style: 'destructive',
-        onPress: () => void run('stop', async () => void (await disable.mutateAsync())),
-      },
-    ]);
+    confirmDestructive({
+      title: t.calendarSync.stopConfirmTitle,
+      message: t.calendarSync.stopConfirmMessage,
+      confirmLabel: t.calendarSync.stopConfirm,
+      onConfirm: () => void run('stop', async () => void (await disable.mutateAsync())),
+    });
   }
 
   const status = feed.isPending ? 'loading' : feed.isError ? 'error' : 'ready';

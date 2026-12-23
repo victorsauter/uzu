@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
+import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
 import { useBlockedUsers, useBlockUser, useUnblockUser } from '@/api/blocks';
 import { findDirectConversation, useStartDirectConversation } from '@/api/conversations';
@@ -259,18 +260,12 @@ export default function PublicProfileScreen() {
 
   function confirmBlock() {
     setActionError(null);
-    Alert.alert(
-      format(t.block.confirmTitle, { name: displayName }),
-      format(t.block.confirmMessage, { name: displayName }),
-      [
-        { text: t.common.cancel, style: 'cancel' },
-        {
-          text: t.block.confirm,
-          style: 'destructive',
-          onPress: () => block.mutate(id, { onError }),
-        },
-      ],
-    );
+    confirmDestructive({
+      title: format(t.block.confirmTitle, { name: displayName }),
+      message: format(t.block.confirmMessage, { name: displayName }),
+      confirmLabel: t.block.confirm,
+      onConfirm: () => block.mutate(id, { onError }),
+    });
   }
 
   const dogsSection = (

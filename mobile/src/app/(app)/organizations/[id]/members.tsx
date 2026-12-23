@@ -1,7 +1,8 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
+import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
 import { ApiError, errorMessage } from '@/api/errors';
 import {
@@ -89,18 +90,12 @@ export default function MembersScreen() {
 
   function confirmRemove(member: Membership) {
     setError(null);
-    Alert.alert(
-      format(t.organization.removeTitle, { name: member.user.displayName }),
-      t.organization.removeMessage,
-      [
-        { text: t.common.cancel, style: 'cancel' },
-        {
-          text: t.organization.remove,
-          style: 'destructive',
-          onPress: () => remove.mutate(member.id, { onError }),
-        },
-      ],
-    );
+    confirmDestructive({
+      title: format(t.organization.removeTitle, { name: member.user.displayName }),
+      message: t.organization.removeMessage,
+      confirmLabel: t.organization.remove,
+      onConfirm: () => remove.mutate(member.id, { onError }),
+    });
   }
 
   const openUser = (userId: string) =>

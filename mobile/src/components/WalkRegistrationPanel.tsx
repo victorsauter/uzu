@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, View, type GestureResponderEvent } from 'react-native';
+import { View, type GestureResponderEvent } from 'react-native';
 
 import { useMyCares } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
@@ -7,6 +7,7 @@ import { ApiError, errorMessage } from '@/api/errors';
 import type { Dog, UserSummary, WalkDetail } from '@/api/types';
 import { useCancelRegistration, useRegisterDogs } from '@/api/walks';
 import { useSession } from '@/auth';
+import { confirmDestructive } from '@/lib/confirm';
 import { formatSoonDay, formatTime } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { careDogsForWalk, hasLegalCategoryDog } from '@/lib/care';
@@ -235,21 +236,16 @@ export function useWalkRegistration({
     setMessage(null);
     setError(null);
     const madeByOther = registration.human.id !== me?.id;
-    Alert.alert(
-      format(t.walk.cancelRegistrationTitle, { name: registration.dog.name }),
-      madeByOther
+    confirmDestructive({
+      title: format(t.walk.cancelRegistrationTitle, { name: registration.dog.name }),
+      message: madeByOther
         ? format(t.walk.cancelRegistrationOfOtherMessage, { name: registration.human.displayName })
         : t.walk.cancelRegistrationMessage,
-      [
-        { text: t.walk.keep, style: 'cancel' },
-        {
-          text: t.walk.cancelRegistration,
-          style: 'destructive',
-          onPress: () =>
-            cancel.mutate(registration.id, { onError: (e) => setError(errorMessage(e)) }),
-        },
-      ],
-    );
+      confirmLabel: t.walk.cancelRegistration,
+      cancelLabel: t.walk.keep,
+      onConfirm: () =>
+        cancel.mutate(registration.id, { onError: (e) => setError(errorMessage(e)) }),
+    });
   }
   function cancelById(registrationId: string) {
     const registration = cancellable.find((r) => r.id === registrationId);

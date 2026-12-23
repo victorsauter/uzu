@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useDeleteHomeArea, useSetHomeArea } from '@/api/homeArea';
 import { errorMessage } from '@/api/errors';
@@ -19,6 +19,7 @@ import {
   Text,
   TextField,
 } from '@/components';
+import { confirmDestructive } from '@/lib/confirm';
 import { homeAreaServerErrors, limits, validateHomeArea } from '@/lib/forms';
 import { DEFAULT_CENTER, formatDistance } from '@/lib/geo';
 import { useFocusedRouter } from '@/lib/hooks';
@@ -112,14 +113,12 @@ function SavedArea({
 
   function confirmRemove() {
     setError(null);
-    Alert.alert(t.homeArea.removeConfirmTitle, t.homeArea.removeConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.homeArea.removeConfirm,
-        style: 'destructive',
-        onPress: () => remove.mutate(undefined, { onError: (e) => setError(errorMessage(e)) }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.homeArea.removeConfirmTitle,
+      message: t.homeArea.removeConfirmMessage,
+      confirmLabel: t.homeArea.removeConfirm,
+      onConfirm: () => remove.mutate(undefined, { onError: (e) => setError(errorMessage(e)) }),
+    });
   }
 
   return (

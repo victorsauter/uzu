@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { Avatar, Badge, Button, Card, SwitchRow, Text, TextField } from '@/components';
+import { confirmDestructive } from '@/lib/confirm';
 import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -48,14 +49,12 @@ export function DemoDataSection({ busy, onSignInAs }: DemoDataSectionProps) {
   function confirmRemoval() {
     setNotice(null);
     generate.reset();
-    Alert.alert(t.demoData.deleteConfirmTitle, t.demoData.deleteConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: () => remove.mutate(undefined, { onSuccess: () => setNotice(t.demoData.deleted) }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.demoData.deleteConfirmTitle,
+      message: t.demoData.deleteConfirmMessage,
+      confirmLabel: t.common.delete,
+      onConfirm: () => remove.mutate(undefined, { onSuccess: () => setNotice(t.demoData.deleted) }),
+    });
   }
 
   return (

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   FlatList,
   Modal,
   View,
@@ -29,6 +28,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { errorMessage } from '@/api/errors';
 import { fullPhotoSource } from '@/api/photo';
 import type { Photo } from '@/api/types';
+import { confirmDestructive } from '@/lib/confirm';
 import { clampOffset, clampScale, fittedSize, offsetAround, offsetLimit } from '@/lib/photoZoom';
 import { useWindowInsets } from '@/lib/windowInsets';
 import { format, t } from '@/strings';
@@ -128,10 +128,12 @@ function ViewerBody({
   }
 
   function confirmDelete() {
-    Alert.alert(t.photo.removeConfirmTitle, t.photo.removeConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      { text: t.photo.removeConfirm, style: 'destructive', onPress: () => void remove() },
-    ]);
+    confirmDestructive({
+      title: t.photo.removeConfirmTitle,
+      message: t.photo.removeConfirmMessage,
+      confirmLabel: t.photo.removeConfirm,
+      onConfirm: () => void remove(),
+    });
   }
 
   const counter = format(t.photo.viewerCounter, { index: current + 1, total: photos.length });

@@ -45,6 +45,7 @@ import {
 } from '@/components';
 import { careLimits, careTitle, dogNames, formatCarePeriod, hasLegalCategoryDog } from '@/lib/care';
 import { useCareDisclaimer } from '@/lib/careDisclaimer';
+import { confirmDestructive } from '@/lib/confirm';
 import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { formatDate } from '@/lib/dates';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
@@ -165,30 +166,23 @@ function CareRequestView({
 
   function confirmCancel() {
     setActionError(null);
-    Alert.alert(
-      t.care.cancelRequestTitle,
-      format(t.care.cancelRequestMessage, { names: dogNames(request.dogs) }),
-      [
-        { text: t.care.keep, style: 'cancel' },
-        {
-          text: t.care.cancelRequest,
-          style: 'destructive',
-          onPress: () => cancel.mutate(undefined, { onError }),
-        },
-      ],
-    );
+    confirmDestructive({
+      title: t.care.cancelRequestTitle,
+      message: format(t.care.cancelRequestMessage, { names: dogNames(request.dogs) }),
+      confirmLabel: t.care.cancelRequest,
+      cancelLabel: t.care.keep,
+      onConfirm: () => cancel.mutate(undefined, { onError }),
+    });
   }
 
   function confirmStopSeries() {
     setActionError(null);
-    Alert.alert(t.care.stopSeriesTitle, t.care.stopSeriesMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.care.stopSeriesConfirm,
-        style: 'destructive',
-        onPress: () => stopSeries.mutate(undefined, { onError }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.care.stopSeriesTitle,
+      message: t.care.stopSeriesMessage,
+      confirmLabel: t.care.stopSeriesConfirm,
+      onConfirm: () => stopSeries.mutate(undefined, { onError }),
+    });
   }
 
   // Secondary and destructive actions go to the « … » menu (charter 5.1), the destructive
@@ -379,14 +373,12 @@ function Candidates({
 
   function confirmDecline(candidate: CareCandidate) {
     const name = firstName(candidate.carer.displayName);
-    Alert.alert(format(t.care.declineTitle, { name }), format(t.care.declineMessage, { name }), [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.care.decline,
-        style: 'destructive',
-        onPress: () => decline.mutate(candidate.application.id, { onError }),
-      },
-    ]);
+    confirmDestructive({
+      title: format(t.care.declineTitle, { name }),
+      message: format(t.care.declineMessage, { name }),
+      confirmLabel: t.care.decline,
+      onConfirm: () => decline.mutate(candidate.application.id, { onError }),
+    });
   }
 
   return (
@@ -543,18 +535,12 @@ function useCarerSide(
         onMenuAction: (id) => {
           if (id !== 'declineInvitation' || busy) return;
           clearError();
-          Alert.alert(
-            t.care.declineInvitationTitle,
-            format(t.care.declineMessage, { name: creatorName }),
-            [
-              { text: t.common.cancel, style: 'cancel' },
-              {
-                text: t.care.declineInvitation,
-                style: 'destructive',
-                onPress: () => decline.mutate(mine.id, { onError }),
-              },
-            ],
-          );
+          confirmDestructive({
+            title: t.care.declineInvitationTitle,
+            message: format(t.care.declineMessage, { name: creatorName }),
+            confirmLabel: t.care.declineInvitation,
+            onConfirm: () => decline.mutate(mine.id, { onError }),
+          });
         },
       };
     }
@@ -572,14 +558,12 @@ function useCarerSide(
       onMenuAction: (id) => {
         if (id !== 'withdraw' || busy) return;
         clearError();
-        Alert.alert(t.care.withdrawTitle, t.care.withdrawMessage, [
-          { text: t.common.cancel, style: 'cancel' },
-          {
-            text: t.care.withdrawConfirm,
-            style: 'destructive',
-            onPress: () => withdraw.mutate(mine.id, { onError }),
-          },
-        ]);
+        confirmDestructive({
+          title: t.care.withdrawTitle,
+          message: t.care.withdrawMessage,
+          confirmLabel: t.care.withdrawConfirm,
+          onConfirm: () => withdraw.mutate(mine.id, { onError }),
+        });
       },
     };
   }

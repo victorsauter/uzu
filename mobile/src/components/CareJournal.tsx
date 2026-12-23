@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { useCareJournal } from '@/api/care';
-import { flattenPages } from '@/api/friends';
+import { flattenPages } from '@/api/paging';
 import type { Care } from '@/api/types';
 import { dogNames } from '@/lib/care';
 import { firstName } from '@/lib/names';

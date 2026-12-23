@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { flattenPages } from '@/api/friends';
+import { flattenPages } from '@/api/paging';
 import { gridPhotoSource } from '@/api/photo';
 import { useGallery, useSouvenirs, type SouvenirOwner } from '@/api/souvenirs';
 import { useGuardedRouter } from '@/lib/navigation';

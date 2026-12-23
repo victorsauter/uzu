@@ -5,7 +5,7 @@ import type { PropsWithChildren } from 'react';
 import { Alert, StyleSheet } from 'react-native';
 
 import { useDeleteHomeArea } from '@/api/homeArea';
-import { queryKeys } from '@/api/profile';
+import { profileKeys } from '@/api/profile';
 import { SessionProvider } from '@/auth';
 import { sessionStore } from '@/auth/sessionStore';
 import { format, t } from '@/strings';
@@ -341,7 +341,7 @@ describe('clearing my area', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });
-    queryClient.setQueryData(queryKeys.myCarerProfile, { ...savedProfile, showOnMap: true });
+    queryClient.setQueryData(profileKeys.myCarerProfile, { ...savedProfile, showOnMap: true });
     const wrapper = ({ children }: PropsWithChildren) => (
       <QueryClientProvider client={queryClient}>
         <SessionProvider>{children}</SessionProvider>
@@ -351,7 +351,7 @@ describe('clearing my area', () => {
 
     await act(() => result.current.mutateAsync());
 
-    expect(queryClient.getQueryState(queryKeys.myCarerProfile)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(profileKeys.myCarerProfile)?.isInvalidated).toBe(true);
     queryClient.clear();
   });
 });

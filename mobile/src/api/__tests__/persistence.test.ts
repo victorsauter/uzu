@@ -30,7 +30,7 @@ import {
   type QueryCachePersistence,
 } from '../persistence';
 import { placeKeys } from '../places';
-import { queryKeys } from '../profile';
+import { profileKeys } from '../profile';
 import { searchKeys } from '../search';
 import { walkKeys } from '../walks';
 import type { Message } from '../types';
@@ -151,10 +151,10 @@ describe('saved query cache', () => {
       ['search without a position', searchKeys.query('rex', null, null)],
       ['organisation search typed by the user', organizationKeys.search('club')],
       ['calendar feed address (a secret)', calendarFeedKeys.feed],
-      ['dog invitation (token in the key)', queryKeys.dogInvitation('secret-token')],
+      ['dog invitation (token in the key)', profileKeys.dogInvitation('secret-token')],
     ];
     const included: [string, readonly unknown[]][] = [
-      ['my dogs', queryKeys.myDogs],
+      ['my dogs', profileKeys.myDogs],
       ['an organisation page', organizationKeys.detail('org-1')],
       ['my organisations', organizationKeys.mine],
       ['a walk search', ['walks', 'search', { lat: 47.5 }]],

@@ -5,8 +5,9 @@ import { ActivityIndicator, View } from 'react-native';
 import { useGuardedRouter } from '@/lib/navigation';
 import { REPORTS_LIMIT, useAdminReports } from '@/api/admin';
 import { useMyDogs } from '@/api/dogs';
-import { flattenPages, useFriendRequests } from '@/api/friends';
+import { useFriendRequests } from '@/api/friends';
 import { useMyOrganizations } from '@/api/organizations';
+import { flattenPages } from '@/api/paging';
 import { useCarerProfile, useMe, usePublicUser } from '@/api/profile';
 import { useSession } from '@/auth';
 import {

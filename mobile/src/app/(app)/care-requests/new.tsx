@@ -3,7 +3,8 @@ import { useState } from 'react';
 
 import { useCreateCareRequest } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
-import { flattenPages, useFriends, useMyWalkBuddies } from '@/api/friends';
+import { useFriends, useMyWalkBuddies } from '@/api/friends';
+import { flattenPages } from '@/api/paging';
 import { usePublicUser } from '@/api/profile';
 import type { DogSummary } from '@/api/types';
 import { useSession } from '@/auth';

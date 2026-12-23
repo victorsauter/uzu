@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { errorMessage } from '@/api/errors';
 import { enumLabel, format, plural, t } from '@/strings';
 import {
-  flattenPages,
   useAcceptFriendRequest,
   useCancelFriendRequest,
   useFriendRequests,
@@ -13,6 +12,7 @@ import {
   useIgnoreFriendRequest,
   useSendFriendRequest,
 } from '@/api/friends';
+import { flattenPages } from '@/api/paging';
 import { usePublicUser } from '@/api/profile';
 import type { FriendSuggestion } from '@/api/types';
 import { useSession } from '@/auth';

@@ -192,6 +192,15 @@ npm run typecheck
 
 The script reads `../api/openapi.json` and fails with a clear message if it does not exist. `src/api/schema.d.ts` is generated from `api/openapi.json`. After an API change, restart it before testing the app (`dotnet run` does not reload the code); the full procedure is in the [root README](../README.md#change-an-api-endpoint). Each time `api/openapi.json` changes, regenerate and commit `schema.d.ts` in the same pull request.
 
+### Dependencies kept behind
+
+Every package follows its latest stable version. The ones below stay behind for a blocker checked on 2026-12-23; remove the line when the blocker is gone.
+
+| Package      | Kept at | Latest  | Blocker                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------ | ------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eslint`     | 9.39.5  | 10.17.0 | `eslint-config-expo` brings `eslint-plugin-react` 7.37.5 (peer range up to `^9.7`) and `eslint-plugin-import` 2.32.0 (up to `^9`). With ESLint 10, lint stops on `react/display-name`: `contextOrFilename.getFilename is not a function`. See [eslint-plugin-react#3977](https://github.com/jsx-eslint/eslint-plugin-react/issues/3977), [eslint-plugin-import#3278](https://github.com/import-js/eslint-plugin-import/issues/3278) and [expo#53661](https://github.com/expo/expo/pull/53661). |
+| `typescript` | 6.0.3   | 7.1.2   | `tsc` 7 type checks the app, but the package no longer exposes the compiler API that other tools load: `typescript-eslint` 8.77.0 (peer range `<6.1.0`) stops lint, and `openapi-typescript` 7.13.0 (peer range `^5.x`) stops `npm run api:generate`. Expo SDK 58 also asks for `~6.0.3`. See [typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940) and [openapi-typescript#2841](https://github.com/openapi-ts/openapi-typescript/issues/2841).      |
+
 ## What is not verified
 
 Be careful with « it works »: this is what was and was not checked for V2.

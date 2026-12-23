@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
@@ -67,6 +67,11 @@ describe('PawStamp', () => {
 });
 
 describe('PhotoTarget', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+
   async function renderTarget(onDoubleTap?: () => void) {
     const onOpen = jest.fn();
     await renderWithTheme(
@@ -90,7 +95,10 @@ describe('PhotoTarget', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Photo' }));
     expect(onOpen).not.toHaveBeenCalled();
 
-    await waitFor(() => expect(onOpen).toHaveBeenCalledTimes(1));
+    await wait(motion.doubleTapWindow - 1);
+    expect(onOpen).not.toHaveBeenCalled();
+    await wait(1);
+    expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onDoubleTap).not.toHaveBeenCalled();
     expect(stamp()).toBeNull();
   });
@@ -105,10 +113,7 @@ describe('PhotoTarget', () => {
 
     expect(onDoubleTap).toHaveBeenCalledTimes(1);
     expect(stamp()).toBeTruthy();
-    const start = Date.now();
-    await waitFor(() =>
-      expect(Date.now() - start).toBeGreaterThanOrEqual(motion.doubleTapWindow + 50),
-    );
+    await wait(motion.doubleTapWindow + 50);
     expect(onOpen).not.toHaveBeenCalled();
   });
 

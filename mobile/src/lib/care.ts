@@ -10,7 +10,14 @@ import type {
 } from '@/api/types';
 import { format, t } from '@/strings';
 
-import { formatDay, formatTime, formatWalkStart, toApiDateTime } from './dates';
+import {
+  formatDay,
+  formatTime,
+  formatWalkStart,
+  LOCALE,
+  toApiDateTime,
+  weekdayFormat,
+} from './dates';
 import { dogRights } from './dogMembers';
 import type { FieldErrors } from './forms';
 
@@ -227,11 +234,9 @@ export function toCreateCareRequest(values: CareRequestFormValues): CreateCareRe
   };
 }
 
-const weekdayFormat = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' });
-
 /** « Tous les jeudis »: the weekly repeat, named after the day of the start. */
 export function repeatLabel(startsAt: Date): string {
-  return format(t.care.repeat, { day: weekdayFormat.format(startsAt).toLocaleLowerCase('fr-FR') });
+  return format(t.care.repeat, { day: weekdayFormat.format(startsAt).toLocaleLowerCase(LOCALE) });
 }
 
 // ---- Texts of a request or a care
@@ -370,7 +375,7 @@ export function agendaRows(entries: readonly AgendaEntry[], now: Date = new Date
       rows.push({
         type: 'day',
         key: `day:${day}`,
-        label: label.charAt(0).toLocaleUpperCase('fr-FR') + label.slice(1),
+        label: label.charAt(0).toLocaleUpperCase(LOCALE) + label.slice(1),
       });
       lastDay = day;
     }

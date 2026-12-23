@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { avatarSource, type AvatarPhotoFields } from '@/api/photo';
+import { LOCALE } from '@/lib/dates';
 import { format, t } from '@/strings';
 import {
   avatarGlyphs,
@@ -58,7 +59,7 @@ export function initials(name: string): string {
   return letters
     .map((part) => part?.charAt(0) ?? '')
     .join('')
-    .toLocaleUpperCase('fr-FR');
+    .toLocaleUpperCase(LOCALE);
 }
 
 export function Avatar({

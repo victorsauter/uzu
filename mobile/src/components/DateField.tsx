@@ -5,6 +5,8 @@ import DateTimePicker, {
 import { useState } from 'react';
 import { Platform } from 'react-native';
 
+import { formatFieldDate, LOCALE } from '@/lib/dates';
+
 import { Button } from './Button';
 import { FieldFrame, PickerBox } from './FieldShell';
 
@@ -47,7 +49,7 @@ export function DateField({
   name,
 }: DateFieldProps) {
   const [open, setOpen] = useState(false);
-  const display = value?.toLocaleDateString('fr-FR', { dateStyle: 'long' });
+  const display = value ? formatFieldDate(value) : undefined;
 
   function handleChange(event: DateTimePickerEvent, date?: Date) {
     if (Platform.OS !== 'ios') setOpen(false);
@@ -83,7 +85,7 @@ export function DateField({
           value={value ?? minimumDate ?? maximumDate ?? FALLBACK_DATE}
           mode="date"
           display="inline"
-          locale="fr-FR"
+          locale={LOCALE}
           maximumDate={maximumDate}
           minimumDate={minimumDate}
           onChange={handleChange}

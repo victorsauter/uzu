@@ -12,6 +12,7 @@ import type { BroughtAs, DogLegalCategory, DogSize, RegistrationStatus } from '@
 import type { AvatarPhotoFields } from '@/api/photo';
 import type { UserSummary } from '@/api/types';
 import { withAlpha } from '@/lib/color';
+import { LOCALE } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { enumLabel, format, t } from '@/strings';
 import { useLineLimit, useTheme } from '@/theme';
@@ -165,7 +166,7 @@ export function ParticipantRow({
     format(inCare ? t.walk.memberInCareA11y : t.walk.memberA11y, {
       name: title,
       dog: dog.name,
-      size: (size ?? '').toLocaleLowerCase('fr-FR'),
+      size: (size ?? '').toLocaleLowerCase(LOCALE),
     }).replace(/, $/, ''),
     pending ? enumLabel('RegistrationStatus', participant.status!) : null,
   ]

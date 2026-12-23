@@ -4,6 +4,7 @@ import {
   formatDay,
   formatDuration,
   formatExactMoment,
+  formatFieldDate,
   formatMonthYear,
   formatNextWalkStart,
   formatRelative,
@@ -225,6 +226,13 @@ describe('formatShortWalkStart', () => {
     expect(formatShortWalkStart(new Date(2026, 10, 19, 8, 0), now)).toBe('Demain à 08:00');
     // « ven. 20 nov. », never « vendredi 20 novembre »: the compact row has one line.
     expect(formatShortWalkStart(new Date(2026, 10, 20, 11, 0), now)).toBe('ven. 20 nov. à 11:00');
+  });
+});
+
+describe('formatFieldDate', () => {
+  it('writes the date in full, always with its year', () => {
+    expect(formatFieldDate(new Date(2026, 10, 27))).toBe('27 novembre 2026');
+    expect(formatFieldDate(new Date(2019, 2, 4))).toBe('4 mars 2019');
   });
 });
 

@@ -1,5 +1,6 @@
 import type { GeoPoint } from '@/api/types';
 import { config } from '@/lib/config';
+import { LOCALE } from '@/lib/dates';
 
 /** A visible map area, as `react-native-maps` describes it. */
 export interface MapRegion {
@@ -59,7 +60,7 @@ export function distanceMeters(a: GeoPoint, b: GeoPoint): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
 }
 
-const kmFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+const kmFormat = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
 
 /** « 350 m », « 2,4 km », « 12 km » */
 export function formatDistance(meters: number): string {

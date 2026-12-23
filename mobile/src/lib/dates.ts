@@ -5,7 +5,8 @@ import { format, t } from '@/strings';
  * sends UTC instants; `Intl` converts them with the device settings).
  */
 
-const LOCALE = 'fr-FR';
+/** The language of the app, for `Intl`, the upper and lower case and the date pickers. */
+export const LOCALE = 'fr-FR';
 
 const timeFormat = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
 const dayFormat = new Intl.DateTimeFormat(LOCALE, {
@@ -105,7 +106,8 @@ export function formatMeetingDay(date: Date | string): string {
   return cardDayFormat.format(new Date(date));
 }
 
-const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' });
+/** « jeudi »: the day of the week alone. */
+export const weekdayFormat = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' });
 
 /**
  * The day of the line « Tu y es ! On se retrouve jeudi à 18:30. » (mock-ups « Balade, inscrit »), in
@@ -216,6 +218,13 @@ export function latestWalkStart(now: Date = new Date()): Date {
   const latest = new Date(now);
   latest.setFullYear(latest.getFullYear() + WALK_START_MAX_YEARS);
   return latest;
+}
+
+const longDateFormat = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'long' });
+
+/** « 27 novembre 2026 »: the date a form field holds, always with its year. */
+export function formatFieldDate(date: Date): string {
+  return longDateFormat.format(date);
 }
 
 const monthYearFormat = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });

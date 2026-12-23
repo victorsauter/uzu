@@ -21,7 +21,7 @@ Around these holes, the review loop is incomplete: a rejection sends no notifica
 
 | Question | Answer |
 | --- | --- |
-| Lock now, before requests exist? | Yes. Once approved, an organization can no longer change its name or kind directly. Until requests exist, the administrator corrects a name or a kind on request |
+| Lock now, before requests exist? | Yes. Once approved, an organization can no longer change its name or kind directly. Until requests exist, the administrator corrects a name on request |
 | 1. What can the owner do while a request waits? | Cancel it and send another. Only one waits at a time |
 | 2. Who sees that a change is waiting? | The organization's owner and its educators. Visitors and ordinary members see nothing |
 | 3. What does a refusal send? | A notification, with a **mandatory** reason, for a refused change and for a refused organization. Only the owner reads the reason |
@@ -71,7 +71,7 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 
 - **Between the lock and the requests, an honest owner cannot change the name or the kind of their organization in the app.** The administrator corrects a name or a kind on request, and no endpoint does that: it is a change made directly in the database, described in the [deployment guide](../deployment.md#5-minimal-monitoring), section 5.
 - App versions already installed always send the name and the kind. A refused rename shows them a general error, and nothing else in that form is saved.
-- Organizations that exist before the lock are marked as approved once when they are `Approved`, or `Rejected` with a walk or a membership other than the owner's, whatever its status, since a walk and a join request both required an approval. An organization approved, then withdrawn, without a walk, another member or a join request is missed: its name stays editable, but shows nowhere publicly. The real date of an earlier approval is not known. The demo data creates organizations already `Approved`, without going through `approve`: it sets `approved_at` too.
+- Organizations that exist before the lock are marked as approved once when they are `Approved`, or `Rejected` with a walk or a membership other than the owner's, whatever its status, since a walk and a join request both required an approval. An organization approved, then withdrawn, without a walk, another member or a join request is missed: its name and kind stay editable, but its name shows nowhere publicly. The real date of an earlier approval is not known. The demo data creates organizations already `Approved`, without going through `approve`: it sets `approved_at` too.
 - Past renames cannot be detected: there is no history. The approved organizations should be read again once, when the lock is live.
 - `approve` gains a required body with step 1, `reject` with step 3: the documented commands and the tests that send none change with them.
 - The free fields can still mislead: a description or a photo can carry someone else's name. The answer is « Retirer la validation », which hides the page, but neither the walks already planned nor the name on them.

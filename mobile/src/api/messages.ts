@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
-import { POLL_MS, threadPollInterval, type ThreadSource } from '@/lib/thread';
+import { threadPollInterval, type ThreadSource } from '@/lib/thread';
 
 import { api, unwrap } from './client';
 import { ApiError, errorMessage } from './errors';
@@ -9,8 +9,6 @@ import type { Message, MessagePage } from './types';
 
 /** Messages loaded at once (the API default). */
 export const MESSAGES_PAGE_SIZE = 50;
-/** No realtime (ADR 0008): the open thread is refetched this often. */
-export const MESSAGES_POLL_MS = POLL_MS;
 /** The API refuses a message longer than this once trimmed. */
 export const MESSAGE_MAX_LENGTH = 1000;
 
@@ -137,11 +135,6 @@ export function useThreadMessages(source: ThreadSource, active: boolean, enabled
   return { latest, items, hasMore, loadOlder, loadingOlder, olderError };
 }
 
-/** The thread of a walk (`GET /walks/{id}/messages`): see `useThreadMessages`. */
-export function useWalkMessages(walkId: string, active: boolean) {
-  return useThreadMessages({ kind: 'walk', id: walkId }, active);
-}
-
 /** A message being sent, or whose sending failed. */
 export interface PendingMessage {
   localId: string;
@@ -235,9 +228,4 @@ export function useSendThreadMessage(source: ThreadSource) {
   const discard = useCallback((localId: string) => update(localId, null), []);
 
   return { pending, send, retry, discard };
-}
-
-/** Optimistic sending in a walk's thread (`POST /walks/{id}/messages`): see `useSendThreadMessage`. */
-export function useSendMessage(walkId: string) {
-  return useSendThreadMessage({ kind: 'walk', id: walkId });
 }

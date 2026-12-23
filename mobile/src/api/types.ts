@@ -26,16 +26,9 @@ export type SocialProof = Schemas['SocialProofResponse'];
 export type Friend = Schemas['FriendResponse'];
 export type FriendRequest = Schemas['FriendRequestResponse'];
 export type FriendSuggestion = Schemas['FriendSuggestionResponse'];
-export type FriendRequestResult = Schemas['FriendRequestResultResponse'];
 /** « Je peux garder des chiens »: what a member offers, as the API returns it. */
 export type CarerProfile = Schemas['CarerProfileResponse'];
 export type SaveCarerProfileRequest = Schemas['CarerProfileRequest'];
-/** A pending invitation to a dog, listed to its owners (no token). */
-export type DogInvitation = Schemas['DogInvitationResponse'];
-/** An invitation just created: the only response that carries the token and the link. */
-export type CreatedDogInvitation = Schemas['CreatedDogInvitationResponse'];
-/** What the person invited sees before accepting. */
-export type DogInvitationPreview = Schemas['DogInvitationPreviewResponse'];
 export type DogMemberRole = Schemas['DogMemberRole'];
 /** What the signed-in user is to a dog (`myRole`): null when not linked. */
 export type DogMyRole = Schemas['DogMyRole'];
@@ -56,8 +49,6 @@ export type WalkDetail = Schemas['WalkDetailResponse'];
 export type MyWalk = Schemas['MyWalkResponse'];
 export type Participant = Schemas['ParticipantResponse'];
 export type MyRegistration = Schemas['MyRegistrationResponse'];
-/** A registration of one of my dogs, whichever owner made it (`registeredBy`). */
-export type DogRegistration = Schemas['DogRegistrationResponse'];
 export type Registration = Schemas['RegistrationResponse'];
 export type CreateWalkRequest = Schemas['CreateWalkRequest'];
 export type UpdateWalkRequest = Schemas['UpdateWalkRequest'];
@@ -80,18 +71,13 @@ export type MyMembership = Schemas['MyMembershipResponse'];
 export type Membership = Schemas['MembershipResponse'];
 export type CreateOrganizationRequest = Schemas['CreateOrganizationRequest'];
 export type UpdateOrganizationRequest = Schemas['UpdateOrganizationRequest'];
-export type BlockedUser = Schemas['BlockResponse'];
 export type CreateReportRequest = Schemas['CreateReportRequest'];
 /** A report as an administrator reads it: reporter, target, and for content its copy and current state. */
 export type AdminReport = Schemas['AdminReportResponse'];
 /** The reported content as it is now (`exists`, `removedAt`, `purged`, `currentText`, `photos`). */
 export type AdminReportContent = Schemas['AdminReportContentResponse'];
-/** An account's status after a suspension or its lifting. */
-export type AdminUser = Schemas['AdminUserResponse'];
 /** A photo with its thumbnail (`url` is the original): draft uploads and galleries. */
 export type Photo = Schemas['PhotoResponse'];
-/** A photo of a gallery, with the souvenir it belongs to. */
-export type GalleryPhoto = Schemas['GalleryPhotoResponse'];
 /** A souvenir: text, photos, tagged dogs, linked walk, and the paws and comments counts. */
 export type Souvenir = Schemas['SouvenirResponse'];
 export type CreateSouvenirRequest = Schemas['CreateSouvenirRequest'];
@@ -113,7 +99,6 @@ export type Care = Schemas['CareResponse'];
 export type CareReview = Schemas['CareReviewResponse'];
 /** `reviews { count, average }` of a profile or a candidate; `average` is null without a review. */
 export type ReviewSummary = Schemas['ReviewSummaryResponse'];
-export type WalkBuddy = Schemas['WalkBuddyResponse'];
 
 /** Fields every walk shape shares (search result, my walks, detail): what `WalkCard` shows. */
 export type WalkSummary = Pick<

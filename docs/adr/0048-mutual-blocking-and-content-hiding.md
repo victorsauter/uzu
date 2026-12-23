@@ -3,6 +3,7 @@
 - **Status:** Proposed
 - **Date:** 01/12/2026
 - **Refines:** [ADR 0037](0037-frozen-organizations-indistinguishable-block.md) (the indistinguishable block no longer targets walk registration only).
+- **Refined by:** [ADR 0072](0072-invitations-revoked-on-removal-and-block-report-exception.md) (point 4: a sent friend request stays listed when its addressee blocked the sender; reporting a hidden person stays possible).
 
 ## Context
 

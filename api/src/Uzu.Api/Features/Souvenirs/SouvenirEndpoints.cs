@@ -475,6 +475,7 @@ public static class SouvenirEndpoints
                 return PageCursor.Invalid();
             }
 
+            // Not KeysetPaging.Before: the photos of one souvenir follow each other by position, in ascending order.
             photos = photos.Where(p =>
                 EF.Functions.LessThan(ValueTuple.Create(p.Souvenir!.CreatedAt, p.SouvenirId!.Value), ValueTuple.Create(cursor.At, cursor.Id))
                 || (p.Souvenir!.CreatedAt == cursor.At && p.SouvenirId == cursor.Id && p.Position > position));
@@ -485,10 +486,8 @@ public static class SouvenirEndpoints
             .Take(limit + 1)
             .Select(p => new { Photo = p, SouvenirId = p.SouvenirId!.Value, SouvenirCreatedAt = p.Souvenir!.CreatedAt })
             .ToListAsync(cancellationToken);
-        var items = page.Take(limit).ToList();
-        var next = page.Count > limit
-            ? PageCursor.Encode(list, new CursorPosition(items[^1].SouvenirCreatedAt, items[^1].SouvenirId), items[^1].Photo.Position)
-            : null;
+        var (items, next) = KeysetPaging.Cut(
+            page, limit, p => PageCursor.Encode(list, new CursorPosition(p.SouvenirCreatedAt, p.SouvenirId), p.Photo.Position));
         return TypedResults.Ok(new GalleryPageResponse(
             items.Select(p => new GalleryPhotoResponse(PhotoResponse.From(p.Photo), p.SouvenirId)).ToList(),
             next));

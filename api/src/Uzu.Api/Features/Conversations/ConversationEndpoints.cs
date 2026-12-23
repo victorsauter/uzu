@@ -80,18 +80,6 @@ public static class ConversationEndpoints
         var userId = principal.GetUserId();
         var now = timeProvider.GetUtcNow();
         var list = $"conversations-{filter}";
-        CursorPosition? cursor = null;
-        if (before is not null)
-        {
-            if (!PageCursor.TryDecode(before, list, out var position))
-            {
-                return PageCursor.Invalid();
-            }
-
-            cursor = position;
-        }
-
-        await InboxQueries.EnsureRecentWalkConversationsAsync(db, userId, now, cancellationToken);
         var query = InboxQueries.InboxOf(db, userId, now);
         query = filter switch
         {
@@ -100,20 +88,19 @@ public static class ConversationEndpoints
             ConversationFilter.Care => query.Where(c => c.Kind == ConversationKind.Care),
             _ => query,
         };
-        if (cursor is { } at)
+        var rows = query.Before(before, list, limit, c => c.LastMessageAt ?? c.CreatedAt, c => c.Id);
+        if (rows is null)
         {
-            query = query.Where(c => EF.Functions.LessThan(
-                ValueTuple.Create(c.LastMessageAt ?? c.CreatedAt, c.Id), ValueTuple.Create(at.At, at.Id)));
+            return PageCursor.Invalid();
         }
 
-        var page = await query
-            .OrderByDescending(c => c.LastMessageAt ?? c.CreatedAt).ThenByDescending(c => c.Id)
-            .Take(limit + 1)
+        // Before the list is read, and only for a valid cursor.
+        await InboxQueries.EnsureRecentWalkConversationsAsync(db, userId, now, cancellationToken);
+        var page = await rows
             .Select(c => new { c.Id, SortAt = c.LastMessageAt ?? c.CreatedAt })
             .ToListAsync(cancellationToken);
-        var shown = page.Take(limit).ToList();
+        var (shown, next) = KeysetPaging.Cut(page, limit, list, c => new CursorPosition(c.SortAt, c.Id));
         var items = await InboxQueries.SummariesAsync(db, userId, shown.Select(c => c.Id).ToList(), cancellationToken);
-        var next = page.Count > limit ? PageCursor.Encode(list, new CursorPosition(shown[^1].SortAt, shown[^1].Id)) : null;
         return TypedResults.Ok(new ConversationPageResponse(items, next));
     }
 

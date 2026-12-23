@@ -56,25 +56,16 @@ public static class CommentEndpoints
         }
 
         var list = ListName(id);
-        var comments = SouvenirQueries.VisibleComments(db, viewerId).Where(c => c.SouvenirId == id);
-        if (before is not null)
+        var comments = SouvenirQueries.VisibleComments(db, viewerId)
+            .Where(c => c.SouvenirId == id)
+            .Before(before, list, limit, c => c.CreatedAt, c => c.Id);
+        if (comments is null)
         {
-            if (!PageCursor.TryDecode(before, list, out var cursor))
-            {
-                return PageCursor.Invalid();
-            }
-
-            comments = comments.Where(c => EF.Functions.LessThan(
-                ValueTuple.Create(c.CreatedAt, c.Id), ValueTuple.Create(cursor.At, cursor.Id)));
+            return PageCursor.Invalid();
         }
 
-        var page = await comments.AsNoTracking()
-            .Include(c => c.Author)
-            .OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
-            .Take(limit + 1)
-            .ToListAsync(cancellationToken);
-        var newest = page.Take(limit).ToList();
-        var next = page.Count > limit ? PageCursor.Encode(list, new CursorPosition(newest[^1].CreatedAt, newest[^1].Id)) : null;
+        var page = await comments.AsNoTracking().Include(c => c.Author).ToListAsync(cancellationToken);
+        var (newest, next) = KeysetPaging.Cut(page, limit, list, c => new CursorPosition(c.CreatedAt, c.Id));
         newest.Reverse();
         return TypedResults.Ok(new CommentPageResponse(newest.Select(c => CommentResponse.From(c, viewerId)).ToList(), next));
     }

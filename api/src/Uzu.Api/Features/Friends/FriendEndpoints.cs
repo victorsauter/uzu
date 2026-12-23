@@ -320,31 +320,24 @@ public static class FriendEndpoints
         var visible = FriendQueries.FriendIdsOf(db, userId, viewerId);
         var rows = db.Friendships.AsNoTracking()
             .Where(f => f.Status == FriendshipStatus.Accepted && (f.RequesterId == userId || f.AddresseeId == userId))
-            .Where(f => visible.Contains(f.RequesterId == userId ? f.AddresseeId : f.RequesterId));
-        if (before is not null)
+            .Where(f => visible.Contains(f.RequesterId == userId ? f.AddresseeId : f.RequesterId))
+            .Before(before, FriendsList, limit, f => f.AcceptedAt!.Value, f => f.Id);
+        if (rows is null)
         {
-            if (!PageCursor.TryDecode(before, FriendsList, out var cursor))
-            {
-                return PageCursor.Invalid();
-            }
-
-            rows = rows.Where(f => EF.Functions.LessThan(
-                ValueTuple.Create(f.AcceptedAt!.Value, f.Id), ValueTuple.Create(cursor.At, cursor.Id)));
+            return PageCursor.Invalid();
         }
 
         var page = await rows
-            .OrderByDescending(f => f.AcceptedAt).ThenByDescending(f => f.Id)
-            .Take(limit + 1)
             .Include(f => f.Requester)
             .Include(f => f.Addressee)
             .ToListAsync(cancellationToken);
-        var items = page.Take(limit)
+        var (friendships, next) = KeysetPaging.Cut(page, limit, FriendsList, f => new CursorPosition(f.AcceptedAt!.Value, f.Id));
+        var items = friendships
             .Select(f => new FriendResponse(
                 f.Id,
                 UserSummaryResponse.From(f.RequesterId == userId ? f.Addressee : f.Requester),
                 f.AcceptedAt!.Value))
             .ToList();
-        var next = page.Count > limit ? PageCursor.Encode(FriendsList, new CursorPosition(items[^1].FriendsSince, items[^1].FriendshipId)) : null;
         return TypedResults.Ok(new FriendPageResponse(items, next));
     }
 
@@ -364,28 +357,23 @@ public static class FriendEndpoints
         // The other person must be active in both. Received: ignored ones and hidden people excluded. Sent: ignored ones
         // included, so that the sender never sees an ignore, and people who blocked the sender too: a request missing here
         // would tell them about the block (ADR 0048, point 4). Hence no WhereNotHidden: only the sender's own blocks hide.
-        var rows = direction == FriendRequestDirection.Received
+        var requests = direction == FriendRequestDirection.Received
             ? pending.Where(f => f.AddresseeId == userId && f.IgnoredAt == null && active.Contains(f.RequesterId))
                 .WhereNotHidden(db, userId, f => f.RequesterId)
             : pending.Where(f => f.RequesterId == userId && active.Contains(f.AddresseeId)
                 && !db.Blocks.Any(b => b.BlockerId == userId && b.BlockedId == f.AddresseeId));
-        if (before is not null)
+        var rows = requests.Before(before, list, limit, f => f.CreatedAt, f => f.Id);
+        if (rows is null)
         {
-            if (!PageCursor.TryDecode(before, list, out var cursor))
-            {
-                return PageCursor.Invalid();
-            }
-
-            rows = rows.Where(f => EF.Functions.LessThan(ValueTuple.Create(f.CreatedAt, f.Id), ValueTuple.Create(cursor.At, cursor.Id)));
+            return PageCursor.Invalid();
         }
 
         var page = await rows
-            .OrderByDescending(f => f.CreatedAt).ThenByDescending(f => f.Id)
-            .Take(limit + 1)
             .Include(f => f.Requester)
             .Include(f => f.Addressee)
             .ToListAsync(cancellationToken);
-        var items = page.Take(limit)
+        var (friendships, next) = KeysetPaging.Cut(page, limit, list, f => new CursorPosition(f.CreatedAt, f.Id));
+        var items = friendships
             .Select(f => new FriendRequestResponse(
                 f.Id,
                 direction,
@@ -393,7 +381,6 @@ public static class FriendEndpoints
                 f.MessageRemovedAt is null ? f.Message : null,
                 f.CreatedAt))
             .ToList();
-        var next = page.Count > limit ? PageCursor.Encode(list, new CursorPosition(items[^1].CreatedAt, items[^1].Id)) : null;
         return TypedResults.Ok(new FriendRequestPageResponse(items, next));
     }
 

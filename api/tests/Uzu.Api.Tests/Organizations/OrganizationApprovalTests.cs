@@ -18,7 +18,7 @@ public sealed class OrganizationApprovalTests(ApiFixture fixture) : Organization
     private Task<Organization> StoredAsync(Guid id) =>
         WithDbAsync(db => db.Organizations.AsNoTracking().SingleAsync(o => o.Id == id, Ct));
 
-    /// <summary>The body the app sends on every save: every text, the name and the kind included, changed or not.</summary>
+    /// <summary>The body the app versions already installed send on every save: every text, the name and the kind included, changed or not.</summary>
     private static object AppBody(string name, string kind, string description) => new
     {
         name,

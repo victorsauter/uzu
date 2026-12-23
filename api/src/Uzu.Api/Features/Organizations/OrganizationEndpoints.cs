@@ -187,7 +187,7 @@ public static class OrganizationEndpoints
             return invalidPoint;
         }
 
-        // The app sends the name and kind on every save: only different ones are refused.
+        // App versions already installed send the name and kind on every save: only different ones are refused.
         var organization = access.Organization;
         if (organization.IsNameAndKindLocked
             && !organization.HasNameAndKind(request.Name ?? organization.Name, request.Kind ?? organization.Kind))

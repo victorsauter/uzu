@@ -6,6 +6,7 @@ import type { Dog, DogMember } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { dogRights } from '@/lib/dogMembers';
 import { t } from '@/strings';
+import { frenchSpaces } from '@/strings/frenchSpaces';
 import { authResponse, dogMember, dogWith, testDog, testUser, walkDetail } from '@/test/fixtures';
 import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
@@ -273,7 +274,7 @@ describe('a co-owner', () => {
     await fireEvent.press(screen.getByRole('menuitem', { name: t.dog.removeMember }));
 
     expect(alert).toHaveBeenCalledWith(
-      'Retirer Victor ?',
+      frenchSpaces('Retirer Victor ?'),
       expect.stringMatching(/ne sera plus gardien régulier de Biscotte/),
       expect.any(Array),
     );
@@ -347,7 +348,7 @@ describe('the primary owner', () => {
     await fireEvent.press(screen.getByRole('menuitem', { name: t.dog.removeMember }));
 
     expect(alert).toHaveBeenCalledWith(
-      'Retirer Zoé ?',
+      frenchSpaces('Retirer Zoé ?'),
       expect.stringMatching(/ne sera plus copropriétaire de Biscotte/),
       expect.any(Array),
     );
@@ -389,7 +390,7 @@ describe('the primary owner', () => {
 
     // The confirmation says what changes for both of us.
     expect(alert).toHaveBeenCalledWith(
-      'Transmettre le rôle de propriétaire à Zoé ?',
+      frenchSpaces('Transmettre le rôle de propriétaire à Zoé ?'),
       expect.stringMatching(
         /Zoé deviendra le propriétaire de Biscotte.*Toi, tu deviendras copropriétaire/,
       ),
@@ -447,7 +448,7 @@ describe('the primary owner', () => {
     await openDog(dogWith(levels.primaryOwner));
     await chooseFromMenu(dogMenu, 'Ne plus m’occuper de Biscotte');
     expect(alert).toHaveBeenCalledWith(
-      'Ne plus t’occuper de Biscotte ?',
+      frenchSpaces('Ne plus t’occuper de Biscotte ?'),
       'Biscotte restera avec Zoé. Le rôle de propriétaire passera au copropriétaire le plus ancien, qui sera prévenu. Tu ne pourras plus modifier Biscotte ni l’inscrire.',
       expect.any(Array),
     );

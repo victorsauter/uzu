@@ -273,7 +273,7 @@ describe('SouvenirCard', () => {
 
       await act(async () => answer.settle(new Response(null, { status: 204 })));
       expect(screen.getByRole('button', { name: pawedLabel(3) })).toBeTruthy();
-      expect(screen.queryByText(t.souvenir.pawFailed)).toBeNull();
+      expect(screen.queryByText(t.errors.server)).toBeNull();
     });
 
     it('rolls back and says why when the server refuses', async () => {

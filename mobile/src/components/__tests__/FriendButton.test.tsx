@@ -43,7 +43,7 @@ describe('FriendButton', () => {
 
     it('sends the request without a message when the field is left empty', async () => {
       const { onSend } = await show('None');
-      await fireEvent.press(screen.getByText(t.friends.addButton));
+      await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
 
       await fireEvent.press(screen.getByRole('button', { name: t.friends.send }));
 
@@ -53,7 +53,7 @@ describe('FriendButton', () => {
 
     it('sends the optional message, trimmed', async () => {
       const { onSend } = await show('None');
-      await fireEvent.press(screen.getByText(t.friends.addButton));
+      await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
 
       await fireEvent.changeText(
         screen.getByLabelText(t.friends.messageLabel),
@@ -66,7 +66,7 @@ describe('FriendButton', () => {
 
     it('limits the message to 300 characters and counts them', async () => {
       await show('None');
-      await fireEvent.press(screen.getByText(t.friends.addButton));
+      await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
 
       const field = screen.getByLabelText(t.friends.messageLabel);
       expect(FRIEND_MESSAGE_MAX).toBe(300);
@@ -78,19 +78,19 @@ describe('FriendButton', () => {
 
     it('goes back to the button without sending when the person changes their mind', async () => {
       const { onSend } = await show('None');
-      await fireEvent.press(screen.getByText(t.friends.addButton));
+      await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
 
       await fireEvent.press(screen.getByRole('button', { name: t.friends.cancelEdit }));
 
       expect(onSend).not.toHaveBeenCalled();
       expect(screen.queryByLabelText(t.friends.messageLabel)).toBeNull();
-      expect(screen.getByText(t.friends.addButton)).toBeTruthy();
+      expect(screen.getByText(t.enums.FriendshipState.None)).toBeTruthy();
     });
 
     it('starts again from the button once the request is gone (a cancelled request)', async () => {
       const handlers = callbacks();
       const view = await renderWithTheme(<FriendButton state="None" name={name} {...handlers} />);
-      await fireEvent.press(screen.getByText(t.friends.addButton));
+      await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
       await fireEvent.changeText(screen.getByLabelText(t.friends.messageLabel), 'Salut');
 
       const withState = (state: FriendshipState) => (
@@ -102,7 +102,7 @@ describe('FriendButton', () => {
       await view.rerender(withState('None'));
 
       expect(screen.queryByLabelText(t.friends.messageLabel)).toBeNull();
-      expect(screen.getByText(t.friends.addButton)).toBeTruthy();
+      expect(screen.getByText(t.enums.FriendshipState.None)).toBeTruthy();
     });
   });
 

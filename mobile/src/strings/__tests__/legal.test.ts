@@ -1,4 +1,5 @@
 import { t } from '..';
+import { frenchSpaces } from '../frenchSpaces';
 import type { LegalSection } from '../legal';
 
 /**
@@ -176,7 +177,7 @@ describe('the markers left for the owner and the lawyer', () => {
     ['friend graph', 'AMIS : BASE LÉGALE'],
     ['reporting and removal', 'SIGNALEMENT ET RETRAIT'],
   ])('keeps a visible marker for %s', (_what, fragment) => {
-    expect(found.some((marker) => marker.includes(fragment))).toBe(true);
+    expect(found.some((marker) => marker.includes(frenchSpaces(fragment)))).toBe(true);
   });
 
   it('has balanced brackets and no empty marker', () => {

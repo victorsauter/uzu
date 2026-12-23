@@ -421,7 +421,7 @@ describe('sending', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.thread.send }));
 
     expect(await screen.findByText(new RegExp(t.thread.failed))).toBeTruthy();
-    expect(screen.getByText(new RegExp(t.errors['walk.not_open']))).toBeTruthy();
+    expect(screen.getByText(t.errors['walk.not_open'], { exact: false })).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: t.thread.retry }));
     await waitFor(() => expect(screen.queryByText(new RegExp(t.thread.failed))).toBeNull());

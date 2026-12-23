@@ -289,11 +289,10 @@ describe('final navigation wording (ADR 0055)', () => {
     return [];
   }
 
-  it('names the five tabs Carte, Fil, Agenda, Discussions, Profil', () => {
-    expect([t.tabs.discover, t.tabs.feed, t.tabs.agenda, t.tabs.inbox, t.tabs.profile]).toEqual([
+  it('names the four tabs Carte, Fil, Discussions, Profil', () => {
+    expect([t.tabs.discover, t.tabs.feed, t.tabs.inbox, t.tabs.profile]).toEqual([
       'Carte',
       'Fil',
-      'Agenda',
       'Discussions',
       'Profil',
     ]);

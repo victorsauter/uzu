@@ -6,6 +6,7 @@ import type { Participant } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { ParticipantRow } from '@/components';
 import { format, t } from '@/strings';
+import { frenchSpaces } from '@/strings/frenchSpaces';
 import {
   authResponse,
   dogMember,
@@ -98,7 +99,7 @@ describe('the dog page of a regular carer', () => {
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
     await chooseFromMenu('Plus d’actions pour Biscotte', 'Ne plus m’occuper de Biscotte');
     expect(alert).toHaveBeenCalledWith(
-      'Ne plus t’occuper de Biscotte ?',
+      frenchSpaces('Ne plus t’occuper de Biscotte ?'),
       'Biscotte restera avec Camille. Tu ne pourras plus l’inscrire à des balades ni l’identifier dans un souvenir.',
       expect.any(Array),
     );

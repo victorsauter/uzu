@@ -231,7 +231,7 @@ describe('blocking', () => {
     await confirmAlert(alert);
     await fireEvent.press(await screen.findByRole('button', { name: new RegExp(t.block.unblock) }));
 
-    expect(await screen.findByText(t.friends.addButton)).toBeTruthy();
+    expect(await screen.findByText(t.enums.FriendshipState.None)).toBeTruthy();
     expect(screen.queryByText(enumLabel('FriendshipState', 'Friend'))).toBeNull();
     expect(profileReads()).toBeGreaterThan(readsBefore);
   });

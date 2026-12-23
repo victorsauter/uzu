@@ -33,10 +33,8 @@ export const fr = {
     menuPillHint: 'Ouvre la liste des choix.',
   },
   auth: {
-    signInTitle: 'Connexion',
     signInWithApple: 'Continuer avec Apple',
     signInWithGoogle: 'Continuer avec Google',
-    signingIn: 'Connexion en cours…',
     devLoginSection: 'Connexion de test',
     devLoginHint: 'Réservée au développement : crée une session sur un compte de test.',
     devLoginButton: 'Se connecter avec un compte de test',
@@ -107,8 +105,6 @@ export const fr = {
     /** The first tab (file `index`): the map of everything (ADR 0054, 0055). */
     discover: 'Carte',
     feed: 'Fil',
-    /** The word « Agenda »: the title of its screen, no longer a tab (ADR 0058). */
-    agenda: 'Agenda',
     /** The fourth tab (file `inbox`): walk discussions, private and care conversations (ADR 0055). */
     inbox: 'Discussions',
     /** Read with the tab's badge. */
@@ -129,18 +125,16 @@ export const fr = {
     periodToday: 'Aujourd’hui',
     periodWeek: '7 jours',
     periodAll: 'Toutes les dates',
-    sizeAll: 'Toutes les tailles',
+    sizeAll: 'Tous les gabarits',
     emptyTitle: 'Aucune balade dans cette zone',
     emptyMessage:
       'Déplace la carte ou dézoome pour chercher ailleurs : la liste suit la zone visible. Tu peux aussi organiser ta propre balade.',
-    emptyAction: 'Créer une balade',
+    emptyAction: 'Proposer une balade',
     resultCount: '{count} balade|{count} balades',
     /** After the number, in the count line of the map's panel (the number is drawn apart, big). */
     resultCountLabel: 'balade à flairer autour de toi|balades à flairer autour de toi',
     /** Caption of the map's panel when the area holds no walk. */
     noWalkCount: 'Aucune balade',
-    /** Caption of the map's panel when the search stopped at its maximum (« 100+ balades »). */
-    resultCountCapped: '{count}+ balades',
     /** The search stopped at its maximum: the list is partial. */
     zoneCountPartial: '{count} balades affichées : zoome pour affiner',
     resultCountPartial: '{count} balades affichées : choisis une distance plus courte pour affiner',
@@ -157,7 +151,7 @@ export const fr = {
     showList: 'Liste',
     showListA11y: 'Revenir à la liste des balades',
     mapEmpty: 'Aucune balade dans cette zone. Dézoome ou déplace la carte.',
-    mapHint: 'Touche une épingle pour voir la balade.',
+    mapHint: 'Touche un repère pour voir la balade.',
     closeWalk: 'Fermer',
     closeWalkA11y: 'Fermer la balade sélectionnée',
     openWalkHint: 'Touche la balade pour l’ouvrir.',
@@ -179,7 +173,7 @@ export const fr = {
     souvenirSubtitle: 'Photos et quelques mots',
     dog: 'Ajouter un chien',
     dogSubtitle: 'Sa fiche et ses photos',
-    organization: 'Créer une fiche',
+    organization: 'Créer une organisation',
     organizationSubtitle: 'Pension, éducateur, club…',
   },
   /** The « Filtres » pill and sheet of the « Carte » tab: one section per kind that has filters. */
@@ -193,7 +187,7 @@ export const fr = {
     /** General section: applies to several kinds. */
     dogTitle: 'Mon chien',
     dogHint: 'S’applique aux balades et aux gardiens.',
-    sizeLabel: 'Taille de mon chien',
+    sizeLabel: 'Gabarit de mon chien',
     walksTitle: 'Balades',
     walksHiddenNote:
       'Les balades sont masquées pour le moment : allume « Balades » pour voir l’effet de ce filtre.',
@@ -228,7 +222,7 @@ export const fr = {
     kindCareRequestShort: 'Demande',
     openWalk: 'Voir la balade',
     openProfile: 'Voir son profil',
-    openShowcase: 'Voir la fiche',
+    openShowcase: 'Voir la page',
     openRequest: 'Voir la demande',
     approximate: 'Zone approximative, l’adresse reste privée.',
     distanceApprox: 'à environ {distance}',
@@ -298,7 +292,7 @@ export const fr = {
     emptyPastTitle: 'Aucune balade passée',
     emptyPastMessage: 'Tes balades terminées apparaîtront ici.',
     findWalk: 'Trouver une balade',
-    createWalk: 'Créer une balade',
+    createWalk: 'Proposer une balade',
   },
   /** « Agenda » tab: my walks, my cares and my open requests, in one dated list (task 54). */
   agenda: {
@@ -450,8 +444,8 @@ export const fr = {
     // Request screen
     period: '{start} → {end}',
     periodSameDay: '{day}, {start} → {end}',
-    repeatsWeekly: 'Toutes les semaines',
-    repeatsWeeklyUntil: 'Toutes les semaines, jusqu’au {date}',
+    repeatsWeekly: 'Chaque semaine',
+    repeatsWeeklyUntil: 'Chaque semaine, jusqu’au {date}',
     seriesStopped: 'Répétition arrêtée',
     areaLabel: 'Vers {area}',
     by: 'Demandé par {name}',
@@ -489,11 +483,11 @@ export const fr = {
     cancelRequestTitle: 'Annuler cette demande ?',
     cancelRequestMessage:
       'Les candidats, et la personne qui devait garder {names}, seront prévenus.',
-    keep: 'Garder',
+    keep: 'Ne pas annuler',
     stopSeries: 'Arrêter la répétition',
     stopSeriesTitle: 'Arrêter la répétition ?',
     stopSeriesMessage: 'La prochaine garde prévue reste en place ; aucune autre ne sera créée.',
-    stopSeriesConfirm: 'Arrêter',
+    stopSeriesConfirm: 'Arrêter la répétition',
     seeCare: 'Voir la garde',
     seeRequest: 'Voir la demande',
     // Someone else's view: apply, withdraw, answer an invitation
@@ -599,7 +593,6 @@ export const fr = {
       'Tu pourras laisser un avis dès qu’une garde de cette demande sera terminée.',
     unavailableDone: 'Tu as déjà laissé ton avis sur cette demande.',
     unavailableClosed: 'Le délai de 14 jours est dépassé : tu ne peux plus laisser d’avis.',
-    unavailableStopped: 'Tu ne peux pas laisser d’avis sur cette demande.',
     // List and figure
     summary: '{average} sur 5 · {count} avis',
     /** « 12 avis » (the singular is used for 0 and 1). */
@@ -608,12 +601,10 @@ export const fr = {
     figureOpenA11y: 'Voir les avis sur {name}',
     aboutPerson: 'Avis sur {name}',
     aboutMe: 'Avis sur toi',
-    seeAll: 'Voir les avis',
     emptyTitle: 'Aucun avis pour l’instant',
     emptyMine: 'Les avis laissés après tes gardes apparaîtront ici.',
     emptyOther: 'Les avis laissés après ses gardes apparaîtront ici.',
     loadMore: 'Voir plus d’avis',
-    loadFailed: 'Les avis n’ont pas pu être chargés.',
     notFoundTitle: 'Ces avis ne sont pas disponibles',
     // Row
     deletedAuthor: 'Compte supprimé',
@@ -681,7 +672,6 @@ export const fr = {
     noParticipants: 'Aucun chien inscrit pour l’instant.',
     /** A member row: « Toi » in place of my name. */
     you: 'Toi',
-    inCare: 'En garde',
     participantActionsA11y: 'Actions pour {dog}',
     /** A member row, the person first (mock-ups « Balade, inscrit »): « avec Filou · Moyen ». */
     withDog: 'avec {dog} · {size}',
@@ -740,12 +730,9 @@ export const fr = {
     organizeForMe: 'Moi',
     // Organizer
     pendingCount: '{count} demande à valider|{count} demandes à valider',
-    accept: 'Accepter',
-    decline: 'Refuser',
     acceptA11y: 'Accepter {dog} de {owner}',
     declineA11y: 'Refuser {dog} de {owner}',
     remove: 'Retirer',
-    removeA11y: 'Retirer {dog}',
     removeTitle: 'Retirer {dog} de la balade ?',
     removeMessage: '{owner} verra son inscription refusée.',
     editWalk: 'Modifier la balade',
@@ -812,7 +799,7 @@ export const fr = {
       'La discussion est réservée à l’organisateur et aux personnes dont le chien est accepté.',
     emptyTitle: 'Aucun message pour l’instant',
     emptyMessage: 'Lance la discussion : dis bonjour ou précise un détail pour la balade.',
-    loadOlder: 'Charger les messages précédents',
+    loadOlder: 'Voir les messages précédents',
     deletedAccount: 'Compte supprimé',
     authorA11y: 'Voir le profil de {name}',
     placeholder: 'Écrire un message…',
@@ -824,7 +811,7 @@ export const fr = {
     retry: 'Réessayer',
     discard: 'Supprimer',
     readOnly: 'Cette balade est annulée : la discussion est en lecture seule.',
-    mine: 'Moi',
+    mine: 'Toi',
     sentAt: 'à {time}',
     /** Placeholders of a message taken out of the thread (the API sends neither its text nor its author). */
     removed: 'Message retiré',
@@ -972,8 +959,6 @@ export const fr = {
       'Les autres membres voient « Actif récemment » si tu t’es connecté ces 7 derniers jours, jamais la date exacte.',
     /** Row of the own profile that opens the carer screen. */
     carerEntry: 'Je peux garder des chiens',
-    carerEntryAvailable: 'Visible sur ton profil',
-    carerEntryOff: 'Pas visible pour l’instant',
   },
   /**
    * The welcome of a new member, after the profile step (task 63). Nothing is imposed: a member
@@ -1033,16 +1018,15 @@ export const fr = {
     cancel: 'Annuler',
     cancelA11y: 'Annuler la demande envoyée à {name}',
     /** Friend button of a profile. */
-    addButton: 'Ajouter en ami',
     messageLabel: 'Un petit mot',
     messageHint: '300 caractères au maximum.',
     messagePlaceholder: 'Dis-lui qui tu es, ou où vous vous êtes croisés.',
     messageCounter: '{count}/{max}',
     send: 'Envoyer la demande',
     cancelEdit: 'Annuler',
-    sentHint: 'Appuie pour annuler ta demande.',
+    sentHint: 'Touche pour annuler ta demande.',
     receivedCaption: '{name} te propose d’être amis.',
-    friendHint: 'Appuie pour retirer cette personne de tes amis.',
+    friendHint: 'Touche pour retirer cette personne de tes amis.',
     removeTitle: 'Retirer {name} de tes amis ?',
     removeMessage: 'Vous ne serez plus amis. Cette personne ne sera pas prévenue.',
     remove: 'Retirer',
@@ -1076,7 +1060,7 @@ export const fr = {
     sectionVisibility: 'Visibilité',
     kinds: 'Type de garde',
     places: 'Lieu de la garde',
-    sizes: 'Tailles de chiens acceptées',
+    sizes: 'Gabarits de chiens acceptés',
     housing: 'Logement',
     garden: 'J’ai un jardin clos',
     otherAnimals: 'Autres animaux à la maison',
@@ -1089,7 +1073,7 @@ export const fr = {
     showOnMapNeedsArea: 'Pour apparaître sur la carte, indique d’abord où tu habites, à peu près.',
     openHomeArea: 'Ma zone',
     kindsRequired: 'Choisis au moins un type de garde.',
-    sizesRequired: 'Choisis au moins une taille de chien.',
+    sizesRequired: 'Choisis au moins un gabarit de chien.',
     save: 'Enregistrer',
     remove: 'Supprimer ce bloc',
     removeConfirmTitle: 'Supprimer ce bloc ?',
@@ -1127,7 +1111,6 @@ export const fr = {
     viewerReport: 'Signaler',
   },
   feed: {
-    title: 'Fil',
     filtersA11y: 'Filtrer le fil',
     nearby: 'Autour de moi',
     friends: 'Mes amis',
@@ -1148,7 +1131,7 @@ export const fr = {
     emptyMessage:
       'Publie un souvenir de balade, ou trouve une balade près de toi pour le faire vivre.',
     emptyPublish: 'Publier un souvenir',
-    emptyFindWalk: 'Chercher une balade',
+    emptyFindWalk: 'Trouver une balade',
     /** Empty « Mes amis » filter. */
     friendsEmptyTitle: 'Tes amis n’ont rien publié',
     friendsEmptyMessage: 'Quand tes amis partageront un souvenir, tu le verras ici.',
@@ -1179,7 +1162,6 @@ export const fr = {
     emptyMine: 'Tu n’as pas encore de souvenir. Ajoute ta première balade en photos.',
     emptyOther: 'Aucun souvenir pour l’instant.',
     emptyDog: 'Aucun souvenir de ce chien pour l’instant.',
-    galleryEmpty: 'Aucune photo pour l’instant.',
     loadMore: 'Voir plus de souvenirs',
     loadMorePhotos: 'Voir plus de photos',
     loadFailed: 'Les souvenirs n’ont pas pu être chargés.',
@@ -1190,23 +1172,15 @@ export const fr = {
     unavailableMessage:
       'Il a été supprimé, ou tu ne peux plus le voir. Il n’y a rien d’autre à faire.',
     /** Card. */
-    by: 'Souvenir de {name}',
     authorA11y: 'Voir le profil de {name}',
     editedMark: 'modifié',
     friendsOnly: 'Amis seulement',
-    friendsOnlyA11y: 'Visible par tes amis seulement',
-    friendsOnlyNote: 'Seuls ses amis et les humains des chiens identifiés le voient.',
     onWalk: 'Balade : {title}',
     openWalkA11y: 'Ouvrir la balade {title}',
-    openDogA11y: 'Ouvrir la fiche de {name}',
-    photoCount: '{count} photo|{count} photos',
     /** Paw and comments. */
-    paw: 'Mettre une patte',
-    unpaw: 'Retirer ta patte',
     pawA11y: 'Mettre une patte, {count}',
     pawedA11y: 'Retirer ta patte, {count}',
     pawCount: '{count} patte|{count} pattes',
-    pawFailed: 'Ta patte n’a pas pu être enregistrée. Réessaie.',
     pawsTitle: 'Pattes',
     pawsEmpty: 'Personne n’a encore mis de patte.',
     showPaws: 'Voir qui a mis une patte',
@@ -1222,7 +1196,6 @@ export const fr = {
     commentLabel: 'Commentaire',
     commentSend: 'Publier',
     commentCounter: '{count}/{max}',
-    commentFailed: 'Ton commentaire n’a pas pu être publié. Réessaie.',
     commentDeletedAccount: 'Compte supprimé',
     commentDelete: 'Supprimer',
     commentDeleteTitle: 'Supprimer ce commentaire ?',
@@ -1246,10 +1219,9 @@ export const fr = {
     photoUploadingCount: 'Envoi des photos : {done} sur {total}',
     photoFailed: 'Cette photo n’a pas pu être envoyée.',
     photoRetry: 'Réessayer',
-    photoRemove: 'Retirer cette photo',
     photoRemoveA11y: 'Retirer la photo {index}',
     photoPreviewA11y: 'Photo {index} sur {total}',
-    pickFailed: 'Impossible de récupérer ces photos. Essaie à nouveau.',
+    pickFailed: 'Impossible de récupérer ces photos. Réessaie.',
     textLabel: 'Texte',
     textPlaceholder: 'Raconte la balade en quelques mots.',
     /** Sections of the composer. */
@@ -1263,14 +1235,11 @@ export const fr = {
     walkTitle: 'Balade',
     walkHint: 'Lie le souvenir à une balade où tu étais.',
     walkNone: 'Aucune balade',
-    walkGroup: 'Balade liée',
     walkLoading: 'Chargement de tes balades…',
     walkFailed: 'Tes balades n’ont pas pu être chargées.',
     walkNoneYet: 'Tu n’as pas encore de balade passée.',
     audienceTitle: 'Qui peut le voir ?',
     audienceGroup: 'Visibilité',
-    audienceMembers: 'Tous les membres',
-    audienceFriends: 'Amis seulement',
     audienceMembersHint: 'Tous les membres d’Uzu peuvent voir ce souvenir.',
     audienceFriendsHint:
       'Seuls tes amis et les humains des chiens identifiés peuvent voir ce souvenir.',
@@ -1281,25 +1250,21 @@ export const fr = {
     publishNeedsPhoto: 'Ajoute au moins une photo pour publier.',
     publishWaitUploads: 'Attends la fin de l’envoi des photos.',
     publishFixPhotos: 'Retire ou renvoie les photos en erreur.',
-    publishFailed: 'Le souvenir n’a pas pu être publié. Réessaie.',
     /** Detail screen: author's actions. */
     edit: 'Modifier le souvenir',
     editTitle: 'Modifier',
     save: 'Enregistrer',
-    saveFailed: 'Les modifications n’ont pas pu être enregistrées. Réessaie.',
     delete: 'Supprimer le souvenir',
     deleteConfirmTitle: 'Supprimer ce souvenir ?',
     deleteConfirmMessage:
       'Ses photos, ses pattes et ses commentaires seront définitivement supprimés.',
     deleteFailed: 'Le souvenir n’a pas pu être supprimé. Réessaie.',
     report: 'Signaler',
-    subjectOf: 'un souvenir de {name}',
     dogsOfSouvenir: 'Chiens identifiés',
     untag: 'Retirer',
     untagA11y: 'Retirer {name} de ce souvenir',
     untagConfirmTitle: 'Retirer {name} de ce souvenir ?',
     untagConfirmMessage: 'Le souvenir reste publié, sans l’identification de ce chien.',
-    walkOfSouvenir: 'Balade liée',
   },
   dog: {
     /** Title of the dog screens when the dog does not exist (404). */
@@ -1449,7 +1414,6 @@ export const fr = {
     help: 'La personne doit accepter. Le lien expire après 7 jours et ne sert qu’une fois.',
     /** Text handed to the system share sheet; `{link}` is `uzu://invitation/{token}`. */
     shareMessage: 'Rejoins {name} sur Uzu : {link}',
-    shareSubject: 'Invitation à rejoindre {name} sur Uzu',
     // Acceptance screen
     screenTitle: 'Invitation',
     invitedBy: '{inviter} t’invite à rejoindre {name}',
@@ -1568,9 +1532,9 @@ export const fr = {
     addressLabelPlaceholder: 'Par exemple : 12 rue des Prés, 68000 Colmar.',
     pointLabel: 'Emplacement sur la carte',
     pointHint:
-      'Touche la carte ou déplace l’épingle. Contrairement à la zone d’une personne, l’emplacement d’un professionnel est exact et public : place l’épingle sur ton établissement.',
+      'Touche la carte ou déplace le repère. Contrairement à la zone d’une personne, l’emplacement d’un professionnel est exact et public : place le repère sur ton établissement.',
     pointHintSaved:
-      'Touche la carte ou déplace l’épingle. L’emplacement est exact et public ; une fois enregistré, tu peux le déplacer mais pas le retirer.',
+      'Touche la carte ou déplace le repère. L’emplacement est exact et public ; une fois enregistré, tu peux le déplacer mais pas le retirer.',
     pointAdd: 'Indiquer l’emplacement sur la carte',
     pointAddHint:
       'L’emplacement d’un professionnel est exact et public (il apparaît sur la carte), contrairement à la zone approximative d’une personne.',
@@ -1604,11 +1568,10 @@ export const fr = {
     noUpcomingWalks: 'Aucune balade prévue pour l’instant.',
     noDescription: 'Pas de description.',
     // Showcase page
-    photosA11y: 'Photos de {name}',
     addressTitle: 'Adresse',
     addressMapA11y: 'Carte : emplacement de {name}',
-    openInMaps: 'Ouvrir dans Plans',
-    openInMapsAndroid: 'Ouvrir dans Maps',
+    openInMaps: 'Itinéraire',
+    openInMapsAndroid: 'Itinéraire',
     openInMapsFailed: 'Impossible d’ouvrir une application de cartes sur cet appareil.',
     call: 'Appeler',
     callA11y: 'Appeler le {phone}',
@@ -1625,7 +1588,7 @@ export const fr = {
     photosAdd: 'Ajouter des photos',
     photosAddMore: 'Ajouter d’autres photos',
     photosFull: 'Tu as atteint le maximum de {max} photos.',
-    photosPickFailed: 'Impossible de récupérer ces photos. Essaie à nouveau.',
+    photosPickFailed: 'Impossible de récupérer ces photos. Réessaie.',
     photoUploading: 'Envoi en cours…',
     photosUploadingCount: 'Envoi des photos : {done} sur {total}',
     photoFailed: 'Cette photo n’a pas pu être envoyée.',
@@ -1678,7 +1641,6 @@ export const fr = {
   },
   block: {
     action: 'Bloquer',
-    actionA11y: 'Bloquer {name}',
     confirmTitle: 'Bloquer {name} ?',
     confirmMessage:
       '{name} et toi ne vous verrez plus : profil, souvenirs, commentaires, avis, discussions et présence sur la carte disparaissent des deux côtés. Si vous êtes amis, l’amitié prend fin. Une garde prévue ou en cours avec cette personne est annulée : elle est prévenue de l’annulation, pas du blocage. Elle ne pourra plus inscrire de chien à tes balades, et tu seras prévenu quand elle participe à une balade. Elle n’est pas prévenue du blocage. Tu peux la débloquer à tout moment, mais l’amitié et les gardes annulées ne reviennent pas.',
@@ -1835,7 +1797,6 @@ export const fr = {
     removeConfirmMessage:
       'Ta commune ne sera plus affichée, tu ne seras plus montré sur la carte et l’application n’utilisera plus ta zone. Tes demandes de garde déjà publiées gardent leur zone. Tu pourras en choisir une autre quand tu veux.',
     removeConfirm: 'Supprimer',
-    empty: 'Tu n’as pas encore indiqué de zone.',
   },
   settings: {
     title: 'Réglages',
@@ -2025,7 +1986,7 @@ export const fr = {
     'dog.not_found': 'Ce chien n’existe pas ou plus.',
     'dog.forbidden': 'Tu n’as pas le droit de faire cela avec ce chien.',
     'dog.size_in_use':
-      'Ce chien est inscrit à une balade à venir qui n’accepte pas ce gabarit. Annule d’abord son inscription à cette balade, puis change sa taille.',
+      'Ce chien est inscrit à une balade à venir qui n’accepte pas ce gabarit. Annule d’abord son inscription à cette balade, puis change son gabarit.',
     'dog.limit_reached':
       'Tu as atteint le maximum de 20 chiens. Supprime un chien avant d’en ajouter un autre.',
     'dog.last_owner':

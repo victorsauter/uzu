@@ -142,7 +142,7 @@ describe('social proof on a profile', () => {
     expect(screen.getByLabelText('4 amis')).toBeTruthy();
     expect(screen.queryByText(t.friends.proofTitle)).toBeNull();
     expect(screen.queryByText(t.friends.noLink)).toBeNull();
-    for (const label of [t.friends.addButton, t.friends.accept, t.friends.ignore, 'Ami']) {
+    for (const label of [t.enums.FriendshipState.None, t.friends.accept, t.friends.ignore, 'Ami']) {
       expect(screen.queryByText(label)).toBeNull();
     }
     expect(screen.queryByText('Demande envoyée')).toBeNull();
@@ -226,7 +226,7 @@ describe('friend button', () => {
       'POST /api/v1/friend-requests': () => ok(sentResult),
     });
 
-    await fireEvent.press(screen.getByText(t.friends.addButton));
+    await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
     await fireEvent.press(screen.getByRole('button', { name: t.friends.send }));
 
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
@@ -245,7 +245,7 @@ describe('friend button', () => {
       },
     });
 
-    await fireEvent.press(screen.getByText(t.friends.addButton));
+    await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
     await fireEvent.press(screen.getByRole('button', { name: t.friends.send }));
 
     expect(await screen.findByRole('button', { name: 'Demande envoyée' })).toBeTruthy();
@@ -265,7 +265,7 @@ describe('friend button', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Demande envoyée' }));
 
-    expect(await screen.findByText(t.friends.addButton)).toBeTruthy();
+    expect(await screen.findByText(t.enums.FriendshipState.None)).toBeTruthy();
     expect(calls.some((call) => call.method === 'DELETE')).toBe(true);
   });
 
@@ -314,7 +314,7 @@ describe('friend button', () => {
       screen.getByRole('button', { name: format(t.friends.ignoreA11y, { name: 'Hugo Bernard' }) }),
     );
 
-    expect(await screen.findByText(t.friends.addButton)).toBeTruthy();
+    expect(await screen.findByText(t.enums.FriendshipState.None)).toBeTruthy();
     expect(calls.some((call) => call.path.endsWith('/ignore'))).toBe(true);
     expect(alert).not.toHaveBeenCalled();
     expect(screen.queryByText(t.friends.accept)).toBeNull();
@@ -340,7 +340,7 @@ describe('friend button', () => {
 
     await confirmAlert(alert);
 
-    expect(await screen.findByText(t.friends.addButton)).toBeTruthy();
+    expect(await screen.findByText(t.enums.FriendshipState.None)).toBeTruthy();
     expect(calls.some((call) => call.method === 'DELETE')).toBe(true);
   });
 
@@ -354,7 +354,7 @@ describe('friend button', () => {
       'POST /api/v1/friend-requests': () => problemResponse(status, code),
     });
 
-    await fireEvent.press(screen.getByText(t.friends.addButton));
+    await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
     await fireEvent.press(screen.getByRole('button', { name: t.friends.send }));
 
     expect(await screen.findByText(t.errors[code])).toBeTruthy();
@@ -364,7 +364,7 @@ describe('friend button', () => {
     await openProfile(publicUser(), {
       'POST /api/v1/friend-requests': () => problemResponse(409, 'friend.pending_limit'),
     });
-    await fireEvent.press(screen.getByText(t.friends.addButton));
+    await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
     await fireEvent.changeText(screen.getByLabelText(t.friends.messageLabel), 'Coucou');
 
     await fireEvent.press(screen.getByRole('button', { name: t.friends.send }));
@@ -379,6 +379,6 @@ describe('friend button', () => {
     });
 
     await screen.findByText(t.block.blockedNote);
-    expect(screen.queryByText(t.friends.addButton)).toBeNull();
+    expect(screen.queryByText(t.enums.FriendshipState.None)).toBeNull();
   });
 });

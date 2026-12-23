@@ -133,12 +133,12 @@ const publishButton = () => screen.getByRole('button', { name: t.souvenir.publis
 
 describe('publishing a souvenir', () => {
   it('keeps « Publier » inactive without a photo, and says why', async () => {
-    await openComposer();
+    const { calls } = await openComposer();
 
     expect(publishButton()).toBeDisabled();
     expect(screen.getByText(t.souvenir.publishNeedsPhoto)).toBeTruthy();
     await fireEvent.press(publishButton());
-    expect(screen.queryByText(t.souvenir.publishFailed)).toBeNull();
+    expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
   });
 
   it('keeps « Publier » inactive while a photo is uploading, then lets it through', async () => {
@@ -190,12 +190,12 @@ describe('publishing a souvenir', () => {
     const { calls } = await openComposer();
 
     expect(
-      screen.getByRole('radio', { name: t.souvenir.audienceMembers, selected: true }),
+      screen.getByRole('radio', { name: t.enums.SouvenirAudience.Members, selected: true }),
     ).toBeTruthy();
     await addPhotos('a');
-    await fireEvent.press(screen.getByRole('radio', { name: t.souvenir.audienceFriends }));
+    await fireEvent.press(screen.getByRole('radio', { name: t.enums.SouvenirAudience.Friends }));
     expect(
-      screen.getByRole('radio', { name: t.souvenir.audienceFriends, selected: true }),
+      screen.getByRole('radio', { name: t.enums.SouvenirAudience.Friends, selected: true }),
     ).toBeTruthy();
     await fireEvent.press(publishButton());
 
@@ -600,9 +600,9 @@ describe('the screen of a souvenir', () => {
     await screen.findByText(mine.text);
     await chooseFromMenu(souvenirMenu(testUser.displayName), t.souvenir.edit);
     expect(
-      screen.getByRole('radio', { name: t.souvenir.audienceMembers, selected: true }),
+      screen.getByRole('radio', { name: t.enums.SouvenirAudience.Members, selected: true }),
     ).toBeTruthy();
-    await fireEvent.press(screen.getByRole('radio', { name: t.souvenir.audienceFriends }));
+    await fireEvent.press(screen.getByRole('radio', { name: t.enums.SouvenirAudience.Friends }));
     await fireEvent.changeText(screen.getByLabelText(t.souvenir.textLabel), 'Ma balade, corrigée');
     await fireEvent.press(screen.getByRole('button', { name: t.souvenir.save }));
 

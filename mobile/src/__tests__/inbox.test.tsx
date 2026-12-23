@@ -645,7 +645,7 @@ describe('unread helpers', () => {
   });
 
   it('previews the last message', () => {
-    expect(lastMessagePreview(walkConversation)).toBe('Hugo : on se gare où ?');
+    expect(lastMessagePreview(walkConversation)).toBe('Hugo\u00A0: on se gare où ?');
     expect(lastMessagePreview(careConversation)).toBe(t.inbox.lastMessageUnavailable);
     expect(lastMessagePreview({ ...directConversation, lastMessage: null })).toBe(
       t.inbox.noMessage,

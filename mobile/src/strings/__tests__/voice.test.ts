@@ -61,18 +61,18 @@ describe('typography', () => {
     expect(bad.map((entry) => entry.path)).toEqual([]);
   });
 
-  it('puts a space before « ? », « ! », « ; » and « : », and none before « , » and « . »', () => {
+  it('puts a no-break space before « ? », « ! », « ; » and « : », and none before « , » and « . »', () => {
     const bad = entries.filter(
       (entry) =>
-        /\S[?!;]/.test(entry.value.replace(/\{\w+\}/g, 'x')) ||
-        /\S: /.test(entry.value) ||
+        /[^\u202F][?!;]/.test(entry.value.replace(/\{\w+\}/g, 'x')) ||
+        /[^\u00A0]:(\s|$)/.test(entry.value) ||
         / [,.]/.test(entry.value.replace(/\.\.\./g, '')),
     );
     expect(bad.map((entry) => `${entry.path}: ${entry.value}`)).toEqual([]);
   });
 
-  it('writes « guillemets » with their inner spaces', () => {
-    const bad = entries.filter((entry) => /«\S|\S»/.test(entry.value));
+  it('writes « guillemets » with their inner no-break spaces', () => {
+    const bad = entries.filter((entry) => /«[^\u00A0]|[^\u00A0]»/.test(entry.value));
     expect(bad.map((entry) => entry.path)).toEqual([]);
   });
 
@@ -141,7 +141,6 @@ describe('typography', () => {
       'thread.sentAt',
       'souvenir.add',
       'souvenir.editedMark',
-      'souvenir.subjectOf',
       'dog.withHumans',
       'dog.alsoWithHumans',
       'dog.youInline',
@@ -294,12 +293,11 @@ describe('plural forms for 0, 1 and many', () => {
     expect(read(2)).toBe('2 chiens inscrits sur 6');
   });
 
-  it('reads the short counts of the map caption: « 1 balade », « 12 résultats », « 100+ balades »', () => {
+  it('reads the short counts of the map caption: « 1 balade », « 12 résultats »', () => {
     expect(plural(t.discover.resultCount, 1)).toBe('1 balade');
     expect(plural(t.discover.resultCount, 3)).toBe('3 balades');
     expect(plural(t.map.resultCount, 1)).toBe('1 résultat');
     expect(plural(t.map.resultCount, 12)).toBe('12 résultats');
-    expect(format(t.discover.resultCountCapped, { count: 100 })).toBe('100+ balades');
     expect(plural(t.map.resultCountLabel, 1)).toBe('résultat à flairer autour de toi');
     expect(plural(t.map.resultCountLabel, 21)).toBe('résultats à flairer autour de toi');
     expect(plural(t.discover.resultCountLabel, 1)).toBe('balade à flairer autour de toi');
@@ -308,11 +306,6 @@ describe('plural forms for 0, 1 and many', () => {
     expect(plural(t.walk.placesCount, 3)).toBe('3 places');
     expect(t.discover.noWalkCount).toBe('Aucune balade');
     expect(t.map.noResultCount).toBe('Aucun résultat');
-  });
-
-  it('reads « 1 photo » and « 3 photos » on a souvenir', () => {
-    expect(plural(t.souvenir.photoCount, 1)).toBe('1 photo');
-    expect(plural(t.souvenir.photoCount, 3)).toBe('3 photos');
   });
 
   it('writes no counted noun in the plural without a `one|many` template', () => {
@@ -363,11 +356,9 @@ describe('the names validated on the mock-ups', () => {
   it('stay untouched', () => {
     expect(t.tabs.discover).toBe('Carte');
     expect(t.tabs.feed).toBe('Fil');
-    expect(t.tabs.agenda).toBe('Agenda');
     expect(t.tabs.inbox).toBe('Discussions');
     expect(t.tabs.profile).toBe('Profil');
     expect(t.discover.title).toBe('Carte');
-    expect(t.feed.title).toBe('Fil');
     expect(t.agenda.title).toBe('Agenda');
     expect(t.inbox.title).toBe('Discussions');
     expect(t.homeArea.entry).toBe('Ma zone');
@@ -379,8 +370,6 @@ describe('the names validated on the mock-ups', () => {
     expect(t.careJournal.title).toBe('Carnet de garde');
     expect(t.care.formTitle).toBe('Un coup de main pour {names}');
     expect(t.map.approximate).toBe('Zone approximative, l’adresse reste privée.');
-    expect(t.souvenir.audienceMembers).toBe('Tous les membres');
-    expect(t.souvenir.audienceFriends).toBe('Amis seulement');
     expect(t.dog.roleOneOffCarer).toBe('Garde en cours');
     expect(t.enums.CareKind).toEqual({
       OneOffWalk: 'Promenade',

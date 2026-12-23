@@ -6,6 +6,7 @@ import type { DogMember, UserSummary } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { formatDate } from '@/lib/dates';
 import { format, t } from '@/strings';
+import { frenchSpaces } from '@/strings/frenchSpaces';
 import {
   authResponse,
   dogMember,
@@ -240,7 +241,7 @@ describe('the invitation sheet', () => {
 
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share).toHaveBeenCalledWith({
-      message: 'Rejoins Biscotte sur Uzu : uzu://invitation/abc123',
+      message: frenchSpaces('Rejoins Biscotte sur Uzu : uzu://invitation/abc123'),
     });
     const post = calls.find((call) => call.method === 'POST')!;
     expect(post.path).toBe(`${dogPath}/invitations`);
@@ -392,7 +393,7 @@ describe('leaving a dog, or deleting it', () => {
     await chooseFromMenu(dogMenu, leaveLabel);
 
     expect(alert).toHaveBeenCalledWith(
-      'Ne plus t’occuper de Biscotte ?',
+      frenchSpaces('Ne plus t’occuper de Biscotte ?'),
       'Biscotte restera avec Camille et Victor. Tu ne pourras plus le modifier ni l’inscrire, et tes demandes de garde ouvertes pour lui seront annulées.',
       expect.any(Array),
     );
@@ -730,7 +731,7 @@ describe('registering my dog when another owner already did', () => {
     );
 
     expect(alert).toHaveBeenCalledWith(
-      'Annuler l’inscription de Biscotte ?',
+      frenchSpaces('Annuler l’inscription de Biscotte ?'),
       'Sa place sera libérée. Camille sera prévenu.',
       expect.any(Array),
     );

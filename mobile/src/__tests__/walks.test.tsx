@@ -8,6 +8,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { defaultDogSelection } from '@/components';
 import { formatMeetingDay, formatSoonDay, formatTime } from '@/lib/dates';
 import { format, t } from '@/strings';
+import { frenchSpaces } from '@/strings/frenchSpaces';
 import {
   authResponse,
   otherDog,
@@ -282,7 +283,9 @@ describe('walk detail and registration', () => {
         name: format(t.walk.cancelRegistrationOf, { name: testDog.name }),
       }),
     );
-    expect(alert.mock.calls[0]![0]).toBe(`Annuler l’inscription de ${testDog.name} ?`);
+    expect(alert.mock.calls[0]![0]).toBe(
+      frenchSpaces(`Annuler l’inscription de ${testDog.name} ?`),
+    );
     expect(alert.mock.calls[0]![1]).toBe(t.walk.cancelRegistrationMessage);
     await confirmAlert(alert);
     await waitFor(() =>
@@ -303,7 +306,9 @@ describe('walk detail and registration', () => {
     await fireEvent.press(
       await screen.findByRole('checkbox', { name: `${testDog.name}, inscrit` }),
     );
-    expect(alert.mock.calls[0]![0]).toBe(`Annuler l’inscription de ${testDog.name} ?`);
+    expect(alert.mock.calls[0]![0]).toBe(
+      frenchSpaces(`Annuler l’inscription de ${testDog.name} ?`),
+    );
     // Still registered until confirmed: the bar did not change.
     expect(screen.getByRole('button', { name: t.walk.editRegistration })).toBeTruthy();
   });
@@ -475,7 +480,9 @@ describe('walk detail and registration', () => {
         name: format(t.walk.cancelRegistrationOf, { name: testDog.name }),
       }),
     );
-    expect(alert.mock.calls[0]![0]).toBe(`Annuler l’inscription de ${testDog.name} ?`);
+    expect(alert.mock.calls[0]![0]).toBe(
+      frenchSpaces(`Annuler l’inscription de ${testDog.name} ?`),
+    );
     await confirmAlert(alert);
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
   });
@@ -873,7 +880,7 @@ describe('organizer tools', () => {
       screen.getByRole('button', { name: `${otherUser.displayName}, avec Pixel, petit` }),
     );
     await fireEvent.press(screen.getByRole('menuitem', { name: t.walk.removeFromWalk }));
-    expect(alert.mock.calls[0]![0]).toBe('Retirer Pixel de la balade ?');
+    expect(alert.mock.calls[0]![0]).toBe(frenchSpaces('Retirer Pixel de la balade ?'));
     await confirmAlert(alert);
     await waitFor(() =>
       expect(calls.some((c) => c.path === `${walkPath}/registrations/reg-1/decline`)).toBe(true),

@@ -1,6 +1,7 @@
 version: 2
 
 # Weekly updates, one pull request per group rather than one per package.
+# Cooldown: a new release waits a week, time for it to be vetted; security updates are not delayed.
 updates:
   # API: NuGet packages (versions centralised in api/Directory.Packages.props).
   - package-ecosystem: nuget
@@ -9,6 +10,8 @@ updates:
       interval: weekly
       day: monday
       timezone: Europe/Paris
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "chore"
     groups:
@@ -39,6 +42,8 @@ updates:
       interval: weekly
       day: monday
       timezone: Europe/Paris
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "chore"
     groups:
@@ -69,6 +74,8 @@ updates:
       interval: weekly
       day: monday
       timezone: Europe/Paris
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "chore"
     groups:

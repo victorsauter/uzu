@@ -56,6 +56,34 @@ jest.mock('expo-sqlite/kv-store', () => {
   return { __esModule: true, default: mock, ...mock };
 });
 
+// The database of the saved query cache on iOS (`src/api/cacheStorage.ts`) reads and writes the same
+// in-memory storage as the mock above, so a test does not depend on the platform.
+jest.mock('expo-sqlite', () => {
+  const kv =
+    jest.requireMock<Record<string, (...args: string[]) => Promise<unknown>>>(
+      'expo-sqlite/kv-store',
+    );
+  return {
+    openDatabaseAsync: jest.fn(async () => ({
+      execAsync: jest.fn(async () => undefined),
+      getFirstAsync: jest.fn(async (_sql: string, key: string) => {
+        const value = await kv.getItemAsync!(key);
+        return value === null ? null : { value };
+      }),
+      runAsync: jest.fn(async (sql: string, key: string, value: string) => {
+        await (sql.startsWith('DELETE') ? kv.removeItemAsync!(key) : kv.setItemAsync!(key, value));
+      }),
+    })),
+  };
+});
+
+// The local native module that keeps a directory out of the iOS backups: it accepts every directory.
+jest.mock('./modules/backup-exclusion', () => ({
+  BackupExclusion: {
+    prepareDirectoryAsync: jest.fn(async (name: string) => `/library/${name}`),
+  },
+}));
+
 // A destination opened in one test must not count as « just opened » in the next.
 beforeEach(() => {
   resetNavigationGuard();
@@ -89,19 +117,28 @@ jest.mock('expo-network', () => ({
 
 // expo-file-system's `File` is native. In tests it is a real `Blob` (Node's),
 // so multipart bodies built with it are encoded and can be read back.
+// `__files` holds the addresses of the files that exist, for `exists` and `delete()`.
 jest.mock('expo-file-system', () => {
+  const files = new Set<string>();
   const JPEG_MAGIC = [0xff, 0xd8, 0xff, 0xe0];
   class File extends Blob {
     readonly uri: string;
     readonly name: string;
-    constructor(uri: string) {
+    constructor(...parts: string[]) {
+      const uri = parts.join('/');
       const name = uri.split('/').pop() ?? 'file';
       super([new Uint8Array(JPEG_MAGIC)], { type: /\.jpe?g$/i.test(name) ? 'image/jpeg' : '' });
       this.uri = uri;
       this.name = name;
     }
+    get exists() {
+      return files.has(this.uri);
+    }
+    delete() {
+      files.delete(this.uri);
+    }
   }
-  return { File, Paths: {} };
+  return { __files: files, File, Paths: { document: 'file:///documents' } };
 });
 
 // Maps are native: in tests a map is a View that forwards its events (fire

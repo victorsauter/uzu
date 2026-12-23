@@ -1,6 +1,6 @@
 # ADR 0073 — One rule for a refused form submit
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 23/12/2026
 - **Note:** follows findings UI-01 and CQ-07 of the December 2026 audit (DEV-165). The rule was chosen and applied during an unattended audit, without the project owner: it waits for their acceptance.
 

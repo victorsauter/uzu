@@ -1,6 +1,6 @@
 # ADR 0040 — Navigation guarded against repeated taps, refresh after a 404 or 409 refusal, layout that follows the text size
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 19/11/2026
 - **Note:** decided by the mobile agent of the "synchronization with the API" lot, by delegation; to be confirmed.
 

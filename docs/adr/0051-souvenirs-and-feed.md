@@ -1,6 +1,6 @@
 # ADR 0051 — Souvenirs and a feed computed on read
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 01/12/2026
 - **Note:** the two-level audience, « Tous les membres » by default or « Amis seulement » chosen by the author, is a decision of the project owner (question 5 of the [V2 plan](../plan-v2.md)).
 

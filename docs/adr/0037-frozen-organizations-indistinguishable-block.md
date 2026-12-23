@@ -1,6 +1,6 @@
 # ADR 0037 — Frozen organizations, indistinguishable block on a full walk, concurrent writes without overwriting
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 19/11/2026
 - **Note:** rules 1 and 2 are decisions of the project owner; the anti-race mechanism is a choice of the API agent.
 - **Refined by:** [ADR 0042](0042-dog-linked-to-several-humans.md) (the 20-dog cap is counted on the human's links, shared dogs included).

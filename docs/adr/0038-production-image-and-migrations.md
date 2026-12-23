@@ -1,6 +1,6 @@
 # ADR 0038 — API image and migrations in production: non-root .NET Ubuntu image, EF Core bundle to run at each deployment
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 19/11/2026
 - **Refined by:** [ADR 0043](0043-hosted-demo.md) (migrations at startup in the `Demo` environment only).
 

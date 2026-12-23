@@ -1,6 +1,6 @@
 # ADR 0047 — Approximate area for individuals
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 01/12/2026
 - **Note:** "an individual is never shown at home" and "appearing on the map is off by default" are decisions of the project owner ([V2 scope](../scope-v2.md), question 24 of the [V2 plan](../plan-v2.md)).
 - **Amended:** 2026-12-02, see the last section (how other members see an approximate place).

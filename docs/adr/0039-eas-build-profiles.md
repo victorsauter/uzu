@@ -1,6 +1,6 @@
 # ADR 0039 — EAS build profiles: EAS environment variables, remote build numbers, TestFlight through the `preview` profile
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 19/11/2026
 - **Refined by:** [ADR 0041](0041-app-name-uzu.md): the planned rename is done; final identifiers `com.victorsauter.uzu`, scheme `uzu://`, slug `uzu`.
 - **Note:** decided by the mobile agent, by delegation, from the Expo documentation consulted today; to be confirmed. Refines [ADR 0021](0021-map-and-mobile-location.md) (Google Maps key) and [ADR 0022](0022-mobile-push-notifications.md) (EAS project identifier), and completes [ADR 0033](0033-session-end-and-network-timeouts.md) (distribution configuration).

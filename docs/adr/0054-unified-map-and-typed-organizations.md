@@ -1,6 +1,6 @@
 # ADR 0054 — Unified map and typed organizations
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 01/12/2026
 - **Note:** "show everything, then filter", individuals in an approximate area, professionals at an exact point, and carers on the map only after opting in (off by default) are decisions of the project owner ([V2 scope](../scope-v2.md), question 24 of the [V2 plan](../plan-v2.md)).
 - **Amended:** 2026-12-02, see the last section (approximate places, filters, creation menu).

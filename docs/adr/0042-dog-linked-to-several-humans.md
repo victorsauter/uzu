@@ -1,6 +1,6 @@
 # ADR 0042 — A dog linked to several humans: `DogMember` links, invitation by link, equal rights
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 20/11/2026
 - **Note:** decisions of the project owner; to be confirmed at implementation.
 - **Refines:** [ADR 0023](0023-account-deletion.md) (deleting a dog when the account is deleted) and [ADR 0037](0037-frozen-organizations-indistinguishable-block.md) (20-dog cap and locks on dogs).

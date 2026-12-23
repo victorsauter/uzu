@@ -387,7 +387,9 @@ describe('the review form', () => {
     await fireEvent.changeText(screen.getByLabelText(t.review.textLabel), text);
     await fireEvent.press(screen.getByRole('button', { name: t.review.submit }));
 
-    expect(await screen.findByText(t.errors['rate_limit.exceeded'])).toBeTruthy();
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['rate_limit.exceeded'],
+    );
     expect(screen.getByRole('button', { name: t.review.submit })).toBeTruthy();
     expect(screen.queryByText(t.review.unavailableTitle)).toBeNull();
   });
@@ -399,7 +401,8 @@ describe('the review form', () => {
     await fireEvent.changeText(screen.getByLabelText(t.review.textLabel), text);
     await fireEvent.press(screen.getByRole('button', { name: t.review.submit }));
 
-    expect(await screen.findByText(t.errors['validation.failed'])).toBeTruthy();
+    expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
     expect(screen.getByRole('button', { name: t.review.submit })).toBeTruthy();
   });
 

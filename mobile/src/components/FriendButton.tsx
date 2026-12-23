@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { FriendshipState } from '@/api/enums';
+import { confirmDestructive } from '@/lib/confirm';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -122,14 +123,13 @@ export function FriendButton({
   const { spacing } = useTheme();
 
   function confirmRemove() {
-    Alert.alert(
-      format(t.friends.removeTitle, { name }),
-      format(t.friends.removeMessage, { name }),
-      [
-        { text: t.friends.keep, style: 'cancel' },
-        { text: t.friends.remove, style: 'destructive', onPress: onRemove },
-      ],
-    );
+    confirmDestructive({
+      title: format(t.friends.removeTitle, { name }),
+      message: format(t.friends.removeMessage, { name }),
+      confirmLabel: t.friends.remove,
+      cancelLabel: t.common.keep,
+      onConfirm: onRemove,
+    });
   }
 
   let content;

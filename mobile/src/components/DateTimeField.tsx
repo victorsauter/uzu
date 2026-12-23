@@ -5,7 +5,7 @@ import DateTimePicker, {
 import { useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
-import { formatDay, formatShortDay, formatTime } from '@/lib/dates';
+import { formatDay, formatShortDay, formatTime, LOCALE } from '@/lib/dates';
 import { useLargeText, useTheme } from '@/theme';
 
 import { FieldFrame, FieldLabel, FieldMessage, FieldRow, PickerBox } from './FieldShell';
@@ -104,7 +104,7 @@ export function DateTimeField({
         value={value}
         mode={open}
         display={open === 'date' ? 'inline' : 'spinner'}
-        locale="fr-FR"
+        locale={LOCALE}
         minimumDate={open === 'date' ? minimumDate : undefined}
         maximumDate={open === 'date' ? maximumDate : undefined}
         minuteInterval={5}

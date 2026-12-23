@@ -13,7 +13,6 @@ import {
   ErrorState,
   FeedCard,
   FeedFilterChips,
-  firstName,
   ListEnd,
   Mascot,
   Screen,
@@ -25,6 +24,7 @@ import { useSession } from '@/auth';
 import { newCountCaption } from '@/lib/feedGreeting';
 import { usePullToRefresh } from '@/lib/hooks';
 import { useUserLocation } from '@/lib/location';
+import { firstName } from '@/lib/names';
 import { useGuardedRouter } from '@/lib/navigation';
 import { markLaunch } from '@/lib/perf';
 import { format, t } from '@/strings';

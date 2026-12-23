@@ -291,13 +291,6 @@ export const radii = {
   pill: 999,
 } as const;
 
-/**
- * Minimum touch target (Apple HIG 44 pt, Material 48 dp), 48 on both platforms.
- * `touchTarget` replaces it (44 on iOS, 48 on Android); it stays until the
- * components that read it have moved.
- */
-export const minTouchSize = 48;
-
 /** Minimum touch target by platform: Apple HIG 44 pt on iOS, Material 48 dp on Android (charter 3.5). */
 export const touchTargets = { ios: 44, android: 48 } as const;
 
@@ -1430,7 +1423,6 @@ export interface Theme {
   radii: typeof radii;
   typography: typeof typography;
   fonts: typeof fonts;
-  minTouchSize: number;
   touchTarget: number;
   controlHeights: typeof controlHeights;
   rowHeights: typeof rowHeights;
@@ -1487,7 +1479,6 @@ export const lightTheme: Theme = {
   radii,
   typography,
   fonts,
-  minTouchSize,
   touchTarget,
   controlHeights,
   rowHeights,

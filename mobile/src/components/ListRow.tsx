@@ -11,6 +11,7 @@ import {
 import { withAlpha } from '@/lib/color';
 import { useLineLimit, useTheme } from '@/theme';
 
+import { useCardFills } from './Card';
 import { Icon, type IconName } from './Icon';
 import { useListGroupPosition } from './ListGroup';
 import { switchThumbColor } from './SwitchRow';
@@ -95,7 +96,8 @@ export interface ListRowProps {
  * One row of a `ListGroup` (charter 4.8): minimum height 56 (one line) or 68 (avatar and two lines),
  * leading icon or avatar, title, optional subtitle, optional value, then a chevron, a switch or a
  * custom slot at the right. The whole row is the target: its role is `button` (or `radio`, or
- * `switch`), its label the text it shows. Pressed: `surfaceMuted` on iOS, a ripple on Android.
+ * `switch`), its label the text it shows. Pressed: `surfaceMuted` on iOS (`surface` in a dark
+ * group `onSheet`, whose card is `surfaceMuted`), a ripple on Android.
  * Heights are minimums: at large text the row grows and the lines are no longer limited.
  */
 export function ListRow({
@@ -126,7 +128,8 @@ export function ListRow({
   testID,
 }: ListRowProps) {
   const { colors, spacing, rowHeights, iconSizes, avatarSizes, borderWidths, opacity } = useTheme();
-  const { first } = useListGroupPosition();
+  const { first, onSheet } = useListGroupPosition();
+  const fills = useCardFills(onSheet);
   const titleLines = useLineLimit(1);
   const subtitleLines = useLineLimit(subtitleLimit);
 
@@ -250,7 +253,9 @@ export function ListRow({
       }
       style={({ pressed }) => [
         rowStyle,
-        Platform.OS !== 'android' && pressed ? { backgroundColor: colors.surfaceMuted } : undefined,
+        Platform.OS !== 'android' && pressed
+          ? { backgroundColor: colors[fills.pressed] }
+          : undefined,
       ]}
     >
       {content}

@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 
-import { flattenPages } from '@/api/friends';
+import { flattenPages } from '@/api/paging';
 import { usePublicUser } from '@/api/profile';
 import { useUserReviews } from '@/api/reviews';
 import { useSession } from '@/auth';

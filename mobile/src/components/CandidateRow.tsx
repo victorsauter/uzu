@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { usePublicUser } from '@/api/profile';
 import type { CareCandidate } from '@/api/types';
+import { firstName } from '@/lib/names';
 import { enumLabel, format, plural, t } from '@/strings';
 import { useLargeText, useTheme } from '@/theme';
 
@@ -11,7 +12,6 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { ListRow } from './ListRow';
 import { RatingSummary } from './RatingInput';
-import { firstName } from './SocialProof';
 import { TagList } from './TagList';
 import { Text } from './Text';
 

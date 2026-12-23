@@ -39,6 +39,7 @@ import {
   reportSubject,
   validateRemovalReason,
 } from '@/lib/admin';
+import { confirmDestructive } from '@/lib/confirm';
 import { formatWalkStart } from '@/lib/dates';
 import { useGuardedRouter } from '@/lib/navigation';
 import { enumLabel, format, t } from '@/strings';
@@ -233,10 +234,12 @@ function ActionsCard({ report }: { report: AdminReport }) {
   function askStatus(next: ReportStatus) {
     // Closing is what lets the files of removed content be erased, for good.
     if (next === 'Closed' && closingMayErase(report)) {
-      Alert.alert(t.admin.closeConfirmTitle, t.admin.closeConfirmMessage, [
-        { text: t.common.cancel, style: 'cancel' },
-        { text: t.admin.closeConfirm, style: 'destructive', onPress: () => changeStatus(next) },
-      ]);
+      confirmDestructive({
+        title: t.admin.closeConfirmTitle,
+        message: t.admin.closeConfirmMessage,
+        confirmLabel: t.admin.closeConfirm,
+        onConfirm: () => changeStatus(next),
+      });
     } else {
       changeStatus(next);
     }
@@ -314,14 +317,12 @@ function RemoveContent({
     const found = validateRemovalReason(reason);
     setReasonError(found);
     if (found) return;
-    Alert.alert(t.admin.removeConfirmTitle, t.admin.removeConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.admin.removeConfirm,
-        style: 'destructive',
-        onPress: () => remove.mutate(reason.trim(), { onError: onFail }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.admin.removeConfirmTitle,
+      message: t.admin.removeConfirmMessage,
+      confirmLabel: t.admin.removeConfirm,
+      onConfirm: () => remove.mutate(reason.trim(), { onError: onFail }),
+    });
   }
 
   return (

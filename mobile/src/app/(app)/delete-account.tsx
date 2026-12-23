@@ -6,13 +6,14 @@ import { useDeleteAccount } from '@/api/account';
 import { errorMessage } from '@/api/errors';
 import { useSession } from '@/auth';
 import { BulletList, Button, Card, SettingsScreen, Text, TextField } from '@/components';
+import { LOCALE } from '@/lib/dates';
 import { setSignInNotice } from '@/lib/signInNotice';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 /** The typed word counts however it is capitalised or spaced. */
 const matchesWord = (text: string) =>
-  text.trim().toLocaleUpperCase('fr-FR') === t.deleteAccount.confirmWord;
+  text.trim().toLocaleUpperCase(LOCALE) === t.deleteAccount.confirmWord;
 
 /**
  * Deletes the account after an explicit confirmation (typing a word): the confirmation step of the

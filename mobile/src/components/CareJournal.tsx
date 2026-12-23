@@ -1,9 +1,10 @@
 import { View } from 'react-native';
 
 import { useCareJournal } from '@/api/care';
-import { flattenPages } from '@/api/friends';
+import { flattenPages } from '@/api/paging';
 import type { Care } from '@/api/types';
 import { dogNames } from '@/lib/care';
+import { firstName } from '@/lib/names';
 import { useGuardedRouter } from '@/lib/navigation';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -13,7 +14,6 @@ import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { SectionHeader } from './SectionHeader';
 import { SkeletonList } from './Skeleton';
-import { firstName } from './SocialProof';
 import { SouvenirCard } from './SouvenirCard';
 
 /** Entries shown on the care screen before « Voir tout le carnet ». */

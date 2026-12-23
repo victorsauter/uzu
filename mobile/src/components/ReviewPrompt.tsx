@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useReviewDuplicateSeen } from '@/api/reviews';
 import type { CareRequest, UserSummary } from '@/api/types';
 import { formatDate } from '@/lib/dates';
+import { firstName } from '@/lib/names';
 import { reviewPromptState } from '@/lib/reviews';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -10,7 +11,6 @@ import { useTheme } from '@/theme';
 import { Button } from './Button';
 import { Card } from './Card';
 import { RatingPaws } from './RatingInput';
-import { firstName } from './SocialProof';
 import { Text } from './Text';
 
 export interface ReviewPromptProps {

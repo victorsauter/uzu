@@ -20,14 +20,6 @@ export function formatAverage(average: number): string {
   return String(rounded).replace('.', ',');
 }
 
-/** « 4,5 sur 5 · 12 avis » (the singular is used for 0 and 1). */
-export function reviewSummaryText(summary: { count: number; average: number | null }): string {
-  return format(t.review.summary, {
-    average: summary.average === null ? '–' : formatAverage(summary.average),
-    count: summary.count,
-  });
-}
-
 /**
  * What the care and request screens say about my review (spec V2 §4.12):
  * - `none`: nothing to say (no completed care yet for me, window closed, or the API told me I

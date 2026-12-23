@@ -1,17 +1,10 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  AppState,
-  Image,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, AppState, Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import type { AvatarPhotoFields } from '@/api/photo';
 import type { PickedPhoto } from '@/api/photoUpload';
+import { confirmDestructive } from '@/lib/confirm';
 import { openAppSettings } from '@/lib/linking';
 import { CameraPermissionError, pickPhoto, type PhotoSource } from '@/lib/photoPicker';
 import { t } from '@/strings';
@@ -271,10 +264,12 @@ function AvatarPhotoPicker({
   }
 
   function confirmRemove() {
-    Alert.alert(t.photo.removeConfirmTitle, t.photo.removeConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      { text: t.photo.removeConfirm, style: 'destructive', onPress: () => void remove() },
-    ]);
+    confirmDestructive({
+      title: t.photo.removeConfirmTitle,
+      message: t.photo.removeConfirmMessage,
+      confirmLabel: t.photo.removeConfirm,
+      onConfirm: () => void remove(),
+    });
   }
 
   const message = pickError ?? error;

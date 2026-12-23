@@ -5,6 +5,7 @@ import { cardPhotoSource } from '@/api/photo';
 import { useDeleteSouvenir, useDeleteSouvenirPhoto } from '@/api/souvenirs';
 import type { Photo, Souvenir } from '@/api/types';
 import { useSession } from '@/auth';
+import { confirmDestructive } from '@/lib/confirm';
 import { formatRelative } from '@/lib/dates';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
@@ -206,15 +207,13 @@ function PostMenu({ souvenir, mine }: { souvenir: Souvenir; mine: boolean }) {
     : [{ id: 'report', label: t.souvenir.report }];
 
   function confirmDelete() {
-    Alert.alert(t.souvenir.deleteConfirmTitle, t.souvenir.deleteConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: () =>
-          remove.mutate(undefined, { onError: () => Alert.alert(t.souvenir.deleteFailed) }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.souvenir.deleteConfirmTitle,
+      message: t.souvenir.deleteConfirmMessage,
+      confirmLabel: t.common.delete,
+      onConfirm: () =>
+        remove.mutate(undefined, { onError: () => Alert.alert(t.souvenir.deleteFailed) }),
+    });
   }
 
   function onAction(action: string) {

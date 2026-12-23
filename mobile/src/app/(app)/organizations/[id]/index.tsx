@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
+import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
 import { errorMessage } from '@/api/errors';
 import { useOrganization, useRemoveMembership, useRequestMembership } from '@/api/organizations';
@@ -27,7 +28,7 @@ import {
   type ActionMenuAction,
 } from '@/components';
 import { regionAround } from '@/lib/geo';
-import { useRefetchOnFocus } from '@/lib/hooks';
+import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { organizationStyle } from '@/lib/mapKinds';
 import { mailtoUrl, openExternal, openMapsAt, telUrl, websiteUrl } from '@/lib/linking';
 import { reportHref } from '@/lib/report';
@@ -43,6 +44,7 @@ export default function OrganizationDetailScreen() {
   // Opened from a list: name, city, description and member count at once (`partial`), the rest when the page is read.
   const organization = useOrganization(id, { fromLists: true });
   useRefetchOnFocus(organization.refetch);
+  const pull = usePullToRefresh(() => organization.refetch());
 
   if (organization.isPending) {
     return (
@@ -68,6 +70,7 @@ export default function OrganizationDetailScreen() {
     <OrganizationContent
       organization={organization.data}
       partial={organization.isPlaceholderData}
+      pull={pull}
     />
   );
 }
@@ -202,14 +205,16 @@ function ContactSection({ organization }: { organization: OrganizationDetail }) 
  * `partial`: the organisation is only what a list knew (`isPlaceholderData`): name, city,
  * description, status and member count. The kind, the photos, the address, the contact, the
  * educators, my membership (join, leave, edit…) and the walks wait for the page: a spinner stands
- * in for them.
+ * in for them. The refusal of an action is a banner at the top.
  */
 function OrganizationContent({
   organization,
   partial,
+  pull,
 }: {
   organization: OrganizationDetail;
   partial: boolean;
+  pull: ReturnType<typeof usePullToRefresh>;
 }) {
   const router = useGuardedRouter();
   const { spacing } = useTheme();
@@ -228,30 +233,24 @@ function OrganizationContent({
 
   function confirmWithdraw() {
     setError(null);
-    Alert.alert(t.organization.withdrawTitle, t.organization.withdrawMessage, [
-      { text: t.organization.keep, style: 'cancel' },
-      {
-        text: t.organization.withdraw,
-        style: 'destructive',
-        onPress: () => remove.mutate(membership!.id, { onError }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.organization.withdrawTitle,
+      message: t.organization.withdrawMessage,
+      confirmLabel: t.organization.withdraw,
+      cancelLabel: t.organization.keep,
+      onConfirm: () => remove.mutate(membership!.id, { onError }),
+    });
   }
 
   function confirmLeave() {
     setError(null);
-    Alert.alert(
-      format(t.organization.leaveTitle, { name: organization.name }),
-      t.organization.leaveMessage,
-      [
-        { text: t.organization.keep, style: 'cancel' },
-        {
-          text: t.organization.leaveConfirm,
-          style: 'destructive',
-          onPress: () => remove.mutate(membership!.id, { onError }),
-        },
-      ],
-    );
+    confirmDestructive({
+      title: format(t.organization.leaveTitle, { name: organization.name }),
+      message: t.organization.leaveMessage,
+      confirmLabel: t.organization.leaveConfirm,
+      cancelLabel: t.organization.keep,
+      onConfirm: () => remove.mutate(membership!.id, { onError }),
+    });
   }
 
   // The primary action: join, or open the members; nothing while the page is only what a list knew.
@@ -301,6 +300,9 @@ function OrganizationContent({
 
   return (
     <DetailScreen
+      testID="organization-detail"
+      scrollToTopOn={error}
+      {...pull}
       actionBar={actionBar}
       media={
         !partial && organization.photos.length > 0 ? (
@@ -322,6 +324,7 @@ function OrganizationContent({
       }
       header={
         <View style={{ gap: spacing.lg }}>
+          {error ? <Banner live message={error} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
             <View style={{ flex: 1, gap: spacing.xs }}>
               <Text variant="title">{organization.name}</Text>
@@ -365,11 +368,6 @@ function OrganizationContent({
           {requestPending ? <Text color="textMuted">{t.organization.requestedHint}</Text> : null}
           {requestDeclined && approved ? (
             <Text color="textMuted">{t.organization.declinedHint}</Text>
-          ) : null}
-          {error ? (
-            <Text color="danger" accessibilityLiveRegion="polite">
-              {error}
-            </Text>
           ) : null}
         </View>
       }

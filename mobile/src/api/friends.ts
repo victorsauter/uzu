@@ -17,8 +17,6 @@ import { cachedMeId, usersChanged } from './profile';
 import type { Friend, FriendRequest, FriendSuggestion, PublicUser } from './types';
 
 export { friendKeys };
-/** @deprecated Import `flattenPages` from `@/api/paging`. */
-export { flattenPages };
 
 /** Items per page of the lists: the API default is 50, the screen shows them in a few sections. */
 export const FRIENDS_PAGE_SIZE = 20;

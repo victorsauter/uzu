@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   enumValues,
@@ -28,6 +28,7 @@ import {
   Text,
   TextField,
 } from '@/components';
+import { confirmDestructive } from '@/lib/confirm';
 import {
   carerProfileFields,
   limits,
@@ -141,18 +142,16 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
   }
 
   function confirmRemove() {
-    Alert.alert(t.carer.removeConfirmTitle, t.carer.removeConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.carer.removeConfirm,
-        style: 'destructive',
-        onPress: () =>
-          remove.mutate(undefined, {
-            onSuccess: () => leave.back(),
-            onError: (error) => refuse(errorMessage(error)),
-          }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.carer.removeConfirmTitle,
+      message: t.carer.removeConfirmMessage,
+      confirmLabel: t.carer.removeConfirm,
+      onConfirm: () =>
+        remove.mutate(undefined, {
+          onSuccess: () => leave.back(),
+          onError: (error) => refuse(errorMessage(error)),
+        }),
+    });
   }
 
   const section = { gap: spacing.md } as const;

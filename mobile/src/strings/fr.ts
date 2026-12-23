@@ -16,6 +16,8 @@ export const fr = {
     retry: 'Réessayer',
     loading: 'Chargement…',
     cancel: 'Annuler',
+    /** The way out of a confirmation about something one has (a walk, a friend, an invitation). */
+    keep: 'Garder',
     save: 'Enregistrer',
     required: 'Ce champ est obligatoire.',
     /** Right of the label line of an optional field (charter 4.10). */
@@ -31,6 +33,9 @@ export const fr = {
     /** Pill opening a menu of choices: what is chosen, then the current choice. */
     menuPillA11y: '{label}, {value}',
     menuPillHint: 'Ouvre la liste des choix.',
+    /** A list of names (`joinNames`): « Léa, Hugo et Sam », « Léa, Hugo et 2 autres ». */
+    listAnd: '{names} et {last}',
+    listOthers: '{count} autre|{count} autres',
   },
   auth: {
     signInWithApple: 'Continuer avec Apple',
@@ -152,9 +157,7 @@ export const fr = {
     showListA11y: 'Revenir à la liste des balades',
     mapEmpty: 'Aucune balade dans cette zone. Dézoome ou déplace la carte.',
     mapHint: 'Touche un repère pour voir la balade.',
-    closeWalk: 'Fermer',
     closeWalkA11y: 'Fermer la balade sélectionnée',
-    openWalkHint: 'Touche la balade pour l’ouvrir.',
     panelShowList: 'Voir la liste',
     panelExpand: 'Agrandir la liste',
     panelShowMap: 'Voir la carte',
@@ -597,7 +600,6 @@ export const fr = {
     unavailableDone: 'Tu as déjà laissé ton avis sur cette demande.',
     unavailableClosed: 'Le délai de 14 jours est dépassé : tu ne peux plus laisser d’avis.',
     // List and figure
-    summary: '{average} sur 5 · {count} avis',
     /** « 12 avis » (the singular is used for 0 and 1). */
     count: '{count} avis|{count} avis',
     summaryA11y: '{count} avis, moyenne {average} sur 5',
@@ -719,7 +721,6 @@ export const fr = {
     cancelRegistrationMessage: 'Sa place sera libérée.',
     /** Cancelling a registration another owner of my dog made: they are told. */
     cancelRegistrationOfOtherMessage: 'Sa place sera libérée. {name} sera prévenu.',
-    keep: 'Garder',
     deletedDog: 'Chien supprimé',
     membersOnlyTitle: 'Balade réservée aux membres',
     membersOnlyMessage:
@@ -1039,7 +1040,6 @@ export const fr = {
     removeTitle: 'Retirer {name} de tes amis ?',
     removeMessage: 'Vous ne serez plus amis. Cette personne ne sera pas prévenue.',
     remove: 'Retirer',
-    keep: 'Garder',
     /** Social proof block of a profile, and the reason of a suggestion. */
     proofTitle: 'Ce qui vous relie',
     mutualFriends: '{count} ami en commun|{count} amis en commun',
@@ -1050,9 +1050,6 @@ export const fr = {
       'et {count} autre ami a aussi marché avec {name}|et {count} autres amis ont aussi marché avec {name}',
     noLink: 'Vous n’avez pas encore marché ensemble.',
     proposeWalk: 'Propose-lui une balade pour faire connaissance.',
-    /** « Léa, Hugo et Sam » */
-    and: 'et',
-    othersCount: '{count} autre|{count} autres',
   },
   carer: {
     title: 'Je peux garder des chiens',
@@ -1318,9 +1315,6 @@ export const fr = {
     withHumans: 'avec {names}',
     /** Line of a dog's card on a human's profile: « aussi avec Camille ». */
     alsoWithHumans: 'aussi avec {names}',
-    /** « {names} et {last} » (two or more names) and « {names} et {count} autres ». */
-    listAnd: '{names} et {last}',
-    listOthers: '{names} et {count} autres',
     /** Myself, inside a sentence (« avec Camille et toi »), then as a line title. */
     youInline: 'toi',
     you: 'Toi',
@@ -1354,7 +1348,6 @@ export const fr = {
     cancelInvitation: 'Annuler l’invitation',
     cancelInvitationTitle: 'Annuler cette invitation ?',
     cancelInvitationMessage: 'Le lien partagé ne fonctionnera plus.',
-    cancelInvitationKeep: 'Garder',
     /** Button for a human who is not the dog's only owner (carers included); the dog stays with the others. */
     leave: 'Ne plus m’occuper de {name}',
     leaveConfirmTitle: 'Ne plus t’occuper de {name} ?',

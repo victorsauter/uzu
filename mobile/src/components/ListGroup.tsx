@@ -6,11 +6,13 @@ import { Card } from './Card';
 interface ListGroupPosition {
   /** The first row of a group draws no hairline above it; a row outside a group draws none either. */
   first: boolean;
+  /** The group is on a sheet (`onSheet`): the fills of its card and of its pressed rows change in dark. */
+  onSheet?: boolean;
 }
 
 const ListGroupContext = createContext<ListGroupPosition>({ first: true });
 
-/** What a `ListRow` reads from its group: whether a hairline goes above it. */
+/** What a `ListRow` reads from its group: whether a hairline goes above it, and where the group is. */
 export function useListGroupPosition(): ListGroupPosition {
   return useContext(ListGroupContext);
 }
@@ -40,7 +42,7 @@ export function ListGroup({ children, testID, style, onSheet }: PropsWithChildre
         <ListGroupContext.Provider
           // `Children.toArray` gave every child a key.
           key={(row as { key?: string | null }).key ?? index}
-          value={{ first: index === 0 }}
+          value={{ first: index === 0, onSheet }}
         >
           {row}
         </ListGroupContext.Provider>

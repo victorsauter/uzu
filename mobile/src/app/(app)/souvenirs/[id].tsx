@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
@@ -45,10 +45,13 @@ import {
   type ActionMenuAction,
   type ScreenProps,
 } from '@/components';
+import { confirmDestructive } from '@/lib/confirm';
 import { isDogOwner } from '@/lib/dogMembers';
+import { serverFieldErrors } from '@/lib/forms';
 import { useFocusedRouter, usePullToRefresh } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -59,7 +62,7 @@ import { useTheme } from '@/theme';
  * the text, the audience and « Afficher dans le fil », delete) and « Signaler » are in the « … »
  * menu; while the author edits, the edit form takes the place of the whole detail and the docked
  * bar is « Enregistrer » (primary) and « Annuler » instead of the composer. The refusal of an action
- * is a banner at the top. A souvenir that was deleted, removed or is hidden from me (404) says it
+ * on the detail is a banner at the top, the one of the edit is just above « Enregistrer ». A souvenir that was deleted, removed or is hidden from me (404) says it
  * is no longer available.
  */
 export default function SouvenirScreen() {
@@ -105,6 +108,9 @@ interface EditChanges {
   showInFeed: boolean;
 }
 
+/** The fields of the edit form that can show an error. */
+const editFields = ['text'] as const;
+
 function SouvenirContent({
   souvenir,
   editOnOpen,
@@ -131,6 +137,15 @@ function SouvenirContent({
     audience: souvenir.audience,
     showInFeed: souvenir.showInFeed,
   });
+  const form = useFormSubmit({
+    // Nothing to check first: the text is optional and its field stops at the limit.
+    validate: () => ({}),
+    fieldErrors: (error) => serverFieldErrors(error, editFields),
+    submit: async (values: EditChanges) => {
+      await update.mutateAsync({ ...values, text: values.text.trim() });
+      setEditing(false);
+    },
+  });
   const [actionError, setActionError] = useState<string | null>(null);
   const [composeError, setComposeError] = useState<string | null>(null);
 
@@ -143,42 +158,38 @@ function SouvenirContent({
 
   function confirmDelete() {
     setActionError(null);
-    Alert.alert(t.souvenir.deleteConfirmTitle, t.souvenir.deleteConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: () =>
-          remove.mutate(undefined, {
-            onSuccess: () => focusedRouter.back(),
-            onError: (error) => setActionError(errorMessage(error)),
-          }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.souvenir.deleteConfirmTitle,
+      message: t.souvenir.deleteConfirmMessage,
+      confirmLabel: t.common.delete,
+      onConfirm: () =>
+        remove.mutate(undefined, {
+          onSuccess: () => focusedRouter.back(),
+          onError: (error) => setActionError(errorMessage(error)),
+        }),
+    });
   }
 
   function confirmUntag(dogId: string, name: string) {
     setActionError(null);
-    Alert.alert(format(t.souvenir.untagConfirmTitle, { name }), t.souvenir.untagConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.souvenir.untag,
-        style: 'destructive',
-        onPress: () =>
-          untag.mutate(dogId, { onError: (error) => setActionError(errorMessage(error)) }),
-      },
-    ]);
+    confirmDestructive({
+      title: format(t.souvenir.untagConfirmTitle, { name }),
+      message: t.souvenir.untagConfirmMessage,
+      confirmLabel: t.souvenir.untag,
+      onConfirm: () =>
+        untag.mutate(dogId, { onError: (error) => setActionError(errorMessage(error)) }),
+    });
   }
 
   function startEditing() {
     setActionError(null);
-    update.reset();
+    form.clearErrors();
     setDraft({ text: souvenir.text, audience: souvenir.audience, showInFeed: souvenir.showInFeed });
     setEditing(true);
   }
 
   function stopEditing() {
-    update.reset();
+    form.clearErrors();
     setEditing(false);
   }
 
@@ -196,8 +207,8 @@ function SouvenirContent({
       router.push(reportHref('souvenir', souvenir.id, souvenir.author.displayName));
   }
 
-  // One refusal at a time: of the edit while editing, of an action on the detail otherwise.
-  const refusal = editing ? (update.isError ? errorMessage(update.error) : null) : actionError;
+  // The refusal of an action on the detail; the edit form says its own in the docked bar.
+  const refusal = editing ? null : actionError;
 
   return (
     <Screen
@@ -211,14 +222,11 @@ function SouvenirContent({
           <ActionBar
             primary={{
               label: t.souvenir.save,
-              loading: update.isPending,
-              onPress: () =>
-                update.mutate(
-                  { ...draft, text: draft.text.trim() },
-                  { onSuccess: () => setEditing(false) },
-                ),
+              loading: form.submitting,
+              onPress: () => form.handleSubmit(draft),
             }}
-            secondary={{ label: t.common.cancel, disabled: update.isPending, onPress: stopEditing }}
+            secondary={{ label: t.common.cancel, disabled: form.submitting, onPress: stopEditing }}
+            error={form.formError}
           />
         ) : (
           <CommentComposer
@@ -236,6 +244,7 @@ function SouvenirContent({
         )
       }
     >
+      {form.bridge}
       <Stack.Screen options={{ title: t.souvenir.detailTitle }} />
 
       {refusal ? (
@@ -247,7 +256,14 @@ function SouvenirContent({
       {editing ? (
         <View>
           <SectionHeader first title={t.souvenir.editTitle} />
-          <EditForm draft={draft} onChange={setDraft} />
+          <EditForm
+            draft={draft}
+            textError={form.errors.text}
+            onChange={(field, value) => {
+              setDraft((current) => ({ ...current, [field]: value }));
+              form.clearError(field);
+            }}
+          />
         </View>
       ) : (
         <>
@@ -299,18 +315,23 @@ function SouvenirContent({
 /** The three things the author may change after publishing: the text, the audience, « Afficher dans le fil ». */
 function EditForm({
   draft,
+  textError,
   onChange,
 }: {
   draft: EditChanges;
-  onChange: (draft: EditChanges) => void;
+  /** The API refused the text. */
+  textError?: string;
+  onChange: <F extends keyof EditChanges>(field: F, value: EditChanges[F]) => void;
 }) {
   const { spacing } = useTheme();
   return (
     <Card style={{ gap: spacing.md }}>
       <TextField
+        name="text"
         label={t.souvenir.textLabel}
         value={draft.text}
-        onChangeText={(text) => onChange({ ...draft, text })}
+        onChangeText={(text) => onChange('text', text)}
+        error={textError}
         maxLength={SOUVENIR_TEXT_MAX}
         multiline
       />
@@ -318,14 +339,14 @@ function EditForm({
         <Text variant="label">{t.souvenir.audienceTitle}</Text>
         <AudiencePicker
           value={draft.audience}
-          onChange={(audience) => onChange({ ...draft, audience })}
+          onChange={(audience) => onChange('audience', audience)}
         />
       </View>
       <SwitchRow
         label={t.souvenir.showInFeed}
         description={t.souvenir.showInFeedHint}
         value={draft.showInFeed}
-        onValueChange={(showInFeed) => onChange({ ...draft, showInFeed })}
+        onValueChange={(showInFeed) => onChange('showInFeed', showInFeed)}
       />
     </Card>
   );
@@ -401,15 +422,13 @@ function Comments({
 
   function confirmDelete(comment: Comment) {
     onRefusal(null);
-    Alert.alert(t.souvenir.commentDeleteTitle, t.souvenir.commentDeleteMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.common.delete,
-        style: 'destructive',
-        onPress: () =>
-          remove.mutate(comment.id, { onError: (cause) => onRefusal(errorMessage(cause)) }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.souvenir.commentDeleteTitle,
+      message: t.souvenir.commentDeleteMessage,
+      confirmLabel: t.common.delete,
+      onConfirm: () =>
+        remove.mutate(comment.id, { onError: (cause) => onRefusal(errorMessage(cause)) }),
+    });
   }
 
   return (

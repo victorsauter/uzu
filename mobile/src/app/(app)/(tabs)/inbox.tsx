@@ -10,12 +10,8 @@ import {
 } from '@/api/conversations';
 import { useNextWalk } from '@/api/agenda';
 import { errorMessage } from '@/api/errors';
-import {
-  flattenPages,
-  useAcceptFriendRequest,
-  useFriendRequests,
-  useIgnoreFriendRequest,
-} from '@/api/friends';
+import { useAcceptFriendRequest, useFriendRequests, useIgnoreFriendRequest } from '@/api/friends';
+import { flattenPages } from '@/api/paging';
 import type { ConversationFilter, ConversationSummary, FriendRequest } from '@/api/types';
 import {
   AgendaButton,

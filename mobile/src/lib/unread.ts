@@ -1,4 +1,4 @@
-import type { ConversationFilter, ConversationPage, UnreadCount } from '@/api/types';
+import type { ConversationPage, UnreadCount } from '@/api/types';
 
 /** Beyond this, the tab badge says « 99+ ». */
 export const BADGE_MAX = 99;
@@ -11,21 +11,6 @@ export function tabBadge(counts: UnreadCount | undefined): string | number | und
   const total = counts?.total ?? 0;
   if (total <= 0) return undefined;
   return total > BADGE_MAX ? `${BADGE_MAX}+` : total;
-}
-
-/** The unread count of one filter of the inbox. */
-export function unreadFor(counts: UnreadCount | undefined, filter: ConversationFilter): number {
-  if (!counts) return 0;
-  switch (filter) {
-    case 'Walks':
-      return counts.walks;
-    case 'Direct':
-      return counts.direct;
-    case 'Care':
-      return counts.care;
-    default:
-      return counts.total;
-  }
 }
 
 /** The kind of conversation a filter keeps, as a key of `UnreadCount`. */

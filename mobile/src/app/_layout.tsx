@@ -42,7 +42,6 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
     <ThemeProvider>
       <Screen scroll={false}>
         <EmptyState
-          icon="warning"
           title={t.states.crashTitle}
           message={t.states.crashMessage}
           action={{ label: t.common.retry, onPress: () => void retry() }}

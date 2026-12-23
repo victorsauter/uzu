@@ -5,7 +5,7 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-rout
 import type { ConversationSummary, FriendRequest, UnreadCount } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { lastMessagePreview } from '@/components/ConversationRow';
-import { BADGE_MAX, pageWithRead, tabBadge, unreadFor, withoutUnread } from '@/lib/unread';
+import { BADGE_MAX, pageWithRead, tabBadge, withoutUnread } from '@/lib/unread';
 import { enumLabel, format, plural, t } from '@/strings';
 import { lightColors, lightTheme } from '@/theme';
 import { authResponse, otherUser, walkDetail } from '@/test/fixtures';
@@ -620,14 +620,6 @@ describe('unread helpers', () => {
     expect(tabBadge(counts(0))).toBeUndefined();
     expect(tabBadge(counts(7))).toBe(7);
     expect(tabBadge(counts(BADGE_MAX + 1))).toBe('99+');
-  });
-
-  it('reads the count of each filter', () => {
-    const value = { total: 6, walks: 3, direct: 2, care: 1 };
-    expect(unreadFor(value, 'All')).toBe(6);
-    expect(unreadFor(value, 'Walks')).toBe(3);
-    expect(unreadFor(value, 'Direct')).toBe(2);
-    expect(unreadFor(value, 'Care')).toBe(1);
   });
 
   it('drops the read messages from the total and from their kind, never below zero', () => {

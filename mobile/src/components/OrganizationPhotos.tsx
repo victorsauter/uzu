@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { errorMessage } from '@/api/errors';
 import { gridPhotoSource, type PhotoImage } from '@/api/photo';
@@ -11,6 +11,7 @@ import {
 import type { PickedPhoto } from '@/api/photoUpload';
 import { useDeleteDraftPhoto, useDraftPhotoCleanup, useUploadDraftPhoto } from '@/api/photos';
 import type { Photo } from '@/api/types';
+import { confirmDestructive } from '@/lib/confirm';
 import { pickPhotos } from '@/lib/photoPicker';
 import type { PhotoDraft } from '@/lib/souvenirs';
 import { format, t } from '@/strings';
@@ -160,18 +161,16 @@ export function OrganizationPhotos({ photos, organizationId, state }: Organizati
   function confirmRemove(photo: Photo) {
     if (!organizationId) return;
     setError(null);
-    Alert.alert(t.photo.removeConfirmTitle, t.photo.removeConfirmMessage, [
-      { text: t.common.cancel, style: 'cancel' },
-      {
-        text: t.photo.removeConfirm,
-        style: 'destructive',
-        onPress: () =>
-          removePhoto.mutate(
-            { organizationId, photoId: photo.id },
-            { onError: (e) => setError(errorMessage(e)) },
-          ),
-      },
-    ]);
+    confirmDestructive({
+      title: t.photo.removeConfirmTitle,
+      message: t.photo.removeConfirmMessage,
+      confirmLabel: t.photo.removeConfirm,
+      onConfirm: () =>
+        removePhoto.mutate(
+          { organizationId, photoId: photo.id },
+          { onError: (e) => setError(errorMessage(e)) },
+        ),
+    });
   }
 
   const tiles: Tile[] = [

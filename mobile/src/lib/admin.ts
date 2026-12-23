@@ -14,9 +14,6 @@ export function validateRemovalReason(reason: string): string | undefined {
     : undefined;
 }
 
-/** True for a report about a piece of content (V2); a V1 report (person, dog, walk) has none. */
-export const isContentReport = (report: AdminReport): boolean => report.contentKind !== null;
-
 /** Content that exists and is visible: the only content an administrator can still remove. */
 export function canRemoveContent(report: AdminReport): boolean {
   const { content } = report;

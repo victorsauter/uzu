@@ -6,7 +6,6 @@ import {
   formatAverage,
   reviewLimits,
   reviewPromptState,
-  reviewSummaryText,
   validateReview,
 } from '../reviews';
 
@@ -107,8 +106,7 @@ describe('the average', () => {
     expect(formatAverage(3.04)).toBe('3');
   });
 
-  it('is summarised with its count', () => {
-    expect(reviewSummaryText({ count: 12, average: 4.5 })).toBe('4,5 sur 5 · 12 avis');
+  it('is counted in French, one review or many', () => {
     expect(plural(t.review.count, 1)).toBe('1 avis');
   });
 });

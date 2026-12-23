@@ -4,7 +4,7 @@ import type { PropsWithChildren } from 'react';
 
 import { useUploadDogPhoto } from '@/api/dogs';
 import { useDeleteDogPhoto } from '@/api/photos';
-import { queryKeys, useUploadMyPhoto } from '@/api/profile';
+import { profileKeys, useUploadMyPhoto } from '@/api/profile';
 import type { Dog } from '@/api/types';
 import { SessionProvider } from '@/auth';
 import { sessionStore } from '@/auth/sessionStore';
@@ -49,15 +49,15 @@ describe('a new photo shows at once, variants and preview included', () => {
   it('a dog photo replaces the dog and its row in my list, from the response', async () => {
     mockApi({ [`PUT /api/v1/dogs/${testDog.id}/photo`]: () => ok({ ...oldDog, ...withNewPhoto }) });
     const { queryClient, wrapper } = setup();
-    queryClient.setQueryData(queryKeys.dog(testDog.id), oldDog);
-    queryClient.setQueryData(queryKeys.myDogs, [oldDog]);
+    queryClient.setQueryData(profileKeys.dog(testDog.id), oldDog);
+    queryClient.setQueryData(profileKeys.myDogs, [oldDog]);
     const { result } = await renderHook(() => useUploadDogPhoto(), { wrapper });
 
     await act(() => result.current.mutateAsync({ id: testDog.id, photo: picked }));
 
     const expected = expect.objectContaining(withNewPhoto);
-    expect(queryClient.getQueryData(queryKeys.dog(testDog.id))).toEqual(expected);
-    expect(queryClient.getQueryData(queryKeys.myDogs)).toEqual([expected]);
+    expect(queryClient.getQueryData(profileKeys.dog(testDog.id))).toEqual(expected);
+    expect(queryClient.getQueryData(profileKeys.myDogs)).toEqual([expected]);
   });
 
   it('deleting a dog photo clears the variant and the preview too', async () => {
@@ -65,12 +65,12 @@ describe('a new photo shows at once, variants and preview included', () => {
       [`DELETE /api/v1/dogs/${testDog.id}/photo`]: () => new Response(null, { status: 204 }),
     });
     const { queryClient, wrapper } = setup();
-    queryClient.setQueryData(queryKeys.dog(testDog.id), oldDog);
+    queryClient.setQueryData(profileKeys.dog(testDog.id), oldDog);
     const { result } = await renderHook(() => useDeleteDogPhoto(), { wrapper });
 
     await act(() => result.current.mutateAsync(testDog.id));
 
-    expect(queryClient.getQueryData(queryKeys.dog(testDog.id))).toEqual(
+    expect(queryClient.getQueryData(profileKeys.dog(testDog.id))).toEqual(
       expect.objectContaining({
         photoUrl: null,
         photoThumbnailUrl: null,
@@ -85,12 +85,12 @@ describe('a new photo shows at once, variants and preview included', () => {
     mockApi({ 'PUT /api/v1/me/photo': () => ok(updated) });
     await sessionStore.set(authResponse());
     const { queryClient, wrapper } = setup();
-    queryClient.setQueryData(queryKeys.me, me);
+    queryClient.setQueryData(profileKeys.me, me);
     const photo = await renderHook(() => useUploadMyPhoto(), { wrapper });
 
     await act(() => photo.result.current.mutateAsync(picked));
 
-    expect(queryClient.getQueryData(queryKeys.me)).toEqual(expect.objectContaining(withNewPhoto));
+    expect(queryClient.getQueryData(profileKeys.me)).toEqual(expect.objectContaining(withNewPhoto));
     expect(sessionStore.getSession()?.user).toEqual(expect.objectContaining(withNewPhoto));
   });
 });

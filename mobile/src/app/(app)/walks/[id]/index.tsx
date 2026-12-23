@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Alert, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
 import { ApiError, errorMessage } from '@/api/errors';
 import type { Participant, WalkDetail } from '@/api/types';
@@ -297,42 +298,34 @@ function WalkDetailContent({
 
   function confirmRemove(participant: Participant) {
     setOrganizerError(null);
-    Alert.alert(
-      format(t.walk.removeTitle, { dog: participant.dog.name }),
-      format(t.walk.removeMessage, { owner: participant.owner.displayName }),
-      [
-        { text: t.common.cancel, style: 'cancel' },
-        {
-          text: t.walk.remove,
-          style: 'destructive',
-          onPress: () => decline.mutate(participant.registrationId, { onError }),
-        },
-      ],
-    );
+    confirmDestructive({
+      title: format(t.walk.removeTitle, { dog: participant.dog.name }),
+      message: format(t.walk.removeMessage, { owner: participant.owner.displayName }),
+      confirmLabel: t.walk.remove,
+      onConfirm: () => decline.mutate(participant.registrationId, { onError }),
+    });
   }
 
   function confirmCancelWalk() {
     setOrganizerError(null);
-    Alert.alert(t.walk.cancelWalkTitle, t.walk.cancelWalkMessage, [
-      { text: t.walk.keep, style: 'cancel' },
-      {
-        text: t.walk.cancelWalkConfirm,
-        style: 'destructive',
-        onPress: () => cancelWalk.mutate(undefined, { onError }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.walk.cancelWalkTitle,
+      message: t.walk.cancelWalkMessage,
+      confirmLabel: t.walk.cancelWalkConfirm,
+      cancelLabel: t.common.keep,
+      onConfirm: () => cancelWalk.mutate(undefined, { onError }),
+    });
   }
 
   function confirmStopSeries() {
     setOrganizerError(null);
-    Alert.alert(t.walk.stopSeriesTitle, t.walk.stopSeriesMessage, [
-      { text: t.walk.keep, style: 'cancel' },
-      {
-        text: t.walk.stopSeriesConfirm,
-        style: 'destructive',
-        onPress: () => stopSeries.mutate(undefined, { onError }),
-      },
-    ]);
+    confirmDestructive({
+      title: t.walk.stopSeriesTitle,
+      message: t.walk.stopSeriesMessage,
+      confirmLabel: t.walk.stopSeriesConfirm,
+      cancelLabel: t.common.keep,
+      onConfirm: () => stopSeries.mutate(undefined, { onError }),
+    });
   }
 
   // The secondary and destructive actions are in the « … » menu (charter 5.1, 6.2); they wait for

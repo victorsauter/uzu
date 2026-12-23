@@ -1,6 +1,8 @@
 import type { Dog, DogMember, DogMemberRole, DogMyRole, UserSummary } from '@/api/types';
 import { enumLabel, format, t } from '@/strings';
 
+import { joinNames } from './names';
+
 /** `true` when `userId` is one of the dog's humans with the `Owner` role (primary owner or co-owner). */
 export function isDogOwner(dog: Pick<Dog, 'members'>, userId: string | null | undefined): boolean {
   if (!userId) return false;
@@ -122,17 +124,7 @@ export function invitedRoleLabel(role: DogMemberRole): string {
  * and past `max`, « A, B et 2 autres » (`max - 1` names, then the number left).
  */
 export function listNames(names: string[], max: number): string {
-  if (names.length <= 1) return names[0] ?? '';
-  if (names.length <= max) {
-    return format(t.dog.listAnd, {
-      names: names.slice(0, -1).join(', '),
-      last: names[names.length - 1]!,
-    });
-  }
-  return format(t.dog.listOthers, {
-    names: names.slice(0, max - 1).join(', '),
-    count: names.length - (max - 1),
-  });
+  return joinNames(names, { max });
 }
 
 /** The humans of a dog, `me` (if among them) moved to the end and called « toi ». */

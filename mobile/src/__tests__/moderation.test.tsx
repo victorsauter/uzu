@@ -4,7 +4,7 @@ import { Alert, StyleSheet } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { enumLabel, format, t } from '@/strings';
-import { minTouchSize } from '@/theme/tokens';
+import { touchTarget } from '@/theme/tokens';
 import {
   authResponse,
   otherDog,
@@ -161,7 +161,7 @@ describe('blocking', () => {
     });
     await openAt('/blocked');
     const name = await screen.findByRole('button', { name: otherUser.displayName });
-    expect(StyleSheet.flatten(name.props.style).minHeight).toBeGreaterThanOrEqual(minTouchSize);
+    expect(StyleSheet.flatten(name.props.style).minHeight).toBeGreaterThanOrEqual(touchTarget);
 
     await fireEvent.press(name);
     await waitFor(() => expect(screen).toHavePathname(`/users/${otherUser.id}`));

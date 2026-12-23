@@ -122,7 +122,6 @@ describe('typography', () => {
       'auth.legalEnd',
       'auth.legalTerms',
       'auth.legalPrivacy',
-      'friends.and',
       'profile.walksDone',
       'profile.walkBuddies',
       'friends.figure',
@@ -331,13 +330,10 @@ describe('plural forms for 0, 1 and many', () => {
       'admin.entryOpenAtLeast',
       'admin.listCapped',
       // « avis » and « mois » are invariable.
-      'review.summary',
       'review.summaryA11y',
       'dog.ageMonths',
       // « 3/6 chiens »: a ratio, plural by convention.
       'walk.places',
-      // Always 2 or more by construction (`listNames`: past the maximum of names).
-      'dog.listOthers',
       // The feed caption: `newCountCaption` writes the one case with `feed.newOne`; these two are for 2 or more.
       'feed.newMany',
       'feed.newCapped',

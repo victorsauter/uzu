@@ -21,8 +21,6 @@ import type { CarerProfile, Dog, SaveCarerProfileRequest, SessionUser } from './
 import { walksChanged } from './walks';
 
 export { profileKeys };
-/** @deprecated Use `profileKeys`. */
-export const queryKeys = profileKeys;
 
 export const fetchMe = () => unwrap(api.GET('/api/v1/me'));
 

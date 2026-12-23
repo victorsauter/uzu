@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, unwrap } from '@/api/client';
 import type { components } from '@/api/schema';
+import { LOCALE } from '@/lib/dates';
 
 type Schemas = components['schemas'];
 
@@ -53,7 +54,7 @@ function fold(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('fr-FR');
+    .toLocaleLowerCase(LOCALE);
 }
 
 /** Search on the name, the dogs and the organisation; every word must match. */

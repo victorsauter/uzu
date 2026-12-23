@@ -14,11 +14,11 @@ import {
   RatingInput,
   SectionHeader,
   TextField,
-  firstName,
   useToast,
 } from '@/components';
 import { formatDate } from '@/lib/dates';
 import { serverFieldErrors } from '@/lib/forms';
+import { firstName } from '@/lib/names';
 import { useGuardedRouter } from '@/lib/navigation';
 import {
   finalReviewRefusals,
@@ -57,7 +57,11 @@ export default function ReviewScreen() {
         title={t.review.promptTitle}
         onCancel={() => router.back()}
         status="error"
-        error={{ error: request.error, onRetry: () => request.refetch() }}
+        error={{
+          error: request.error,
+          notFoundTitle: t.care.requestNotFoundTitle,
+          onRetry: () => request.refetch(),
+        }}
       />
     );
   }

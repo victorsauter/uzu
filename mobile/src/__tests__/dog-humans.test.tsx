@@ -160,7 +160,7 @@ describe('« Ajouter un humain »', () => {
       await fireEvent.press(
         await screen.findByRole('button', { name: new RegExp(`^${t.dog.cancelInvitation}`) }),
       );
-      await pressAlertButton(alert, t.dog.cancelInvitationKeep);
+      await pressAlertButton(alert, t.common.keep);
       expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
     });
   });

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useGuardedRouter } from '@/lib/navigation';
 import { useOrganizationSearch } from '@/api/organizations';
 import { ListScreen, OrganizationCard, SkeletonList, TextField } from '@/components';
+import { limits } from '@/lib/forms';
 import { useDebouncedValue, usePullToRefresh } from '@/lib/hooks';
 import { t } from '@/strings';
 
@@ -38,7 +39,7 @@ export default function FindOrganizationScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
-          maxLength={80}
+          maxLength={limits.organizationSearch}
         />
       }
       testID="organizations"

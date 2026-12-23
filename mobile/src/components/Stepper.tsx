@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { LOCALE } from '@/lib/dates';
 import { format, t } from '@/strings';
 import { FieldFrame, fieldBorderColor, useFieldBox } from './FieldShell';
 import { Icon } from './Icon';
@@ -53,7 +54,7 @@ export function Stepper({
         accessibilityRole="button"
         accessibilityLabel={format(
           direction < 0 ? t.walk.stepperDecrease : t.walk.stepperIncrease,
-          { label: label.toLocaleLowerCase('fr-FR') },
+          { label: label.toLocaleLowerCase(LOCALE) },
         )}
         accessibilityState={{ disabled }}
         disabled={disabled}

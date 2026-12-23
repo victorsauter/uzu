@@ -241,6 +241,21 @@ describe('detail', () => {
     expect(screen.getByText('Cours collectif')).toBeTruthy();
   });
 
+  it('reads the page again when pulled', async () => {
+    const { calls } = mockApi(route());
+    await openAt(`/organizations/${orgId}`);
+    const detail = await screen.findByTestId('organization-detail');
+    const reads = () => calls.filter((call) => call.path.split('?')[0] === orgPath).length;
+    const before = reads();
+
+    await act(() => detail.props.refreshControl.props.onRefresh());
+
+    expect(reads()).toBe(before + 1);
+    expect(screen.getByTestId('organization-detail').props.refreshControl.props.refreshing).toBe(
+      false,
+    );
+  });
+
   it('opens an educator profile', async () => {
     mockApi({
       ...route(),
@@ -400,7 +415,15 @@ describe('detail', () => {
       await screen.findByText(t.organization.joined);
       await chooseFromMenu(orgMenu, t.organization.leave);
       await confirmAlert(alert);
-      expect(await screen.findByText(t.errors['membership.sole_owner'])).toBeTruthy();
+      const refusal = await screen.findByText(t.errors['membership.sole_owner']);
+      // A banner read by the screen reader, above the name of the organisation.
+      let banner = refusal.parent;
+      while (banner && banner.props.accessibilityRole !== 'alert') banner = banner.parent;
+      expect(banner?.props.accessibilityLiveRegion).toBe('polite');
+      const texts = screen.getAllByText(/./).map((text) => text.props.children as unknown);
+      expect(texts.indexOf('Club canin du lac')).toBeGreaterThan(
+        texts.indexOf(t.errors['membership.sole_owner']),
+      );
     });
 
     it('shows membership.duplicate when the request already exists', async () => {

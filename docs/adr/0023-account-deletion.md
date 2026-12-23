@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 18/11/2026
 - **Note:** accepted by the orchestrator, by delegation, to start development; to be confirmed.
-- **Refined by:** [ADR 0036](0036-suspension-and-reports.md) (a suspended account can delete itself); [ADR 0042](0042-dog-linked-to-several-humans.md) (a dog is deleted only if the user was its last owner).
+- **Refined by:** [ADR 0036](0036-suspension-and-reports.md) (a suspended account can delete itself); [ADR 0042](0042-dog-linked-to-several-humans.md) (a dog is deleted only if the user was its last owner); [ADR 0075](0075-suspension-and-blocks-survive-account-deletion.md) (a suspension or a block survives the deletion, as a keyed hash of the sign-in identity).
 
 ## Context
 

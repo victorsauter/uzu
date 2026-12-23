@@ -76,6 +76,7 @@ Each file records one technical decision: its context, what is decided, what fol
 | [0072](0072-invitations-revoked-on-removal-and-block-report-exception.md) | Dog invitations: the unused ones a person created are revoked when they are removed from the dog, the co-owner ones when they hand over the primary role; leaving by oneself unchanged (open question); sent friend requests stay listed despite a block, and reporting a hidden person stays possible (accepted exception); refines ADRs 0042, 0048 and 0050 | Accepted |
 | [0073](0073-one-rule-for-a-refused-form-submit.md) | One rule for a refused form submit: explained once, on its field when the form draws it, else in the docked action bar; one error haptic | Accepted |
 | [0074](0074-invitations-revoked-when-the-link-to-the-dog-ends.md) | Dog invitations, one rule: as soon as a person is no longer linked to a dog (they leave, are removed or delete their account), the unused invitations they created for it are revoked, and coming back takes a new one; a hand-over keeps the rule of ADR 0072; refines ADRs 0042, 0050 and 0072 | Accepted |
+| [0075](0075-suspension-and-blocks-survive-account-deletion.md) | A suspension or a block survives the deletion of the account: a keyed hash of the sign-in identity, kept 365 days at most, refuses the sign-in or recreates the blocks | Proposed |
 
 Numbers 0016 and 0024 were never assigned: there is no missing ADR.
 

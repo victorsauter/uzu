@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Auth;
 using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Notifications;
@@ -22,11 +23,13 @@ namespace Uzu.Api.Features.Users;
 /// interests, area and last activity erased with the user row, conversation memberships deleted while direct and care
 /// conversations stay for the other person with sending closed (spec V2 §4.16). The reviews they wrote stay without author
 /// (<c>care_reviews.author_id</c> is set to null; a review still private is published at its deadline as usual) and the
-/// reviews about them are deleted with the row (cascade). Notifications and photo files follow the commit.
+/// reviews about them are deleted with the row (cascade). A suspension, and the blocks others put on the account, outlive it as
+/// a keyed hash of its sign-in identity (<see cref="IdentityHolds"/>, ADR 0075). Notifications and photo files follow the commit.
 /// </summary>
 public sealed partial class AccountDeletion(
     UzuDbContext db,
     IPhotoStorage photos,
+    IdentityHolds identityHolds,
     NotificationQueue notifications,
     AccountStatusCache accountStatus,
     TimeProvider timeProvider,
@@ -38,8 +41,9 @@ public sealed partial class AccountDeletion(
         var now = timeProvider.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // The user row lock serialises a deletion with the user's other writes that take it.
-        var user = await db.LockAndLoadUserAsync(userId, RowLock.Update, cancellationToken);
+        // The user row lock serialises a deletion with the user's other writes that take it. The people who blocked them are
+        // locked with it, by increasing id, for the holds written below.
+        var user = await identityHolds.LockAccountToDeleteAsync(userId, cancellationToken);
         if (user is null)
         {
             return false;
@@ -159,6 +163,10 @@ public sealed partial class AccountDeletion(
         var souvenirs = db.Souvenirs.Where(s => s.AuthorId == userId);
         var souvenirFiles = await db.Photos.Where(p => souvenirs.Any(s => s.Id == p.SouvenirId)).LockFileNamesAsync(db, cancellationToken);
         await souvenirs.ExecuteDeleteAsync(cancellationToken);
+
+        // Before the blocks and the account go: if it is suspended or blocked, a keyed hash of its identity is kept for a
+        // limited time, so that signing in again does not start from scratch (ADR 0075). Nothing for any other account.
+        await identityHolds.HoldAsync(user, cancellationToken);
 
         // Blocks in both directions, then friendships and friend requests on both sides (spec V2 §4.16). A friend write on
         // one of them waits for the account lock held here and then finds the account gone.

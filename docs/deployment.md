@@ -51,6 +51,8 @@ The image already sets `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_HTTP_POR
 | --- | --- | --- |
 | `ConnectionStrings__Dogo` | Yes. `Host=…;Port=5432;Database=dogo;Username=…;Password=…` | **Refuses to start** ("ConnectionStrings:Dogo is empty"). With an unreachable database: the API starts but `/api/v1/health` answers 503 |
 | `Auth__Jwt__SigningKey` | Yes. At least 32 bytes, secret: `openssl rand -base64 48` | **Refuses to start**, including with the repository's development key. Changing it invalidates the access tokens in progress (15 minutes); sessions renew themselves, since the refresh tokens are in the database (ADR 0009) |
+| `Auth__IdentityHold__Key` | Yes. At least 32 bytes, secret, different from the signing key: `openssl rand -base64 48` ([ADR 0075](adr/0075-suspension-and-blocks-survive-account-deletion.md)) | Missing: **refuses to start** in Production; elsewhere the feature is off, with a warning in the logs. Too short, or the repository's development key: **refuses to start**. Changing or losing it drops every suspension and block held after an account deletion |
+| `Auth__IdentityHold__Retention` | Keep the default (`365.00:00:00`) unless the owner chooses a shorter period; the privacy text says 12 months at most | Zero, negative or more than 365 days: **refuses to start** |
 | `Auth__Apple__Audiences__0` | The iOS app identifier (`com.victorsauter.uzu`, ADR 0041, from `mobile/app.config.ts`) | If `Auth__Google__Audiences__*` is also empty: **refuses to start** in Production. If only Apple is missing: Apple sign-in is rejected |
 | `Auth__Google__Audiences__0`, `__1`… | Google OAuth client identifiers used by the app (web, and iOS: see `mobile/.env.example`) | See above; if only Google is missing: Google sign-in is rejected |
 | `Notifications__Provider` | `Expo` | `Log` (default value) in Production: **refuses to start** |
@@ -71,7 +73,7 @@ The image already sets `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_HTTP_POR
 | `Storage__S3__AccessKeyId`, `Storage__S3__SecretAccessKey` | With `S3`: a key limited to the bucket; the secret only in the secret manager or `.env` | Empty: **refuses to start**. Wrong key: the first photo fails (500) |
 | `Storage__Local__Path` | Only with `Local`: keep `/data/photos` and mount the volume there | Another path that is not mounted: photos disappear each time the container is recreated |
 | `Photos__ThumbnailSide`, `Photos__DraftLifetime`, `Photos__MaxDraftsPerUser`, `Photos__RemovedRetention` | Keep the defaults (640, `1.00:00:00`, 20, `90.00:00:00`; the last one is the longest the files of removed content are kept) | Out-of-range values are brought back into range; an unreadable value **refuses to start** |
-| `BackgroundJobs__Enabled`, `BackgroundJobs__Interval` | Keep `true` and `00:01:00` | `false`: no more walk reminders, weekly streaks, care follow-up (end of cares, reviews) or purges (drafts, removed files) |
+| `BackgroundJobs__Enabled`, `BackgroundJobs__Interval` | Keep `true` and `00:01:00` | `false`: no more walk reminders, weekly streaks, care follow-up (end of cares, reviews) or purges (drafts, removed files, expired tokens and identity holds: these then stay beyond the announced period) |
 | `Auth__AllowDevLogin`, `DemoData__Enabled` | Do not set them (or `false`) | True outside `Development`, `Testing` and `Demo`: **refuses to start** |
 | `ASPNETCORE_ENVIRONMENT` | Keep `Production`: it is the only name that runs every startup check (see below) | `Development`, `Testing` and `Demo` allow the test login and the demo data: never set them here. Another name (`Staging`…) refuses both, but skips the checks reserved to `Production` |
 | `ASPNETCORE_URLS` | Do not set it with the image | It takes precedence over the image's port; the image's health check would no longer follow it |
@@ -83,10 +85,11 @@ Which startup checks apply depends on the environment name:
 | --- | --- | --- | --- | --- | --- |
 | Test login or demo data enabled | yes | yes | allowed | allowed | allowed |
 | Signing key missing or too short | yes | yes | yes | yes | yes |
-| Development signing key; empty connection string; missing time zone | yes | yes | yes | yes | no |
-| `Notifications__Provider=Log`; no Apple and no Google audience; `AllowedHosts` missing or accepting any host; `Proxy__Enabled` not set | yes | **no** | no | no | no |
+| Identity hold key too short, or retention out of range | yes | yes | yes | yes | yes |
+| Development signing key or development identity hold key; empty connection string; missing time zone | yes | yes | yes | yes | no |
+| `Notifications__Provider=Log`; no Apple and no Google audience; `AllowedHosts` missing or accepting any host; `Proxy__Enabled` not set; `Auth__IdentityHold__Key` not set | yes | **no** | no | no | no |
 
-So a pre-production server named `Staging` starts with notifications that go nowhere, any `Host` accepted and an undeclared proxy: set these values by hand there. `Demo` is for the [hosted demo](hosted-demo.md) only; it also applies the migrations at startup.
+So a pre-production server named `Staging` starts with notifications that go nowhere, any `Host` accepted, an undeclared proxy and no identity hold: set these values by hand there. `Demo` is for the [hosted demo](hosted-demo.md) only; it also applies the migrations at startup.
 
 The `Europe/Paris` time zone is provided by the image; on another base (without the image), install `tzdata` or the API refuses to start.
 
@@ -117,6 +120,8 @@ Order to follow:
 5. **Apply the migrations**: `dc run --rm migrate`. The bundle does nothing if there is nothing to apply ("No migrations were applied"). It takes a database lock: two simultaneous runs do not get in each other's way.
 6. **Start**: `dc up -d api`. Old images are cleaned up later (`docker image prune`).
 7. **Checks** (3.3).
+
+**Update that brings `AddIdentityHolds`** (ADR 0075): add `Auth__IdentityHold__Key` to `.env` before step 6, otherwise the API refuses to start in Production. The migration only adds the `identity_holds` table: the previous code runs with it, so a code-only rollback stays possible.
 
 At each upgrade of the .NET SDK or runtime, re-read the release notes and rebuild the image without cache (`dc build --no-cache --pull api`): the base tag (`10.0-noble`) receives security fixes at each rebuild.
 
@@ -221,6 +226,7 @@ The numbers must match those of production, and `select postgis_version()` must 
 
 - [ ] The API runs in `Production`; `/api/v1/auth/dev` answers 404; `DemoData__Enabled` and `Auth__AllowDevLogin` are not set.
 - [ ] The signing key was generated for this deployment, is in no repository file, and a copy is in the password manager.
+- [ ] `Auth__IdentityHold__Key` was generated for this deployment, differs from the signing key, and a copy is in the password manager (losing it drops the suspensions and blocks being held).
 - [ ] `AllowedHosts` is the public name; another `Host` gets 400.
 - [ ] Valid TLS (grade A expected on a test such as SSL Labs, not verified here), HTTP redirects to HTTPS, HSTS present.
 - [ ] `Proxy__Enabled=true` with the right proxy address: check in the logs or with a test that two different clients do not have the same address as seen by the API (otherwise the rate limit mixes them up).

@@ -18,7 +18,8 @@ public sealed class BackgroundJobsOptions
     public TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(1);
 
     /// <summary>
-    /// Time between two purges of stale refresh tokens (<see cref="RefreshTokenPurgeJob"/>), of expired photo
+    /// Time between two purges of stale refresh tokens (<see cref="RefreshTokenPurgeJob"/>), of expired identity holds
+    /// (<see cref="IdentityHoldPurgeJob"/>), of expired photo
     /// drafts (<see cref="DraftPhotoPurgeJob"/>), of the files of removed content (<see cref="RemovedContentPurgeJob"/>) and of
     /// the files of former profile covers (<see cref="CoverFileErasureJob"/>), at the first run then at most this often.
     /// </summary>
@@ -32,7 +33,7 @@ public sealed class BackgroundJobsOptions
 /// Thin periodic loop (ADR 0019): every <see cref="BackgroundJobsOptions.Interval"/>, runs the
 /// walk reminder and weekly series jobs and the care job (<see cref="CareJob"/>: end, next occurrence, reminder,
 /// expiry of requests), and every <see cref="BackgroundJobsOptions.PurgeInterval"/>
-/// the purges of refresh tokens, photo drafts, the files of removed content and those of former profile covers, each in
+/// the purges of refresh tokens, identity holds, photo drafts, the files of removed content and those of former profile covers, each in
 /// its own scope. Last in each
 /// interval, the backfill of photo variants (<see cref="PhotoVariantBackfillJob"/>), until one of its runs finds nothing
 /// left to do in this process. The logic lives in the jobs; an exception
@@ -68,6 +69,7 @@ public sealed partial class BackgroundJobsService(
                 {
                     lastPurge = timeProvider.GetUtcNow();
                     await RunAsync<RefreshTokenPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
+                    await RunAsync<IdentityHoldPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                     await RunAsync<DraftPhotoPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                     await RunAsync<RemovedContentPurgeJob>((job, ct) => job.RunAsync(ct), stoppingToken);
                     await RunAsync<CoverFileErasureJob>((job, ct) => job.RunAsync(ct), stoppingToken);

@@ -29,6 +29,8 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<IdentityHold> IdentityHolds => Set<IdentityHold>();
+
     public DbSet<Dog> Dogs => Set<Dog>();
 
     public DbSet<DogMember> DogMembers => Set<DogMember>();

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace Uzu.Api.Tests.Common;
 
@@ -252,6 +253,60 @@ public sealed class StartupConfigurationTests(ApiFixture fixture)
         var json = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
 
         Assert.Contains($"\"{JwtOptions.DevelopmentSigningKey}\"", json, StringComparison.Ordinal);
+        Assert.Contains($"\"{IdentityHoldOptions.DevelopmentKey}\"", json, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task No_identity_hold_key_prevents_startup_in_production(string? key)
+    {
+        await using var factory = new UzuApiFactory(
+            fixture.ConnectionString, ProductionSettings(("Auth:IdentityHold:Key", key)), "Production");
+
+        AssertStartupFails(factory, "Auth:IdentityHold:Key is not set in Production");
+    }
+
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Testing")]
+    [InlineData("Demo")]
+    [InlineData("Staging")]
+    public async Task The_other_environments_start_without_an_identity_hold_key(string environment)
+    {
+        await using var factory = new UzuApiFactory(
+            fixture.ConnectionString, new Dictionary<string, string?> { ["Auth:IdentityHold:Key"] = "" }, environment);
+
+        var response = await factory.CreateClient().GetAsync("/api/v1/health", TestContext.Current.CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.False(factory.Services.GetRequiredService<IOptions<IdentityHoldOptions>>().Value.Enabled);
+        Assert.Single(factory.Services.GetServices<IHostedService>().OfType<IdentityHoldNotice>());
+    }
+
+    [Theory]
+    [InlineData("Testing", "too-short", "Auth:IdentityHold:Key is shorter than 32 bytes")]
+    [InlineData("Production", "too-short", "Auth:IdentityHold:Key is shorter than 32 bytes")]
+    [InlineData("Demo", IdentityHoldOptions.DevelopmentKey, "Auth:IdentityHold:Key is the development key")]
+    [InlineData("Production", IdentityHoldOptions.DevelopmentKey, "Auth:IdentityHold:Key is the development key")]
+    public async Task An_unsafe_identity_hold_key_prevents_startup(string environment, string key, string expected)
+    {
+        await using var factory = new UzuApiFactory(
+            fixture.ConnectionString, ProductionSettings(("Auth:IdentityHold:Key", key)), environment);
+
+        AssertStartupFails(factory, expected);
+    }
+
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("366.00:00:00")]
+    public async Task An_identity_hold_retention_out_of_range_prevents_startup(string retention)
+    {
+        await using var factory = new UzuApiFactory(
+            fixture.ConnectionString, new Dictionary<string, string?> { ["Auth:IdentityHold:Retention"] = retention });
+
+        AssertStartupFails(factory, "Auth:IdentityHold:Retention must be positive");
     }
 
     [Theory]
@@ -366,7 +421,7 @@ public sealed class StartupConfigurationTests(ApiFixture fixture)
     public void A_missing_time_zone_is_a_startup_failure_outside_development()
     {
         static IReadOnlyList<string> Check(string environment, Func<string, bool> timeZoneExists) => StartupChecks.Check(
-            new Environment(environment), "Host=db", PushProvider.Expo, ["com.example.app"], [], "api.example.com", "true", timeZoneExists);
+            new Environment(environment), "Host=db", PushProvider.Expo, ["com.example.app"], [], "api.example.com", "true", UzuApiFactory.IdentityHoldKey, timeZoneExists);
 
         var failure = Assert.Single(Check("Production", _ => false));
         Assert.Contains("Europe/Paris", failure, StringComparison.Ordinal);

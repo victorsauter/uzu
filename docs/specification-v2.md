@@ -273,6 +273,8 @@ Indexes on (`careRequestId`, `startsAt`) and (`carerId`, `startsAt`).
 
 **`ConversationMember`**: `conversationId`, `userId` (composite key; deleted with the conversation or the human), `lastReadAt` (null). For a `Direct` or `Care` conversation, the two rows say who its members are. For a `Walk` conversation, access follows the V1 rule (§4.13) and the row is only a read marker.
 
+**`IdentityHold`** (ADR 0075, §4.16): what is kept of a deleted account that was suspended or blocked. `id`, `kind` (`Suspension`, `Block`), `identityHash` (keyed hash of the sign-in provider and subject, 64 hexadecimal characters, indexed), `blockerId` (set if and only if `Block`; deleted with the blocker), `expiresAt` (indexed). No other data of the deleted person, and never exposed by the API. Migration `AddIdentityHolds`.
+
 ### 3.3 Main responses
 
 Fields added to V1 responses, and new responses. The camelCase names are those expected in `openapi.json`.
@@ -324,6 +326,8 @@ Fields added to V1 responses, and new responses. The camelCase names are those e
 | `Photos:DraftLifetime` | 24 h | Age beyond which a draft is purged |
 | `Photos:MaxDraftsPerUser` | 20 | Pending drafts per human |
 | `Photos:RemovedRetention` | 90 days | Maximum delay before the files of removed content are erased |
+| `Auth:IdentityHold:Key` | None | Secret of the keyed hash of §4.16; required in Production, feature off without it elsewhere |
+| `Auth:IdentityHold:Retention` | 365 days (maximum) | How long a suspension or a block is held after an account deletion (proposal, ADR 0075) |
 | `HomeArea:CellSizeKm` | 2 (from 1 to 10) | Side of a grid cell |
 | `Friends:MaxPendingSent` | 30 | Pending sent requests, ignored included |
 | `Feed:RadiusKm` | 15 | Feed radius |
@@ -410,7 +414,7 @@ Replaces the "blocking" part of V1 §4.7 (ADR 0048).
 - A block hides, **both ways**, the profile, souvenirs, comments, paws, reviews, care requests, direct and care conversations, friend lists, suggestions, social proof and presence on the map. The blocked person is not told and cannot guess: responses are those of a deleted account or non-existent content.
 - `BlockQueries.IsBlockedEitherWayAsync(db, a, b)` and `BlockQueries.HiddenUserIds(db, viewerId)` (`IQueryable<Guid>`) are the mandatory path for every read.
 - Walks keep the V1 rule: `hasBlockedParticipant`, registration refused with `walk.full`, walk discussion readable by its members (V1 §4.3, §4.4). Only the messages of a hidden person are masked there.
-- Blocking deletes the friendship and the blocker's requests to the blocked person; the blocked person's requests to the blocker become ignored (§4.6). The friendship is updated in the same transaction as the block. Unblocking recreates nothing. A block also ends the pending applications and the scheduled cares between the two members (§4.11, rule B, decided during implementation, pending product validation).
+- Blocking deletes the friendship and the blocker's requests to the blocked person; the blocked person's requests to the blocker become ignored (§4.6). The friendship is updated in the same transaction as the block. Unblocking recreates nothing. A block survives the deletion of the blocked person's account for a limited time (§4.16, ADR 0075). A block also ends the pending applications and the scheduled cares between the two members (§4.11, rule B, decided during implementation, pending product validation).
 
 | Rule | Behaviour |
 | --- | --- |
@@ -830,8 +834,20 @@ Complements V1 §4.7 (suspension) and V1 §4.8 (deletion), which remain true for
 | Organization photos uploaded | Kept | Kept, `uploaderId` null |
 | Organizations of which they are the sole `Owner` | Kept | `Closed` (V1), with their phone, public e-mail, website, address label and point erased |
 | Notification preferences (`care`, `social` included), devices | Devices deleted (V1) | Deleted (V1) |
+| Suspension; blocks others put on the account | Kept | Held as a keyed hash of the sign-in identity (below); the blocks themselves are deleted (V1) |
 
 After a deletion or a suspension, the access token stops working immediately (V1 §4.8).
+
+**Signing in again after a deletion** (ADR 0075). Signing in with the same Apple or Google account creates a new, empty account (ADR 0023), except for what follows. When the deleted account was suspended, or blocked by at least one person, the deletion keeps an `IdentityHold` per suspension or block, for `Auth:IdentityHold:Retention`.
+
+| Rule | Behaviour |
+| --- | --- |
+| A suspension is held | Every sign-in with this identity, while it has no account: 403 `account.suspended`, no account created. The holds are read only when an account is about to be created (ADR 0075) |
+| Blocks are held | The new account is created with a block from each person who had blocked the former one and still has an account; the holds are deleted. The two are hidden from each other from the first request (§4.4) |
+| Suspended and blocked | Refused; the blocks stay held until they expire |
+| The hold has expired | It no longer applies; it is deleted by an hourly purge |
+| The deleted account was neither suspended nor blocked | Nothing is kept |
+| No key configured (outside Production) | Nothing is kept nor applied |
 
 ### 4.17 Search
 

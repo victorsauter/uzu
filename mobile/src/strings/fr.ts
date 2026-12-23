@@ -2030,6 +2030,10 @@ export const fr = {
     'organization.not_found': 'Cette organisation n’existe pas ou plus.',
     'organization.forbidden': 'Tu n’as pas le droit de faire cela dans cette organisation.',
     'organization.closed': 'Cette organisation est fermée : elle ne peut plus être modifiée.',
+    'organization.review_required':
+      'Le nom et le type d’une organisation déjà validée ne peuvent plus être modifiés directement. Pour corriger une erreur, contacte l’équipe Uzu.',
+    'organization.changed_since_review':
+      'Le nom ou le type de cette organisation a changé depuis que tu l’as ouverte. Relis-la avant de la valider.',
     'organization.photo_limit':
       'Une organisation peut avoir 10 photos au maximum. Supprime-en une avant d’en ajouter une autre.',
     'organization.not_approved': 'Cette organisation n’est pas encore validée.',

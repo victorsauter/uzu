@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { useCareRequest } from '@/api/care';
 import { ApiError } from '@/api/errors';
+import { useRefusedAtOpening } from '@/api/refusals';
 import { useCreateCareReview, useReviewDuplicateSeen, useReviewedPerson } from '@/api/reviews';
 import type { CareRequest, CareReview } from '@/api/types';
 import { useSession } from '@/auth';
@@ -45,15 +46,16 @@ export default function ReviewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useGuardedRouter();
   const request = useCareRequest(id);
+  const refused = useRefusedAtOpening(request);
 
   if (request.isPending) {
     return (
       <FormScreen title={t.review.promptTitle} onCancel={() => router.back()} status="loading" />
     );
   }
-  // Only when the request was never read: read again under the form (a refused review does it), it may
-  // fail, and what was typed, or the reason of the refusal, stays.
-  if (request.isLoadingError) {
+  // Only when the request was never read, or is gone when the form opens: read again under the form (a
+  // refused review does it), it may fail, and what was typed, or the reason of the refusal, stays.
+  if (request.isLoadingError || refused) {
     return (
       <FormScreen
         title={t.review.promptTitle}

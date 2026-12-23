@@ -5,6 +5,7 @@ import { useDog, useUpdateDog, useUploadDogPhoto } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import { useDeleteDogPhoto } from '@/api/photos';
 import type { PickedPhoto } from '@/api/photoUpload';
+import { useRefusedAtOpening } from '@/api/refusals';
 import { DogForm, FormScreen } from '@/components';
 import { dogRights } from '@/lib/dogMembers';
 import { dogFormFrom, toUpdateDogRequest } from '@/lib/forms';
@@ -15,6 +16,7 @@ export default function EditDogScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useFocusedRouter();
   const dog = useDog(id);
+  const refused = useRefusedAtOpening(dog);
   const updateDog = useUpdateDog(id);
   const uploadPhoto = useUploadDogPhoto();
   const deletePhoto = useDeleteDogPhoto();
@@ -38,16 +40,16 @@ export default function EditDogScreen() {
   if (dog.isPending) {
     return <FormScreen title={t.dog.editTitle} onCancel={() => router.back()} status="loading" />;
   }
-  // The error only when there is nothing to edit: a dog read again under the form (a refused save does
-  // it) may fail, and what was typed stays.
-  if (dog.isLoadingError || !dogRights(dog.data.myRole).canEdit) {
+  // The error only when there is nothing to edit (never read, or gone when the form opens): a dog read
+  // again under the form (a refused save does it) may fail, and what was typed stays.
+  if (dog.isLoadingError || refused || !dogRights(dog.data.myRole).canEdit) {
     return (
       <FormScreen
         title={t.dog.editTitle}
         onCancel={() => router.back()}
         status="error"
         error={
-          dog.isLoadingError
+          dog.isLoadingError || refused
             ? {
                 error: dog.error,
                 notFoundTitle: t.dog.notFoundTitle,

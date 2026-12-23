@@ -1,4 +1,5 @@
 import { QueryCache, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { isDefinitiveError } from './errors';
 
@@ -51,4 +52,21 @@ export function setDataKeepingRefusal(
   const query = queryClient.getQueryCache().find({ queryKey });
   if (query && isRefusedForGood(query.state)) query.setState({ data });
   else queryClient.setQueryData(queryKey, data, options);
+}
+
+/**
+ * For the gate of a form about one thing, next to `query.isLoadingError`: true when the thing was
+ * already refused for good when the form opened, or is refused by the read that opening it started.
+ * Once the form is open on a thing that could be read, a refusal no longer replaces it: what was
+ * typed stays, and the next save says why it is refused.
+ */
+export function useRefusedAtOpening(query: {
+  data: unknown;
+  error: unknown;
+  isFetching: boolean;
+}): boolean {
+  const [opened, setOpened] = useState(false);
+  const refused = isRefusedForGood(query);
+  if (!opened && query.data !== undefined && !query.isFetching && !refused) setOpened(true);
+  return !opened && refused;
 }

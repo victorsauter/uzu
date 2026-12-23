@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { useGuardedRouter } from '@/lib/navigation';
 import { ApiError } from '@/api/errors';
 import { useOrganization, useUpdateOrganization } from '@/api/organizations';
+import { useRefusedAtOpening } from '@/api/refusals';
 import type { OrganizationDetail } from '@/api/types';
 import { FormScreen, OrganizationForm } from '@/components';
 import {
@@ -19,6 +20,7 @@ export default function EditOrganizationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useGuardedRouter();
   const organization = useOrganization(id);
+  const refused = useRefusedAtOpening(organization);
 
   if (organization.isPending) {
     return (
@@ -29,9 +31,9 @@ export default function EditOrganizationScreen() {
       />
     );
   }
-  // Only when there is nothing to edit: a page read again under the form (a refused save does it) may
-  // fail, and what was typed stays.
-  if (organization.isLoadingError) {
+  // Only when there is nothing to edit (never read, or gone when the form opens): a page read again
+  // under the form (a refused save does it) may fail, and what was typed stays.
+  if (organization.isLoadingError || refused) {
     return (
       <FormScreen
         title={t.organization.editTitle}

@@ -11,7 +11,7 @@ namespace Uzu.Api.Features.Photos;
 /// of a souvenir and a removed photo of an organisation page. The files go when every report on the content is <c>Closed</c>, and
 /// at the latest <see cref="PhotoProcessingOptions.RemovedRetention"/> (90 days) after the removal, whatever its reports say; the
 /// rows stay, <see cref="Photo.PurgedAt"/> is set, and the text copy kept with each report is untouched. A purged content can no
-/// longer be restored (409 <c>report.content_purged</c>). Content its author deleted is erased at once, files included (tasks 36, 44),
+/// longer be restored (409 <c>report.content_purged</c>). Content its author deleted is erased at once, files included,
 /// and never reaches this job. Called periodically by <see cref="Infrastructure.Jobs.BackgroundJobsService"/>; tests call it
 /// with a controlled clock.
 /// </summary>

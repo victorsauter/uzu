@@ -44,7 +44,7 @@ public sealed record MeResponse(
 /// <summary>
 /// Public profile of a user with their dogs (<c>GET /users/{id}</c>, V2 spec §3.3, §4.5). Never contains the e-mail,
 /// the point of the area (only its commune, <c>homeAreaLabel</c>, spec §4.2) nor the last active date (only the coarse
-/// <c>activeRecently</c>), and the summary of the reviews received. <c>canMessage</c> (task 56) is added by its task.
+/// <c>activeRecently</c>). Includes the summary of the reviews received.
 /// </summary>
 /// <param name="MemberSince">Date the account was created (Paris date).</param>
 /// <param name="ActiveRecently">Active within the last 7 days, and the person lets it be seen.</param>

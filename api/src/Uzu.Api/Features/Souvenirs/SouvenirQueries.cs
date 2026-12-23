@@ -12,8 +12,8 @@ namespace Uzu.Api.Features.Souvenirs;
 
 /// <summary>
 /// The single answer to "can this viewer read this souvenir?" (V2 spec §4.7, ADR 0051): the mandatory path of every
-/// read of a souvenir, of its photos, and of what hangs off it (paws and comments, task 45; feed, task 46; care
-/// journal, task 51). Composable queries, evaluated by the database with the rest, like <see cref="BlockQueries"/> and
+/// read of a souvenir, of its photos, and of what hangs off it (paws and comments, feed, care
+/// journal). Composable queries, evaluated by the database with the rest, like <see cref="BlockQueries"/> and
 /// <see cref="FriendQueries"/>, which they use.
 /// </summary>
 /// <remarks>
@@ -24,8 +24,8 @@ namespace Uzu.Api.Features.Souvenirs;
 /// <item><description>its author is not hidden for the viewer (a block in either direction);</description></item>
 /// <item><description>
 /// its audience allows it: <c>Members</c>, anyone; <c>Friends</c>, the author, their friends (<see cref="FriendQueries"/>)
-/// and the humans, whatever their role, of the tagged dogs (they are told by <c>dog_tagged</c>, task 45); for a souvenir
-/// linked to a care (its journal, task 51), also the care's carer and the humans, whatever their role, of the care's dogs.
+/// and the humans, whatever their role, of the tagged dogs (they are told by <c>dog_tagged</c>); for a souvenir
+/// linked to a care (its journal), also the care's carer and the humans, whatever their role, of the care's dogs.
 /// </description></item>
 /// </list>
 /// <para>

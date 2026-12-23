@@ -53,7 +53,7 @@ public sealed class CareApplication : IHasCreatedAt
 
     public DateTimeOffset CreatedAt { get; set; }
 
-    /// <summary>The care conversation opened with the application (task 56), between the creator and the candidate.</summary>
+    /// <summary>The care conversation opened with the application, between the creator and the candidate.</summary>
     public Conversation? Conversation { get; set; }
 }
 

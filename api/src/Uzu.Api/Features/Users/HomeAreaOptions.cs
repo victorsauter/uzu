@@ -19,7 +19,7 @@ public sealed class HomeAreaOptions
 
 /// <summary>
 /// Map defaults, read from the <c>Map</c> section: the reader's point when the request gives no position and the reader
-/// has no area (spec §3.4, §4.8). Used by the feed and the map (tasks 46 and 59).
+/// has no area (spec §3.4, §4.8). Used by the feed and the map.
 /// </summary>
 public sealed class MapOptions
 {

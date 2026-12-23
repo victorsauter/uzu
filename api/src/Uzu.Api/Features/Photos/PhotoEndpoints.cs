@@ -254,7 +254,7 @@ public static class PhotoEndpoints
     /// <summary>
     /// Deletes one of the caller's drafts, then its files after the commit. Someone else's draft, an attached
     /// photo or an unknown id: 404 <c>photo.not_found</c>, so that nothing tells them apart. The row is locked first:
-    /// a purge or an attachment (task 44) running at the same time either finishes before or finds it gone.
+    /// a purge or an attachment to a souvenir running at the same time either finishes before or finds it gone.
     /// </summary>
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteDraftPhoto(
         Guid id, ClaimsPrincipal principal, UzuDbContext db, IPhotoStorage storage, CancellationToken cancellationToken)

@@ -9,7 +9,8 @@ namespace Uzu.Api.Features.Souvenirs;
 /// A souvenir, text and photos, reportable by its readers (V2 spec §4.3, ADR 0049): <see cref="SouvenirQueries.CanReadAsync"/>.
 /// The copy is the text followed by the file names of its photos. Removal hides it at once from every reader (it
 /// leaves <see cref="SouvenirQueries.VisibleTo"/>, so every list, gallery and lookup); restoring brings it back unless
-/// the files of one of its photos still part of it were erased (a photo removed on its own and purged stays removed) (<see cref="Photo.PurgedAt"/>, set by the purge of task 62).
+/// the files of one of its photos still part of it were erased (<see cref="Photo.PurgedAt"/>, set by
+/// <see cref="RemovedContentPurgeJob"/>; a photo removed on its own and purged stays removed).
 /// A souvenir deleted by its author no longer exists: its reports keep their copy and answer 409 <c>report.no_content</c>.
 /// </summary>
 public sealed class SouvenirReportableContent : IReportableContent

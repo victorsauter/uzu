@@ -123,7 +123,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.ToTable(table => table.HasCheckConstraint(
             "ck_users_calendar_feed_with_creation", "(calendar_feed_id IS NULL) = (calendar_feed_created_at IS NULL)"));
 
-        // The map (carers around a point, task 59) and the feed (dogs and humans around a point) search the areas: a seek on
+        // The map (carers around a point) and the feed (dogs and humans around a point) search the areas: a seek on
         // the cell centres instead of a pass over every carer profile (400,000 accounts: 445 ms to 75 ms per read).
         builder.HasIndex(u => u.HomeArea).HasMethod("gist");
     }

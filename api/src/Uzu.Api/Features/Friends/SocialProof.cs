@@ -26,7 +26,7 @@ public static class SocialProof
         var mutualCount = await mutualIds.CountAsync(cancellationToken);
         var mutualNames = mutualCount == 0 ? [] : await NamesAsync(db, mutualIds, cancellationToken);
 
-        // Walks done together: the intersection of the two sets of walks done (task 40's single definition).
+        // Walks done together: the intersection of the two sets of walks done (the single definition of UserStats).
         var theirWalks = UserStats.WalkIdsDoneBy(db, userId, now);
         var walksTogether = await UserStats.WalkIdsDoneBy(db, viewerId, now)
             .Where(id => theirWalks.Contains(id))

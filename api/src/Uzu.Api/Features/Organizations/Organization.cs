@@ -18,7 +18,7 @@ public enum OrganizationStatus
 /// <summary>
 /// What an organisation is (V2 spec §2, §4.14, ADR 0054). Chosen at creation. Existing organisations became
 /// <see cref="Club"/>. The map shows <see cref="Club"/> and <see cref="Educator"/> as clubs, <see cref="Kennel"/> as
-/// kennels and <see cref="OtherProfessional"/> as professionals (task 59).
+/// kennels and <see cref="OtherProfessional"/> as professionals.
 /// </summary>
 public enum OrganizationKind
 {
@@ -106,7 +106,7 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.Property(o => o.PublicEmail).HasMaxLength(Organization.PublicEmailMaxLength);
         builder.Property(o => o.Location).HasColumnType("geography(Point, 4326)");
 
-        // The map (task 59) searches the organisations that have a point around a position.
+        // The map searches the organisations that have a point around a position.
         builder.HasIndex(o => o.Location).HasMethod("gist");
         builder.HasIndex(o => o.Status);
         builder.HasIndex(o => new { o.CreatedById, o.Status });

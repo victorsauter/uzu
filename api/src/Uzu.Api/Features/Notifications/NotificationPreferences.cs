@@ -23,7 +23,7 @@ public sealed class NotificationPreferences
     /// <summary>Friend requests and acceptances, paws, comments and dog tags (V2 spec §4.15).</summary>
     public bool Social { get; set; } = true;
 
-    /// <summary>Registrations of my dogs by a carer; care requests and cares from task 50 (V2 spec §4.15).</summary>
+    /// <summary>Registrations of my dogs by a carer, care requests and cares (V2 spec §4.15).</summary>
     public bool Care { get; set; } = true;
 
     public bool Allows(NotificationCategory category) => category switch

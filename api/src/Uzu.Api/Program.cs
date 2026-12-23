@@ -85,7 +85,7 @@ builder.Services.AddUzuDemoData();
 // Reports tell the administration through an interface: a log line and a push to the administrators (ADR 0036).
 builder.Services.AddScoped<IReportNotifier, AdminReportNotifier>();
 
-// Reportable content (spec §4.3): one registration per kind; tasks 44 to 67 add theirs here.
+// Reportable content (spec §4.3): one registration per kind of ReportContentKind.
 builder.Services.AddSingleton<IReportableContent, MessageReportableContent>();
 builder.Services.AddSingleton<IReportableContent, PhotoReportableContent>();
 builder.Services.AddSingleton<IReportableContent, FriendRequestReportableContent>();

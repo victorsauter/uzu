@@ -21,8 +21,8 @@ public enum SouvenirAudience
 
 /// <summary>
 /// The single content object of V2 (spec §3.2, §4.7, ADR 0051): a text, 1 to 6 photos (<see cref="Photo.SouvenirId"/>)
-/// and 0 to 10 tagged dogs. It serves the author's profile, the page of each tagged dog, the feed (task 46) and the
-/// care journal (task 51). Who sees it is decided in one place, <see cref="SouvenirQueries.VisibleTo"/>.
+/// and 0 to 10 tagged dogs. It serves the author's profile, the page of each tagged dog, the feed and the
+/// care journal. Who sees it is decided in one place, <see cref="SouvenirQueries.VisibleTo"/>.
 /// </summary>
 public sealed class Souvenir : IHasCreatedAt
 {
@@ -61,7 +61,7 @@ public sealed class Souvenir : IHasCreatedAt
 
     /// <summary>
     /// A cell centre (spec §4.7): the cell of the linked walk's meeting point, otherwise the author's area at
-    /// publication, otherwise null. Never a precise position. Used by the feed radius (task 46).
+    /// publication, otherwise null. Never a precise position. Used by the feed radius.
     /// </summary>
     public Point? Area { get; init; }
 
@@ -73,7 +73,7 @@ public sealed class Souvenir : IHasCreatedAt
     /// <summary>Removal by an administrator (spec §4.3): hidden at once from every reader.</summary>
     public DateTimeOffset? RemovedAt { get; set; }
 
-    /// <summary>Internal: when the last paw notification was sent (grouped hourly, task 45).</summary>
+    /// <summary>Internal: when the last paw notification was sent (grouped hourly).</summary>
     public DateTimeOffset? PawNotifiedAt { get; set; }
 
     public List<Photo> Photos { get; } = [];
@@ -111,7 +111,7 @@ internal sealed class SouvenirConfiguration : IEntityTypeConfiguration<Souvenir>
         builder.Property(s => s.Area).HasColumnType("geography(Point, 4326)");
         builder.ToTable(table => table.HasCheckConstraint("ck_souvenirs_walk_or_care", "walk_id IS NULL OR care_id IS NULL"));
 
-        // Feed radius (task 46), newest first everywhere, and a person's souvenirs.
+        // Feed radius, newest first everywhere, and a person's souvenirs.
         builder.HasIndex(s => s.Area).HasMethod("gist");
         builder.HasIndex(s => s.CreatedAt);
         builder.HasIndex(s => new { s.AuthorId, s.CreatedAt });

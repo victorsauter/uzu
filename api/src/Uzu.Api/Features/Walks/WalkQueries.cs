@@ -22,8 +22,8 @@ internal sealed record WalkRow(
 }
 
 /// <summary>
-/// Walk response fields added by later lots (series, organisations, blocks). They are part of
-/// the contract from Lot 2 so that the mobile app is written once; this is the single place to fill them.
+/// The fields of a walk response that come from the features around walks: weekly series, organisations and blocks. This
+/// is the single place to fill them, whatever the response.
 /// </summary>
 internal sealed record LaterLotFields(
     bool IsProfessional,

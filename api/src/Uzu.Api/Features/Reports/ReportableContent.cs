@@ -5,30 +5,30 @@ using Uzu.Api.Infrastructure.Persistence;
 namespace Uzu.Api.Features.Reports;
 
 /// <summary>
-/// Kinds of content a report can target (spec §2, §4.3). Each kind becomes reportable when a task registers its
-/// <see cref="IReportableContent"/>; until then, reporting it answers 404 with its code, like unknown content.
+/// Kinds of content a report can target (spec §2, §4.3). Each kind is reportable through its registered
+/// <see cref="IReportableContent"/>; without one, reporting it answers 404 with its code, like unknown content.
 /// </summary>
 public enum ReportContentKind
 {
-    /// <summary>A message of a conversation: walk, direct or care. Tasks 36 and 56.</summary>
+    /// <summary>A message of a conversation: walk, direct or care.</summary>
     Message,
 
-    /// <summary>A souvenir, text and photos. Task 44.</summary>
+    /// <summary>A souvenir, text and photos.</summary>
     Souvenir,
 
-    /// <summary>A photo of a souvenir (task 44) or of an organisation (task 58).</summary>
+    /// <summary>A photo of a souvenir or of an organisation.</summary>
     Photo,
 
-    /// <summary>A comment on a souvenir. Task 45.</summary>
+    /// <summary>A comment on a souvenir.</summary>
     Comment,
 
-    /// <summary>A care request, its note. Task 50.</summary>
+    /// <summary>A care request, its note.</summary>
     CareRequest,
 
-    /// <summary>A published review. Task 52.</summary>
+    /// <summary>A published review.</summary>
     Review,
 
-    /// <summary>The message of a friend request. Task 67.</summary>
+    /// <summary>The message of a friend request.</summary>
     FriendRequest,
 }
 
@@ -55,7 +55,7 @@ public sealed record ReportableItem(
 /// receives the request's <see cref="UzuDbContext"/>. Published content without an implementation is not done.
 /// </summary>
 /// <remarks>
-/// Adding a kind (tasks 44, 45, 50, 52, 58, 67): write a class implementing this interface next to the content,
+/// Adding a kind: write a class implementing this interface next to the content,
 /// register it with <c>AddSingleton&lt;IReportableContent, …&gt;()</c>, and test reporting, removal and restoration
 /// through the API. The 404 code of each kind is already in <see cref="ReportableContentRegistry.NotFoundCode"/>.
 /// </remarks>

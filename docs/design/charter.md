@@ -1012,6 +1012,9 @@ Order, top to bottom:
 5. A refused submit is explained once: on its field when the form draws that field (section 7), else in
    the ActionBar, just above the button (4.17). Never at the end of the scroll, where nobody sees it.
    `useFormSubmit` applies this for every form (ADR 0073).
+6. The error state replaces a form only when there is nothing to edit: when its data is read again and
+   that fails, the form stays with what was typed and its refusal. A page on which something is written
+   in place (a message, a comment, a reason) follows the same rule, unless the page is gone or hidden.
 
 ### 5.3 List and feed
 

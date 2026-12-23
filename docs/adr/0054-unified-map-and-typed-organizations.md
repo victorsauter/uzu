@@ -5,6 +5,7 @@
 - **Note:** "show everything, then filter", individuals in an approximate area, professionals at an exact point, and carers on the map only after opting in (off by default) are decisions of the project owner ([V2 scope](../scope-v2.md), question 24 of the [V2 plan](../plan-v2.md)).
 - **Amended:** 2026-12-02, see the last section (approximate places, filters, creation menu).
 - **Refines:** [ADR 0021](0021-map-and-mobile-location.md) (the map shows more than walks, with circles for individuals), [ADR 0028](0028-walks-map-and-sliding-panel.md) (the Walks tab becomes the map of everything; both views are kept) and [ADR 0030](0030-uzu-visual-identity.md) (one color token per pin type).
+- **Refined by:** [ADR 0078](0078-name-and-kind-of-an-approved-organization.md) (once approved, the name and kind change through an accepted request only).
 
 ## Context
 

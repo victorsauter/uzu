@@ -73,6 +73,7 @@ What the plan calls "what belongs to you": accounts, content, rules. Until this 
   - Context: administrators are designated by their e-mail (`Admin__Emails`); the deployment guide says a better administration tool should be planned if the pilot grows; tooled moderation is outside V1 ("when volume requires it").
   - Sources: [ADR 0020](adr/0020-admin-by-configured-emails.md), [deployment](deployment.md), [scope](scope-v1.md), [specification §7](specification-v1.md#7-choices-made-autonomously).
   - Decision: I think it would be great to build a view,
+  - Follow-up (23/12/2026): the reports have their screens in the app, « Modération », for administrators only ([ADR 0049](adr/0049-content-reports-and-moderation.md)); suspending the author of a content is done there too. The organizations are still approved through the `/admin` endpoints: the owner decided on 23/12/2026 what their screens list and how a change of name or kind is requested ([ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md), [V2 §4.14](specification-v2.md#414-map-and-typed-organizations)); they are specified, not built, and wait for mock-ups.
 
 - [x] **Suspended account that deletes its account (RF-1)** — Allow a suspended account to log in for this one action?
   - Context: the API accepts the deletion, but a suspended account can no longer authenticate: it is possible only during the 15 minutes of its open session. Review recommendation: allow it for this one action.
@@ -342,9 +343,9 @@ Nothing is abandoned: each subject is placed in a later stage. Common question: 
   - Decision: how so? or no auto-refresh?
 
 - [x] **Administration screen and link of the report notification** — Outside V1, to be built later?
-  - Context: the `report_created` notification has no link; ADR 0036 says an administration screen could later give it one.
+  - Context: in V1 the `report_created` notification had no link; ADR 0036 said an administration screen could later give it one.
   - Source: [ADR 0036](adr/0036-suspension-and-reports.md).
-  - Decision: 
+  - Decision: built in V2 ([ADR 0049](adr/0049-content-reports-and-moderation.md)): the notification opens the report in « Modération ».
 
 - [x] **Updates without going through the stores (`expo-updates`)** — Add them later?
   - Context: not installed; the EAS channel is ready for later. The scope reminds that Expo makes it possible to fix application code without going back through store validation (deduced: to decide before publication).

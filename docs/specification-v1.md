@@ -14,8 +14,8 @@ This document turns the [V1 scope](scope-v1.md) into a data model, rules and end
 | §4.1 | Humans; then dogs: primary owner, co-owners and regular carers instead of equal owners, removal of a human, hand-over, end of some invitations (ADR 0072), codes `dog.has_other_owners` and `dog.already_owner` removed | §4.5, §4.9, §1.1 |
 | §4.3 | Who may register a dog: carers too, no longer its owners only | §4.10 |
 | §4.4 | Messages; the table of notifications | §4.13, §4.15 |
-| §4.6 | Completed: kind, contact details, exact point and photos of an organization | §4.14 |
-| §4.7 | Blocking hides both ways; reports may target content; a suspension also hides content | §4.4, §4.3, §4.16 |
+| §4.6 | Completed: kind, contact details, exact point and photos of an organization; name and kind locked once approved, then changed through a request (ADR 0078) | §4.14 |
+| §4.7 | Blocking hides both ways; reports may target content; a suspension also hides content; approving and rejecting an organization (ADR 0078) | §4.4, §4.3, §4.16, §4.14 |
 | §4.8 | Completed: what a deletion does to V2 data, to shared dogs and to the contact details of a closed organization | §4.16 |
 | §5 | Changed endpoints: dogs, invitations, registrations, reports, organizations, preferences | §5 |
 | §7 (administration without a screen) | Moderation screen in the app | §4.3 |

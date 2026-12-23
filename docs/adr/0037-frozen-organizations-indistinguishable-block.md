@@ -5,6 +5,7 @@
 - **Note:** rules 1 and 2 are decisions of the project owner; the anti-race mechanism is a choice of the API agent.
 - **Refined by:** [ADR 0042](0042-dog-linked-to-several-humans.md) (the 20-dog cap is counted on the human's links, shared dogs included).
 - **Refined by:** [ADR 0048](0048-mutual-blocking-and-content-hiding.md) (blocking hides profiles and content both ways) and [ADR 0056](0056-friends-and-friend-requests.md) (blocking deletes friendship, indistinguishable from an ignored request).
+- **Refined by:** [ADR 0078](0078-name-and-kind-of-an-approved-organization.md) (name and kind stay locked after an approval is withdrawn; the lock order goes on with organizations, then change requests).
 
 ## Context
 

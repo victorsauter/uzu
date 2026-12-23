@@ -34,7 +34,7 @@ Unchanged: base `/api/v1`, JSON, identifiers, dates, authentication, tokens, `pr
 - **Photos.** A souvenir or organization photo is a `Photo` entity with a thumbnail (§4.1). `photoUrl`, `url` and `thumbnailUrl` are relative paths (`/photos/...`), served without authentication under a random name, as in V1 (ADR 0010, 0046). In production, files live in S3-compatible object storage hosted in the European Union, in a private bucket (the API relays the bytes); local disk is only for development and tests (`Storage__*` variables, [deployment guide](deployment.md)).
 - **Positions.** A coordinate received for a human's area is never stored as received, never written to a log, never echoed in an error message (§4.2).
 - **Mandatory paths.** Every content read goes through `BlockQueries` (§4.4); every "is this a friend?" test and every "Friends only" audience goes through `FriendQueries` (§4.6).
-- **Sensitive writes.** These endpoint names are added to `RateLimiting.SensitiveEndpoints` (ADR 0031): `uploadDraftPhoto`, `sendFriendRequest`, `acceptFriendRequest`, `createSouvenir`, `createComment`, `pawSouvenir`, `createCareRequest`, `applyToCareRequest`, `createCareReview`, `startDirectConversation`, `postConversationMessage`, `addOrganizationPhoto`. Beyond the limit: 429 `rate_limit.exceeded`.
+- **Sensitive writes.** These endpoint names are added to `RateLimiting.SensitiveEndpoints` (ADR 0031): `uploadDraftPhoto`, `sendFriendRequest`, `acceptFriendRequest`, `createSouvenir`, `createComment`, `pawSouvenir`, `createCareRequest`, `applyToCareRequest`, `createCareReview`, `startDirectConversation`, `postConversationMessage`, `addOrganizationPhoto`. Beyond the limit: 429 `rate_limit.exceeded`. With the change requests (built later, §4.14) are added `createOrganization`, `adminApproveOrganization`, `adminRejectOrganization` and the endpoints that file a change request, ask for a new validation, accept a change request and decline one: each of them notifies someone.
 
 ### 1.1 New error codes
 
@@ -82,6 +82,18 @@ Unchanged: base `/api/v1`, JSON, identifiers, dates, authentication, tokens, `pr
 | `conversation.not_found` | 404 | Any read or write on a conversation id that is unknown, that one is not a member of, or that a block hides (`POST /conversations/direct` towards a hidden person answers `user.not_found` instead) |
 | `conversation.not_allowed` | 403 | Direct conversation or send refused by the contact rules (§4.13) |
 | `organization.photo_limit` | 409 | 11th photo of an organization |
+| `organization.review_required` | 409 | Direct change of the name or kind of an organization approved once (§4.14) |
+| `organization.changed_since_review` | 409 | Approval of a name or kind that is no longer the current one (§4.14) |
+
+Specified here, built later with the change requests (§4.14, ADR 0078):
+
+| Code | Status | When |
+| --- | --- | --- |
+| `organization.not_rejected` | 409 | Asking for a new validation of an organization that is not `Rejected` |
+| `organization_change.not_found` | 404 | Unknown change request |
+| `organization_change.already_pending` | 409 | A change request of this organization is already waiting |
+| `organization_change.not_pending` | 409 | Withdrawing, accepting or declining a change request that is no longer waiting |
+| `organization_change.unchanged` | 409 | Change request for the current name and kind |
 
 **Removed codes:** `dog.has_other_owners` (replaced by `dog.not_primary_owner`, §4.9) and `dog.already_owner` (replaced by `dog.already_member`).
 
@@ -108,6 +120,7 @@ V1 enumerations remain (V1 §2). New or changed:
 | `DogMyRole` | `PrimaryOwner`, `CoOwner`, `Carer` | « Propriétaire », « Copropriétaire », « Gardien régulier » |
 | `BroughtAs` | `Owner`, `RegularCarer`, `OneOffCarer` | « Propriétaire », « En garde », « En garde » (the one-off carer is shown as « Garde en cours » on the dog page) |
 | `OrganizationKind` | `Club`, `Educator`, `Kennel`, `OtherProfessional` | « Club », « Éducateur », « Pension », « Autre professionnel » |
+| `OrganizationChangeRequestStatus` (built later, §4.14) | `Pending`, `Accepted`, `Declined`, `Withdrawn` (by the owner), `Cancelled` (the organization closed) | To be written with the mock-ups |
 | `ConversationKind` | `Walk`, `Direct`, `Care` | « Balade », « Privée », « Garde » |
 | `ConversationFilter` | `All`, `Walks`, `Direct`, `Care` | « Toutes », « Balades », « Privées », « Gardes » |
 | `FriendshipStatus` | `Pending`, `Accepted` | « En attente », « Amis » |
@@ -138,6 +151,8 @@ Conventions: `Guid` for identifiers, UTC `DateTimeOffset` for instants, `geograp
 | `Message` | `conversationId` replaces `walkId` (deleted with the conversation); `removedAt` (null). Migration `AddConversations` creates one conversation per walk that has messages and attaches every message to it, order kept, with rollback | 36, 56 |
 | `Report` | `contentKind` (`ReportContentKind`, null), `contentId` (null, no foreign key: polymorphic target), `contentSnapshot` (text ≤ 2,000, null); `targetUserId` receives the content author; index on (`contentKind`, `contentId`) | 36 |
 | `Organization` | `kind` (`OrganizationKind`, required; `Club` for existing ones); `location` (exact point, null); `addressLabel` (≤ 160, null); `phone` (≤ 30, null); `website` (≤ 200, `https` only, null); `publicEmail` (≤ 320, null) | 58 |
+| `Organization` | `approvedAt` (instant, null: the first approval; kept after a withdrawal, never cleared; locks the name and kind, §4.14). Existing rows: set for every `Approved` organization, and for a `Rejected` one that has a walk or a member other than its owner, since both required an approval; the real date is not known for them. Rows created already `Approved`, without going through `approve` (the demo data), set it too | DEV-226, lock |
+| `Organization` | `rejectionReason` (3 to 500 characters, null: set by a rejection, cleared by an approval; null for the organizations rejected before it exists) | DEV-226, built later (§4.14) |
 | `NotificationPreferences` | `care`, `social` (booleans, true by default) | 50, 67 |
 
 ### 3.2 New entities
@@ -275,6 +290,22 @@ Indexes on (`careRequestId`, `startsAt`) and (`carerId`, `startsAt`).
 
 **`IdentityHold`** (ADR 0075, §4.16): what is kept of a deleted account that was suspended or blocked. `id`, `kind` (`Suspension`, `Block`), `identityHash` (keyed hash of the sign-in provider and subject, 64 hexadecimal characters, indexed), `blockerId` (set if and only if `Block`; deleted with the blocker), `expiresAt` (indexed). No other data of the deleted person, and never exposed by the API. Migration `AddIdentityHolds`.
 
+**`OrganizationChangeRequest`** (ADR 0078, §4.14; specified here, built later): a request to change the name or kind of an organization approved once. Deleted with the organization.
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| `id` | Guid | Key |
+| `organizationId` | Guid | Deleted with the organization |
+| `previousName`, `previousKind` | text, `OrganizationKind` | The values in force when the request is sent; never modified |
+| `requestedName`, `requestedKind` | text, `OrganizationKind` | Complete values: the one that does not change is copied; never modified |
+| `status` | `OrganizationChangeRequestStatus` | `Pending` at creation |
+| `decisionReason` | text of 3 to 500, null | Set when the request is declined |
+| `requestedById`, `decidedById` | Guid, null | Null if account deleted |
+| `createdAt` | instant | |
+| `decidedAt` | instant, null | |
+
+Partial unique index on (`organizationId`) where `status` is `Pending`: one waiting request per organization. Index on (`status`, `createdAt`) for the administrator's list.
+
 ### 3.3 Main responses
 
 Fields added to V1 responses, and new responses. The camelCase names are those expected in `openapi.json`.
@@ -315,6 +346,9 @@ Fields added to V1 responses, and new responses. The camelCase names are those e
 | `MessageResponse` | V1 (`id`, `text`, `createdAt`, `author`, `isMine`) + `removed`, `hidden`; `text` empty and `author` null if either is true |
 | `PlaceResponse` | `kind`, `id`, `title`, `subtitle`, `latitude`, `longitude`, `approximate`, `radiusMeters` (set for the `Carer` and `CareRequest` kinds, whose point is a cell center, formula of §4.2; null for exact points), `photoUrl` (null), `userId`, `organizationId`, `careRequestId` |
 | `OrganizationDetailResponse` | V1 + `kind`, `latitude`, `longitude`, `addressLabel`, `phone`, `website`, `publicEmail`, `photos[]` |
+| `OrganizationDetailResponse`, built later (§4.14) | + `approvedAt` (null), `rejectionReason` (null), `changeRequest` (null: `id`, previous and requested name and kind, `status`, `decisionReason`, `createdAt`, `decidedAt`). Who receives them: §4.14 |
+| `AdminOrganizationResponse`, built later (§4.14) | V1 + `kind`, owner, contacts, `approvedAt`; read alone, also the photos, `rejectionReason` and the earlier change requests |
+| Change request read by an administrator, built later (§4.14) | The request, its organization, who sent it and who decided (null if account deleted); read alone, also the earlier requests of the organization |
 | `AdminReportResponse` | V1 + `contentKind`, `contentId`, `contentSnapshot`, `content` (`{ exists, removedAt, purged, currentText, photos[] }`, null without content) |
 | `NotificationPreferencesResponse` | V1 + `care`, `social` |
 
@@ -625,7 +659,7 @@ Complements V1 §4.3; the rest of V1 §4.3 is unchanged.
 
 New (ADR 0053). Care is free and unpaid; Uzu puts people in touch, without guaranteeing anything: the app shows the disclaimer « Uzu met en relation… » before the first request or application; it is accepted once and remembered on the device.
 
-**Lock order.** Every transaction that locks several kinds of rows takes the locks in one order: account, care request, dogs, walks (ADR 0037, 0050, 0053). Accepting an application locks the request, then the dogs. Deleting a dog, deleting an account and suspending an account therefore lock the affected care requests **before** the dog rows, so that they cannot deadlock with an acceptance.
+**Lock order.** Every transaction that locks several kinds of rows takes the locks in one order: account, care request, dogs, walks, organizations, change requests of organizations (ADR 0037, 0050, 0053, 0078; the last kind is built later, §4.14). A change to the photos of an organization page locks the photo after the organization. Accepting an application locks the request, then the dogs. Deleting a dog, deleting an account and suspending an account therefore lock the affected care requests **before** the dog rows, so that they cannot deadlock with an acceptance.
 
 **Request.** `POST /care-requests { kind, place, startsAt, endsAt, dogIds[1..5], repeatWeekly, repeatUntil?, note, targetUserId?, isPublished }`.
 
@@ -742,7 +776,7 @@ Replaces V1 §4.4 for messages (ADR 0052). The notifications table is in §4.15.
 Complements V1 §4.6 (ADR 0054).
 
 - An organization has a kind (`kind`, required at creation), an optional exact point entered by its manager, a displayed address, and optional contacts (phone, `https` website, public e-mail). It is still validated by hand (`Approved`, V1); a showcase page is visible to others only if `Approved`. No booking and no calendar in V2.
-- Only the manager (the organization's `Owner`) edits the page and its photos: `POST /organizations/{id}/photos { photoId }` (a draft of the caller), `DELETE /organizations/{id}/photos/{photoId}`.
+- Only the manager (the organization's `Owner`) edits the page and its photos (once approved, not the name nor the kind: see below): `POST /organizations/{id}/photos { photoId }` (a draft of the caller), `DELETE /organizations/{id}/photos/{photoId}`.
 - `GET /places?lat&lng&radiusKm&kinds&size&careKinds&limit` returns pins other than walks, sorted by distance; walks stay on `GET /walks`. `radiusKm` defaults to 15, 100 at most; 200 results at most; `kinds` filters (all by default); without `lat` and `lng`, the default point (§3.4).
 - Two optional filters narrow the pins of people, in the database query, so that `limit` still returns the nearest pins that match; absent, they change nothing:
   - `size` (one `DogSize`: `Small`, `Medium`, `Large`) is the size of the reader's dog: only the `Carer` pins whose profile accepts that size remain. Organizations and care requests (which are about other people's dogs) are not affected.
@@ -766,6 +800,86 @@ Complements V1 §4.6 (ADR 0054).
 | Website not `https`, malformed e-mail or phone | 400 `validation.failed` |
 | `radiusKm` above 100, `limit` above 200 | 400 `validation.failed` |
 | Unknown `kinds`, `careKinds` or `size` value | 400 `validation.failed` (on the parameter) |
+
+**Name and kind of an approved organization: the lock** (ADR 0078, DEV-226, built first). Completes V1 §4.6. An organization approved once no longer changes its name or its kind directly. The description, city, photos, contacts, address and point stay freely editable. Here and in the change requests below, "default" marks a rule proposed to the project owner, who may still change it. A rule without that mark is either a decision of the owner of 23/12/2026 (the rule and the seven answers listed in ADR 0078) or a technical choice, which waits for the owner together with the data model of ADR 0078.
+
+| Rule | Behaviour |
+| --- | --- |
+| First approval | Sets `approvedAt`, which nothing clears afterwards |
+| `PATCH /organizations/{id}` with a different `name` or `kind` once `approvedAt` is set | 409 `organization.review_required`, and nothing of the request is saved. The same after a withdrawal of the approval (default): the name still shows on the walks already planned, which stay public (ADR 0037) |
+| The same with an unchanged `name` and `kind` | Accepted, and the other fields are saved. Names are compared without the spaces around them |
+| Organization never approved (`Pending` or `Rejected`) | Everything stays editable, name and kind included (default) |
+| `POST /admin/organizations/{id}/approve { name, kind }` | Both required: the values the administrator read. No longer the current ones: 409 `organization.changed_since_review`, nothing is approved (default). Repeating an approval with the same values changes nothing and notifies nobody |
+| Concurrency | The update, the approval and the rejection lock the organization row, then read its status; the owner is notified after the commit |
+| `Closed` organization | 409 `organization.closed`, as in V1 |
+
+- An administrator can open the page of an organization whatever its status (`GET /organizations/{id}`): it gives the name and kind to send back.
+- Until the change requests below are built, the administrator corrects the name of an approved organization on request. The app offers the owner no other way.
+
+**Change requests and administration of the organizations** (ADR 0078, DEV-226). Specified here, built later: until then none of what follows exists, up to the end of §4.14. The screens also wait for mock-ups approved by the project owner.
+
+*The request*
+
+| Rule | Behaviour |
+| --- | --- |
+| Filing: `POST /organizations/{id}/change-requests { name?, kind? }` | The `Owner` only (default); 403 `organization.forbidden` otherwise. A missing value means the current one. The name follows the rule of the creation (3 to 80 characters) |
+| Before the answer | The current name and kind stay in force and shown everywhere. A requested value never appears in the search, the pins, the walks, the feed or the public page |
+| One at a time | 409 `organization_change.already_pending`. There is no other limit than the sensitive writes (§1) |
+| Same name and kind as today | 409 `organization_change.unchanged` |
+| Correcting a waiting request | The owner withdraws it (`DELETE /organizations/{id}/change-requests/{requestId}`) and sends another. The row stays, `Withdrawn` |
+| Accepting | Applies the requested name and kind together. It does not approve again an organization whose approval was withdrawn |
+| Declining | Requires a reason of 3 to 500 characters (400 `validation.failed`). The name and kind do not change |
+| Repeating the same decision | Changes nothing and notifies nobody. Any other action on a request that no longer waits: 409 `organization_change.not_pending` |
+
+| State of the organization | Filing | Withdrawing, accepting, declining |
+| --- | --- | --- |
+| Never approved (`approvedAt` null) | 409 `organization.not_approved`: the page is edited directly | No request can exist |
+| `Approved` | Allowed | Allowed |
+| Approved once, not approved now: `Rejected` (approval withdrawn), or `Pending` (new validation asked for) | Allowed (default) | Allowed: the waiting request keeps waiting (default) |
+| `Closed` | 409 `organization.closed` | 409 `organization_change.not_pending`: closing cancelled the request, without a notification (default) |
+
+*Refusing an organization, withdrawing an approval, asking again*
+
+- `POST /admin/organizations/{id}/reject { reason }` requires a reason of 3 to 500 characters, kept in `rejectionReason`. The same endpoint refuses a new organization and withdraws an approval (« Retirer la validation »); `approvedAt` tells them apart. Repeating it changes nothing: the first reason stays and nobody is notified again. That a withdrawal needs a reason too is to be confirmed ("Still to settle").
+- `POST /organizations/{id}/resubmit` (« Demander une nouvelle validation »), `Owner` only: `Rejected` becomes `Pending`, after a refusal as after a withdrawal. It counts toward the three `Pending` organizations of a person (409 `organization.too_many_pending`). Not `Rejected`: 409 `organization.not_rejected`. An organization approved once keeps its name and kind locked meanwhile (default), and its waiting change request, if any, is left as it is.
+- A weekly series stopped by a withdrawal does not start again with a new approval (V1 §4.6).
+
+*Who reads what* (fields of `GET /organizations/{id}`)
+
+| Field | `Owner` | `Educator` | Anyone else, administrators included |
+| --- | --- | --- | --- |
+| `changeRequest`, waiting | Yes | Yes | Null |
+| `changeRequest`, declined, with its reason | Yes, for 30 days after the decision or until they send another request (default) | Null | Null |
+| `rejectionReason` | Yes | Null | Null |
+| `approvedAt` | Yes | Yes | Yes |
+
+An ordinary member can open the page of their organization when it is not approved: the limits above apply there too. Administrators read the reasons and the requests through `/admin`. When they decide, they see the earlier requests of the organization: old and new values, answer, reason and date (default). An administrator may decide on their own organization (default).
+
+*Locks.* In the order of §4.11. The status is read after the lock, the notification leaves after the commit. A decision first takes `FOR KEY SHARE` on the administrator's own account. A rejection locks no walk. Besides one test per rule, these races are tested: an update against an approval, two requests filed at once, an acceptance against a withdrawal or a refusal, an acceptance against the deletion of the owner's account.
+
+*In the app.* When an answer arrives or a decision is taken, the page, « Mes organisations », the walks, the map pins and the search are refreshed. Nothing read through `/admin` is saved on the device. A page saved by an earlier version has none of the new fields: a missing value means none. A refusal reason is saved with the page on the owner's phone only, like the rest of the page (ADR 0063).
+
+*What the screens must show.* The mock-ups decide where and how.
+
+| Who | What |
+| --- | --- |
+| Administrator | How many organizations and change requests wait. The organizations that wait, and those approved and refused. For one organization: everything a visitor would see, its owner, its number of members, its dates and its earlier refusal; the possible actions (approve, refuse with a reason, « Retirer la validation »), and before a withdrawal all its effects: page hidden, no new registration, walks already planned kept under the organization's name, weekly walks stopped. For one change request: the old and new values side by side, which one does not change, the earlier requests; accept, or refuse with a reason. When the values changed or the request no longer waits: what changed |
+| Owner | That the name and kind of an approved organization change through a request, and that the current ones stay until the answer. The waiting request, and a way to withdraw it. A refused change, its reason, and the possibility to ask again. For a refused organization or a withdrawn approval, two different texts, the reason (or its absence for an old refusal) and « Demander une nouvelle validation » |
+| Educator | The waiting change, without an action. The status of the organization, without the reason |
+| Ordinary member, visitor | Nothing about a change request |
+
+« Mes organisations » shows no badge for a waiting change (default).
+
+**Still to settle** (change requests and administration)
+
+- **Correcting a name until the requests exist.** The administrator does it on request, but no endpoint does it: today it means changing the database directly.
+- **Where the owner asks**: from the edit form or from a separate step, and what happens when the description and the name are changed together.
+- **The French texts** of the notifications (§4.15), of the statuses and of the screens; and whether the reason is written in the notification itself, visible on a locked phone, or only in the app.
+- **Reason of a withdrawal.** The owner's answer on the mandatory reason was given about refusals. It is applied to a withdrawal too, which is the same operation; to be confirmed.
+- **Long lists.** `limit` is 100 at most and the lists of the administration have no cursor: beyond 100 approved organizations, the others cannot be reached.
+- **Organization sent again.** How the administrator tells it from a new one when the earlier refusal has no reason (refused before the reasons existed).
+- **Line of the organization on a walk page** when the organization is no longer approved: its name shows, but a visitor cannot open its page.
+- **Retention** of the earlier requests and of the reasons, which can carry a person's name: for the lawyer.
 
 ### 4.15 Notifications
 
@@ -800,6 +914,19 @@ Replaces the table of V1 §4.4. V1 sending rules remain: best-effort delivery th
 - In this table, the dog's owners are the primary and the co-owners.
 - **Link of `message_posted`.** `uzu://conversations/{id}` is the single link for every conversation. For a walk conversation, this route redirects to the existing screen `walks/[id]/messages`; direct and care conversations open in the Discussions tab.
 
+**Organizations** (§4.14, ADR 0078; specified here, built later). All are always sent, whatever the preferences (default for those sent to the `Owner`; those sent to administrators follow `report_created`). The French texts are still to be written; those sent to administrators say only that something is waiting, without a name, as for `report_created`.
+
+| Type | Event | Recipients | Link |
+| --- | --- | --- | --- |
+| `organization_submitted` | New organization, or new validation asked for | Administrators except the author | `uzu://admin/organizations/{id}` |
+| `organization_change_requested` | Change request filed | Administrators except the author | `uzu://admin/organization-change-requests/{id}` |
+| `organization_change_accepted` | Change request accepted | The organization's `Owner` | `uzu://organizations/{id}` |
+| `organization_change_declined` | Change request declined | The organization's `Owner` | `uzu://organizations/{id}` |
+| `organization_rejected` | Organization refused, or approval withdrawn | The organization's `Owner` | `uzu://organizations/{id}` |
+
+- `organization_approved` becomes always sent too, instead of following `registrations` (V1 §4.4) (default).
+- The members are not told when an accepted change renames their organization (default). An administrator who decides on their own organization is not notified (V1 rule: never the actor).
+
 ### 4.16 Account suspension and deletion
 
 Complements V1 §4.7 (suspension) and V1 §4.8 (deletion), which remain true for V1 data. A suspended account can still delete itself; its contents are hidden while it is suspended and come back on reinstatement, but what the suspension cancelled is not restored.
@@ -833,6 +960,8 @@ Complements V1 §4.7 (suspension) and V1 §4.8 (deletion), which remain true for
 | Reports made and received | Kept | Kept, `reporterId` or `targetUserId` null (V1) |
 | Organization photos uploaded | Kept | Kept, `uploaderId` null |
 | Organizations of which they are the sole `Owner` | Kept | `Closed` (V1), with their phone, public e-mail, website, address label and point erased |
+| Waiting change request of such an organization (built later, §4.14) | Kept, still waiting (default) | `Cancelled` with the closing, without a notification |
+| Change requests they sent or decided (built later, §4.14) | Kept | Kept, `requestedById` or `decidedById` null |
 | Notification preferences (`care`, `social` included), devices | Devices deleted (V1) | Deleted (V1) |
 | Suspension; blocks others put on the account | Kept | Held as a keyed hash of the sign-in identity (below); the blocks themselves are deleted (V1) |
 
@@ -1020,11 +1149,24 @@ All under `/api/v1`. V1 endpoints remain (V1 §5), except as stated here. Lists 
 
 | Method and path | Purpose |
 | --- | --- |
-| `POST /organizations`, `PATCH /organizations/{id}` | V1 + `kind`, `latitude`, `longitude`, `addressLabel`, `phone`, `website`, `publicEmail` |
+| `POST /organizations`, `PATCH /organizations/{id}` | V1 + `kind`, `latitude`, `longitude`, `addressLabel`, `phone`, `website`, `publicEmail`. `PATCH` refuses a different `name` or `kind` once the organization was approved (§4.14) |
 | `GET /organizations/{id}` | Showcase page (`OrganizationDetailResponse`) |
 | `POST /organizations/{id}/photos { photoId }`, `DELETE /organizations/{id}/photos/{photoId}` | Page photos (manager) |
 | `GET /places?lat&lng&radiusKm&kinds&size&careKinds&limit` | Pins other than walks (`PlaceResponse`) |
 | `GET /search?q&lat&lng&limit` | Organizations and members that match a text (`SearchResponse`, §4.17) |
+
+### Validation of organizations and change requests (§4.14, ADR 0078)
+
+| Method and path | Purpose | Built |
+| --- | --- | --- |
+| `POST /admin/organizations/{id}/approve { name, kind }` | Approve the values read (body added to V1) | With the lock |
+| `POST /admin/organizations/{id}/reject { reason }` | Refuse, or withdraw the approval (body added to V1) | Later |
+| `GET /admin/organizations?status&limit`, `GET /admin/organizations/{id}` | V1 list with more fields; one organization with its photos, reason and earlier requests (new) | Later |
+| `POST /organizations/{id}/change-requests { name?, kind? }` | File a change request (201) | Later |
+| `DELETE /organizations/{id}/change-requests/{requestId}` | Withdraw the waiting request | Later |
+| `POST /organizations/{id}/resubmit` | Ask for a new validation | Later |
+| `GET /admin/organization-change-requests?status&limit`, `GET /admin/organization-change-requests/{id}` | Change requests, oldest first; one request with the earlier ones | Later |
+| `POST /admin/organization-change-requests/{id}/accept`, `POST /admin/organization-change-requests/{id}/decline { reason }` | Decide | Later |
 
 ### Lot 7 — Finishing
 
@@ -1079,7 +1221,7 @@ Questions 1, 2, 3, 5 and 24 are settled by the project owner and written here as
 | 16 | "Active recently" | Shown by default, to within 7 days, can be hidden |
 | 17 | Kennels and professionals | Typed organization, validated by hand; exact address public |
 | 18 | Categories 1 and 2 | Optional field on the dog, leash and muzzle reminder; wording to be validated by the lawyer |
-| 19 | Administration screen | Moderation screen in the app, administrators only; no web version |
+| 19 | Administration screen | Moderation screen in the app, administrators only; no web version. Screens for the organizations: specified, built later (§4.14, ADR 0078) |
 | 20 | Identity verification | V3 |
 | 21 | Request for a dog with several owners | The creator chooses the carer; the other owners see request and care and can cancel them |
 | 22 | Photos in messages | Not in V2 |
@@ -1147,5 +1289,6 @@ These points were missing from the plan or ambiguous in it; here is the reading 
 ### 7.3 Still to confirm
 
 - ADRs 0046 to 0056 were accepted on 23/12/2026; no review of this specification itself by the project owner is recorded.
+- [ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md) is « Proposed »: the rule and the seven answers of the project owner are final, but the data model and the technical choices, the rules marked "default" and the points "Still to settle" of §4.14 wait for the owner.
 - The new notification texts, except those given by the plan (`content_removed`, `friend_request`, `friend_accepted`), are proposals.
 - The legal points of the [V2 scope](scope-v2.md) (care, dog categories, reviews, retention, location) may change rules in this document.

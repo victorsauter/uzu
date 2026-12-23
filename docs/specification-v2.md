@@ -814,7 +814,7 @@ Complements V1 §4.6 (ADR 0054).
 | `Closed` organization | 409 `organization.closed`, as in V1 |
 
 - An administrator can open the page of an organization whatever its status (`GET /organizations/{id}`): it gives the name and kind to send back.
-- Until the change requests below are built, the administrator corrects the name of an approved organization on request. The app offers the owner no other way.
+- Until the change requests below are built, the administrator corrects the name or the kind of an approved organization on request. The app offers the owner no other way.
 
 **Change requests and administration of the organizations** (ADR 0078, DEV-226). Specified here, built later: until then none of what follows exists, up to the end of §4.14. The screens also wait for mock-ups approved by the project owner.
 
@@ -872,7 +872,7 @@ An ordinary member can open the page of their organization when it is not approv
 
 **Still to settle** (change requests and administration)
 
-- **Correcting a name until the requests exist.** The administrator does it on request, but no endpoint does it: today it means changing the database directly.
+- **Correcting a name or a kind until the requests exist.** The administrator does it on request, but no endpoint does it: the interim procedure changes the database directly ([deployment guide](deployment.md#5-minimal-monitoring), section 5). The owner still has to decide whether that is enough until the requests are built, or whether an endpoint is wanted before.
 - **Where the owner asks**: from the edit form or from a separate step, and what happens when the description and the name are changed together.
 - **The French texts** of the notifications (§4.15), of the statuses and of the screens; and whether the reason is written in the notification itself, visible on a locked phone, or only in the app.
 - **Reason of a withdrawal.** The owner's answer on the mandatory reason was given about refusals. It is applied to a withdrawal too, which is the same operation; to be confirmed.

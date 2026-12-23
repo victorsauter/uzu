@@ -21,7 +21,7 @@ Around these holes, the review loop is incomplete: a rejection sends no notifica
 
 | Question | Answer |
 | --- | --- |
-| Lock now, before requests exist? | Yes. Once approved, an organization can no longer change its name or kind directly. Until requests exist, the administrator corrects a name on request |
+| Lock now, before requests exist? | Yes. Once approved, an organization can no longer change its name or kind directly. Until requests exist, the administrator corrects a name or a kind on request |
 | 1. What can the owner do while a request waits? | Cancel it and send another. Only one waits at a time |
 | 2. Who sees that a change is waiting? | The organization's owner and its educators. Visitors and ordinary members see nothing |
 | 3. What does a refusal send? | A notification, with a **mandatory** reason, for a refused change and for a refused organization. Only the owner reads the reason |
@@ -69,7 +69,7 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 
 ## Consequences
 
-- **Between the lock and the requests, an honest owner cannot rename their organization in the app.** The administrator corrects it on request, and no endpoint does that: it is a change made directly in the database.
+- **Between the lock and the requests, an honest owner cannot change the name or the kind of their organization in the app.** The administrator corrects a name or a kind on request, and no endpoint does that: it is a change made directly in the database, described in the [deployment guide](../deployment.md#5-minimal-monitoring), section 5.
 - App versions already installed always send the name and the kind. A refused rename shows them a general error, and nothing else in that form is saved.
 - Organizations that exist before the lock are marked as approved once when they are `Approved`, or `Rejected` with a walk or a membership other than the owner's, whatever its status, since a walk and a join request both required an approval. An organization approved, then withdrawn, without a walk, another member or a join request is missed: its name stays editable, but shows nowhere publicly. The real date of an earlier approval is not known. The demo data creates organizations already `Approved`, without going through `approve`: it sets `approved_at` too.
 - Past renames cannot be detected: there is no history. The approved organizations should be read again once, when the lock is live.
@@ -92,4 +92,4 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 ## Open questions for the project owner
 
 - Confirm or change the defaults, and accept the data model.
-- The points "Still to settle" of the [V2 specification](../specification-v2.md), §4.14. The first one matters as soon as the lock is live: how the administrator corrects a name until requests exist.
+- The points "Still to settle" of the [V2 specification](../specification-v2.md), §4.14. The first one matters as soon as the lock is live: until requests exist, the administrator corrects a name or a kind in the database, with the interim procedure of the [deployment guide](../deployment.md#5-minimal-monitoring), section 5. To decide: is that enough until the requests are built, or is an endpoint wanted before?

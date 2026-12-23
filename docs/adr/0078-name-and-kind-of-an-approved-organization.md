@@ -32,7 +32,7 @@ Around these holes, the review loop is incomplete: a rejection sends no notifica
 
 ## Defaults, which the owner may still change
 
-Shown to the owner as a list on 23/12/2026; no objection so far, no confirmation either. Changing one does not question the decision below.
+Shown to the owner as a list on 23/12/2026; no objection so far, no confirmation either. Three points of the decision below rest on one of them and change with it: point 1 for an organization whose approval was withdrawn, point 2, and the cancellation in point 6. The others do not depend on them.
 
 - Only the owner files a request, as only the owner edits the page.
 - An organization never approved stays freely editable, name and kind included. If it changed after the administrator opened it, the approval is refused and the new values are shown.
@@ -48,13 +48,13 @@ Shown to the owner as a list on 23/12/2026; no objection so far, no confirmation
 
 ## Decision
 
-1. **The lock.** `approved_at` records the first approval and is never cleared. Once it is set, `PATCH /organizations/{id}` refuses a *different* name or kind, whatever the status, and saves nothing (409 `organization.review_required`). Unchanged values are accepted, because the app sends the whole form on every save.
-2. **An approval covers what was read.** `approve` requires the name and the kind the administrator had on screen, and is refused if they are no longer current (409 `organization.changed_since_review`).
+1. **The lock.** `approved_at` records the first approval and is never cleared. Once it is set, `PATCH /organizations/{id}` refuses a *different* name or kind and saves nothing (409 `organization.review_required`), whatever the status: that it also holds after a withdrawal is a default. Unchanged values are accepted, because the app sends the whole form on every save.
+2. **An approval covers what was read.** `approve` requires the name and the kind the administrator had on screen, and is refused if they are no longer current (409 `organization.changed_since_review`). This is a default.
 3. **One lock for the three writes.** The update, the approval and the rejection lock the organization row, then read its status. The lock alone is not enough: a rename that commits just before the approval is legal, and only point 2 stops it.
 4. **A separate, immutable record per request.** `OrganizationChangeRequest` holds the complete old and new values, which never change once sent, a status and the answer. The administrator accepts or refuses that exact record. A partial unique index guarantees one waiting request per organization. Accepting applies the name and the kind together.
-5. **Full lock order:** accounts, care requests, dogs, walks, **organizations, change requests**. This extends ADR 0037; a registration and an account deletion already take the organization after the walks. A rejection must never lock a walk after the organization. An administrator's decision first takes a `FOR KEY SHARE` lock on their own account, since the row records who decided and that account may be deleted at the same moment.
-6. **Closing cancels.** Every path that closes an organization (account deletion, removal of the demo data) cancels its waiting request through one shared helper.
-7. **Administration stays in the app**, next to the reports and behind the same `/admin` filter. No web console, as in ADR 0049.
+5. **Lock order:** accounts, care requests, dogs, walks, **organizations, change requests**. A change to the photos of a page already locks the photo after the organization. This extends ADR 0037; a registration and an account deletion already take the organization after the walks. A rejection must never lock a walk after the organization. An administrator's decision first takes a `FOR KEY SHARE` lock on their own account, since the row records who decided and that account may be deleted at the same moment.
+6. **Closing cancels.** Every path that closes an organization (account deletion, removal of the demo data) cancels its waiting request through one shared helper. This is a default.
+7. **Administration stays in the app**, behind the same `/admin` filter as the reports. The mock-ups decide where it is reached. No web console, as in ADR 0049.
 
 The rules, fields, codes, endpoints and notifications are in the [V2 specification](../specification-v2.md), §4.14 and the sections it cites.
 
@@ -71,7 +71,7 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 
 - **Between the lock and the requests, an honest owner cannot rename their organization in the app.** The administrator corrects it on request, and no endpoint does that: it is a change made directly in the database.
 - App versions already installed always send the name and the kind. A refused rename shows them a general error, and nothing else in that form is saved.
-- Organizations that exist before the lock are marked as approved once when they are `Approved`, or `Rejected` with a walk or a member other than the owner, since both required an approval. An organization approved, then withdrawn, without a walk or another member is missed: its name stays editable, but shows nowhere publicly. The real date of an earlier approval is not known.
+- Organizations that exist before the lock are marked as approved once when they are `Approved`, or `Rejected` with a walk or a member other than the owner, since both required an approval. An organization approved, then withdrawn, without a walk or another member is missed: its name stays editable, but shows nowhere publicly. The real date of an earlier approval is not known. The demo data creates organizations already `Approved`, without going through `approve`: it must set `approved_at` too, or their name stays editable.
 - Past renames cannot be detected: there is no history. The approved organizations should be read again once, when the lock is live.
 - `approve` gains a required body with step 1, `reject` with step 3: the documented commands and the tests that send none change with them.
 - The free fields can still mislead: a description or a photo can carry someone else's name. The answer is « Retirer la validation », which hides the page, but neither the walks already planned nor the name on them.

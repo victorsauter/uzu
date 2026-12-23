@@ -36,8 +36,8 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
-// In-memory replacement for the key-value storage of expo-sqlite (the saved query cache), shared by
-// every test and emptied before each one. `__store` is the content, to read or write it directly.
+// In-memory replacement for the key-value storage of expo-sqlite (the saved query cache on Android),
+// shared by every test and emptied before each one. `__store` is the content, to read or write it directly.
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   const mock = {
@@ -56,25 +56,23 @@ jest.mock('expo-sqlite/kv-store', () => {
   return { __esModule: true, default: mock, ...mock };
 });
 
-// The database of the saved query cache on iOS (`src/api/cacheStorage.ts`) reads and writes the same
-// in-memory storage as the mock above, so a test does not depend on the platform.
+// The database of the saved query cache on iOS (`src/api/cacheStorage.ts`), the platform of the tests.
+// Its content is apart from the key-value storage above, which is in the device backups on iOS: a cache
+// written to the wrong one is missing here. `__store` is the content, `__database` the open database.
 jest.mock('expo-sqlite', () => {
-  const kv =
-    jest.requireMock<Record<string, (...args: string[]) => Promise<unknown>>>(
-      'expo-sqlite/kv-store',
-    );
-  return {
-    openDatabaseAsync: jest.fn(async () => ({
-      execAsync: jest.fn(async () => undefined),
-      getFirstAsync: jest.fn(async (_sql: string, key: string) => {
-        const value = await kv.getItemAsync!(key);
-        return value === null ? null : { value };
-      }),
-      runAsync: jest.fn(async (sql: string, key: string, value: string) => {
-        await (sql.startsWith('DELETE') ? kv.removeItemAsync!(key) : kv.setItemAsync!(key, value));
-      }),
-    })),
+  const store = new Map<string, string>();
+  const database = {
+    execAsync: jest.fn(async () => undefined),
+    getFirstAsync: jest.fn(async (_sql: string, key: string) => {
+      const value = store.get(key);
+      return value === undefined ? null : { value };
+    }),
+    runAsync: jest.fn(async (sql: string, key: string, value: string) => {
+      if (sql.startsWith('DELETE')) store.delete(key);
+      else store.set(key, value);
+    }),
   };
+  return { __store: store, __database: database, openDatabaseAsync: jest.fn(async () => database) };
 });
 
 // The local native module that keeps a directory out of the iOS backups: it accepts every directory.
@@ -96,6 +94,7 @@ beforeEach(() => {
 beforeEach(() => {
   (jest.requireMock('expo-secure-store') as { __store: Map<string, string> }).__store.clear();
   (jest.requireMock('expo-sqlite/kv-store') as { __store: Map<string, string> }).__store.clear();
+  (jest.requireMock('expo-sqlite') as { __store: Map<string, string> }).__store.clear();
 });
 
 // The display typeface (ADR 0067) is never loaded in tests: `useFonts` answers « failed » by default,

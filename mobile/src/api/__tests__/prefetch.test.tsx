@@ -54,12 +54,12 @@ jest.mock('react-native-gesture-handler', () => ({
   GestureHandlerRootView: jest.requireActual<typeof import('react-native')>('react-native').View,
 }));
 
-interface KvMock {
+interface SqliteMock {
   __store: Map<string, string>;
-  getItemAsync: jest.Mock;
+  __database: { getFirstAsync: jest.Mock };
 }
-const kv = () => jest.requireMock<KvMock>('expo-sqlite/kv-store');
-const saved = () => kv().__store.get(CACHE_STORAGE_KEY);
+const sqlite = () => jest.requireMock<SqliteMock>('expo-sqlite');
+const saved = () => sqlite().__store.get(CACHE_STORAGE_KEY);
 
 const handles = {} as {
   session: SessionContextValue;
@@ -162,10 +162,10 @@ describe('prefetch at launch', () => {
     const { calls } = mockApi(routes);
     await signIn();
     let finishRead!: () => void;
-    const original = kv().getItemAsync.getMockImplementation()!;
-    kv().getItemAsync.mockImplementationOnce(async (key: string) => {
+    const original = sqlite().__database.getFirstAsync.getMockImplementation()!;
+    sqlite().__database.getFirstAsync.mockImplementationOnce(async (sql: string, key: string) => {
       await new Promise<void>((resolve) => (finishRead = resolve));
-      return original(key);
+      return original(sql, key);
     });
     await launch();
 
@@ -277,7 +277,7 @@ describe('prefetch at launch', () => {
     // 90 seconds old: past the 30 s of live data and the minute of shared lists, within the
     // 5 minutes of my own reference data (`staleTimes.ts`).
     for (const query of payload.clientState.queries) query.state.dataUpdatedAt -= 90_000;
-    kv().__store.set(CACHE_STORAGE_KEY, JSON.stringify(payload));
+    sqlite().__store.set(CACHE_STORAGE_KEY, JSON.stringify(payload));
 
     const second = mockApi(routes);
     await launch();

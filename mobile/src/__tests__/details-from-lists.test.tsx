@@ -26,10 +26,10 @@ import { mockApi, ok, type MockHandler } from '@/test/mockApi';
 
 const APP_DIR = './src/app';
 
-interface KvMock {
+interface SqliteMock {
   __store: Map<string, string>;
 }
-const kv = () => jest.requireMock<KvMock>('expo-sqlite/kv-store');
+const sqlite = () => jest.requireMock<SqliteMock>('expo-sqlite');
 
 interface SavedQuery {
   queryKey: readonly unknown[];
@@ -51,7 +51,7 @@ function seedLists(queries: SavedQuery[]) {
     status: 'success',
     fetchStatus: 'idle',
   };
-  kv().__store.set(
+  sqlite().__store.set(
     CACHE_STORAGE_KEY,
     JSON.stringify({
       timestamp: Date.now(),

@@ -1,9 +1,11 @@
+import { waitFor } from '@testing-library/react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
 import KeyValueStore from 'expo-sqlite/kv-store';
 import { Platform } from 'react-native';
 
 import { BackupExclusion } from '../../../modules/backup-exclusion';
 import { CACHE_DATABASE, CACHE_DIRECTORY, createCacheStorage } from '../cacheStorage';
+import { CACHE_STORAGE_KEY, queryCachePersistence } from '../persistence';
 
 const exclude = jest.mocked(BackupExclusion!.prepareDirectoryAsync);
 const openDatabase = jest.mocked(openDatabaseAsync);
@@ -121,6 +123,27 @@ describe('storage of the saved cache on iOS', () => {
     await expect(storage.setItemAsync('key', 'value')).rejects.toThrow('locked');
     await storage.setItemAsync('key', 'value');
     expect(await storage.getItemAsync('key')).toBe('value');
+  });
+});
+
+// The one the app uses, not a storage made for the test: it is created when the module loads, on iOS here.
+describe('saved cache of the app on iOS', () => {
+  it('is written to the excluded directory, never to the backed-up default storage', async () => {
+    const { __store: saved } = jest.requireMock<{ __store: Map<string, string> }>('expo-sqlite');
+
+    await queryCachePersistence.persister.persistClient({
+      timestamp: Date.now(),
+      buster: 'buster',
+      clientState: { mutations: [], queries: [] },
+    });
+
+    await waitFor(() => expect(saved.get(CACHE_STORAGE_KEY)).toContain('buster'));
+    expect(openDatabase).toHaveBeenCalledWith(
+      CACHE_DATABASE,
+      undefined,
+      `/library/${CACHE_DIRECTORY}`,
+    );
+    expect(KeyValueStore.setItemAsync).not.toHaveBeenCalled();
   });
 });
 

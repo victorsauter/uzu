@@ -6,7 +6,7 @@
 
 ## Context
 
-The consistency review of December 2026 found the same thing done in two ways on different screens. Accepting a friend request opened the conversation from the Discussions tab, but only showed a toast in « Mes amis » and on a profile. « Modifier » was a docked button on the page of a dog and a menu entry on a walk, an organisation and a souvenir. A duration was a list in the walk form and a stepper in the care request form. A refused action was a banner at the top of most pages and a red line next to two buttons. My own public profile spoke about me by my name. Each point needed one answer from the owner.
+The consistency review of December 2026 found the same thing done in two ways on different screens. Accepting a friend request opened the conversation from the Discussions tab, but only showed a toast in « Mes amis » and on a profile. « Modifier » was a docked button on the page of a dog and a menu entry on a walk, an organisation and a souvenir. A duration was a list in the walk form and a stepper in the care request form. A refused action was a banner at the top of most pages and a red line in the content on others, among them the friend button of a profile and the actions of a moderation report, the two places put to the owner. My own public profile spoke about me by my name. Each point needed one answer from the owner.
 
 ## Decision
 
@@ -23,7 +23,11 @@ The consistency review of December 2026 found the same thing done in two ways on
 - The toast can hold « Écrire » as well as « Annuler »; it stays 7 seconds with either.
 - The page of a dog has no docked bar any more. Who may edit does not change (ADR 0050).
 - The stepper stays for a count (the number of dogs of a walk).
-- Left as they are, because the decision did not name them: the refusal of a first message, shown in its composer on a profile, and the failure of the account deletion, shown above its button.
+- **Known gaps with rule 1.** The question put to the owner named two places, and only those two were changed. These still show a refusal elsewhere than in the banner at the top. None of them is an accepted exception: each one is to be moved to the banner, or named as an exception by the owner.
+  - A red line in the content of a page: a notification setting that cannot be saved (`notifications.tsx`); turning on, sharing, resetting or stopping the calendar feed (`calendar-sync.tsx`, where the banner for an address that cannot be opened is under the list too); « Supprimer ma zone » (`home-area.tsx`); accepting an invitation to a dog (`invitation/[token].tsx`); sharing an invitation (`dogs/[id]/invite.tsx`); the account deletion, above its button (`delete-account.tsx`).
+  - A banner under the buttons: a refused sign-in (`sign-in.tsx`).
+  - In a component used by several pages: the paw of a souvenir, under its button (`SouvenirCard.tsx`), and « Supprimer le souvenir » from the menu of a card, in an alert (`SouvenirCard.tsx`).
+  - Next to a composer or a docked bar, or over a photo: a first message, in its composer on a profile (`users/[id].tsx`); registering for a walk or cancelling a registration, in the docked bar, or in the content without the bar (`WalkRegistrationPanel.tsx`); a photo that cannot be deleted, in the full-screen viewer (`PhotoViewer.tsx`).
 
 ## Rejected alternatives
 

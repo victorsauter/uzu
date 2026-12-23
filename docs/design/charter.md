@@ -760,7 +760,8 @@ are `info`. The mascot keeps its own colours in dark.
 - **A refused action outside a form is a danger banner** ([ADR 0077](../adr/0077-screen-rules-of-23-december-2026.md)): `live`, first element of the page,
   which scrolls back to it (`scrollToTopOn`). This includes a button placed in the page (the friend
   button of a profile, the actions of a moderation report): no red line next to the button. A form
-  follows 4.17.
+  follows 4.17. The places that do not follow the rule yet are listed in the ADR (known gaps): do not
+  copy them.
 
 ### 4.16 Toast
 

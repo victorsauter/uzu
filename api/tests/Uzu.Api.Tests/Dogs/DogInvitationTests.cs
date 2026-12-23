@@ -291,24 +291,98 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
     }
 
     [Fact]
-    public async Task An_invitation_survives_its_author_leaving_the_dog_or_deleting_their_account()
+    public async Task Leaving_a_dog_revokes_the_unused_invitations_the_human_created()
     {
         var (victor, _, camille, _, dog) = await CoupleAsync();
+        var otherDog = await CreateDogAsync(camille, ValidDog("Camille's"));
+        var (bob, bobSession) = await SignedInAsync("bob", "Bob");
+        var (zoe, _) = await SignedInAsync("zoe", "Zoé");
+        var used = await InviteOkAsync(camille, dog.Id, "Carer");
+        Assert.Equal(HttpStatusCode.OK, (await AcceptInvitationAsync(bob, used.Token)).StatusCode);
+        var kept = await InviteOkAsync(camille, dog.Id, "Carer");
+        var fromVictor = await InviteOkAsync(victor, dog.Id, "Carer");
+        var forOtherDog = await InviteOkAsync(camille, otherDog.Id, "Carer");
 
-        // Camille is a co-owner: her invitations are carer ones (V2 spec §4.9).
-        var fromCamille = await InviteOkAsync(camille, dog.Id, "Carer");
-        var other = await InviteOkAsync(camille, dog.Id, "Carer");
         Assert.Equal(HttpStatusCode.NoContent, (await LeaveAsync(camille, dog.Id)).StatusCode);
 
+        // ADR 0074: neither Camille nor the person she gave the link to can use it, and the dog's owners no longer see it.
+        await AssertProblemAsync(await AcceptInvitationAsync(camille, kept.Token), HttpStatusCode.NotFound, "invitation.not_found");
+        await AssertProblemAsync(await AcceptInvitationAsync(zoe, kept.Token), HttpStatusCode.NotFound, "invitation.not_found");
+        await AssertProblemAsync(await PreviewAsync(zoe, kept.Token), HttpStatusCode.NotFound, "invitation.not_found");
+        Assert.DoesNotContain(await MyDogsAsync(camille), d => d.Id == dog.Id);
+        var pending = (await victor.GetFromJsonAsync<List<DogInvitationResponse>>($"/api/v1/dogs/{dog.Id}/invitations", Json, Ct))!;
+        Assert.Equal([fromVictor.Id], pending.Select(i => i.Id));
+
+        // Untouched: the invitation already used and its link, those of the other owners, those of her other dogs.
+        await AssertProblemAsync(await PreviewAsync(zoe, used.Token), HttpStatusCode.Conflict, "invitation.already_used");
+        Assert.Contains((await GetDogAsync(victor, dog.Id)).Members, m => m.User.Id == bobSession.User.Id);
+        Assert.Equal(HttpStatusCode.OK, (await AcceptInvitationAsync(zoe, fromVictor.Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await AcceptInvitationAsync(zoe, forOtherDog.Token)).StatusCode);
+
+        // A new invitation brings her back; her old link stays revoked.
+        await ShareAsync(victor, dog.Id, camille);
+        await AssertProblemAsync(await PreviewAsync(zoe, kept.Token), HttpStatusCode.NotFound, "invitation.not_found");
+        var revoked = await WithDbAsync(db => db.DogInvitations.Where(i => i.RevokedAt != null).Select(i => i.Id).ToListAsync(Ct));
+        Assert.Equal([kept.Id], revoked);
+    }
+
+    [Fact]
+    public async Task A_primary_owner_who_leaves_takes_their_co_owner_and_carer_invitations_with_them()
+    {
+        var (victor, _, camille, _, dog) = await CoupleAsync();
+        var ownerLink = await InviteOkAsync(victor, dog.Id);
+        var carerLink = await InviteOkAsync(victor, dog.Id, "Carer");
+        var fromCamille = await InviteOkAsync(camille, dog.Id, "Carer");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await LeaveAsync(victor, dog.Id)).StatusCode);
+
+        // Unlike an explicit hand-over, Victor is no longer one of the dog's humans: both roles are revoked.
+        await AssertProblemAsync(await AcceptInvitationAsync(victor, ownerLink.Token), HttpStatusCode.NotFound, "invitation.not_found");
+        await AssertProblemAsync(await AcceptInvitationAsync(victor, carerLink.Token), HttpStatusCode.NotFound, "invitation.not_found");
+
+        // The new primary owner's own invitation still works.
         var (bob, _) = await SignedInAsync("bob", "Bob");
         Assert.Equal(HttpStatusCode.OK, (await AcceptInvitationAsync(bob, fromCamille.Token)).StatusCode);
+        Assert.Equal(["camille", "Bob"], (await GetDogAsync(camille, dog.Id)).Members.Select(m => m.User.DisplayName));
+    }
 
-        Assert.Equal(HttpStatusCode.NoContent, (await camille.DeleteAsync("/api/v1/me", Ct)).StatusCode);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Deleting_an_account_revokes_its_unused_invitations_to_the_dogs_that_survive(bool primaryDeletes)
+    {
+        var (victor, _, camille, _, dog) = await CoupleAsync();
+        var (leaver, stayer) = primaryDeletes ? (victor, camille) : (camille, victor);
+        var (bob, _) = await SignedInAsync("bob", "Bob");
         var (zoe, _) = await SignedInAsync("zoe", "Zoé");
-        var preview = (await zoe.GetFromJsonAsync<DogInvitationPreviewResponse>($"/api/v1/dog-invitations/{other.Token}", Json, Ct))!;
-        Assert.Null(preview.InvitedBy);
-        Assert.Equal(HttpStatusCode.OK, (await AcceptInvitationAsync(zoe, other.Token)).StatusCode);
-        Assert.Equal(["victor", "Bob", "Zoé"], (await GetDogAsync(victor, dog.Id)).Members.Select(m => m.User.DisplayName));
+        var used = await InviteOkAsync(leaver, dog.Id, "Carer");
+        Assert.Equal(HttpStatusCode.OK, (await AcceptInvitationAsync(bob, used.Token)).StatusCode);
+
+        // A primary owner may invite both roles, a co-owner carers only (V2 spec §4.9).
+        var unused = new List<CreatedDogInvitationResponse> { await InviteOkAsync(leaver, dog.Id, "Carer") };
+        if (primaryDeletes)
+        {
+            unused.Add(await InviteOkAsync(leaver, dog.Id));
+        }
+
+        var fromStayer = await InviteOkAsync(stayer, dog.Id, "Carer");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await leaver.DeleteAsync("/api/v1/me", Ct)).StatusCode);
+
+        foreach (var invitation in unused)
+        {
+            await AssertProblemAsync(await PreviewAsync(zoe, invitation.Token), HttpStatusCode.NotFound, "invitation.not_found");
+            await AssertProblemAsync(await AcceptInvitationAsync(zoe, invitation.Token), HttpStatusCode.NotFound, "invitation.not_found");
+        }
+
+        // Untouched: the invitation already used and its link, and those of the owner who stays.
+        await AssertProblemAsync(await PreviewAsync(zoe, used.Token), HttpStatusCode.Conflict, "invitation.already_used");
+        Assert.Equal(HttpStatusCode.OK, (await AcceptInvitationAsync(zoe, fromStayer.Token)).StatusCode);
+        Assert.Equal(
+            [primaryDeletes ? "camille" : "victor", "Bob", "Zoé"],
+            (await GetDogAsync(stayer, dog.Id)).Members.Select(m => m.User.DisplayName));
+        var revoked = await WithDbAsync(db => db.DogInvitations.Where(i => i.RevokedAt != null).Select(i => i.Id).ToListAsync(Ct));
+        Assert.Equal(unused.Select(i => i.Id).Order(), revoked.Order());
     }
 
     [Fact]
@@ -366,19 +440,6 @@ public sealed class DogInvitationTests(ApiFixture fixture) : SharedDogTestBase(f
         // The new primary owner's invitations still work, those made before the hand-over included.
         Assert.Equal(HttpStatusCode.OK, (await AcceptInvitationAsync(zoe, fromCamille.Token)).StatusCode);
         Assert.Equal(["camille", "Bob", "Zoé"], (await GetDogAsync(camille, dog.Id)).Members.Select(m => m.User.DisplayName));
-    }
-
-    [Fact]
-    public async Task A_human_who_left_by_themselves_can_still_use_an_invitation_they_created()
-    {
-        // ADR 0042, decision 3, left unchanged by ADR 0072: only a removal or a hand-over revokes.
-        var (_, _, camille, _, dog) = await CoupleAsync();
-        var invitation = await InviteOkAsync(camille, dog.Id, "Carer");
-        Assert.Equal(HttpStatusCode.NoContent, (await LeaveAsync(camille, dog.Id)).StatusCode);
-
-        Assert.Equal(HttpStatusCode.OK, (await AcceptInvitationAsync(camille, invitation.Token)).StatusCode);
-
-        Assert.Equal(DogMyRole.Carer, (await GetDogAsync(camille, dog.Id)).MyRole);
     }
 
     [Fact]

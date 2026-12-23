@@ -69,22 +69,38 @@ internal static class DogWrites
     }
 
     /// <summary>
-    /// Revokes, like an explicit revocation, the unused invitations of the dog that <paramref name="authorId"/> created:
-    /// all of them, or those for <paramref name="onlyRole"/>. Called when the author is removed from the dog or hands over
-    /// the primary role (ADR 0072), in that transaction and under the dog lock; not when they leave by themselves or delete
-    /// their account (ADR 0042, decision 3).
+    /// Ends the links between humans and dogs: the only way a person stops being one of a dog's humans while the dog
+    /// survives (leaving, being removed, account deletion, removal of the demo accounts). The unused invitations they created
+    /// for those dogs are revoked with the link, whatever the role, so that neither they nor someone they gave the link to
+    /// can use one (ADR 0074). The caller has locked the dog rows, which an acceptance locks too: it either ran before or
+    /// finds the invitation revoked. The primary role, when it was theirs, is then passed on by the caller.
     /// </summary>
-    public static Task<int> RevokeUnusedOfAuthorAsync(
-        UzuDbContext db, Guid dogId, Guid authorId, DogMemberRole? onlyRole, DateTimeOffset now, CancellationToken cancellationToken)
+    public static async Task EndLinksAsync(
+        UzuDbContext db, IReadOnlyCollection<Guid> dogIds, IReadOnlyCollection<Guid> userIds, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var unused = db.DogInvitations.Where(i => i.DogId == dogId && i.CreatedById == authorId && i.UsedAt == null && i.RevokedAt == null);
-        if (onlyRole is { } role)
-        {
-            unused = unused.Where(i => i.Role == role);
-        }
-
-        return unused.ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedAt, now), cancellationToken);
+        await db.DogMembers.Where(m => dogIds.Contains(m.DogId) && userIds.Contains(m.UserId)).ExecuteDeleteAsync(cancellationToken);
+        await RevokeAsync(
+            db.DogInvitations.Where(i => dogIds.Contains(i.DogId) && i.CreatedById != null && userIds.Contains(i.CreatedById.Value)),
+            now,
+            cancellationToken);
     }
+
+    /// <summary>
+    /// Revokes the unused co-owner invitations of the dog that its former primary owner created, when they hand over the role
+    /// and stay a co-owner (ADR 0072): inviting a co-owner is no longer their right. Their carer invitations stay. Under the
+    /// dog lock, like <see cref="EndLinksAsync"/>.
+    /// </summary>
+    public static Task RevokeCoOwnerInvitationsAsync(
+        UzuDbContext db, Guid dogId, Guid formerPrimaryId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        RevokeAsync(
+            db.DogInvitations.Where(i => i.DogId == dogId && i.CreatedById == formerPrimaryId && i.Role == DogMemberRole.Owner),
+            now,
+            cancellationToken);
+
+    /// <summary>Revokes those of the invitations that are still unused, with the same effect as an explicit revocation.</summary>
+    private static Task<int> RevokeAsync(IQueryable<DogInvitation> invitations, DateTimeOffset now, CancellationToken cancellationToken) =>
+        invitations.Where(i => i.UsedAt == null && i.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedAt, now), cancellationToken);
 
     /// <summary>
     /// Whether the user already has <see cref="Dog.MaxPerOwner"/> dogs, counted on their <c>Owner</c> links (shared dogs

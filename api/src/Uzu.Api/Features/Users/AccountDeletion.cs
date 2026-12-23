@@ -106,10 +106,10 @@ public sealed partial class AccountDeletion(
 
         // Registrations (which frees their places), links to dogs, the dogs they were the last
         // owner of (their upcoming registrations by anyone are cancelled, spec §4.1), devices,
-        // preferences and sessions. Dog invitations they created or accepted stay with the dog,
-        // without author (spec §4.8).
+        // preferences and sessions. The unused invitations they created for their dogs are revoked with
+        // the links (ADR 0074); the rows of those they created or accepted stay, without author (spec §4.8).
         await db.Registrations.Where(r => r.UserId == userId).ExecuteDeleteAsync(cancellationToken);
-        await db.DogMembers.Where(m => m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        await DogWrites.EndLinksAsync(db, lockedDogIds, [userId], now, cancellationToken);
         careNotifications.AddRange(await DogWrites.DeleteLockedDogsAsync(db, lastOwnedDogs.Select(d => d.Id).ToList(), userId, now, cancellationToken));
         foreach (var (dogId, _, successorId) in handOvers)
         {

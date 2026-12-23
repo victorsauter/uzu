@@ -4,6 +4,7 @@
 - **Date:** 23/12/2026
 - **Note:** follows findings SEC-02 and SEC-09 of the December 2026 security review (DEV-177).
 - **Refines:** [ADR 0042](0042-dog-linked-to-several-humans.md) (decision 3, lifetime of an invitation), [ADR 0050](0050-dog-roles-three-levels.md) (points 5, 6 and 8) and [ADR 0048](0048-mutual-blocking-and-content-hiding.md) (point 4, indistinguishable answers).
+- **Refined by:** [ADR 0074](0074-invitations-revoked-when-the-link-to-the-dog-ends.md) (decision 4 and the open question: leaving by oneself or deleting one's account also revokes one's unused invitations).
 
 ## Context
 

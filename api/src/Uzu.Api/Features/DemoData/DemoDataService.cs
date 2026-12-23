@@ -339,12 +339,13 @@ public sealed partial class DemoDataService(
 
         // A dog someone else is also linked to stays, as after an account deletion (V2 spec §4.9): a demo primary owner hands the
         // role to the oldest co-owner left; a dog left with carers only has no owner any more and is deleted, its photo with it.
+        // The demo accounts' unused invitations to a kept dog are revoked with their links (ADR 0074).
         var keptDogs = await db.Dogs.AsNoTracking()
             .Where(d => d.Members.Any(m => demoIds.Contains(m.UserId)) && d.Members.Any(m => !demoIds.Contains(m.UserId)))
             .Include(d => d.Members)
             .ToListAsync(cancellationToken);
         var keptDogIds = keptDogs.Select(d => d.Id).ToList();
-        await db.DogMembers.Where(m => keptDogIds.Contains(m.DogId) && demoIds.Contains(m.UserId)).ExecuteDeleteAsync(cancellationToken);
+        await DogWrites.EndLinksAsync(db, keptDogIds, demoIds, now, cancellationToken);
         var ownerless = new List<Guid>();
         foreach (var dog in keptDogs)
         {

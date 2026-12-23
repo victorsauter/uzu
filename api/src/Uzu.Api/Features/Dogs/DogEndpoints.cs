@@ -329,9 +329,10 @@ public static class DogEndpoints
             return Problems.Conflict(ErrorCodes.DogLastOwner, "The only owner cannot leave the dog; it can only be deleted.");
         }
 
-        // Registrations already made by this human for the dog are kept (spec §4.1, V2 §4.9). The link
-        // goes first, so that the partial unique index never sees two primary owners.
-        await db.DogMembers.Where(m => m.DogId == id && m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+        // Registrations already made by this human for the dog are kept (spec §4.1, V2 §4.9); their unused invitations are
+        // revoked (ADR 0074). The link goes first, so that the partial unique index never sees two primary owners.
+        var now = timeProvider.GetUtcNow();
+        await DogWrites.EndLinksAsync(db, [id], [userId], now, cancellationToken);
         if (successor is not null)
         {
             await DogWrites.SetPrimaryAsync(db, id, successor.UserId, cancellationToken);
@@ -339,7 +340,7 @@ public static class DogEndpoints
 
         // A creator who no longer owns one of their request's dogs cannot manage it: their open requests that include
         // this dog are cancelled, candidates told; confirmed ones stay with the remaining owners (review).
-        var careNotifications = await CareRules.CancelOpenRequestsOfLockedAsync(db, requestIds, userId, timeProvider.GetUtcNow(), cancellationToken);
+        var careNotifications = await CareRules.CancelOpenRequestsOfLockedAsync(db, requestIds, userId, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         if (successor is not null)
         {
@@ -395,11 +396,9 @@ public static class DogEndpoints
         }
 
         // Registrations already made by the removed human are kept (V2 spec §4.9); their open requests that include the dog
-        // are cancelled, as when they leave it (review). Their unused invitations are revoked, so that they cannot come back
-        // with a link they kept (ADR 0072); an acceptance locks the dog too, so it ran before or finds the invitation revoked.
+        // are cancelled and their unused invitations revoked, as when they leave it (review, ADR 0074).
         var now = timeProvider.GetUtcNow();
-        await db.DogMembers.Where(m => m.DogId == id && m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
-        await DogWrites.RevokeUnusedOfAuthorAsync(db, id, userId, onlyRole: null, now, cancellationToken);
+        await DogWrites.EndLinksAsync(db, [id], [userId], now, cancellationToken);
         var careNotifications = await CareRules.CancelOpenRequestsOfLockedAsync(db, requestIds, callerId, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifications.EnqueueAll(careNotifications);
@@ -438,7 +437,7 @@ public static class DogEndpoints
 
         // Inviting a co-owner is the primary owner's right: the former one's unused co-owner invitations go with the role;
         // their carer invitations stay, since a co-owner may create those (ADR 0072).
-        await DogWrites.RevokeUnusedOfAuthorAsync(db, id, userId, DogMemberRole.Owner, timeProvider.GetUtcNow(), cancellationToken);
+        await DogWrites.RevokeCoOwnerInvitationsAsync(db, id, userId, timeProvider.GetUtcNow(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifications.Enqueue(DogWrites.PrimaryChangedNotification(dog.Id, dog.Name, userId, request.UserId));
 

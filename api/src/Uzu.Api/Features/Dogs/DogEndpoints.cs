@@ -116,7 +116,7 @@ public static class DogEndpoints
             Name = request.Name.Trim(),
             Size = request.Size,
             BirthDate = request.BirthDate,
-            Breed = NullIfBlank(request.Breed),
+            Breed = request.Breed.NullIfBlank(),
             Sociability = request.Sociability,
             Reactivity = request.Reactivity,
             LeashHabit = request.LeashHabit,
@@ -211,7 +211,7 @@ public static class DogEndpoints
 
         if (request.BreedSpecified)
         {
-            dog.Breed = NullIfBlank(request.Breed);
+            dog.Breed = request.Breed.NullIfBlank();
         }
 
         if (request.Sociability is { } sociability)
@@ -236,17 +236,17 @@ public static class DogEndpoints
 
         if (request.FavoriteToySpecified)
         {
-            dog.FavoriteToy = NullIfBlank(request.FavoriteToy);
+            dog.FavoriteToy = request.FavoriteToy.NullIfBlank();
         }
 
         if (request.FavoriteTreatSpecified)
         {
-            dog.FavoriteTreat = NullIfBlank(request.FavoriteTreat);
+            dog.FavoriteTreat = request.FavoriteTreat.NullIfBlank();
         }
 
         if (request.FavoriteTerrainSpecified)
         {
-            dog.FavoriteTerrain = NullIfBlank(request.FavoriteTerrain);
+            dog.FavoriteTerrain = request.FavoriteTerrain.NullIfBlank();
         }
 
         // Only an owner reaches this point (DogAccess.CanEdit): a carer got 403 dog.forbidden above (V2 spec §4.9).
@@ -469,6 +469,4 @@ public static class DogEndpoints
     /// </summary>
     internal static Task LockUserAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
         db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken);
-
-    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

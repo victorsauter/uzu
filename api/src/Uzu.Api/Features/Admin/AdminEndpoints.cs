@@ -257,7 +257,7 @@ public static class AdminEndpoints
 
         if (request.AdminNote is not null)
         {
-            report.AdminNote = string.IsNullOrWhiteSpace(request.AdminNote) ? null : request.AdminNote.Trim();
+            report.AdminNote = request.AdminNote.NullIfBlank();
         }
 
         await db.SaveChangesAsync(cancellationToken);

@@ -101,7 +101,7 @@ public static class FriendEndpoints
             return Problems.Conflict(ErrorCodes.FriendSelf, "You cannot send a friend request to yourself.");
         }
 
-        var message = string.IsNullOrWhiteSpace(request.Message) ? null : request.Message.Trim();
+        var message = request.Message.NullIfBlank();
         var now = timeProvider.GetUtcNowMicroseconds();
         NotificationRequest? notification = null;
         FriendRequestResultResponse result;

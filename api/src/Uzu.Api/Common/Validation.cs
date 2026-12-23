@@ -2,6 +2,13 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Uzu.Api.Common;
 
+internal static class ValidationContextExtensions
+{
+    /// <summary>The member an attribute of this file reports its error on: the validated one, or none when it is unknown.</summary>
+    public static string[] MemberNames(this ValidationContext context) =>
+        context.MemberName is null ? [] : [context.MemberName];
+}
+
 /// <summary>Rejects a <see cref="DateOnly"/> later than today (UTC). Null is valid.</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
 public sealed class NotInFutureAttribute : ValidationAttribute
@@ -17,11 +24,8 @@ public sealed class NotInFutureAttribute : ValidationAttribute
         var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
         return date <= today
             ? ValidationResult.Success
-            : new ValidationResult("The date cannot be in the future.", MemberNames(validationContext));
+            : new ValidationResult("The date cannot be in the future.", validationContext.MemberNames());
     }
-
-    private static string[] MemberNames(ValidationContext context) =>
-        context.MemberName is null ? [] : [context.MemberName];
 }
 
 /// <summary>Rejects a string made only of white space. Null is valid (use [Required] to forbid it).</summary>
@@ -50,11 +54,8 @@ public sealed class InFutureAttribute : ValidationAttribute
         var time = validationContext.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
         return date > time.GetUtcNow()
             ? ValidationResult.Success
-            : new ValidationResult("The date must be in the future.", MemberNames(validationContext));
+            : new ValidationResult("The date must be in the future.", validationContext.MemberNames());
     }
-
-    private static string[] MemberNames(ValidationContext context) =>
-        context.MemberName is null ? [] : [context.MemberName];
 }
 
 /// <summary>
@@ -78,7 +79,7 @@ public sealed class WithinYearsAttribute(int years) : ValidationAttribute
             ? ValidationResult.Success
             : new ValidationResult(
                 $"The date cannot be more than {Years} year(s) ahead.",
-                validationContext.MemberName is null ? [] : [validationContext.MemberName]);
+                validationContext.MemberNames());
     }
 }
 
@@ -135,6 +136,6 @@ public sealed class TrimmedLengthAttribute(int minimumLength, int maximumLength)
             ? ValidationResult.Success
             : new ValidationResult(
                 $"The field must contain between {MinimumLength} and {MaximumLength} characters, not counting leading and trailing spaces.",
-                validationContext.MemberName is null ? [] : [validationContext.MemberName]);
+                validationContext.MemberNames());
     }
 }

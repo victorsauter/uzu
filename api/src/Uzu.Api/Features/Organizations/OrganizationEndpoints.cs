@@ -98,13 +98,13 @@ public static class OrganizationEndpoints
         {
             Name = request.Name.Trim(),
             Description = request.Description?.Trim() ?? "",
-            City = OrganizationQueries.NullIfBlank(request.City),
+            City = request.City.NullIfBlank(),
             Kind = request.Kind,
             Location = PointOf(request.Latitude, request.Longitude),
-            AddressLabel = OrganizationQueries.NullIfBlank(request.AddressLabel),
-            Phone = OrganizationQueries.NullIfBlank(request.Phone),
-            Website = OrganizationQueries.NullIfBlank(request.Website),
-            PublicEmail = OrganizationQueries.NullIfBlank(request.PublicEmail),
+            AddressLabel = request.AddressLabel.NullIfBlank(),
+            Phone = request.Phone.NullIfBlank(),
+            Website = request.Website.NullIfBlank(),
+            PublicEmail = request.PublicEmail.NullIfBlank(),
             CreatedById = userId,
         };
         var owner = new Membership
@@ -205,7 +205,7 @@ public static class OrganizationEndpoints
 
         if (request.City is not null)
         {
-            organization.City = OrganizationQueries.NullIfBlank(request.City);
+            organization.City = request.City.NullIfBlank();
         }
 
         if (request.Kind is { } kind)
@@ -220,22 +220,22 @@ public static class OrganizationEndpoints
 
         if (request.AddressLabel is not null)
         {
-            organization.AddressLabel = OrganizationQueries.NullIfBlank(request.AddressLabel);
+            organization.AddressLabel = request.AddressLabel.NullIfBlank();
         }
 
         if (request.Phone is not null)
         {
-            organization.Phone = OrganizationQueries.NullIfBlank(request.Phone);
+            organization.Phone = request.Phone.NullIfBlank();
         }
 
         if (request.Website is not null)
         {
-            organization.Website = OrganizationQueries.NullIfBlank(request.Website);
+            organization.Website = request.Website.NullIfBlank();
         }
 
         if (request.PublicEmail is not null)
         {
-            organization.PublicEmail = OrganizationQueries.NullIfBlank(request.PublicEmail);
+            organization.PublicEmail = request.PublicEmail.NullIfBlank();
         }
 
         await db.SaveChangesAsync(cancellationToken);

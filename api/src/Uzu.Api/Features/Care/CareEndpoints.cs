@@ -116,7 +116,7 @@ public static class CareEndpoints
 
         care.Status = CareStatus.Cancelled;
         care.CancelledById = userId;
-        care.CancelReason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
+        care.CancelReason = request.Reason.NullIfBlank();
         await db.SaveChangesAsync(cancellationToken);
         await CareCancellation.CancelOneOffRegistrationsAsync(db, [care.Id], now, cancellationToken);
         await CareCancellation.SettleLockedRequestsAsync(db, [careRequest.Id], now, cancellationToken);

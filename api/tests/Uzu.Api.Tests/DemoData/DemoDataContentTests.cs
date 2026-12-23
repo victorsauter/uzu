@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Uzu.Api.Features.DemoData;
 using Uzu.Api.Features.Dogs;
+using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 
@@ -35,6 +36,35 @@ public sealed partial class DemoDataContentTests
     /// <summary>A weekday named in a text, in the singular or the plural.</summary>
     [GeneratedRegex(@"(?<habit>\b(?:le|les|chaque|tous les)\s+)?\b(?<day>lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?\b", RegexOptions.IgnoreCase)]
     private static partial Regex Weekday();
+
+    /// <summary>V2 spec §4.14: the approval of a demo organisation comes before what it allows, joining and walks.</summary>
+    [Fact]
+    public void An_approved_organisation_was_approved_before_anyone_joined_it_and_the_others_never_were()
+    {
+        foreach (var now in GenerationTimes())
+        {
+            var set = Build(now);
+            Assert.Contains(set.Organizations, o => o.Status == OrganizationStatus.Approved);
+            Assert.Contains(set.Organizations, o => o.Status != OrganizationStatus.Approved);
+            foreach (var organization in set.Organizations)
+            {
+                if (organization.Status != OrganizationStatus.Approved)
+                {
+                    Assert.Null(organization.ApprovedAt);
+                    continue;
+                }
+
+                var approvedAt = Assert.NotNull(organization.ApprovedAt);
+                Assert.InRange(approvedAt, set.CreatedAt[organization], now);
+                Assert.All(
+                    set.Memberships.Where(m => m.OrganizationId == organization.Id && m.Role != MembershipRole.Owner),
+                    m => Assert.True(approvedAt < set.CreatedAt[m]));
+                Assert.All(
+                    set.Walks.Where(w => w.OrganizationId == organization.Id),
+                    w => Assert.True(approvedAt < set.CreatedAt[w]));
+            }
+        }
+    }
 
     [Fact]
     public void A_walk_that_names_a_weekday_takes_place_on_it_whatever_the_generation_date()

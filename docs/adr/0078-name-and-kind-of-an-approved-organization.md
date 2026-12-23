@@ -48,7 +48,7 @@ Shown to the owner as a list on 23/12/2026; no objection so far, no confirmation
 
 ## Decision
 
-1. **The lock.** `approved_at` records the first approval and is never cleared. Once it is set, `PATCH /organizations/{id}` refuses a *different* name or kind and saves nothing (409 `organization.review_required`), whatever the status: that it also holds after a withdrawal is a default. Unchanged values are accepted, because the app sends the whole form on every save.
+1. **The lock.** `approved_at` records the first approval and is never cleared. Once it is set, `PATCH /organizations/{id}` refuses a *different* name or kind and saves nothing (409 `organization.review_required`), whatever the status: that it also holds after a withdrawal is a default. An `Approved` status locks them too, even without the date. Unchanged values are accepted, because the app versions already installed send the whole form on every save.
 2. **An approval covers what was read.** `approve` requires the name and the kind the administrator had on screen, and is refused if they are no longer current (409 `organization.changed_since_review`). This is a default.
 3. **One lock for the three writes.** The update, the approval and the rejection lock the organization row, then read its status. The lock alone is not enough: a rename that commits just before the approval is legal, and only point 2 stops it.
 4. **A separate, immutable record per request.** `OrganizationChangeRequest` holds the complete old and new values, which never change once sent, a status and the answer. The administrator accepts or refuses that exact record. A partial unique index guarantees one waiting request per organization. Accepting applies the name and the kind together.
@@ -69,9 +69,9 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 
 ## Consequences
 
-- **Between the lock and the requests, an honest owner cannot rename their organization in the app.** The administrator corrects it on request, and no endpoint does that: it is a change made directly in the database.
+- **Between the lock and the requests, an honest owner cannot change the name or the kind of their organization in the app.** The administrator corrects a name or a kind on request, and no endpoint does that: it is a change made directly in the database, described in the [deployment guide](../deployment.md#5-minimal-monitoring), section 5.
 - App versions already installed always send the name and the kind. A refused rename shows them a general error, and nothing else in that form is saved.
-- Organizations that exist before the lock are marked as approved once when they are `Approved`, or `Rejected` with a walk or a member other than the owner, since both required an approval. An organization approved, then withdrawn, without a walk or another member is missed: its name stays editable, but shows nowhere publicly. The real date of an earlier approval is not known. The demo data creates organizations already `Approved`, without going through `approve`: it must set `approved_at` too, or their name stays editable.
+- Organizations that exist before the lock are marked as approved once when they are `Approved`, or `Rejected` with a walk or a membership other than the owner's, whatever its status, since a walk and a join request both required an approval. An organization approved, then withdrawn, without a walk, another member or a join request is missed: its name and kind stay editable, but its name shows nowhere publicly. The real date of an earlier approval is not known. The demo data creates organizations already `Approved`, without going through `approve`: it sets `approved_at` too.
 - Past renames cannot be detected: there is no history. The approved organizations should be read again once, when the lock is live.
 - `approve` gains a required body with step 1, `reject` with step 3: the documented commands and the tests that send none change with them.
 - The free fields can still mislead: a description or a photo can carry someone else's name. The answer is « Retirer la validation », which hides the page, but neither the walks already planned nor the name on them.
@@ -92,4 +92,4 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 ## Open questions for the project owner
 
 - Confirm or change the defaults, and accept the data model.
-- The points "Still to settle" of the [V2 specification](../specification-v2.md), §4.14. The first one matters as soon as the lock is live: how the administrator corrects a name until requests exist.
+- The points "Still to settle" of the [V2 specification](../specification-v2.md), §4.14. The first one matters as soon as the lock is live: until requests exist, the administrator corrects a name or a kind in the database, with the interim procedure of the [deployment guide](../deployment.md#5-minimal-monitoring), section 5. To decide: is that enough until the requests are built, or is an endpoint wanted before?

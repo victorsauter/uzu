@@ -61,6 +61,13 @@ public sealed class Organization : IHasCreatedAt
 
     public OrganizationStatus Status { get; set; } = OrganizationStatus.Pending;
 
+    /// <summary>
+    /// When it was approved for the first time; null if it never was. Nothing clears it, a withdrawal of the approval
+    /// included: once set, the owner no longer changes the name nor the kind directly (V2 spec §4.14, ADR 0078). For an
+    /// organisation approved before this field existed, its creation date: the real one is not known.
+    /// </summary>
+    public DateTimeOffset? ApprovedAt { get; set; }
+
     /// <summary>Required at creation; <see cref="OrganizationKind.Club"/> for the organisations that existed before V2.</summary>
     public required OrganizationKind Kind { get; set; }
 
@@ -91,12 +98,38 @@ public sealed class Organization : IHasCreatedAt
 
     /// <summary>The page photos (at most <see cref="MaxPhotos"/>), deleted with the organisation; files erased after the commit.</summary>
     public List<Photo> Photos { get; } = [];
+
+    /// <summary>
+    /// Whether these are its current name and kind, the two values an approval covers (V2 spec §4.14). Spaces around
+    /// a name do not count.
+    /// </summary>
+    public bool HasNameAndKind(string name, OrganizationKind kind) => Name.Trim() == name.Trim() && Kind == kind;
+
+    /// <summary>
+    /// Whether the owner can no longer change the name nor the kind directly (V2 spec §4.14). An <c>Approved</c> status is
+    /// enough: a row whose status was written without <see cref="ApprovedAt"/> (a script, the code of before the field put
+    /// back by a rollback) must not be open to a rename.
+    /// </summary>
+    public bool IsNameAndKindLocked => ApprovedAt is not null || Status == OrganizationStatus.Approved;
+
+    /// <summary>
+    /// Dates an <c>Approved</c> organisation that has no <see cref="ApprovedAt"/>, so that the lock survives a withdrawal.
+    /// Its creation date stands for the real one, which is not known.
+    /// </summary>
+    public void DateUndatedApproval()
+    {
+        if (Status == OrganizationStatus.Approved)
+        {
+            ApprovedAt ??= CreatedAt;
+        }
+    }
 }
 
 internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organization>
 {
     public void Configure(EntityTypeBuilder<Organization> builder)
     {
+        builder.Ignore(o => o.IsNameAndKindLocked);
         builder.Property(o => o.Name).HasMaxLength(Organization.NameMaxLength);
         builder.Property(o => o.Description).HasMaxLength(Organization.DescriptionMaxLength);
         builder.Property(o => o.City).HasMaxLength(Organization.CityMaxLength);

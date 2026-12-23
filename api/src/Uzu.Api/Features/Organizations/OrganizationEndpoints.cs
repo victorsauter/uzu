@@ -39,7 +39,7 @@ public static class OrganizationEndpoints
 
         group.MapPatch("/organizations/{id:guid}", UpdateOrganization)
             .WithName("updateOrganization")
-            .WithSummary("Update an organisation and its showcase page (owner only).")
+            .WithSummary("Update an organisation and its showcase page (owner only). Once approved, its name and kind can no longer change here.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -161,6 +161,10 @@ public static class OrganizationEndpoints
             : TypedResults.Ok(await db.LoadDetailAsync(access, userId, timeProvider.GetUtcNow(), cancellationToken));
     }
 
+    /// <summary>
+    /// Updates the page. The organisation row is locked before it is read, so that an approval running at the same time
+    /// either ran first, and locks the name and kind, or reads what is written here (V2 spec §4.14, ADR 0078).
+    /// </summary>
     private static async Task<Results<Ok<OrganizationDetailResponse>, ProblemHttpResult>> UpdateOrganization(
         Guid id,
         UpdateOrganizationRequest request,
@@ -171,15 +175,11 @@ public static class OrganizationEndpoints
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        var (access, problem) = await db.FindVisibleAsync(admin.Value, id, userId, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var (access, problem) = await LockManagedAsync(db, admin.Value, id, userId, cancellationToken);
         if (access is null)
         {
             return problem!;
-        }
-
-        if (!access.IsOwner)
-        {
-            return OrganizationQueries.Forbidden("Only the owner can modify this organisation.");
         }
 
         if (CheckPoint(request.Latitude, request.Longitude) is { } invalidPoint)
@@ -187,10 +187,14 @@ public static class OrganizationEndpoints
             return invalidPoint;
         }
 
+        // App versions already installed send the name and kind on every save: only different ones are refused.
         var organization = access.Organization;
-        if (organization.Status == OrganizationStatus.Closed)
+        if (organization.IsNameAndKindLocked
+            && !organization.HasNameAndKind(request.Name ?? organization.Name, request.Kind ?? organization.Kind))
         {
-            return OrganizationQueries.Closed();
+            return Problems.Conflict(
+                ErrorCodes.OrganizationReviewRequired,
+                "The name and kind of an organisation that has been approved cannot be changed directly.");
         }
 
         if (request.Name is not null)
@@ -239,6 +243,7 @@ public static class OrganizationEndpoints
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return TypedResults.Ok(await db.LoadDetailAsync(access, userId, timeProvider.GetUtcNow(), cancellationToken));
     }
 

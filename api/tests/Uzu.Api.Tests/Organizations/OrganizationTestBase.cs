@@ -21,10 +21,12 @@ public abstract class OrganizationTestBase(ApiFixture fixture) : WalkTestBase(fi
         return (await response.Content.ReadFromJsonAsync<OrganizationDetailResponse>(Json, Ct))!;
     }
 
+    /// <summary>An administrator reads the page of the organisation, then approves what they read.</summary>
     protected async Task ApproveAsync(Guid organizationId)
     {
         var (admin, _) = await AdminAsync();
-        var response = await admin.PostAsync($"/api/v1/admin/organizations/{organizationId}/approve", null, Ct);
+        var read = await GetOrganizationAsync(admin, organizationId);
+        var response = await ApproveOrganizationAsync(admin, organizationId, read.Name, read.Kind.ToString());
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
 
@@ -39,6 +41,16 @@ public abstract class OrganizationTestBase(ApiFixture fixture) : WalkTestBase(fi
 
     protected static async Task<OrganizationDetailResponse> GetOrganizationAsync(HttpClient client, Guid id) =>
         (await client.GetFromJsonAsync<OrganizationDetailResponse>($"/api/v1/organizations/{id}", Json, Ct))!;
+
+    protected static Task<HttpResponseMessage> UpdateOrganizationAsync(HttpClient client, Guid organizationId, object body) =>
+        client.PatchAsJsonAsync($"/api/v1/organizations/{organizationId}", body, Ct);
+
+    /// <summary>Rejects an organisation, or withdraws its approval.</summary>
+    protected static async Task RejectAsync(HttpClient admin, Guid organizationId)
+    {
+        var response = await admin.PostAsync($"/api/v1/admin/organizations/{organizationId}/reject", null, Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+    }
 
     protected static Task<HttpResponseMessage> RequestMembershipAsync(HttpClient client, Guid organizationId) =>
         client.PostAsync($"/api/v1/organizations/{organizationId}/memberships", null, Ct);

@@ -522,7 +522,7 @@ An organisation is a club, an educator, a kennel or another professional with a 
 
 | Field | Rule |
 | --- | --- |
-| `kind` | `Club`, `Educator`, `Kennel`, `OtherProfessional`. Required at creation (400 `validation.failed` on `kind` when missing or unknown), optional on update. Existing organisations became `Club`; the column keeps no default |
+| `kind` | `Club`, `Educator`, `Kennel`, `OtherProfessional`. Required at creation (400 `validation.failed` on `kind` when missing or unknown), optional on update, locked once approved (below). Existing organisations became `Club`; the column keeps no default |
 | `latitude`, `longitude` | The exact point (`organizations.location`, `geography(Point, 4326)`, gist index), sent as a pair (one alone: 400 on the other field), ranges -90 to 90 and -180 to 180. Null without a point. The point is replaced when both are sent; there is no way to clear it |
 | `addressLabel` | 160 characters at most, displayed as is (no geocoding) |
 | `phone` | 30 characters at most; digits, spaces, `.`, `-`, `(`, `)` and an optional leading `+`, with 6 to 15 digits |
@@ -531,8 +531,11 @@ An organisation is a club, an educator, a kennel or another professional with a 
 | `photos` | `PhotoResponse[]` in order (`position`), without the photos removed by an administrator |
 
   Texts are trimmed; on update, an omitted or null property is left unchanged and an empty (or blank) string clears `addressLabel`, `phone`, `website` and `publicEmail`. A blank text is also null on creation. Formats are checked by `[ContactPhone]`, `[HttpsWebsite]` and `[ContactEmail]` (`ShowcaseValidation.cs`); a value is never echoed in an error beyond what the standard validation does for any field.
+- **Name and kind of an approved organization** ([ADR 0078](../docs/adr/0078-name-and-kind-of-an-approved-organization.md)). The first approval sets `organizations.approved_at`, which nothing clears, a withdrawal of the approval included. Once it is set, or while the status is `Approved`, `PATCH` refuses a different `name` or `kind` (409 `organization.review_required`) and saves nothing of the request; the current values are accepted, or left out, because the app versions already installed send them on every save (`Organization.HasNameAndKind`, also used by the approval; spaces around a name do not count). An organization never approved, rejected or not, stays freely editable. No endpoint changes the name or kind of an approved organization yet: the administrator corrects a name or a kind in the database ([deployment guide](../docs/deployment.md#5-minimal-monitoring), section 5). `approved_at` is not in any response yet.
+  - Migration `AddOrganizationApprovedAt` dates the existing organizations that were approved: the `Approved` ones, and the `Rejected` ones with a walk or a membership other than the owner's, whatever its status (only an approved organization can be asked to join). The real date is not known, so their creation date stands for it. `Down` drops the column.
+  - Code that writes the `Approved` status directly (demo data, a script) must set `ApprovedAt` too. If it does not, the name and kind are locked all the same (`Organization.IsNameAndKindLocked`), and the next approval or withdrawal through the API sets the date to the creation date. A withdrawal written directly without the date unlocks them.
 - **Photos.** `POST /organizations/{id}/photos { photoId }` → 201 `PhotoResponse`: attaches a draft of the caller (rate-limited as `addOrganizationPhoto`, so beyond the limit 429 `rate_limit.exceeded`). The photo goes last (`position` = highest + 1). `DELETE /organizations/{id}/photos/{photoId}` → 204: row, then both files after the commit. Both are for the owner only, like `PATCH`: 404 `organization.not_found` for an organisation the caller cannot see (not approved and not a member), 403 `organization.forbidden` for anyone else (an educator included), 409 `organization.closed`. A draft of someone else, an attached photo or an unknown id: 404 `photo.not_found`. The 11th photo: 409 `organization.photo_limit`; a photo removed by an administrator does not count, and the owner cannot delete it (404, its files are evidence until the reports are closed).
-- **Locks.** An attachment locks, in this order, the account row (`FOR NO KEY UPDATE`, the lock account deletion takes, so an account deletion running at the same time either finishes first or finds the photo attached and does not erase its files), the organisation row (`FOR UPDATE`: the limit and the position hold under concurrency) and the draft row (`FOR UPDATE`, then read again through `PhotoQueries.Drafts()`, so the purge, a draft deletion and another attachment cannot take it). A deletion locks the organisation row.
+- **Locks.** An attachment locks, in this order, the account row (`FOR NO KEY UPDATE`, the lock account deletion takes, so an account deletion running at the same time either finishes first or finds the photo attached and does not erase its files), the organisation row (`FOR UPDATE`: the limit and the position hold under concurrency) and the draft row (`FOR UPDATE`, then read again through `PhotoQueries.Drafts()`, so the purge, a draft deletion and another attachment cannot take it). A deletion locks the organisation row, and so do the update of the page, the approval and the rejection, which read the status after the lock.
 - **Photo rows.** `photos.organization_id` (foreign key, `Cascade`: deleting an organisation row deletes its photo rows; no endpoint deletes an organisation, they are closed) with the check `ck_photos_single_attachment` (a photo belongs to a souvenir or to an organisation, not both) and the index (`organization_id`, `position`).
 - **Reports.** A photo of an `Approved` organisation is reportable as kind `Photo` by any member (`PhotoReportableContent.CanReadAsync`; blocking plays no part, the page is public). A draft, or a photo of a page that is pending, rejected or closed, is 404 `photo.not_found`. Removal hides it from the page at once; restoring shows it again.
 - **Account deletion** (V2 spec §4.16): the organisation follows the V1 rule (closed when its only owner leaves) and its photos stay with `uploader_id` null, files included; the owner's drafts go with their files.
@@ -545,7 +548,7 @@ DRAFT=$(curl -s -X POST http://localhost:5080/api/v1/photos -H "Authorization: B
 curl -s -X POST http://localhost:5080/api/v1/organizations/<id>/photos -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "{\"photoId\":\"$DRAFT\"}"
 ```
 
-Tests: `dotnet test --filter "FullyQualifiedName~Organization"` (`OrganizationShowcaseTests`, plus the V1 `OrganizationTests`).
+Tests: `dotnet test --filter "FullyQualifiedName~Organization"` (`OrganizationShowcaseTests`, `OrganizationApprovalTests` and `OrganizationLockTests` for the lock of the name and kind, `OrganizationApprovedAtMigrationTests`, plus the V1 `OrganizationTests`); the race between a rename and an approval is in `WriteRaceTests`.
 
 ### Map: `GET /places` (V2, [ADR 0054](../docs/adr/0054-unified-map-and-typed-organizations.md))
 
@@ -732,7 +735,7 @@ curl -s -X POST http://localhost:5080/api/v1/walks/<walkId>/messages -H "Authori
 - **Create** `POST /organizations` `{ "name" (3 to 80), "kind" (required, V2), "description"? (2,000 at most), "city"? (80 at most), … showcase fields }` → 201, `Pending` organization, the creator is its `Owner` (`Accepted` membership). Three `Pending` organizations at most per person: 409 `organization.too_many_pending`.
 - **Search** `GET /organizations?query&limit`: `Approved` organizations only, `query` on the name or city, case-insensitive (`%` and `_` taken literally), sorted by name. Each item: `{ id, name, description, city, status, memberCount, createdAt }` (`memberCount`: `Accepted` memberships, all roles).
 - **Read** `GET /organizations/{id}`: `{ id, name, description, city, status, createdAt, memberCount, educators: [{ user, role }], myMembership: { id, role, status } | null, upcomingWalks: [...], kind, latitude, longitude, addressLabel, phone, website, publicEmail, photos: [...] }` (the last eight fields are the V2 showcase, see below). `educators`: the owner then the educators; `upcomingWalks`: its next 20 `Scheduled` walks, same fields as a search result without `distanceMeters`. An organization that is not `Approved` is visible only to its accepted members and to administrators: 404 `organization.not_found` for everyone else, as if it did not exist.
-- **Update** `PATCH /organizations/{id}` (owner only; empty string to clear `description`, `city` or a showcase text): 403 `organization.forbidden`, 409 `organization.closed`.
+- **Update** `PATCH /organizations/{id}` (owner only; empty string to clear `description`, `city` or a showcase text): 403 `organization.forbidden`, 409 `organization.closed`, 409 `organization.review_required` for a different `name` or `kind` once the organization has been approved (see « Name and kind of an approved organization »).
 - **My organizations** `GET /me/organizations`: `[{ organization: {…summary}, membership: { id, role, status } }]`, all my memberships whatever their status, including my pending organizations.
 - **Memberships** under `/organizations/{id}/memberships`:
   - `POST`: `Pending` request (role `Member`) on an `Approved` organization → 201 `{ id, organizationId, user, role, status, createdAt }`. 409 `membership.duplicate` if a membership or a request is in progress (a refused request can be made again), 409 `organization.not_approved` for an administrator or a member on an organization that is not approved.
@@ -780,10 +783,10 @@ Known limits (specification): `POST /blocks` and `POST /reports` towards an exis
 
 #### Administration
 
-Administrators are the active accounts whose email (verified by Apple or Google) is in `Admin:Emails` (ADR 0020). A suspended account is no longer an administrator; a test sign-in account is one only in Development and Testing (ADR 0031). The `isAdmin` field of `GET /me` and of sessions follows the same rule. Every `/admin/*` answers 403 `admin.forbidden` to the others. No screen: these routes are called with curl.
+Administrators are the active accounts whose email (verified by Apple or Google) is in `Admin:Emails` (ADR 0020). A suspended account is no longer an administrator; a test sign-in account is one only in Development and Testing (ADR 0031). The `isAdmin` field of `GET /me` and of sessions follows the same rule. Every `/admin/*` answers 403 `admin.forbidden` to the others. Reports have their screens in the app (« Profil », « Modération », ADR 0049); organizations have none yet (ADR 0078), so their routes are called with curl.
 
 - `GET /admin/organizations?status&limit` (`Pending` by default, oldest first) → `[{ id, name, description, city, status, createdBy, memberCount, createdAt }]`.
-- `POST /admin/organizations/{id}/approve` (notifies the owner) and `/reject` (also to withdraw an approved organization), idempotent; 409 `organization.closed`.
+- `POST /admin/organizations/{id}/approve` `{ "name", "kind" }` (notifies the owner) and `/reject` (no body; also to withdraw an approved organization), idempotent; 409 `organization.closed`. The two values are those the administrator read, both required (400 `validation.failed`): if they are no longer the current ones, 409 `organization.changed_since_review` and nothing is approved. The list does not return the kind: `GET /organizations/{id}`, open to administrators whatever the status, gives both.
 - `GET /admin/reports?status&limit` (`Open` by default) → `[{ id, type, facts, status, adminNote, createdAt, reporter, targetUser, targetDog: { id, name, members }, walk: { id, title, startsAt }, contentKind, contentId, contentSnapshot, content }]` (null references if absent or deleted; the four content fields are described in « Content reports and removal »). `GET /admin/reports/{id}` (V2) returns one report. `PATCH /admin/reports/{id}` `{ "status"?, "adminNote"? }` (empty string to clear the note); 404 `report.not_found`.
 - `POST /admin/reports/{id}/remove-content` and `/restore-content` (V2): see below.
 - `POST /admin/users/{id}/suspend` and `/unsuspend` → `{ id, displayName, status }`, idempotent; 409 `admin.self_suspension`, 404 `user.not_found`.
@@ -821,7 +824,9 @@ curl -s -X POST http://localhost:5080/api/v1/admin/reports/<reportId>/restore-co
 ADMIN=$(curl -s -X POST http://localhost:5080/api/v1/auth/dev -H 'Content-Type: application/json' \
   -d '{"subject":"admin","displayName":"Admin","email":"admin@dogo.local"}' | jq -r .accessToken)
 curl -s http://localhost:5080/api/v1/admin/organizations -H "Authorization: Bearer $ADMIN"
-curl -s -X POST http://localhost:5080/api/v1/admin/organizations/<id>/approve -H "Authorization: Bearer $ADMIN"
+curl -s http://localhost:5080/api/v1/organizations/<id> -H "Authorization: Bearer $ADMIN"   # read the page, its name and kind included
+curl -s -X POST http://localhost:5080/api/v1/admin/organizations/<id>/approve -H "Authorization: Bearer $ADMIN" \
+  -H 'Content-Type: application/json' -d '{"name":"<name read>","kind":"<kind read>"}'
 ```
 
 #### Account deletion
@@ -833,8 +838,9 @@ Quick try (test accounts, `$ADMIN` as above):
 ```bash
 OWNER=$(curl -s -X POST http://localhost:5080/api/v1/auth/dev -H 'Content-Type: application/json' -d '{"subject":"olga","displayName":"Olga"}' | jq -r .accessToken)
 ORG=$(curl -s -X POST http://localhost:5080/api/v1/organizations -H "Authorization: Bearer $OWNER" -H 'Content-Type: application/json' \
-  -d '{"name":"Club canin du lac","city":"Annecy"}' | jq -r .id)
-curl -s -X POST http://localhost:5080/api/v1/admin/organizations/$ORG/approve -H "Authorization: Bearer $ADMIN"
+  -d '{"name":"Club canin du lac","kind":"Club","city":"Annecy"}' | jq -r .id)
+curl -s -X POST http://localhost:5080/api/v1/admin/organizations/$ORG/approve -H "Authorization: Bearer $ADMIN" \
+  -H 'Content-Type: application/json' -d '{"name":"Club canin du lac","kind":"Club"}'
 curl -s -X POST http://localhost:5080/api/v1/organizations/$ORG/memberships -H "Authorization: Bearer $BOB"   # then accept by $OWNER
 curl -s -X POST http://localhost:5080/api/v1/walks -H "Authorization: Bearer $OWNER" -H 'Content-Type: application/json' \
   -d '{"title":"Cours collectif","startsAt":"2030-05-01T09:00:00Z","location":{"latitude":45.9,"longitude":6.13},

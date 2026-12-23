@@ -268,12 +268,22 @@ describe('new codes of the review', () => {
     ['review.not_open', /terminée/],
     ['review.duplicate', /déjà laissé/],
     ['review.window_closed', /14 jours/],
+    ['organization.review_required', /nom et le type.*déjà validée.*directement/],
+    ['organization.changed_since_review', /a changé/],
   ])('%s is explained in plain words', (code, pattern) => {
     expect((t.errors as Record<string, string>)[code]).toMatch(pattern);
   });
 
   it('walk.not_open covers a walk whose organisation is no longer validated', () => {
     expect(t.errors['walk.not_open']).toMatch(/organisation/);
+  });
+});
+
+describe('the locked name and kind of a validated organisation (ADR 0078)', () => {
+  it('promises neither a request in the app nor a delay', () => {
+    expect(t.errors['organization.review_required']).not.toMatch(
+      /demande|bientôt|jour|heure|délai/i,
+    );
   });
 });
 

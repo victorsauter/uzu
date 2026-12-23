@@ -19,6 +19,21 @@ public sealed record AdminOrganizationResponse(
     int MemberCount,
     DateTimeOffset CreatedAt);
 
+/// <summary>
+/// Approves an organisation under the name and kind the administrator read (V2 spec §4.14, ADR 0078). If they are no longer
+/// the current ones: 409 <c>organization.changed_since_review</c>, and nothing is approved.
+/// </summary>
+public sealed record ApproveOrganizationRequest
+{
+    /// <summary>The name read, compared without the spaces around it.</summary>
+    [Required]
+    [TrimmedLength(Organization.NameMinLength, Organization.NameMaxLength)]
+    public required string Name { get; init; }
+
+    /// <summary>The kind read.</summary>
+    public required OrganizationKind Kind { get; init; }
+}
+
 /// <summary>The dog a report is about.</summary>
 public sealed record ReportDogResponse(Guid Id, string Name, IReadOnlyList<DogMemberResponse> Members);
 

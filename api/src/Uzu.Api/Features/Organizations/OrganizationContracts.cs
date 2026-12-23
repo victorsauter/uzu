@@ -50,6 +50,8 @@ public sealed record CreateOrganizationRequest
 /// Partial update of an organisation (owner only): an omitted or null property is left unchanged.
 /// Send an empty string to clear <c>description</c>, <c>city</c>, <c>addressLabel</c>, <c>phone</c>, <c>website</c> or
 /// <c>publicEmail</c>. The point is replaced when both <c>latitude</c> and <c>longitude</c> are sent; one alone is refused.
+/// Once the organisation has been approved, even if the approval was withdrawn since, a different <c>name</c> or
+/// <c>kind</c> is refused (409 <c>organization.review_required</c>) and nothing is saved; the current values are accepted.
 /// </summary>
 public sealed record UpdateOrganizationRequest
 {

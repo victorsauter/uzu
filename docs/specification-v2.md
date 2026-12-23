@@ -151,7 +151,7 @@ Conventions: `Guid` for identifiers, UTC `DateTimeOffset` for instants, `geograp
 | `Message` | `conversationId` replaces `walkId` (deleted with the conversation); `removedAt` (null). Migration `AddConversations` creates one conversation per walk that has messages and attaches every message to it, order kept, with rollback | 36, 56 |
 | `Report` | `contentKind` (`ReportContentKind`, null), `contentId` (null, no foreign key: polymorphic target), `contentSnapshot` (text ≤ 2,000, null); `targetUserId` receives the content author; index on (`contentKind`, `contentId`) | 36 |
 | `Organization` | `kind` (`OrganizationKind`, required; `Club` for existing ones); `location` (exact point, null); `addressLabel` (≤ 160, null); `phone` (≤ 30, null); `website` (≤ 200, `https` only, null); `publicEmail` (≤ 320, null) | 58 |
-| `Organization` | `approvedAt` (instant, null: the first approval; kept after a withdrawal, never cleared; locks the name and kind, §4.14). Existing rows: set for every `Approved` organization, and for a `Rejected` one that has a walk or a member other than its owner, since both required an approval; the real date is not known for them. Rows created already `Approved`, without going through `approve` (the demo data), set it too | DEV-226, lock |
+| `Organization` | `approvedAt` (instant, null: the first approval; kept after a withdrawal, never cleared; locks the name and kind, §4.14). Existing rows: set for every `Approved` organization, and for a `Rejected` one that has a walk or a membership other than its owner's, whatever its status, since a walk and a join request both required an approval; the real date is not known for them, so their creation date stands for it. Rows created already `Approved`, without going through `approve` (the demo data), set it too. Migration `AddOrganizationApprovedAt` | DEV-226, lock |
 | `Organization` | `rejectionReason` (3 to 500 characters, null: set by a rejection, cleared by an approval; null for the organizations rejected before it exists) | DEV-226, built later (§4.14) |
 | `NotificationPreferences` | `care`, `social` (booleans, true by default) | 50, 67 |
 
@@ -805,8 +805,8 @@ Complements V1 §4.6 (ADR 0054).
 
 | Rule | Behaviour |
 | --- | --- |
-| First approval | Sets `approvedAt`, which nothing clears afterwards |
-| `PATCH /organizations/{id}` with a different `name` or `kind` once `approvedAt` is set | 409 `organization.review_required`, and nothing of the request is saved. The same after a withdrawal of the approval (default): the name still shows on the walks already planned, which stay public (ADR 0037) |
+| First approval | Sets `approvedAt`, which nothing clears afterwards. An `Approved` organization found without it is locked all the same; the next approval or withdrawal sets it to the creation date |
+| `PATCH /organizations/{id}` with a different `name` or `kind` once `approvedAt` is set, or while `Approved` | 409 `organization.review_required`, and nothing of the request is saved. The same after a withdrawal of the approval (default): the name still shows on the walks already planned, which stay public (ADR 0037) |
 | The same with an unchanged `name` and `kind` | Accepted, and the other fields are saved. Names are compared without the spaces around them |
 | Organization never approved (`Pending` or `Rejected`) | Everything stays editable, name and kind included (default) |
 | `POST /admin/organizations/{id}/approve { name, kind }` | Both required: the values the administrator read. No longer the current ones: 409 `organization.changed_since_review`, nothing is approved (default). Repeating an approval with the same values changes nothing and notifies nobody |
@@ -814,7 +814,7 @@ Complements V1 §4.6 (ADR 0054).
 | `Closed` organization | 409 `organization.closed`, as in V1 |
 
 - An administrator can open the page of an organization whatever its status (`GET /organizations/{id}`): it gives the name and kind to send back.
-- Until the change requests below are built, the administrator corrects the name of an approved organization on request. The app offers the owner no other way.
+- Until the change requests below are built, the administrator corrects the name or the kind of an approved organization on request. The app offers the owner no other way.
 
 **Change requests and administration of the organizations** (ADR 0078, DEV-226). Specified here, built later: until then none of what follows exists, up to the end of §4.14. The screens also wait for mock-ups approved by the project owner.
 
@@ -872,7 +872,7 @@ An ordinary member can open the page of their organization when it is not approv
 
 **Still to settle** (change requests and administration)
 
-- **Correcting a name until the requests exist.** The administrator does it on request, but no endpoint does it: today it means changing the database directly.
+- **Correcting a name or a kind until the requests exist.** The administrator does it on request, but no endpoint does it: the interim procedure changes the database directly ([deployment guide](deployment.md#5-minimal-monitoring), section 5). The owner still has to decide whether that is enough until the requests are built, or whether an endpoint is wanted before.
 - **Where the owner asks**: from the edit form or from a separate step, and what happens when the description and the name are changed together.
 - **The French texts** of the notifications (§4.15), of the statuses and of the screens; and whether the reason is written in the notification itself, visible on a locked phone, or only in the app.
 - **Reason of a withdrawal.** The owner's answer on the mandatory reason was given about refusals. It is applied to a withdrawal too, which is the same operation; to be confirmed.

@@ -221,7 +221,7 @@ public sealed partial class AccountStatusCacheTests(ApiFixture fixture) : ApiTes
         var requestScope = host.Services.CreateAsyncScope();
         _ = requestScope.ServiceProvider.GetRequiredService<UzuDbContext>();
         var first = accounts.GetAsync(aliceId, null, aborted.Token).AsTask();
-        await WaitForLockWaitAsync();
+        await WaitForLockWaitAsync("last_active_on");
         var second = accounts.GetAsync(aliceId, null, Ct).AsTask();
 
         await aborted.CancelAsync();
@@ -250,7 +250,7 @@ public sealed partial class AccountStatusCacheTests(ApiFixture fixture) : ApiTes
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.Status, UserStatus.Suspended), Ct);
 
         var pending = alice.GetAsync(NoEndpoint, Ct);
-        await WaitForLockWaitAsync();
+        await WaitForLockWaitAsync("last_active_on");
         await transaction.CommitAsync(Ct);
         Assert.Equal(HttpStatusCode.NotFound, (await pending).StatusCode);
 
@@ -262,26 +262,6 @@ public sealed partial class AccountStatusCacheTests(ApiFixture fixture) : ApiTes
     private Task SetLastActiveOnAsync(Guid userId, DateOnly day) =>
         WithDbAsync(db => db.Users.Where(u => u.Id == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastActiveOn, day), Ct));
-
-    // Waits until a command of the account load waits for a row lock.
-    private async Task WaitForLockWaitAsync()
-    {
-        for (var attempt = 0; attempt < 200; attempt++)
-        {
-            var waiting = await WithDbAsync(db => db.Database.SqlQuery<int>($"""
-                SELECT count(*)::int AS "Value" FROM pg_stat_activity
-                WHERE wait_event_type = 'Lock' AND query LIKE '%last_active_on%'
-                """).SingleAsync(Ct));
-            if (waiting > 0)
-            {
-                return;
-            }
-
-            await Task.Delay(25, Ct);
-        }
-
-        Assert.Fail("The account load never waited for the row lock.");
-    }
 
     private static async Task ForgetAccountsOnAsync(UzuApiFactory host) =>
         await host.Services.GetRequiredService<HybridCache>().RemoveByTagAsync("*", Ct);

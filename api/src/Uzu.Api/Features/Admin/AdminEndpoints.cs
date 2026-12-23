@@ -32,7 +32,8 @@ public static class AdminEndpoints
 
         group.MapPost("/organizations/{id:guid}/approve", ApproveOrganization)
             .WithName("adminApproveOrganization")
-            .WithSummary("Approve an organisation; its owner is notified. Idempotent.")
+            .WithSummary("Approve an organisation under the name and kind that were read, refused if they changed since; its owner is notified. Idempotent.")
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -100,21 +101,43 @@ public static class AdminEndpoints
         return TypedResults.Ok(organizations.Select(o => ToResponse(o.Organization, o.CreatedBy, o.MemberCount)).ToList());
     }
 
+    /// <summary>
+    /// V2 spec §4.14 (ADR 0078): approves what the administrator read. The lock alone is not enough, since a rename may
+    /// commit just before it: the name and kind of the request are compared with the current ones after the lock.
+    /// </summary>
     private static async Task<Results<Ok<AdminOrganizationResponse>, ProblemHttpResult>> ApproveOrganization(
-        Guid id, ClaimsPrincipal principal, UzuDbContext db, NotificationQueue notifications, CancellationToken cancellationToken)
+        Guid id,
+        ApproveOrganizationRequest request,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        NotificationQueue notifications,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
     {
-        var (organization, problem) = await FindOpenOrganizationAsync(db, id, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var (organization, problem) = await LockOpenOrganizationAsync(db, id, cancellationToken);
         if (organization is null)
         {
             return problem!;
         }
 
-        if (organization.Status != OrganizationStatus.Approved)
+        if (!organization.HasNameAndKind(request.Name, request.Kind))
         {
-            organization.Status = OrganizationStatus.Approved;
-            await db.SaveChangesAsync(cancellationToken);
+            return Problems.Conflict(
+                ErrorCodes.OrganizationChangedSinceReview,
+                "The name or kind of the organisation changed since it was read.");
+        }
 
-            // Spec §4.4: the owner is told.
+        var alreadyApproved = organization.Status == OrganizationStatus.Approved;
+        organization.DateUndatedApproval();
+        organization.Status = OrganizationStatus.Approved;
+        organization.ApprovedAt ??= timeProvider.GetUtcNowMicroseconds();
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        if (!alreadyApproved)
+        {
+            // Spec §4.4: the owner is told, once the approval is committed.
             notifications.Enqueue(new NotificationRequest(
                 NotificationType.OrganizationApproved,
                 NotificationSubject.ForOrganization(organization),
@@ -128,15 +151,20 @@ public static class AdminEndpoints
     private static async Task<Results<Ok<AdminOrganizationResponse>, ProblemHttpResult>> RejectOrganization(
         Guid id, UzuDbContext db, CancellationToken cancellationToken)
     {
-        var (organization, problem) = await FindOpenOrganizationAsync(db, id, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var (organization, problem) = await LockOpenOrganizationAsync(db, id, cancellationToken);
         if (organization is null)
         {
             return problem!;
         }
 
-        // The organisation disappears from other users' view; its walks and members are kept.
+        // The organisation disappears from other users' view; its walks and members are kept, and so is the date of its
+        // first approval, which keeps its name and kind locked. No walk is locked here: walks come before organisations in
+        // the lock order (ADR 0078).
+        organization.DateUndatedApproval();
         organization.Status = OrganizationStatus.Rejected;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return TypedResults.Ok(await LoadResponseAsync(db, organization, cancellationToken));
     }
 
@@ -283,10 +311,14 @@ public static class AdminEndpoints
         return user is null ? Problems.UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
     }
 
-    /// <summary>An organisation an administrator can still decide on: 404, or 409 <c>organization.closed</c>.</summary>
-    private static async Task<(Organization? Organization, ProblemHttpResult? Problem)> FindOpenOrganizationAsync(
+    /// <summary>
+    /// Locks the organisation row (inside the caller's transaction), then loads an organisation an administrator can still
+    /// decide on: 404, or 409 <c>organization.closed</c>.
+    /// </summary>
+    private static async Task<(Organization? Organization, ProblemHttpResult? Problem)> LockOpenOrganizationAsync(
         UzuDbContext db, Guid id, CancellationToken cancellationToken)
     {
+        await db.LockOrganizationAsync(id, RowLock.Update, cancellationToken);
         var organization = await db.Organizations.SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
         if (organization is null)
         {

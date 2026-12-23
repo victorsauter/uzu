@@ -10,7 +10,8 @@ namespace Uzu.Api.Tests.Walks;
 
 /// <summary>
 /// Writes that do not take the walk lock (cancelling a registration, deleting a dog, leaving an
-/// organisation) racing the organizer's decisions and capacity changes (ADR 0037). Each test starts
+/// organisation) racing the organizer's decisions and capacity changes (ADR 0037), and an organisation's update
+/// racing its approval (ADR 0078). Each test starts
 /// many pairs of requests together and checks an invariant that a blind overwrite would break.
 /// </summary>
 public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fixture)
@@ -272,6 +273,48 @@ public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fi
         {
             Assert.Equal(HttpStatusCode.NoContent, leave.StatusCode);
             await AssertOneOfAsync(promote, (HttpStatusCode.OK, null), (HttpStatusCode.NotFound, "membership.not_found"));
+        }
+    }
+
+    /// <summary>
+    /// V2 spec §4.14 (ADR 0078): whichever comes first, a name nobody read never ends up approved. The rename wins and the
+    /// approval is refused, or the approval wins and the rename is refused.
+    /// </summary>
+    [Fact]
+    public async Task A_rename_racing_an_approval_never_gets_an_unread_name_approved()
+    {
+        var (admin, _) = await AdminAsync();
+        var organizations = new List<(HttpClient Owner, OrganizationDetailResponse Read)>();
+        for (var i = 0; i < Pairs; i++)
+        {
+            var (owner, _) = await SignedInAsync($"owner{i}", $"Owner {i}");
+            organizations.Add((owner, await CreateOrganizationOkAsync(owner, $"Club {i}")));
+        }
+
+        var results = await RaceAsync(
+            organizations,
+            o => UpdateOrganizationAsync(o.Owner, o.Read.Id, new { name = "Grande pension connue", kind = "Kennel" }),
+            o => ApproveOrganizationAsync(admin, o.Read.Id, o.Read.Name, o.Read.Kind.ToString()));
+
+        var stored = await WithDbAsync(db => db.Organizations.AsNoTracking().ToDictionaryAsync(o => o.Id, Ct));
+        foreach (var ((rename, approve), (_, read)) in results.Zip(organizations))
+        {
+            var organization = stored[read.Id];
+            if (approve.StatusCode == HttpStatusCode.OK)
+            {
+                await AssertOneOfAsync(rename, (HttpStatusCode.Conflict, "organization.review_required"));
+                Assert.Equal((read.Name, read.Kind, OrganizationStatus.Approved), (organization.Name, organization.Kind, organization.Status));
+                Assert.NotNull(organization.ApprovedAt);
+            }
+            else
+            {
+                await AssertOneOfAsync(approve, (HttpStatusCode.Conflict, "organization.changed_since_review"));
+                Assert.Equal(HttpStatusCode.OK, rename.StatusCode);
+                Assert.Equal(
+                    ("Grande pension connue", OrganizationKind.Kennel, OrganizationStatus.Pending),
+                    (organization.Name, organization.Kind, organization.Status));
+                Assert.Null(organization.ApprovedAt);
+            }
         }
     }
 

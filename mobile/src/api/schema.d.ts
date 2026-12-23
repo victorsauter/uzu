@@ -868,7 +868,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update an organisation and its showcase page (owner only). */
+        /** Update an organisation and its showcase page (owner only). Once approved, its name and kind can no longer change here. */
         patch: operations["updateOrganization"];
         trace?: never;
     };
@@ -1810,7 +1810,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve an organisation; its owner is notified. Idempotent. */
+        /** Approve an organisation under the name and kind that were read, refused if they changed since; its owner is notified. Idempotent. */
         post: operations["adminApproveOrganization"];
         delete?: never;
         options?: never;
@@ -1998,6 +1998,10 @@ export interface components {
         };
         ApplyToCareRequestRequest: {
             message?: null | string;
+        };
+        ApproveOrganizationRequest: {
+            name: string;
+            kind: components["schemas"]["OrganizationKind"];
         };
         BlockResponse: {
             user: components["schemas"]["UserSummaryResponse"];
@@ -10047,7 +10051,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveOrganizationRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -10056,6 +10064,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrganizationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */

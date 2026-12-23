@@ -1,12 +1,14 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { Comment } from '@/api/types';
 import { formatRelative } from '@/lib/dates';
+import { hitSlopFor } from '@/lib/touchTarget';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { ActionMenu, type ActionMenuAction } from './ActionMenu';
 import { Avatar } from './Avatar';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 export interface CommentRowProps {
@@ -25,7 +27,7 @@ export interface CommentRowProps {
  * comment whose author deleted their account shows « Compte supprimé » and stays.
  */
 export function CommentRow({ comment, onOpenAuthor, onDelete, onReport }: CommentRowProps) {
-  const { spacing } = useTheme();
+  const { spacing, radii, avatarSizes, typography } = useTheme();
   const { author } = comment;
   const name = author?.displayName ?? t.souvenir.commentDeletedAccount;
   const open = () => author && onOpenAuthor(author.id);
@@ -37,17 +39,23 @@ export function CommentRow({ comment, onOpenAuthor, onDelete, onReport }: Commen
 
   return (
     <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-      <Pressable
+      {/* The name beside it is the one link to the profile: a screen reader skips the avatar. */}
+      <PressableScale
+        testID="comment-avatar"
         disabled={!author}
         onPress={open}
-        accessibilityRole={author ? 'button' : undefined}
-        accessibilityLabel={openLabel}
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        hitSlop={hitSlopFor(avatarSizes.sm)}
+        style={{ alignSelf: 'flex-start', borderRadius: radii.pill }}
       >
-        <Avatar name={author?.displayName ?? ''} photo={author} size="sm" />
-      </Pressable>
+        <Avatar name={author?.displayName ?? ''} photo={author} size="sm" decorative />
+      </PressableScale>
       <View style={{ flex: 1, gap: spacing.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm }}>
-          <Pressable
+          <PressableScale
+            hitSlop={hitSlopFor(typography.label.lineHeight)}
             disabled={!author}
             onPress={open}
             accessibilityRole={author ? 'button' : undefined}
@@ -61,7 +69,7 @@ export function CommentRow({ comment, onOpenAuthor, onDelete, onReport }: Commen
             >
               {name}
             </Text>
-          </Pressable>
+          </PressableScale>
           <Text variant="caption" color="textMuted">
             {formatRelative(comment.createdAt)}
           </Text>

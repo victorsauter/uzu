@@ -207,10 +207,14 @@ describe('SouvenirCard', () => {
 
   it('opens the profile of its author', async () => {
     await renderCard(souvenir());
+    // One link for a screen reader: the name. The avatar opens the profile too, hidden from it.
+    const avatar = screen.getByTestId('souvenir-avatar', { includeHiddenElements: true });
+    expect(avatar.props.accessible).toBe(false);
+    expect(avatar.props.accessibilityElementsHidden).toBe(true);
     await fireEvent.press(
-      screen.getAllByRole('button', {
+      screen.getByRole('button', {
         name: format(t.souvenir.authorA11y, { name: otherUser.displayName }),
-      })[0]!,
+      }),
     );
     expect(screen).toHavePathname(`/users/${otherUser.id}`);
   });

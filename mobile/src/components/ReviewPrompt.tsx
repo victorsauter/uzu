@@ -47,7 +47,7 @@ export function ReviewPrompt({ request, other, onLeave }: ReviewPromptProps) {
         </Text>
         <Text color="textMuted">{format(t.review.promptDeadline, { date: deadline })}</Text>
         <View style={{ marginTop: spacing.xs }}>
-          <Button variant="tonal" label={t.review.leave} onPress={onLeave} />
+          <Button variant="tonal" size="sm" label={t.review.leave} onPress={onLeave} />
         </View>
       </Card>
     );

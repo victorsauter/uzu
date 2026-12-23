@@ -12,6 +12,7 @@ import { isDefinitiveError } from './ErrorState';
 import { PressableScale } from './PressableScale';
 import { RemoteImage } from './RemoteImage';
 import { SectionHeader } from './SectionHeader';
+import { SkeletonList } from './Skeleton';
 import { SouvenirCard } from './SouvenirCard';
 import { Text } from './Text';
 
@@ -73,7 +74,7 @@ export function SouvenirsSection({ owner, onAdd, emptyMessage }: SouvenirsSectio
           ) : null}
         </View>
       ) : souvenirs.isPending ? (
-        <Text color="textMuted">{t.common.loading}</Text>
+        <SkeletonList shape="card" count={1} testID="souvenirs-skeleton" />
       ) : souvenirs.isError ? (
         <View style={{ gap: spacing.sm }}>
           <Text color="danger" accessibilityLiveRegion="polite">

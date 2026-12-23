@@ -728,9 +728,9 @@ describe('the screen of a souvenir', () => {
     expect(calls.some((c) => c.path.endsWith('/paws'))).toBe(false);
     await fireEvent.press(show);
 
-    // The author of the card (avatar and name), then the same person in the list of paws.
+    // The author of the card (one link, the name), then the same person in the list of paws.
     const person = format(t.souvenir.authorA11y, { name: otherUser.displayName });
-    await waitFor(() => expect(screen.getAllByRole('button', { name: person })).toHaveLength(3));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: person })).toHaveLength(2));
     expect(calls.some((c) => c.path.endsWith('/paws'))).toBe(true);
   });
 });

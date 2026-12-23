@@ -18,8 +18,8 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                 nullable: true);
 
             // Organisations approved before the column exists (V2 spec §3.1, ADR 0078): the approved ones, and the rejected
-            // ones that have a walk or a member other than their owner, since both required an approval. The real date is
-            // not known: the creation date stands for it.
+            // ones that have a walk, or a membership other than their owner's whatever its status, since a walk and a join
+            // request both required an approval. The real date is not known: the creation date stands for it.
             migrationBuilder.Sql(
                 """
                 UPDATE organizations AS o
@@ -28,7 +28,7 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                    OR (o.status = 'Rejected'
                        AND (EXISTS (SELECT 1 FROM walks AS w WHERE w.organization_id = o.id)
                             OR EXISTS (SELECT 1 FROM memberships AS m
-                                       WHERE m.organization_id = o.id AND m.role <> 'Owner' AND m.status = 'Accepted')));
+                                       WHERE m.organization_id = o.id AND m.role <> 'Owner')));
                 """);
         }
 

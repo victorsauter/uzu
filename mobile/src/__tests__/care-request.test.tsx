@@ -781,7 +781,7 @@ describe('the care detail layout', () => {
       'GET /api/v1/me/dogs': () => ok([testDog]),
       [`GET /api/v1/cares/${ongoing.id}`]: () => ok(ongoing),
     });
-    expect(await screen.findByLabelText(new RegExp(`^${t.care.factPlace}, `))).toBeTruthy();
+    expect(await screen.findByLabelText(new RegExp(`^${t.care.factPlace} : `))).toBeTruthy();
     expect(screen.queryByTestId('action-bar-primary')).toBeNull();
   });
 });

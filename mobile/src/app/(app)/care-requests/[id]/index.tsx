@@ -26,10 +26,10 @@ import {
   CandidateRow,
   Card,
   CareDisclaimer,
-  CareFacts,
   DetailScreen,
   EmptyState,
   ErrorState,
+  FactGrid,
   LegalCategoryBadge,
   ListGroup,
   ListRow,
@@ -41,7 +41,7 @@ import {
   firstName,
   type ActionBarProps,
   type ActionMenuAction,
-  type CareFact,
+  type Fact,
 } from '@/components';
 import { careLimits, careTitle, dogNames, formatCarePeriod, hasLegalCategoryDog } from '@/lib/care';
 import { useCareDisclaimer } from '@/lib/careDisclaimer';
@@ -204,7 +204,7 @@ function CareRequestView({
     } else carer.onMenuAction(id);
   }
 
-  const facts: CareFact[] = [
+  const facts: Fact[] = [
     { label: t.care.factPlace, value: placeText(request) },
     ...(request.areaLabel
       ? [{ label: t.care.factArea, value: format(t.care.areaLabel, { area: request.areaLabel }) }]
@@ -258,7 +258,7 @@ function CareRequestView({
             ) : null}
           </View>
           <Text color="textMuted">{formatCarePeriod(request.startsAt, request.endsAt)}</Text>
-          <CareFacts facts={facts} />
+          <FactGrid facts={facts} />
           {isCreator ? (
             <Text color="textMuted">{t.care.byMe}</Text>
           ) : request.createdBy ? (

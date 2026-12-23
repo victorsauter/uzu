@@ -36,7 +36,6 @@ export { CreateMenu, type CreateMenuProps } from './CreateMenu';
 export { sheetChrome, SheetBackground, SheetBackdrop, SheetHandle } from './SheetChrome';
 export { CandidateRow, type CandidateRowProps } from './CandidateRow';
 export { AgendaEntryRow, type AgendaEntryRowProps } from './AgendaEntryRow';
-export { CareFacts, type CareFact, type CareFactsProps } from './CareFacts';
 export { CareDisclaimer, type CareDisclaimerProps } from './CareDisclaimer';
 export { CareJournal, JOURNAL_PREVIEW, type CareJournalProps } from './CareJournal';
 export { CarerCard, type CarerCardProps } from './CarerCard';

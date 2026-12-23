@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { ReactElement } from 'react';
 
 import { format, t } from '@/strings';
 import { comment, dogSummary, otherDog, otherUser, testDog } from '@/test/fixtures';
-import { ThemeProvider } from '@/theme';
+import { lightColors, radii, ThemeProvider } from '@/theme';
 
 import { CommentComposer, CommentRow, DogBuddies, FactGrid } from '..';
 
@@ -31,7 +32,12 @@ describe('FactGrid', () => {
         ]}
       />,
     );
-    expect(screen.getByLabelText('Gabarit : Moyen')).toBeTruthy();
+    const style = StyleSheet.flatten(screen.getByLabelText('Gabarit : Moyen').props.style);
+    expect(style).toMatchObject({
+      backgroundColor: lightColors.surfaceMuted,
+      borderRadius: radii.md,
+    });
+    expect(style).not.toHaveProperty('shadowOpacity');
     expect(screen.getByLabelText('Âge : 3 ans')).toBeTruthy();
     expect(screen.getByText('Gabarit')).toBeTruthy();
     expect(screen.getByText('Moyen')).toBeTruthy();
@@ -97,6 +103,24 @@ describe('CommentRow', () => {
     await fireEvent.press(screen.getByRole('menuitem', { name: t.souvenir.commentDelete }));
     // The entry runs after the menu has closed.
     await screen.findByText('Superbe photo !');
+  });
+
+  it('has one link to the author for a screen reader, the name; the avatar opens it too', async () => {
+    const onOpenAuthor = jest.fn();
+    await renderPart(<CommentRow comment={comment()} onOpenAuthor={onOpenAuthor} />);
+    const name = screen.getByRole('button', {
+      name: format(t.souvenir.authorA11y, { name: otherUser.displayName }),
+    });
+    // A line of text lifted to the touch target.
+    expect(name.props.hitSlop.top).toBeGreaterThan(0);
+    await fireEvent.press(name);
+
+    const avatar = screen.getByTestId('comment-avatar', { includeHiddenElements: true });
+    expect(avatar.props.accessible).toBe(false);
+    expect(avatar.props.accessibilityElementsHidden).toBe(true);
+    await fireEvent.press(avatar);
+    expect(onOpenAuthor).toHaveBeenCalledTimes(2);
+    expect(onOpenAuthor).toHaveBeenLastCalledWith(otherUser.id);
   });
 
   it('has no menu without an action', async () => {

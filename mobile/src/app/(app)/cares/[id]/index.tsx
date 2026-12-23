@@ -13,10 +13,10 @@ import {
   Badge,
   Banner,
   Button,
-  CareFacts,
   CareJournal,
   DetailScreen,
   ErrorState,
+  FactGrid,
   LegalCategoryBadge,
   ListGroup,
   ListRow,
@@ -177,7 +177,7 @@ export default function CareScreen() {
             ) : null}
           </View>
           <Text color="textMuted">{formatCarePeriod(data.startsAt, data.endsAt, now)}</Text>
-          <CareFacts
+          <FactGrid
             facts={[
               {
                 label: t.care.factPlace,

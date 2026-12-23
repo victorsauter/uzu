@@ -93,9 +93,6 @@ public sealed class Friendship : IHasCreatedAt
         var (first, second) = (a.ToString("N"), b.ToString("N"));
         return string.CompareOrdinal(first, second) <= 0 ? $"{first}_{second}" : $"{second}_{first}";
     }
-
-    /// <summary>The other person of the pair, seen from <paramref name="userId"/>.</summary>
-    public Guid OtherThan(Guid userId) => RequesterId == userId ? AddresseeId : RequesterId;
 }
 
 internal sealed class FriendshipConfiguration : IEntityTypeConfiguration<Friendship>

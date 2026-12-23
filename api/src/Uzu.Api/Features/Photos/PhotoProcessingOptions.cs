@@ -48,8 +48,8 @@ public sealed class PhotoProcessingOptions
     public int MaxDraftsPerUser { get; set; } = 20;
 
     /// <summary>
-    /// Longest time the files of a photo removed by an administrator are kept (spec §4.3). Read by the purge of
-    /// removed files (task 62); nothing uses it before.
+    /// Longest time the files of a photo removed by an administrator are kept (spec §4.3). Read by
+    /// <see cref="RemovedContentPurgeJob"/>.
     /// </summary>
     public TimeSpan RemovedRetention { get; set; } = TimeSpan.FromDays(90);
 }

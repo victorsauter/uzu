@@ -518,7 +518,7 @@ public static class FeedQueries
         FeedItemKind.Souvenir when row.Souvenir is { } s => new FeedItemResponse(
             key.Kind,
             key.At,
-            SouvenirEndpoints.ToResponse(
+            SouvenirQueries.ToResponse(
                 s.Souvenir,
                 s.Author,
                 s.Walk,

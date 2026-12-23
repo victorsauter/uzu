@@ -101,7 +101,7 @@ public static class UserEndpoints
             .SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is null)
         {
-            return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+            return Problems.UserNotFound();
         }
 
         var dogs = await db.Dogs.AsNoTracking().WithMembers().OwnedBy(id).OrderForDisplay().ToListAsync(cancellationToken);

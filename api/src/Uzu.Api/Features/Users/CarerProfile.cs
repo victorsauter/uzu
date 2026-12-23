@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Uzu.Api.Features.Users;
 
-/// <summary>Kind of care a member offers or asks for (V2 spec §2). Shared with care requests (task 50).</summary>
+/// <summary>Kind of care a member offers or asks for (V2 spec §2). Shared with care requests.</summary>
 public enum CareKind
 {
     OneOffWalk,
@@ -12,7 +12,7 @@ public enum CareKind
     OvernightCare,
 }
 
-/// <summary>Where a care takes place (V2 spec §2). Shared with care requests (task 50).</summary>
+/// <summary>Where a care takes place (V2 spec §2). Shared with care requests.</summary>
 public enum CarePlace
 {
     CarerHome,
@@ -30,7 +30,7 @@ public enum Housing
 /// <summary>
 /// The « Je peux garder des chiens » block of a human (V2 spec §3.2, §4.5, ADR 0053). One row per human at most,
 /// deleted with them. Shown on the public profile only when it exists, <see cref="IsAvailable"/> is true and the account
-/// is active; shown on the map (task 59) only when <see cref="ShowOnMap"/> is also true and the person has an area.
+/// is active; shown on the map only when <see cref="ShowOnMap"/> is also true and the person has an area.
 /// </summary>
 public sealed class CarerProfile
 {

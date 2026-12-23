@@ -1,3 +1,4 @@
+using Uzu.Api.Common;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
@@ -324,7 +325,7 @@ public sealed partial class CareJob(
         .ToList();
 
     /// <summary>Now, to the microsecond PostgreSQL stores, so that comparisons agree with stored instants.</summary>
-    private DateTimeOffset Now() => WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+    private DateTimeOffset Now() => timeProvider.GetUtcNowMicroseconds();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Completed {Count} cares")]
     private partial void LogCompleted(int count);

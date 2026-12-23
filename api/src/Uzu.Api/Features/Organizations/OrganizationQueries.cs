@@ -146,7 +146,4 @@ internal static class OrganizationQueries
 
     public static ProblemHttpResult Closed() =>
         Problems.Conflict(ErrorCodes.OrganizationClosed, "The organisation is closed.");
-
-    /// <summary>Normalises an optional text: trimmed, null when blank.</summary>
-    public static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

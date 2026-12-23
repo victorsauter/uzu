@@ -193,7 +193,7 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
     public static NotificationSubject ForCareRequest(Guid careRequestId, CareKind kind, DateTimeOffset startsAt) =>
         new("careRequestId", careRequestId, $"care-requests/{careRequestId}", NotificationTexts.CareKindLabel(kind), startsAt);
 
-    /// <summary>A confirmed care: opens it (<c>uzu://cares/{id}</c>, task 51's screen); the texts show its kind and its start.</summary>
+    /// <summary>A confirmed care: opens it (<c>uzu://cares/{id}</c>); the texts show its kind and its start.</summary>
     public static NotificationSubject ForCare(Guid careId, CareKind kind, DateTimeOffset startsAt) =>
         new("careId", careId, $"cares/{careId}", NotificationTexts.CareKindLabel(kind), startsAt);
 

@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
-using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -136,17 +135,17 @@ public static partial class ReportEndpoints
 
         if (request.TargetUserId is { } targetUserId && !await db.Users.AnyAsync(u => u.Id == targetUserId, cancellationToken))
         {
-            return (null, Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist."));
+            return (null, Problems.UserNotFound());
         }
 
         if (request.TargetDogId is { } targetDogId && !await db.Dogs.AnyAsync(d => d.Id == targetDogId, cancellationToken))
         {
-            return (null, Problems.NotFound(ErrorCodes.DogNotFound, "The dog does not exist."));
+            return (null, Problems.DogNotFound());
         }
 
         if (request.WalkId is { } walkId && !await db.Walks.AnyAsync(w => w.Id == walkId, cancellationToken))
         {
-            return (null, WalkEndpoints.WalkNotFound());
+            return (null, Problems.WalkNotFound());
         }
 
         return (new Report

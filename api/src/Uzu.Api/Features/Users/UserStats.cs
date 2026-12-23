@@ -28,8 +28,8 @@ public sealed class WalkBuddyRow
 
 /// <summary>
 /// The single definition of a <b>walk done</b> and of <b>walk buddies</b> (V2 spec §4.5), as composable queries.
-/// Every feature that speaks of walks done uses these: profile statistics (task 40), dog buddies (task 41), the feed
-/// (task 46), walks together, social proof and suggestions (task 67), candidate ranking (task 50).
+/// Every feature that speaks of walks done uses these: profile statistics, dog buddies, the feed,
+/// walks together, social proof and suggestions, candidate ranking.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">

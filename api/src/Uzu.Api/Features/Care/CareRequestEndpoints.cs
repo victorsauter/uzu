@@ -16,8 +16,6 @@ namespace Uzu.Api.Features.Care;
 /// <summary>Care requests (V2 spec §4.11, ADR 0053): create, read, edit while open, cancel, search, my requests.</summary>
 public static class CareRequestEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
     public const double DefaultRadiusKm = 15;
     public const double MaxRadiusKm = 100;
 
@@ -124,13 +122,13 @@ public static class CareRequestEndpoints
         // creator) is 404 dog.not_found; a carer or an unlinked person is 403 care.forbidden (spec §4.9, §4.11).
         if (dogs.Count != dogIds.Length)
         {
-            return DogEndpoints.DogNotFound();
+            return Problems.DogNotFound();
         }
 
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
         if (dogs.Any(d => DogAccess.LinkOf(d, userId) is null && d.IsHidden(hidden)))
         {
-            return DogEndpoints.DogNotFound();
+            return Problems.DogNotFound();
         }
 
         if (!dogs.All(d => DogAccess.CanCreateCareRequest(DogAccess.LinkOf(d, userId))))
@@ -145,7 +143,7 @@ public static class CareRequestEndpoints
         {
             if (!await db.Users.AnyAsync(u => u.Id == targetId, cancellationToken))
             {
-                return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+                return Problems.UserNotFound();
             }
 
             if (dogs.Any(d => DogAccess.CanCreateCareRequest(DogAccess.LinkOf(d, targetId))))
@@ -219,7 +217,7 @@ public static class CareRequestEndpoints
         DateTimeOffset? from = null,
         DateTimeOffset? to = null,
         CareKind? kind = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Built-in validation does not enforce [Required] on query parameters.
         if (lat is null || lng is null)
@@ -418,10 +416,7 @@ public static class CareRequestEndpoints
         }
 
         await transaction.CommitAsync(cancellationToken);
-        foreach (var notification in told)
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(told);
 
         return TypedResults.Ok((await CareRequestViews.ResponseAsync(db, id, userId, now, cancellationToken))!);
     }
@@ -433,7 +428,7 @@ public static class CareRequestEndpoints
         CancellationToken cancellationToken,
         MyCareRole? role,
         MyWalksPeriod when = MyWalksPeriod.Upcoming,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Built-in validation does not enforce [Required] on query parameters.
         if (role is null)

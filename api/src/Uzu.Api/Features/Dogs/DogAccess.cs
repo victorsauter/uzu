@@ -1,4 +1,5 @@
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
@@ -25,7 +26,7 @@ namespace Uzu.Api.Features.Dogs;
 /// The synchronous rows take the user's link to the dog (<see cref="LinkOf"/>, null when not linked), read after the
 /// dog row is locked when the action writes. The rows a one-off carer also holds during a care (registering, tagging)
 /// are asynchronous and take the instant that matters: <see cref="RegistrableAmongAsync"/> and
-/// <see cref="TaggableAmongAsync"/> also grant them to the carer of an accepted care covering that instant (task 51).
+/// <see cref="TaggableAmongAsync"/> also grant them to the carer of an accepted care covering that instant.
 /// A suspended primary owner keeps the role; their writes, reserved actions included, are refused by
 /// <c>AccountStatusMiddleware</c> (<c>account.suspended</c>), so nothing here looks at the account status.
 /// </summary>
@@ -46,7 +47,7 @@ public static class DogAccess
     /// <summary>"Edit the dog's page and photos" (legal category and « Il adore » included): an owner.</summary>
     public static bool CanEdit(DogMember? link) => IsOwner(link);
 
-    /// <summary>"Create a care or walk request": an owner. The care request endpoints (task 50) answer 403 <c>care.forbidden</c> otherwise.</summary>
+    /// <summary>"Create a care or walk request": an owner. The care request endpoints answer 403 <c>care.forbidden</c> otherwise.</summary>
     public static bool CanCreateCareRequest(DogMember? link) => IsOwner(link);
 
     /// <summary>"Invite or remove a carer" (and list or revoke carer invitations): an owner.</summary>
@@ -77,7 +78,7 @@ public static class DogAccess
     /// brought in (<see cref="BroughtAs"/>): a link wins over a care. Called while the dogs are share-locked, so links
     /// cannot change before the registration is written; the cares that give a one-off right are share-locked too
     /// (<c>FOR SHARE</c>, after the dogs), so that a cancellation of the care either commits first (the right is gone) or
-    /// waits for the registration and then cancels it with the carer's other registrations (task 51).
+    /// waits for the registration and then cancels it with the carer's other registrations.
     /// </summary>
     public static async Task<IReadOnlyDictionary<Guid, BroughtAs>> RegistrableAmongAsync(
         UzuDbContext db, IReadOnlyCollection<Guid> dogIds, Guid userId, DateTimeOffset walkStartsAt, CancellationToken cancellationToken)
@@ -167,6 +168,41 @@ public static class DogAccess
         IsOwner(link)
             ? Problems.Forbidden(ErrorCodes.DogNotPrimaryOwner, "Only the primary owner of this dog can do this.")
             : Problems.Forbidden(ErrorCodes.DogForbidden, "Only an owner of this dog can do this.");
+
+    /// <summary>
+    /// Loads a dog, with its humans, for an action of <paramref name="userId"/> that <paramref name="right"/> (a row of
+    /// the matrix) must allow: 404 <c>dog.not_found</c> when the dog does not exist, or when the user is
+    /// not linked to it and all its humans are hidden from them (V2 spec §4.4); otherwise the refusal of
+    /// <see cref="Refusal"/> (403 <c>dog.forbidden</c> or <c>dog.not_primary_owner</c>). Returns the user's
+    /// link (null when not linked) along with the dog.
+    /// </summary>
+    /// <param name="forUpdate">Locks the dog row (<c>SELECT … FOR UPDATE</c>) until the current transaction ends.</param>
+    internal static async Task<(Dog? Dog, DogMember? Link, ProblemHttpResult? Problem)> FindDogForAsync(
+        UzuDbContext db, Guid id, Guid userId, Func<DogMember?, bool> right, CancellationToken cancellationToken, bool forUpdate = false)
+    {
+        var dog = forUpdate
+            ? await DogEndpoints.LockDogAsync(db, id, cancellationToken)
+            : await db.Dogs.SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
+        if (dog is null)
+        {
+            return (null, null, Problems.DogNotFound());
+        }
+
+        // Read after the lock: these are the humans committed when the lock was obtained.
+        await db.Entry(dog).Collection(d => d.Members).Query().Include(m => m.User).LoadAsync(cancellationToken);
+        var link = LinkOf(dog, userId);
+        if (right(link))
+        {
+            return (dog, link, null);
+        }
+
+        if (link is null && dog.IsHidden(await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken)))
+        {
+            return (null, null, Problems.DogNotFound());
+        }
+
+        return (null, link, Refusal(link));
+    }
 
     private static bool IsOwner(DogMember? link) => link is { Role: DogMemberRole.Owner };
 

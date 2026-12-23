@@ -3,7 +3,6 @@ using System.Security.Claims;
 using Uzu.Api.Common;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Users;
-using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -17,9 +16,6 @@ namespace Uzu.Api.Features.Souvenirs;
 /// </summary>
 public static class ReactionEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapReactionEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/souvenirs/{id:guid}").WithTags("Souvenirs");
@@ -75,7 +71,7 @@ public static class ReactionEndpoints
 
         if (added)
         {
-            await SouvenirSocial.NotifyPawAsync(db, notifications, id, userId, WalkEndpoints.TruncateToMicroseconds(now), cancellationToken);
+            await SouvenirSocial.NotifyPawAsync(db, notifications, id, userId, now.TruncateToMicroseconds(), cancellationToken);
         }
 
         return TypedResults.NoContent();
@@ -87,7 +83,7 @@ public static class ReactionEndpoints
         var userId = principal.GetUserId();
         if (!await SouvenirQueries.CanReadAsync(db, id, userId, cancellationToken))
         {
-            return SouvenirEndpoints.SouvenirNotFound();
+            return Problems.SouvenirNotFound();
         }
 
         await db.SouvenirReactions.Where(r => r.SouvenirId == id && r.UserId == userId).ExecuteDeleteAsync(cancellationToken);
@@ -99,12 +95,12 @@ public static class ReactionEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         CancellationToken cancellationToken,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var viewerId = principal.GetUserId();
         if (!await SouvenirQueries.CanReadAsync(db, id, viewerId, cancellationToken))
         {
-            return SouvenirEndpoints.SouvenirNotFound();
+            return Problems.SouvenirNotFound();
         }
 
         var people = await SouvenirQueries.VisiblePaws(db, viewerId)

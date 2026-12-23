@@ -68,7 +68,7 @@ public static class RegistrationEndpoints
         var startsAt = await db.Walks.Where(w => w.Id == id).Select(w => (DateTimeOffset?)w.StartsAt).SingleOrDefaultAsync(cancellationToken);
         if (startsAt is null)
         {
-            return WalkEndpoints.WalkNotFound();
+            return Problems.WalkNotFound();
         }
 
         // Who may register each dog, and in which capacity (V2 spec §4.10): the single decision point.
@@ -76,7 +76,7 @@ public static class RegistrationEndpoints
         var walk = await db.LockWalkAsync(id, cancellationToken);
         if (walk is null)
         {
-            return WalkEndpoints.WalkNotFound();
+            return Problems.WalkNotFound();
         }
 
         if (walk.StartsAt != startsAt)

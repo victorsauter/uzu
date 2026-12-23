@@ -10,10 +10,6 @@ internal sealed record DemoPlace(string Label, double Latitude, double Longitude
 /// </summary>
 internal static class DemoPlaces
 {
-    /// <summary>Seppois-le-Haut (47°32′02″ N, 7°11′04″ E), the centre of the demo community.</summary>
-    public const double CentreLatitude = 47.5339;
-    public const double CentreLongitude = 7.1844;
-
     public static readonly DemoPlace SeppoisTownHall = new("Parking de la mairie, Seppois-le-Haut", 47.5324, 7.1858);
     public static readonly DemoPlace SeppoisForest = new("Départ du chemin forestier au-dessus du village, Seppois-le-Haut", 47.5287, 7.1912);
     public static readonly DemoPlace SeppoisStadium = new("Parking du stade, Seppois-le-Haut", 47.5352, 7.1812);
@@ -27,7 +23,6 @@ internal static class DemoPlaces
     public static readonly DemoPlace LargitzenChapel = new("Chapelle des champs, Largitzen", 47.5638, 7.1902);
     public static readonly DemoPlace BiselField = new("Terrain de football, Bisel", 47.5372, 7.2196);
     public static readonly DemoPlace DannemarieCanal = new("Chemin de halage du canal, Dannemarie", 47.6288, 7.1281);
-    public static readonly DemoPlace DannemarieStation = new("Parking de la gare, Dannemarie", 47.6301, 7.1221);
     public static readonly DemoPlace AltkirchRiver = new("Promenade au bord de l'Ill, Altkirch", 47.6178, 7.2398);
     public static readonly DemoPlace AltkirchForest = new("Lisière de la forêt, parking du sentier, Altkirch", 47.6119, 7.2297);
 }

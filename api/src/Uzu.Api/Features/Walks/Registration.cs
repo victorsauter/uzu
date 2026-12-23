@@ -16,7 +16,7 @@ public enum RegistrationStatus
 
 /// <summary>
 /// In which capacity the human of a registration brings the dog (V2 spec §2, §4.10): as one of its owners, as its
-/// regular carer, or as its one-off carer during a care (task 51). Shown « En garde » for both carers.
+/// regular carer, or as its one-off carer during a care. Shown « En garde » for both carers.
 /// </summary>
 public enum BroughtAs
 {

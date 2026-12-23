@@ -110,8 +110,7 @@ public static class CarerProfileEndpoints
         profile.Note = request.Note?.Trim() ?? "";
 
         // PostgreSQL stores microseconds: truncate so that the response equals what is read back later.
-        var now = timeProvider.GetUtcNow();
-        profile.UpdatedAt = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMicrosecond));
+        profile.UpdatedAt = timeProvider.GetUtcNowMicroseconds();
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

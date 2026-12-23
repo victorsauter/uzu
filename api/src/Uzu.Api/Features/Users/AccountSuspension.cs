@@ -14,7 +14,7 @@ namespace Uzu.Api.Features.Users;
 /// and its upcoming registrations to other people's walks cancelled. The account may still
 /// delete itself. Lifting the suspension restores none of it.
 /// The V2 profile data are kept untouched (spec V2 §4.16): the carer profile stays, but the public profile and the map
-/// leave it out while the account is suspended (<see cref="PublicUserResponse"/>; task 59 for the map), so it comes back
+/// leave it out while the account is suspended (<see cref="PublicUserResponse"/>, <see cref="Places.PlaceQueries"/>), so it comes back
 /// on reinstatement; interests, area and last activity stay as they are. Friendships and friend requests are kept: the
 /// account disappears from others' friends, counts, suggestions and social proof while it is suspended
 /// (<see cref="Friends.FriendQueries"/> reads only active accounts) and comes back on reinstatement; no notification
@@ -102,10 +102,7 @@ public sealed partial class AccountSuspension(
         await accountStatus.InvalidateAsync(userId, cancellationToken);
         LogSuspended(userId, stoppedSeries, cancelledWalks.Count, cancelledRegistrations);
 
-        foreach (var notification in cancelledWalks.Concat(careNotifications))
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(cancelledWalks.Concat(careNotifications));
 
         return user;
     }

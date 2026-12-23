@@ -357,13 +357,13 @@ public sealed partial class DemoDataService(
                 ownerless.Add(dog.Id);
                 files.AddRange(dog.PhotoFileNames());
             }
-            else if (hadDemoPrimary && DogEndpoints.OldestCoOwner(dog, Guid.Empty) is { } successor)
+            else if (hadDemoPrimary && DogWrites.OldestCoOwner(dog, Guid.Empty) is { } successor)
             {
-                await DogEndpoints.SetPrimaryAsync(db, dog.Id, successor.UserId, cancellationToken);
+                await DogWrites.SetPrimaryAsync(db, dog.Id, successor.UserId, cancellationToken);
             }
         }
 
-        await DogEndpoints.DeleteLockedDogsAsync(db, ownerless, null, now, cancellationToken);
+        await DogWrites.DeleteLockedDogsAsync(db, ownerless, null, now, cancellationToken);
 
         // Their dogs (with their links and invitations), then the accounts; their remaining links,
         // series, blocks (both ways), devices, preferences and sessions follow by cascade.

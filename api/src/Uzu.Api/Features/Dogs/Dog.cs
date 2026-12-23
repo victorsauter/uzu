@@ -53,7 +53,7 @@ public enum DogMemberRole
 
 /// <summary>
 /// The signed-in user's level on a dog (<c>DogResponse.myRole</c>, V2 spec §2): « Propriétaire », « Copropriétaire »,
-/// « Gardien régulier ». Null when the user is not linked to the dog; a one-off carer has no link (task 51).
+/// « Gardien régulier ». Null when the user is not linked to the dog; a one-off carer has no link.
 /// </summary>
 public enum DogMyRole
 {
@@ -146,7 +146,7 @@ internal sealed class DogConfiguration : IEntityTypeConfiguration<Dog>
         builder.Property(d => d.FavoriteTreat).HasMaxLength(Dog.FavoriteMaxLength);
         builder.Property(d => d.FavoriteTerrain).HasMaxLength(Dog.FavoriteMaxLength);
 
-        // The "new dog" cards of the feed (task 46): dogs created in the last days, newest first.
+        // The "new dog" cards of the feed: dogs created in the last days, newest first.
         builder.HasIndex(d => d.CreatedAt);
     }
 }

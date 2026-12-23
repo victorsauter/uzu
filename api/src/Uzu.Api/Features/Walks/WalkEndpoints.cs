@@ -12,8 +12,6 @@ namespace Uzu.Api.Features.Walks;
 
 public static class WalkEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
     public const double DefaultRadiusKm = 10;
     public const double MaxRadiusKm = 100;
 
@@ -101,7 +99,7 @@ public static class WalkEndpoints
             SeriesId = series?.Id,
             Title = request.Title.Trim(),
             Description = request.Description?.Trim() ?? "",
-            StartsAt = TruncateToMicroseconds(request.StartsAt),
+            StartsAt = request.StartsAt.TruncateToMicroseconds(),
             DurationMinutes = request.DurationMinutes,
             Location = Walk.CreatePoint(request.Location.Latitude, request.Location.Longitude),
             LocationLabel = request.LocationLabel.Trim(),
@@ -130,7 +128,7 @@ public static class WalkEndpoints
         DateTimeOffset? from = null,
         DateTimeOffset? to = null,
         DogSize? size = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Built-in validation does not enforce [Required] on query parameters.
         if (lat is null || lng is null)
@@ -208,7 +206,7 @@ public static class WalkEndpoints
     {
         // Cancelled and past walks stay readable by id.
         var detail = await db.LoadDetailAsync(id, principal.GetUserId(), cancellationToken);
-        return detail is null ? WalkNotFound() : TypedResults.Ok(detail);
+        return detail is null ? Problems.WalkNotFound() : TypedResults.Ok(detail);
     }
 
     private static async Task<Results<Ok<WalkDetailResponse>, ProblemHttpResult>> UpdateWalk(
@@ -267,10 +265,10 @@ public static class WalkEndpoints
             walk.Description = request.Description.Trim();
         }
 
-        if (request.StartsAt is { } startsAt && TruncateToMicroseconds(startsAt) != walk.StartsAt)
+        if (request.StartsAt is { } startsAt && startsAt.TruncateToMicroseconds() != walk.StartsAt)
         {
             // The reminder is due again relative to the new start.
-            walk.StartsAt = TruncateToMicroseconds(startsAt);
+            walk.StartsAt = startsAt.TruncateToMicroseconds();
             walk.ReminderSentAt = null;
         }
 
@@ -365,12 +363,12 @@ public static class WalkEndpoints
         var walk = await db.Walks.AsNoTracking().SingleOrDefaultAsync(w => w.Id == id, cancellationToken);
         if (walk is null)
         {
-            return WalkNotFound();
+            return Problems.WalkNotFound();
         }
 
         if (walk.OrganizerId != userId)
         {
-            return Problems.Forbidden(ErrorCodes.WalkForbidden, "Only the organizer can manage this walk.");
+            return NotOrganizer();
         }
 
         if (walk.SeriesId is not { } seriesId)
@@ -401,7 +399,7 @@ public static class WalkEndpoints
         CancellationToken cancellationToken,
         MyWalksRole? role,
         MyWalksPeriod when = MyWalksPeriod.Upcoming,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Built-in validation does not enforce [Required] on query parameters.
         if (role is null)
@@ -445,19 +443,16 @@ public static class WalkEndpoints
         var walk = await db.LockWalkAsync(id, cancellationToken);
         if (walk is null)
         {
-            return (null, WalkNotFound());
+            return (null, Problems.WalkNotFound());
         }
 
         return walk.OrganizerId == userId
             ? (walk, null)
-            : (null, Problems.Forbidden(ErrorCodes.WalkForbidden, "Only the organizer can manage this walk."));
+            : (null, NotOrganizer());
     }
 
-    internal static ProblemHttpResult WalkNotFound() => Problems.NotFound(ErrorCodes.WalkNotFound, "The walk does not exist.");
-
-    /// <summary>PostgreSQL keeps microseconds: the value returned after a write equals the one read back later.</summary>
-    internal static DateTimeOffset TruncateToMicroseconds(DateTimeOffset value) =>
-        value.AddTicks(-(value.Ticks % TimeSpan.TicksPerMicrosecond)).ToUniversalTime();
+    private static ProblemHttpResult NotOrganizer() =>
+        Problems.Forbidden(ErrorCodes.WalkForbidden, "Only the organizer can manage this walk.");
 
     private static List<DogSize> Sorted(IEnumerable<DogSize> sizes) => sizes.Distinct().Order().ToList();
 }

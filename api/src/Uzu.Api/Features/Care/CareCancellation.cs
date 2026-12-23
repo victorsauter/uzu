@@ -15,7 +15,7 @@ namespace Uzu.Api.Features.Care;
 /// <para>
 /// <b>What a request becomes.</b> A <c>Confirmed</c> request is <i>settled</i> once it has no <c>Scheduled</c> care left
 /// and no next occurrence will follow (not weekly, series stopped, <c>repeatUntil</c> reached, or the carer's account no
-/// longer active): it becomes <c>Completed</c> if at least one of its cares was completed (reviews need one, task 52),
+/// longer active): it becomes <c>Completed</c> if at least one of its cares was completed (reviews need one),
 /// otherwise <c>Cancelled</c>. So cancelling the only care of a one-off request cancels the request; cancelling one
 /// occurrence of a series that goes on leaves it <c>Confirmed</c>, and the scheduled job creates the next occurrence at
 /// the cancelled one's start (cancelling one occurrence does not stop the series).

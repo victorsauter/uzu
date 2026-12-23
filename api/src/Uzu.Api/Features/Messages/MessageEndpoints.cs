@@ -12,9 +12,6 @@ namespace Uzu.Api.Features.Messages;
 
 public static class MessageEndpoints
 {
-    public const int DefaultPageSize = 50;
-    public const int MaxPageSize = 100;
-
     public static IEndpointRouteBuilder MapMessageEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/walks/{id:guid}/messages").WithTags("Messages");
@@ -43,7 +40,7 @@ public static class MessageEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         Guid? before = null,
-        [Range(1, MaxPageSize)] int limit = DefaultPageSize)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var (walk, problem) = await FindThreadAsync(db, id, userId, cancellationToken);
@@ -53,7 +50,7 @@ public static class MessageEndpoints
         }
 
         // The walk's conversation has the walk's id (ADR 0052): no row yet simply means no message yet.
-        return await ConversationEndpoints.MessagePageAsync(db, id, userId, before, limit, cancellationToken);
+        return await ConversationQueries.MessagePageAsync(db, id, userId, before, limit, cancellationToken);
     }
 
     private static async Task<Results<Created<MessageResponse>, ProblemHttpResult>> PostMessage(
@@ -85,7 +82,7 @@ public static class MessageEndpoints
             return Problems.Forbidden(ErrorCodes.MessageForbidden, "Only the organizer and the owners of accepted dogs can use this thread.");
         }
 
-        return await ConversationEndpoints.PostAsync(db, notifications, readable, userId, request.Text.Trim(), cancellationToken);
+        return await ConversationWrites.PostAsync(db, notifications, readable, userId, request.Text.Trim(), cancellationToken);
     }
 
     /// <summary>
@@ -99,7 +96,7 @@ public static class MessageEndpoints
         var walk = await db.Walks.AsNoTracking().SingleOrDefaultAsync(w => w.Id == walkId, cancellationToken);
         if (walk is null)
         {
-            return (null, WalkEndpoints.WalkNotFound());
+            return (null, Problems.WalkNotFound());
         }
 
         if (await ConversationAccess.IsWalkMemberAsync(db, walkId, userId, cancellationToken))

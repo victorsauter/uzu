@@ -7,11 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Uzu.Api.Features.Reports;
 
 /// <summary>
-/// A photo (spec §4.3): readable by the readers of its souvenir (task 44, <see cref="SouvenirQueries.VisiblePhotos"/>),
-/// or by every member for the page of an <c>Approved</c> organisation (task 58): the page is public, so blocking plays
+/// A photo (spec §4.3): readable by the readers of its souvenir (<see cref="SouvenirQueries.VisiblePhotos"/>),
+/// or by every member for the page of an <c>Approved</c> organisation: the page is public, so blocking plays
 /// no part. A draft is not published content: nobody can report it (404 <c>photo.not_found</c>). A removed photo leaves
 /// its souvenir, the galleries and the organisation page at once; the erased files (<see cref="Photo.PurgedAt"/>, set
-/// by the purge of task 62) make restoring impossible.
+/// by <see cref="RemovedContentPurgeJob"/>) make restoring impossible.
 /// </summary>
 public sealed class PhotoReportableContent : IReportableContent
 {

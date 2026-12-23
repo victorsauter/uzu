@@ -260,8 +260,8 @@ public static class CareRules
     /// <summary>
     /// Cancels, among requests the caller has locked, those still <c>Open</c> or <c>Confirmed</c> (spec §4.11, §4.16):
     /// their pending applications become <c>Declined</c> and their upcoming cares <c>Cancelled</c> (by
-    /// <paramref name="actorId"/>), with the registrations their one-off carers made (task 51). Returns one <c>care_request_cancelled</c> per request, to its pending candidates and the
-    /// carers of its cancelled cares, to enqueue after the commit.
+    /// <paramref name="actorId"/>), with the registrations their one-off carers made. Returns one <c>care_request_cancelled</c>
+    /// per request, to its pending candidates and the carers of its cancelled cares, to enqueue after the commit.
     /// </summary>
     internal static async Task<List<NotificationRequest>> CancelLockedRequestsAsync(
         UzuDbContext db, IReadOnlyCollection<Guid> requestIds, Guid? actorId, DateTimeOffset now, CancellationToken cancellationToken)

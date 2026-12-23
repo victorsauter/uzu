@@ -106,8 +106,6 @@ internal sealed partial class DemoDataBuilder
 
     public static DemoDataSet Build(DateTimeOffset now, HomeAreaGrid grid) => new DemoDataBuilder(now, grid).Build();
 
-    public static bool IsDemoSubject(string subject) => subject.StartsWith(SubjectPrefix, StringComparison.Ordinal);
-
     private DemoDataSet Build()
     {
         AddPeople();

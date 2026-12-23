@@ -44,7 +44,7 @@ internal static class SouvenirSocial
             .SingleOrDefaultAsync(cancellationToken);
         return authorId is { } id
             ? new WriteTarget(user, id, null)
-            : new WriteTarget(user, default, SouvenirEndpoints.SouvenirNotFound());
+            : new WriteTarget(user, default, Problems.SouvenirNotFound());
     }
 
     /// <summary>

@@ -23,9 +23,6 @@ namespace Uzu.Api.Features.Care;
 /// </remarks>
 public static class CareReviewEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapCareReviewEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("").WithTags("Care");
@@ -90,10 +87,6 @@ public static class CareReviewEndpoints
             latestCompleted?.EndsAt);
     }
 
-    private static ProblemHttpResult NotFound() => Problems.NotFound(ErrorCodes.CareNotFound, "The care request does not exist.");
-
-    private static ProblemHttpResult UserNotFound() => Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
-
     private static async Task<Results<Created<CareReviewResponse>, ProblemHttpResult>> CreateReview(
         Guid id,
         CreateCareReviewRequest request,
@@ -104,21 +97,21 @@ public static class CareReviewEndpoints
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
 
         // Without lock first: who the parties are, to know which accounts to lock. Someone who is neither creator nor
         // carer gets 403 when they can see the request, 404 when they cannot.
         var known = await ReadPartiesAsync(db, id, cancellationToken);
         if (known is null)
         {
-            return NotFound();
+            return CareRules.NotFound();
         }
 
         if (!known.IsParty(userId))
         {
             return await db.CareRequests.VisibleTo(db, userId).AnyAsync(r => r.Id == id, cancellationToken)
                 ? Problems.Forbidden(ErrorCodes.ReviewForbidden, "Only the creator and the carer of a request can review it.")
-                : NotFound();
+                : CareRules.NotFound();
         }
 
         Guid subjectId;
@@ -133,7 +126,7 @@ public static class CareReviewEndpoints
             var parties = await ReadPartiesAsync(db, id, cancellationToken);
             if (parties is null || !parties.IsParty(userId))
             {
-                return NotFound();
+                return CareRules.NotFound();
             }
 
             if (parties.LastCompletedEndsAt is not { } lastEndsAt)
@@ -148,7 +141,7 @@ public static class CareReviewEndpoints
                 || !await db.Users.AnyAsync(u => u.Id == subjectUserId, cancellationToken)
                 || await BlockQueries.IsBlockedEitherWayAsync(db, userId, subjectUserId, cancellationToken))
             {
-                return UserNotFound();
+                return Problems.UserNotFound();
             }
 
             if (now > CareReviews.DeadlineOf(lastEndsAt))
@@ -205,13 +198,13 @@ public static class CareReviewEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // One answer for an unknown, a deleted and a hidden person (spec §4.4). A suspended person stays visible, as in V1.
         var viewerId = principal.GetUserId();
         if (!await db.Users.AsNoTracking().WhereNotHidden(db, viewerId, u => u.Id).AnyAsync(u => u.Id == id, cancellationToken))
         {
-            return UserNotFound();
+            return Problems.UserNotFound();
         }
 
         var list = ListName(id);

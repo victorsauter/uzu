@@ -14,8 +14,6 @@ namespace Uzu.Api.Features.Organizations;
 
 public static class OrganizationEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
     public const int QueryMaxLength = 80;
 
     public static IEndpointRouteBuilder MapOrganizationEndpoints(this IEndpointRouteBuilder routes)
@@ -100,13 +98,13 @@ public static class OrganizationEndpoints
         {
             Name = request.Name.Trim(),
             Description = request.Description?.Trim() ?? "",
-            City = OrganizationQueries.NullIfBlank(request.City),
+            City = request.City.NullIfBlank(),
             Kind = request.Kind,
             Location = PointOf(request.Latitude, request.Longitude),
-            AddressLabel = OrganizationQueries.NullIfBlank(request.AddressLabel),
-            Phone = OrganizationQueries.NullIfBlank(request.Phone),
-            Website = OrganizationQueries.NullIfBlank(request.Website),
-            PublicEmail = OrganizationQueries.NullIfBlank(request.PublicEmail),
+            AddressLabel = request.AddressLabel.NullIfBlank(),
+            Phone = request.Phone.NullIfBlank(),
+            Website = request.Website.NullIfBlank(),
+            PublicEmail = request.PublicEmail.NullIfBlank(),
             CreatedById = userId,
         };
         var owner = new Membership
@@ -129,7 +127,7 @@ public static class OrganizationEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         [StringLength(QueryMaxLength)] string? query = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Only approved organisations are visible to other users (spec §4.6).
         var organizations = db.Organizations.AsNoTracking().Where(o => o.Status == OrganizationStatus.Approved);
@@ -207,7 +205,7 @@ public static class OrganizationEndpoints
 
         if (request.City is not null)
         {
-            organization.City = OrganizationQueries.NullIfBlank(request.City);
+            organization.City = request.City.NullIfBlank();
         }
 
         if (request.Kind is { } kind)
@@ -222,22 +220,22 @@ public static class OrganizationEndpoints
 
         if (request.AddressLabel is not null)
         {
-            organization.AddressLabel = OrganizationQueries.NullIfBlank(request.AddressLabel);
+            organization.AddressLabel = request.AddressLabel.NullIfBlank();
         }
 
         if (request.Phone is not null)
         {
-            organization.Phone = OrganizationQueries.NullIfBlank(request.Phone);
+            organization.Phone = request.Phone.NullIfBlank();
         }
 
         if (request.Website is not null)
         {
-            organization.Website = OrganizationQueries.NullIfBlank(request.Website);
+            organization.Website = request.Website.NullIfBlank();
         }
 
         if (request.PublicEmail is not null)
         {
-            organization.PublicEmail = OrganizationQueries.NullIfBlank(request.PublicEmail);
+            organization.PublicEmail = request.PublicEmail.NullIfBlank();
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -285,7 +283,7 @@ public static class OrganizationEndpoints
                 .SingleOrDefaultAsync(p => p.Id == request.PhotoId && p.UploaderId == userId, cancellationToken);
             if (draft is null)
             {
-                return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+                return Problems.PhotoNotFound();
             }
 
             // The page shows the photos an administrator did not remove; those count toward the limit.
@@ -338,7 +336,7 @@ public static class OrganizationEndpoints
                 p => p.Id == photoId && p.OrganizationId == id && p.RemovedAt == null, cancellationToken);
             if (found is null)
             {
-                return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+                return Problems.PhotoNotFound();
             }
 
             photo = found;
@@ -347,7 +345,7 @@ public static class OrganizationEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await PhotoEndpoints.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
+        await PhotoFiles.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -396,7 +394,7 @@ public static class OrganizationEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         CancellationToken cancellationToken,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var results = await db.Memberships.AsNoTracking()

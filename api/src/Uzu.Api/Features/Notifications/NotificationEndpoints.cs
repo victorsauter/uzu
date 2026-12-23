@@ -48,7 +48,7 @@ public static class NotificationEndpoints
         var userId = principal.GetUserId();
         var token = request.ExpoPushToken.Trim();
         var platform = request.Platform.ToString();
-        var now = TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
 
         // One statement, safe under concurrent registrations of the same token.
         await db.Database.ExecuteSqlAsync(
@@ -113,8 +113,4 @@ public static class NotificationEndpoints
         var stored = await db.NotificationPreferences.AsNoTracking().SingleAsync(p => p.UserId == userId, cancellationToken);
         return TypedResults.Ok(NotificationPreferencesResponse.From(stored));
     }
-
-    /// <summary>PostgreSQL keeps microseconds: the value returned equals the one stored.</summary>
-    private static DateTimeOffset TruncateToMicroseconds(DateTimeOffset value) =>
-        value.AddTicks(-(value.Ticks % TimeSpan.TicksPerMicrosecond)).ToUniversalTime();
 }

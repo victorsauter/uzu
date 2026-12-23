@@ -79,7 +79,7 @@ public static class CareCandidates
                 .Select(g => new { UserId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(g => g.UserId, g => g.Count, cancellationToken);
 
-            // Walks done together: the creator's walk buddies among the candidates (task 40's single definition).
+            // Walks done together: the creator's walk buddies among the candidates (the single definition of UserStats).
             walks = await UserStats.WalkBuddiesOf(db, creatorId, now)
                 .Where(b => candidateIds.Contains(b.UserId))
                 .ToDictionaryAsync(b => b.UserId, b => b.SharedWalks, cancellationToken);

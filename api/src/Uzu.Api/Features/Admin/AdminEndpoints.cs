@@ -18,9 +18,6 @@ namespace Uzu.Api.Features.Admin;
 /// </summary>
 public static class AdminEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/admin")
@@ -92,7 +89,7 @@ public static class AdminEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         OrganizationStatus status = OrganizationStatus.Pending,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var organizations = await db.Organizations.AsNoTracking()
             .Where(o => o.Status == status)
@@ -148,7 +145,7 @@ public static class AdminEndpoints
         ReportableContentRegistry registry,
         CancellationToken cancellationToken,
         ReportStatus status = ReportStatus.Open,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var reports = await WithReferences(db.Reports.AsNoTracking())
             .Where(r => r.Status == status)
@@ -260,7 +257,7 @@ public static class AdminEndpoints
 
         if (request.AdminNote is not null)
         {
-            report.AdminNote = string.IsNullOrWhiteSpace(request.AdminNote) ? null : request.AdminNote.Trim();
+            report.AdminNote = request.AdminNote.NullIfBlank();
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -276,14 +273,14 @@ public static class AdminEndpoints
         }
 
         var user = await suspension.SuspendAsync(id, cancellationToken);
-        return user is null ? UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
+        return user is null ? Problems.UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
     }
 
     private static async Task<Results<Ok<AdminUserResponse>, ProblemHttpResult>> UnsuspendUser(
         Guid id, AccountSuspension suspension, CancellationToken cancellationToken)
     {
         var user = await suspension.UnsuspendAsync(id, cancellationToken);
-        return user is null ? UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
+        return user is null ? Problems.UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
     }
 
     /// <summary>An organisation an administrator can still decide on: 404, or 409 <c>organization.closed</c>.</summary>
@@ -356,6 +353,4 @@ public static class AdminEndpoints
 
     private static ProblemHttpResult NoReportContent() =>
         Problems.Conflict(ErrorCodes.ReportNoContent, "This report targets no content, or its content no longer exists.");
-
-    private static ProblemHttpResult UserNotFound() => Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
 }

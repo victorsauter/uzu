@@ -69,7 +69,7 @@ public static class ErrorCodes
     public const string WalkNotInSeries = "walk.not_in_series";
     public const string MessageForbidden = "message.forbidden";
 
-    // Registration rules of Lot 4 (spec §4.3) and professional walks (spec §4.6).
+    // Members-only walks (spec §4.3) and professional walks (spec §4.6).
     public const string WalkMembersOnly = "walk.members_only";
     public const string WalkOrganizationForbidden = "walk.organization_forbidden";
 
@@ -100,7 +100,7 @@ public static class ErrorCodes
     public const string ReportContentPurged = "report.content_purged";
 
     // Unknown or unreadable content, one code per reportable kind (V2 spec §1.1, §4.3); the features that
-    // publish this content (tasks 44 to 67) answer the same codes. photo.not_found is listed with photos.
+    // publish this content answer the same codes. photo.not_found is listed with photos.
     public const string ConversationNotFound = "conversation.not_found";
     public const string SouvenirNotFound = "souvenir.not_found";
     public const string CommentNotFound = "comment.not_found";

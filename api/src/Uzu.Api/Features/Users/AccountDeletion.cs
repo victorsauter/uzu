@@ -65,12 +65,12 @@ public sealed partial class AccountDeletion(
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         var handOvers = primaryDogs
-            .Select(d => (Dog: d, Successor: DogEndpoints.OldestCoOwner(d, userId)))
+            .Select(d => (Dog: d, Successor: DogWrites.OldestCoOwner(d, userId)))
             .Where(x => x.Successor is not null)
             .Select(x => (x.Dog.Id, x.Dog.Name, SuccessorId: x.Successor!.UserId))
             .ToList();
         var lastOwnedDogs = primaryDogs
-            .Where(d => DogEndpoints.OldestCoOwner(d, userId) is null)
+            .Where(d => DogWrites.OldestCoOwner(d, userId) is null)
             .Select(d => new { d.Id, d.Name, d.PhotoFileName, d.PhotoThumbnailFileName, Carers = d.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList() })
             .ToList();
 
@@ -112,10 +112,10 @@ public sealed partial class AccountDeletion(
         // without author (spec §4.8).
         await db.Registrations.Where(r => r.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.DogMembers.Where(m => m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
-        careNotifications.AddRange(await DogEndpoints.DeleteLockedDogsAsync(db, lastOwnedDogs.Select(d => d.Id).ToList(), userId, now, cancellationToken));
+        careNotifications.AddRange(await DogWrites.DeleteLockedDogsAsync(db, lastOwnedDogs.Select(d => d.Id).ToList(), userId, now, cancellationToken));
         foreach (var (dogId, _, successorId) in handOvers)
         {
-            await DogEndpoints.SetPrimaryAsync(db, dogId, successorId, cancellationToken);
+            await DogWrites.SetPrimaryAsync(db, dogId, successorId, cancellationToken);
         }
 
         await db.DogInvitations.Where(i => i.CreatedById == userId)
@@ -199,21 +199,18 @@ public sealed partial class AccountDeletion(
             await photos.DeleteAsync(fileName, cancellationToken);
         }
 
-        foreach (var notification in cancelledWalks.Concat(careNotifications))
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(cancelledWalks.Concat(careNotifications));
 
         // V2 spec §4.9: the new primary owners are told like after an explicit hand-over, and the carers of the dogs
         // deleted with the account are told the dog is gone (the actor no longer exists: « Quelqu'un »).
         foreach (var (dogId, dogName, successorId) in handOvers)
         {
-            notifications.Enqueue(DogEndpoints.PrimaryChangedNotification(dogId, dogName, userId, successorId));
+            notifications.Enqueue(DogWrites.PrimaryChangedNotification(dogId, dogName, userId, successorId));
         }
 
         foreach (var dog in lastOwnedDogs.Where(d => d.Carers.Count > 0))
         {
-            notifications.Enqueue(DogEndpoints.DogDeletedNotification(dog.Id, dog.Name, userId, dog.Carers));
+            notifications.Enqueue(DogWrites.DogDeletedNotification(dog.Id, dog.Name, userId, dog.Carers));
         }
 
         return true;

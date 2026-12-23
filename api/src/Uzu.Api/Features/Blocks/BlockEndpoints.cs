@@ -5,7 +5,6 @@ using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Users;
-using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -29,9 +28,6 @@ public sealed record BlockResponse(UserSummaryResponse User, DateTimeOffset Crea
 /// </summary>
 public static class BlockEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapBlockEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("").WithTags("Blocks");
@@ -73,16 +69,16 @@ public static class BlockEndpoints
         var blocked = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == request.UserId, cancellationToken);
         if (blocked is null)
         {
-            return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+            return Problems.UserNotFound();
         }
 
         // The block and its effect on the friendship in one transaction, under the pair lock that every friend write
         // takes (spec §4.4, §4.6): a request sent at the same time is either deleted or ignored here, or sees the block.
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (!await FriendshipWrites.LockPairAsync(db, userId, blocked.Id, cancellationToken))
         {
-            return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+            return Problems.UserNotFound();
         }
 
         // Safe when the same block is sent twice at once.
@@ -100,10 +96,7 @@ public static class BlockEndpoints
         // Blocking ends the care relationship between the two (review): applications closed silently, cares cancelled.
         var careNotifications = await CareRules.EndCareBetweenAsync(db, userId, blocked.Id, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        foreach (var notification in careNotifications)
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(careNotifications);
 
         var createdAt = await db.Blocks
             .Where(b => b.BlockerId == userId && b.BlockedId == blocked.Id)
@@ -116,7 +109,7 @@ public static class BlockEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         CancellationToken cancellationToken,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var blocks = await db.Blocks.AsNoTracking()

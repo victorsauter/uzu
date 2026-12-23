@@ -5,7 +5,6 @@ using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Users;
-using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -21,9 +20,6 @@ namespace Uzu.Api.Features.Friends;
 /// </summary>
 public static class FriendEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     private const string FriendsList = "friends";
     private const string ReceivedList = "friend-requests-received";
     private const string SentList = "friend-requests-sent";
@@ -105,8 +101,8 @@ public static class FriendEndpoints
             return Problems.Conflict(ErrorCodes.FriendSelf, "You cannot send a friend request to yourself.");
         }
 
-        var message = string.IsNullOrWhiteSpace(request.Message) ? null : request.Message.Trim();
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var message = request.Message.NullIfBlank();
+        var now = timeProvider.GetUtcNowMicroseconds();
         NotificationRequest? notification = null;
         FriendRequestResultResponse result;
 
@@ -115,7 +111,7 @@ public static class FriendEndpoints
             // An unknown or deleted addressee is the only "not found": a hidden one is answered like any other (spec §4.6).
             if (!await FriendshipWrites.LockPairAsync(db, userId, addresseeId, cancellationToken))
             {
-                return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+                return Problems.UserNotFound();
             }
 
             var hidden = await BlockQueries.IsBlockedEitherWayAsync(db, userId, addresseeId, cancellationToken);
@@ -198,7 +194,7 @@ public static class FriendEndpoints
         Guid id, ClaimsPrincipal principal, UzuDbContext db, NotificationQueue notifications, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var friendship = await LockReceivedAsync(db, id, userId, cancellationToken);
 
@@ -221,7 +217,7 @@ public static class FriendEndpoints
         Guid id, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var friendship = await LockReceivedAsync(db, id, userId, cancellationToken);
         if (friendship is null || await BlockQueries.IsBlockedEitherWayAsync(db, userId, friendship.RequesterId, cancellationToken))
@@ -284,7 +280,7 @@ public static class FriendEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         return await FriendPageAsync(db, userId, userId, before, limit, cancellationToken);
@@ -296,14 +292,14 @@ public static class FriendEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Same answer as the profile for an unknown, deleted or hidden person (spec §4.4).
         var viewerId = principal.GetUserId();
         var exists = await db.Users.WhereNotHidden(db, viewerId, u => u.Id).AnyAsync(u => u.Id == id, cancellationToken);
         if (!exists)
         {
-            return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+            return Problems.UserNotFound();
         }
 
         if (id != viewerId && !await FriendQueries.AreFriendsAsync(db, viewerId, id, cancellationToken))
@@ -358,7 +354,7 @@ public static class FriendEndpoints
         CancellationToken cancellationToken,
         FriendRequestDirection direction,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var list = direction == FriendRequestDirection.Received ? ReceivedList : SentList;

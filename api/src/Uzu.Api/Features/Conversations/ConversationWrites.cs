@@ -1,7 +1,12 @@
+using System.Collections.Frozen;
+using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Messages;
-using Uzu.Api.Features.Walks;
+using Uzu.Api.Features.Notifications;
+using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace Uzu.Api.Features.Conversations;
@@ -23,7 +28,7 @@ internal static class ConversationWrites
         }
 
         var ids = walkIds.Distinct().ToArray();
-        var at = WalkEndpoints.TruncateToMicroseconds(now.ToUniversalTime());
+        var at = now.ToUniversalTime().TruncateToMicroseconds();
         await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO conversations (id, kind, walk_id, created_at)
@@ -41,7 +46,7 @@ internal static class ConversationWrites
     {
         var key = Friendship.PairKeyOf(a, b);
         var id = Guid.CreateVersion7();
-        var at = WalkEndpoints.TruncateToMicroseconds(now.ToUniversalTime());
+        var at = now.ToUniversalTime().TruncateToMicroseconds();
         await db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO conversations (id, kind, direct_key, created_at) VALUES ({id}, 'Direct', {key}, {at})
@@ -82,7 +87,7 @@ internal static class ConversationWrites
     /// </summary>
     public static Task MarkReadAsync(UzuDbContext db, Guid conversationId, Guid userId, DateTimeOffset at, CancellationToken cancellationToken)
     {
-        var readAt = WalkEndpoints.TruncateToMicroseconds(at.ToUniversalTime());
+        var readAt = at.ToUniversalTime().TruncateToMicroseconds();
         return db.Database.ExecuteSqlAsync(
             $"""
             INSERT INTO conversation_members (conversation_id, user_id, last_read_at) VALUES ({conversationId}, {userId}, {readAt})
@@ -106,5 +111,86 @@ internal static class ConversationWrites
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         return rows.ToDictionary(r => r.Id, r => r.Status);
+    }
+
+    /// <summary>
+    /// Posts a message in a conversation <paramref name="userId"/> can read, then pushes <c>message_posted</c> to the other
+    /// members (not the author, not the people hidden for the author). A direct or care conversation first locks the
+    /// accounts of its members (<see cref="LockAccountsAsync"/>) and checks the contact again under
+    /// the lock: a friendship removed, a block or an account deleted at the same time either happens before (refused) or
+    /// waits for the message.
+    /// </summary>
+    public static async Task<Results<Created<MessageResponse>, ProblemHttpResult>> PostAsync(
+        UzuDbContext db, NotificationQueue notifications, ReadableConversation readable, Guid userId, string text, CancellationToken cancellationToken)
+    {
+        var conversation = readable.Conversation;
+        List<Guid> recipients;
+        Message message;
+        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
+        {
+            if (conversation.Kind == ConversationKind.Walk)
+            {
+                if (await ConversationAccess.SendProblemAsync(db, readable, userId, cancellationToken) is { } closed)
+                {
+                    return closed;
+                }
+
+                var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
+                recipients = readable.OthersThan(userId).Where(id => !hidden.Contains(id)).ToList();
+            }
+            else
+            {
+                var accounts = await LockAccountsAsync(db, readable.MemberIds.Append(userId), cancellationToken);
+                if (!accounts.TryGetValue(userId, out var status))
+                {
+                    return ConversationAccess.NotFound();
+                }
+
+                if (status != UserStatus.Active)
+                {
+                    return Problems.AccountSuspended();
+                }
+
+                // Read again under the locks: the other member may have deleted their account meanwhile.
+                var members = await db.ConversationMembers
+                    .Where(m => m.ConversationId == conversation.Id)
+                    .Select(m => m.UserId)
+                    .ToListAsync(cancellationToken);
+                if (!members.Contains(userId))
+                {
+                    return ConversationAccess.NotFound();
+                }
+
+                var current = readable with { MemberIds = members };
+                if (await ConversationAccess.SendProblemAsync(db, current, userId, cancellationToken) is { } closed)
+                {
+                    return closed;
+                }
+
+                recipients = current.OthersThan(userId).ToList();
+            }
+
+            message = await AddMessageAsync(db, conversation.Id, userId, text, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        await db.Entry(message).Reference(m => m.Author).LoadAsync(cancellationToken);
+        var title = conversation.Kind switch
+        {
+            ConversationKind.Walk => readable.Walk!.Title,
+            ConversationKind.Care => InboxQueries.Title(
+                ConversationKind.Care,
+                await db.CareApplications
+                    .Where(a => a.Id == conversation.CareApplicationId)
+                    .Select(a => (CareKind?)a.CareRequest.Kind)
+                    .SingleOrDefaultAsync(cancellationToken),
+                message.Author!.DisplayName),
+            _ => message.Author!.DisplayName,
+        };
+        notifications.Enqueue(new NotificationRequest(
+            NotificationType.MessagePosted, NotificationSubject.ForConversation(conversation.Id, title), userId, recipients, message.Text));
+
+        // The author of the message is the reader: nobody is hidden from themselves.
+        return TypedResults.Created((string?)null, MessageResponse.From(message, userId, FrozenSet<Guid>.Empty));
     }
 }

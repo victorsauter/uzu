@@ -479,7 +479,6 @@ describe('editing a showcase page', () => {
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')!.json).toEqual({
-      name: 'Pension du Lac',
       description: 'Éducation positive, cours collectifs.',
       city: 'Annecy',
       kind: 'Club',
@@ -507,6 +506,248 @@ describe('editing a showcase page', () => {
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')!.json).not.toHaveProperty('latitude');
+  });
+
+  /** Opens the form, then has its page read again with a name and a kind corrected elsewhere. */
+  async function openThenCorrectPage(extra: Record<string, MockHandler> = {}) {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let page = kennel({ myMembership: owner });
+    const { calls } = await openEdit(page, {
+      [`GET ${orgPath}`]: () => ok(page),
+      [`DELETE ${orgPath}/photos/${photoFixture(1).id}`]: noContent,
+      ...extra,
+    });
+
+    // Removing a photo reads the page again, which was corrected (and got photos) meanwhile.
+    page = {
+      ...page,
+      name: 'Pension des Prés',
+      kind: 'Educator',
+      photos: [photoFixture(2), photoFixture(3), photoFixture(4)],
+    };
+    await fireEvent.press(
+      screen.getByRole('button', { name: format(t.organization.photoRemoveA11y, { index: 1 }) }),
+    );
+    const buttons = alert.mock.calls.at(-1)![2]!;
+    await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
+    await waitFor(() => expect(screen.getAllByTestId('organization-photo-tile')).toHaveLength(3));
+    return { calls };
+  }
+
+  it('does not send back a name and a kind corrected while the form was open', async () => {
+    const { calls } = await openThenCorrectPage();
+
+    await fireEvent.changeText(screen.getByDisplayValue('Annecy'), 'Colmar');
+    await save();
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    const body = calls.find((c) => c.method === 'PATCH')!.json;
+    expect(body).toHaveProperty('city', 'Colmar');
+    expect(body).not.toHaveProperty('name');
+    expect(body).not.toHaveProperty('kind');
+  });
+
+  it('does not send them back either after a save without a sure answer', async () => {
+    let attempts = 0;
+    const { calls } = await openThenCorrectPage({
+      [`PATCH ${orgPath}`]: () => {
+        if (++attempts === 1) throw new TypeError('Network request failed');
+        return ok(organizationSummary());
+      },
+    });
+    const bodies = () => calls.filter((c) => c.method === 'PATCH').map((c) => c.json);
+
+    await fireEvent.changeText(screen.getByDisplayValue('Annecy'), 'Colmar');
+    await save();
+    await screen.findByText(t.errors.network);
+    await save();
+    await waitFor(() => expect(bodies()).toHaveLength(2));
+
+    // Neither was sent, so what the form was opened with still tells that neither was changed here.
+    for (const body of bodies()) {
+      expect(body).toHaveProperty('city', 'Colmar');
+      expect(body).not.toHaveProperty('name');
+      expect(body).not.toHaveProperty('kind');
+    }
+  });
+
+  it('explains just above « Enregistrer » that a validated name can no longer change', async () => {
+    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+      [`PATCH ${orgPath}`]: () => problemResponse(409, 'organization.review_required'),
+    });
+
+    await fireEvent.changeText(screen.getByDisplayValue('Pension du Lac'), 'Chenil royal');
+    await save();
+
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['organization.review_required'],
+    );
+    expect(calls.find((c) => c.method === 'PATCH')!.json).toHaveProperty('name', 'Chenil royal');
+    // Said once, and the form stays as it was typed.
+    expect(screen.getAllByText(t.errors['organization.review_required'])).toHaveLength(1);
+    expect(screen.getByDisplayValue('Chenil royal')).toBeTruthy();
+    expect(screen).toHavePathname(`/organizations/${orgId}/edit`);
+  });
+
+  /** Saves a new name and kind, answered by `first`, then puts the opened ones back and saves again. */
+  async function changeThenPutBack(first: MockHandler) {
+    let attempts = 0;
+    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+      [`PATCH ${orgPath}`]: (request) =>
+        ++attempts === 1 ? first(request) : ok(organizationSummary()),
+    });
+    const patches = () => calls.filter((c) => c.method === 'PATCH');
+
+    await fireEvent.changeText(screen.getByDisplayValue('Pension du Lac'), 'Chenil royal');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Club' }));
+    await save();
+    await screen.findByTestId('action-bar-note');
+    expect(patches()[0]!.json).toMatchObject({ name: 'Chenil royal', kind: 'Club' });
+
+    await fireEvent.changeText(screen.getByDisplayValue('Chenil royal'), 'Pension du Lac');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pension' }));
+    await save();
+    await waitFor(() => expect(patches()).toHaveLength(2));
+    return patches()[1]!.json;
+  }
+
+  it.each<[string, MockHandler]>([
+    [
+      'the network drops',
+      () => {
+        throw new TypeError('Network request failed');
+      },
+    ],
+    ['a gateway fails', () => new Response(null, { status: 502 })],
+  ])(
+    'sends the first name and kind again after a save without a sure answer: %s',
+    async (_, lost) => {
+      // The first save may have gone through: leaving them out would keep « Chenil royal ».
+      expect(await changeThenPutBack(lost)).toMatchObject({
+        name: 'Pension du Lac',
+        kind: 'Kennel',
+      });
+    },
+  );
+
+  it('sends the new name and kind again when saving again after a lost answer', async () => {
+    let attempts = 0;
+    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+      [`PATCH ${orgPath}`]: () => {
+        if (++attempts === 1) throw new TypeError('Network request failed');
+        return ok(organizationSummary());
+      },
+    });
+    const bodies = () => calls.filter((c) => c.method === 'PATCH').map((c) => c.json);
+
+    await fireEvent.changeText(screen.getByDisplayValue('Pension du Lac'), 'Chenil royal');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Club' }));
+    await save();
+    await screen.findByText(t.errors.network);
+    await save();
+    await waitFor(() => expect(bodies()).toHaveLength(2));
+
+    // The first save may never have arrived: without them the change would be lost in silence.
+    expect(bodies()[1]).toMatchObject({ name: 'Chenil royal', kind: 'Club' });
+  });
+
+  it.each([
+    [409, 'organization.review_required'],
+    [400, 'validation.failed'],
+    [429, 'rate_limit.exceeded'],
+  ])(
+    'leaves the first name and kind out again after a refusal, which saved nothing: %i %s',
+    async (status, code) => {
+      const body = await changeThenPutBack(() => problemResponse(status, code));
+      expect(body).not.toHaveProperty('name');
+      expect(body).not.toHaveProperty('kind');
+    },
+  );
+
+  const typeName = (from: string, to: string) =>
+    fireEvent.changeText(screen.getByDisplayValue(from), to);
+  const chooseKind = (label: string) => fireEvent.press(screen.getByRole('radio', { name: label }));
+
+  it.each([
+    {
+      field: 'name',
+      other: 'kind',
+      sent: ['Chenil royal', 'Chenil du parc', 'Pension du Lac'],
+      changes: [
+        () => typeName('Pension du Lac', 'Chenil royal'),
+        () => typeName('Chenil royal', 'Chenil du parc'),
+        () => typeName('Chenil du parc', 'Pension du Lac'),
+      ],
+    },
+    {
+      field: 'kind',
+      other: 'name',
+      sent: ['Club', 'Educator', 'Kennel'],
+      changes: [
+        () => chooseKind('Club'),
+        () => chooseKind('Éducateur'),
+        () => chooseKind('Pension'),
+      ],
+    },
+  ])(
+    'still sends the first $field again when a refusal follows a save without a sure answer',
+    async ({ field, other, sent, changes }) => {
+      const answers: MockHandler[] = [
+        () => {
+          throw new TypeError('Network request failed');
+        },
+        () => problemResponse(409, 'organization.review_required'),
+        () => ok(organizationSummary()),
+      ];
+      const { calls } = await openEdit(kennel({ myMembership: owner }), {
+        [`PATCH ${orgPath}`]: (request) => answers.shift()!(request),
+      });
+      const bodies = () => calls.filter((c) => c.method === 'PATCH').map((c) => c.json);
+
+      await changes[0]!();
+      await save();
+      await screen.findByText(t.errors.network);
+      await changes[1]!();
+      await save();
+      await screen.findByText(t.errors['organization.review_required']);
+      await changes[2]!();
+      await save();
+      await waitFor(() => expect(bodies()).toHaveLength(3));
+
+      // The refusal says nothing of the first save, which may have gone through.
+      expect(bodies()).toEqual(sent.map((value) => expect.objectContaining({ [field]: value })));
+      // The one never changed never goes: the API could refuse it (ADR 0078).
+      for (const body of bodies()) expect(body).not.toHaveProperty(other);
+    },
+  );
+
+  it('keeps what was typed and the refusal when the page cannot be read again', async () => {
+    let reads = 0;
+    await openEdit(kennel({ myMembership: owner }), {
+      [`GET ${orgPath}`]: () =>
+        ++reads === 1 ? ok(kennel({ myMembership: owner })) : problemResponse(429, 'rate_limited'),
+      [`PATCH ${orgPath}`]: () => problemResponse(409, 'organization.review_required'),
+    });
+
+    await typeName('Pension du Lac', 'Chenil royal');
+    await save();
+    // The refusal makes the page stale: it is read again under the form, and that read fails.
+    await waitFor(() => expect(reads).toBe(2));
+    await act(() => jest.advanceTimersByTimeAsync(100));
+
+    expect(screen.getByDisplayValue('Chenil royal')).toBeTruthy();
+    expect(screen.getByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['organization.review_required'],
+    );
+    expect(screen.getByRole('button', { name: t.common.save })).toBeTruthy();
+  });
+
+  it('shows the error, not an empty form, when the page was never read', async () => {
+    mockApi({ [`GET ${orgPath}`]: () => problemResponse(404, 'organization.not_found') });
+    await openAt(`/organizations/${orgId}/edit`);
+
+    expect(await screen.findByText(t.organization.notFoundTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.common.save })).toBeNull();
   });
 });
 

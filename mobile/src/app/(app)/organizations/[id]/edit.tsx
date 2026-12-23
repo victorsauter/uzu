@@ -1,9 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useRef } from 'react';
 
 import { useGuardedRouter } from '@/lib/navigation';
+import { ApiError } from '@/api/errors';
 import { useOrganization, useUpdateOrganization } from '@/api/organizations';
+import type { OrganizationDetail } from '@/api/types';
 import { FormScreen, OrganizationForm } from '@/components';
-import { organizationFormValues, toUpdateOrganizationRequest } from '@/lib/forms';
+import {
+  organizationFormValues,
+  toUpdateOrganizationRequest,
+  type SavedNameAndKind,
+} from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
 import { t } from '@/strings';
 
@@ -11,10 +18,7 @@ import { t } from '@/strings';
 export default function EditOrganizationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useGuardedRouter();
-  // For what follows the save: the person may have left the form in the meantime.
-  const leave = useFocusedRouter();
   const organization = useOrganization(id);
-  const update = useUpdateOrganization(id);
 
   if (organization.isPending) {
     return (
@@ -25,7 +29,9 @@ export default function EditOrganizationScreen() {
       />
     );
   }
-  if (organization.isError) {
+  // Only when there is nothing to edit: a page read again under the form (a refused save does it) may
+  // fail, and what was typed stays.
+  if (organization.isLoadingError) {
     return (
       <FormScreen
         title={t.organization.editTitle}
@@ -39,15 +45,39 @@ export default function EditOrganizationScreen() {
       />
     );
   }
+  return <EditOrganizationForm organization={organization.data} />;
+}
+
+function EditOrganizationForm({ organization }: { organization: OrganizationDetail }) {
+  const router = useGuardedRouter();
+  // For what follows the save: the person may have left the form in the meantime.
+  const leave = useFocusedRouter();
+  const update = useUpdateOrganization(organization.id);
+  // The name and kind the form was opened with, kept while the page is read again under it. One that
+  // was sent since is unknown (null): an attempt that got no answer may have been saved.
+  const saved = useRef<SavedNameAndKind>({ name: organization.name, kind: organization.kind });
+
   return (
     <OrganizationForm
       title={t.organization.editTitle}
       onCancel={() => router.back()}
-      initial={organizationFormValues(organization.data)}
-      page={{ id, photos: organization.data.photos }}
+      initial={organizationFormValues(organization)}
+      page={{ id: organization.id, photos: organization.photos }}
       submitLabel={t.common.save}
       onSubmit={async (values) => {
-        await update.mutateAsync(toUpdateOrganizationRequest(values));
+        const before = saved.current;
+        const body = toUpdateOrganizationRequest(values, before);
+        saved.current = {
+          name: body.name === undefined ? before.name : null,
+          kind: body.kind === undefined ? before.kind : null,
+        };
+        try {
+          await update.mutateAsync(body);
+        } catch (error) {
+          // The API refused it, so nothing of it was saved.
+          if (error instanceof ApiError && error.isClientError) saved.current = before;
+          throw error;
+        }
         leave.back();
       }}
     />

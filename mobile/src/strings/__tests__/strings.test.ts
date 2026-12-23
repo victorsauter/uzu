@@ -131,7 +131,6 @@ describe('error messages', () => {
     'validation.failed',
     'photo.too_large',
     'photo.unsupported_type',
-    'photo.missing',
     'photo.not_found',
     'photo.draft_limit',
     'carer.home_area_required',
@@ -221,7 +220,14 @@ describe('codes of the API (api/src/Uzu.Api/Common/ErrorCodes.cs)', () => {
    * Codes the app needs no message of their own for: the HTTP status decides
    * (`t.errors.notFound`, `server`, `generic`…) or the user cannot meet them (405).
    */
-  const decidedByStatus = ['error', 'not_found', 'method_not_allowed', 'server.error'];
+  const decidedByStatus = [
+    'error',
+    'not_found',
+    'method_not_allowed',
+    'server.error',
+    // Never sent by the API nor specified: the constant leaves `ErrorCodes.cs` on its own (DEV-226).
+    'photo.missing',
+  ];
   const codesFile = path.join(
     __dirname,
     '..',

@@ -3,6 +3,7 @@ using Uzu.Api.Infrastructure.Hosting;
 using Uzu.Api.Infrastructure.Push;
 using Uzu.Api.Infrastructure.Storage;
 using Uzu.Api.Tests.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -22,6 +23,9 @@ public sealed class StartupConfigurationTests(ApiFixture fixture)
         {
             ["Notifications:Provider"] = "Expo",
             ["Auth:Google:Audiences:0"] = "client-id.apps.googleusercontent.com",
+            // The test client calls http://localhost.
+            ["AllowedHosts"] = "localhost",
+            ["Proxy:Enabled"] = "false",
         };
         foreach (var (key, value) in overrides)
         {
@@ -278,6 +282,76 @@ public sealed class StartupConfigurationTests(ApiFixture fixture)
         AssertStartupFails(factory, "Auth:Apple:Audiences and Auth:Google:Audiences are both empty");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("*")]
+    [InlineData("api.example.com;*")]
+    [InlineData("0.0.0.0")]
+    public async Task Accepting_any_host_prevents_startup_in_production(string allowedHosts)
+    {
+        await using var factory = new UzuApiFactory(
+            fixture.ConnectionString, ProductionSettings(("AllowedHosts", allowedHosts)), "Production");
+
+        AssertStartupFails(factory, "AllowedHosts is empty or accepts any host");
+    }
+
+    [Fact]
+    public async Task The_configuration_files_alone_choose_neither_the_hosts_nor_the_proxy_in_production()
+    {
+        // Removed, not set to null: what appsettings.json says is what is tested.
+        var settings = ProductionSettings();
+        settings.Remove("AllowedHosts");
+        settings.Remove("Proxy:Enabled");
+        await using var factory = new UzuApiFactory(fixture.ConnectionString, settings, "Production");
+
+        var exception = Assert.ThrowsAny<Exception>(() => factory.CreateClient()).ToString();
+
+        Assert.Contains("AllowedHosts is empty or accepts any host", exception, StringComparison.Ordinal);
+        Assert.Contains("Proxy:Enabled is not set", exception, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("true")]
+    [InlineData("false")]
+    public async Task Production_starts_once_the_proxy_is_chosen_either_way(string proxyEnabled)
+    {
+        await using var factory = new UzuApiFactory(
+            fixture.ConnectionString, ProductionSettings(("Proxy:Enabled", proxyEnabled)), "Production");
+
+        var response = await factory.CreateClient().GetAsync("/api/v1/health", TestContext.Current.CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode);
+    }
+
+    [Theory]
+    [InlineData("Demo")]
+    [InlineData("Development")]
+    [InlineData("Testing")]
+    public async Task Other_environments_start_with_any_host_and_no_proxy_choice(string environment)
+    {
+        // The hosted demo sets neither (docs/hosted-demo.md): the values come from the configuration files only.
+        await using var factory = new UzuApiFactory(fixture.ConnectionString, environment: environment);
+
+        var response = await factory.CreateClient().GetAsync("/api/v1/health", TestContext.Current.CancellationToken);
+
+        Assert.True(response.IsSuccessStatusCode);
+        var configuration = factory.Services.GetRequiredService<IConfiguration>();
+        Assert.Equal("*", configuration["AllowedHosts"]);
+        Assert.Null(configuration["Proxy:Enabled"]);
+    }
+
+    [Theory]
+    [InlineData("Reads")]
+    [InlineData("Search")]
+    [InlineData("Photos")]
+    public async Task A_rate_limit_of_zero_prevents_startup(string limit)
+    {
+        await using var factory = new UzuApiFactory(
+            fixture.ConnectionString, new Dictionary<string, string?> { [$"RateLimiting:{limit}:PermitLimit"] = "0" });
+
+        AssertStartupFails(factory, $"RateLimiting:{limit} needs a PermitLimit of at least 1");
+    }
+
     [Fact]
     public async Task Staging_may_use_the_log_provider_and_no_audience()
     {
@@ -292,7 +366,7 @@ public sealed class StartupConfigurationTests(ApiFixture fixture)
     public void A_missing_time_zone_is_a_startup_failure_outside_development()
     {
         static IReadOnlyList<string> Check(string environment, Func<string, bool> timeZoneExists) => StartupChecks.Check(
-            new Environment(environment), "Host=db", PushProvider.Expo, ["com.example.app"], [], timeZoneExists);
+            new Environment(environment), "Host=db", PushProvider.Expo, ["com.example.app"], [], "api.example.com", "true", timeZoneExists);
 
         var failure = Assert.Single(Check("Production", _ => false));
         Assert.Contains("Europe/Paris", failure, StringComparison.Ordinal);

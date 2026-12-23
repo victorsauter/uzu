@@ -49,6 +49,57 @@ public sealed class ExplicitOffsetDateTimeOffsetConverter : JsonConverter<DateTi
 }
 
 /// <summary>
+/// Strings of request bodies cannot hold U+0000: PostgreSQL refuses it in <c>text</c>, so it would only fail later, as a
+/// 500. Registered for every string in the JSON options; refused with 400 <c>validation.failed</c> on the field.
+/// Query strings: <see cref="NulQueryValidation"/>.
+/// </summary>
+public sealed class NoNulStringConverter : JsonConverter<string>
+{
+    public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => ReadText(ref reader);
+
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
+
+    public override string ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        ReadText(ref reader)!;
+
+    public override void WriteAsPropertyName(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
+        writer.WritePropertyName(value);
+
+    private static string? ReadText(ref Utf8JsonReader reader)
+    {
+        if (reader.TokenType is not (JsonTokenType.String or JsonTokenType.PropertyName))
+        {
+            throw new JsonException("Expected a string.");
+        }
+
+        var text = reader.GetString();
+        return HasNul(text) ? throw new JsonException("The character U+0000 is not allowed.") : text;
+    }
+
+    internal static bool HasNul(string? text) => text?.Contains('\0', StringComparison.Ordinal) == true;
+}
+
+/// <summary>
+/// Same rule as <see cref="NoNulStringConverter"/> for query strings (<c>q=a%00b</c>): 400 <c>validation.failed</c> on the
+/// parameter. Paths need no check: Kestrel already refuses a path that holds <c>%00</c>.
+/// </summary>
+public static class NulQueryValidation
+{
+    /// <summary>Adds the check to every endpoint of <paramref name="builder"/>.</summary>
+    public static TBuilder RequireNoNulQueryValues<TBuilder>(this TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.AddEndpointFilter(async (invocation, next) =>
+        {
+            var errors = invocation.HttpContext.Request.Query
+                .Where(parameter => parameter.Value.Any(NoNulStringConverter.HasNul))
+                .ToDictionary(
+                    parameter => JsonNamingPolicy.CamelCase.ConvertName(parameter.Key),
+                    _ => new[] { "The character U+0000 is not allowed." });
+            return errors.Count > 0 ? Problems.Validation(errors) : await next(invocation);
+        });
+}
+
+/// <summary>
 /// Query parameters of an enum type accept only the names of its members. The default binding
 /// (<see cref="Enum.TryParse{TEnum}(string, out TEnum)"/>) also takes numbers (<c>size=7</c>) and
 /// comma-separated names, which would reach the database as undefined values. Other unreadable

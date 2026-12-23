@@ -97,6 +97,20 @@ public static class OpenApiSetup
                     schema.Format = "date-time";
                 }
 
+                // Same for every string, read by NoNulStringConverter. Null is part of the type of a nullable property only.
+                if (type == typeof(string))
+                {
+                    var nullable = context.JsonPropertyInfo is { } property
+                        && property.PropertyType == typeof(string)
+                        && (property.IsGetNullable || property.IsSetNullable);
+                    schema.Type = nullable ? JsonSchemaType.String | JsonSchemaType.Null : JsonSchemaType.String;
+                }
+                else if (context.JsonTypeInfo.ElementType == typeof(string) && schema is { Type: { } kind, Items: null } && kind.HasFlag(JsonSchemaType.Array))
+                {
+                    // The exporter leaves out items it knows nothing about.
+                    schema.Items = new OpenApiSchema { Type = JsonSchemaType.String };
+                }
+
                 // Every problem carries the stable "code" extension (see ErrorCodes).
                 if (typeof(ProblemDetails).IsAssignableFrom(context.JsonTypeInfo.Type))
                 {

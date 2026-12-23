@@ -14,7 +14,8 @@ public sealed class ProxyOptions
 
     /// <summary>
     /// Reads <c>X-Forwarded-For</c> and <c>X-Forwarded-Proto</c>, only from the trusted proxies below
-    /// (and loopback). Off by default: without a proxy, a client could forge its address.
+    /// (and loopback). Off by default: without a proxy, a client could forge its address. Production has to choose
+    /// (<c>StartupChecks</c>), so <c>appsettings.json</c> does not set it.
     /// </summary>
     public bool Enabled { get; set; }
 

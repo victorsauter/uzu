@@ -9,12 +9,13 @@ using Uzu.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Uzu.Api.Tests.Common;
 
 /// <summary>
 /// ADR 0031: per-IP limit on <c>/auth</c>, per-user limits on writes, stricter on writes that
-/// notify others or fill the disk; 429 <c>rate_limit.exceeded</c> with <c>Retry-After</c>. The
+/// notify others or fill the disk, per-user limits on reads and on the search, per-IP limit on photo files; 429 <c>rate_limit.exceeded</c> with <c>Retry-After</c>. The
 /// rest of the suite runs with rate limiting off; each test here starts its own host.
 /// </summary>
 public sealed class RateLimitingTests(ApiFixture fixture) : ApiTestBase(fixture)
@@ -58,6 +59,15 @@ public sealed class RateLimitingTests(ApiFixture fixture) : ApiTestBase(fixture)
             {
                 context.Request.Headers["X-Forwarded-For"] = forwardedFor;
             }
+        }, Ct);
+
+    /// <summary>An anonymous GET from a given connection address.</summary>
+    private static Task<HttpContext> GetFromAsync(UzuApiFactory factory, string remoteAddress, string path) =>
+        factory.Server.SendAsync(context =>
+        {
+            context.Connection.RemoteIpAddress = IPAddress.Parse(remoteAddress);
+            context.Request.Method = HttpMethods.Get;
+            context.Request.Path = path;
         }, Ct);
 
     private static async Task AssertRateLimitedAsync(HttpResponseMessage response)
@@ -149,6 +159,115 @@ public sealed class RateLimitingTests(ApiFixture fixture) : ApiTestBase(fixture)
         await AssertRateLimitedAsync(await alice.GetAsync($"/api/v1/dog-invitations/{Guid.NewGuid():N}", Ct));
         // Other reads are not concerned.
         Assert.Equal(HttpStatusCode.OK, (await alice.GetAsync("/api/v1/me/dogs", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public void The_limits_on_reads_leave_room_for_normal_use()
+    {
+        // The estimates behind these floors are next to the defaults, in RateLimitingOptions.
+        var options = new RateLimitingOptions();
+
+        Assert.True(options.Reads.PermitLimit >= 450 && options.Reads.Window == TimeSpan.FromMinutes(1));
+        Assert.True(options.Search.PermitLimit >= 120 && options.Search.Window == TimeSpan.FromMinutes(1));
+        Assert.True(options.Photos.PermitLimit >= 2500 && options.Photos.Window == TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public void The_configuration_file_repeats_the_defaults_of_the_code()
+    {
+        var configured = Factory.Services.GetRequiredService<IOptions<RateLimitingOptions>>().Value;
+
+        Assert.Equal(
+            new RateLimitingOptions().All().Select(l => (l.Name, l.Limit.PermitLimit, l.Limit.Window)),
+            configured.All().Select(l => (l.Name, l.Limit.PermitLimit, l.Limit.Window)));
+    }
+
+    [Fact]
+    public async Task Reads_are_limited_per_user_and_writes_are_counted_apart()
+    {
+        await using var factory = Limited(("RateLimiting:Reads:PermitLimit", "2"));
+        var alice = await SignedInAsync(factory, "alice");
+        var bob = await SignedInAsync(factory, "bob");
+
+        Assert.Equal(HttpStatusCode.OK, (await alice.GetAsync("/api/v1/me/dogs", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await alice.GetAsync("/api/v1/me", Ct)).StatusCode);
+
+        await AssertRateLimitedAsync(await alice.GetAsync("/api/v1/me/dogs", Ct));
+        Assert.Equal(HttpStatusCode.Created, (await alice.PostAsJsonAsync("/api/v1/dogs", ValidDog(), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await bob.GetAsync("/api/v1/me/dogs", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_search_has_its_own_limit_per_user()
+    {
+        await using var factory = Limited(("RateLimiting:Search:PermitLimit", "1"), ("RateLimiting:Reads:PermitLimit", "2"));
+        var alice = await SignedInAsync(factory, "alice");
+        var bob = await SignedInAsync(factory, "bob");
+
+        Assert.Equal(HttpStatusCode.OK, (await alice.GetAsync("/api/v1/search?q=rex", Ct)).StatusCode);
+        await AssertRateLimitedAsync(await alice.GetAsync("/api/v1/search?q=max", Ct));
+
+        Assert.Equal(HttpStatusCode.OK, (await bob.GetAsync("/api/v1/search?q=rex", Ct)).StatusCode);
+        // A search is also a read, but the refused one did not count: one read is left, not zero.
+        Assert.Equal(HttpStatusCode.OK, (await alice.GetAsync("/api/v1/me/dogs", Ct)).StatusCode);
+        await AssertRateLimitedAsync(await alice.GetAsync("/api/v1/me/dogs", Ct));
+    }
+
+    [Fact]
+    public async Task Photo_files_are_limited_per_client_address()
+    {
+        await using var factory = Limited(("RateLimiting:Photos:PermitLimit", "2"));
+        const string path = "/photos/unknown.jpg";
+
+        Assert.Equal(StatusCodes.Status404NotFound, (await GetFromAsync(factory, "198.51.100.1", path)).Response.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, (await GetFromAsync(factory, "198.51.100.1", path)).Response.StatusCode);
+        var rejected = await GetFromAsync(factory, "198.51.100.1", path);
+
+        Assert.Equal(StatusCodes.Status429TooManyRequests, rejected.Response.StatusCode);
+        Assert.True(int.Parse(rejected.Response.Headers.RetryAfter.ToString(), System.Globalization.CultureInfo.InvariantCulture) >= 1);
+        using var body = await JsonDocument.ParseAsync(rejected.Response.Body, cancellationToken: Ct);
+        Assert.Equal("rate_limit.exceeded", body.RootElement.GetProperty("code").GetString());
+        Assert.Equal(StatusCodes.Status404NotFound, (await GetFromAsync(factory, "198.51.100.2", path)).Response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Photo_files_do_not_use_up_the_reads_of_a_signed_in_user()
+    {
+        await using var factory = Limited(("RateLimiting:Reads:PermitLimit", "1"));
+        var alice = await SignedInAsync(factory, "alice");
+
+        Assert.Equal(HttpStatusCode.NotFound, (await alice.GetAsync("/photos/unknown.jpg", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await alice.GetAsync("/photos/unknown.jpg", Ct)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await alice.GetAsync("/api/v1/me/dogs", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Health_is_never_limited()
+    {
+        await using var factory = Limited(
+            ("RateLimiting:Reads:PermitLimit", "1"), ("RateLimiting:Search:PermitLimit", "1"), ("RateLimiting:Photos:PermitLimit", "1"));
+        var alice = await SignedInAsync(factory, "alice");
+        var anonymous = factory.CreateClient();
+
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync("/api/v1/health", Ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await alice.GetAsync("/api/v1/health", Ct)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public void The_search_and_health_endpoint_names_exist()
+    {
+        // Matched by operation id, like the sensitive endpoints: a renamed search would lose its limit without a sound.
+        var names = Factory.Services.GetServices<EndpointDataSource>()
+            .SelectMany(source => source.Endpoints)
+            .Select(endpoint => endpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName)
+            .ToHashSet();
+
+        Assert.Contains(RateLimiting.SearchEndpointName, names);
+        Assert.Contains(RateLimiting.HealthEndpointName, names);
     }
 
     [Fact]

@@ -374,7 +374,7 @@ function OrganizationContent({
         </View>
       }
     >
-      <Stack.Screen options={{ title: t.organization.detailTitle }} />
+      <Stack.Screen options={{ title: organization.name }} />
       {partial ? (
         <View style={{ marginTop: spacing.xl }}>
           <InlineLoading />

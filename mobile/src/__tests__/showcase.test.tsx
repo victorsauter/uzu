@@ -17,6 +17,7 @@ import {
 } from '@/test/fixtures';
 import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { topHeader } from '@/test/nodes';
 import { lightColors } from '@/theme/tokens';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -101,6 +102,7 @@ describe('a showcase page', () => {
 
     expect(screen.getAllByTestId('photo-thumbnail')).toHaveLength(2);
     expect(screen.getByText('Pension du Lac')).toBeTruthy();
+    expect(topHeader().title).toBe('Pension du Lac');
     expect(screen.getByText(t.organization.addressTitle)).toBeTruthy();
     expect(screen.getByText('12 rue des Prés, 68000 Colmar')).toBeTruthy();
     expect(screen.getByTestId('organization-map')).toBeTruthy();

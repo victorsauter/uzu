@@ -842,7 +842,7 @@ After a deletion or a suspension, the access token stops working immediately (V1
 
 | Rule | Behaviour |
 | --- | --- |
-| A suspension is held | Every sign-in with this identity: 403 `account.suspended`, no account created |
+| A suspension is held | Every sign-in with this identity, while it has no account: 403 `account.suspended`, no account created. The holds are read only when an account is about to be created (ADR 0075) |
 | Blocks are held | The new account is created with a block from each person who had blocked the former one and still has an account; the holds are deleted. The two are hidden from each other from the first request (§4.4) |
 | Suspended and blocked | Refused; the blocks stay held until they expire |
 | The hold has expired | It no longer applies; it is deleted by an hourly purge |

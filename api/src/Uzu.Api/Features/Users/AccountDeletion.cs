@@ -16,7 +16,7 @@ namespace Uzu.Api.Features.Users;
 /// <summary>
 /// Deletes an account exactly as spec §4.8 says, in one transaction (ADR 0023): the primary role on each of their dogs
 /// handed to the oldest co-owner, or the dog deleted when none remains (V2 spec §4.9, ADR 0050); upcoming walks
-/// cancelled, personal data deleted, organisations left without an owner closed, messages,
+/// cancelled, personal data deleted, organisations left without an owner closed and their contact details cleared, messages,
 /// reports and walks kept without their author; avatar and photo drafts erased, souvenirs deleted with their
 /// photos (files included), carer profile, friendships and friend requests deleted, and
 /// interests, area and last activity erased with the user row, conversation memberships deleted while direct and care
@@ -127,12 +127,20 @@ public sealed partial class AccountDeletion(
         await db.NotificationPreferences.Where(p => p.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
-        // Organisations whose only owner they were are closed, then their memberships go.
+        // Organisations whose only owner they were are closed, without the contact details and the point, often personal for
+        // a small professional; then their memberships go.
         var closedCount = await db.Organizations
             .Where(o => o.Status != OrganizationStatus.Closed
                 && o.Memberships.Any(m => m.UserId == userId && m.Role == MembershipRole.Owner && m.Status == MembershipStatus.Accepted)
                 && !o.Memberships.Any(m => m.UserId != userId && m.Role == MembershipRole.Owner && m.Status == MembershipStatus.Accepted))
-            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrganizationStatus.Closed), cancellationToken);
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(o => o.Status, OrganizationStatus.Closed)
+                    .SetProperty(o => o.Phone, (string?)null)
+                    .SetProperty(o => o.PublicEmail, (string?)null)
+                    .SetProperty(o => o.Website, (string?)null)
+                    .SetProperty(o => o.AddressLabel, (string?)null)
+                    .SetProperty(o => o.Location, (Point?)null),
+                cancellationToken);
         await db.Memberships.Where(m => m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.Organizations.Where(o => o.CreatedById == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedById, (Guid?)null), cancellationToken);

@@ -6,6 +6,7 @@ using Uzu.Api.Features.Walks;
 using Uzu.Api.Tests.Infrastructure;
 using Uzu.Api.Tests.Organizations;
 using Microsoft.EntityFrameworkCore;
+using NetTopologySuite.Geometries;
 
 namespace Uzu.Api.Tests.Users;
 
@@ -75,6 +76,13 @@ public sealed class AccountDeletionTests(ApiFixture fixture) : OrganizationTestB
         await AddEducatorAsync(bob, bobClub.Id, alice);
         var carolClub = await ApprovedOrganizationAsync(carol, "Club de Carol");
         await RequestMembershipOkAsync(alice, carolClub.Id);
+        await WithDbAsync(db => db.Organizations.ExecuteUpdateAsync(
+            s => s.SetProperty(o => o.Phone, "+33 6 12 34 56 78")
+                .SetProperty(o => o.PublicEmail, "contact@example.org")
+                .SetProperty(o => o.Website, "https://example.org")
+                .SetProperty(o => o.AddressLabel, "1 rue du Lac, Annecy")
+                .SetProperty(o => o.Location, new Point(6.13, 45.9) { SRID = 4326 }),
+            Ct));
 
         // Blocks both ways, reports by and about Alice.
         await alice.PostAsJsonAsync("/api/v1/blocks", new { userId = bobId }, Ct);
@@ -126,6 +134,23 @@ public sealed class AccountDeletionTests(ApiFixture fixture) : OrganizationTestB
             Assert.Equal(OrganizationStatus.Approved, organizations[bobClub.Id].Status);
             Assert.Equal(OrganizationStatus.Approved, organizations[carolClub.Id].Status);
             Assert.Null(organizations[aliceClub.Id].CreatedById);
+
+            // The closed ones keep no contact detail nor point; the others keep theirs.
+            Assert.All([organizations[aliceClub.Id], organizations[alicePending.Id]], o =>
+            {
+                Assert.Null(o.Phone);
+                Assert.Null(o.PublicEmail);
+                Assert.Null(o.Website);
+                Assert.Null(o.AddressLabel);
+                Assert.Null(o.Location);
+            });
+            Assert.All([organizations[bobClub.Id], organizations[carolClub.Id]], o =>
+            {
+                Assert.Equal(
+                    ("+33 6 12 34 56 78", "contact@example.org", "https://example.org", "1 rue du Lac, Annecy"),
+                    (o.Phone, o.PublicEmail, o.Website, o.AddressLabel));
+                Assert.NotNull(o.Location);
+            });
             Assert.Equal(0, await db.Memberships.CountAsync(m => m.UserId == aliceId, Ct));
             Assert.Equal(1, await db.Memberships.CountAsync(m => m.OrganizationId == aliceClub.Id, Ct));
 

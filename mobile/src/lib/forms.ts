@@ -99,6 +99,14 @@ export function serverFieldErrors<K extends string>(error: unknown, fields: read
   return errors;
 }
 
+/** True when the API refused the `latitude` or the `longitude` that a form shows as one point. */
+function refusesCoordinates(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    Object.keys(error.fieldErrors).some((name) => /^(latitude|longitude)$/i.test(name))
+  );
+}
+
 // ---- Profile
 
 export interface ProfileFormValues {
@@ -420,12 +428,7 @@ export function validateOrganization(values: OrganizationFormValues) {
  */
 export function organizationServerErrors(error: unknown) {
   const errors = serverFieldErrors(error, organizationFields);
-  if (
-    error instanceof ApiError &&
-    Object.keys(error.fieldErrors).some((name) => /^(latitude|longitude)$/i.test(name))
-  ) {
-    errors.point = t.common.fieldInvalid;
-  }
+  if (refusesCoordinates(error)) errors.point = t.common.fieldInvalid;
   return errors;
 }
 
@@ -509,6 +512,13 @@ export function validateHomeArea(values: HomeAreaFormValues) {
       max: limits.homeAreaLabel,
     });
   }
+  return errors;
+}
+
+/** Field errors of a refused area: the point is two fields on the wire, one on the screen. */
+export function homeAreaServerErrors(error: unknown) {
+  const errors = serverFieldErrors(error, homeAreaFields);
+  if (refusesCoordinates(error)) errors.point = t.common.fieldInvalid;
   return errors;
 }
 

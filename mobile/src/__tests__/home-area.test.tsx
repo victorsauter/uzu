@@ -213,9 +213,36 @@ describe('setting my area', () => {
     await fireEvent.changeText(screen.getByLabelText(t.homeArea.label), 'Seppois');
     await fireEvent.press(screen.getByRole('button', { name: t.homeArea.save }));
 
-    expect(await screen.findByText(t.errors['validation.failed'])).toBeTruthy();
-    expect(screen.getByText(t.common.fieldInvalid)).toBeTruthy();
+    expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
     expect(screen.getByLabelText(t.homeArea.mapA11y)).toBeTruthy();
+  });
+
+  it('shows a refused position on the map field', async () => {
+    mockApi({
+      ...meRoute(null),
+      [`PUT ${areaPath}`]: () =>
+        problemResponse(400, 'validation.failed', { errors: { Latitude: ['x'] } }),
+    });
+    await openArea();
+    await screen.findByLabelText(t.homeArea.mapA11y);
+    await placePin();
+    await fireEvent.changeText(screen.getByLabelText(t.homeArea.label), 'Seppois');
+    await fireEvent.press(screen.getByRole('button', { name: t.homeArea.save }));
+
+    expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
+  });
+
+  it('shows a refusal without a field just above the docked button', async () => {
+    mockApi({ ...meRoute(null), [`PUT ${areaPath}`]: () => problemResponse(500) });
+    await openArea();
+    await screen.findByLabelText(t.homeArea.mapA11y);
+    await placePin();
+    await fireEvent.changeText(screen.getByLabelText(t.homeArea.label), 'Seppois');
+    await fireEvent.press(screen.getByRole('button', { name: t.homeArea.save }));
+
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(t.errors.server);
   });
 });
 

@@ -178,7 +178,6 @@ export default function PublicProfileScreen() {
   const removeFriend = useRemoveFriend();
   const myDogs = useMyDogs();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [friendError, setFriendError] = useState<string | null>(null);
   // The friend request and the first message are both written in place: whichever is open holds the
   // screen's `primary` button, and the other one stays `tonal` (charter 4.1).
   const [friendComposing, setFriendComposing] = useState(false);
@@ -250,10 +249,9 @@ export default function PublicProfileScreen() {
     accepting ||
     ignoreRequest.isPending ||
     removeFriend.isPending;
-  const friendOptions = { onError: (error: unknown) => setFriendError(errorMessage(error)) };
   /** Starts a friend write, forgetting the last refusal. */
   const friendWrite = (run: () => void) => () => {
-    setFriendError(null);
+    setActionError(null);
     run();
   };
 
@@ -354,23 +352,22 @@ export default function PublicProfileScreen() {
             state={friendshipState}
             name={displayName}
             busy={friendBusy}
-            error={friendError}
             primary={!writing}
             onComposingChange={setFriendComposing}
             onSend={(message) => {
-              setFriendError(null);
-              sendRequest.mutate({ userId: id, message }, friendOptions);
+              setActionError(null);
+              sendRequest.mutate({ userId: id, message }, { onError });
             }}
             onCancel={friendWrite(
-              () => friendshipId && cancelRequest.mutate(friendshipId, friendOptions),
+              () => friendshipId && cancelRequest.mutate(friendshipId, { onError }),
             )}
             onAccept={friendWrite(
               () => friendshipId && accept({ friendshipId, userId: id }, { onError }),
             )}
             onIgnore={friendWrite(
-              () => friendshipId && ignoreRequest.mutate(friendshipId, friendOptions),
+              () => friendshipId && ignoreRequest.mutate(friendshipId, { onError }),
             )}
-            onRemove={friendWrite(() => removeFriend.mutate(id, friendOptions))}
+            onRemove={friendWrite(() => removeFriend.mutate(id, { onError }))}
           />
         ) : null}
         {!itsMe && !blocked && canMessage ? (

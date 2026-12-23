@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 
 import type { PublicUser, UserSummary } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
@@ -446,6 +446,31 @@ describe('friend button', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.friends.send }));
 
     expect(await screen.findByText(t.errors[code])).toBeTruthy();
+  });
+
+  it('shows a refusal in the banner at the top of the page, and scrolls back to it', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    const received = publicUser({ friendshipState: 'RequestReceived', friendshipId });
+    await openProfile(received, {
+      [`POST /api/v1/friend-requests/${friendshipId}/accept`]: () =>
+        problemResponse(404, 'friend.not_found'),
+    });
+    scrollTo.mockClear();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: format(t.friends.acceptA11y, { name: 'Hugo Bernard' }) }),
+    );
+
+    const refusal = t.errors['friend.not_found'];
+    await screen.findByText(refusal);
+    // Texts come back in tree order: the banner is above the name, and said once.
+    const texts = screen.getAllByText(/./).map((node) => node.props.children as unknown);
+    expect(texts.filter((text) => text === refusal || text === 'Hugo Bernard')).toEqual([
+      refusal,
+      'Hugo Bernard',
+    ]);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(t.toast.friendAccepted)).toBeNull();
   });
 
   it('keeps what was typed when the request is refused', async () => {

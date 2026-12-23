@@ -180,9 +180,4 @@ describe('FriendButton', () => {
 
     expect(onCancel).not.toHaveBeenCalled();
   });
-
-  it('shows the message of a refused write', async () => {
-    await show('None', { error: t.errors['friend.pending_limit'] });
-    expect(screen.getByText(t.errors['friend.pending_limit'])).toBeTruthy();
-  });
 });

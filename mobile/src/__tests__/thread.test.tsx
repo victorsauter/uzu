@@ -6,6 +6,7 @@ import { newestOthersMessageId, threadPollInterval, withDayHeaders } from '@/lib
 import { format, t } from '@/strings';
 import { authResponse, otherUser, testDog, testUser, walkDetail } from '@/test/fixtures';
 import { jsonResponse, mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
+import { comeBackAfter, readableUntilFail } from '@/test/reread';
 
 const APP_DIR = './src/app';
 const walkId = 'a1a1a1a1-0000-4000-8000-000000000001';
@@ -443,6 +444,70 @@ describe('sending', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: t.thread.discard }));
     expect(screen.queryByText('Raté')).toBeNull();
+  });
+});
+
+describe('a thread that cannot be read again', () => {
+  /**
+   * Has a message refused and leaves another one in the composer, then comes back to the app: the
+   * walk and the messages are read again, and the read of `path` is refused with `status`.
+   */
+  async function comeBackWithDraft(path: string, status: number, code: string) {
+    const page = readableUntilFail(() => organizerWalk());
+    const messages = readableUntilFail(() => ({
+      hasMore: false,
+      items: [message('m1', 'On se gare où ?', at(0, 8))],
+    }));
+    mockApi({
+      [`GET ${walkPath}`]: page.handler,
+      [`GET ${messagesPath}`]: messages.handler,
+      [`POST ${messagesPath}`]: () => problemResponse(429, 'rate_limit.exceeded'),
+    });
+    await openThread();
+    await screen.findByText('On se gare où ?');
+    await fireEvent.changeText(screen.getByLabelText(t.thread.composerLabel), 'Près du lac');
+    await fireEvent.press(screen.getByRole('button', { name: t.thread.send }));
+    await screen.findByText(new RegExp(t.thread.failed));
+    await fireEvent.changeText(screen.getByLabelText(t.thread.composerLabel), 'À gauche');
+
+    const read = path === walkPath ? page : messages;
+    read.fail(status, code);
+    await comeBackAfter(1);
+    await read.refused();
+  }
+
+  it.each([
+    ['the walk', walkPath],
+    ['the messages', messagesPath],
+  ])('keeps the message being written and the refused one: %s', async (_, path) => {
+    await comeBackWithDraft(path, 429, 'rate_limit.exceeded');
+
+    expect(screen.getByLabelText(t.thread.composerLabel).props.value).toBe('À gauche');
+    expect(screen.getByText('Près du lac')).toBeTruthy();
+    expect(screen.getByText(new RegExp(t.thread.failed))).toBeTruthy();
+    expect(screen.getByText('On se gare où ?')).toBeTruthy();
+  });
+
+  it('still says the walk is gone when reading it again answers so', async () => {
+    await comeBackWithDraft(walkPath, 404, 'walk.not_found');
+
+    expect(screen.getByText(t.walk.notFoundTitle)).toBeTruthy();
+    expect(screen.queryByText('On se gare où ?')).toBeNull();
+  });
+
+  it('still hides the messages from someone who is no longer a participant', async () => {
+    await comeBackWithDraft(messagesPath, 403, 'message.forbidden');
+
+    expect(screen.getByText(t.thread.hiddenReason)).toBeTruthy();
+    expect(screen.queryByText('On se gare où ?')).toBeNull();
+  });
+
+  it('shows the error when the walk was never read', async () => {
+    mockApi({ [`GET ${walkPath}`]: () => problemResponse(429, 'rate_limit.exceeded') });
+    await openThread();
+
+    expect(await screen.findByText(t.errors.tooManyRequests)).toBeTruthy();
+    expect(screen.queryByLabelText(t.thread.composerLabel)).toBeNull();
   });
 });
 

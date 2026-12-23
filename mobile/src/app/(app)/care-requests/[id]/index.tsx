@@ -30,6 +30,7 @@ import {
   EmptyState,
   ErrorState,
   FactGrid,
+  isDefinitiveError,
   LegalCategoryBadge,
   ListGroup,
   ListRow,
@@ -92,7 +93,8 @@ export default function CareRequestScreen() {
       />
     );
   }
-  if (request.isError) {
+  // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
+  if (request.isLoadingError || isDefinitiveError(request.error)) {
     return (
       <DetailScreen
         status="error"

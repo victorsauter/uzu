@@ -16,6 +16,7 @@ import {
   Card,
   DetailScreen,
   InlineLoading,
+  isDefinitiveError,
   ListGroup,
   ListRow,
   PhotoGrid,
@@ -54,7 +55,8 @@ export default function OrganizationDetailScreen() {
       />
     );
   }
-  if (organization.isError) {
+  // Read again under a refusal just shown, it may fail: the page stays, unless it is gone or hidden.
+  if (organization.isLoadingError || isDefinitiveError(organization.error)) {
     return (
       <DetailScreen
         status="error"

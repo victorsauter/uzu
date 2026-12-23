@@ -678,6 +678,26 @@ describe('the screen of a souvenir', () => {
     expect(screen.getByRole('button', { name: t.souvenir.save })).toBeTruthy();
   });
 
+  it('keeps the edit and its refusal when the souvenir cannot be read again', async () => {
+    const mine = mineSouvenir();
+    const read = readableUntilFail(() => mine);
+    await openSouvenir(mine, {
+      [`GET /api/v1/souvenirs/${mine.id}`]: read.handler,
+      [`PATCH /api/v1/souvenirs/${mine.id}`]: () => problemResponse(404, 'souvenir.not_found'),
+    });
+    await screen.findByText(mine.text);
+    await chooseFromMenu(souvenirMenu(testUser.displayName), t.souvenir.edit);
+    await fireEvent.changeText(screen.getByDisplayValue(mine.text), 'Notre balade');
+
+    read.fail();
+    await fireEvent.press(screen.getByRole('button', { name: t.souvenir.save }));
+    await read.refused();
+
+    expect(screen.getByDisplayValue('Notre balade')).toBeTruthy();
+    expect(screen.getByText(t.errors['souvenir.not_found'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.souvenir.save })).toBeTruthy();
+  });
+
   it('opens on the edit form with edit=1 when the souvenir is mine (the « … » of the feed card)', async () => {
     const mine = mineSouvenir();
     const served = souvenirRoutes(mine);
@@ -843,6 +863,33 @@ describe('comments', () => {
 
     expect(await screen.findByText(t.errors['rate_limit.exceeded'])).toBeTruthy();
     expect(screen.getByLabelText(t.souvenir.commentLabel).props.value).toBe('Bravo');
+  });
+
+  /** Has my comment refused, then the souvenir read again and refused with `status`. */
+  async function refusedThenUnreadable(status: number, code: string) {
+    const read = readableUntilFail(() => shown);
+    await openSouvenir(shown, {
+      [`GET /api/v1/souvenirs/${shown.id}`]: read.handler,
+      [`POST ${commentsPath}`]: () => problemResponse(404, 'souvenir.not_found'),
+    });
+    await fireEvent.changeText(await screen.findByLabelText(t.souvenir.commentLabel), 'Bravo');
+    read.fail(status, code);
+    await fireEvent.press(screen.getByRole('button', { name: t.souvenir.commentSend }));
+    await read.refused();
+  }
+
+  it('keeps the comment and the refusal when the souvenir cannot be read again', async () => {
+    await refusedThenUnreadable(429, 'rate_limit.exceeded');
+
+    expect(screen.getByLabelText(t.souvenir.commentLabel).props.value).toBe('Bravo');
+    expect(screen.getByText(t.errors['souvenir.not_found'])).toBeTruthy();
+  });
+
+  it('still says the souvenir is no longer available when reading it again answers so', async () => {
+    await refusedThenUnreadable(404, 'souvenir.not_found');
+
+    expect(screen.getByText(t.souvenir.unavailableTitle)).toBeTruthy();
+    expect(screen.queryByLabelText(t.souvenir.commentLabel)).toBeNull();
   });
 
   it('lets the author of the souvenir delete any comment, and a commenter only theirs', async () => {

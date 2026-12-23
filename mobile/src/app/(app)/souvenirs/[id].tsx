@@ -31,6 +31,7 @@ import {
   CommentRow,
   ErrorState,
   InlineLoading,
+  isDefinitiveError,
   isNotFoundError,
   ListGroup,
   ListRow,
@@ -79,7 +80,8 @@ export default function SouvenirScreen() {
       </Screen>
     );
   }
-  if (souvenir.isError) {
+  // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
+  if (souvenir.isLoadingError || isDefinitiveError(souvenir.error)) {
     return (
       <Screen scroll={false}>
         <Stack.Screen options={{ title: t.souvenir.detailTitle }} />

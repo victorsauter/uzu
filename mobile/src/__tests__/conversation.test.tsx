@@ -17,6 +17,7 @@ import {
   walkDetail,
 } from '@/test/fixtures';
 import { jsonResponse, mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 
 const APP_DIR = './src/app';
 const noContent = () => new Response(null, { status: 204 });
@@ -149,6 +150,40 @@ describe('a private conversation', () => {
     expect(screen.getByText(t.errors['conversation.not_allowed'], { exact: false })).toBeTruthy();
   });
 
+  /** Leaves a message in the composer and another one refused, then reads the conversation again. */
+  async function draftThenUnreadable(status: number, code: string) {
+    const read = readableUntilFail(() => conversation());
+    await open(`/conversations/${conversationId}`, {
+      ...conversationRoutes(),
+      [`GET ${path}`]: read.handler,
+      [`POST ${path}/messages`]: () => problemResponse(403, 'conversation.not_allowed'),
+    });
+    await screen.findByText('Salut, ça te dit samedi ?');
+    read.fail(status, code);
+    await fireEvent.changeText(screen.getByLabelText(t.thread.composerLabel), 'Tu es là ?');
+    await fireEvent.press(screen.getByRole('button', { name: t.thread.send }));
+    await fireEvent.changeText(screen.getByLabelText(t.thread.composerLabel), 'Et dimanche ?');
+    // A message refused with a 403 reads the conversation again, and that read fails.
+    await read.refused();
+  }
+
+  it('keeps the message being written and the refused one when it cannot be read again', async () => {
+    await draftThenUnreadable(429, 'rate_limit.exceeded');
+
+    expect(screen.getByLabelText(t.thread.composerLabel).props.value).toBe('Et dimanche ?');
+    expect(screen.getByText('Tu es là ?')).toBeTruthy();
+    expect(screen.getByText(t.errors['conversation.not_allowed'], { exact: false })).toBeTruthy();
+  });
+
+  it('still says « Discussion introuvable » when reading it again answers so', async () => {
+    // A block hides the conversation while it is open: nothing of it stays on screen.
+    await draftThenUnreadable(404, 'conversation.not_found');
+
+    expect(screen.getByText(t.conversation.notFoundTitle)).toBeTruthy();
+    expect(screen.queryByLabelText(t.thread.composerLabel)).toBeNull();
+    expect(screen.queryByText('Salut, ça te dit samedi ?')).toBeNull();
+  });
+
   it('shows « Discussion introuvable » for an unknown or hidden conversation, without a reason', async () => {
     // The API answers the same 404 for an unknown conversation and for one a block hides.
     await open(`/conversations/${conversationId}`, {
@@ -276,6 +311,40 @@ describe('« Écrire » on a profile', () => {
       userId: otherUser.id,
       text: 'Salut !',
     });
+  });
+
+  /** Has my first message refused, then the profile read again and refused with `status`. */
+  async function refusedThenUnreadable(status: number, code: string) {
+    const read = readableUntilFail(() => publicUser({ canMessage: true }));
+    await open(`/users/${otherUser.id}`, {
+      ...profileRoutes(true, { [`GET /api/v1/users/${otherUser.id}`]: read.handler }),
+      'GET /api/v1/me/conversations': () => ok({ items: [], next: null }),
+      'POST /api/v1/conversations/direct': () => problemResponse(404, 'user.not_found'),
+    });
+    await waitFor(() => expect(writeButton()).not.toBeNull());
+    await fireEvent.press(writeButton()!);
+    await fireEvent.changeText(
+      await screen.findByLabelText(t.conversation.firstMessageLabel),
+      'Salut !',
+    );
+    read.fail(status, code);
+    await fireEvent.press(screen.getByRole('button', { name: t.conversation.send }));
+    await read.refused();
+  }
+
+  it('keeps the first message and the refusal when the profile cannot be read again', async () => {
+    await refusedThenUnreadable(429, 'rate_limit.exceeded');
+
+    expect(screen.getByLabelText(t.conversation.firstMessageLabel).props.value).toBe('Salut !');
+    expect(screen.getByText(t.errors['user.not_found'])).toBeTruthy();
+  });
+
+  it('still says the profile is gone when reading it again answers so', async () => {
+    await refusedThenUnreadable(404, 'user.not_found');
+
+    expect(screen.getByText(t.profile.notFoundTitle)).toBeTruthy();
+    expect(screen.queryByLabelText(t.conversation.firstMessageLabel)).toBeNull();
+    expect(screen.queryByText(otherUser.displayName)).toBeNull();
   });
 });
 

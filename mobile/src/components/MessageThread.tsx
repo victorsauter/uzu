@@ -29,7 +29,7 @@ import { useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
-import { ErrorState } from './ErrorState';
+import { ErrorState, isDefinitiveError } from './ErrorState';
 import { MessageBubble, PendingBubble } from './MessageBubble';
 import { MessageComposer, ThreadDock } from './MessageComposer';
 import { Screen } from './Screen';
@@ -161,7 +161,9 @@ export function MessageThread({
   let body;
   if (latest.isPending) {
     body = <SkeletonList shape="thread" count={3} gap={0} testID="thread-skeleton" />;
-  } else if (latest.isError) {
+  } else if (latest.isLoadingError || isDefinitiveError(latest.error)) {
+    // Read again every 15 s, they may fail: what is on screen stays (a message not sent included),
+    // unless the thread is gone or closed to me.
     const refused =
       refusal !== undefined &&
       latest.error instanceof ApiError &&

@@ -7,6 +7,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { format, t } from '@/strings';
 import { authResponse, otherUser, publicUser, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 
 const APP_DIR = './src/app';
 const userPath = `/api/v1/users/${otherUser.id}`;
@@ -484,6 +485,33 @@ describe('friend button', () => {
 
     await screen.findByText(t.errors['friend.pending_limit']);
     expect(screen.getByLabelText(t.friends.messageLabel).props.value).toBe('Coucou');
+  });
+
+  it('keeps what was typed and the refusal when the profile cannot be read again', async () => {
+    const read = readableUntilFail(() => publicUser());
+    await openProfile(publicUser(), {
+      [`GET ${userPath}`]: read.handler,
+      'POST /api/v1/friend-requests': () => problemResponse(409, 'friend.pending_limit'),
+    });
+    await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
+    await fireEvent.changeText(screen.getByLabelText(t.friends.messageLabel), 'Coucou');
+
+    read.fail();
+    await fireEvent.press(screen.getByRole('button', { name: t.friends.send }));
+    // The refusal makes the profile stale: it is read again under the message, and that read fails.
+    await read.refused();
+
+    expect(screen.getByLabelText(t.friends.messageLabel).props.value).toBe('Coucou');
+    expect(screen.getByText(t.errors['friend.pending_limit'])).toBeTruthy();
+  });
+
+  it('shows the error when the profile was never read', async () => {
+    mockApi({ [`GET ${userPath}`]: () => problemResponse(429, 'rate_limit.exceeded') });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/users/${otherUser.id}` });
+
+    expect(await screen.findByText(t.errors.tooManyRequests)).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.common.retry })).toBeTruthy();
   });
 
   it('offers no friend button on the profile of someone I blocked', async () => {

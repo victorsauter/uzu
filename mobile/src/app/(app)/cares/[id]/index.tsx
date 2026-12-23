@@ -19,6 +19,7 @@ import {
   DetailScreen,
   ErrorState,
   FactGrid,
+  isDefinitiveError,
   LegalCategoryBadge,
   ListGroup,
   ListRow,
@@ -91,7 +92,8 @@ export default function CareScreen() {
       />
     );
   }
-  if (care.isError) {
+  // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
+  if (care.isLoadingError || isDefinitiveError(care.error)) {
     return (
       <DetailScreen
         status="error"

@@ -27,6 +27,7 @@ import {
   FactGrid,
   Icon,
   InlineLoading,
+  isDefinitiveError,
   isTopBarCompact,
   isWalkFull,
   ListGroup,
@@ -48,7 +49,6 @@ import {
   type DetailTopBarVariant,
   type WalkRegistration,
 } from '@/components';
-import { isDefinitiveError } from '@/components/ErrorState';
 import { hasLegalCategoryDog } from '@/lib/care';
 import {
   formatDuration,
@@ -141,7 +141,8 @@ export default function WalkDetailScreen() {
       </WalkFrame>
     );
   }
-  if (walk.isError) {
+  // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
+  if (walk.isLoadingError || isDefinitiveError(walk.error)) {
     return (
       <WalkFrame back={!isDefinitiveError(walk.error)}>
         <Screen

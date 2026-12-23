@@ -21,6 +21,7 @@ import {
   Button,
   Card,
   DetailScreen,
+  isDefinitiveError,
   ListGroup,
   ListRow,
   PhotoGrid,
@@ -65,10 +66,12 @@ function ReportDetail({ id }: { id: string }) {
   // Refusal of any action of the page: a banner at its top (ADR 0077).
   const [actionError, setActionError] = useState<string | null>(null);
   const data = report.data;
+  // Read again under the reason being written, it may fail: the page stays, unless it is gone or refused.
+  const failed = report.isLoadingError || isDefinitiveError(report.error);
   return (
     <DetailScreen
       scrollToTopOn={actionError}
-      status={report.isPending ? 'loading' : report.isError ? 'error' : 'ready'}
+      status={report.isPending ? 'loading' : failed ? 'error' : 'ready'}
       loading={<SkeletonList shape="detail" count={1} />}
       error={{
         error: report.error,

@@ -3,7 +3,14 @@ import { useMemo } from 'react';
 
 import type { WalkDetail } from '@/api/types';
 import { useWalk } from '@/api/walks';
-import { EmptyState, ErrorState, MessageThread, Screen, SkeletonList } from '@/components';
+import {
+  EmptyState,
+  ErrorState,
+  isDefinitiveError,
+  MessageThread,
+  Screen,
+  SkeletonList,
+} from '@/components';
 import { canUseThread } from '@/lib/thread';
 import { t } from '@/strings';
 
@@ -19,7 +26,8 @@ export default function WalkThreadScreen() {
       </Screen>
     );
   }
-  if (walk.isError) {
+  // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
+  if (walk.isLoadingError || isDefinitiveError(walk.error)) {
     return (
       <Screen scroll={false}>
         <ErrorState

@@ -3,7 +3,15 @@ import { useMemo } from 'react';
 
 import { useConversation } from '@/api/conversations';
 import type { Conversation } from '@/api/types';
-import { ErrorState, ListGroup, ListRow, MessageThread, Screen, SkeletonList } from '@/components';
+import {
+  ErrorState,
+  isDefinitiveError,
+  ListGroup,
+  ListRow,
+  MessageThread,
+  Screen,
+  SkeletonList,
+} from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { t } from '@/strings';
@@ -29,7 +37,8 @@ export default function ConversationScreen() {
       </Screen>
     );
   }
-  if (conversation.isError) {
+  // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
+  if (conversation.isLoadingError || isDefinitiveError(conversation.error)) {
     return (
       <Screen scroll={false}>
         <Stack.Screen options={{ title: t.conversation.title }} />

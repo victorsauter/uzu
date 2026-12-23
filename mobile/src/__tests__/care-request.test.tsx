@@ -688,6 +688,46 @@ describe('a request seen by someone else', () => {
     expect(await screen.findByText(t.errors['care.not_open'])).toBeTruthy();
   });
 
+  /** Types a message, has my help refused, then the request read again and refused with `status`. */
+  async function refusedThenUnreadable(status: number, code: string) {
+    disclaimerAccepted();
+    const read = readableUntilFail(() => careRequestFixture());
+    await open(`/care-requests/${careRequestFixture().id}`, {
+      ...routes({ request: careRequestFixture() }),
+      [`GET ${path}`]: read.handler,
+      [`POST ${path}/applications`]: () => problemResponse(409, 'care.not_open'),
+    });
+    await fireEvent.changeText(await screen.findByLabelText(t.care.helpMessage), 'Je peux aider.');
+
+    read.fail(status, code);
+    await fireEvent.press(screen.getByRole('button', { name: t.care.help }));
+    await read.refused();
+  }
+
+  it('keeps my message and the refusal when the request cannot be read again', async () => {
+    await refusedThenUnreadable(429, 'rate_limit.exceeded');
+
+    expect(screen.getByDisplayValue('Je peux aider.')).toBeTruthy();
+    expect(screen.getByText(t.errors['care.not_open'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.care.help })).toBeTruthy();
+  });
+
+  it('still says the request is gone when reading it again answers so', async () => {
+    await refusedThenUnreadable(404, 'care.not_found');
+
+    expect(screen.getByText(t.care.requestNotFoundTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.care.help })).toBeNull();
+  });
+
+  it('shows the error when the request was never read', async () => {
+    await open(`/care-requests/${careRequestFixture().id}`, {
+      [`GET ${path}`]: () => problemResponse(429, 'rate_limit.exceeded'),
+    });
+
+    expect(await screen.findByText(t.errors.tooManyRequests)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.care.help })).toBeNull();
+  });
+
   it('lets the person I invited accept, after a confirmation', async () => {
     disclaimerAccepted();
     const alert = jest.spyOn(Alert, 'alert');

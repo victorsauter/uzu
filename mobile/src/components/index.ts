@@ -67,7 +67,13 @@ export { EmptyState, type EmptyStateProps, type StateAction } from './EmptyState
 export { FactGrid, type Fact, type FactGridProps, type FactGridVariant } from './FactGrid';
 export { FeedCard, type FeedCardProps } from './FeedCard';
 export { FeedFilterChips, type FeedFilterChipsProps } from './FeedFilterChips';
-export { ErrorState, isNotFoundError, leaveScreen, type ErrorStateProps } from './ErrorState';
+export {
+  ErrorState,
+  isDefinitiveError,
+  isNotFoundError,
+  leaveScreen,
+  type ErrorStateProps,
+} from './ErrorState';
 export {
   createFieldRegistry,
   FieldAnchor,

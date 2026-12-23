@@ -5,6 +5,7 @@ import { enumValues, type OrganizationKind } from '@/api/enums';
 import type { GeoPoint, Photo } from '@/api/types';
 import { DEFAULT_CENTER } from '@/lib/geo';
 import { requestUserLocation } from '@/lib/location';
+import { organizationStyle } from '@/lib/mapKinds';
 import {
   limits,
   organizationServerErrors,
@@ -187,6 +188,9 @@ export function OrganizationForm({
             <MeetingPointPicker
               name="point"
               label={t.organization.pointLabel}
+              optional
+              // Until a kind is chosen, the neutral pin of a professional.
+              kind={organizationStyle(values.kind ?? 'OtherProfessional')}
               hint={pointSaved ? t.organization.pointHintSaved : t.organization.pointHint}
               mapLabel={t.organization.pointMapA11y}
               value={point}

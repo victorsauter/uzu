@@ -64,6 +64,9 @@ describe('setting my area', () => {
     expect(screen.getByText(t.homeArea.privacyTitle)).toBeTruthy();
     for (const line of t.homeArea.privacy) expect(screen.getByText(`• ${line}`)).toBeTruthy();
     expect(screen.getByLabelText(t.homeArea.mapA11y)).toBeTruthy();
+    // The house of a carer on the map tab, not the paw of a walk.
+    const pin = screen.getByTestId('picker-pin', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(pin.props.style).backgroundColor).toBe(lightTheme.colors.pinCarer);
     // The phone's position (Altkirch in the tests) is the starting point: its commune is proposed.
     await waitFor(() =>
       expect(screen.getByLabelText(t.homeArea.label).props.value).toBe('Altkirch'),

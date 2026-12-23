@@ -21,6 +21,7 @@ import {
 import { homeAreaServerErrors, limits, validateHomeArea } from '@/lib/forms';
 import { DEFAULT_CENTER, formatDistance } from '@/lib/geo';
 import { useUserLocation } from '@/lib/location';
+import { PLACE_STYLES } from '@/lib/mapKinds';
 import { useFocusedRouter } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reverseGeocode } from '@/lib/reverseGeocode';
@@ -251,6 +252,7 @@ function HomeAreaForm({
           label={t.homeArea.pointLabel}
           hint={t.homeArea.pointHint}
           mapLabel={t.homeArea.mapA11y}
+          kind={PLACE_STYLES.Carer}
           value={point}
           recenterOn={pinned ? null : (known ?? location.coords)}
           onChange={(next) => {

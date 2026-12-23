@@ -1,7 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
-import { Marker } from 'react-native-maps';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { errorMessage } from '@/api/errors';
@@ -19,6 +18,7 @@ import {
   ListGroup,
   ListRow,
   PhotoGrid,
+  PinMarker,
   SectionHeader,
   SkeletonList,
   StyledMapView,
@@ -28,16 +28,14 @@ import {
 } from '@/components';
 import { regionAround } from '@/lib/geo';
 import { useRefetchOnFocus } from '@/lib/hooks';
+import { organizationStyle } from '@/lib/mapKinds';
 import { mailtoUrl, openExternal, openMapsAt, telUrl, websiteUrl } from '@/lib/linking';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, plural, t } from '@/strings';
-import { avatarSizes, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 /** The columns of the gallery: one photo large, two side by side, more in a grid of three. */
 const galleryColumns = (count: number) => (count === 1 ? 1 : count === 2 ? 2 : 3);
-
-/** The pin map of the address, as tall as two profile avatars (192). */
-const ADDRESS_MAP_HEIGHT = avatarSizes.xl * 2;
 
 /** An organisation: who runs it, its next walks, and my membership. */
 export default function OrganizationDetailScreen() {
@@ -79,7 +77,7 @@ export default function OrganizationDetailScreen() {
  * Plans » (the phone's maps app). Nothing at all when the owner gave neither point nor label.
  */
 function AddressSection({ organization }: { organization: OrganizationDetail }) {
-  const { colors, radii, spacing } = useTheme();
+  const { radii, spacing, mapPicker } = useTheme();
   const { latitude, longitude, addressLabel } = organization;
   const point = latitude !== null && longitude !== null ? { latitude, longitude } : null;
   if (!point && !addressLabel) return null;
@@ -90,7 +88,7 @@ function AddressSection({ organization }: { organization: OrganizationDetail }) 
       <SectionHeader first title={t.organization.addressTitle} />
       <Card style={{ gap: spacing.md }}>
         {point ? (
-          <View style={{ height: ADDRESS_MAP_HEIGHT, borderRadius: radii.md, overflow: 'hidden' }}>
+          <View style={{ height: mapPicker.height, borderRadius: radii.md, overflow: 'hidden' }}>
             <StyledMapView
               testID="organization-map"
               accessibilityLabel={format(t.organization.addressMapA11y, {
@@ -103,7 +101,12 @@ function AddressSection({ organization }: { organization: OrganizationDetail }) 
               rotateEnabled={false}
               pitchEnabled={false}
             >
-              <Marker coordinate={point} title={place} pinColor={colors.primary} />
+              <PinMarker
+                kind={organizationStyle(organization.kind)}
+                pinTestID="organization-pin"
+                coordinate={point}
+                title={place}
+              />
             </StyledMapView>
           </View>
         ) : null}

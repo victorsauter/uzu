@@ -57,7 +57,11 @@ export default function ReviewScreen() {
         title={t.review.promptTitle}
         onCancel={() => router.back()}
         status="error"
-        error={{ error: request.error, onRetry: () => request.refetch() }}
+        error={{
+          error: request.error,
+          notFoundTitle: t.care.requestNotFoundTitle,
+          onRetry: () => request.refetch(),
+        }}
       />
     );
   }

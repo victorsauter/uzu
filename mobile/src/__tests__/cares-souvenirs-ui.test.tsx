@@ -206,6 +206,13 @@ it.each([
     'care.not_found',
     t.care.requestNotFoundTitle,
   ],
+  [
+    'the request of a review',
+    `/care-requests/${request.id}/review`,
+    requestPath,
+    'care.not_found',
+    t.care.requestNotFoundTitle,
+  ],
 ])('names what was not found: %s', async (_name, url, path, code, title) => {
   await open(url, {
     'GET /api/v1/me/dogs': () => ok([]),
@@ -237,16 +244,37 @@ describe('editing a souvenir', () => {
     expect(await screen.findByText(remark.text)).toBeTruthy();
   });
 
-  it('shows the refusal of the edit above the fields', async () => {
+  it('shows the refusal of the edit just above « Enregistrer », until something changes', async () => {
     await open(`/souvenirs/${mine.id}?edit=1`, {
       ...souvenirRoutes,
       [`PATCH ${souvenirPath}`]: refused,
     });
-    await fireEvent.press(await screen.findByRole('button', { name: t.souvenir.save }));
-    await expectBannerAbove(t.souvenir.editTitle);
+    const save = await screen.findByRole('button', { name: t.souvenir.save });
+    await fireEvent.press(save);
+    const footer = within(screen.getByTestId('screen-footer'));
+    expect(await footer.findByText(refusal)).toBeTruthy();
+    expect(screen.getAllByText(refusal)).toHaveLength(1);
+
+    await fireEvent.changeText(screen.getByLabelText(t.souvenir.textLabel), 'Autre texte');
+    expect(screen.queryByText(refusal)).toBeNull();
+
+    await fireEvent.press(save);
+    expect(await footer.findByText(refusal)).toBeTruthy();
     // Leaving the form takes its refusal away.
     await fireEvent.press(screen.getByRole('button', { name: t.common.cancel }));
     expect(screen.queryByText(refusal)).toBeNull();
+  });
+
+  it('shows a refusal of the text on its field', async () => {
+    await open(`/souvenirs/${mine.id}?edit=1`, {
+      ...souvenirRoutes,
+      [`PATCH ${souvenirPath}`]: () =>
+        problemResponse(400, 'validation.failed', { errors: { text: ['Too long.'] } }),
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: t.souvenir.save }));
+    expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
+    const footer = within(screen.getByTestId('screen-footer'));
+    expect(footer.queryByText(t.errors['validation.failed'])).toBeNull();
   });
 });
 

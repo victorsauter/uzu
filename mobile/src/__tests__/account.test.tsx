@@ -162,6 +162,7 @@ describe('delete my account', () => {
     await openAt('/delete-account');
     const button = await screen.findByRole('button', { name: t.deleteAccount.submit });
     expect(button.props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText('Écris SUPPRIMER pour confirmer.')).toBeTruthy();
 
     await fireEvent.changeText(screen.getByLabelText(t.deleteAccount.confirmField), 'oups');
     await fireEvent.press(button);
@@ -170,6 +171,10 @@ describe('delete my account', () => {
       screen.getByRole('button', { name: t.deleteAccount.submit }).props.accessibilityState
         .disabled,
     ).toBe(true);
+
+    // The reason goes away with what it explains.
+    await fireEvent.changeText(screen.getByLabelText(t.deleteAccount.confirmField), 'supprimer');
+    expect(screen.queryByText('Écris SUPPRIMER pour confirmer.')).toBeNull();
   });
 
   it('deletes, clears the session without logout nor device removal, and returns to sign-in', async () => {

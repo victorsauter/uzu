@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -25,6 +25,7 @@ import { useFocusedRouter } from '@/lib/hooks';
 import { useUserLocation } from '@/lib/location';
 import { PLACE_STYLES } from '@/lib/mapKinds';
 import { useGuardedRouter } from '@/lib/navigation';
+import { backHeaderOptions } from '@/lib/stackHeader';
 import { reverseGeocode } from '@/lib/reverseGeocode';
 import { useFormSubmit } from '@/lib/useFormSubmit';
 import { format, t } from '@/strings';
@@ -104,8 +105,8 @@ function SavedArea({
   welcome: boolean;
   onEdit: () => void;
 }) {
-  const { spacing } = useTheme();
-  const router = useGuardedRouter();
+  const theme = useTheme();
+  const { spacing } = theme;
   const remove = useDeleteHomeArea();
   const [error, setError] = useState<string | null>(null);
 
@@ -122,11 +123,9 @@ function SavedArea({
   }
 
   return (
-    <FormScreen
-      title={t.homeArea.title}
-      onCancel={() => router.back()}
-      actionBar={{ primary: { label: t.homeArea.edit, onPress: onEdit } }}
-    >
+    // Nothing to cancel here: the back button of a page, where the form has « Annuler ».
+    <FormScreen actionBar={{ primary: { label: t.homeArea.edit, onPress: onEdit } }}>
+      <Stack.Screen options={backHeaderOptions({ title: t.homeArea.title, theme })} />
       <Intro welcome={welcome} />
       <SectionHeader title={t.homeArea.savedTitle} />
       <View style={{ gap: spacing.md }}>

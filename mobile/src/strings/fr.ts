@@ -1834,6 +1834,8 @@ export const fr = {
     confirmWord: 'SUPPRIMER',
     confirmField: 'Confirmation',
     confirmHint: 'Pour confirmer, écris le mot {word}.',
+    /** Above the button, while it is disabled. */
+    confirmReason: 'Écris {word} pour confirmer.',
     submit: 'Supprimer définitivement mon compte',
     failed: 'Le compte n’a pas pu être supprimé.',
   },

@@ -5,6 +5,7 @@ import { Text as NativeText } from 'react-native';
 import { darkTheme, headerMetrics, lightTheme } from '@/theme';
 
 import {
+  backHeaderOptions,
   FormHeaderTitle,
   formHeaderOptions,
   stackScreenOptions,
@@ -42,6 +43,20 @@ describe('stack header options (charter 3.7 and 9)', () => {
     expect(options.headerLeft).toBeUndefined();
     expect(options.unstable_headerLeftItems).toBeDefined();
     expect(options.headerTitle).toBeDefined();
+  });
+});
+
+describe('backHeaderOptions', () => {
+  it.each(['ios', 'android'] as const)('%s: undoes every option of a form header', (os) => {
+    const form = formHeaderOptions({ title: 'Titre', onCancel: () => {}, theme: lightTheme, os });
+    const back = backHeaderOptions({ title: 'Titre', theme: lightTheme, os });
+    const stack: Record<string, unknown> = stackScreenOptions(lightTheme, os);
+    // The navigator merges the options a screen sets over the previous ones.
+    const merged: Record<string, unknown> = { ...form, ...back };
+    for (const key of Object.keys(form).filter((name) => name !== 'title')) {
+      if (key === 'headerBackground') expect(merged[key]).not.toBe(form.headerBackground);
+      else expect(merged[key]).toEqual(stack[key]);
+    }
   });
 });
 

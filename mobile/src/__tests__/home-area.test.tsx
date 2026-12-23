@@ -7,7 +7,7 @@ import { formatDistance } from '@/lib/geo';
 import { format, t } from '@/strings';
 import { authResponse, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
-import { pressHeaderItem } from '@/test/nodes';
+import { pressHeaderItem, topHeader } from '@/test/nodes';
 import { lightTheme } from '@/theme';
 
 const APP_DIR = './src/app';
@@ -295,12 +295,20 @@ describe('my saved area', () => {
   it('edits it: the form starts from the saved label, and cancelling goes back to the circle', async () => {
     mockApi(meRoute(cell));
     await openArea(cell);
-    await fireEvent.press(await screen.findByRole('button', { name: t.homeArea.edit }));
+    await screen.findByTestId('map-circle');
+    // A page to read: its back button, and nothing to cancel.
+    expect(topHeader()).toMatchObject({ title: t.homeArea.title, hideBackButton: false });
+    await expect(pressHeaderItem(t.common.cancel)).rejects.toThrow();
+    await fireEvent.press(screen.getByRole('button', { name: t.homeArea.edit }));
 
+    expect(topHeader().hideBackButton).toBe(true);
     expect(screen.getByLabelText(t.homeArea.label).props.value).toBe(cell.label);
     expect(screen.getByLabelText(t.homeArea.mapA11y)).toBeTruthy();
     await pressHeaderItem(t.common.cancel);
     expect(await screen.findByTestId('map-circle')).toBeTruthy();
+    // The header of the form does not stay behind.
+    expect(topHeader()).toMatchObject({ title: t.homeArea.title, hideBackButton: false });
+    await expect(pressHeaderItem(t.common.cancel)).rejects.toThrow();
   });
 
   it('replaces it with the new circle after a new save', async () => {

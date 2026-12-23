@@ -26,6 +26,7 @@ export default function DeleteAccountScreen() {
   const deleteAccount = useDeleteAccount();
   const [word, setWord] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const confirmed = matchesWord(word);
 
   function submit() {
     setError(null);
@@ -63,13 +64,20 @@ export default function DeleteAccountScreen() {
             <Text color="danger">{error}</Text>
           </View>
         ) : null}
-        <Button
-          label={t.deleteAccount.submit}
-          variant="danger"
-          disabled={!matchesWord(word)}
-          loading={deleteAccount.isPending}
-          onPress={submit}
-        />
+        <View style={{ gap: spacing.sm }}>
+          {confirmed ? null : (
+            <Text variant="caption" color="textMuted" align="center">
+              {format(t.deleteAccount.confirmReason, { word: t.deleteAccount.confirmWord })}
+            </Text>
+          )}
+          <Button
+            label={t.deleteAccount.submit}
+            variant="danger"
+            disabled={!confirmed}
+            loading={deleteAccount.isPending}
+            onPress={submit}
+          />
+        </View>
       </View>
     </SettingsScreen>
   );

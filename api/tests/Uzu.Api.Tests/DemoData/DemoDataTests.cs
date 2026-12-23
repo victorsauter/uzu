@@ -210,7 +210,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
             Assert.Equal(0, await db.Reports.CountAsync(Ct));
         });
 
-        // V2: no row and no file stays behind (spec §4.16, task 62).
+        // V2: no row and no file stays behind (spec §4.16).
         await AssertNoV2RowAsync();
         Assert.Empty(StoredPhotoFiles());
 

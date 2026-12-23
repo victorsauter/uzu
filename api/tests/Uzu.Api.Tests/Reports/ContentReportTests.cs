@@ -98,7 +98,7 @@ public sealed class ContentReportTests(ApiFixture fixture) : ContentReportTestBa
         var (admin, _) = await AdminAsync("admin");
         var reportId = await ReportMessageOkAsync(thread.Organizer, thread.Message.Id);
 
-        // The author's text changes (task 56 may allow editing; here directly in the database).
+        // The author's text changes (directly in the database: no route edits a message).
         await WithDbAsync(db => db.Database.ExecuteSqlAsync(
             $"UPDATE messages SET text = 'Un texte adouci.' WHERE id = {thread.Message.Id}", Ct));
 

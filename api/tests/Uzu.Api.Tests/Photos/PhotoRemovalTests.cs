@@ -52,8 +52,8 @@ public sealed class PhotoRemovalTests(ApiFixture fixture) : ApiTestBase(fixture)
         Assert.True(File.Exists(StoredPath(photo.Url)));
         Assert.True(File.Exists(StoredPath(photo.ThumbnailUrl)));
 
-        // A draft that is already attached: lot 1 has no attachment yet (souvenirs, task 44; organisations, task 58),
-        // so the case is covered by the draft filter those tasks extend, and tested there.
+        // A photo already attached is no longer a draft: tested with its attachment, in SouvenirTests and
+        // OrganizationShowcaseTests.
     }
 
     [Fact]

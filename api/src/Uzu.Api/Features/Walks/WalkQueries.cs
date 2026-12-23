@@ -21,17 +21,14 @@ internal sealed record WalkRow(
     public GeoPoint Location => new() { Latitude = Walk.Location.Y, Longitude = Walk.Location.X };
 }
 
-/// <summary>
-/// The fields of a walk response that come from the features around walks: weekly series, organisations and blocks. This
-/// is the single place to fill them, whatever the response.
-/// </summary>
-internal sealed record LaterLotFields(
+/// <summary>What a walk response takes from the features around walks (organisation, weekly series, blocks), filled here only.</summary>
+internal sealed record WalkContextFields(
     bool IsProfessional,
     WalkOrganizationResponse? Organization,
     bool RepeatsWeekly,
     bool HasBlockedParticipant)
 {
-    public static LaterLotFields For(WalkRow row)
+    public static WalkContextFields For(WalkRow row)
         => new(
             IsProfessional: row.Walk.OrganizationId is not null,
             Organization: row.Walk.OrganizationId is { } organizationId && row.OrganizationName is { } name
@@ -126,6 +123,6 @@ internal static class WalkQueries
             .Select(DogRegistrationResponse.From)
             .ToList();
 
-        return WalkDetailResponse.From(row, LaterLotFields.For(row), isOrganizer, participants, mine, pending, myDogs);
+        return WalkDetailResponse.From(row, WalkContextFields.For(row), isOrganizer, participants, mine, pending, myDogs);
     }
 }

@@ -134,7 +134,7 @@ public sealed class ContentRemovalTests(ApiFixture fixture) : ContentReportTestB
         await AssertProblemAsync(await RemoveContentAsync(admin, reportId), HttpStatusCode.Conflict, "report.no_content");
         await AssertProblemAsync(await RestoreContentAsync(admin, reportId), HttpStatusCode.Conflict, "report.no_content");
 
-        // A report of a kind no task registered yet (written directly: the API refuses to create it).
+        // A report of a souvenir that does not exist (written directly: the API refuses to create it).
         var souvenirReport = await InsertContentReportAsync(ReportContentKind.Souvenir, Guid.NewGuid());
         await AssertProblemAsync(await RemoveContentAsync(admin, souvenirReport), HttpStatusCode.Conflict, "report.no_content");
         Assert.False((await GetReportAsync(admin, souvenirReport)).Content!.Exists);
@@ -151,7 +151,7 @@ public sealed class ContentRemovalTests(ApiFixture fixture) : ContentReportTestB
         var (admin, _) = await AdminAsync("admin");
         var (_, uploaderSession) = await SignedInAsync("uploader", "Uploader");
 
-        // A photo cannot be reported through the API in lot 1 (drafts only): the photo and its report are written directly.
+        // A draft cannot be reported through the API: the photo and its report are written directly.
         var photo = new Photo { UploaderId = uploaderSession.User.Id, FileName = "0123456789abcdef0123456789abcdef.jpg", ThumbnailFileName = "fedcba9876543210fedcba9876543210.jpg", Width = 800, Height = 600 };
         await WithDbAsync(async db =>
         {
@@ -167,7 +167,7 @@ public sealed class ContentRemovalTests(ApiFixture fixture) : ContentReportTestB
         await AdminOkAsync(await RestoreContentAsync(admin, reportId));
         Assert.Null(await WithDbAsync(db => db.Photos.Where(p => p.Id == photo.Id).Select(p => p.RemovedAt).SingleAsync(Ct)));
 
-        // Removed again, then its files erased (the purge of task 62 sets PurgedAt).
+        // Removed again, then its files erased (RemovedContentPurgeJob sets PurgedAt).
         await AdminOkAsync(await RemoveContentAsync(admin, reportId));
         await WithDbAsync(db => db.Photos.Where(p => p.Id == photo.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.PurgedAt, DateTimeOffset.UtcNow), Ct));

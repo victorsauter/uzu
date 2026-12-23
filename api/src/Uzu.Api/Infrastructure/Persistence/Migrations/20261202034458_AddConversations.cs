@@ -6,12 +6,12 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Uzu.Api.Infrastructure.Persistence.Migrations
 {
     /// <summary>
-    /// Unified conversations (task 56, ADR 0052). Every existing walk thread moves under a walk conversation that has the
+    /// Unified conversations (ADR 0052). Every existing walk thread moves under a walk conversation that has the
     /// walk's id: <c>messages.walk_id</c> becomes <c>messages.conversation_id</c> unchanged, so ids and order are kept, and
     /// one conversation is created per walk that has messages (dated by its first and last messages). Existing care
     /// applications get their care conversation, with the creator and the candidate as members. Down puts
     /// <c>walk_id</c> back from the walk conversations; messages of direct and care conversations cannot go back and are
-    /// deleted (no production data, plan "Common rules").
+    /// deleted (there is no production data).
     /// </summary>
     public partial class AddConversations : Migration
     {

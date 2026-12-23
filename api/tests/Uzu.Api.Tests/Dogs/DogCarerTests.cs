@@ -45,8 +45,8 @@ public sealed class DogCarerTests(ApiFixture fixture) : SharedDogTestBase(fixtur
     [Fact]
     public async Task Carer_cannot_create_care_request()
     {
-        // The care request endpoints arrive with task 50 (which answers 403 care.forbidden, not dog.forbidden); the row of
-        // the matrix they will ask is checked here.
+        // The row of the rights matrix that the care request endpoints ask; their own answer (403 care.forbidden, not
+        // dog.forbidden) is tested in CareRequestTests.
         var family = await FamilyAsync();
 
         var rights = await WithDbAsync(async db =>

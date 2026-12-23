@@ -8,7 +8,7 @@ namespace Uzu.Api.Common;
 public readonly record struct CursorPosition(DateTimeOffset At, Guid Id);
 
 /// <summary>
-/// The opaque cursor of the V2 lists (spec §1, plan "Common rules"): <c>before</c> and <c>limit</c> in,
+/// The opaque cursor of the V2 lists (spec §1): <c>before</c> and <c>limit</c> in,
 /// <c>{ items, next }</c> out. A cursor names its list, so that one from another list is refused like a malformed one
 /// (400 <c>request.invalid</c>). It is base64url text: clients must send it back unchanged and never parse it.
 /// </summary>

@@ -53,7 +53,7 @@ public sealed record UpdateNotificationPreferencesRequest
     public bool? Social { get; init; }
 
     /// <summary>
-    /// My dogs registered to a walk by one of their carers (V2 spec §4.15), and later care requests and cares. Optional
+    /// My dogs registered to a walk by one of their carers (V2 spec §4.15), care requests and cares. Optional
     /// for the same reason as <see cref="Social"/>: omitted, the current value is kept (true by default).
     /// </summary>
     public bool? Care { get; init; }

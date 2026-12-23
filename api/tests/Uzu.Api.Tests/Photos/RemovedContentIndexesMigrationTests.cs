@@ -8,7 +8,7 @@ using Npgsql;
 namespace Uzu.Api.Tests.Photos;
 
 /// <summary>
-/// The migration <c>AddRemovedContentIndexes</c> (task 62) adds the two partial indexes read by <c>RemovedContentPurgeJob</c>, and its
+/// The migration <c>AddRemovedContentIndexes</c> adds the two partial indexes read by <c>RemovedContentPurgeJob</c>, and its
 /// <c>Down</c> drops them. Runs on its own database in the shared container.
 /// </summary>
 public sealed class RemovedContentIndexesMigrationTests(ApiFixture fixture) : ApiTestBase(fixture)

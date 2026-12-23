@@ -44,7 +44,7 @@ public sealed class WalkTests(ApiFixture fixture) : WalkTestBase(fixture)
         Assert.Empty(body.GetProperty("myRegistrations").EnumerateArray());
         Assert.Empty(body.GetProperty("pendingRegistrations").EnumerateArray());
 
-        // Fields filled by later lots are already in the contract.
+        // A personal walk, without a series or a block: the fields from those features are present, with their empty values.
         Assert.False(body.GetProperty("isProfessional").GetBoolean());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("organization").ValueKind);
         Assert.False(body.GetProperty("repeatsWeekly").GetBoolean());

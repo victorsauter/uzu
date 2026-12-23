@@ -83,7 +83,7 @@ public sealed class UserStatsTests(ApiFixture fixture) : WalkTestBase(fixture)
         Assert.Equal((organizerId, 1), (buddy.User.Id, buddy.SharedWalks));
         Assert.Empty(await BuddiesAsync(pending));
 
-        // The same queries, used directly by later tasks (dog buddies, feed, social proof).
+        // The same queries, that the feed, the souvenirs and the social proof use directly.
         var walksDone = await WithDbAsync(db => UserStats.WalkIdsDoneBy(db, organizerId, DateTimeOffset.UtcNow).OrderBy(id => id).ToListAsync(Ct));
         Assert.Equal(new[] { done.Id, onApproval.Id }.Order(), walksDone);
     }

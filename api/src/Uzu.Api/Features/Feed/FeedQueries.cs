@@ -532,7 +532,7 @@ public static class FeedQueries
             null,
             null),
         FeedItemKind.NewWalk when row.Walk is { } w =>
-            new FeedItemResponse(key.Kind, key.At, null, WalkSearchResult.From(w.Row, w.Distance, LaterLotFields.For(w.Row)), null, null, null),
+            new FeedItemResponse(key.Kind, key.At, null, WalkSearchResult.From(w.Row, w.Distance, WalkContextFields.For(w.Row)), null, null, null),
         FeedItemKind.NewDog when row.Dog is { } dog && row.NewDogArea is { } area =>
             new FeedItemResponse(key.Kind, key.At, null, null, DogSummaryResponse.From(dog), area.Label, null),
         FeedItemKind.DogBirthday when row.Dog is { } dog =>

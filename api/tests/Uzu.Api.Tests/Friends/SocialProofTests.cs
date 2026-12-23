@@ -117,7 +117,7 @@ public sealed class SocialProofTests(ApiFixture fixture) : FriendTestBase(fixtur
         Assert.Equal(2, (await ProfileAsync(them, me.Id)).SocialProof!.WalksTogether);
         Assert.Equal(2, (await ProfileAsync(me, other.Id)).SocialProof!.WalksTogether);
 
-        // A walk cancelled after it started no longer counts (task 40's definition of a walk done).
+        // A walk cancelled after it started no longer counts (UserStats defines a walk done).
         var cancelled = await DoneWalkAsync(me, them);
         Assert.Equal(3, (await ProfileAsync(me, them.Id)).SocialProof!.WalksTogether);
         await WithDbAsync(db => db.Walks.Where(w => w.Id == cancelled)

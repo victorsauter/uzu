@@ -265,7 +265,7 @@ public sealed class CareLifecycleTests(ApiFixture fixture) : CareTestBase(fixtur
         var remaining = await GetRequestOkAsync(alice.Client, both.Id);
         Assert.Equal((CareRequestStatus.Open, nala.Id), (remaining.Status, Assert.Single(remaining.Dogs).Id));
 
-        // The dog's other humans are told it is gone (task 49).
+        // The dog's other humans are told it is gone.
         Assert.Equal(colette.Id, Assert.Single(await PushesOfAsync("dog_deleted")).UserId);
 
         // Deleting Nala, now the last dog of the open request, cancels it too; Carl, pending candidate, is told.

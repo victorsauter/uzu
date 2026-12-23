@@ -111,7 +111,7 @@ internal static class OrganizationQueries
             memberCount,
             educators.Select(m => new OrganizationEducatorResponse(Users.UserSummaryResponse.From(m.User), m.Role)).ToList(),
             access.Mine is null ? null : MyMembershipResponse.From(access.Mine),
-            walks.Select(r => WalkListItemResponse.From(r, LaterLotFields.For(r))).ToList(),
+            walks.Select(r => WalkListItemResponse.From(r, WalkContextFields.For(r))).ToList(),
             organization.Kind,
             organization.Location?.Y,
             organization.Location?.X,

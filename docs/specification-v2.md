@@ -575,7 +575,8 @@ The one-off carer has these rights only within their window: registration for wa
 - `DELETE /dogs/{id}/members/me`: a co-owner or a carer leaves at any time. A primary who leaves hands the role to the oldest co-owner (oldest link); if they are the only owner, 409 `dog.last_owner`, even if carers remain.
 - `POST /dogs/{id}/primary-owner { userId }`: the primary hands the role to a co-owner; the target becomes primary, the former primary becomes co-owner, the target receives `dog_primary_changed`. An automatic hand-over (leaving, account deletion) notifies the new primary in the same way.
 - Removing or leaving does not touch registrations already made: they stay with the human who created them (as in V1).
-- Removing a human revokes the unused invitations for this dog that they created, whatever the role; handing over the primary role through `POST /dogs/{id}/primary-owner` revokes the unused `Owner` invitations for this dog that the former primary created, not their `Carer` ones. The invitations of a human who leaves or deletes their account stay valid (ADR 0072).
+- As soon as a human is no longer linked to a dog, whatever the reason (they leave, they are removed, they delete their account), the unused invitations for this dog that they created are revoked, whatever the role: neither they nor someone they gave the link to can use one (404 `invitation.not_found`), and coming back takes a new invitation (ADR 0074; replaces V1 §4.1, "an invitation remains valid if its author stops taking care of the dog").
+- Handing over the primary role through `POST /dogs/{id}/primary-owner` keeps the former primary linked, as a co-owner: only the unused `Owner` invitations for this dog that they created are revoked, not their `Carer` ones (ADR 0072).
 - A carer cannot be promoted to co-owner in place: they leave the dog, then accept a co-owner invitation (otherwise `dog.already_member`).
 - A suspended primary owner keeps the role; the actions reserved to the primary owner are frozen during the suspension (co-owners keep theirs).
 - Hand-over, leave, remove and delete lock the dog row (`FOR UPDATE`), so that "one primary, at least one owner" holds under concurrency. They follow the lock order of §4.11 (account, care request, dogs, walks).
@@ -815,7 +816,7 @@ Complements V1 §4.7 (suspension) and V1 §4.8 (deletion), which remain true for
 | Paws | Kept, excluded from lists and counts | Deleted |
 | Comments | Hidden | Kept without author |
 | Links to their dogs | Kept (V1) | Primary: role handed to the oldest co-owner (`dog_primary_changed`); dog deleted if no co-owner remains, carer links included; co-owner and carer links deleted |
-| Dog invitations created or accepted | Kept | Kept without author (V1) |
+| Dog invitations created or accepted | Kept | Kept without author (V1); the unused ones they created are revoked (§4.9) |
 | Registrations | Upcoming ones cancelled (V1) | Deleted (V1) |
 | Care requests created | `Open` and `Confirmed` ones cancelled, upcoming cares cancelled, candidates and carer told | Same, then kept without creator (`createdById` null) |
 | Applications as carer | `Pending` ones withdrawn (`Withdrawn`), without notification | Deleted |

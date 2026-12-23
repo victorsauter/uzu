@@ -190,8 +190,8 @@ The twelve ADRs listed here had the "Proposed" status. The owner accepted them o
   - Source: [ADR 0043](adr/0043-hosted-demo.md), [hosted demo](hosted-demo.md).
   - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **ADRs "accepted by delegation, to be confirmed" (20)** — Confirm them as a block, or take some back up?
-  - Context: "Accepted" status in the file, but with a note "accepted by the orchestrator (or the agent), by delegation, to start development; to be confirmed". Numbers: 0005, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015, 0017, 0018, 0019, 0020, 0021, 0022, 0023, 0025, 0026, 0027. The review counted 18; this count is that of the current files.
+- [ ] **ADRs "accepted by delegation, to be confirmed" (22)** — Confirm them as a block, or take some back up?
+  - Context: "Accepted" status in the file, but with a note saying that the orchestrator (or an agent) accepted or decided it by delegation, "to be confirmed". Numbers: 0005, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015, 0017, 0018, 0019, 0020, 0021, 0022, 0023, 0025, 0026, 0027, 0064, 0065. ADRs 0033, 0034, 0039 and 0040 carry the same kind of note but are not in this list: the owner accepted them on 23/12/2026. The review counted 18; this count is that of the current files.
   - Sources: [list of ADRs](adr/README.md), [review](review-v1.md) (Decisions to make).
   - Decision:
 

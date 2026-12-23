@@ -1129,5 +1129,6 @@ These points were missing from the plan or ambiguous in it; here is the reading 
 
 ### 7.3 Still to confirm
 
+- ADRs 0046 to 0056 were accepted on 23/12/2026; no review of this specification itself by the project owner is recorded.
 - The new notification texts, except those given by the plan (`content_removed`, `friend_request`, `friend_accepted`), are proposals.
 - The legal points of the [V2 scope](scope-v2.md) (care, dog categories, reviews, retention, location) may change rules in this document.

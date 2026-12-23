@@ -271,7 +271,7 @@ export default function DogDetailScreen() {
       title: t.dog.cancelInvitationTitle,
       message: t.dog.cancelInvitationMessage,
       confirmLabel: t.dog.cancelInvitation,
-      cancelLabel: t.dog.cancelInvitationKeep,
+      cancelLabel: t.common.keep,
       onConfirm: () => {
         revokeInvitation.mutate(invitationId, {
           onError: (error) => setActionError(errorMessage(error)),

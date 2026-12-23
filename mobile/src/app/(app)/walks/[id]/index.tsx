@@ -312,7 +312,7 @@ function WalkDetailContent({
       title: t.walk.cancelWalkTitle,
       message: t.walk.cancelWalkMessage,
       confirmLabel: t.walk.cancelWalkConfirm,
-      cancelLabel: t.walk.keep,
+      cancelLabel: t.common.keep,
       onConfirm: () => cancelWalk.mutate(undefined, { onError }),
     });
   }
@@ -323,7 +323,7 @@ function WalkDetailContent({
       title: t.walk.stopSeriesTitle,
       message: t.walk.stopSeriesMessage,
       confirmLabel: t.walk.stopSeriesConfirm,
-      cancelLabel: t.walk.keep,
+      cancelLabel: t.common.keep,
       onConfirm: () => stopSeries.mutate(undefined, { onError }),
     });
   }

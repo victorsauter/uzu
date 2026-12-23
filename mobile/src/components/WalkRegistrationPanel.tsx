@@ -242,7 +242,7 @@ export function useWalkRegistration({
         ? format(t.walk.cancelRegistrationOfOtherMessage, { name: registration.human.displayName })
         : t.walk.cancelRegistrationMessage,
       confirmLabel: t.walk.cancelRegistration,
-      cancelLabel: t.walk.keep,
+      cancelLabel: t.common.keep,
       onConfirm: () =>
         cancel.mutate(registration.id, { onError: (e) => setError(errorMessage(e)) }),
     });

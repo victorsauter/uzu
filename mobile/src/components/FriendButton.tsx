@@ -127,7 +127,7 @@ export function FriendButton({
       title: format(t.friends.removeTitle, { name }),
       message: format(t.friends.removeMessage, { name }),
       confirmLabel: t.friends.remove,
-      cancelLabel: t.friends.keep,
+      cancelLabel: t.common.keep,
       onConfirm: onRemove,
     });
   }

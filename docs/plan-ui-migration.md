@@ -114,7 +114,7 @@ Run by the orchestrator (or a dedicated agent) on the merged branch before the m
   - `radii.xl = 28`;
   - `controlHeights = { sm: 36, md: 44, lg: 52 }` replacing `controlHeight` (callers move to `controlHeights.md`); `rowHeights = { md: 56, lg: 68 }`; `createButtonSize = 56`;
   - `avatarSizes = { xs: 24, sm: 32, md: 44, lg: 64, xl: 96 }`; `iconSizes = { sm: 16, md: 20, lg: 24, xl: 32 }`;
-  - `touchTarget` per platform (44 on iOS, 48 on Android); `minTouchSize` stays until phase B has moved its callers;
+  - `touchTarget` per platform (44 on iOS, 48 on Android); it replaces `minTouchSize`, which no longer exists;
   - `borderWidths = { hairline: StyleSheet.hairlineWidth, thin: 1, control: 1.5 }`; `opacity = { disabled, pressed, veil }` (values set here, documented in the charter);
   - `typography.display` (34 / 40, 800) and `typography.captionStrong` (13 / 18, 600); button label sizes of charter 4.1 as `buttonLabels` (not text roles);
   - colours `successSoft`, `warningSoft` and the roles a coat block needs (`coatButton`, `onCoatButton` for the button on the warm-black block: light `#3A291B` with sand text). Light values from the charter; **dark values wait for the review session's pull request** (candidates sent to it: `#2A331C` and `#3F3116`, contrast 7.5 and 7.6 with `success` and `warning`) and land in A2b;

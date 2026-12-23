@@ -113,7 +113,7 @@ public sealed class ReportableContentRegistry
     /// <summary>The kinds that can be reported today.</summary>
     public IReadOnlyCollection<ReportContentKind> Kinds => kinds.Keys;
 
-    /// <summary>The implementation of <paramref name="kind"/>, or null when no task registered it yet.</summary>
+    /// <summary>The implementation of <paramref name="kind"/>, or null when none is registered.</summary>
     public IReportableContent? Find(ReportContentKind kind) => kinds.GetValueOrDefault(kind);
 
     /// <summary>The 404 code of a kind (spec §4.3): unknown or unreadable content of that kind.</summary>

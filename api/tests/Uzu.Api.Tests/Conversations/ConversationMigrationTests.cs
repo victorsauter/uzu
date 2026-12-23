@@ -12,7 +12,7 @@ using Npgsql;
 namespace Uzu.Api.Tests.Conversations;
 
 /// <summary>
-/// The migration <c>AddConversations</c> (task 56) takes over a database that already holds walks and their threads, and
+/// The migration <c>AddConversations</c> takes over a database that already holds walks and their threads, and
 /// comes back down. Runs on its own database in the shared container, so the database of the other tests is left alone.
 /// </summary>
 public sealed class ConversationMigrationTests(ApiFixture fixture) : ApiTestBase(fixture)

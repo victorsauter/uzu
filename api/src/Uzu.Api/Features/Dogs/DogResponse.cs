@@ -12,7 +12,7 @@ namespace Uzu.Api.Features.Dogs;
 public sealed record DogMemberResponse(UserSummaryResponse User, DogMemberRole Role, bool IsPrimary);
 
 /// <summary>
-/// A dog in a list or next to other content (a buddy, later a souvenir or a feed item): enough to show it, with the
+/// A dog in a list or next to other content (a buddy, a souvenir, a feed item): enough to show it, with the
 /// legal category that drives the muzzle reminder of the app (V2 spec §3.3).
 /// </summary>
 /// <param name="PhotoThumbnailUrl">The small variant of the photo (WebP, short side 256 px; relative path); null without photo, or until produced for an older one.</param>

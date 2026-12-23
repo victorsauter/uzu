@@ -14,7 +14,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Uzu.Api.Tests.Photos;
 
 /// <summary>
-/// Spec V2 §4.3, §6 (task 62): the files of content removed by an administrator are erased when every report on it is closed, and
+/// Spec V2 §4.3, §6: the files of content removed by an administrator are erased when every report on it is closed, and
 /// at the latest after <c>Photos:RemovedRetention</c>; the rows and the copy of the report stay; restoring is then refused; the job never
 /// erases a file twice, whatever the number of instances.
 /// </summary>
@@ -265,7 +265,7 @@ public sealed class RemovedContentPurgeTests(ApiFixture fixture) : SouvenirTestB
 
     /// <summary>
     /// A photo of an approved organisation's page, removed after a report. The page, its photo and its report are inserted
-    /// directly: the page is validated by hand in the product and tested elsewhere (task 58).
+    /// directly: the page is validated by hand in the product and tested elsewhere (<c>OrganizationShowcaseTests</c>).
     /// </summary>
     private async Task<(PhotoResponse Photo, Guid Report)> RemovedOrganizationPhotoAsync(Person owner, Person reporter, bool closed)
     {

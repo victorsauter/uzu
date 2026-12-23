@@ -8,7 +8,7 @@ using Npgsql;
 namespace Uzu.Api.Tests.Care;
 
 /// <summary>
-/// The migration <c>AddCareReviews</c> (task 52) goes up and comes back down. Runs on its own database in the shared
+/// The migration <c>AddCareReviews</c> goes up and comes back down. Runs on its own database in the shared
 /// container, so the database of the other tests is left alone.
 /// </summary>
 public sealed class CareReviewMigrationTests(ApiFixture fixture) : ApiTestBase(fixture)

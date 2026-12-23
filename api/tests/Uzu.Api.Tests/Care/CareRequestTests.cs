@@ -295,7 +295,7 @@ public sealed class CareRequestTests(ApiFixture fixture) : CareTestBase(fixture)
         await OkAsync<CareRequestResponse>(await GetRequestAsync(camille.Client, targeted.Id));
         var seenByTarget = await OkAsync<CareRequestResponse>(await GetRequestAsync(bob.Client, targeted.Id));
         Assert.Equal((CareApplicationOrigin.Invited, CareApplicationStatus.Pending), (seenByTarget.MyApplication!.Origin, seenByTarget.MyApplication.Status));
-        // The invitation's care conversation (task 56) is the target's to open.
+        // The invitation's care conversation is the target's to open.
         Assert.NotNull(seenByTarget.MyApplication.ConversationId);
         await AssertProblemAsync(await GetRequestAsync(stranger.Client, targeted.Id), HttpStatusCode.NotFound, "care.not_found");
         Assert.DoesNotContain(targeted.Id, (await SearchAsync(stranger.Client)).Select(r => r.Id));
@@ -557,7 +557,7 @@ public sealed class CareRequestTests(ApiFixture fixture) : CareTestBase(fixture)
         await migrator.MigrateAsync(cancellationToken: Ct);
         Assert.Equal(4, await CareTableCountAsync(db));
 
-        // Down drops the four tables of task 50 and nothing else.
+        // Down drops the four care tables and nothing else.
         await migrator.MigrateAsync("AddDogCarerRole", Ct);
         Assert.Equal(0, await CareTableCountAsync(db));
         Assert.Equal(1, await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_name = 'dog_members'").SingleAsync(Ct));

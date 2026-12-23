@@ -96,7 +96,7 @@ public sealed class DogFavoritesTests(ApiFixture fixture) : SharedDogTestBase(fi
         Assert.Equal(HttpStatusCode.OK, (await PatchAsync(coOwner, dog.Id, new { legalCategory = "Category2" })).StatusCode);
         Assert.Equal(DogLegalCategory.Category2, (await GetDogAsync(owner, dog.Id)).LegalCategory);
 
-        // A human with no right on the dog gets 403 dog.forbidden (a carer will get the same answer once task 49 adds carers).
+        // A human with no right on the dog gets 403 dog.forbidden (DogCarerTests covers the carers).
         await AssertProblemAsync(await PatchAsync(stranger, dog.Id, new { legalCategory = "None" }), HttpStatusCode.Forbidden, "dog.forbidden");
         await AssertProblemAsync(await PatchAsync(stranger, dog.Id, new { favoriteToy = "Os" }), HttpStatusCode.Forbidden, "dog.forbidden");
         var stored = await GetDogAsync(owner, dog.Id);

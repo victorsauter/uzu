@@ -118,7 +118,7 @@ public sealed record PublicUserResponse(
 /// <summary>Walks done and walk buddies of a person (spec §4.5, <see cref="UserStats"/>).</summary>
 public sealed record UserStatsResponse(int WalksDone, int WalkBuddies);
 
-/// <summary>A user as shown next to a walk, a participant or (later) a message.</summary>
+/// <summary>A user as shown next to a walk, a participant or a message.</summary>
 /// <param name="PhotoUrl">Their avatar, the cleaned original (relative path); null when they have none.</param>
 /// <param name="PhotoThumbnailUrl">The small variant of the avatar (WebP, short side 256 px; relative path); null without avatar, or until produced for an older one.</param>
 /// <param name="PhotoPlaceholder">ThumbHash of the avatar, standard Base64 (<c>expo-image</c>: <c>placeholder={{ thumbhash }}</c>); null when there is none.</param>

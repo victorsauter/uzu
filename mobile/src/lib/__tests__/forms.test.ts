@@ -417,6 +417,16 @@ describe('organisation requests', () => {
     expect(update({ kind: 'Club' })).not.toHaveProperty('name');
   });
 
+  it('updates a name or a kind whose saved value is unknown, whatever it is', () => {
+    const nameUnknown = toUpdateOrganizationRequest(filled, { name: null, kind: filled.kind });
+    expect(nameUnknown).toHaveProperty('name', 'Pension du lac');
+    expect(nameUnknown).not.toHaveProperty('kind');
+
+    const kindUnknown = toUpdateOrganizationRequest(filled, { name: filled.name, kind: null });
+    expect(kindUnknown).toHaveProperty('kind', 'Kennel');
+    expect(kindUnknown).not.toHaveProperty('name');
+  });
+
   it('shows a refused point on the point field, whatever the casing', () => {
     const error = new ApiError({
       kind: 'http',

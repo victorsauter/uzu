@@ -455,21 +455,27 @@ export function toCreateOrganizationRequest(
   };
 }
 
+/** The name and kind the page is known to have; null when unknown (sent, without a sure answer). */
+export interface SavedNameAndKind {
+  name: string | null;
+  kind: OrganizationKind | null;
+}
+
 /**
  * The body of `PATCH /organizations/{id}`: every other text is sent, and an empty one clears the
  * field (API semantics). The point goes as a pair, and only when there is one: it cannot be cleared.
- * The name and the kind go only when they differ from `opened`, the values the form was opened
- * with: once an organisation has been approved the API refuses different ones (ADR 0078), so a form
- * opened before they were corrected must not send the old ones back.
+ * The name and the kind go only when they differ from `saved`, or when that one is unknown: once an
+ * organisation has been approved the API refuses different ones (ADR 0078), so a form opened before
+ * they were corrected must not send the old ones back.
  */
 export function toUpdateOrganizationRequest(
   values: ValidOrganizationValues,
-  opened: OrganizationFormValues,
+  saved: SavedNameAndKind,
 ): UpdateOrganizationRequest {
   const name = values.name.trim();
   return {
-    ...(name !== opened.name.trim() ? { name } : {}),
-    ...(values.kind !== opened.kind ? { kind: values.kind } : {}),
+    ...(name !== saved.name?.trim() ? { name } : {}),
+    ...(values.kind !== saved.kind ? { kind: values.kind } : {}),
     description: values.description.trim(),
     city: values.city.trim(),
     ...(values.point ? { latitude: values.point.latitude, longitude: values.point.longitude } : {}),

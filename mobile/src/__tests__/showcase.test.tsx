@@ -557,6 +557,55 @@ describe('editing a showcase page', () => {
     expect(screen.getByDisplayValue('Chenil royal')).toBeTruthy();
     expect(screen).toHavePathname(`/organizations/${orgId}/edit`);
   });
+
+  /** Saves a new name and kind, answered by `first`, then puts the opened ones back and saves again. */
+  async function changeThenPutBack(first: MockHandler) {
+    let attempts = 0;
+    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+      [`PATCH ${orgPath}`]: (request) =>
+        ++attempts === 1 ? first(request) : ok(organizationSummary()),
+    });
+    const patches = () => calls.filter((c) => c.method === 'PATCH');
+
+    await fireEvent.changeText(screen.getByDisplayValue('Pension du Lac'), 'Chenil royal');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Club' }));
+    await save();
+    await screen.findByTestId('action-bar-note');
+    expect(patches()[0]!.json).toMatchObject({ name: 'Chenil royal', kind: 'Club' });
+
+    await fireEvent.changeText(screen.getByDisplayValue('Chenil royal'), 'Pension du Lac');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pension' }));
+    await save();
+    await waitFor(() => expect(patches()).toHaveLength(2));
+    return patches()[1]!.json;
+  }
+
+  it.each<[string, MockHandler]>([
+    [
+      'the network drops',
+      () => {
+        throw new TypeError('Network request failed');
+      },
+    ],
+    ['a gateway fails', () => new Response(null, { status: 502 })],
+  ])(
+    'sends the first name and kind again after a save without a sure answer: %s',
+    async (_, lost) => {
+      // The first save may have gone through: leaving them out would keep « Chenil royal ».
+      expect(await changeThenPutBack(lost)).toMatchObject({
+        name: 'Pension du Lac',
+        kind: 'Kennel',
+      });
+    },
+  );
+
+  it('leaves the first name and kind out again after a refusal, which saved nothing', async () => {
+    const body = await changeThenPutBack(() =>
+      problemResponse(409, 'organization.review_required'),
+    );
+    expect(body).not.toHaveProperty('name');
+    expect(body).not.toHaveProperty('kind');
+  });
 });
 
 // ---- Photos in the form

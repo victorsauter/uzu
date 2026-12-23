@@ -1,6 +1,6 @@
 # Uzu — API
 
-.NET 10 API (minimal API) of the Uzu app. The code (`Uzu.Api`) is called Uzu (ADR 0045); the database, the containers, the configuration variables and the tokens keep the name `dogo`. The contract is in [`docs/specification-v1.md`](../docs/specification-v1.md); the technical decisions are in [`docs/adr/`](../docs/adr/).
+.NET 10 API (minimal API) of the Uzu app. The code (`Uzu.Api`) is called Uzu (ADR 0045); the database, the containers, the configuration variables and the tokens keep the name `dogo`. The contract is in [`docs/specification-v1.md`](../docs/specification-v1.md) and [`docs/specification-v2.md`](../docs/specification-v2.md), which complements it and overrides the sections it rewrites; the technical decisions are in [`docs/adr/`](../docs/adr/).
 
 ## Prerequisites
 
@@ -57,7 +57,7 @@ Adding a feature: see [ADR 0011](../docs/adr/0011-api-conventions.md). In short,
 
 - **Development routes.** `POST /auth/dev` and `/dev/demo-data` are declared only if the environment allows it (`Development`, `Testing`) and `Auth:AllowDevLogin` / `DemoData:Enabled` is true. Otherwise they do not exist: the response is identical to that of any unknown route (401 without a token, 404 with a token), whatever the body, never a validation 400.
 - All routes are under `/api/v1`. Everything requires an access token (`Authorization: Bearer …`) except `/api/v1/auth/*`, `/api/v1/health`, the photos and the calendar feed `/api/v1/calendar/{token}.ics` (its address is the secret).
-- JSON in camelCase, enumerations as strings, dates in ISO 8601 UTC (`+00:00`), `birthDate` in the format `AAAA-MM-JJ`.
+- JSON in camelCase, enumerations as strings, dates in ISO 8601 UTC (`+00:00`), `birthDate` in the format `YYYY-MM-DD`.
 - **Dates with offset.** A date in a query parameter follows the same rule as bodies: without an explicit offset, 400 `validation.failed` on the parameter. Only the walk search (`from`, `to`) takes one; filter: `ExplicitOffsetQueryValidation` in `Common/StrictValues.cs`, applied to all of `/api/v1`.
 - **Enumerations by name only.** In a body, an integer (`"size": 1`) or a numeric string is refused (400 `validation.failed` on the field); in a query parameter, only a named value is accepted (`size=7` or `size=Small,Large`: 400 `validation.failed`; wrong case or empty value: 400 `request.invalid`, as before). Filter: `Common/StrictValues.cs`, applied to all of `/api/v1`.
 - **Limits.** 20 dogs per human, shared dogs included, counted on their `Owner` links (409 `dog.limit_reached` on creation and on accepting an owner invitation, constant `Dog.MaxPerOwner`), which also bounds the dogs of the public profile `GET /users/{id}`; regular-carer links have their own cap of 30 (409 `dog.carer_limit_reached`, `Dog.MaxCarerLinksPerUser`, V2 task 49). Lists take `limit` (50 by default, 100 at most).
@@ -69,7 +69,7 @@ Adding a feature: see [ADR 0011](../docs/adr/0011-api-conventions.md). In short,
 - **Account status cache.** The check does not query the database on every request: `AccountStatusCache` keeps the status of each account in memory for 60 s (`HybridCache`, memory only, no second level; keys and durations in `Infrastructure/Caching/CachingSetup.cs`). The entry is removed after the commit by every code path that suspends, reinstates or deletes an account (`AccountSuspension`, `AccountDeletion`, the demo data removal), so a suspended or deleted account is refused on the very next request of this instance. A change made by hand in the database, or by another instance, is seen after 60 s at most; with several instances, a shared invalidation (Redis as second level) has to be added first. The day of last activity is written when the entry is loaded, so at most once a day and never on a cached request; that write returns the status (`RETURNING`), so a load that waited for a suspension's row lock keeps the suspended status. A load that read the status just before a change committed and stores it just after the removal can still keep the old status for 60 s at most. The loader opens its own scope and database context (the cache shares one load between concurrent requests and it may outlive an aborted one); the request timing still counts its commands through `RequestTimingInterceptor.CountInto`. Tests that change an account row directly call `ForgetAccountsAsync()`.
 - **Sessions** (ADR 0009, clarified by ADR 0035). `POST /auth/refresh` replaces the refresh token on each use; tokens issued from the same sign-in form a family. Presenting a token replaced less than `Auth:Jwt:RefreshTokenGracePeriod` (60 s) ago returns a new session of the same family, without revoking anything: lost response, or two simultaneous renewals (both succeed). After this delay, it is an alert (warning in the log): the whole family is revoked, and the person's other devices stay signed in. `POST /auth/logout` revokes the token's whole family. Tokens expired or revoked for more than `Auth:Jwt:RefreshTokenRetention` (30 days) are purged (see « Scheduled jobs »).
 
-### Dog roles, shared dogs and invitations (ADR 0042, refined by V2 task 49 and ADR 0050)
+### Dog roles, shared dogs and invitations (ADR 0042, refined by ADR 0050)
 
 A dog is linked to its humans by `DogMember` links (table `dog_members`): an `Owner` link is the **primary owner** (`is_primary`, the dog's creator, exactly one per dog: partial unique index `ix_dog_members_dog_id_primary`) or a **co-owner**; a `Carer` link is a **regular carer**. `DogResponse.members` lists `{ user, role, isPrimary }` from the oldest link to the newest, and `DogResponse.myRole` (`DogMyRole`: `PrimaryOwner`, `CoOwner`, `Carer`, `null` when not linked) is the reader's level. `GET /me/dogs` returns every dog the human is linked to, whatever the role (a one-off carer's dogs are not there: they are in `GET /me/cares`, task 51); `GET /users/{id}` keeps listing the dogs the person owns (primary or co-owner), not those they look after. Both load the humans in the same query (no N+1).
 
@@ -90,10 +90,10 @@ A dog is linked to its humans by `DogMember` links (table `dog_members`): an `Ow
 - **Refusals** (`DogAccess.Refusal`): a carer or an unlinked person gets 403 `dog.forbidden`; a co-owner attempting an action reserved to the primary owner gets 403 `dog.not_primary_owner`; an unknown dog, or one all of whose humans are hidden for an unlinked person, is 404 `dog.not_found`. Care requests (task 50) answer 403 `care.forbidden` when `CanCreateCareRequest` refuses. The synchronous rows take the user's link (`DogAccess.LinkOf`); the two rows a one-off carer also holds are asynchronous and take the instant that matters (`RegistrableAmongAsync`, `TaggableAmongAsync`), which also grant them to the carer of an accepted care covering that instant (task 51, see « Life of a care »). Removing a tag stays with the owners (`CanRemoveTagAsync`).
 - **Edit.** `PATCH /dogs/{id}` (« Il adore » and `legalCategory` included), `PUT` and `DELETE /dogs/{id}/photo`: `CanEdit`.
 - **Invite.** `POST /dogs/{id}/invitations` `{ "role": "Owner" | "Carer" }` → 201 `{ id, dogId, role, token, link, expiresAt, createdAt }`, with `link` = `uzu://invitation/{token}`. `Owner` (co-owner) by the primary owner only, `Carer` by the primary owner or a co-owner; any other role: 400 `validation.failed` on `role`. The token (32 random bytes, base64url, 43 characters) is returned only here: only its SHA-256 hash is stored. Single use, valid for 7 days. At most 10 pending invitations per dog, all roles combined (409 `invitation.limit_reached`; the dog row is locked so that simultaneous creations cannot pass it). `GET /dogs/{id}/invitations` → pending invitations `[{ id, role, createdBy, expiresAt, createdAt }]`, without a token: all of them for the primary owner, `Carer` ones only for a co-owner. `DELETE /dogs/{id}/invitations/{invitationId}` → 204 (idempotent), 409 `invitation.already_used`, 404 `invitation.not_found`; revoking a co-owner invitation is the primary owner's (`dog.not_primary_owner` for a co-owner).
-- **View, accept.** `GET /dog-invitations/{token}` → `{ dog, invitedBy, role, expiresAt }` (grants no right); `POST /dog-invitations/{token}/accept` → 200 with the dog. Checks in order: 404 `invitation.not_found` (unknown, malformed or revoked), 409 `invitation.already_used`, 410 `invitation.expired`, then on acceptance only 409 `dog.already_member` (already linked to the dog, whatever the role: a carer is never promoted in place, they leave and then accept an owner invitation), then 409 `dog.limit_reached` (owner invitation) or `dog.carer_limit_reached` (carer invitation). An invitation stays valid if its author leaves the dog or deletes their account (`createdBy` becomes `null`).
+- **View, accept.** `GET /dog-invitations/{token}` → `{ dog, invitedBy, role, expiresAt }` (grants no right); `POST /dog-invitations/{token}/accept` → 200 with the dog. Checks in order: 404 `invitation.not_found` (unknown, malformed or revoked), 409 `invitation.already_used`, 410 `invitation.expired`, then on acceptance only 409 `dog.already_member` (already linked to the dog, whatever the role: a carer is never promoted in place, they leave and then accept an owner invitation), then 409 `dog.limit_reached` (owner invitation) or `dog.carer_limit_reached` (carer invitation). An invitation stays valid if its author leaves the dog or deletes their account (`createdBy` becomes `null`), but not if its author is removed from the dog or hands over the primary role (see « Remove » and « Hand over »).
 - **Leave.** `DELETE /dogs/{id}/members/me` → 204, for any linked human. A primary owner who leaves hands the role to the oldest co-owner (oldest link), who receives `dog_primary_changed`; if they are the only owner: 409 `dog.last_owner`, even if carers remain (they can only delete the dog). Registrations already made by the person leaving stay; their `Open` care requests that include the dog are cancelled (see « Care requests and applications »).
-- **Remove.** `DELETE /dogs/{id}/members/{userId}` → 204: the primary owner removes a co-owner or a carer, a co-owner removes a carer (a carer or an unlinked person: 403 `dog.forbidden` before anything else; a co-owner removing an owner: 403 `dog.not_primary_owner`). 404 `dog.member_not_found` for a human not linked to the dog, 409 `dog.cannot_remove_primary` for the primary owner. Registrations already made by the removed human stay; their `Open` care requests that include the dog are cancelled.
-- **Hand over.** `POST /dogs/{id}/primary-owner` `{ "userId" }` → 200 with the dog: the target must be a co-owner (otherwise 409 `dog.target_not_owner`, the author themselves and a carer included); they become the primary owner and receive `dog_primary_changed`, the former primary owner becomes a co-owner. Rate-limited as a sensitive write (`handOverDogPrimaryOwner`).
+- **Remove.** `DELETE /dogs/{id}/members/{userId}` → 204: the primary owner removes a co-owner or a carer, a co-owner removes a carer (a carer or an unlinked person: 403 `dog.forbidden` before anything else; a co-owner removing an owner: 403 `dog.not_primary_owner`). 404 `dog.member_not_found` for a human not linked to the dog, 409 `dog.cannot_remove_primary` for the primary owner. Registrations already made by the removed human stay; their `Open` care requests that include the dog are cancelled, and the unused invitations for this dog that they created are revoked, whatever the role (ADR 0072).
+- **Hand over.** `POST /dogs/{id}/primary-owner` `{ "userId" }` → 200 with the dog: the target must be a co-owner (otherwise 409 `dog.target_not_owner`, the author themselves and a carer included); they become the primary owner and receive `dog_primary_changed`, the former primary owner becomes a co-owner, and the unused `Owner` invitations for this dog that they created are revoked, not their `Carer` ones (ADR 0072). Rate-limited as a sensitive write (`handOverDogPrimaryOwner`).
 - **Delete.** `DELETE /dogs/{id}` → 204, reserved to the primary owner even if co-owners remain: upcoming registrations (whoever made them) cancelled, photo erased, links (carers included), invitations, souvenir tags and its place in care requests deleted (cascade; the dog's care requests are locked before the dog, task 50); the dog's other humans, carers included, receive `dog_deleted`. An open or confirmed care request left without any dog is cancelled with its upcoming cares (its pending candidates and carer receive `care_request_cancelled`); a request that keeps other dogs goes on without this one (task 51).
 - **Suspension.** A suspended primary owner keeps the role: every write of the account is refused (`account.suspended`), so the reserved actions are frozen, nothing is handed over, and the co-owners keep their own rights.
 - **Concurrency.** Creating a dog and accepting an invitation lock the account row (limits); hand-over, leave, remove, delete, invitation creation and acceptance lock the dog (`FOR UPDATE`), so that « one primary owner, at least one owner » holds; lock order: account, care requests, dogs, walks (V2 spec §4.11; see « Care requests and applications »). The partial unique index is the last guard.
@@ -183,9 +183,9 @@ curl -s -X DELETE http://localhost:5080/api/v1/me/home-area -H "Authorization: B
 
 Tests: `dotnet test --filter "FullyQualifiedName~HomeArea"` (`HomeAreaTests`: endpoints, storage, logs, deletion, suspension, settings, migration; `HomeAreaGridTests`: the grid, with distances measured by PostGIS on the ellipsoid).
 
-Photos are served without authentication at `/photos/{fichier}` (outside `/api/v1`, random names impossible to guess) with `Cache-Control: private, max-age=31536000, immutable`, a strong `ETag` (the file name in quotes; a matching `If-None-Match` is answered `304 Not Modified` without a body, and a name that does not exist stays 404 whatever the validator), `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`. The cache can last a year because **a file is never rewritten under its name**: every write of the storage (upload, replacement, thumbnail, demo data) goes through `IPhotoStorage.SaveAsync`, which creates a new random 128-bit name (`FileMode.CreateNew` on disk, a new key in a bucket); a replaced photo has a new name and the old address answers 404. The cache stays `private` ([ADR 0046](../docs/adr/0046-multiple-photos-and-object-storage.md) point 8: no shared cache or CDN yet); a device that already holds a photo that was removed since may keep it until its own cache is cleared. `Range` requests are not supported (the whole file is sent, as before). **`photoUrl` is a path relative to the API origin**, for example `/photos/3f2a….jpg`: the app prefixes it with the API base URL (`http://localhost:5080` + `photoUrl`). Files are written to `Storage:Local:Path` (`./data/photos` by default, relative to `src/Uzu.Api/`, ignored by git), or to an S3 bucket with `Storage:Provider=S3` (see « S3 photo storage »). Deleting a file never throws an exception (`IPhotoStorage.DeleteAsync`): a failure is logged as a warning and the file stays on disk, without making the request fail.
+Photos are served without authentication at `/photos/{fileName}` (outside `/api/v1`, random names impossible to guess) with `Cache-Control: private, max-age=31536000, immutable`, a strong `ETag` (the file name in quotes; a matching `If-None-Match` is answered `304 Not Modified` without a body, and a name that does not exist stays 404 whatever the validator), `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`. The cache can last a year because **a file is never rewritten under its name**: every write of the storage (upload, replacement, thumbnail, demo data) goes through `IPhotoStorage.SaveAsync`, which creates a new random 128-bit name (`FileMode.CreateNew` on disk, a new key in a bucket); a replaced photo has a new name and the old address answers 404. The cache stays `private` ([ADR 0046](../docs/adr/0046-multiple-photos-and-object-storage.md) point 8: no shared cache or CDN yet); a device that already holds a photo that was removed since may keep it until its own cache is cleared. `Range` requests are not supported (the whole file is sent, as before). **`photoUrl` is a path relative to the API origin**, for example `/photos/3f2a….jpg`: the app prefixes it with the API base URL (`http://localhost:5080` + `photoUrl`). Files are written to `Storage:Local:Path` (`./data/photos` by default, relative to `src/Uzu.Api/`, ignored by git), or to an S3 bucket with `Storage:Provider=S3` (see « S3 photo storage »). Deleting a file never throws an exception (`IPhotoStorage.DeleteAsync`): a failure is logged as a warning and the file stays on disk, without making the request fail.
 
-### Rich profile, carer profile and walk buddies (V2, task 40)
+### Rich profile, carer profile and walk buddies (V2)
 
 A human's profile (spec V2 §4.5) gains an « À propos » of up to 1,000 characters, interests, « Membre depuis », « Actif récemment », statistics and a « Je peux garder des chiens » block.
 
@@ -213,7 +213,7 @@ curl -s http://localhost:5080/api/v1/users/<id> -H "Authorization: Bearer $TOKEN
 
 Tests: `dotnet test --filter "FullyQualifiedName~Users"` (`RichProfileTests`, `CarerProfileTests`, `UserStatsTests`, `LastActiveTests`, plus the earlier profile and area tests).
 
-### Rich dog profile and dog buddies (V2, task 41)
+### Rich dog profile and dog buddies (V2)
 
 A dog (spec V2 §4.9) gains « Il adore » fields, a legal category and a list of buddies.
 
@@ -232,7 +232,7 @@ curl -s "http://localhost:5080/api/v1/dogs/<dogId>/buddies?limit=6" -H "Authoriz
 
 Tests: `dotnet test --filter "FullyQualifiedName~Dogs"` (`DogFavoritesTests`, including the migration round trip; `DogBuddiesTests`).
 
-### Friends, friend requests and social proof (V2, task 67)
+### Friends, friend requests and social proof (V2)
 
 Friendship is mutual and starts with a request ([ADR 0056](../docs/adr/0056-friends-and-friend-requests.md), spec V2 §4.6). A friend request is the **only** request between members: it carries an optional short message, and accepting it makes the two people friends (there is no separate "message request"); accepting also opens the pair's direct conversation (task 56, see « Conversations »).
 
@@ -241,10 +241,10 @@ Friendship is mutual and starts with a request ([ADR 0056](../docs/adr/0056-frie
 - **Accept** `POST /friend-requests/{id}/accept` → 200 `{ friendshipId, state: "Friend" }`, by the addressee only, even for a request they ignored. **Ignore** `POST /friend-requests/{id}/ignore` → 204, silent and idempotent. **Cancel** `DELETE /friend-requests/{id}` → 204, by the sender, while pending (ignored included); a new request is possible afterwards (a new row, notified again). **Remove** `DELETE /friends/{userId}` → 204, by either, silent, the row disappears. Anything else (not the addressee, not the sender, not pending, not friends, unknown id): 404 `friend.not_found`.
 - **Lists** (opaque cursor: `before` and `limit`, 50 by default, 1 to 100 → `{ items, next }`; send `next` back unchanged; a malformed cursor or one from another list: 400 `request.invalid`; `Common/PageCursor.cs`, reusable by the next V2 lists):
   - `GET /me/friends` and `GET /users/{id}/friends` → `FriendPageResponse { items: [FriendResponse { friendshipId, user, friendsSince }], next }`, most recent friendship first. Another person's list is reserved to that person and their friends: 403 `friend.list_private` otherwise; 404 `user.not_found` for an unknown, deleted or hidden person.
-  - `GET /me/friend-requests?direction=Received|Sent` → `FriendRequestPageResponse { items: [FriendRequestResponse { id, direction, user, message, createdAt }], next }`, most recent first. **`Received` excludes the requests I ignored; `Sent` includes the requests others ignored**, so a sender never sees an ignore. `message` is null when there is none or once removed. `direction` is required.
+  - `GET /me/friend-requests?direction=Received|Sent` → `FriendRequestPageResponse { items: [FriendRequestResponse { id, direction, user, message, createdAt }], next }`, most recent first. **`Received` excludes the requests I ignored; `Sent` includes the requests others ignored**, so a sender never sees an ignore. For the same reason `Sent` keeps the requests to people who blocked the sender, and leaves out the people the sender blocked (ADR 0072). `message` is null when there is none or once removed. `direction` is required.
   - `GET /me/friend-suggestions?limit` (20 by default, 1 to 50) → `[FriendSuggestionResponse { user, reason, walksTogether, mutualFriendCount }]`: people I walked with (`WalkedTogether`), then friends of friends (`FriendsOfFriends`); sorted by walks together, then friends in common; never me, my friends, anyone with a request in either direction (ignored included), hidden or suspended people (`FriendSuggestions.cs`). No way to dismiss a suggestion in V2.
 - **Profile** `GET /users/{id}` gains `friendCount` (visible to every member; suspended accounts and people hidden for the viewer are not counted), `friendshipState` (`None`, `RequestSent`, `RequestReceived`, `Friend`; a request I ignored counts as `None`, while its sender still sees `RequestSent`), `friendshipId` (null with `None`) and `socialProof` (null on one's own profile): `{ mutualFriendCount, mutualFriends (≤ 3), walksTogether, friendsWhoWalkedWith { count, friends (≤ 3) } }` (`SocialProof.cs`). Names are sorted by display name. Walks together are the intersection of `UserStats.WalkIdsDoneBy` for both people; "walked with" are my friends among the person's `UserStats.WalkBuddiesOf`.
-- **Blocking never shows** (ADR 0048). A request to someone who blocked me, or whom I blocked, answers exactly like a success (`RequestSent`), creates a row already ignored and notifies nobody; if they had asked me, their request stays ignored and no friendship is created. Asking again (409 `friend.already_requested`) and cancelling (204) answer as for any ignored request. Accepting or ignoring between two people one of whom blocked the other: 404 `friend.not_found`. **`POST /blocks`** deletes the friendship and the blocker's request, and turns the blocked person's request into an ignored one, in the block's transaction; unblocking recreates nothing. Hidden people never appear in friend lists, request lists, counts shown to the viewer, suggestions or social proof.
+- **Blocking never shows** (ADR 0048). A request to someone who blocked me, or whom I blocked, answers exactly like a success (`RequestSent`), creates a row already ignored and notifies nobody; if they had asked me, their request stays ignored and no friendship is created. Asking again (409 `friend.already_requested`) and cancelling (204) answer as for any ignored request. Accepting or ignoring between two people one of whom blocked the other: 404 `friend.not_found`. **`POST /blocks`** deletes the friendship and the blocker's request, and turns the blocked person's request into an ignored one, in the block's transaction; unblocking recreates nothing. Hidden people never appear in friend lists, request lists (except, in `Sent`, someone who blocked the sender: ADR 0072), counts shown to the viewer, suggestions or social proof.
 - **Concurrency.** Every friend write (and `POST /blocks`) first locks both account rows, in id order, `FOR NO KEY UPDATE` (`FriendshipWrites.LockPairAsync`), then reads and changes the pair's row. That serialises everything on one pair (two crossing requests give one request then one friendship; accept, cancel, ignore, remove and block racing each other leave the state of the one that ran first) and every request sent by one person (the cap holds under concurrent sends); the unique `pair_key` is the backstop. Account rows are always taken first and in the same order: no deadlock with the account, dog and walk locks (ADR 0037).
 - **Rate limits.** `sendFriendRequest` and `acceptFriendRequest` are sensitive writes (see « Hardening »): cancelling then resending is bounded by them and by the cap.
 - **Notifications** `friend_request` (to the addressee, link `uzu://friends`; never for a request created ignored) and `friend_accepted` (to the sender, link `uzu://users/{id}` of who accepted; also for a crossing request), preference `social`.
@@ -276,7 +276,7 @@ curl -s http://localhost:5080/api/v1/users/<bobId> -H "Authorization: Bearer $CA
 
 Tests: `dotnet test --filter "FullyQualifiedName~Friends|FullyQualifiedName~Block"` (`FriendRequestTests` with the races and the migration round trip, `FriendRemovalTests`, `FriendBlockTests`, `FriendSuggestionTests`, `SocialProofTests`, `FriendNotificationTests`, `FriendAccountTests`).
 
-### Souvenirs and galleries (V2, task 44)
+### Souvenirs and galleries (V2)
 
 A souvenir is the single content object of V2 ([ADR 0051](../docs/adr/0051-souvenirs-and-feed.md), spec V2 §4.7): a text, 1 to 6 photos and up to 10 tagged dogs. It shows on its author's profile, on the page of each tagged dog, and in the feed (task 46) and in the care journal (task 51). Galleries are not a separate upload: they are derived from souvenir photos ([ADR 0046](../docs/adr/0046-multiple-photos-and-object-storage.md)).
 
@@ -318,7 +318,7 @@ curl -s -X PATCH http://localhost:5080/api/v1/souvenirs/<id> -H "Authorization: 
 
 Tests: `dotnet test --filter "FullyQualifiedName~Souvenirs"` (`SouvenirTests` with the migration round trip, `SouvenirTagTests`, `SouvenirVisibilityTests`, `GalleryTests`, and for task 45 `ReactionTests`, `CommentTests`).
 
-### Paws and comments on souvenirs (V2, task 45)
+### Paws and comments on souvenirs (V2)
 
 Specification §4.7, §4.15, ADR 0051. A paw or a comment always goes through `SouvenirQueries.CanReadAsync`: a souvenir the caller cannot read answers 404 `souvenir.not_found`, byte for byte like an unknown id, for every call below.
 
@@ -353,7 +353,7 @@ curl -s "http://localhost:5080/api/v1/souvenirs/<id>/comments?limit=20" -H "Auth
 
 Tests: `dotnet test --filter "FullyQualifiedName~Reaction|FullyQualifiedName~Comment|FullyQualifiedName~Social"`.
 
-### News feed (V2, task 46)
+### News feed (V2)
 
 Specification §4.8, ADR 0051. `Features/Feed/`: the feed is computed on read (`FeedQueries`), with no copy per reader.
 
@@ -388,7 +388,7 @@ curl -s -X POST http://localhost:5080/api/v1/feed/visit -H "Authorization: Beare
 
 Tests: `dotnet test --filter "FullyQualifiedName~Feed"` (the visit count: `FeedVisitTests`).
 
-### Care requests and applications (V2, task 50, [ADR 0053](../docs/adr/0053-care-between-members.md))
+### Care requests and applications (V2, [ADR 0053](../docs/adr/0053-care-between-members.md))
 
 Specification §4.11. `Features/Care/`: a member asks for unpaid help with their dogs (a walk, day care, a care with nights); other members are invited or apply; the creator (or the invited person) accepts one, which creates the care. The life of a care (temporary rights, weekly occurrences, end, reminder, journal, cancelling one care) is described in « Life of a care » below (task 51); reviews after a care are described in « Reviews after a care » below (task 52), the care conversation is task 56.
 
@@ -424,7 +424,7 @@ curl -s -X POST http://localhost:5080/api/v1/care-requests/<id>/applications/<ap
 
 Tests: `dotnet test --filter "FullyQualifiedName~Uzu.Api.Tests.Care"` (`CareRequestTests`, `CareApplicationTests`, `CareAcceptConcurrencyTests`, `CareCandidatesTests`).
 
-### Life of a care (V2, task 51, [ADR 0053](../docs/adr/0053-care-between-members.md))
+### Life of a care (V2, [ADR 0053](../docs/adr/0053-care-between-members.md))
 
 Specification §4.11. `Features/Care/CareEndpoints.cs`, `CareCancellation.cs`, `CareJob.cs`: what happens once a request is confirmed.
 
@@ -452,7 +452,7 @@ curl -s "http://localhost:5080/api/v1/cares/<careId>/journal?limit=20" -H "Autho
 
 Tests: `dotnet test --filter "FullyQualifiedName~Care|FullyQualifiedName~Feed"` (`CareRightsTests`, `CareLifecycleTests`, `CareSeriesTests`, `CareJournalTests`, `FeedCardsTests.Care_request_card`).
 
-### Reviews after a care (V2, task 52, [ADR 0053](../docs/adr/0053-care-between-members.md))
+### Reviews after a care (V2, [ADR 0053](../docs/adr/0053-care-between-members.md))
 
 Specification §4.12. `Features/Care/CareReview*.cs`: the creator of a request reviews its carer and the carer reviews the creator, once one care of the request is `Completed`. **Double blind**: a review is private to its author until both parties have written, or until the window closes.
 
@@ -475,7 +475,7 @@ curl -s "http://localhost:5080/api/v1/users/<userId>/reviews?limit=20" -H "Autho
 
 Tests: `dotnet test --filter "FullyQualifiedName~CareReview"` (`CareReviewTests`, `CareReviewMigrationTests`).
 
-### Conversations (V2, task 56, [ADR 0052](../docs/adr/0052-unified-messaging.md))
+### Conversations (V2, [ADR 0052](../docs/adr/0052-unified-messaging.md))
 
 Specification §4.13. `Features/Conversations/`: one inbox for walk discussions, direct (private) conversations and care conversations. No real time (ADR 0008): the app refreshes, and new messages are pushed.
 
@@ -512,7 +512,7 @@ curl -s -X POST http://localhost:5080/api/v1/conversations/<id>/read -H "Authori
 
 Tests: `dotnet test --filter "FullyQualifiedName~Conversation|FullyQualifiedName~Message|FullyQualifiedName~Friends"` (`InboxTests`, `DirectConversationTests` with the concurrency of one conversation per pair and a send racing an account deletion, `ContactRulesTests`, `UnreadCountTests`, `ConversationMigrationTests`).
 
-### Typed organizations and showcase pages (V2, task 58, [ADR 0054](../docs/adr/0054-unified-map-and-typed-organizations.md))
+### Typed organizations and showcase pages (V2, [ADR 0054](../docs/adr/0054-unified-map-and-typed-organizations.md))
 
 An organisation is a club, an educator, a kennel or another professional with a simple showcase page: an exact point, an address, contacts and up to 10 photos. No booking and no calendar. Validation stays manual (V1): only an `Approved` organisation is visible to others, and its point is public. Only professionals have an exact point, and they enter it themselves; nothing here gives a private individual a pin (individuals stay on the approximate area, ADR 0047). `GET /places` (task 59, below) reads these fields.
 
@@ -545,7 +545,7 @@ curl -s -X POST http://localhost:5080/api/v1/organizations/<id>/photos -H "Autho
 
 Tests: `dotnet test --filter "FullyQualifiedName~Organization"` (`OrganizationShowcaseTests`, plus the V1 `OrganizationTests`).
 
-### Map: `GET /places` (V2, task 59, [ADR 0054](../docs/adr/0054-unified-map-and-typed-organizations.md))
+### Map: `GET /places` (V2, [ADR 0054](../docs/adr/0054-unified-map-and-typed-organizations.md))
 
 Specification §4.14. `Features/Places/`: the pins of the unified map other than walks (the map keeps reading walks through `GET /walks`, unchanged). **A private individual is never a pin at an address** ([ADR 0047](../docs/adr/0047-approximate-area-for-individuals.md)): a carer and a care request come from a stored grid cell centre and leave with `approximate: true` and the `radiusMeters` of that cell, to be drawn as a circle; only an approved organisation, whose point its manager entered, has an exact point.
 
@@ -616,7 +616,7 @@ curl -si "$URL" -H 'If-None-Match: "<etag>"'     # 304 when the ETag matches
 
 Calendar apps decide when to refresh a subscribed calendar (hours, often); the feed only suggests one hour (`REFRESH-INTERVAL`, `X-PUBLISHED-TTL`), so a new walk can take that long to show, and a cancelled one to disappear.
 
-### Walks and registrations (lot 2)
+### Walks and registrations
 
 - **Location.** `location` is `{ "latitude": …, "longitude": … }` in WGS 84 degrees; stored as `geography(Point, 4326)` with a GiST index. The search filters and sorts in PostGIS (`ST_DWithin`, `ST_Distance`, in meters).
 - **Search** `GET /walks?lat&lng` (required) `&radiusKm` (10 by default, 100 at most) `&from&to` (ISO 8601 **with an explicit offset**, `Z` or `±hh:mm`, `+` encoded as `%2B`; without an offset: 400 `validation.failed` on the parameter, as for `startsAt`) `&size&limit`: `Scheduled` walks that have not started yet, sorted by start then by distance, with `distanceMeters` and `acceptedDogsCount`.
@@ -643,7 +643,7 @@ curl -s -X POST http://localhost:5080/api/v1/walks/<walkId>/registrations -H "Au
   -H 'Content-Type: application/json' -d '{"dogIds":["<dogId>"]}'
 ```
 
-### Feed, notifications and series (lot 3)
+### Feed, notifications and series
 
 - **Feed** (V2: the walk's conversation, see « Conversations »; contract unchanged) `GET /walks/{id}/messages?before&limit` and `POST /walks/{id}/messages` `{ "text": "…" }` (1 to 1,000 characters once leading and trailing spaces are removed). Reserved for the organizer and the owners of an `Accepted` registration (a registration whose dog has been deleted does not count): otherwise 403 `message.forbidden`. Writing on a cancelled walk: 409 `walk.not_open`; reading stays allowed, including after the walk.
 - **Feed pagination.** Response `{ "items": [...], "hasMore": bool }`: the `limit` (50 by default, 100 at most) most recent messages, or those older than the message with id `before`, ordered from oldest to newest. `hasMore` is true if older ones exist: call again with `before=<id of the first item>`. An unknown `before`, or one from another walk: 400 `validation.failed`. Each message: `id`, `text`, `createdAt`, `author` (`{ id, displayName, photoUrl }`, `null` if the account no longer exists), `isMine`, `removed` (V2: `true` once an administrator removed the message; `text` is then empty and `author` null, for everyone, see « Content reports and removal »).
@@ -721,7 +721,7 @@ curl -s -X POST http://localhost:5080/api/v1/walks/<walkId>/messages -H "Authori
 # the API log shows: Push notification (not sent, log provider) to user <Alice's id>: …
 ```
 
-### Organizations, blocks, reports, administration and account deletion (lot 4)
+### Organizations, blocks, reports, administration and account deletion
 
 #### Organizations and memberships
 
@@ -822,7 +822,7 @@ curl -s -X POST http://localhost:5080/api/v1/admin/organizations/<id>/approve -H
 
 #### Account deletion
 
-`DELETE /me` → 204, in one transaction (specification §4.8, ADR 0023): its upcoming walks become `Cancelled` (`Accepted` and `Pending` registrants notified after the commit) and all its walks stay, with `organizer: null`; its series stop; its links with its dogs are deleted; for each dog it was the primary owner of, the role passes to the oldest co-owner (`dog_primary_changed`), and the dog is deleted (upcoming registrations cancelled, photo erased, carer links with it, its carers told with `dog_deleted`) only if no co-owner remains (V2 task 49); its registrations, devices, preferences, memberships, blocks (in both directions) and tokens are deleted, as well as its photo drafts and its photo files (avatar, drafts; spec V2 §4.16; a suspension keeps them), its paws, its souvenirs with their photos, tags, paws and comments (files included; its comments on other souvenirs stay without an author; the tags it put stay with `taggedById` null, the tags of the dogs deleted with it go with them), its carer profile, its reviews (those it wrote stay without author, `care_reviews.author_id` set to null; those about it are deleted, V2 task 52), its care applications (its open and confirmed care requests and its upcoming cares as carer are cancelled first, then kept without creator or carer, V2 task 50), and its friendships and friend requests on both sides (its interests, area and last activity go with the account row); the dog invitations it created or accepted stay, without an author; the organizations of which it was the sole owner become `Closed`; its conversation memberships and read markers are deleted (V2 task 56: its direct and care conversations stay for the other person, sending closed; a care conversation whose application is deleted keeps its messages, `care_application_id` null); its messages and its reports stay without an author, and the reports that targeted it lose this target. After that, its still-valid access token gets 401 `auth.invalid_token` everywhere. A suspended account can delete itself: it is the only write that remains to it (right to erasure, ADR 0036); the reports that target it are kept, without this target.
+`DELETE /me` → 204, in one transaction (specification §4.8, ADR 0023): its upcoming walks become `Cancelled` (`Accepted` and `Pending` registrants notified after the commit) and all its walks stay, with `organizer: null`; its series stop; its links with its dogs are deleted; for each dog it was the primary owner of, the role passes to the oldest co-owner (`dog_primary_changed`), and the dog is deleted (upcoming registrations cancelled, photo erased, carer links with it, its carers told with `dog_deleted`) only if no co-owner remains (V2 task 49); its registrations, devices, preferences, memberships, blocks (in both directions) and tokens are deleted, as well as its photo drafts and its photo files (avatar, drafts; spec V2 §4.16; a suspension keeps them), its paws, its souvenirs with their photos, tags, paws and comments (files included; its comments on other souvenirs stay without an author; the tags it put stay with `taggedById` null, the tags of the dogs deleted with it go with them), its carer profile, its reviews (those it wrote stay without author, `care_reviews.author_id` set to null; those about it are deleted, V2 task 52), its care applications (its open and confirmed care requests and its upcoming cares as carer are cancelled first, then kept without creator or carer, V2 task 50), and its friendships and friend requests on both sides (its interests, area and last activity go with the account row); the dog invitations it created or accepted stay, without an author; the organizations of which it was the sole owner become `Closed`, and their phone, public e-mail, website, address label and point are erased; its conversation memberships and read markers are deleted (V2 task 56: its direct and care conversations stay for the other person, sending closed; a care conversation whose application is deleted keeps its messages, `care_application_id` null); its messages and its reports stay without an author, and the reports that targeted it lose this target. After that, its still-valid access token gets 401 `auth.invalid_token` everywhere. A suspended account can delete itself: it is the only write that remains to it (right to erasure, ADR 0036); the reports that target it are kept, without this target.
 
 Quick try (test accounts, `$ADMIN` as above):
 
@@ -863,7 +863,7 @@ The access token of a suspended or deleted account stops working at once. A susp
 | Messages | Kept and displayed | Kept without author |
 | Direct and care conversations | Kept | Kept for the other person, sending closed |
 | Reports made and received | Kept | Kept, `reporterId` or `targetUserId` null |
-| Photos of organisation pages | Kept | Kept, `uploaderId` null; a page left without owner is closed |
+| Photos of organisation pages | Kept | Kept, `uploaderId` null; a page left without owner is closed, its contact details and point erased |
 | Devices | Deleted | Deleted (preferences too) |
 
 ## Demo data (development)
@@ -988,7 +988,7 @@ It uploads the files the manifest names (and nothing else of the folder), leaves
 - `ConnectionStrings:Dogo` is empty;
 - the `Europe/Paris` time zone cannot be found (image without `tzdata`: install the package); series and notification texts depend on it.
 
-In Production only (not in Demo), it also refuses `Notifications:Provider=Log` (no notification would go out) and Apple and Google audiences that are both empty (every sign-in would be refused).
+In Production only (not in Demo), it also refuses `Notifications:Provider=Log` (no notification would go out), Apple and Google audiences that are both empty (every sign-in would be refused), `AllowedHosts` that is missing, empty or accepts any host (`*`, `[::]`, `0.0.0.0`, alone or among names), and `Proxy:Enabled` that is not set, `true` or `false` (behind an undeclared proxy, every client would share its address and its rate limits). These checks run only under the exact name `Production`: `Demo`, `Testing` and any other name (`Staging`…) skip them.
 
 **Rate limiting.** In-memory counters, per instance, fixed windows, no queue:
 
@@ -997,8 +997,10 @@ In Production only (not in Demo), it also refuses `Notifications:Provider=Log` (
 | `RateLimiting:Auth` | `/api/v1/auth/*` (all methods) | client IP address (IPv6: per /64) | 60 per minute |
 | `RateLimiting:Writes` | any write (POST, PUT, PATCH, DELETE) outside `/auth` | signed-in user, otherwise IP address | 60 per minute |
 | `RateLimiting:SensitiveWrites` | in addition: registrations, messages, membership requests, friend requests and their acceptance (`sendFriendRequest`, `acceptFriendRequest`), publishing a souvenir (`createSouvenir`), putting a paw (`pawSouvenir`), commenting (`createComment`), reports, removal of reported content, photo uploads (avatar, dog, draft), attaching a photo to an organisation page (`addOrganizationPhoto`), device registration, dog invitation creation, turning the calendar feed on, off or replacing its address (`enableCalendarFeed`, `disableCalendarFeed`, `resetCalendarFeed`), and viewing and accepting an invitation by its token (including the `GET`) | signed-in user, otherwise IP address | 30 per 10 minutes |
-
 | `RateLimiting:CalendarFeed` | the anonymous calendar feed `GET /calendar/{token}.ics` | client IP address (IPv6: per /64) | 300 per 10 minutes |
+| `RateLimiting:Reads` | every `GET` of a signed-in user, search included, `/health` and photo files excepted | signed-in user | 600 per minute |
+| `RateLimiting:Search` | in addition: `GET /search` | signed-in user, otherwise IP address | 180 per minute |
+| `RateLimiting:Photos` | photo files, `/photos/{fileName}`, requested without a token | client IP address (IPv6: per /64) | 3,000 per minute |
 
 Beyond that: 429 `application/problem+json` with `code` = `rate_limit.exceeded` and the `Retry-After` header (seconds). Sensitive requests are recognized by the name of their endpoint, whatever the method (`RateLimiting.SensitiveEndpoints`, a test checks that every name exists): a new write that notifies someone or stores a file, or a route that takes a token, must be added to it. `RateLimiting:Enabled=false` switches everything off (this is the case in the test suite).
 
@@ -1006,7 +1008,7 @@ Beyond that: 429 `application/problem+json` with `code` = `rate_limit.exceeded` 
 
 **Headers and size.** `X-Content-Type-Options: nosniff` on all responses; `Strict-Transport-Security` (one year, no subdomains) on HTTPS responses outside Development. Request body limited to 256 KB (413 `request.too_large`), except photos, which keep their 6 MB limit.
 
-**`AllowedHosts`.** Is `*` in `appsettings.json`. In production, set it to the public name of the API, for example `AllowedHosts=api.example.com` (several names separated by `;`): a request with another `Host` header gets 400.
+**`AllowedHosts`.** Is `*` in `appsettings.json`, which Production refuses at startup. In production, set it to the public name of the API, for example `AllowedHosts=api.example.com` (several names separated by `;`): a request with another `Host` header gets 400.
 
 **Logs.** The `Log` provider writes the text of notifications (an excerpt of feed messages) only at Debug level; sending through Expo masks device tokens and truncates logged responses to 500 characters.
 
@@ -1045,7 +1047,7 @@ Every database command costs one round trip (about 22 ms from the API in Frankfu
 `Storage:Provider` chooses the implementation of `IPhotoStorage`: `Local` (default, a folder on the server, [ADR 0010](../docs/adr/0010-photo-storage.md)) or `S3` (objects in a bucket of an S3-compatible service: Supabase Storage, MinIO, AWS S3; [ADR 0043](../docs/adr/0043-hosted-demo.md)). This is what makes a host with an ephemeral disk possible, such as the hosted demo.
 
 - **Settings**: `Storage:S3:ServiceUrl`, `Bucket`, `Region`, `AccessKeyId`, `SecretAccessKey`, all required with `Provider=S3`: otherwise the API refuses to start, naming each missing value (`Storage:S3:Bucket is empty but Storage:Provider is S3…`). A `ServiceUrl` that is not an http or https URL is refused too. The values are not tried on the network at startup: a missing bucket or wrong keys show up at the first photo (500), in the logs. The secret is never written in a file of the repository (`Storage__S3__SecretAccessKey`).
-- **Nothing changes for the client**: `/photos/{fichier}` and `photoUrl` are unchanged, the API relays the bytes and the bucket stays private. An invalid name or a missing object answers 404 as with the disk; an error from the storage service (network, permissions) answers 500, it does not pose as a missing photo.
+- **Nothing changes for the client**: `/photos/{fileName}` and `photoUrl` are unchanged, the API relays the bytes and the bucket stays private. An invalid name or a missing object answers 404 as with the disk; an error from the storage service (network, permissions) answers 500, it does not pose as a missing photo.
 - **Names**: the same as on disk (32 hexadecimal characters and the extension), validated by the same function (`PhotoFileNames`) before any call to the bucket. The object's content type follows the extension.
 - **Deletion**: idempotent and without exception (S3 answers success for a missing key); a failure is logged as a warning and the object stays in the bucket.
 - **Client** (`S3PhotoStorage.CreateClient`): AWSSDK.S3, explicit service address, path-style addressing (`ForcePathStyle`: the bucket is in the path and not in the host name), adjustable signing region, and checksums only when the protocol requires them (`RequestChecksumCalculation` and `ResponseChecksumValidation` set to `WHEN_REQUIRED`): since version 4 of the SDK, it adds them by default to every upload, and several S3-compatible services refuse them. The names of these properties are those of SDK 4.1.2 (the project compiles with it); only MinIO has been tried, not Supabase.
@@ -1059,7 +1061,7 @@ Every database command costs one round trip (about 22 ms from the API in Frankfu
 - **Open**: `Demo` is in the allowlist of development tools (`UzuEnvironments.DevToolEnvironments`), like `Development` and `Testing`: `Auth:AllowDevLogin` and `DemoData:Enabled` can be true there, the `/auth/dev` and `/dev/demo-data` routes are declared if their option is true (otherwise 404 as elsewhere), and a test account can be an administrator there if its email is in `Admin:Emails`. **Do not fill in `Admin:Emails` in the demo**: anyone could then sign in through the test sign-in with this email and be an administrator.
 - **Unchanged, as in production**: the committed development signing key stays refused (a real key is required), the connection string and the `Europe/Paris` time zone are required, HSTS is sent on HTTPS responses, `AllowedHosts` and rate limiting apply.
 - **Other difference**: migrations are applied at startup, as in Development (the free host has no step before deployment). Elsewhere, it is the migrations bundle (see « Migrations »).
-- **Not required**: the checks specific to `Production` (a notification provider other than `Log`, Apple or Google audiences) do not apply: notifications stay in the logs.
+- **Not required**: the checks specific to `Production` (a notification provider other than `Log`, Apple or Google audiences, `AllowedHosts`, `Proxy:Enabled`) do not apply: notifications stay in the logs.
 - **Good to know**: the demo API is open to anyone who knows its address; it must contain only fictional, disposable data.
 
 ## Migrations
@@ -1150,14 +1152,17 @@ Free online demo (Render and Supabase, `Demo` environment): [guide](../docs/host
 | `RateLimiting:Writes:PermitLimit`, `Window` | `RateLimiting__Writes__PermitLimit`, … | `60`, `00:01:00` | Writes per user and per window |
 | `RateLimiting:SensitiveWrites:PermitLimit`, `Window` | `RateLimiting__SensitiveWrites__PermitLimit`, … | `30`, `00:10:00` | Sensitive writes per user and per window |
 | `RateLimiting:CalendarFeed:PermitLimit`, `Window` | `RateLimiting__CalendarFeed__PermitLimit`, … | `300`, `00:10:00` | Calendar feed requests per client address and per window |
+| `RateLimiting:Reads:PermitLimit`, `Window` | `RateLimiting__Reads__PermitLimit`, … | `600`, `00:01:00` | `GET` requests per signed-in user and per window |
+| `RateLimiting:Search:PermitLimit`, `Window` | `RateLimiting__Search__PermitLimit`, … | `180`, `00:01:00` | `GET /search` requests per user and per window |
+| `RateLimiting:Photos:PermitLimit`, `Window` | `RateLimiting__Photos__PermitLimit`, … | `3000`, `00:01:00` | Photo files per client address and per window |
 | `Calendar:PublicBaseUrl` | `Calendar__PublicBaseUrl` | empty | Optional public origin of the API for the feed address (absolute http or https, no query); empty derives it from the request |
 | `Startup:WarmUp:Enabled` | `Startup__WarmUp__Enabled` | `false` (Demo and Production: `true`) | Warm-up of the connection pool and of the hot queries after the start (see « Database connections, context pool and warm-up ») |
 | `Startup:WarmUp:Budget` | `Startup__WarmUp__Budget` | `00:00:20` | Longest duration of the whole warm-up; what is not done by then is skipped |
 | `Diagnostics:RequestTiming:Enabled` | `Diagnostics__RequestTiming__Enabled` | `false` (Development and Demo: `true`) | `Server-Timing` header and one log line per request (see « Server time per request ») |
-| `Proxy:Enabled` | `Proxy__Enabled` | `false` | Reads `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies |
+| `Proxy:Enabled` | `Proxy__Enabled` | not set, which counts as `false`; no default in Production | Reads `X-Forwarded-For` and `X-Forwarded-Proto` from trusted proxies; in Production, startup refused if it is not set |
 | `Proxy:KnownProxies`, `Proxy:KnownNetworks` | `Proxy__KnownProxies__0`, `Proxy__KnownNetworks__0`, … | empty (loopback only) | IP addresses and CIDR networks of trusted proxies; startup refused if a value is invalid |
 | `Proxy:ForwardLimit` | `Proxy__ForwardLimit` | `1` | Number of proxies between the client and the API |
-| `AllowedHosts` | `AllowedHosts` | `*` | Accepted host names (separated by `;`); in production, the public name of the API |
+| `AllowedHosts` | `AllowedHosts` | `*` | Accepted host names (separated by `;`); required in Production, the public name of the API: startup refused if it is missing or accepts any host |
 | `BackgroundJobs:Enabled` | `BackgroundJobs__Enabled` | `true` | Runs reminders, series, the care job and the purges in this instance |
 | `BackgroundJobs:Interval` | `BackgroundJobs__Interval` | `00:01:00` | Interval between two runs of the jobs |
 | `BackgroundJobs:PurgeInterval` | `BackgroundJobs__PurgeInterval` | `01:00:00` | Interval between two purges (refresh tokens, photo drafts, files of removed content) |

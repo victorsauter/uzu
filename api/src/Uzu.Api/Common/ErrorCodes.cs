@@ -120,7 +120,6 @@ public static class ErrorCodes
     public const string CommentForbidden = "comment.forbidden";
 
     // Photos.
-    public const string PhotoMissing = "photo.missing";
     public const string PhotoTooLarge = "photo.too_large";
     public const string PhotoUnsupportedType = "photo.unsupported_type";
     public const string PhotoNotFound = "photo.not_found";

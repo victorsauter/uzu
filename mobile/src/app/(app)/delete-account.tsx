@@ -28,6 +28,7 @@ export default function DeleteAccountScreen() {
   const [word, setWord] = useState('');
   const [error, setError] = useState<string | null>(null);
   const confirmed = matchesWord(word);
+  const reason = format(t.deleteAccount.confirmReason, { word: t.deleteAccount.confirmWord });
 
   function submit() {
     setError(null);
@@ -50,7 +51,8 @@ export default function DeleteAccountScreen() {
         </Card>
         <TextField
           label={t.deleteAccount.confirmField}
-          hint={format(t.deleteAccount.confirmHint, { word: t.deleteAccount.confirmWord })}
+          // Seen above the button only; a screen reader hears it on the field too.
+          accessibilityHint={reason}
           value={word}
           onChangeText={setWord}
           autoCapitalize="characters"
@@ -68,7 +70,7 @@ export default function DeleteAccountScreen() {
         <View style={{ gap: spacing.sm }}>
           {confirmed ? null : (
             <Text variant="caption" color="textMuted" align="center">
-              {format(t.deleteAccount.confirmReason, { word: t.deleteAccount.confirmWord })}
+              {reason}
             </Text>
           )}
           <Button

@@ -625,7 +625,7 @@ only (« Chaque semaine », « 8 places restantes »).
 | Conversation | 68 | Avatar 44, name, one-line preview, time and count aligned right |
 | Switch | 56 | Label (`body`), switch at the right |
 
-- The whole row is the target. Pressed state: `surfaceMuted` on iOS, ripple on Android.
+- The whole row is the target. Pressed state: `surfaceMuted` on iOS (`surface` in a dark group `onSheet`, 4.6), ripple on Android.
 - A destructive row is plain `danger` text, no icon fill; it may keep its chevron when it opens a screen (« Supprimer mon compte »).
 - **In code:** `ListRow` takes `icon` (`iconColor` `text` by default, `primary` for the fawn icons of the profile lists) or `avatar`, `title`, `subtitle`, `value` (`valueVariant` `caption` by default, `detail` or `figure`), then a trailing
   chevron (the default on a pressable row), `toggle` (a switch: the row is the `switch`) or a

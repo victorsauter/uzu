@@ -354,6 +354,19 @@ describe('ListRow', () => {
     expect(style(row).backgroundColor).toBe(lightColors.surfaceMuted);
   });
 
+  it('goes to surface while pressed on a dark sheet, where the card is surfaceMuted', async () => {
+    await renderWithTheme(
+      <ListGroup testID="group" onSheet>
+        <ListRow title="Appuie" onPress={() => {}} />
+      </ListGroup>,
+      'dark',
+    );
+    const row = screen.getByRole('button', { name: 'Appuie' });
+    await fireEvent(row, 'responderGrant', touch);
+    expect(style(row).backgroundColor).toBe(darkColors.surface);
+    expect(style(screen.getByTestId('group')).backgroundColor).toBe(darkColors.surfaceMuted);
+  });
+
   describe('on Android', () => {
     const original = Platform.OS;
     afterEach(() => {

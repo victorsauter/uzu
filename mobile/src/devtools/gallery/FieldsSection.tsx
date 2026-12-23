@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import {
   DateField,
   DateTimeField,
+  DurationField,
   FieldRow,
   SelectField,
   Stepper,
@@ -150,6 +151,18 @@ export function FieldsSection() {
           <SelectField label="Gabarit" value="Moyen" disabled onPress={noop} />
         </Group>
 
+        <Group title="DurationField">
+          <DurationField
+            label="Durée"
+            value={duration}
+            onChange={setDuration}
+            min={15}
+            max={180}
+            step={15}
+            hint="3 h au maximum."
+          />
+        </Group>
+
         <Group title="Stepper">
           <Stepper
             label="Nombre maximum de chiens"
@@ -158,15 +171,6 @@ export function FieldsSection() {
             min={2}
             max={20}
             hint="Entre 2 et 20."
-          />
-          <Stepper
-            label="Durée"
-            value={duration}
-            onChange={setDuration}
-            min={30}
-            max={180}
-            step={30}
-            formatValue={(minutes) => `${Math.floor(minutes / 60)} h ${minutes % 60}`}
           />
           <Stepper label="Au minimum" value={2} onChange={noop} min={2} max={10} />
           <Stepper label="Au maximum" value={10} onChange={noop} min={2} max={10} />

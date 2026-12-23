@@ -16,7 +16,6 @@ import {
   type CareRequestField,
   type CareRequestFormValues,
 } from '@/lib/care';
-import { formatDuration } from '@/lib/dates';
 import { serverFieldErrors } from '@/lib/forms';
 import { useFormSubmit } from '@/lib/useFormSubmit';
 import { format, plural, t } from '@/strings';
@@ -28,6 +27,7 @@ import { ChoiceGroup } from './Chip';
 import { CoatBlock } from './CoatBlock';
 import { DateField } from './DateField';
 import { DateTimeField } from './DateTimeField';
+import { DurationField } from './DurationField';
 import { FieldMessage } from './FieldShell';
 import { FieldAnchor } from './FormScroll';
 import { Icon } from './Icon';
@@ -35,7 +35,6 @@ import { ListGroup } from './ListGroup';
 import { ListRow } from './ListRow';
 import { SectionHeader } from './SectionHeader';
 import { SegmentedControl } from './SegmentedControl';
-import { Stepper } from './Stepper';
 import { SwitchRow } from './SwitchRow';
 import { FormScreen } from './templates';
 import { Text } from './Text';
@@ -259,33 +258,31 @@ export function CareRequestForm({
                 }
               />
             ) : (
-              <FieldAnchor name="durationMinutes">
-                <Stepper
-                  label={t.care.duration}
-                  value={values.durationMinutes}
-                  onChange={(minutes) => set('durationMinutes', minutes)}
-                  min={
-                    values.kind === 'OneOffWalk'
-                      ? careLimits.walkMinMinutes
-                      : careLimits.dayMinMinutes
-                  }
-                  max={
-                    values.kind === 'OneOffWalk'
-                      ? careLimits.walkMaxMinutes
-                      : careLimits.dayMaxMinutes
-                  }
-                  step={
-                    values.kind === 'OneOffWalk'
-                      ? careLimits.walkStepMinutes
-                      : careLimits.dayStepMinutes
-                  }
-                  formatValue={formatDuration}
-                  error={errors.durationMinutes}
-                  hint={
-                    values.kind === 'OneOffWalk' ? t.care.walkDurationHint : t.care.dayDurationHint
-                  }
-                />
-              </FieldAnchor>
+              <DurationField
+                name="durationMinutes"
+                label={t.care.duration}
+                value={values.durationMinutes}
+                onChange={(minutes) => set('durationMinutes', minutes)}
+                min={
+                  values.kind === 'OneOffWalk'
+                    ? careLimits.walkMinMinutes
+                    : careLimits.dayMinMinutes
+                }
+                max={
+                  values.kind === 'OneOffWalk'
+                    ? careLimits.walkMaxMinutes
+                    : careLimits.dayMaxMinutes
+                }
+                step={
+                  values.kind === 'OneOffWalk'
+                    ? careLimits.walkStepMinutes
+                    : careLimits.dayStepMinutes
+                }
+                error={errors.durationMinutes}
+                hint={
+                  values.kind === 'OneOffWalk' ? t.care.walkDurationHint : t.care.dayDurationHint
+                }
+              />
             )}
             <SwitchRow
               label={repeatLabel(values.startsAt)}

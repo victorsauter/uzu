@@ -156,6 +156,10 @@ describe('the care request form', () => {
     expect(screen.queryByText(t.care.sendNeedsKind)).toBeNull();
   });
 
+  /** The values of the open duration sheet, in order. */
+  const durationsOffered = () =>
+    screen.getAllByRole('menuitem').map((item) => item.props.accessibilityLabel as string);
+
   it('offers the three kinds, then the fields of the chosen one', async () => {
     disclaimerAccepted();
     await open(`/care-requests/new?dogId=${testDog.id}`, formRoutes());
@@ -172,24 +176,47 @@ describe('the care request form', () => {
     // A walk: 1 h by default, 3 h at most, always from my home.
     await fireEvent.press(kind('Promenade'));
     expect(screen.getByText('1 h')).toBeTruthy();
-    const longer = screen.getByRole('button', { name: 'Augmenter durée' });
-    for (let i = 0; i < 10; i += 1) await fireEvent.press(longer);
-    expect(screen.getByText('3 h')).toBeTruthy();
-    expect(longer).toBeDisabled();
+    expect(screen.getByText(t.care.walkDurationHint)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Durée : 1 h' }));
+    // The values the former « − » and « + » reached: 15 min to 3 h, by 15.
+    expect(durationsOffered()).toEqual([
+      '15 min',
+      '30 min',
+      '45 min',
+      '1 h',
+      '1 h 15',
+      '1 h 30',
+      '1 h 45',
+      '2 h',
+      '2 h 15',
+      '2 h 30',
+      '2 h 45',
+      '3 h',
+    ]);
+    await fireEvent.press(screen.getByRole('menuitem', { name: '3 h' }));
+    expect(screen.queryByTestId('duration-sheet')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Durée : 3 h' })).toBeTruthy();
     expect(screen.getByText(t.care.placeWalk)).toBeTruthy();
     expect(screen.queryByRole('radio', { name: t.care.placeCarerHome })).toBeNull();
 
     // A day care: 4 h by default, at my home or at the person's.
     await fireEvent.press(kind('Garde à la journée'));
-    expect(screen.getByText('4 h')).toBeTruthy();
     expect(screen.getByText(t.care.dayDurationHint)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Durée : 4 h' }));
+    // 1 h to 14 h, by 30 min.
+    const dayDurations = durationsOffered();
+    expect(dayDurations).toHaveLength(27);
+    expect(dayDurations.slice(0, 3)).toEqual(['1 h', '1 h 30', '2 h']);
+    expect(dayDurations.at(-1)).toBe('14 h');
+    await fireEvent.press(screen.getByRole('menuitem', { name: '5 h 30' }));
+    expect(screen.getByRole('button', { name: 'Durée : 5 h 30' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: t.care.placeCarerHome })).toBeTruthy();
 
     // A care with nights: an end date, and the nights counted.
     await fireEvent.press(kind('Garde avec nuits'));
     expect(screen.getByText(t.care.endsAt)).toBeTruthy();
     expect(screen.getByText(`2 nuits. ${t.care.nightsHint}`)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Augmenter durée' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Durée/ })).toBeNull();
   });
 
   it('repeats weekly on the day of the start, with an optional end date', async () => {

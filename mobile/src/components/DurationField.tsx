@@ -3,11 +3,17 @@ import { useMemo, useState } from 'react';
 import { formatDuration } from '@/lib/dates';
 import { t } from '@/strings';
 
+import { FieldFrame, PickerBox } from './FieldShell';
 import { FieldAnchor } from './FormScroll';
-import { PickerBox } from './FieldShell';
 import { SelectSheet } from './SelectSheet';
 
 export interface DurationFieldProps {
+  /**
+   * Given when the field stands on its own line: it then draws its label, its rule (or its error)
+   * under it, and the size of a `SelectField`. Without it, it is the compact box of the date row of
+   * a walk, whose label and error belong to the row.
+   */
+  label?: string;
   /** Duration in minutes. */
   value: number;
   onChange: (minutes: number) => void;
@@ -15,7 +21,7 @@ export interface DurationFieldProps {
   max: number;
   step: number;
   error?: string;
-  /** What the sheet says under its title: the bounds (« Entre 15 min et 8 h. »). */
+  /** The bounds (« Entre 15 min et 8 h. »): what the sheet says under its title. */
   hint?: string;
   /** Name in the form's errors, to scroll to it when it is the first in error. */
   name?: string;
@@ -40,11 +46,12 @@ export function durationOptions({
 }
 
 /**
- * The duration of a walk as a picker (mock-ups « Formulaire »): a compact field showing « 1 h » with
- * a chevron, which opens a `SelectSheet` of the values from 15 min to 8 h. It replaces the stepper
- * (decision of the owner, issue #81): the app's menu cannot hold 32 values.
+ * The one control for a duration (ADR 0077), of a walk and of a care request: a field showing « 1 h »
+ * with a chevron (mock-ups « Formulaire »), which opens a `SelectSheet` of the values from `min` to
+ * `max` (the app's menu cannot hold the 32 of a walk).
  */
 export function DurationField({
+  label,
   value,
   onChange,
   min,
@@ -60,22 +67,23 @@ export function DurationField({
     [value, min, max, step],
   );
   const shown = formatDuration(value);
-  return (
-    <FieldAnchor name={name}>
+  const title = label ?? t.walk.duration;
+  const field = (
+    <>
       <PickerBox
-        compact
+        compact={label === undefined}
         label={t.walk.pickDuration}
         value={shown}
-        icon="chevronField"
-        iconSize="sm"
+        icon={label === undefined ? 'chevronField' : 'chevronDown'}
+        iconSize={label === undefined ? 'sm' : 'md'}
         error={error}
-        accessibilityLabel={`${t.walk.duration} : ${shown}`}
+        accessibilityLabel={`${title} : ${shown}`}
         onPress={() => setOpen(true)}
       />
       {open ? (
         <SelectSheet
           testID="duration-sheet"
-          title={t.walk.duration}
+          title={title}
           hint={hint}
           options={options}
           value={value}
@@ -86,6 +94,12 @@ export function DurationField({
           onClose={() => setOpen(false)}
         />
       ) : null}
-    </FieldAnchor>
+    </>
+  );
+  if (label === undefined) return <FieldAnchor name={name}>{field}</FieldAnchor>;
+  return (
+    <FieldFrame name={name} label={label} error={error} hint={hint}>
+      {field}
+    </FieldFrame>
   );
 }

@@ -508,12 +508,14 @@ describe('editing a showcase page', () => {
     expect(calls.find((c) => c.method === 'PATCH')!.json).not.toHaveProperty('latitude');
   });
 
-  it('does not send back a name and a kind corrected while the form was open', async () => {
+  /** Opens the form, then has its page read again with a name and a kind corrected elsewhere. */
+  async function openThenCorrectPage(extra: Record<string, MockHandler> = {}) {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     let page = kennel({ myMembership: owner });
     const { calls } = await openEdit(page, {
       [`GET ${orgPath}`]: () => ok(page),
       [`DELETE ${orgPath}/photos/${photoFixture(1).id}`]: noContent,
+      ...extra,
     });
 
     // Removing a photo reads the page again, which was corrected (and got photos) meanwhile.
@@ -529,6 +531,11 @@ describe('editing a showcase page', () => {
     const buttons = alert.mock.calls.at(-1)![2]!;
     await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
     await waitFor(() => expect(screen.getAllByTestId('organization-photo-tile')).toHaveLength(3));
+    return { calls };
+  }
+
+  it('does not send back a name and a kind corrected while the form was open', async () => {
+    const { calls } = await openThenCorrectPage();
 
     await fireEvent.changeText(screen.getByDisplayValue('Annecy'), 'Colmar');
     await save();
@@ -538,6 +545,30 @@ describe('editing a showcase page', () => {
     expect(body).toHaveProperty('city', 'Colmar');
     expect(body).not.toHaveProperty('name');
     expect(body).not.toHaveProperty('kind');
+  });
+
+  it('does not send them back either after a save without a sure answer', async () => {
+    let attempts = 0;
+    const { calls } = await openThenCorrectPage({
+      [`PATCH ${orgPath}`]: () => {
+        if (++attempts === 1) throw new TypeError('Network request failed');
+        return ok(organizationSummary());
+      },
+    });
+    const bodies = () => calls.filter((c) => c.method === 'PATCH').map((c) => c.json);
+
+    await fireEvent.changeText(screen.getByDisplayValue('Annecy'), 'Colmar');
+    await save();
+    await screen.findByText(t.errors.network);
+    await save();
+    await waitFor(() => expect(bodies()).toHaveLength(2));
+
+    // Neither was sent, so what the form was opened with still tells that neither was changed here.
+    for (const body of bodies()) {
+      expect(body).toHaveProperty('city', 'Colmar');
+      expect(body).not.toHaveProperty('name');
+      expect(body).not.toHaveProperty('kind');
+    }
   });
 
   it('explains just above « Enregistrer » that a validated name can no longer change', async () => {
@@ -599,13 +630,39 @@ describe('editing a showcase page', () => {
     },
   );
 
-  it('leaves the first name and kind out again after a refusal, which saved nothing', async () => {
-    const body = await changeThenPutBack(() =>
-      problemResponse(409, 'organization.review_required'),
-    );
-    expect(body).not.toHaveProperty('name');
-    expect(body).not.toHaveProperty('kind');
+  it('sends the new name and kind again when saving again after a lost answer', async () => {
+    let attempts = 0;
+    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+      [`PATCH ${orgPath}`]: () => {
+        if (++attempts === 1) throw new TypeError('Network request failed');
+        return ok(organizationSummary());
+      },
+    });
+    const bodies = () => calls.filter((c) => c.method === 'PATCH').map((c) => c.json);
+
+    await fireEvent.changeText(screen.getByDisplayValue('Pension du Lac'), 'Chenil royal');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Club' }));
+    await save();
+    await screen.findByText(t.errors.network);
+    await save();
+    await waitFor(() => expect(bodies()).toHaveLength(2));
+
+    // The first save may never have arrived: without them the change would be lost in silence.
+    expect(bodies()[1]).toMatchObject({ name: 'Chenil royal', kind: 'Club' });
   });
+
+  it.each([
+    [409, 'organization.review_required'],
+    [400, 'validation.failed'],
+    [429, 'rate_limit.exceeded'],
+  ])(
+    'leaves the first name and kind out again after a refusal, which saved nothing: %i %s',
+    async (status, code) => {
+      const body = await changeThenPutBack(() => problemResponse(status, code));
+      expect(body).not.toHaveProperty('name');
+      expect(body).not.toHaveProperty('kind');
+    },
+  );
 
   const typeName = (from: string, to: string) =>
     fireEvent.changeText(screen.getByDisplayValue(from), to);

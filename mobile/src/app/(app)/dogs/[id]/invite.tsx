@@ -72,7 +72,8 @@ function InviteHumanScreen() {
       />
     );
   }
-  if (dog.isError) {
+  // Only when the dog was never read: the role chosen and a refusal stay when it cannot be read again.
+  if (dog.isLoadingError) {
     return (
       <FormScreen
         title={t.dogInvitation.screenTitle}

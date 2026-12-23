@@ -26,6 +26,7 @@ import {
   testUser,
 } from '@/test/fixtures';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { comeBackAfter, readableUntilFail } from '@/test/reread';
 
 const APP_DIR = './src/app';
 const noContent = () => new Response(null, { status: 204 });
@@ -308,6 +309,37 @@ describe('the care request form', () => {
     );
     expect(screen.getByRole('button', { name: t.care.send })).toBeTruthy();
     expect(screen).toHavePathname('/care-requests/new');
+  });
+
+  it('keeps what was typed when my dogs cannot be read again', async () => {
+    disclaimerAccepted();
+    const read = readableUntilFail(() => [testDog]);
+    await open(
+      `/care-requests/new?dogId=${testDog.id}`,
+      formRoutes({ 'GET /api/v1/me/dogs': read.handler }),
+    );
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Promenade/ }));
+    await fireEvent.changeText(screen.getByLabelText(t.care.note), 'Il tire un peu en laisse.');
+
+    // Nothing the form sends reads my dogs again: coming back to the app does, after 5 minutes.
+    read.fail();
+    await comeBackAfter(6);
+    await read.refused();
+
+    expect(screen.getByDisplayValue('Il tire un peu en laisse.')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /^Promenade/, selected: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.care.send })).toBeTruthy();
+  });
+
+  it('shows the error, not an empty form, when my dogs were never read', async () => {
+    disclaimerAccepted();
+    await open(
+      '/care-requests/new',
+      formRoutes({ 'GET /api/v1/me/dogs': () => problemResponse(429, 'rate_limit.exceeded') }),
+    );
+
+    expect(await screen.findByText(t.errors.tooManyRequests)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.care.send })).toBeNull();
   });
 
   it('offers « Ma zone » when the API refuses to publish (care.home_area_required)', async () => {

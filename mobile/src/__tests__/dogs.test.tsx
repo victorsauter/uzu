@@ -10,6 +10,7 @@ import { frenchSpaces } from '@/strings/frenchSpaces';
 import { authResponse, dogMember, dogWith, testDog, testUser } from '@/test/fixtures';
 import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 
 jest.mock('@/lib/photoPicker', () => ({
   pickPhoto: jest.fn(),
@@ -668,6 +669,37 @@ describe('dog form', () => {
       expect(screen.getByRole('button', { name: t.photo.remove })).toBeTruthy();
       alert.mockRestore();
     });
+  });
+
+  it('keeps what was typed and the refusal when the dog cannot be read again', async () => {
+    const read = readableUntilFail(() => testDog);
+    mockApi({
+      [`GET ${dogPath}`]: read.handler,
+      [`PATCH ${dogPath}`]: () => problemResponse(409, 'dog.size_in_use'),
+    });
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+    await fireEvent.changeText(await screen.findByDisplayValue('Biscotte'), 'Biscuit');
+
+    read.fail();
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+    // The refusal makes the dog stale: it is read again under the form, and that read fails.
+    await read.refused();
+
+    expect(screen.getByDisplayValue('Biscuit')).toBeTruthy();
+    expect(screen.getByText(t.errors['dog.size_in_use'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.common.save })).toBeTruthy();
+  });
+
+  it('shows the error, not an empty form, when the dog was never read', async () => {
+    mockApi({ [`GET ${dogPath}`]: () => problemResponse(429, 'rate_limit.exceeded') });
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/edit` });
+
+    expect(await screen.findByText(t.errors.tooManyRequests)).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.common.retry })).toBeTruthy();
+    expect(screen.queryByText(t.errors['dog.forbidden'])).toBeNull();
+    expect(screen.queryByLabelText(t.dog.name)).toBeNull();
   });
 
   it('refuses to edit a dog that is not mine', async () => {

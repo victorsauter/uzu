@@ -17,7 +17,9 @@ export default function EditWalkScreen() {
   if (walk.isPending) {
     return <FormScreen title={t.walk.editTitle} onCancel={() => router.back()} status="loading" />;
   }
-  if (walk.isError) {
+  // Only when there is nothing to edit: a walk read again under the form (a refused save does it) may
+  // fail, and what was typed stays.
+  if (walk.isLoadingError) {
     return (
       <FormScreen
         title={t.walk.editTitle}

@@ -51,7 +51,9 @@ export default function ReviewScreen() {
       <FormScreen title={t.review.promptTitle} onCancel={() => router.back()} status="loading" />
     );
   }
-  if (request.isError) {
+  // Only when the request was never read: read again under the form (a refused review does it), it may
+  // fail, and what was typed, or the reason of the refusal, stays.
+  if (request.isLoadingError) {
     return (
       <FormScreen
         title={t.review.promptTitle}

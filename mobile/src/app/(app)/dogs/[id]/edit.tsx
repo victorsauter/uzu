@@ -38,18 +38,23 @@ export default function EditDogScreen() {
   if (dog.isPending) {
     return <FormScreen title={t.dog.editTitle} onCancel={() => router.back()} status="loading" />;
   }
-  if (dog.isError || !dogRights(dog.data.myRole).canEdit) {
+  // The error only when there is nothing to edit: a dog read again under the form (a refused save does
+  // it) may fail, and what was typed stays.
+  if (dog.isLoadingError || !dogRights(dog.data.myRole).canEdit) {
     return (
       <FormScreen
         title={t.dog.editTitle}
         onCancel={() => router.back()}
         status="error"
-        error={{
-          error: dog.error,
-          notFoundTitle: t.dog.notFoundTitle,
-          message: dog.isError ? undefined : t.errors['dog.forbidden'],
-          onRetry: dog.isError ? () => dog.refetch() : undefined,
-        }}
+        error={
+          dog.isLoadingError
+            ? {
+                error: dog.error,
+                notFoundTitle: t.dog.notFoundTitle,
+                onRetry: () => dog.refetch(),
+              }
+            : { message: t.errors['dog.forbidden'] }
+        }
       />
     );
   }

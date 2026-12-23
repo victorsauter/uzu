@@ -21,6 +21,7 @@ import {
   testUser,
 } from '@/test/fixtures';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { comeBackAfter, readableUntilFail } from '@/test/reread';
 
 const APP_DIR = './src/app';
 const me = {
@@ -392,6 +393,56 @@ describe('the review form', () => {
     );
     expect(screen.getByRole('button', { name: t.review.submit })).toBeTruthy();
     expect(screen.queryByText(t.review.unavailableTitle)).toBeNull();
+  });
+
+  /** Types a review on a request that `read` serves; the API refuses it, a review being there already. */
+  async function typeReview() {
+    const request = requestOfMine();
+    const read = readableUntilFail(() => request);
+    await open(
+      `/care-requests/${request.id}/review`,
+      creatorRoutes(() => request, {
+        [`GET ${requestPath(request)}`]: read.handler,
+        [`POST ${requestPath(request)}/reviews`]: () => problemResponse(409, 'review.duplicate'),
+      }),
+    );
+    await fireEvent.press(await screen.findByRole('radio', { name: '3 sur 5' }));
+    await fireEvent.changeText(screen.getByLabelText(t.review.textLabel), text);
+    return read;
+  }
+
+  it('keeps what was typed when the request cannot be read again', async () => {
+    const read = await typeReview();
+
+    read.fail();
+    await comeBackAfter(1);
+    await read.refused();
+
+    expect(screen.getByLabelText(t.review.textLabel).props.value).toBe(text);
+    expect(screen.getByRole('radio', { name: '3 sur 5', selected: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.review.submit })).toBeTruthy();
+  });
+
+  it('keeps the reason of a final refusal when the request cannot be read again', async () => {
+    const read = await typeReview();
+
+    read.fail();
+    await fireEvent.press(screen.getByRole('button', { name: t.review.submit }));
+    // The refusal makes the request stale: it is read again under the reason, and that read fails.
+    await read.refused();
+
+    expect(screen.getByText(t.review.unavailableTitle)).toBeTruthy();
+    expect(screen.getByText(t.errors['review.duplicate'])).toBeTruthy();
+  });
+
+  it('shows the error, not an empty form, when the request was never read', async () => {
+    const request = requestOfMine();
+    await open(`/care-requests/${request.id}/review`, {
+      [`GET ${requestPath(request)}`]: () => problemResponse(404, 'care.not_found'),
+    });
+
+    expect(await screen.findByText(t.care.requestNotFoundTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.review.submit })).toBeNull();
   });
 
   it('keeps the form after a refusal of the fields', async () => {

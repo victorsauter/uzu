@@ -18,7 +18,8 @@ import {
   walkDetail,
 } from '@/test/fixtures';
 import { chooseFromMenu, openMenu } from '@/test/menu';
-import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 
 const APP_DIR = './src/app';
 const dogPath = `/api/v1/dogs/${testDog.id}`;
@@ -177,7 +178,7 @@ describe('the invitation sheet', () => {
     createdAt: new Date().toISOString(),
   };
 
-  async function open(routes: Record<string, () => Response> = {}, dog = testDog) {
+  async function open(routes: Record<string, MockHandler> = {}, dog = testDog) {
     const result = mockApi({
       [`GET ${dogPath}`]: () => ok(dog),
       [`GET ${dogPath}/invitations`]: () => ok([]),
@@ -320,6 +321,33 @@ describe('the invitation sheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.dogInvitation.share }));
     expect(await screen.findByText(t.errors['dog.forbidden'])).toBeTruthy();
     expect(share).not.toHaveBeenCalled();
+  });
+
+  it('keeps the chosen role and the refusal when the dog cannot be read again', async () => {
+    const read = readableUntilFail(() => testDog);
+    await open({
+      [`GET ${dogPath}`]: read.handler,
+      [`POST ${dogPath}/invitations`]: () => problemResponse(409, 'invitation.limit_reached'),
+    });
+    await fireEvent.press(screen.getByRole('radio', { name: /^Copropriétaire/ }));
+
+    read.fail();
+    await fireEvent.press(screen.getByRole('button', { name: t.dogInvitation.share }));
+    // The refusal makes the dog stale: it is read again under the sheet, and that read fails.
+    await read.refused();
+
+    expect(screen.getByRole('radio', { name: /^Copropriétaire/, selected: true })).toBeTruthy();
+    expect(screen.getByText(t.errors['invitation.limit_reached'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.dogInvitation.share })).toBeTruthy();
+  });
+
+  it('shows the error, not the roles, when the dog was never read', async () => {
+    mockApi({ [`GET ${dogPath}`]: () => problemResponse(404, 'dog.not_found') });
+    await signIn();
+    await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/invite` });
+
+    expect(await screen.findByText(t.dog.notFoundTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.dogInvitation.share })).toBeNull();
   });
 
   it.each([

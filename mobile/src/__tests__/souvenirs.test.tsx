@@ -25,6 +25,7 @@ import {
 } from '@/test/fixtures';
 import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { comeBackAfter, readableUntilFail } from '@/test/reread';
 
 jest.mock('@/lib/photoPicker', () => ({
   pickPhoto: jest.fn(),
@@ -228,6 +229,28 @@ describe('publishing a souvenir', () => {
     await waitFor(() => expect(screen).toHavePathname('/souvenirs/new-souvenir'));
     const published = calls.find((c) => c.method === 'POST' && c.path === '/api/v1/souvenirs')!;
     expect(published.json).toMatchObject({ dogIds: [testDog.id], walkId: 'w-lake' });
+  });
+
+  it('keeps the chosen walk on screen when my walks cannot be read again', async () => {
+    const read = readableUntilFail(() => [lakeWalk]);
+    await openComposer(composerRoutes({ 'GET /api/v1/me/walks': read.handler }));
+    await fireEvent.press(await screen.findByRole('radio', { name: /Tour du lac/ }));
+
+    read.fail();
+    await comeBackAfter(2);
+    await read.refused();
+
+    expect(screen.getByRole('radio', { name: /Tour du lac/, selected: true })).toBeTruthy();
+    expect(screen.queryByText(t.souvenir.walkFailed)).toBeNull();
+  });
+
+  it('says so when my walks were never read', async () => {
+    await openComposer(
+      composerRoutes({
+        'GET /api/v1/me/walks': () => problemResponse(429, 'rate_limit.exceeded'),
+      }),
+    );
+    expect(await screen.findByText(t.souvenir.walkFailed)).toBeTruthy();
   });
 
   it('offers only the walks I attended: organized or accepted, not cancelled, not refused', async () => {

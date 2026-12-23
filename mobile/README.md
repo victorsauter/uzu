@@ -201,6 +201,18 @@ Every package follows its latest stable version. The ones below stay behind for 
 | `eslint`     | 9.39.5  | 10.17.0 | `eslint-config-expo` brings `eslint-plugin-react` 7.37.5 (peer range up to `^9.7`) and `eslint-plugin-import` 2.32.0 (up to `^9`). With ESLint 10, lint stops on `react/display-name`: `contextOrFilename.getFilename is not a function`. See [eslint-plugin-react#3977](https://github.com/jsx-eslint/eslint-plugin-react/issues/3977), [eslint-plugin-import#3278](https://github.com/import-js/eslint-plugin-import/issues/3278) and [expo#53661](https://github.com/expo/expo/pull/53661). |
 | `typescript` | 6.0.3   | 7.1.2   | `tsc` 7 type checks the app, but the package no longer exposes the compiler API that other tools load: `typescript-eslint` 8.77.0 (peer range `<6.1.0`) stops lint, and `openapi-typescript` 7.13.0 (peer range `^5.x`) stops `npm run api:generate`. Expo SDK 58 also asks for `~6.0.3`. See [typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940) and [openapi-typescript#2841](https://github.com/openapi-ts/openapi-typescript/issues/2841).      |
 
+These follow the versions pinned by Expo SDK 58 (`node_modules/expo/bundledNativeModules.json`, enforced by `npx expo install --check`) and move with the SDK. Do not update them one by one; Expo SDK 59 (`next` tag on npm, 59.0.0 published on 2026-12-09) is a separate upgrade.
+
+| Package                                  | Kept at | Latest  |
+| ---------------------------------------- | ------- | ------- |
+| `react`, `react-dom`                     | 19.3.0  | 19.3.1  |
+| `react-native`                           | 0.88.2  | 0.89.1  |
+| `react-native-gesture-handler`           | 3.3.0   | 3.5.1   |
+| `react-native-reanimated`                | 4.7.1   | 4.8.1   |
+| `react-native-svg`                       | 15.16.0 | 15.16.2 |
+| `react-native-worklets`                  | 0.13.3  | 0.14.3  |
+| `@react-native-community/datetimepicker` | 9.2.1   | 9.3.1   |
+
 ## What is not verified
 
 Be careful with « it works »: this is what was and was not checked for V2.

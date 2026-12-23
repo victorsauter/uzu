@@ -75,7 +75,7 @@ Same test account, warm instance, median of the warm calls.
 
 ### Progress (2026-12-03)
 
-Done on the branch `feature/persisted-query-cache`, not deployed, not measured on a phone or on the demo:
+Done, and merged into `main` on 2026-12-04 (pull request #38, branch `feature/persisted-query-cache`). When this list was written, it was not measured on a phone or on the demo:
 
 - Phase 0, P1.3: merged in `main` and deployed (measurement, location at launch).
 - Phase 1: P1.1 (ADR 0063), P1.2, P1.4, P1.5, P1.6, P1.7.
@@ -201,7 +201,7 @@ owner decides to prepare production.
 - After the session is restored, prefetch in parallel what the tabs need: `me`, feed first page,
   inbox first page, unread count, my dogs, my walks. Do not wait for them to render.
 - Start the token refresh at launch when the token is expired, in parallel with the storage
-  restore, so that prefetches do not queue behind it (`src/auth/authFetch.ts:121-201`).
+  restore, so that prefetches do not queue behind it (`src/api/authFetch.ts`).
 - Prefetch a detail when its row becomes visible for more than a short time or on press-in
   (walk, dog, user, conversation).
 - Tests: prefetch list fired once per launch; no duplicate request when the screen mounts.

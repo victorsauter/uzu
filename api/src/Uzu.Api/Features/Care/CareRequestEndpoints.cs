@@ -416,10 +416,7 @@ public static class CareRequestEndpoints
         }
 
         await transaction.CommitAsync(cancellationToken);
-        foreach (var notification in told)
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(told);
 
         return TypedResults.Ok((await CareRequestViews.ResponseAsync(db, id, userId, now, cancellationToken))!);
     }

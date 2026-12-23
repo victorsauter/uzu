@@ -76,10 +76,7 @@ public sealed class CareRequestReportableContent(NotificationQueue notifications
         }
 
         await transaction.CommitAsync(cancellationToken);
-        foreach (var notification in told)
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(told);
 
         return removed;
     }

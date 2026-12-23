@@ -199,10 +199,7 @@ public sealed partial class AccountDeletion(
             await photos.DeleteAsync(fileName, cancellationToken);
         }
 
-        foreach (var notification in cancelledWalks.Concat(careNotifications))
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(cancelledWalks.Concat(careNotifications));
 
         // V2 spec §4.9: the new primary owners are told like after an explicit hand-over, and the carers of the dogs
         // deleted with the account are told the dog is gone (the actor no longer exists: « Quelqu'un »).

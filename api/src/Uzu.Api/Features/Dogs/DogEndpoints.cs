@@ -296,10 +296,7 @@ public static class DogEndpoints
         }
 
         notifications.Enqueue(DogWrites.DogDeletedNotification(dog.Id, dog.Name, userId, others));
-        foreach (var notification in careNotifications)
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(careNotifications);
 
         return TypedResults.NoContent();
     }
@@ -351,10 +348,7 @@ public static class DogEndpoints
             notifications.Enqueue(DogWrites.PrimaryChangedNotification(dog.Id, dog.Name, userId, successor.UserId));
         }
 
-        foreach (var notification in careNotifications)
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(careNotifications);
 
         return TypedResults.NoContent();
     }
@@ -410,10 +404,7 @@ public static class DogEndpoints
         await DogWrites.RevokeUnusedOfAuthorAsync(db, id, userId, onlyRole: null, now, cancellationToken);
         var careNotifications = await CareRules.CancelOpenRequestsOfLockedAsync(db, requestIds, callerId, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        foreach (var notification in careNotifications)
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(careNotifications);
 
         return TypedResults.NoContent();
     }

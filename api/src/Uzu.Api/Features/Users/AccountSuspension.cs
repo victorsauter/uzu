@@ -102,10 +102,7 @@ public sealed partial class AccountSuspension(
         await accountStatus.InvalidateAsync(userId, cancellationToken);
         LogSuspended(userId, stoppedSeries, cancelledWalks.Count, cancelledRegistrations);
 
-        foreach (var notification in cancelledWalks.Concat(careNotifications))
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(cancelledWalks.Concat(careNotifications));
 
         return user;
     }

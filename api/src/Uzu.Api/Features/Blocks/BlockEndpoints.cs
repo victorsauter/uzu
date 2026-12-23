@@ -96,10 +96,7 @@ public static class BlockEndpoints
         // Blocking ends the care relationship between the two (review): applications closed silently, cares cancelled.
         var careNotifications = await CareRules.EndCareBetweenAsync(db, userId, blocked.Id, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        foreach (var notification in careNotifications)
-        {
-            notifications.Enqueue(notification);
-        }
+        notifications.EnqueueAll(careNotifications);
 
         var createdAt = await db.Blocks
             .Where(b => b.BlockerId == userId && b.BlockedId == blocked.Id)

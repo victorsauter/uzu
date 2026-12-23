@@ -38,6 +38,18 @@ public sealed partial class NotificationQueue(ILogger<NotificationQueue> logger)
         }
     }
 
+    /// <summary>
+    /// Enqueues these requests in their order. Like <see cref="Enqueue"/>, call it only after the commit: the writes that
+    /// cancel cares or walks return their notifications so that the caller sends them then.
+    /// </summary>
+    public void EnqueueAll(IEnumerable<NotificationRequest> requests)
+    {
+        foreach (var request in requests)
+        {
+            Enqueue(request);
+        }
+    }
+
     internal void MarkProcessed() => Interlocked.Decrement(ref _pending);
 
     /// <summary>Waits until every enqueued request has been processed (used by tests).</summary>

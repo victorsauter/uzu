@@ -335,6 +335,8 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         }
 
         await JoinAsync(shared.Subject, shared.Id, coOwner, "Owner");
+        var pending = await (await SignInAsDemoAsync(shared.Subject)).PostAsJsonAsync($"/api/v1/dogs/{shared.Id}/invitations", new { role = "Carer" }, Ct);
+        Assert.Equal(HttpStatusCode.Created, pending.StatusCode);
         await JoinAsync(looked.Subject, looked.Id, carer, "Carer");
         var photo = await (await SignInAsDemoAsync(looked.Subject)).PutAsync(
             $"/api/v1/dogs/{looked.Id}/photo", Uzu.Api.Tests.Photos.PhotoDraftTests.PhotoContent(TestImages.Jpeg()), Ct);
@@ -349,6 +351,11 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
             // The dog a real person co-owned stays with them, now its primary owner.
             var link = await db.DogMembers.SingleAsync(m => m.DogId == shared.Id, Ct);
             Assert.Equal((coOwnerSession.User.Id, true), (link.UserId, link.IsPrimary));
+
+            // The unused invitation of the removed demo owner is revoked with their link, as after an account deletion (ADR 0074).
+            var invitation = await db.DogInvitations.SingleAsync(i => i.DogId == shared.Id && i.UsedAt == null, Ct);
+            Assert.Null(invitation.CreatedById);
+            Assert.NotNull(invitation.RevokedAt);
 
             // The dog left with only a carer has no owner any more: deleted, its carer link and photo with it.
             Assert.False(await db.Dogs.AnyAsync(d => d.Id == looked.Id, Ct));

@@ -316,12 +316,13 @@ public sealed class SharedDogTests(ApiFixture fixture) : SharedDogTestBase(fixtu
         var stored = await WithDbAsync(db => db.Registrations.AsNoTracking().SingleAsync(r => r.Id == byBob.Id, Ct));
         Assert.Equal(RegistrationStatus.Cancelled, stored.Status);
 
-        // Invitations she created or accepted stay with the dog, without author.
+        // Invitations she created or accepted stay with the dog, without author; the unused one is revoked (ADR 0074).
         var invitations = await WithDbAsync(db => db.DogInvitations.AsNoTracking().ToListAsync(Ct));
         Assert.All(invitations, i => Assert.NotEqual(camilleId, i.CreatedById));
         Assert.All(invitations, i => Assert.NotEqual(camilleId, i.UsedById));
         var kept = Assert.Single(invitations, i => i.Id == pending.Id);
         Assert.Null(kept.CreatedById);
+        Assert.NotNull(kept.RevokedAt);
         Assert.Contains(invitations, i => i.DogId == shared.Id && i.UsedAt != null && i.UsedById == null);
     }
 

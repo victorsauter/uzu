@@ -27,7 +27,6 @@ import {
   SwitchRow,
   Text,
   TextField,
-  useScrollToErrorsBridge,
 } from '@/components';
 import {
   carerProfileFields,
@@ -35,11 +34,11 @@ import {
   serverFieldErrors,
   validateCarerProfile,
   type CarerProfileFormValues,
-  type FieldErrors,
 } from '@/lib/forms';
 import { formatDistance } from '@/lib/geo';
 import { useFocusedRouter } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -102,10 +101,7 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
   const me = useMe();
   const save = useSaveCarerProfile();
   const remove = useDeleteCarerProfile();
-  const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
   const [values, setValues] = useState(() => toValues(profile));
-  const [errors, setErrors] = useState<FieldErrors<(typeof carerProfileFields)[number]>>({});
-  const [formError, setFormError] = useState<string | null>(null);
 
   const area = (me.data ?? user)?.homeArea ?? null;
   // Showing me on the map needs an area, whatever the form still remembers: the area may be gone.
@@ -113,49 +109,38 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
   // `updatedAt` is null on the empty profile the API answers when there is none.
   const exists = profile.updatedAt !== null;
 
+  const { errors, formError, submitting, bridge, clearError, refuse, handleSubmit } = useFormSubmit(
+    {
+      validate: validateCarerProfile,
+      fieldErrors: (error) => serverFieldErrors(error, carerProfileFields),
+      submit: async (current) => {
+        await save.mutateAsync({
+          ...current,
+          showOnMap,
+          // Taps arrive in any order: the request lists the values as the enumerations do.
+          careKinds: inEnumOrder('CareKind', current.careKinds),
+          places: inEnumOrder('CarePlace', current.places),
+          acceptedSizes: inEnumOrder('DogSize', current.acceptedSizes),
+          usualDays: inEnumOrder('DayOfWeek', current.usualDays),
+          otherAnimals: current.otherAnimals.trim(),
+          note: current.note.trim(),
+        });
+        // From the welcome, « Ma zone » is the next step (it only matters once there is none).
+        if (welcome && area === null) {
+          leave.replace({ pathname: '/home-area', params: { welcome: '1' } });
+        } else {
+          leave.back();
+        }
+      },
+    },
+  );
+
   function set<K extends keyof CarerProfileFormValues>(key: K, value: CarerProfileFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
-    if ((carerProfileFields as readonly string[]).includes(key)) {
-      setErrors((current) => ({ ...current, [key]: undefined }));
-    }
-  }
-
-  async function submit() {
-    const found = validateCarerProfile(values);
-    setErrors(found);
-    setFormError(null);
-    if (Object.keys(found).length > 0) {
-      void scrollToFirstError(found);
-      return;
-    }
-    try {
-      await save.mutateAsync({
-        ...values,
-        showOnMap,
-        // Taps arrive in any order: the request lists the values as the enumerations do.
-        careKinds: inEnumOrder('CareKind', values.careKinds),
-        places: inEnumOrder('CarePlace', values.places),
-        acceptedSizes: inEnumOrder('DogSize', values.acceptedSizes),
-        usualDays: inEnumOrder('DayOfWeek', values.usualDays),
-        otherAnimals: values.otherAnimals.trim(),
-        note: values.note.trim(),
-      });
-      // From the welcome, « Ma zone » is the next step (it only matters once there is none).
-      if (welcome && area === null) {
-        leave.replace({ pathname: '/home-area', params: { welcome: '1' } });
-      } else {
-        leave.back();
-      }
-    } catch (error) {
-      const fieldErrors = serverFieldErrors(error, carerProfileFields);
-      setErrors(fieldErrors);
-      setFormError(errorMessage(error));
-      void scrollToFirstError(fieldErrors);
-    }
+    clearError(key);
   }
 
   function confirmRemove() {
-    setFormError(null);
     Alert.alert(t.carer.removeConfirmTitle, t.carer.removeConfirmMessage, [
       { text: t.common.cancel, style: 'cancel' },
       {
@@ -164,7 +149,7 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
         onPress: () =>
           remove.mutate(undefined, {
             onSuccess: () => leave.back(),
-            onError: (error) => setFormError(errorMessage(error)),
+            onError: (error) => refuse(errorMessage(error)),
           }),
       },
     ]);
@@ -177,8 +162,9 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
       title={t.carer.title}
       onCancel={() => router.back()}
       actionBar={{
-        primary: { label: t.carer.save, loading: save.isPending, onPress: submit },
+        primary: { label: t.carer.save, loading: submitting, onPress: () => handleSubmit(values) },
         secondary: welcome ? { label: t.welcome.skip, onPress: () => router.back() } : undefined,
+        error: formError,
       }}
     >
       {bridge}
@@ -299,13 +285,6 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
             ) : null}
           </View>
         </>
-      ) : null}
-      {formError ? (
-        <View style={{ marginTop: spacing.xl }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {formError}
-          </Text>
-        </View>
       ) : null}
       {exists ? (
         <View style={{ marginTop: spacing.xl }}>

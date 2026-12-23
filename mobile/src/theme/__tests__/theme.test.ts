@@ -41,7 +41,6 @@ import {
   lightTheme,
   mascotColors,
   mascotSizes,
-  minTouchSize,
   motion,
   opacity,
   photoZoom,
@@ -255,10 +254,9 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(iconSizes).toEqual({ sm: 16, md: 20, lg: 24, xl: 32 });
   });
 
-  it('has a touch target per platform and keeps minTouchSize', () => {
+  it('has a touch target per platform', () => {
     expect(touchTargets).toEqual({ ios: 44, android: 48 });
     expect([44, 48]).toContain(touchTarget);
-    expect(minTouchSize).toBe(48);
   });
 
   it('has the badge heights and the sticker badge drawing', () => {
@@ -551,7 +549,6 @@ describe('scales of the UI charter (sections 3 and 7)', () => {
     expect(theme.buttonLabels).toBe(buttonLabels);
     expect(theme.buttonPaddings).toBe(buttonPaddings);
     expect(theme.touchTarget).toBe(touchTarget);
-    expect(theme.minTouchSize).toBe(minTouchSize);
     expect(theme.radii.xl).toBe(28);
   });
 });

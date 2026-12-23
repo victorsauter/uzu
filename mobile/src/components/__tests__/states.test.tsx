@@ -73,8 +73,8 @@ describe('EmptyState', () => {
     );
   });
 
-  it('still accepts an icon, and draws the mascot instead of it', async () => {
-    await renderWithTheme(<EmptyState icon="map" title="Rien ici" />);
+  it('draws the mascot, and no icon', async () => {
+    await renderWithTheme(<EmptyState title="Rien ici" />);
     expect(iconNodes()).toHaveLength(0);
     expect(mascot('curious')).toBeTruthy();
   });

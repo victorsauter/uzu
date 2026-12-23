@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { useTheme } from '@/theme';
 
 import { Button } from './Button';
-import type { IconName } from './Icon';
 import { Mascot, type MascotExpression } from './Mascot';
 import { Text } from './Text';
 
@@ -16,11 +15,6 @@ export interface EmptyStateProps {
   /** Left out when the screen already says it right above. */
   title?: string;
   message?: string;
-  /**
-   * @deprecated The mascot replaced the icon (charter 4.14): the prop is still accepted so that the
-   * screens keep compiling, and ignored. Callers drop it when their screen is migrated (phase D).
-   */
-  icon?: IconName;
   /** The face of the mascot: « curious » for an empty state, « asleep » offline (charter 4.21). */
   expression?: MascotExpression;
   /** The one primary button (charter 4.14). */

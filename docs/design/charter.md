@@ -317,7 +317,6 @@ Touch targets:
 | iOS | 44 × 44 | Apple HIG |
 | Android | 48 × 48 | Material |
 | Tokens | `touchTargets = { ios: 44, android: 48 }` and `touchTarget` (the value of the running platform) | **In code**; `Button`, `TextLink` and `IconButton` read the platform when they render (`lib/touchTarget.ts`) |
-| Token today | `minTouchSize = 48` | **In code**, applied on both platforms; `touchTarget` replaces it once its callers have moved (phase B) |
 
 A control drawn at 36 keeps a target of at least 44 (48 on Android) through `hitSlop` or padding.
 

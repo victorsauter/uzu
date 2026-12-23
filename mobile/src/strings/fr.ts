@@ -23,7 +23,6 @@ export const fr = {
     /** Right of the label line of an optional field (charter 4.10). */
     optional: 'Facultatif',
     delete: 'Supprimer',
-    edit: 'Modifier',
     back: 'Retour',
     /** Close icon at the left of a form header on Android (charter 5.2). */
     close: 'Fermer',
@@ -1284,6 +1283,8 @@ export const fr = {
       'Présente ton chien pour pouvoir l’inscrire à des balades. Tu peux aussi le faire plus tard, depuis ton profil.',
     add: 'Ajouter un chien',
     addTitle: 'Nouveau chien',
+    /** « … » menu of the page of a dog. */
+    edit: 'Modifier le chien',
     editTitle: 'Modifier le chien',
     detailTitle: 'Chien',
     name: 'Nom',

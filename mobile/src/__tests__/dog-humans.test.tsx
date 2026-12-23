@@ -347,7 +347,7 @@ describe('leaving a dog, or deleting it', () => {
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
     await screen.findByText('Biscotte');
-    expect(await openMenu(dogMenu)).toEqual([t.common.delete]);
+    expect(await openMenu(dogMenu)).toEqual([t.dog.edit, t.common.delete]);
   });
 
   it('offers a co-owner « Ne plus m’occuper de » and no « Supprimer »', async () => {
@@ -357,8 +357,7 @@ describe('leaving a dog, or deleting it', () => {
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
     await screen.findByText('Biscotte');
-    expect(await openMenu(dogMenu)).toEqual([leaveLabel]);
-    expect(screen.getByRole('button', { name: t.common.edit })).toBeTruthy();
+    expect(await openMenu(dogMenu)).toEqual([t.dog.edit, leaveLabel]);
   });
 
   it('offers the primary owner both « Supprimer » and « Ne plus m’occuper de » when co-owners remain', async () => {
@@ -368,7 +367,7 @@ describe('leaving a dog, or deleting it', () => {
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
     await screen.findByText('Biscotte');
-    expect(await openMenu(dogMenu)).toEqual([leaveLabel, t.common.delete]);
+    expect(await openMenu(dogMenu)).toEqual([t.dog.edit, leaveLabel, t.common.delete]);
   });
 
   it('offers a primary owner who has only carers « Supprimer », not leaving (dog.last_owner)', async () => {
@@ -379,7 +378,7 @@ describe('leaving a dog, or deleting it', () => {
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
     await screen.findByText('Biscotte');
-    expect(await openMenu(dogMenu)).toEqual([t.common.delete]);
+    expect(await openMenu(dogMenu)).toEqual([t.dog.edit, t.common.delete]);
   });
 
   it('confirms with who the dog stays with, then leaves and goes back', async () => {

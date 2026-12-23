@@ -123,7 +123,7 @@ describe('the rights matrix on the dog page, level by level', () => {
       offered: { primaryOwner: true, coOwner: true, carer: false },
       check: async (level) => {
         await openDog(dogAt(level));
-        return screen.queryByRole('button', { name: t.common.edit }) !== null;
+        return (await openMenu(dogMenu))?.includes(t.dog.edit) ?? false;
       },
     },
     {
@@ -249,8 +249,7 @@ describe('the rights matrix on the dog page, level by level', () => {
 describe('a co-owner', () => {
   it('sees « Modifier », but no « Supprimer », and leaves instead', async () => {
     await openDog(dogWith(levels.coOwner));
-    expect(screen.getByRole('button', { name: t.common.edit })).toBeTruthy();
-    expect(await openMenu(dogMenu)).toEqual(['Ne plus m’occuper de Biscotte']);
+    expect(await openMenu(dogMenu)).toEqual([t.dog.edit, 'Ne plus m’occuper de Biscotte']);
   });
 
   it('may remove a carer, but has no menu on the other co-owner nor on the primary owner', async () => {
@@ -314,16 +313,19 @@ describe('a co-owner', () => {
 });
 
 describe('the primary owner', () => {
-  it('sees every action: edit, delete, invite, remove a co-owner, hand over', async () => {
+  it('sees every action on the humans: invite, remove a co-owner, hand over', async () => {
     await openDog(dogWith(levels.primaryOwner));
-    expect(screen.getByRole('button', { name: t.common.edit })).toBeTruthy();
     expect(screen.getByText(t.dog.addHuman)).toBeTruthy();
     expect(await menuOf('Zoé')).toEqual([HAND_OVER_TO_ZOE, t.dog.removeMember]);
   });
 
-  it('has « Supprimer » and « Ne plus m’occuper de » in the menu of the dog', async () => {
+  it('has « Modifier », « Ne plus m’occuper de » and « Supprimer » in the menu of the dog', async () => {
     await openDog(dogWith(levels.primaryOwner));
-    expect(await openMenu(dogMenu)).toEqual(['Ne plus m’occuper de Biscotte', t.common.delete]);
+    expect(await openMenu(dogMenu)).toEqual([
+      t.dog.edit,
+      'Ne plus m’occuper de Biscotte',
+      t.common.delete,
+    ]);
   });
 
   it('has no menu on a carer for the hand-over: the role goes to a co-owner only', async () => {
@@ -410,7 +412,7 @@ describe('the primary owner', () => {
     // The « … » menu of the dog no longer offers « Supprimer » (it is « Ne plus m’occuper de »).
     expect(await screen.findByLabelText('Toi, Copropriétaire')).toBeTruthy();
     expect(screen.getByLabelText('Zoé, Propriétaire')).toBeTruthy();
-    expect(await openMenu(dogMenu)).toEqual(['Ne plus m’occuper de Biscotte']);
+    expect(await openMenu(dogMenu)).toEqual([t.dog.edit, 'Ne plus m’occuper de Biscotte']);
   });
 
   it('explains dog.target_not_owner when the target is no longer a co-owner', async () => {

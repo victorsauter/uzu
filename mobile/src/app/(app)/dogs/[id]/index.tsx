@@ -68,10 +68,10 @@ const DOG_AVATAR = avatarSizes.xl;
 /**
  * Profile of a dog, on the detail template (charter 5.1): the header block (picture and humans,
  * name, breed, « avec … »), the facts as quiet cells, then the sections. What else the page offers
- * depends on `myRole` (the rights matrix, ADR 0050): the primary owner edits (the docked primary
- * action), manages every human and deletes; a co-owner edits and manages carers; a regular carer
- * only leaves. Leaving, deleting and reporting are in the « … » menu; « Demander une garde » stays
- * a tonal button in the content. An action a person cannot do is not shown.
+ * depends on `myRole` (the rights matrix, ADR 0050): the primary owner edits, manages every human
+ * and deletes; a co-owner edits and manages carers; a regular carer only leaves. Editing, leaving,
+ * deleting and reporting are in the « … » menu (ADR 0077), and nothing is docked; « Demander une
+ * garde » stays a tonal button in the content. An action a person cannot do is not shown.
  */
 export default function DogDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -283,6 +283,7 @@ export default function DogDetailScreen() {
   // Secondary and destructive actions go to the « … » menu (charter 5.1): what my rights allow on
   // the dog, and « Signaler » for someone who is not one of its humans.
   const menuActions: ActionMenuAction[] = [
+    ...(linked && rights.canEdit ? [{ id: 'edit', label: t.dog.edit }] : []),
     ...(settled && !linked ? [{ id: 'report', label: t.report.action }] : []),
     ...(canLeave
       ? [{ id: 'leave', label: format(t.dog.leave, { name: data.name }), destructive: true }]
@@ -290,7 +291,8 @@ export default function DogDetailScreen() {
     ...(rights.canDelete ? [{ id: 'delete', label: t.common.delete, destructive: true }] : []),
   ];
   function onMenuAction(action: string) {
-    if (action === 'report') router.push(reportHref('dog', data.id, data.name));
+    if (action === 'edit') router.push({ pathname: '/dogs/[id]/edit', params: { id: data.id } });
+    else if (action === 'report') router.push(reportHref('dog', data.id, data.name));
     else if (action === 'leave') confirmLeave();
     else if (action === 'delete') confirmDelete();
   }
@@ -309,17 +311,6 @@ export default function DogDetailScreen() {
       scrollRef={scrollRef}
       scrollToTopOn={actionError}
       {...pull}
-      actionBar={
-        linked && rights.canEdit
-          ? {
-              primary: {
-                label: t.common.edit,
-                onPress: () =>
-                  router.push({ pathname: '/dogs/[id]/edit', params: { id: data.id } }),
-              },
-            }
-          : undefined
-      }
       header={
         <View style={{ gap: spacing.lg }}>
           {actionError ? <Banner live message={actionError} /> : null}

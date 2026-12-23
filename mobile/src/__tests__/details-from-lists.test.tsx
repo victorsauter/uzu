@@ -183,14 +183,14 @@ describe('dog', () => {
     expect(screen.getByText(testDog.breed!)).toBeTruthy();
     expect(screen.getByTestId('inline-loading')).toBeTruthy();
     expect(detailReads(calls, path)).toBe(1);
-    expect(screen.queryByRole('button', { name: t.common.edit })).toBeNull();
+    expect(screen.queryByTestId('dog-menu')).toBeNull();
     expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull();
     expect(screen.queryByRole('button', { name: t.care.askCare })).toBeNull();
     expect(screen.queryByRole('button', { name: t.walk.moreA11y })).toBeNull();
 
     await detail.answer();
 
-    expect(await screen.findByRole('button', { name: t.common.edit })).toBeTruthy();
+    expect(await screen.findByTestId('dog-menu')).toBeTruthy();
     expect(screen.queryByTestId('inline-loading')).toBeNull();
     expect(detailReads(calls, path)).toBe(1);
   });

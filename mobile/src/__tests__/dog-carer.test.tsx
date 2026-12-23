@@ -17,7 +17,7 @@ import {
   testUser,
   walkDetail,
 } from '@/test/fixtures';
-import { chooseFromMenu } from '@/test/menu';
+import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
 import { pressHeaderItem, topHeader } from '@/test/nodes';
 import { renderWithTheme } from '@/test/render';
@@ -78,7 +78,9 @@ describe('the dog page of a regular carer', () => {
 
   it('offers neither « Modifier », nor « Ajouter un humain », nor « Supprimer »', async () => {
     const { calls } = await open();
-    expect(screen.queryByRole('button', { name: t.common.edit })).toBeNull();
+    expect(await openMenu('Plus d’actions pour Biscotte')).toEqual([
+      'Ne plus m’occuper de Biscotte',
+    ]);
     // No primary action to dock: nothing is docked at the bottom.
     expect(screen.queryByTestId('screen-footer')).toBeNull();
     expect(screen.queryByText(t.dog.addHuman)).toBeNull();

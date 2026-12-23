@@ -180,7 +180,7 @@ public static class CareApplicationEndpoints
         // Then the dogs, by increasing id: a deletion of one of them either happened before (the dog is gone from the
         // request) or waits for the care to be written; it locks the request first, so the two cannot deadlock.
         var dogIds = careRequest!.Dogs.Select(d => d.DogId).Order().ToArray();
-        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM dogs WHERE id = ANY({dogIds}) ORDER BY id FOR SHARE").ToListAsync(cancellationToken);
+        await db.LockDogsAsync(dogIds, RowLock.Share, cancellationToken);
 
         var others = await db.CareApplications
             .Where(a => a.CareRequestId == id && a.Id != applicationId && a.Status == CareApplicationStatus.Pending)

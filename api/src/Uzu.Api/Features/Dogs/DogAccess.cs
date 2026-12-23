@@ -181,7 +181,7 @@ public static class DogAccess
         UzuDbContext db, Guid id, Guid userId, Func<DogMember?, bool> right, CancellationToken cancellationToken, bool forUpdate = false)
     {
         var dog = forUpdate
-            ? await DogEndpoints.LockDogAsync(db, id, cancellationToken)
+            ? await db.LockAndLoadDogAsync(id, RowLock.Update, cancellationToken)
             : await db.Dogs.SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
         if (dog is null)
         {

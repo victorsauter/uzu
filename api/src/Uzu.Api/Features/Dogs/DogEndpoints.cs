@@ -104,7 +104,7 @@ public static class DogEndpoints
         // pass the limit together (ADR 0037, 0042).
         var ownerId = principal.GetUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await LockUserAsync(db, ownerId, cancellationToken);
+        await db.LockUserAsync(ownerId, RowLock.Update, cancellationToken);
         if (await DogWrites.HasReachedLimitAsync(db, ownerId, cancellationToken))
         {
             return DogWrites.LimitReached();
@@ -183,10 +183,8 @@ public static class DogEndpoints
         // A dog cannot take a size that one of the walks it is registered to does not allow.
         var now = timeProvider.GetUtcNow();
         if (request.Size is { } newSize && newSize != dog.Size
-            && await db.Registrations.AnyAsync(
-                r => r.DogId == id
-                    && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted)
-                    && r.Walk.Status == WalkStatus.Scheduled
+            && await db.Registrations.Where(r => r.DogId == id).Active().AnyAsync(
+                r => r.Walk.Status == WalkStatus.Scheduled
                     && r.Walk.StartsAt > now
                     && !r.Walk.AllowedSizes.Contains(newSize),
                 cancellationToken))
@@ -315,7 +313,7 @@ public static class DogEndpoints
         // requests that include the dog, cancelled below (review).
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var userId = principal.GetUserId();
-        await LockUserAsync(db, userId, cancellationToken);
+        await db.LockUserAsync(userId, RowLock.Update, cancellationToken);
         var requestIds = await CareRules.LockOpenRequestsOfCreatorAsync(db, userId, id, cancellationToken);
         var (dog, link, problem) = await DogAccess.FindDogForAsync(db, id, userId, l => l is not null, cancellationToken, forUpdate: true);
         if (dog is null)
@@ -366,7 +364,7 @@ public static class DogEndpoints
         // human's account and open requests that include the dog come first (lock order, review).
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var callerId = principal.GetUserId();
-        await LockUserAsync(db, userId, cancellationToken);
+        await db.LockUserAsync(userId, RowLock.Update, cancellationToken);
         var requestIds = await CareRules.LockOpenRequestsOfCreatorAsync(db, userId, id, cancellationToken);
 
         // Removing anyone requires at least the right to remove a carer: a carer or an unlinked person
@@ -448,16 +446,4 @@ public static class DogEndpoints
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
         return TypedResults.Ok(DogResponse.From(updated, hidden, userId));
     }
-
-    /// <summary>Loads a dog and locks its row (<c>SELECT … FOR UPDATE</c>) until the current transaction ends.</summary>
-    internal static async Task<Dog?> LockDogAsync(UzuDbContext db, Guid id, CancellationToken cancellationToken) =>
-        (await db.Dogs.FromSql($"SELECT * FROM dogs WHERE id = {id} FOR UPDATE").ToListAsync(cancellationToken)).SingleOrDefault();
-
-    /// <summary>
-    /// Locks the account row until the current transaction ends: creating a dog and accepting an
-    /// invitation take it so that the limit of dogs per human holds (ADR 0037, 0042). Taken before
-    /// any dog lock (lock order: account, dogs, walks).
-    /// </summary>
-    internal static Task LockUserAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
-        db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken);
 }

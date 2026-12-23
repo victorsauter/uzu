@@ -126,18 +126,15 @@ public static class SouvenirEndpoints
 
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
-            // FOR NO KEY UPDATE: inserting rows that reference the account (KEY SHARE) stays possible.
-            var author = (await db.Users.FromSql($"SELECT * FROM users WHERE id = {userId} FOR NO KEY UPDATE").ToListAsync(cancellationToken))
-                .SingleOrDefault();
+            // Not RowLock.Update: inserting rows that reference the account (KEY SHARE) stays possible.
+            var author = await db.LockAndLoadUserAsync(userId, RowLock.NoKeyUpdate, cancellationToken);
             if (author is null)
             {
                 return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
             }
 
             var lockedIds = photoIds.Order().ToArray();
-            await db.Database
-                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = ANY({lockedIds}) ORDER BY id FOR UPDATE")
-                .ToListAsync(cancellationToken);
+            await db.LockPhotosAsync(lockedIds, RowLock.Update, cancellationToken);
             var photos = await db.Photos.Drafts()
                 .Where(p => photoIds.Contains(p.Id) && p.UploaderId == userId)
                 .ToListAsync(cancellationToken);
@@ -475,6 +472,7 @@ public static class SouvenirEndpoints
                 return PageCursor.Invalid();
             }
 
+            // Not KeysetPaging.Before: the photos of one souvenir follow each other by position, in ascending order.
             photos = photos.Where(p =>
                 EF.Functions.LessThan(ValueTuple.Create(p.Souvenir!.CreatedAt, p.SouvenirId!.Value), ValueTuple.Create(cursor.At, cursor.Id))
                 || (p.Souvenir!.CreatedAt == cursor.At && p.SouvenirId == cursor.Id && p.Position > position));
@@ -485,10 +483,8 @@ public static class SouvenirEndpoints
             .Take(limit + 1)
             .Select(p => new { Photo = p, SouvenirId = p.SouvenirId!.Value, SouvenirCreatedAt = p.Souvenir!.CreatedAt })
             .ToListAsync(cancellationToken);
-        var items = page.Take(limit).ToList();
-        var next = page.Count > limit
-            ? PageCursor.Encode(list, new CursorPosition(items[^1].SouvenirCreatedAt, items[^1].SouvenirId), items[^1].Photo.Position)
-            : null;
+        var (items, next) = KeysetPaging.Cut(
+            page, limit, p => PageCursor.Encode(list, new CursorPosition(p.SouvenirCreatedAt, p.SouvenirId), p.Photo.Position));
         return TypedResults.Ok(new GalleryPageResponse(
             items.Select(p => new GalleryPhotoResponse(PhotoResponse.From(p.Photo), p.SouvenirId)).ToList(),
             next));
@@ -499,7 +495,7 @@ public static class SouvenirEndpoints
     /// </summary>
     private static async Task<ProblemHttpResult?> LockOwnSouvenirAsync(UzuDbContext db, Guid id, Guid userId, CancellationToken cancellationToken)
     {
-        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM souvenirs WHERE id = {id} FOR UPDATE").ToListAsync(cancellationToken);
+        await db.LockSouvenirAsync(id, RowLock.Update, cancellationToken);
         var authorId = await SouvenirQueries.VisibleTo(db, userId)
             .Where(s => s.Id == id)
             .Select(s => (Guid?)s.AuthorId)

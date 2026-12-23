@@ -261,14 +261,12 @@ public sealed partial class DemoDataService(
         // names are read: the variant backfill writes a variant with a conditional update of the row, which either commits
         // before the lock (its variant is read and erased) or waits and then finds the row gone (it erases its own file).
         var lockedUserIds = demoIds.Order().ToArray();
-        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = ANY({lockedUserIds}) ORDER BY id FOR UPDATE")
-            .ToListAsync(cancellationToken);
+        await db.LockUsersAsync(lockedUserIds, RowLock.Update, cancellationToken);
         var linkedDogIds = await db.Dogs.Where(d => d.Members.Any(m => demoIds.Contains(m.UserId)))
             .OrderBy(d => d.Id)
             .Select(d => d.Id)
             .ToArrayAsync(cancellationToken);
-        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM dogs WHERE id = ANY({linkedDogIds}) ORDER BY id FOR UPDATE")
-            .ToListAsync(cancellationToken);
+        await db.LockDogsAsync(linkedDogIds, RowLock.Update, cancellationToken);
 
         // Avatars and dog photos, with their variants.
         var files = (await db.Users.Where(u => demoIds.Contains(u.Id))

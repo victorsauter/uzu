@@ -47,6 +47,8 @@ internal static class WalkQueries
     /// Projects walks to <see cref="WalkRow"/> in one SQL query: organizer, accepted dogs count,
     /// series, organisation, and whether <paramref name="viewerId"/> blocked the organizer or the
     /// owner of an accepted dog (a subquery on <c>blocks</c>, never computed in memory).
+    /// The walk search and the feed write this projection again, with the distance: change the three together
+    /// (<c>FeedCardsTests</c> compares them).
     /// </summary>
     public static IQueryable<WalkRow> ToRows(this IQueryable<Walk> walks, UzuDbContext db, Guid viewerId) =>
         walks.Select(w => new WalkRow(

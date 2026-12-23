@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Uzu.Api.Features.Dogs;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Persistence;
@@ -59,6 +60,21 @@ public sealed class Registration : IHasCreatedAt
 
     /// <summary><c>Pending</c> and <c>Accepted</c> registrations block registering the same dog again.</summary>
     public bool IsActive => Status is RegistrationStatus.Pending or RegistrationStatus.Accepted;
+
+    /// <summary>
+    /// <see cref="IsActive"/> for the database: the single definition shared by the queries on registrations. On a query of
+    /// registrations, use <see cref="RegistrationQueries.Active"/>; inside a navigation,
+    /// <c>w.Registrations.AsQueryable().Any(Registration.ActiveExpression)</c>.
+    /// </summary>
+    public static readonly Expression<Func<Registration, bool>> ActiveExpression =
+        r => r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted;
+}
+
+internal static class RegistrationQueries
+{
+    /// <summary>The registrations that are active (<see cref="Registration.ActiveExpression"/>): <c>Pending</c> or <c>Accepted</c>.</summary>
+    public static IQueryable<Registration> Active(this IQueryable<Registration> registrations) =>
+        registrations.Where(Registration.ActiveExpression);
 }
 
 internal sealed class RegistrationConfiguration : IEntityTypeConfiguration<Registration>

@@ -56,11 +56,10 @@ internal static class RegistrationRules
             return SizeNotAllowed();
         }
 
-        var alreadyRegistered = await db.Registrations.AnyAsync(
-            r => r.WalkId == walk.Id
-                && r.DogId != null && attempt.DogIds.Contains(r.DogId.Value)
-                && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted),
-            cancellationToken);
+        var alreadyRegistered = await db.Registrations
+            .Where(r => r.WalkId == walk.Id && r.DogId != null && attempt.DogIds.Contains(r.DogId.Value))
+            .Active()
+            .AnyAsync(cancellationToken);
         if (alreadyRegistered)
         {
             return Duplicate();

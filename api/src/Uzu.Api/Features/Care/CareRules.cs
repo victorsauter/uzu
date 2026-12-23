@@ -171,9 +171,7 @@ public static class CareRules
     internal static Task LockAccountsForKeyShareAsync(UzuDbContext db, IEnumerable<Guid> userIds, CancellationToken cancellationToken)
     {
         var ids = userIds.Distinct().Order().ToArray();
-        return db.Database
-            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = ANY({ids}) ORDER BY id FOR KEY SHARE")
-            .ToListAsync(cancellationToken);
+        return db.LockUsersAsync(ids, RowLock.KeyShare, cancellationToken);
     }
 
     /// <summary>Locks these care requests (<c>FOR UPDATE</c>) by increasing id, until the current transaction ends.</summary>

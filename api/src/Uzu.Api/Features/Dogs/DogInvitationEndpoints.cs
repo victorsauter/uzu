@@ -200,14 +200,14 @@ public static class DogInvitationEndpoints
         // Lock order (ADR 0037, 0042): the account (limit of dogs), then the dog ("at least one
         // owner" and concurrent acceptances), then the invitation itself. Deleting the dog locks
         // the dog before its invitations go by cascade, so the invitation is never locked first.
-        await DogEndpoints.LockUserAsync(db, userId, cancellationToken);
+        await db.LockUserAsync(userId, RowLock.Update, cancellationToken);
         var found = await FindByTokenAsync(db, token, cancellationToken);
         if (found is null || found.RevokedAt is not null)
         {
             return NotFound();
         }
 
-        var dog = await DogEndpoints.LockDogAsync(db, found.DogId, cancellationToken);
+        var dog = await db.LockAndLoadDogAsync(found.DogId, RowLock.Update, cancellationToken);
         var invitation = dog is null
             ? null
             : (await db.DogInvitations.FromSql($"SELECT * FROM dog_invitations WHERE id = {found.Id} FOR UPDATE").ToListAsync(cancellationToken)).SingleOrDefault();

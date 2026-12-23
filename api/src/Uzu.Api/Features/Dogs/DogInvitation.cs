@@ -12,7 +12,8 @@ namespace Uzu.Api.Features.Dogs;
 /// (spec §3, §4.1, V2 §4.9, ADR 0042, 0050): a link
 /// <c>uzu://invitation/{token}</c>, single use, valid <see cref="Lifetime"/>, revocable. Only the
 /// SHA-256 of the token is stored. It belongs to the dog: it stays valid if its author leaves the
-/// dog or deletes their account.
+/// dog or deletes their account. The unused ones are revoked when their author is removed from the dog (all of them)
+/// or hands over the primary role (those for a co-owner): ADR 0072, <see cref="DogWrites.RevokeUnusedOfAuthorAsync"/>.
 /// </summary>
 public sealed class DogInvitation : IHasCreatedAt
 {

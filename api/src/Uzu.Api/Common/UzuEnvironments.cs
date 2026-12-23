@@ -2,8 +2,10 @@ namespace Uzu.Api.Common;
 
 /// <summary>
 /// Environments where development tools (dev sign-in, demo data, dev accounts as administrators)
-/// are allowed: an allow list, so that any other name (Staging, Preview, a typo...) is treated like
-/// Production (ADR 0031).
+/// are allowed: an allow list, so that any other name (Staging, Preview, a typo...) has none of them, like
+/// Production (ADR 0031). Only the development tools follow this list: some start-up checks
+/// (<see cref="Infrastructure.Hosting.StartupChecks"/>: push provider, sign-in audiences, <c>AllowedHosts</c>, proxy)
+/// apply to the environment named Production alone.
 /// </summary>
 public static class UzuEnvironments
 {

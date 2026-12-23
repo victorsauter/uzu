@@ -79,8 +79,7 @@ public static class CarerProfileEndpoints
         // The user row lock serialises this with DELETE /me/home-area, which clears the area and turns showOnMap off
         // in one transaction: the area is read again once that one has committed, so a carer can never end up shown on
         // the map without an area. FOR NO KEY UPDATE, like the suspension, so that it does not wait on foreign-key checks.
-        var user = (await db.Users.FromSql($"SELECT * FROM users WHERE id = {userId} FOR NO KEY UPDATE").ToListAsync(cancellationToken))
-            .SingleOrDefault();
+        var user = await db.LockAndLoadUserAsync(userId, RowLock.NoKeyUpdate, cancellationToken);
         if (user is null)
         {
             return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");

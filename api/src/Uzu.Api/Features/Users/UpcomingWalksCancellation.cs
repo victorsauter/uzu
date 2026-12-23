@@ -36,6 +36,7 @@ internal static class UpcomingWalksCancellation
 
         var cancelledWalks = await db.Walks.AsNoTracking().Where(w => cancelledWalkIds.Contains(w.Id)).ToListAsync(cancellationToken);
         var registrants = (await db.Registrations.AsNoTracking()
+                // Registration.ActiveExpression, written out: the shared form lists the statuses in the other order in the SQL.
                 .Where(r => cancelledWalkIds.Contains(r.WalkId)
                     && r.UserId != organizerId
                     && (r.Status == RegistrationStatus.Accepted || r.Status == RegistrationStatus.Pending))

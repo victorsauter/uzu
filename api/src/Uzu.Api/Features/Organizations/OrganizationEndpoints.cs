@@ -84,7 +84,7 @@ public static class OrganizationEndpoints
 
         // The user row lock serialises concurrent requests of one user, so the limit holds.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM users WHERE id = {userId} FOR UPDATE", cancellationToken);
+        await db.LockUserAsync(userId, RowLock.Update, cancellationToken);
         var pending = await db.Organizations.CountAsync(
             o => o.CreatedById == userId && o.Status == OrganizationStatus.Pending, cancellationToken);
         if (pending >= Organization.MaxPendingPerUser)
@@ -261,11 +261,8 @@ public static class OrganizationEndpoints
         Photo photo;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
-            // FOR NO KEY UPDATE: inserting rows that reference the account (KEY SHARE) stays possible.
-            var locked = await db.Database
-                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR NO KEY UPDATE")
-                .ToListAsync(cancellationToken);
-            if (locked.Count == 0)
+            // Not RowLock.Update: inserting rows that reference the account (KEY SHARE) stays possible.
+            if (!await db.LockUserAsync(userId, RowLock.NoKeyUpdate, cancellationToken))
             {
                 return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
             }
@@ -276,9 +273,7 @@ public static class OrganizationEndpoints
                 return problem!;
             }
 
-            await db.Database
-                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = {request.PhotoId} FOR UPDATE")
-                .ToListAsync(cancellationToken);
+            await db.LockPhotoAsync(request.PhotoId, RowLock.Update, cancellationToken);
             var draft = await db.Photos.Drafts()
                 .SingleOrDefaultAsync(p => p.Id == request.PhotoId && p.UploaderId == userId, cancellationToken);
             if (draft is null)
@@ -330,8 +325,7 @@ public static class OrganizationEndpoints
             }
 
             // The photo row is locked before it is read, so that a variant the backfill commits meanwhile is erased too.
-            await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = {photoId} FOR UPDATE")
-                .ToListAsync(cancellationToken);
+            await db.LockPhotoAsync(photoId, RowLock.Update, cancellationToken);
             var found = await db.Photos.SingleOrDefaultAsync(
                 p => p.Id == photoId && p.OrganizationId == id && p.RemovedAt == null, cancellationToken);
             if (found is null)
@@ -357,9 +351,7 @@ public static class OrganizationEndpoints
     private static async Task<(OrganizationAccess? Access, ProblemHttpResult? Problem)> LockManagedAsync(
         UzuDbContext db, AdminOptions admin, Guid id, Guid userId, CancellationToken cancellationToken)
     {
-        await db.Database
-            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM organizations WHERE id = {id} FOR UPDATE")
-            .ToListAsync(cancellationToken);
+        await db.LockOrganizationAsync(id, RowLock.Update, cancellationToken);
         var (access, problem) = await db.FindVisibleAsync(admin, id, userId, cancellationToken);
         if (access is null)
         {

@@ -39,9 +39,9 @@ internal static class CareCancellation
         careIds.Count == 0
             ? Task.FromResult(0)
             : db.Registrations
-                .Where(r => r.BroughtAs == BroughtAs.OneOffCarer
-                    && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted)
-                    && r.DogId != null
+                .Where(r => r.BroughtAs == BroughtAs.OneOffCarer)
+                .Active()
+                .Where(r => r.DogId != null
                     && r.Walk.StartsAt > now
                     && db.Cares.Any(c => careIds.Contains(c.Id)
                         && c.CarerId == r.UserId

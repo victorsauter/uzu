@@ -39,8 +39,7 @@ public sealed partial class AccountDeletion(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // The user row lock serialises a deletion with the user's other writes that take it.
-        var user = (await db.Users.FromSql($"SELECT * FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken))
-            .SingleOrDefault();
+        var user = await db.LockAndLoadUserAsync(userId, RowLock.Update, cancellationToken);
         if (user is null)
         {
             return false;
@@ -58,8 +57,7 @@ public sealed partial class AccountDeletion(
         // co-owner remains, its carer links with it (V2 spec §4.9, §4.16). Their co-owner and carer links
         // just go.
         var lockedDogIds = linkedDogIds.Order().ToArray();
-        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM dogs WHERE id = ANY({lockedDogIds}) ORDER BY id FOR UPDATE")
-            .ToListAsync(cancellationToken);
+        await db.LockDogsAsync(lockedDogIds, RowLock.Update, cancellationToken);
         var primaryDogs = await db.Dogs.Include(d => d.Members)
             .Where(d => lockedDogIds.Contains(d.Id) && d.Members.Any(m => m.UserId == userId && m.IsPrimary))
             .AsNoTracking()

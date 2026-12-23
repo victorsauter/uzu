@@ -104,24 +104,14 @@ public static class SouvenirQueries
         int limit,
         CancellationToken cancellationToken)
     {
-        if (before is not null)
+        var rows = souvenirs.Before(before, list, limit, s => s.CreatedAt, s => s.Id);
+        if (rows is null)
         {
-            if (!PageCursor.TryDecode(before, list, out var cursor))
-            {
-                return PageCursor.Invalid();
-            }
-
-            souvenirs = souvenirs.Where(s => EF.Functions.LessThan(
-                ValueTuple.Create(s.CreatedAt, s.Id), ValueTuple.Create(cursor.At, cursor.Id)));
+            return PageCursor.Invalid();
         }
 
-        var page = await LoadAsync(
-            db,
-            viewerId,
-            souvenirs.OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).Take(limit + 1),
-            cancellationToken);
-        var items = page.Take(limit).ToList();
-        var next = page.Count > limit ? PageCursor.Encode(list, new CursorPosition(items[^1].CreatedAt, items[^1].Id)) : null;
+        var page = await LoadAsync(db, viewerId, rows, cancellationToken);
+        var (items, next) = KeysetPaging.Cut(page, limit, list, s => new CursorPosition(s.CreatedAt, s.Id));
         return TypedResults.Ok(new SouvenirPageResponse(items, next));
     }
 

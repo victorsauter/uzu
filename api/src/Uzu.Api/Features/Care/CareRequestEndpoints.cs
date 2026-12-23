@@ -115,7 +115,7 @@ public static class CareRequestEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await CareRules.LockAccountsForKeyShareAsync(db, request.TargetUserId is { } t ? [userId, t] : [userId], cancellationToken);
         var dogIds = request.DogIds.Distinct().Order().ToArray();
-        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM dogs WHERE id = ANY({dogIds}) ORDER BY id FOR SHARE").ToListAsync(cancellationToken);
+        await db.LockDogsAsync(dogIds, RowLock.Share, cancellationToken);
         var dogs = await db.Dogs.Include(d => d.Members).Where(d => dogIds.Contains(d.Id)).ToListAsync(cancellationToken);
 
         // Each dog must be one the creator owns: an unknown dog (or one whose humans are all hidden from an unlinked

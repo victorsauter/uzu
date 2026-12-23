@@ -42,6 +42,11 @@ namespace Uzu.Api.Features.Blocks;
 /// Do not query <c>db.Blocks</c> directly for visibility, and do not hide on the client: the blocked person would
 /// receive the data. Every new read of member content has a test with a block in each direction.
 /// </para>
+/// <para>
+/// One exception (ADR 0072): the friend requests a person sent (<c>GET /me/friend-requests?direction=Sent</c>) hide only
+/// the people the sender blocked, read from <c>db.Blocks</c> directly. A request that disappeared when its addressee blocks
+/// the sender would tell the sender about the block.
+/// </para>
 /// </remarks>
 public static class BlockQueries
 {

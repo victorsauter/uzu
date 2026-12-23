@@ -30,14 +30,13 @@ internal static class SouvenirSocial
     /// </summary>
     public static async Task<WriteTarget> LockAsync(UzuDbContext db, Guid userId, Guid souvenirId, CancellationToken cancellationToken)
     {
-        var user = (await db.Users.FromSql($"SELECT * FROM users WHERE id = {userId} FOR NO KEY UPDATE").ToListAsync(cancellationToken))
-            .SingleOrDefault();
+        var user = await db.LockAndLoadUserAsync(userId, RowLock.NoKeyUpdate, cancellationToken);
         if (user is null)
         {
             return new WriteTarget(null, default, Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists."));
         }
 
-        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM souvenirs WHERE id = {souvenirId} FOR KEY SHARE").ToListAsync(cancellationToken);
+        await db.LockSouvenirAsync(souvenirId, RowLock.KeyShare, cancellationToken);
         var authorId = await SouvenirQueries.VisibleTo(db, userId)
             .Where(s => s.Id == souvenirId)
             .Select(s => (Guid?)s.AuthorId)

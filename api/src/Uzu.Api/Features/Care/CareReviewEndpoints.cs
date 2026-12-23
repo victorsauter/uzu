@@ -208,26 +208,19 @@ public static class CareReviewEndpoints
         }
 
         var list = ListName(id);
-        var reviews = CareReviews.VisibleTo(db, viewerId).Where(r => r.SubjectUserId == id);
-        if (before is not null)
+        var reviews = CareReviews.VisibleTo(db, viewerId)
+            .Where(r => r.SubjectUserId == id)
+            .Before(before, list, limit, r => r.PublishedAt!.Value, r => r.Id);
+        if (reviews is null)
         {
-            if (!PageCursor.TryDecode(before, list, out var cursor))
-            {
-                return PageCursor.Invalid();
-            }
-
-            reviews = reviews.Where(r => EF.Functions.LessThan(
-                ValueTuple.Create(r.PublishedAt!.Value, r.Id), ValueTuple.Create(cursor.At, cursor.Id)));
+            return PageCursor.Invalid();
         }
 
         var page = await reviews.AsNoTracking()
             .Include(r => r.Author)
             .Include(r => r.Subject)
-            .OrderByDescending(r => r.PublishedAt).ThenByDescending(r => r.Id)
-            .Take(limit + 1)
             .ToListAsync(cancellationToken);
-        var items = page.Take(limit).ToList();
-        var next = page.Count > limit ? PageCursor.Encode(list, new CursorPosition(items[^1].PublishedAt!.Value, items[^1].Id)) : null;
+        var (items, next) = KeysetPaging.Cut(page, limit, list, r => new CursorPosition(r.PublishedAt!.Value, r.Id));
         return TypedResults.Ok(new CareReviewPageResponse(items.Select(CareReviewResponse.From).ToList(), next));
     }
 }

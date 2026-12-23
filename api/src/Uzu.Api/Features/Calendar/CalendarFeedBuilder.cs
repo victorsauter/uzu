@@ -69,8 +69,7 @@ public sealed class CalendarFeedBuilder(UzuDbContext db, TimeProvider timeProvid
         var walks = db.Walks.AsNoTracking()
             .Where(w => w.Status == WalkStatus.Scheduled && w.StartsAt >= from
                 && (w.OrganizerId == userId
-                    || w.Registrations.Any(r => r.UserId == userId
-                        && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted))));
+                    || w.Registrations.AsQueryable().Where(r => r.UserId == userId).Any(Registration.ActiveExpression)));
         Expression<Func<Walk, WalkProjection>> projectWalk = w => new WalkProjection(
                 w.Id,
                 w.Title,

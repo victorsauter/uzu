@@ -221,7 +221,7 @@ public static class PhotoEndpoints
         try
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            if (!await LockUserAsync(db, userId, cancellationToken))
+            if (!await db.LockUserAsync(userId, RowLock.Update, cancellationToken))
             {
                 refusal = Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
             }
@@ -263,7 +263,7 @@ public static class PhotoEndpoints
         Photo? photo;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
-            await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = {id} FOR UPDATE").ToListAsync(cancellationToken);
+            await db.LockPhotoAsync(id, RowLock.Update, cancellationToken);
             photo = await db.Photos.Drafts().SingleOrDefaultAsync(p => p.Id == id && p.UploaderId == userId, cancellationToken);
             if (photo is null)
             {
@@ -398,7 +398,7 @@ public static class PhotoEndpoints
         try
         {
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            user = await LockAndLoadUserAsync(db, userId, cancellationToken);
+            user = await db.LockAndLoadUserAsync(userId, RowLock.Update, cancellationToken);
             if (user is not null)
             {
                 previous = GetAvatar(user);
@@ -430,7 +430,7 @@ public static class PhotoEndpoints
         List<string> previous;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
-            var user = await LockAndLoadUserAsync(db, principal.GetUserId(), cancellationToken);
+            var user = await db.LockAndLoadUserAsync(principal.GetUserId(), RowLock.Update, cancellationToken);
             if (user is null)
             {
                 return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
@@ -449,14 +449,6 @@ public static class PhotoEndpoints
         await PhotoFiles.DeleteFilesAsync(storage, previous, cancellationToken);
         return TypedResults.NoContent();
     }
-
-    /// <summary>Loads the account and locks its row until the transaction ends (the lock account deletion takes too).</summary>
-    private static async Task<User?> LockAndLoadUserAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
-        (await db.Users.FromSql($"SELECT * FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken)).SingleOrDefault();
-
-    /// <summary>Locks the account row until the transaction ends; false when the account no longer exists.</summary>
-    private static async Task<bool> LockUserAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
-        (await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken)).Count == 1;
 
     private static Task<int> CountDraftsAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
         db.Photos.Drafts().CountAsync(p => p.UploaderId == userId, cancellationToken);

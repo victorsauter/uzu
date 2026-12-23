@@ -157,14 +157,14 @@ export interface PendingBubbleProps {
 
 /** My message while it is being sent, or after it failed (with « Réessayer » and « Supprimer »). */
 export function PendingBubble({ pending, onRetry, onDiscard }: PendingBubbleProps) {
-  const { colors, radii, spacing } = useTheme();
+  const { colors, opacity, radii, spacing } = useTheme();
   const failed = pending.status === 'failed';
   return (
     <View style={{ alignItems: 'flex-end', gap: spacing.xs, paddingLeft: spacing.xxl * 2 }}>
       <View
         style={{
           backgroundColor: failed ? colors.dangerSoft : colors.primary,
-          opacity: failed ? 1 : 0.6,
+          opacity: failed ? 1 : opacity.sending,
           borderRadius: radii.lg,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.sm,

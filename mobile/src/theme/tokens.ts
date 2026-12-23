@@ -1144,6 +1144,8 @@ export const opacity = {
   pressed: 0.85,
   /** The card of a cancelled walk in a list: set back, still readable (WalkCard). */
   cancelled: 0.75,
+  /** My message while it is being sent (PendingBubble). */
+  sending: 0.6,
   /** The tint of an Android ripple, laid over the control in its own foreground colour (Material: 12 %). */
   ripple: 0.12,
 } as const;

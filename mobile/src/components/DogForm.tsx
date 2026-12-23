@@ -1,26 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { enumValues } from '@/api/enums';
-import { errorMessage } from '@/api/errors';
 import type { AvatarPhotoFields } from '@/api/photo';
 import type { PickedPhoto } from '@/api/photoUpload';
-import {
-  dogFields,
-  isFieldRefusal,
-  limits,
-  serverFieldErrors,
-  validateDog,
-  type DogFormValues,
-  type FieldErrors,
-} from '@/lib/forms';
+import { dogFields, limits, serverFieldErrors, validateDog, type DogFormValues } from '@/lib/forms';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { enumLabel, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { ChoiceGroup } from './Chip';
 import { DateField } from './DateField';
 import { FieldFrame } from './FieldShell';
-import { useScrollToFirstError } from './FormScroll';
 import { PhotoPicker } from './PhotoPicker';
 import { SectionHeader } from './SectionHeader';
 import { FormScreen } from './templates';
@@ -50,8 +41,6 @@ export interface DogFormProps {
   onRemovePhoto?: () => Promise<unknown>;
 }
 
-type ScrollToErrors = (errors: Record<string, unknown>) => Promise<void>;
-
 /**
  * Create and edit form of a dog (charter 5.2), on the form template: a whole screen, with its
  * header, four sections and the docked submit button. Required fields are checked when the button
@@ -71,40 +60,16 @@ export function DogForm({
   const { spacing } = useTheme();
   const [values, setValues] = useState(initial);
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
-  const [errors, setErrors] = useState<FieldErrors<keyof DogFormValues>>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  // The scroll to a field in error is provided inside the screen (`ScrollBridge`), the submit is outside.
-  const scrollToFirstError = useRef<ScrollToErrors>(async () => {});
-  const setScrollToErrors = useCallback((scroll: ScrollToErrors) => {
-    scrollToFirstError.current = scroll;
-  }, []);
+  const { errors, formError, submitting, bridge, clearError, handleSubmit } = useFormSubmit({
+    validate: validateDog,
+    fieldErrors: (error) => serverFieldErrors(error, dogFields),
+    submit: (current) => onSubmit(current, photo),
+  });
 
   const set = <K extends keyof DogFormValues>(key: K, value: DogFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
-    setErrors((current) => ({ ...current, [key]: undefined }));
+    clearError(key);
   };
-
-  async function submit() {
-    const found = validateDog(values);
-    setErrors(found);
-    setFormError(null);
-    if (Object.keys(found).length > 0) {
-      void scrollToFirstError.current(found);
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await onSubmit(values, photo);
-    } catch (error) {
-      const serverErrors = serverFieldErrors(error, dogFields);
-      setErrors(serverErrors);
-      setFormError(isFieldRefusal(error) ? null : errorMessage(error));
-      void scrollToFirstError.current(serverErrors);
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   const options = <
     E extends 'DogSize' | 'Sociability' | 'Reactivity' | 'LeashHabit' | 'DogLegalCategory',
@@ -123,13 +88,14 @@ export function DogForm({
       title={title}
       onCancel={onCancel}
       actionBar={{
-        primary: { label: submitLabel, loading: submitting, onPress: submit },
+        primary: { label: submitLabel, loading: submitting, onPress: () => handleSubmit(values) },
         secondary: secondary
           ? { label: secondary.label, onPress: secondary.onPress, disabled: submitting }
           : undefined,
+        error: formError,
       }}
     >
-      <ScrollBridge onReady={setScrollToErrors} />
+      {bridge}
       {intro ? <Text color="textMuted">{intro}</Text> : null}
       <View style={{ marginTop: spacing.md }}>
         <PhotoPicker
@@ -256,21 +222,6 @@ export function DogForm({
           onChange={(value) => set('legalCategory', value as DogFormValues['legalCategory'])}
         />
       </FieldFrame>
-
-      {formError ? (
-        <View style={{ marginTop: spacing.xl }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {formError}
-          </Text>
-        </View>
-      ) : null}
     </FormScreen>
   );
-}
-
-/** Hands the scroll-to-first-error function of the screen (it needs the screen's context) to the form. */
-function ScrollBridge({ onReady }: { onReady: (scroll: ScrollToErrors) => void }) {
-  const scrollToFirstError = useScrollToFirstError();
-  useEffect(() => onReady(scrollToFirstError), [onReady, scrollToFirstError]);
-  return null;
 }

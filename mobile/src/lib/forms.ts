@@ -80,14 +80,6 @@ const fieldOfCode: Record<string, string> = {
 };
 
 /**
- * True when the refusal is already shown on its field (see `serverFieldErrors`):
- * the form then shows no second message under the button.
- */
-export function isFieldRefusal(error: unknown): boolean {
-  return error instanceof ApiError && error.code !== undefined && error.code in fieldOfCode;
-}
-
-/**
  * Maps `validation.failed` field errors of the API to a French message per
  * form field. Server messages are not translated, so a generic one is shown.
  * Field names are JSON names (`displayName`), sometimes PascalCase, and nested

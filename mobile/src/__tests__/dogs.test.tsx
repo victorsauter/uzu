@@ -469,7 +469,8 @@ describe('dog form', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.dog.add }));
 
     expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
-    expect(screen.getByText(t.errors['validation.failed'])).toBeTruthy();
+    // On the field only: no second message for the form.
+    expect(screen.queryByText(t.errors['validation.failed'])).toBeNull();
     expect(screen).toHavePathname('/dogs/new');
   });
 
@@ -536,7 +537,10 @@ describe('dog form', () => {
     await screen.findByLabelText(t.dog.name);
     await fillValid();
     await fireEvent.press(screen.getByRole('button', { name: t.dog.add }));
-    expect(await screen.findByText(t.errors['dog.limit_reached'])).toBeTruthy();
+    // No field to blame: just above the docked button, where the press happened.
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['dog.limit_reached'],
+    );
   });
 
   it('shows a paw, not the initial of « Chien », while the new dog has no name (defect D3)', async () => {

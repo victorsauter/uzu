@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, type ScrollViewInstance } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 
 import { enumValues, type DogSize, type LeashRule, type WalkAccess } from '@/api/enums';
 import { ApiError, errorMessage } from '@/api/errors';
@@ -15,6 +15,7 @@ import {
   type FieldErrors,
   type WalkFormValues,
 } from '@/lib/forms';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -23,14 +24,13 @@ import { ChoiceGroup } from './Chip';
 import { DateTimeField } from './DateTimeField';
 import { DurationField } from './DurationField';
 import { FieldFrame } from './FieldShell';
-import { FieldAnchor, useScrollToFirstError } from './FormScroll';
+import { FieldAnchor } from './FormScroll';
 import { MeetingPointPreview } from './MeetingPointPreview';
 import { SectionHeader } from './SectionHeader';
 import { SegmentedControl } from './SegmentedControl';
 import { Stepper } from './Stepper';
 import { SwitchRow } from './SwitchRow';
 import { FormScreen } from './templates';
-import { Text } from './Text';
 import { TextField } from './TextField';
 import { WalkPreview } from './WalkPreview';
 
@@ -69,8 +69,6 @@ export interface WalkFormProps {
   onSubmit: (values: WalkFormValues) => Promise<void>;
 }
 
-type ScrollToErrors = (errors: Record<string, unknown>) => Promise<void>;
-
 type WalkErrors = FieldErrors<keyof WalkFormValues>;
 
 /** Conflict codes of the API that concern one field of the form. */
@@ -106,52 +104,26 @@ export function WalkForm({
 }: WalkFormProps) {
   const { spacing } = useTheme();
   const [values, setValues] = useState(initial);
-  const [errors, setErrors] = useState<WalkErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
   const [pinMoved, setPinMoved] = useState(false);
   const pinChosen = pinPlaced || pinMoved;
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  // The scroll to a field in error is provided inside the screen (`ScrollBridge`), the submit is outside.
-  const scrollToErrors = useRef<ScrollToErrors>(async () => {});
-  const setScrollToErrors = useCallback((scroll: ScrollToErrors) => {
-    scrollToErrors.current = scroll;
-  }, []);
+  const { errors, formError, submitting, bridge, clearError, handleSubmit } = useFormSubmit({
+    validate: (submitted: WalkFormValues) => {
+      const found: WalkErrors = validateWalk(submitted);
+      if (!pinChosen && !found.location) found.location = t.walk.meetingPointRequired;
+      return found;
+    },
+    fieldErrors: walkSubmitErrors,
+    submit: onSubmit,
+  });
 
   const set = <K extends keyof WalkFormValues>(key: K, value: WalkFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
-    setErrors((current) => ({ ...current, [key]: undefined }));
-    // The message of the last refusal no longer applies once the form changes.
-    setFormError(null);
+    clearError(key);
   };
 
   // Until the person moves the pin, a new walk's meeting point follows their position.
   const current: WalkFormValues =
     userLocation && !pinMoved ? { ...values, location: userLocation } : values;
-
-  async function submit() {
-    const found = validateWalk(current);
-    if (!pinChosen && !found.location) found.location = t.walk.meetingPointRequired;
-    setErrors(found);
-    setFormError(null);
-    if (Object.keys(found).length > 0) {
-      void scrollToErrors.current(found);
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await onSubmit(current);
-    } catch (error) {
-      const fieldErrors = walkSubmitErrors(error);
-      setErrors(fieldErrors);
-      setFormError(errorMessage(error));
-      // A refusal without a field has its message at the end of the form: bring it into view.
-      if (Object.keys(fieldErrors).length > 0) void scrollToErrors.current(fieldErrors);
-      else setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 0);
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   const sizeOptions = enumValues.DogSize.map((value) => ({
     value: value as DogSize,
@@ -184,10 +156,16 @@ export function WalkForm({
       title={title}
       onCancel={onCancel}
       preview={preview}
-      scrollRef={scrollRef}
-      actionBar={{ primary: { label: submitLabel, loading: submitting, onPress: submit } }}
+      actionBar={{
+        primary: {
+          label: submitLabel,
+          loading: submitting,
+          onPress: () => handleSubmit(current),
+        },
+        error: formError,
+      }}
     >
-      <ScrollBridge onReady={setScrollToErrors} />
+      {bridge}
       <SectionHeader title={t.walk.sectionWalk} compact />
       <View style={section}>
         <TextField
@@ -353,23 +331,8 @@ export function WalkForm({
           />
         ) : null}
       </View>
-
-      {formError ? (
-        <View style={{ marginTop: spacing.xl }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {formError}
-          </Text>
-        </View>
-      ) : null}
     </FormScreen>
   );
-}
-
-/** Hands the scroll-to-first-error function of the screen (it needs the screen's context) to the form. */
-function ScrollBridge({ onReady }: { onReady: (scroll: ScrollToErrors) => void }) {
-  const scrollToFirstError = useScrollToFirstError();
-  useEffect(() => onReady(scrollToFirstError), [onReady, scrollToFirstError]);
-  return null;
 }
 
 /** « Entre 15 min et 8 h. » */

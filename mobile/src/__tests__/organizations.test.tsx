@@ -714,7 +714,7 @@ describe('professional walks', () => {
     await placePin();
     await fireEvent.press(screen.getByRole('radio', { name: 'Club canin du lac' }));
     await fireEvent.press(screen.getByRole('button', { name: t.walk.create }));
-    expect(await screen.findAllByText(t.errors['walk.organization_forbidden'])).toHaveLength(2);
+    expect(await screen.findAllByText(t.errors['walk.organization_forbidden'])).toHaveLength(1);
   });
 
   describe('on the walk detail', () => {

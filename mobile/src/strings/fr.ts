@@ -600,7 +600,6 @@ export const fr = {
     unavailableDone: 'Tu as déjà laissé ton avis sur cette demande.',
     unavailableClosed: 'Le délai de 14 jours est dépassé : tu ne peux plus laisser d’avis.',
     // List and figure
-    summary: '{average} sur 5 · {count} avis',
     /** « 12 avis » (the singular is used for 0 and 1). */
     count: '{count} avis|{count} avis',
     summaryA11y: '{count} avis, moyenne {average} sur 5',

@@ -330,7 +330,6 @@ describe('plural forms for 0, 1 and many', () => {
       'admin.entryOpenAtLeast',
       'admin.listCapped',
       // « avis » and « mois » are invariable.
-      'review.summary',
       'review.summaryA11y',
       'dog.ageMonths',
       // « 3/6 chiens »: a ratio, plural by convention.

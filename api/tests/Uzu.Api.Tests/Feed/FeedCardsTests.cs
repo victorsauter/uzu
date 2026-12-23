@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Uzu.Api.Features.Feed;
 using Uzu.Api.Features.Users;
+using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -65,6 +66,52 @@ public sealed class FeedCardsTests(ApiFixture fixture) : FeedTestBase(fixture)
         // A suspended organizer: no card.
         await SuspendAsync(organizer.Id);
         Assert.Empty(await IdsAsync(reader, FeedItemKind.NewWalk, AtParis));
+    }
+
+    /// <summary>
+    /// The projection of a walk is written three times (<c>WalkQueries.ToRows</c> for the detail, the search and the feed):
+    /// they must agree on the number of accepted dogs and on the flag of a blocked participant.
+    /// </summary>
+    [Fact]
+    public async Task A_walk_counts_its_dogs_and_flags_a_blocked_participant_alike_in_the_search_the_feed_and_its_page()
+    {
+        var reader = await PersonAsync("Reader");
+        var organizer = await PersonAsync("Organizer");
+        var guest = await PersonAsync("Guest");
+        var waiting = await PersonAsync("Waiting");
+        var walk = await CreateWalkAsync(organizer.Client, ("access", "Approval"));
+        var accepted = await RegisterOkAsync(guest.Client, walk.Id, await DogOfAsync(guest, "Nala"), await DogOfAsync(guest, "Rex"));
+        await RegisterOkAsync(waiting.Client, walk.Id, await DogOfAsync(waiting, "Oslo"));
+
+        // Pending registrations neither count nor flag, even one of a person the reader blocked.
+        await BlockAsync(reader, waiting.Id);
+        await AssertSameEverywhereAsync(0, false);
+
+        foreach (var registration in accepted)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await AcceptAsync(organizer.Client, walk.Id, registration.Id)).StatusCode);
+        }
+
+        await AssertSameEverywhereAsync(2, false);
+
+        // Only the reader's own blocks flag the walk: being blocked by a participant shows nothing.
+        await BlockAsync(guest, reader.Id);
+        await AssertSameEverywhereAsync(2, false);
+        await UnblockAsync(guest, reader.Id);
+        await BlockAsync(reader, guest.Id);
+        await AssertSameEverywhereAsync(2, true);
+
+        async Task AssertSameEverywhereAsync(int acceptedDogs, bool blockedParticipant)
+        {
+            var found = await OkAsync<List<WalkSearchResult>>(await reader.Client.GetAsync($"/api/v1/walks?{AtParis}", Ct));
+            var card = Assert.Single((await FeedOkAsync(reader, $"{AtParis}&limit=50")).Items, i => i.Kind == FeedItemKind.NewWalk).Walk!;
+            var detail = await GetWalkAsync(reader.Client, walk.Id);
+            var expected = (walk.Id, acceptedDogs, blockedParticipant);
+            var search = Assert.Single(found);
+            Assert.Equal(expected, (search.Id, search.AcceptedDogsCount, search.HasBlockedParticipant));
+            Assert.Equal(expected, (card.Id, card.AcceptedDogsCount, card.HasBlockedParticipant));
+            Assert.Equal(expected, (detail.Id, detail.AcceptedDogsCount, detail.HasBlockedParticipant));
+        }
     }
 
     [Fact]

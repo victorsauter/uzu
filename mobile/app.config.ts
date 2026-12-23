@@ -70,10 +70,12 @@ const DISTRIBUTION_PROFILES: readonly string[] = ['preview', 'production'];
 /**
  * Stops a `preview` or `production` build that would ship a broken or unsafe
  * app: the API address must be given and use `https` (otherwise the app only
- * shows its « Application mal configurée » screen), and the test sign-in must
- * not be enabled. EAS Build sets `EAS_BUILD_PROFILE` to the profile name of
- * `eas.json` while it evaluates this file; local development and tests do not
- * have it, so they are never blocked.
+ * shows its « Application mal configurée » screen), the test sign-in must not be
+ * enabled, and the variables of a build signed with a free Apple ID (ADR 0043)
+ * must be absent: they remove capabilities or change the identity of the app.
+ * EAS Build sets `EAS_BUILD_PROFILE` to the profile name of `eas.json` while it
+ * evaluates this file; local development and tests do not have it, so they are
+ * never blocked.
  */
 export function assertDistributionConfig(env: ConfigEnv): void {
   const profile = env.EAS_BUILD_PROFILE?.trim();
@@ -98,6 +100,16 @@ export function assertDistributionConfig(env: ConfigEnv): void {
   if (env.EXPO_PUBLIC_DEMO_MODE?.trim().toLowerCase() === 'true') {
     problems.push(
       'EXPO_PUBLIC_DEMO_MODE=true must not be set in a distribution build: it shows the test sign-in. Remove it from the EAS environment variables of this profile.',
+    );
+  }
+  if (env.UZU_FREE_SIGNING?.trim().toLowerCase() === 'true') {
+    problems.push(
+      'UZU_FREE_SIGNING=true must not be set in a distribution build: it removes Sign in with Apple and push notifications. Remove it from the EAS environment variables of this profile.',
+    );
+  }
+  if (env.UZU_IOS_BUNDLE_IDENTIFIER?.trim()) {
+    problems.push(
+      `UZU_IOS_BUNDLE_IDENTIFIER must not be set in a distribution build: the app would not be ${APP.iosBundleIdentifier}. Remove it from the EAS environment variables of this profile.`,
     );
   }
   if (problems.length > 0) {

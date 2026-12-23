@@ -1,5 +1,19 @@
 import type { QueryKey } from '@tanstack/react-query';
 
+import {
+  calendarFeedKeys,
+  careKeys,
+  feedKeys,
+  friendKeys,
+  organizationKeys,
+  placeKeys,
+  preferenceKeys,
+  profileKeys,
+  reviewKeys,
+  souvenirKeys,
+  walkKeys,
+} from './keys';
+
 /**
  * How long a query's data counts as fresh (`staleTime`), by family of query key: the one place of
  * this rule. Fresh data is shown without a request when a screen mounts, when the app comes back to
@@ -48,92 +62,102 @@ interface StaleTimeRule {
 /** The table, first match wins. Keys of no family are live (`LIVE_STALE_MS`). */
 export const STALE_TIME_RULES: readonly StaleTimeRule[] = [
   // My own reference data.
-  { family: 'my dogs', pattern: ['me', 'dogs'], exact: true, staleTime: OWN_REFERENCE_STALE_MS },
-  { family: 'a dog', pattern: ['dogs', ANY_ID], exact: true, staleTime: OWN_REFERENCE_STALE_MS },
+  {
+    family: 'my dogs',
+    pattern: profileKeys.myDogs,
+    exact: true,
+    staleTime: OWN_REFERENCE_STALE_MS,
+  },
+  {
+    family: 'a dog',
+    pattern: [...profileKeys.dogs, ANY_ID],
+    exact: true,
+    staleTime: OWN_REFERENCE_STALE_MS,
+  },
   {
     family: 'my organisations',
-    pattern: ['me', 'organizations'],
+    pattern: organizationKeys.mine,
     exact: true,
     staleTime: OWN_REFERENCE_STALE_MS,
   },
   {
     family: 'my carer profile',
-    pattern: ['me', 'carer-profile'],
+    pattern: profileKeys.myCarerProfile,
     exact: true,
     staleTime: OWN_REFERENCE_STALE_MS,
   },
   {
     family: 'my notification preferences',
-    pattern: ['me', 'notification-preferences'],
+    pattern: preferenceKeys.all,
     exact: true,
     staleTime: OWN_REFERENCE_STALE_MS,
   },
   {
     family: 'the calendar feed',
-    pattern: ['me', 'calendar-feed'],
+    pattern: calendarFeedKeys.feed,
     exact: true,
     staleTime: OWN_REFERENCE_STALE_MS,
   },
   // Shared lists.
   {
     family: 'walk searches',
-    pattern: ['walks', 'search'],
+    pattern: walkKeys.searches,
     exact: false,
     staleTime: SHARED_LIST_STALE_MS,
   },
-  { family: 'places', pattern: ['places'], exact: false, staleTime: SHARED_LIST_STALE_MS },
-  { family: 'my walks', pattern: ['me', 'walks'], exact: false, staleTime: SHARED_LIST_STALE_MS },
+  { family: 'places', pattern: placeKeys.all, exact: false, staleTime: SHARED_LIST_STALE_MS },
+  { family: 'my walks', pattern: walkKeys.myLists, exact: false, staleTime: SHARED_LIST_STALE_MS },
   {
     family: 'my care lists',
-    pattern: ['care', 'me'],
+    pattern: careKeys.myLists,
     exact: false,
     staleTime: SHARED_LIST_STALE_MS,
   },
   {
     family: 'an organisation page',
-    pattern: ['organizations', ANY_ID],
+    pattern: [...organizationKeys.all, ANY_ID],
     exact: true,
     staleTime: SHARED_LIST_STALE_MS,
   },
   {
     family: 'the feed',
-    pattern: ['souvenirs', 'feed'],
+    pattern: feedKeys.all,
     exact: false,
     staleTime: SHARED_LIST_STALE_MS,
   },
   {
     family: 'souvenirs of a person',
-    pattern: ['souvenirs', 'user'],
+    pattern: souvenirKeys.ofUsers,
     exact: false,
     staleTime: SHARED_LIST_STALE_MS,
   },
   {
     family: 'souvenirs of a dog',
-    pattern: ['souvenirs', 'dog'],
+    pattern: souvenirKeys.ofDogs,
     exact: false,
     staleTime: SHARED_LIST_STALE_MS,
   },
   {
     family: 'galleries',
-    pattern: ['souvenirs', 'gallery'],
+    pattern: souvenirKeys.galleries,
     exact: false,
     staleTime: SHARED_LIST_STALE_MS,
   },
   {
     family: 'reviews of a person',
-    pattern: ['reviews', 'user'],
+    pattern: reviewKeys.ofUsers,
     exact: false,
     staleTime: SHARED_LIST_STALE_MS,
   },
   {
     family: 'friend suggestions',
-    pattern: ['friends', 'suggestions'],
+    pattern: friendKeys.suggestions,
     exact: true,
     staleTime: SHARED_LIST_STALE_MS,
   },
   {
     family: 'walk buddies',
-    pattern: ['friends', 'walk-buddies'],
+    pattern: friendKeys.walkBuddies,
     exact: true,
     staleTime: SHARED_LIST_STALE_MS,
   },

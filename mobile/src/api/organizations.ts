@@ -9,6 +9,7 @@ import {
 
 import { api, unwrap } from './client';
 import type { MembershipRole } from './enums';
+import { organizationKeys } from './keys';
 import { SEARCH_GC_TIME_MS } from './persistence';
 import { organizationPlaceholder } from './placeholders';
 import type {
@@ -19,13 +20,7 @@ import type {
 } from './types';
 import { organizationWalksChanged, walksChanged } from './walks';
 
-export const organizationKeys = {
-  all: ['organizations'] as const,
-  search: (query: string) => ['organizations', 'search', query] as const,
-  detail: (id: string) => ['organizations', id] as const,
-  members: (id: string) => ['organizations', id, 'members'] as const,
-  mine: ['me', 'organizations'] as const,
-};
+export { organizationKeys };
 
 // ---- Reading
 
@@ -131,7 +126,7 @@ export function organizationChanged(
   { walks }: { walks: boolean },
 ): void {
   void queryClient.invalidateQueries({ queryKey: organizationKeys.detail(organizationId) });
-  void queryClient.invalidateQueries({ queryKey: ['organizations', 'search'] });
+  void queryClient.invalidateQueries({ queryKey: organizationKeys.searches });
   void queryClient.invalidateQueries({ queryKey: organizationKeys.mine });
   if (walks) organizationWalksChanged(queryClient, organizationId);
 }
@@ -147,7 +142,7 @@ export function useCreateOrganization() {
   return useMutation({
     mutationFn: (body: CreateOrganizationRequest) =>
       unwrap(api.POST('/api/v1/organizations', { body })),
-    meta: { invalidates: [organizationKeys.mine, ['organizations', 'search']] },
+    meta: { invalidates: [organizationKeys.mine, organizationKeys.searches] },
     // Waiting for approval: no walk shows it yet.
     onSuccess: (created) => organizationChanged(queryClient, created.id, { walks: false }),
   });

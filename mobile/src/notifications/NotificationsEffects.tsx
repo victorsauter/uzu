@@ -3,14 +3,19 @@ import { type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
 import { useGuardedRouter } from '@/lib/navigation';
-import { adminKeys } from '@/api/admin';
-import { friendKeys, friendsChanged, friendshipChanged } from '@/api/friends';
+import {
+  adminKeys,
+  careKeys,
+  conversationKeys,
+  friendKeys,
+  messageKeys,
+  reviewKeys,
+} from '@/api/keys';
+import { friendsChanged, friendshipChanged } from '@/api/friends';
 import { organizationChanged, organizationsChanged } from '@/api/organizations';
-import { careChanged, careKeys } from '@/api/care';
-import { conversationKeys, conversationsChanged } from '@/api/conversations';
-import { messageKeys } from '@/api/messages';
+import { careChanged } from '@/api/care';
+import { conversationsChanged } from '@/api/conversations';
 import { invalidateDogs, usersChanged } from '@/api/profile';
-import { reviewKeys } from '@/api/reviews';
 import { souvenirCountsChanged, souvenirsChanged } from '@/api/souvenirs';
 import { walkChanged, walksChanged } from '@/api/walks';
 import { useSession } from '@/auth';
@@ -140,7 +145,7 @@ function refreshForType(
         lists: [
           friendKeys.requests('Sent'),
           friendKeys.list(),
-          userId ? friendKeys.list(userId) : ['friends', 'list'],
+          userId ? friendKeys.list(userId) : friendKeys.lists,
           friendKeys.suggestions,
         ],
         friendship: true,
@@ -178,7 +183,7 @@ function refreshForType(
     // A review about me: my reviews, my profile, and the care request that shows it.
     case 'review_published':
       void queryClient.invalidateQueries({
-        queryKey: userId ? reviewKeys.ofUser(userId) : ['reviews', 'user'],
+        queryKey: userId ? reviewKeys.ofUser(userId) : reviewKeys.ofUsers,
       });
       usersChanged(queryClient, [userId]);
       void queryClient.invalidateQueries({ queryKey: careKeys.all });

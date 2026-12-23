@@ -14,7 +14,6 @@ import { useKnownPosition } from '@/lib/location';
 
 import { careOptions, careRequestOptions, myCareRequestsOptions, myCaresOptions } from './care';
 import {
-  conversationKeys,
   conversationOptions,
   inboxOptions,
   inboxPhotoUrls,
@@ -23,10 +22,10 @@ import {
 import { dogOptions, myDogsOptions } from './dogs';
 import { FEED_DEFAULT_FILTER, feedOptions, feedPhotoUrls } from './feed';
 import { friendRequestsOptions } from './friends';
+import { conversationKeys, feedKeys } from './keys';
 import { myOrganizationsOptions, organizationOptions } from './organizations';
 import { prefetchPhotos } from './photo';
 import { meOptions, publicUserOptions } from './profile';
-import { souvenirKeys } from './souvenirs';
 import type { ConversationPage, FeedPage, GeoPoint } from './types';
 import { myWalksOptions, walkOptions } from './walks';
 
@@ -77,7 +76,7 @@ export function prefetchLaunchQueries(queryClient: QueryClient): void {
 export function prefetchFeed(queryClient: QueryClient, position: GeoPoint, since = 0): void {
   const screenWasFirst = queryClient
     .getQueryCache()
-    .findAll({ queryKey: [...souvenirKeys.all, 'feed', FEED_DEFAULT_FILTER] })
+    .findAll({ queryKey: feedKeys.ofFilter(FEED_DEFAULT_FILTER) })
     .some((query) => query.state.fetchStatus === 'fetching' || query.state.dataUpdatedAt >= since);
   if (screenWasFirst) return;
   void queryClient.prefetchInfiniteQuery(feedOptions(FEED_DEFAULT_FILTER, position));
@@ -91,7 +90,7 @@ function firstPagePhotoUrls(query: Query): string[] {
   const data = query.state.data as InfiniteData<unknown, unknown> | undefined;
   const first = data?.pages?.[0];
   if (!first) return [];
-  if (matchQuery({ queryKey: [...souvenirKeys.all, 'feed', FEED_DEFAULT_FILTER] }, query)) {
+  if (matchQuery({ queryKey: feedKeys.ofFilter(FEED_DEFAULT_FILTER) }, query)) {
     return feedPhotoUrls(first as FeedPage);
   }
   if (matchQuery({ queryKey: conversationKeys.inbox('All') }, query)) {

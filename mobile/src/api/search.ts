@@ -3,17 +3,15 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { roundCoordinate } from '@/lib/geo';
 
 import { api, unwrap } from './client';
+import { searchKeys } from './keys';
 import { SEARCH_GC_TIME_MS } from './persistence';
 import type { GeoPoint, SearchResponse } from './types';
+
+export { searchKeys };
 
 /** `GET /search` accepts 2 to 50 characters once trimmed (spec V2 §4.17). */
 export const SEARCH_MIN_LENGTH = 2;
 export const SEARCH_MAX_LENGTH = 50;
-
-export const searchKeys = {
-  all: ['search'] as const,
-  query: (q: string, lat: number | null, lng: number | null) => ['search', q, lat, lng] as const,
-};
 
 /** The text as the API reads it: trimmed, or `null` when it is too short to search. */
 export function searchTextFor(query: string): string | null {

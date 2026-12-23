@@ -1,29 +1,19 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
-import { POLL_MS, threadPollInterval, type ThreadSource } from '@/lib/thread';
+import { threadPollInterval, type ThreadSource } from '@/lib/thread';
 
 import { api, unwrap } from './client';
 import { ApiError, errorMessage } from './errors';
+import { conversationKeys, messageKeys } from './keys';
 import type { Message, MessagePage } from './types';
+
+export { messageKeys };
 
 /** Messages loaded at once (the API default). */
 export const MESSAGES_PAGE_SIZE = 50;
-/** No realtime (ADR 0008): the open thread is refetched this often. */
-export const MESSAGES_POLL_MS = POLL_MS;
 /** The API refuses a message longer than this once trimmed. */
 export const MESSAGE_MAX_LENGTH = 1000;
-
-/**
- * A walk's thread is under the walk key, so a change of the walk (`walksChanged`) refreshes it too;
- * a conversation's under the conversations key (`conversationsChanged`).
- */
-export const messageKeys = {
-  thread: (walkId: string) => ['walks', walkId, 'messages'] as const,
-  conversation: (conversationId: string) => ['conversations', 'messages', conversationId] as const,
-  of: (source: ThreadSource) =>
-    source.kind === 'walk' ? messageKeys.thread(source.id) : messageKeys.conversation(source.id),
-};
 
 /**
  * A page of messages: the walk endpoints for a walk's thread (unchanged for the client), the
@@ -137,11 +127,6 @@ export function useThreadMessages(source: ThreadSource, active: boolean, enabled
   return { latest, items, hasMore, loadOlder, loadingOlder, olderError };
 }
 
-/** The thread of a walk (`GET /walks/{id}/messages`): see `useThreadMessages`. */
-export function useWalkMessages(walkId: string, active: boolean) {
-  return useThreadMessages({ kind: 'walk', id: walkId }, active);
-}
-
 /** A message being sent, or whose sending failed. */
 export interface PendingMessage {
   localId: string;
@@ -166,7 +151,7 @@ async function addToThread(queryClient: QueryClient, source: ThreadSource, messa
   // Nothing was loaded yet (the thread was still opening): read the rest.
   if (!known) void queryClient.invalidateQueries({ queryKey: key });
   // The inbox shows the last message of each conversation: it is out of date now.
-  void queryClient.invalidateQueries({ queryKey: ['conversations', 'inbox'] });
+  void queryClient.invalidateQueries({ queryKey: conversationKeys.inboxes });
 }
 
 /**
@@ -196,7 +181,7 @@ export function useSendThreadMessage(source: ThreadSource) {
         // Sending was closed meanwhile (a friend removed, an account deleted): the conversation,
         // read again, replaces the composer with the reason.
         if (kind === 'conversation' && error instanceof ApiError && error.status === 403) {
-          void queryClient.invalidateQueries({ queryKey: ['conversations', 'detail', id] });
+          void queryClient.invalidateQueries({ queryKey: conversationKeys.detail(id) });
         }
         setPending((list) =>
           list.map((item) =>
@@ -235,9 +220,4 @@ export function useSendThreadMessage(source: ThreadSource) {
   const discard = useCallback((localId: string) => update(localId, null), []);
 
   return { pending, send, retry, discard };
-}
-
-/** Optimistic sending in a walk's thread (`POST /walks/{id}/messages`): see `useSendThreadMessage`. */
-export function useSendMessage(walkId: string) {
-  return useSendThreadMessage({ kind: 'walk', id: walkId });
 }

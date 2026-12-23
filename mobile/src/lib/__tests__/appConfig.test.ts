@@ -108,6 +108,43 @@ describe('assertDistributionConfig', () => {
     ).not.toThrow();
   });
 
+  it.each(['preview', 'production'])('rejects UZU_FREE_SIGNING=true in %s', (profile) => {
+    expect(() =>
+      assertDistributionConfig({
+        ...production,
+        EAS_BUILD_PROFILE: profile,
+        UZU_FREE_SIGNING: ' True ',
+      }),
+    ).toThrow(/UZU_FREE_SIGNING=true must not be set/);
+  });
+
+  it.each(['preview', 'production'])('rejects any UZU_IOS_BUNDLE_IDENTIFIER in %s', (profile) => {
+    expect(() =>
+      assertDistributionConfig({
+        ...production,
+        EAS_BUILD_PROFILE: profile,
+        UZU_IOS_BUNDLE_IDENTIFIER: 'com.example.uzudemo',
+      }),
+    ).toThrow(/UZU_IOS_BUNDLE_IDENTIFIER must not be set/);
+  });
+
+  it('accepts the demo signing variables when they are off, and does not check them in development', () => {
+    expect(() =>
+      assertDistributionConfig({
+        ...production,
+        UZU_FREE_SIGNING: 'false',
+        UZU_IOS_BUNDLE_IDENTIFIER: '  ',
+      }),
+    ).not.toThrow();
+    expect(() =>
+      assertDistributionConfig({
+        EAS_BUILD_PROFILE: 'development',
+        UZU_FREE_SIGNING: 'true',
+        UZU_IOS_BUNDLE_IDENTIFIER: 'com.example.uzudemo',
+      }),
+    ).not.toThrow();
+  });
+
   it('reports every problem at once, with the profile name', () => {
     expect(() =>
       assertDistributionConfig({

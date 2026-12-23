@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { api, unwrap } from './client';
+import { profileKeys } from './keys';
 import { photoForm, type PickedPhoto } from './photoUpload';
-import { fetchMe, invalidateDogs, queryKeys, useProfileUpdated } from './profile';
+import { fetchMe, invalidateDogs, useProfileUpdated } from './profile';
 import type { Dog } from './types';
 
 /**
@@ -91,7 +92,7 @@ export function useDeleteMyPhoto() {
       await unwrap(api.DELETE('/api/v1/me/photo'));
       return fetchMe();
     },
-    meta: { invalidates: [queryKeys.me] },
+    meta: { invalidates: [profileKeys.me] },
     onSuccess: onUpdated,
   });
 }
@@ -108,9 +109,9 @@ export function useDeleteDogPhoto() {
       await unwrap(api.DELETE('/api/v1/dogs/{id}/photo', { params: { path: { id } } }));
       return id;
     },
-    meta: { invalidates: [queryKeys.myDogs, ['dogs']] },
+    meta: { invalidates: [profileKeys.myDogs, profileKeys.dogs] },
     onSuccess: (id) => {
-      queryClient.setQueryData<Dog>(queryKeys.dog(id), (dog) =>
+      queryClient.setQueryData<Dog>(profileKeys.dog(id), (dog) =>
         dog ? { ...dog, photoUrl: null, photoThumbnailUrl: null, photoPlaceholder: null } : dog,
       );
       invalidateDogs(queryClient, { dogId: id });

@@ -8,7 +8,9 @@ import {
 } from '@tanstack/react-query';
 
 import { api, unwrap } from './client';
+import { souvenirKeys } from './keys';
 import { writeOptimistically } from './optimistic';
+import { cursorPaging, type Pages } from './paging';
 import type {
   Comment,
   CreateSouvenirRequest,
@@ -16,6 +18,8 @@ import type {
   UpdateSouvenirRequest,
   UserSummary,
 } from './types';
+
+export { souvenirKeys };
 
 /** Souvenirs per page of a profile or of a dog page. */
 export const SOUVENIR_PAGE_SIZE = 10;
@@ -29,20 +33,6 @@ export const SOUVENIR_MAX_DOGS = 10;
 export const SOUVENIR_TEXT_MAX = 1000;
 /** A comment holds 1 to 500 characters once trimmed. */
 export const COMMENT_MAX_LENGTH = 500;
-
-/** Everything about souvenirs sits under one root, so one call refreshes every view of them. */
-export const souvenirKeys = {
-  all: ['souvenirs'] as const,
-  detail: (id: string) => ['souvenirs', 'detail', id] as const,
-  ofUser: (userId: string) => ['souvenirs', 'user', userId] as const,
-  ofDog: (dogId: string) => ['souvenirs', 'dog', dogId] as const,
-  /** The journal of a care: the souvenirs linked to it. */
-  ofCare: (careId: string) => ['souvenirs', 'care', careId] as const,
-  galleryOfUser: (userId: string) => ['souvenirs', 'gallery', 'user', userId] as const,
-  galleryOfDog: (dogId: string) => ['souvenirs', 'gallery', 'dog', dogId] as const,
-  paws: (id: string) => ['souvenirs', 'paws', id] as const,
-  comments: (id: string) => ['souvenirs', 'comments', id] as const,
-};
 
 /** Whose souvenirs a list shows: a person's, or those that tag a dog. */
 export type SouvenirOwner = { kind: 'user' | 'dog'; id: string };
@@ -61,7 +51,7 @@ export function useSouvenir(id: string) {
 export function useSouvenirs(owner: SouvenirOwner) {
   return useInfiniteQuery({
     queryKey: owner.kind === 'user' ? souvenirKeys.ofUser(owner.id) : souvenirKeys.ofDog(owner.id),
-    initialPageParam: undefined as string | undefined,
+    ...cursorPaging,
     queryFn: ({ pageParam }) => {
       const query = { before: pageParam, limit: SOUVENIR_PAGE_SIZE };
       return owner.kind === 'user'
@@ -72,7 +62,6 @@ export function useSouvenirs(owner: SouvenirOwner) {
             api.GET('/api/v1/dogs/{id}/souvenirs', { params: { path: { id: owner.id }, query } }),
           );
     },
-    getNextPageParam: (page) => page?.next ?? undefined,
   });
 }
 
@@ -83,7 +72,7 @@ export function useGallery(owner: SouvenirOwner) {
       owner.kind === 'user'
         ? souvenirKeys.galleryOfUser(owner.id)
         : souvenirKeys.galleryOfDog(owner.id),
-    initialPageParam: undefined as string | undefined,
+    ...cursorPaging,
     queryFn: ({ pageParam }) => {
       const query = { before: pageParam, limit: GALLERY_PAGE_SIZE };
       return owner.kind === 'user'
@@ -94,7 +83,6 @@ export function useGallery(owner: SouvenirOwner) {
             api.GET('/api/v1/dogs/{id}/photos', { params: { path: { id: owner.id }, query } }),
           );
     },
-    getNextPageParam: (page) => page?.next ?? undefined,
   });
 }
 
@@ -322,18 +310,17 @@ export function useSetPaw(souvenirId: string) {
 export function useSouvenirComments(id: string) {
   return useInfiniteQuery({
     queryKey: souvenirKeys.comments(id),
-    initialPageParam: undefined as string | undefined,
+    ...cursorPaging,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/souvenirs/{id}/comments', {
           params: { path: { id }, query: { before: pageParam, limit: COMMENT_PAGE_SIZE } },
         }),
       ),
-    getNextPageParam: (page) => page?.next ?? undefined,
   });
 }
 
-type CommentPages = InfiniteData<{ items: Comment[]; next: string | null }, unknown>;
+type CommentPages = Pages<Comment>;
 
 /** Every loaded comment, in reading order: the oldest page first, and the oldest comment first. */
 export function commentsOldestFirst(data: CommentPages | undefined): Comment[] {

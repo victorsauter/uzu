@@ -8,6 +8,17 @@ import { hashKey, type DehydratedState, type Query, type QueryKey } from '@tanst
 import Constants from 'expo-constants';
 import KeyValueStore from 'expo-sqlite/kv-store';
 
+import {
+  adminKeys,
+  calendarFeedKeys,
+  feedVisitKeys,
+  messageKeys,
+  organizationKeys,
+  placeKeys,
+  profileKeys,
+  searchKeys,
+  walkKeys,
+} from './keys';
 import { MESSAGES_PAGE_SIZE } from './messages';
 
 /**
@@ -54,10 +65,10 @@ export const SEARCH_GC_TIME_MS = 5 * 60_000;
  * `gcTime` matters here.
  */
 export const SHORT_LIVED_FAMILIES: readonly (readonly string[])[] = [
-  ['walks', 'search'],
-  ['places', 'search'],
-  ['search'],
-  ['organizations', 'search'],
+  walkKeys.searches,
+  placeKeys.searches,
+  searchKeys.all,
+  organizationKeys.searches,
 ];
 
 /** Pages of an infinite query that are saved: the first one, the one a screen shows first. */
@@ -101,24 +112,20 @@ function currentAppVersion(): string {
 
 // ---- What is saved
 
-/** Queries of the first element of their key that are never saved. */
-const EXCLUDED_KEY_ROOTS: readonly string[] = [
-  // Moderation screens (`src/api/admin.ts`): reports of other people.
-  'admin',
-  // Search as you type (`src/api/search.ts`): results change with every letter, and are worthless once the screen is closed.
-  'search',
-  // Keyed by the secret token of an invitation link (`useDogInvitationPreview`).
-  'dog-invitations',
-  // When the last feed visit was posted (`src/api/feedVisit.ts`): the 30-minute rule is per app launch.
-  'feed-visit',
-];
-
 /** Queries whose key starts with one of these are never saved. */
-const EXCLUDED_KEY_PREFIXES: readonly (readonly string[])[] = [
+export const EXCLUDED_KEY_PREFIXES: readonly (readonly string[])[] = [
+  // Moderation screens (`src/api/admin.ts`): reports of other people.
+  adminKeys.all,
+  // Search as you type (`src/api/search.ts`): results change with every letter, and are worthless once the screen is closed.
+  searchKeys.all,
+  // Keyed by the secret token of an invitation link (`useDogInvitationPreview`).
+  profileKeys.dogInvitationPreviews,
+  // When the last feed visit was posted (`src/api/feedVisit.ts`): the 30-minute rule is per app launch.
+  feedVisitKeys.all,
   // Organisations typed by the user (`useOrganizationSearch`).
-  ['organizations', 'search'],
+  organizationKeys.searches,
   // The address of the calendar feed is a secret (`src/api/calendarFeed.ts`): it must not leave the secure storage's protection.
-  ['me', 'calendar-feed'],
+  calendarFeedKeys.feed,
 ];
 
 /** Hashes of the queries an optimistic write holds off the saved cache, with how many writes hold each. */
@@ -156,11 +163,7 @@ export function shouldPersistQuery(query: Pick<Query, 'queryKey' | 'state' | 'me
   if (query.state.status !== 'success') return false;
   if (query.meta?.persist === false) return false;
   if (heldOffDisk.has(hashKey(query.queryKey))) return false;
-  const [root] = query.queryKey;
-  if (typeof root === 'string' && EXCLUDED_KEY_ROOTS.includes(root)) return false;
-  return !EXCLUDED_KEY_PREFIXES.some((prefix) =>
-    prefix.every((part, index) => query.queryKey[index] === part),
-  );
+  return !EXCLUDED_KEY_PREFIXES.some((prefix) => startsWith(query.queryKey, prefix));
 }
 
 /**
@@ -184,8 +187,8 @@ function startsWith(key: QueryKey, prefix: readonly string[]): boolean {
 function isThreadKey(key: QueryKey): boolean {
   return (
     key.length === 3 &&
-    ((key[0] === 'walks' && key[2] === 'messages') ||
-      (key[0] === 'conversations' && key[1] === 'messages'))
+    (startsWith(key, messageKeys.thread(key[1] as string)) ||
+      startsWith(key, messageKeys.conversations))
   );
 }
 

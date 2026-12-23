@@ -374,7 +374,7 @@ describe('reporting', () => {
     await openAt(`/report?kind=user&id=${testUser.id}&name=Moi`);
     await fill('Altercation');
     await fireEvent.press(screen.getByRole('button', { name: t.report.submit }));
-    expect(await screen.findByText(t.errors['report.self'])).toBeTruthy();
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(t.errors['report.self']);
   });
 
   it('shows the success state with what happens next', async () => {

@@ -145,6 +145,33 @@ describe('DurationField', () => {
     expect(screen.queryByTestId('duration-sheet')).toBeNull();
   });
 
+  it('stands on its own line with its label, its rule under it, then the error in its place', async () => {
+    const field = (error?: string) => (
+      <DurationField
+        label="Durée"
+        value={60}
+        onChange={() => {}}
+        min={15}
+        max={180}
+        step={15}
+        hint="3 h au maximum."
+        error={error}
+      />
+    );
+    const { unmount } = await renderWithTheme(field());
+    expect(screen.getByText('Durée')).toBeTruthy();
+    expect(screen.getByText('3 h au maximum.')).toBeTruthy();
+    // The size of the other full-width fields, not the compact box of the walk's date row.
+    expect(flat(screen.getByRole('button', { name: 'Durée : 1 h' })).paddingHorizontal).toBe(
+      lightTheme.fieldBox.paddingHorizontal,
+    );
+    await unmount();
+
+    await renderWithTheme(field('Trop long.'));
+    expect(screen.getByText('Trop long.')).toBeTruthy();
+    expect(screen.queryByText('3 h au maximum.')).toBeNull();
+  });
+
   it('turns its border to the error colour', async () => {
     await renderWithTheme(
       <DurationField

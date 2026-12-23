@@ -23,7 +23,6 @@ export const fr = {
     /** Right of the label line of an optional field (charter 4.10). */
     optional: 'Facultatif',
     delete: 'Supprimer',
-    edit: 'Modifier',
     back: 'Retour',
     /** Close icon at the left of a form header on Android (charter 5.2). */
     close: 'Fermer',
@@ -869,7 +868,6 @@ export const fr = {
     unread: '{count} message non lu|{count} messages non lus',
     /** Friend requests received, under the list. */
     requestsTitle: 'Demandes d’ami',
-    requestCaption: '{name} souhaite t’écrire',
   },
   /** A private or care conversation, opened from the Discussions tab. */
   conversation: {
@@ -1285,6 +1283,8 @@ export const fr = {
       'Présente ton chien pour pouvoir l’inscrire à des balades. Tu peux aussi le faire plus tard, depuis ton profil.',
     add: 'Ajouter un chien',
     addTitle: 'Nouveau chien',
+    /** « … » menu of the page of a dog. */
+    edit: 'Modifier le chien',
     editTitle: 'Modifier le chien',
     detailTitle: 'Chien',
     name: 'Nom',
@@ -1486,7 +1486,7 @@ export const fr = {
   },
   /** Toast (charter 4.16). */
   toast: {
-    /** The one action a toast may hold. */
+    /** An action a toast may hold; after a friend request, it is `conversation.write`. */
     undo: 'Annuler',
     /** After the action succeeded (charter 7): short, past tense, no exclamation. */
     souvenirPublished: 'Souvenir publié',
@@ -1823,12 +1823,11 @@ export const fr = {
       'Tes inscriptions, tes appareils, tes blocages et tes adhésions à des organisations sont supprimés. Les organisations dont tu es le seul responsable sont fermées.',
       'Tes messages dans les discussions et tes commentaires restent visibles, sans ton nom (« Compte supprimé »). Tes balades restent dans l’historique des autres personnes, sans organisateur.',
       'Tes signalements sont conservés, sans ton nom.',
-      'Tu es déconnecté. Si tu te reconnectes avec le même compte Apple ou Google, tu repartiras d’un compte neuf.',
+      'Tu es déconnecté. Si tu te reconnectes avec le même compte Apple ou Google, tu repartiras d’un compte neuf. Seule exception : si ton compte est suspendu, ou si une personne t’a bloqué, une empreinte de ton identifiant de connexion, qui ne permet pas de le retrouver, est gardée 12 mois au plus, pour que la suspension ou le blocage s’applique de nouveau.',
     ],
     confirmWord: 'SUPPRIMER',
     confirmField: 'Confirmation',
-    confirmHint: 'Pour confirmer, écris le mot {word}.',
-    /** Above the button, while it is disabled. */
+    /** Above the button, while it is disabled; also the hint of the field for a screen reader. */
     confirmReason: 'Écris {word} pour confirmer.',
     submit: 'Supprimer définitivement mon compte',
     failed: 'Le compte n’a pas pu être supprimé.',

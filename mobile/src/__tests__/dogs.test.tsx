@@ -77,22 +77,20 @@ describe('dog detail', () => {
     expect(screen.getByText('En longe')).toBeTruthy();
     expect(screen.getByText(/^\d+ ans$/)).toBeTruthy();
     expect(screen.getByText('Adore les balades en forêt.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.common.edit })).toBeTruthy();
-    // Delete is in the « … » menu, not a button of the content.
+    // Both are in the « … » menu, not buttons of the content.
+    expect(screen.queryByRole('button', { name: /^Modifier/ })).toBeNull();
     expect(screen.queryByRole('button', { name: t.common.delete })).toBeNull();
-    expect(await openMenu(dogMenu)).toEqual([t.common.delete]);
+    expect(await openMenu(dogMenu)).toEqual([t.dog.edit, t.common.delete]);
   });
 
-  it('docks « Modifier » as the one primary, with the facts as quiet cells under the header', async () => {
+  it('docks nothing (« Modifier » is in the menu, ADR 0077), with the facts as quiet cells under the header', async () => {
     mockApi({ [`GET ${dogPath}`]: () => ok(testDog) });
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
     await screen.findByText('Biscotte');
 
-    expect(
-      within(screen.getByTestId('screen-footer')).getByRole('button', { name: t.common.edit }),
-    ).toBe(screen.getByTestId('action-bar-primary'));
-    expect(screen.getAllByTestId('action-bar-primary')).toHaveLength(1);
+    expect(screen.queryByTestId('screen-footer')).toBeNull();
+    expect(screen.queryByTestId('action-bar-primary')).toBeNull();
     // The five facts are cells of one grid, each one element for a screen reader.
     const facts = within(screen.getByTestId('dog-facts'));
     expect(facts.getAllByLabelText(/ : /)).toHaveLength(5);
@@ -116,7 +114,6 @@ describe('dog detail', () => {
 
     expect(await screen.findByText(t.dog.noBreed)).toBeTruthy();
     expect(screen.getByText(t.dog.noBirthDate)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t.common.edit })).toBeNull();
     expect(await openMenu(dogMenu)).toEqual([t.report.action]);
     // The owner is reached through « Ses humains », not through a button of its own.
     expect(screen.queryByText('Voir le propriétaire')).toBeNull();
@@ -230,8 +227,8 @@ describe('dog detail', () => {
       });
       await signIn();
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
-      expect(await screen.findByRole('button', { name: t.common.edit })).toBeTruthy();
-      expect(await openMenu(dogMenu)).toEqual(['Ne plus m’occuper de Biscotte']);
+      await screen.findByText('Biscotte');
+      expect(await openMenu(dogMenu)).toEqual([t.dog.edit, 'Ne plus m’occuper de Biscotte']);
     });
 
     it('offers only to report when I am not a member', async () => {
@@ -242,7 +239,6 @@ describe('dog detail', () => {
       await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}` });
       await screen.findByText('Biscotte');
       expect(await openMenu(dogMenu)).toEqual([t.report.action]);
-      expect(screen.queryByRole('button', { name: t.common.edit })).toBeNull();
     });
   });
 
@@ -488,7 +484,7 @@ describe('dog form', () => {
     await signIn();
     await renderRouter(APP_DIR, { initialUrl: '/profile' });
     await fireEvent.press(await screen.findByText('Biscotte'));
-    await fireEvent.press(await screen.findByRole('button', { name: t.common.edit }));
+    await chooseFromMenu(dogMenu, t.dog.edit);
 
     const name = await screen.findByDisplayValue('Biscotte');
     await fireEvent.changeText(name, 'Biscotte II');

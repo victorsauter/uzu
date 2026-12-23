@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { errorMessage } from '@/api/errors';
 import { enumLabel, format, plural, t } from '@/strings';
 import {
-  useAcceptFriendRequest,
   useCancelFriendRequest,
   useFriendRequests,
   useFriends,
@@ -26,11 +25,11 @@ import {
   SectionHeader,
   SkeletonList,
   TextLink,
-  useToast,
 } from '@/components';
 import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
+import { useAcceptFriend } from '@/lib/useAcceptFriend';
 
 function MoreButton({
   visible,
@@ -74,8 +73,7 @@ function MyFriends() {
   const suggestions = useFriendSuggestions();
   const friends = useFriends();
   const publicMe = usePublicUser(me?.id ?? '');
-  const accept = useAcceptFriendRequest();
-  const toast = useToast();
+  const { accept, isPending: accepting } = useAcceptFriend();
   const ignore = useIgnoreFriendRequest();
   const cancel = useCancelFriendRequest();
   const send = useSendFriendRequest();
@@ -117,7 +115,7 @@ function MyFriends() {
   const sentFailed = sent.isError && !sent.data;
   const receivedShown = receivedItems.length > 0 || receivedFailed;
   const suggestionsShown = suggestionItems.length > 0 || suggestionsFailed;
-  const answering = accept.isPending || ignore.isPending;
+  const answering = accepting || ignore.isPending;
 
   return (
     <ListScreen
@@ -164,10 +162,7 @@ function MyFriends() {
                       disabled={answering}
                       onPress={() =>
                         write(() =>
-                          accept.mutate(request.id, {
-                            ...options,
-                            onSuccess: () => toast.show({ message: t.toast.friendAccepted }),
-                          }),
+                          accept({ friendshipId: request.id, userId: request.user.id }, options),
                         )
                       }
                     />

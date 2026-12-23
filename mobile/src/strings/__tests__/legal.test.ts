@@ -152,6 +152,21 @@ describe('the V2 topics', () => {
   });
 });
 
+describe('the fingerprint kept after the deletion of a suspended or blocked account', () => {
+  const retention = privacy.sections.find((s) => s.title.startsWith('Durée de conservation'))!;
+  const paragraph = retention.paragraphs.find((text) => /empreinte/.test(text))!;
+
+  it('says when it is kept, what it is for, for how long, and that no other account leaves one', () => {
+    expect(paragraph).toMatch(/Si ton compte est suspendu, ou si une personne t’a bloqué/);
+    expect(paragraph).toMatch(/ne permet pas de le retrouver/);
+    expect(paragraph).toMatch(/appliquer de nouveau la suspension ou le blocage/);
+    expect(paragraph).toMatch(/même compte Apple ou Google/);
+    expect(paragraph).toMatch(/Pour tout autre compte, aucune empreinte n’est gardée/);
+    // The value of the API, to validate: inside a marker, like the 90 days.
+    expect(markers(paragraph).some((marker) => /12 MOIS/.test(marker))).toBe(true);
+  });
+});
+
 describe('the markers left for the owner and the lawyer', () => {
   const found = markers(allText);
 

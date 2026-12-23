@@ -1,5 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 
 import type { ReportStatus } from '@/api/enums';
 import type { AdminReport, AdminReportContent } from '@/api/types';
@@ -474,6 +474,31 @@ describe('a report about a content', () => {
       await pressAlert(alert, t.admin.removeConfirm);
 
       expect(await screen.findByText(t.errors['report.no_content'])).toBeTruthy();
+    });
+
+    it('shows the refusal in the banner at the top of the page, and scrolls back to it', async () => {
+      const alert = jest.spyOn(Alert, 'alert');
+      const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+      serveReport(commentReport(), {
+        [`POST ${removePath}`]: () => problemResponse(409, 'report.no_content'),
+      });
+      await openAt(`/admin/reports/${reportId}`);
+      await fireEvent.changeText(await screen.findByLabelText(t.admin.removeReason), 'Insulte');
+      await fireEvent.press(screen.getByRole('button', { name: t.admin.removeButton }));
+      scrollTo.mockClear();
+      await pressAlert(alert, t.admin.removeConfirm);
+
+      const refusal = t.errors['report.no_content'];
+      await screen.findByText(refusal);
+      const title = enumLabel('ReportType', 'Harassment');
+      // Texts come back in tree order: the banner is above the title, and said once.
+      const texts = screen.getAllByText(/./).map((node) => node.props.children as unknown);
+      expect(texts.filter((text) => text === refusal || text === title)).toEqual([refusal, title]);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+
+      // The next action starts with a clean page.
+      await fireEvent.press(screen.getByRole('button', { name: t.admin.markReviewed }));
+      await waitFor(() => expect(screen.queryByText(refusal)).toBeNull());
     });
   });
 

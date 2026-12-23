@@ -2,17 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
-import {
-  conversationKeys,
-  findDirectConversation,
-  inboxItems,
-  useInbox,
-} from '@/api/conversations';
+import { conversationKeys, inboxItems, useInbox } from '@/api/conversations';
 import { useNextWalk } from '@/api/agenda';
 import { errorMessage } from '@/api/errors';
-import { useAcceptFriendRequest, useFriendRequests, useIgnoreFriendRequest } from '@/api/friends';
+import { useFriendRequests, useIgnoreFriendRequest } from '@/api/friends';
 import { flattenPages } from '@/api/paging';
-import type { ConversationFilter, ConversationSummary, FriendRequest } from '@/api/types';
+import type { ConversationFilter, ConversationSummary } from '@/api/types';
 import {
   AgendaButton,
   Banner,
@@ -29,13 +24,13 @@ import {
   SkeletonList,
   Text,
   useTabBarInset,
-  useToast,
 } from '@/components';
 import { useSession } from '@/auth';
 import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { inboxCaption, unreadConversations } from '@/lib/inbox';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
+import { useAcceptFriend } from '@/lib/useAcceptFriend';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -67,8 +62,8 @@ function InboxSkeleton() {
  * the care conversations, newest activity first (one grouped card of rows of 68, charter 6.5), narrowed by « Toutes », « Balades », « Privées »
  * and « Gardes ». A walk discussion opens the walk's « Discussion de la balade », any other
  * conversation its own screen. At the top of the list, « Demandes d’ami »: the friend requests I
- * received, with their message; accepting one opens the conversation it starts. No real time (ADR 0008): read
- * again when the tab comes back in front and on pull to refresh.
+ * received, with their message; accepting one stays here, with « Écrire » in its toast (ADR 0077).
+ * No real time (ADR 0008): read again when the tab comes back in front and on pull to refresh.
  */
 export default function InboxScreen() {
   const router = useGuardedRouter();
@@ -80,8 +75,7 @@ export default function InboxScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const inbox = useInbox(filter);
   const requests = useFriendRequests('Received');
-  const accept = useAcceptFriendRequest();
-  const toast = useToast();
+  const { accept, isPending: accepting } = useAcceptFriend();
   const ignore = useIgnoreFriendRequest();
   const nextWalk = useNextWalk();
   const items = useMemo(() => inboxItems(inbox.data), [inbox.data]);
@@ -126,29 +120,6 @@ export default function InboxScreen() {
 
   const onError = (error: unknown) => setActionError(errorMessage(error));
 
-  /** Accepting makes us friends and opens our conversation, with the request's message in it. */
-  function acceptRequest(request: FriendRequest) {
-    setActionError(null);
-    accept.mutate(request.id, {
-      onError,
-      onSuccess: async () => {
-        toast.show({ message: t.toast.friendAccepted });
-        let conversationId: string | null = null;
-        try {
-          conversationId = await findDirectConversation(request.user.id);
-        } catch {
-          conversationId = null;
-        }
-        void queryClient.invalidateQueries({ queryKey: conversationKeys.all });
-        if (conversationId) {
-          router.push({ pathname: '/conversations/[id]', params: { id: conversationId } });
-        } else {
-          router.push({ pathname: '/users/[id]', params: { id: request.user.id } });
-        }
-      },
-    });
-  }
-
   // « Ta prochaine balade », when a walk of mine is coming: the first block of the list.
   const upcoming = nextWalk.walk;
   const nextWalkCard =
@@ -179,7 +150,6 @@ export default function InboxScreen() {
           <FriendRow
             key={request.id}
             user={request.user}
-            subtitle={format(t.inbox.requestCaption, { name: request.user.displayName })}
             message={request.message}
             onPress={() =>
               router.push({ pathname: '/users/[id]', params: { id: request.user.id } })
@@ -196,8 +166,11 @@ export default function InboxScreen() {
                   })}
                   variant="tonal"
                   size="sm"
-                  disabled={accept.isPending || ignore.isPending}
-                  onPress={() => acceptRequest(request)}
+                  disabled={accepting || ignore.isPending}
+                  onPress={() => {
+                    setActionError(null);
+                    accept({ friendshipId: request.id, userId: request.user.id }, { onError });
+                  }}
                 />
                 <Button
                   label={t.friends.ignore}
@@ -206,7 +179,7 @@ export default function InboxScreen() {
                   })}
                   variant="plain"
                   size="sm"
-                  disabled={accept.isPending || ignore.isPending}
+                  disabled={accepting || ignore.isPending}
                   onPress={() => {
                     setActionError(null);
                     ignore.mutate(request.id, { onError });

@@ -62,9 +62,12 @@ export default function ReportScreen() {
 function ReportDetail({ id }: { id: string }) {
   const { spacing } = useTheme();
   const report = useAdminReport(id);
+  // Refusal of any action of the page: a banner at its top (ADR 0077).
+  const [actionError, setActionError] = useState<string | null>(null);
   const data = report.data;
   return (
     <DetailScreen
+      scrollToTopOn={actionError}
       status={report.isPending ? 'loading' : report.isError ? 'error' : 'ready'}
       loading={<SkeletonList shape="detail" count={1} />}
       error={{
@@ -75,6 +78,7 @@ function ReportDetail({ id }: { id: string }) {
       header={
         data ? (
           <View style={{ gap: spacing.sm }}>
+            {actionError ? <Banner live message={actionError} /> : null}
             <Text variant="title">{enumLabel('ReportType', data.type)}</Text>
             <Text color="textMuted">{reportSubject(data)}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
@@ -90,7 +94,7 @@ function ReportDetail({ id }: { id: string }) {
           <FactsCard report={data} />
           <ContentCard report={data} />
           <PeopleCard report={data} />
-          <ActionsCard report={data} />
+          <ActionsCard report={data} onError={setActionError} />
         </>
       ) : null}
     </DetailScreen>
@@ -217,14 +221,20 @@ const statusLabel: Record<ReportStatus, string> = {
 };
 
 /** What the state of the report allows: change its status, remove or restore its content, suspend or reinstate the person. */
-function ActionsCard({ report }: { report: AdminReport }) {
+function ActionsCard({
+  report,
+  onError,
+}: {
+  report: AdminReport;
+  /** The refusal to show at the top of the page, or `null` when an action starts. */
+  onError: (message: string | null) => void;
+}) {
   const { spacing } = useTheme();
   const updateStatus = useUpdateReportStatus(report.id);
   const restore = useRestoreReportContent(report.id);
-  const [error, setError] = useState<string | null>(null);
 
-  const fail = (cause: unknown) => setError(errorMessage(cause));
-  const start = () => setError(null);
+  const fail = (cause: unknown) => onError(errorMessage(cause));
+  const start = () => onError(null);
 
   function changeStatus(next: ReportStatus) {
     start();
@@ -249,12 +259,6 @@ function ActionsCard({ report }: { report: AdminReport }) {
     <>
       <SectionHeader title={t.admin.actionsTitle} />
       <Card style={{ gap: spacing.md }}>
-        {error ? (
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
-
         <View style={{ gap: spacing.sm }}>
           <Text variant="label">{t.admin.statusTitle}</Text>
           {nextStatuses(report.status).map((next) => (

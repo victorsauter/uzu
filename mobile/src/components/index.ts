@@ -57,6 +57,7 @@ export { CommentComposer, type CommentComposerProps } from './CommentComposer';
 export { CommentRow, type CommentRowProps } from './CommentRow';
 export { DateField, type DateFieldProps } from './DateField';
 export { DateTimeField, type DateTimeFieldProps } from './DateTimeField';
+export { DurationField, type DurationFieldProps } from './DurationField';
 export { FieldFrame, FieldMessage, FieldRow } from './FieldShell';
 export { DogBuddies, type DogBuddiesProps } from './DogBuddies';
 export { DogCard, DogTile, dogSummary } from './DogCard';

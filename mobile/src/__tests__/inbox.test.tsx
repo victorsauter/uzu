@@ -462,7 +462,8 @@ describe('the « Demandes » section', () => {
   it('lists the friend requests I received, with their message', async () => {
     await openInbox(inboxRoutes({}, [nadiaRequest]));
     expect(await screen.findByText(t.inbox.requestsTitle)).toBeTruthy();
-    expect(screen.getByText(format(t.inbox.requestCaption, { name: 'Nadia K.' }))).toBeTruthy();
+    // The name, the message and the buttons, as in « Mes amis »: no caption (ADR 0077).
+    expect(screen.queryByText(/souhaite t’écrire/)).toBeNull();
     expect(screen.getByText(nadiaRequest.message!)).toBeTruthy();
     expect(
       screen.getByRole('button', { name: format(t.friends.acceptA11y, { name: 'Nadia K.' }) }),
@@ -494,7 +495,7 @@ describe('the « Demandes » section', () => {
     expect(screen.queryByText(t.inbox.requestsTitle)).toBeNull();
   });
 
-  it('opens the conversation the request starts once accepted', async () => {
+  it('stays on the tab once accepted, and opens the conversation with « Écrire » in the toast', async () => {
     const nadiaConversation: ConversationSummary = {
       ...directConversation,
       id: 'c0c0c0c0-0000-4000-8000-0000000000a1',
@@ -530,9 +531,14 @@ describe('the « Demandes » section', () => {
       }),
     );
 
-    await waitFor(() => expect(screen).toHavePathname(`/conversations/${nadiaConversation.id}`));
     expect(await screen.findByText(t.toast.friendAccepted)).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/accept'))).toBe(true);
+    await waitFor(() => expect(screen.queryByText(t.inbox.requestsTitle)).toBeNull());
+    expect(screen).toHavePathname('/inbox');
+
+    await fireEvent.press(screen.getByRole('button', { name: t.conversation.write }));
+    await waitFor(() => expect(screen).toHavePathname(`/conversations/${nadiaConversation.id}`));
+    expect(screen.queryByText(t.toast.friendAccepted)).toBeNull();
   });
 
   it('ignores a request silently: it leaves the list, nothing opens', async () => {

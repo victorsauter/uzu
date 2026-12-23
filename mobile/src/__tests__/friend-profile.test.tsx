@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 
 import type { PublicUser, UserSummary } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
@@ -149,6 +150,42 @@ describe('social proof on a profile', () => {
   });
 });
 
+describe('my own profile, as the others see it', () => {
+  it('speaks in the first person', async () => {
+    mockApi({
+      [`GET /api/v1/users/${testUser.id}`]: () =>
+        ok(
+          publicUser({
+            id: testUser.id,
+            displayName: testUser.displayName,
+            friendCount: 4,
+            reviews: { count: 2, average: 4.5 },
+          }),
+        ),
+      'GET /api/v1/me/blocks': () => ok([]),
+    });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/users/${testUser.id}` });
+
+    expect(await screen.findByText('Mes chiens')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '4 amis' }).props.accessibilityHint).toBe('Mes amis');
+    expect(screen.getByRole('button', { name: /avis/ }).props.accessibilityHint).toBe('Avis reçus');
+    // The name is said once, as the title; no label talks about me as about someone else.
+    expect(screen.getAllByText(new RegExp(testUser.displayName))).toHaveLength(1);
+    expect(screen.queryByHintText(new RegExp(testUser.displayName))).toBeNull();
+  });
+
+  it('keeps the third person on the profile of someone else', async () => {
+    await openProfile(
+      publicUser({ friendCount: 2, friendshipState: 'Friend', friendshipId, dogs: [] }),
+    );
+    expect(screen.getByText('Les chiens de Hugo Bernard')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '2 amis' }).props.accessibilityHint).toBe(
+      'Voir les amis de Hugo Bernard',
+    );
+  });
+});
+
 describe('friend count', () => {
   it('shows the count of anyone, in the singular for 0 and 1', async () => {
     await openProfile(publicUser({ friendCount: 1 }));
@@ -295,6 +332,57 @@ describe('friend button', () => {
     expect(await screen.findByRole('button', { name: '4 amis' })).toBeTruthy();
     expect(await screen.findByText(t.toast.friendAccepted)).toBeTruthy();
     expect(calls.some((call) => call.path.endsWith('/accept'))).toBe(true);
+    expect(screen).toHavePathname(`/users/${otherUser.id}`);
+  });
+
+  describe('« Écrire » in the toast of an accepted request', () => {
+    async function accept(conversations: unknown[]) {
+      const received = publicUser({ friendshipState: 'RequestReceived', friendshipId });
+      const server = serverProfile(received);
+      const { calls } = await openProfile(received, {
+        [`GET ${userPath}`]: server.get,
+        [`POST /api/v1/friend-requests/${friendshipId}/accept`]: () => {
+          server.become({ friendshipState: 'Friend' });
+          return ok({ friendshipId, state: 'Friend' });
+        },
+        'GET /api/v1/me/conversations': () => ok({ items: conversations, next: null }),
+      });
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: format(t.friends.acceptA11y, { name: 'Hugo Bernard' }),
+        }),
+      );
+      await screen.findByText(t.toast.friendAccepted);
+      // The « Écrire » of the profile itself is named « Écrire à Hugo Bernard ».
+      await fireEvent.press(screen.getByRole('button', { name: t.conversation.write }));
+      await waitFor(() =>
+        expect(calls.some((call) => call.path.includes('filter=Direct'))).toBe(true),
+      );
+    }
+
+    it('opens the conversation', async () => {
+      const id = 'c0c0c0c0-0000-4000-8000-0000000000b2';
+      await accept([
+        {
+          id,
+          kind: 'Direct',
+          title: otherUser.displayName,
+          avatars: [otherUser],
+          lastMessage: null,
+          unreadCount: 0,
+          walkId: null,
+          careRequestId: null,
+        },
+      ]);
+      await waitFor(() => expect(screen).toHavePathname(`/conversations/${id}`));
+    });
+
+    it('does not stack the same profile when the conversation is not found', async () => {
+      await accept([]);
+      await act(async () => {});
+      expect(screen).toHavePathname(`/users/${otherUser.id}`);
+      expect(router.canGoBack()).toBe(false);
+    });
   });
 
   it('ignores a request silently: no message, and the person goes back to « Ajouter en ami »', async () => {
@@ -358,6 +446,31 @@ describe('friend button', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.friends.send }));
 
     expect(await screen.findByText(t.errors[code])).toBeTruthy();
+  });
+
+  it('shows a refusal in the banner at the top of the page, and scrolls back to it', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    const received = publicUser({ friendshipState: 'RequestReceived', friendshipId });
+    await openProfile(received, {
+      [`POST /api/v1/friend-requests/${friendshipId}/accept`]: () =>
+        problemResponse(404, 'friend.not_found'),
+    });
+    scrollTo.mockClear();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: format(t.friends.acceptA11y, { name: 'Hugo Bernard' }) }),
+    );
+
+    const refusal = t.errors['friend.not_found'];
+    await screen.findByText(refusal);
+    // Texts come back in tree order: the banner is above the name, and said once.
+    const texts = screen.getAllByText(/./).map((node) => node.props.children as unknown);
+    expect(texts.filter((text) => text === refusal || text === 'Hugo Bernard')).toEqual([
+      refusal,
+      'Hugo Bernard',
+    ]);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(t.toast.friendAccepted)).toBeNull();
   });
 
   it('keeps what was typed when the request is refused', async () => {

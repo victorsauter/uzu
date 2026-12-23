@@ -9,7 +9,6 @@ import { useBlockedUsers, useBlockUser, useUnblockUser } from '@/api/blocks';
 import { findDirectConversation, useStartDirectConversation } from '@/api/conversations';
 import { errorMessage } from '@/api/errors';
 import {
-  useAcceptFriendRequest,
   useCancelFriendRequest,
   useIgnoreFriendRequest,
   useRemoveFriend,
@@ -42,11 +41,11 @@ import {
   TextField,
   type ActionMenuAction,
   useRefreshControl,
-  useToast,
 } from '@/components';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { usePullToRefresh } from '@/lib/hooks';
 import { reportHref } from '@/lib/report';
+import { useAcceptFriend } from '@/lib/useAcceptFriend';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -159,7 +158,8 @@ function WriteButton({
  * relie », « À propos » with the interests, the dogs and the « Garde » block (first for a member
  * without a dog). When it is not me, the « … » menu at the top right holds « Signaler » and
  * « Bloquer »; the friend action is the one primary button, « Écrire » and « Demander une garde »
- * are tonal.
+ * are tonal. A refused action is a banner at the top. My own profile, seen as the others see it,
+ * speaks in the first person: « Mes chiens », « Mes amis » (ADR 0077).
  */
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -173,13 +173,11 @@ export default function PublicProfileScreen() {
   const unblock = useUnblockUser();
   const sendRequest = useSendFriendRequest();
   const cancelRequest = useCancelFriendRequest();
-  const acceptRequest = useAcceptFriendRequest();
-  const toast = useToast();
+  const { accept, isPending: accepting } = useAcceptFriend();
   const ignoreRequest = useIgnoreFriendRequest();
   const removeFriend = useRemoveFriend();
   const myDogs = useMyDogs();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [friendError, setFriendError] = useState<string | null>(null);
   // The friend request and the first message are both written in place: whichever is open holds the
   // screen's `primary` button, and the other one stays `tonal` (charter 4.1).
   const [friendComposing, setFriendComposing] = useState(false);
@@ -248,13 +246,12 @@ export default function PublicProfileScreen() {
   const friendBusy =
     sendRequest.isPending ||
     cancelRequest.isPending ||
-    acceptRequest.isPending ||
+    accepting ||
     ignoreRequest.isPending ||
     removeFriend.isPending;
-  const friendOptions = { onError: (error: unknown) => setFriendError(errorMessage(error)) };
   /** Starts a friend write, forgetting the last refusal. */
   const friendWrite = (run: () => void) => () => {
-    setFriendError(null);
+    setActionError(null);
     run();
   };
 
@@ -270,7 +267,10 @@ export default function PublicProfileScreen() {
 
   const dogsSection = (
     <View>
-      <SectionHeader first title={format(t.profile.dogsOf, { name: displayName })} />
+      <SectionHeader
+        first
+        title={itsMe ? t.profile.myDogs : format(t.profile.dogsOf, { name: displayName })}
+      />
       {dogs.length === 0 ? (
         <Text color="textMuted">{t.profile.noDogsPublic}</Text>
       ) : (
@@ -352,28 +352,22 @@ export default function PublicProfileScreen() {
             state={friendshipState}
             name={displayName}
             busy={friendBusy}
-            error={friendError}
             primary={!writing}
             onComposingChange={setFriendComposing}
             onSend={(message) => {
-              setFriendError(null);
-              sendRequest.mutate({ userId: id, message }, friendOptions);
+              setActionError(null);
+              sendRequest.mutate({ userId: id, message }, { onError });
             }}
             onCancel={friendWrite(
-              () => friendshipId && cancelRequest.mutate(friendshipId, friendOptions),
+              () => friendshipId && cancelRequest.mutate(friendshipId, { onError }),
             )}
             onAccept={friendWrite(
-              () =>
-                friendshipId &&
-                acceptRequest.mutate(friendshipId, {
-                  ...friendOptions,
-                  onSuccess: () => toast.show({ message: t.toast.friendAccepted }),
-                }),
+              () => friendshipId && accept({ friendshipId, userId: id }, { onError }),
             )}
             onIgnore={friendWrite(
-              () => friendshipId && ignoreRequest.mutate(friendshipId, friendOptions),
+              () => friendshipId && ignoreRequest.mutate(friendshipId, { onError }),
             )}
-            onRemove={friendWrite(() => removeFriend.mutate(id, friendOptions))}
+            onRemove={friendWrite(() => removeFriend.mutate(id, { onError }))}
           />
         ) : null}
         {!itsMe && !blocked && canMessage ? (
@@ -407,12 +401,18 @@ export default function PublicProfileScreen() {
                   router.push(itsMe ? '/friends' : { pathname: '/friends', params: { userId: id } })
               : undefined
           }
-          friendsHint={format(t.friends.figureOpenA11y, { name: displayName })}
+          friendsHint={
+            itsMe ? t.friends.entry : format(t.friends.figureOpenA11y, { name: displayName })
+          }
           reviews={reviews}
           onReviewsPress={() =>
             router.push({ pathname: '/reviews/[userId]', params: { userId: id } })
           }
-          reviewsHint={format(t.review.figureOpenA11y, { name: displayName })}
+          reviewsHint={
+            itsMe
+              ? t.profile.activityReviews
+              : format(t.review.figureOpenA11y, { name: displayName })
+          }
         />
         {!itsMe && socialProof ? <SocialProof proof={socialProof} name={displayName} /> : null}
       </View>

@@ -20,8 +20,6 @@ export interface FriendButtonProps {
   name: string;
   /** A write is running: the buttons ignore presses. */
   busy?: boolean;
-  /** Message of the last refused write, already in French. */
-  error?: string | null;
   /** Sends the request; `message` is trimmed and empty when the person wrote none. */
   onSend: (message: string) => void;
   /** Cancels the request I sent. */
@@ -106,12 +104,12 @@ function AddFriend({ name, busy, onSend, primary, onComposingChange }: AddFriend
  * The friend action of a profile, which follows the state: « Ajouter en ami » (with a message of
  * 300 characters at most, optional), « Demande envoyée » (a tap cancels it), « Accepter » and
  * « Ignorer » for a request I received, « Ami » (a tap removes the friend, after a confirmation).
+ * A refused write is said by the screen, in the banner at its top (ADR 0077).
  */
 export function FriendButton({
   state,
   name,
   busy = false,
-  error,
   onSend,
   onCancel,
   onAccept,
@@ -132,9 +130,8 @@ export function FriendButton({
     });
   }
 
-  let content;
   if (state === 'None') {
-    content = (
+    return (
       <AddFriend
         name={name}
         busy={busy}
@@ -143,8 +140,9 @@ export function FriendButton({
         onComposingChange={onComposingChange}
       />
     );
-  } else if (state === 'RequestSent') {
-    content = (
+  }
+  if (state === 'RequestSent') {
+    return (
       <Button
         label={enumLabel('FriendshipState', 'RequestSent')}
         accessibilityHint={t.friends.sentHint}
@@ -153,8 +151,9 @@ export function FriendButton({
         onPress={onCancel}
       />
     );
-  } else if (state === 'RequestReceived') {
-    content = (
+  }
+  if (state === 'RequestReceived') {
+    return (
       <View style={{ gap: spacing.md }}>
         <Text color="textMuted">{format(t.friends.receivedCaption, { name })}</Text>
         <Button
@@ -173,26 +172,14 @@ export function FriendButton({
         />
       </View>
     );
-  } else {
-    content = (
-      <Button
-        label={enumLabel('FriendshipState', 'Friend')}
-        accessibilityHint={t.friends.friendHint}
-        variant="tonal"
-        loading={busy}
-        onPress={confirmRemove}
-      />
-    );
   }
-
   return (
-    <View style={{ gap: spacing.sm }}>
-      {content}
-      {error ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
-    </View>
+    <Button
+      label={enumLabel('FriendshipState', 'Friend')}
+      accessibilityHint={t.friends.friendHint}
+      variant="tonal"
+      loading={busy}
+      onPress={confirmRemove}
+    />
   );
 }

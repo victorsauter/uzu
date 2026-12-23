@@ -157,12 +157,24 @@ describe('delete my account', () => {
     }
   });
 
+  it('says what is kept when a suspended or blocked account is deleted, and only then', () => {
+    const last = t.deleteAccount.consequences.at(-1)!;
+    expect(last).toMatch(/tu repartiras d’un compte neuf/);
+    expect(last).toMatch(/si ton compte est suspendu, ou si une personne t’a bloqué/);
+    expect(last).toMatch(/12 mois au plus/);
+  });
+
   it('requires the confirmation word before anything is sent', async () => {
     const { calls } = mockApi({});
     await openAt('/delete-account');
     const button = await screen.findByRole('button', { name: t.deleteAccount.submit });
     expect(button.props.accessibilityState.disabled).toBe(true);
+    // Said once on screen, above the button; a screen reader also hears it on the field.
+    expect(screen.getAllByText(/SUPPRIMER/)).toHaveLength(1);
     expect(screen.getByText('Écris SUPPRIMER pour confirmer.')).toBeTruthy();
+    expect(screen.getByLabelText(t.deleteAccount.confirmField).props.accessibilityHint).toBe(
+      'Écris SUPPRIMER pour confirmer.',
+    );
 
     await fireEvent.changeText(screen.getByLabelText(t.deleteAccount.confirmField), 'oups');
     await fireEvent.press(button);

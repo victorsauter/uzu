@@ -14,6 +14,7 @@ import { conversationKeys, feedKeys, friendKeys, profileKeys } from './keys';
 import { cursorPaging, flattenPages, type Pages } from './paging';
 import { writeOptimistically, type OptimisticPart } from './optimistic';
 import { cachedMeId, usersChanged } from './profile';
+import { setDataKeepingRefusal } from './refusals';
 import type { Friend, FriendRequest, FriendSuggestion, PublicUser } from './types';
 
 export { friendKeys };
@@ -209,22 +210,24 @@ function answeredRequestParts(friendshipId: string, next: ProfileFriendship): Op
 
 /**
  * Shows the new state on a loaded profile at once, before the refetch. The answer of a send is the
- * same whatever happened on the other side (ignored, blocked): the app takes it as it comes.
+ * same whatever happened on the other side (ignored, blocked): the app takes it as it comes, and it
+ * does not bring back a profile that is hidden. The other profiles are not written at all: even the
+ * same data written again would count as just received.
  */
 function setProfileState(
   queryClient: QueryClient,
   change: { userId: string } | { friendshipId: string },
   next: ProfileFriendship,
 ): void {
-  queryClient.setQueriesData<ProfileFriendship & { id?: string }>(
-    { queryKey: profileKeys.users },
-    (user) => {
-      if (!user) return user;
-      const concerned =
-        'userId' in change ? user.id === change.userId : user.friendshipId === change.friendshipId;
-      return concerned ? { ...user, ...next } : user;
-    },
-  );
+  const profiles = queryClient.getQueriesData<ProfileFriendship & { id?: string }>({
+    queryKey: profileKeys.users,
+  });
+  for (const [queryKey, user] of profiles) {
+    if (!user) continue;
+    const concerned =
+      'userId' in change ? user.id === change.userId : user.friendshipId === change.friendshipId;
+    if (concerned) setDataKeepingRefusal(queryClient, queryKey, { ...user, ...next });
+  }
 }
 
 export interface SendFriendRequestInput {

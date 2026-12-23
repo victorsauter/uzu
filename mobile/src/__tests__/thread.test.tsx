@@ -474,6 +474,7 @@ describe('a thread that cannot be read again', () => {
     read.fail(status, code);
     await comeBackAfter(1);
     await read.refused();
+    return read;
   }
 
   it.each([
@@ -496,8 +497,15 @@ describe('a thread that cannot be read again', () => {
   });
 
   it('still hides the messages from someone who is no longer a participant', async () => {
-    await comeBackWithDraft(messagesPath, 403, 'message.forbidden');
+    const read = await comeBackWithDraft(messagesPath, 403, 'message.forbidden');
 
+    expect(screen.getByText(t.thread.hiddenReason)).toBeTruthy();
+    expect(screen.queryByText('On se gare où ?')).toBeNull();
+
+    // A read that then fails for a passing reason changes neither the reason nor what is hidden.
+    read.fail();
+    await comeBackAfter(1);
+    await read.refused();
     expect(screen.getByText(t.thread.hiddenReason)).toBeTruthy();
     expect(screen.queryByText('On se gare où ?')).toBeNull();
   });

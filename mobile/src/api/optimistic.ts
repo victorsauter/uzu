@@ -1,6 +1,7 @@
 import type { QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query';
 
 import { keepOffDisk } from './persistence';
+import { setDataKeepingRefusal } from './refusals';
 
 /** One part of an optimistic write: the queries it may touch and how their data changes. */
 export interface OptimisticPart {
@@ -37,7 +38,9 @@ interface Touched {
  * - the touched queries stay out of the saved cache (`keepOffDisk`) until `release()`: an app
  *   killed before the answer restores the last confirmed data, or nothing, and reads it again,
  *   never the optimistic state. After `rollback()` and the invalidation of `onSettled`, the next
- *   save writes the server's state.
+ *   save writes the server's state;
+ * - a query the API refused for good stays refused, through the write and its rollback
+ *   (`setDataKeepingRefusal`).
  */
 export async function writeOptimistically(
   queryClient: QueryClient,
@@ -66,13 +69,13 @@ export async function writeOptimistically(
   }
   const release = keepOffDisk(touched.map(({ queryKey }) => queryKey));
   for (const { queryKey, next, updatedAt } of touched) {
-    queryClient.setQueryData(queryKey, next, { updatedAt });
+    setDataKeepingRefusal(queryClient, queryKey, next, { updatedAt });
   }
 
   return {
     rollback() {
       for (const { queryKey, previous, updatedAt } of touched) {
-        queryClient.setQueryData(queryKey, previous, { updatedAt });
+        setDataKeepingRefusal(queryClient, queryKey, previous, { updatedAt });
       }
     },
     release,

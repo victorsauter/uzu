@@ -207,7 +207,9 @@ describe('create', () => {
       screen.getByRole('radio', { name: enumLabel('OrganizationKind', 'Club') }),
     );
     await fireEvent.press(screen.getByRole('button', { name: t.organization.createSubmit }));
-    expect(await screen.findByText(t.errors['organization.too_many_pending'])).toBeTruthy();
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['organization.too_many_pending'],
+    );
   });
 });
 

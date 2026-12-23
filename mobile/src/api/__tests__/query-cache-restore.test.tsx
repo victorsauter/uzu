@@ -20,12 +20,12 @@ jest.mock('react-native-gesture-handler', () => ({
   GestureHandlerRootView: jest.requireActual<typeof import('react-native')>('react-native').View,
 }));
 
-interface KvMock {
+interface SqliteMock {
   __store: Map<string, string>;
-  getItemAsync: jest.Mock;
+  __database: { getFirstAsync: jest.Mock };
 }
-const kv = () => jest.requireMock<KvMock>('expo-sqlite/kv-store');
-const saved = () => kv().__store.get(CACHE_STORAGE_KEY);
+const sqlite = () => jest.requireMock<SqliteMock>('expo-sqlite');
+const saved = () => sqlite().__store.get(CACHE_STORAGE_KEY);
 
 const WALKS_KEY = ['walks', 'mine'];
 
@@ -71,7 +71,7 @@ function makeSavedDataOld() {
     clientState: { queries: { state: { dataUpdatedAt: number } }[] };
   };
   for (const query of payload.clientState.queries) query.state.dataUpdatedAt -= 60_000;
-  kv().__store.set(CACHE_STORAGE_KEY, JSON.stringify(payload));
+  sqlite().__store.set(CACHE_STORAGE_KEY, JSON.stringify(payload));
 }
 
 async function signIn(id = testUser.id) {
@@ -108,10 +108,10 @@ describe('saved query cache, wired to the session', () => {
     makeSavedDataOld();
 
     let finishRead!: () => void;
-    const original = kv().getItemAsync.getMockImplementation()!;
-    kv().getItemAsync.mockImplementationOnce(async (key: string) => {
+    const original = sqlite().__database.getFirstAsync.getMockImplementation()!;
+    sqlite().__database.getFirstAsync.mockImplementationOnce(async (sql: string, key: string) => {
       await new Promise<void>((resolve) => (finishRead = resolve));
-      return original(key);
+      return original(sql, key);
     });
     const request = answer({ walks: ['fresh'] });
     await launch(request);
@@ -145,7 +145,7 @@ describe('saved query cache, wired to the session', () => {
   });
 
   it('does not restore a cache saved by another version of the data', async () => {
-    kv().__store.set(
+    sqlite().__store.set(
       CACHE_STORAGE_KEY,
       JSON.stringify({
         timestamp: Date.now(),
@@ -249,10 +249,10 @@ describe('saved query cache, wired to the session', () => {
     expect(saved()).not.toContain(response.refreshToken);
     expect(saved()).not.toMatch(/accessToken|refreshToken/);
     // The tokens are kept in the secure storage, not in the cache storage.
-    expect([...kv().__store.values()].join()).not.toContain(response.refreshToken);
+    expect([...sqlite().__store.values()].join()).not.toContain(response.refreshToken);
 
     await act(() => sessionStore.clear());
     await pastTheThrottle();
-    expect(kv().__store.size).toBe(0);
+    expect(sqlite().__store.size).toBe(0);
   });
 });

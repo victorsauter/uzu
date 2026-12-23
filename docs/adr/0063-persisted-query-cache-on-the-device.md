@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 03/12/2026
 - **Refines:** [ADR 0013](0013-api-client-and-data-cache.md) and [ADR 0014](0014-mobile-session.md).
+- **Refined by:** [ADR 0076](0076-saved-cache-out-of-ios-backups.md) (the cache is kept out of the iOS device backups; on iOS it is no longer saved in Expo Go).
 
 ## Context
 

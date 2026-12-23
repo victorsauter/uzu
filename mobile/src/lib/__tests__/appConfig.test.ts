@@ -17,6 +17,18 @@ import { APP_URL_SCHEME } from '../appLinks';
 
 const context = { config: {} } as ConfigContext;
 
+/** The project has no Node types (they would change the app's globals): the file system is typed here. */
+const fs = jest.requireActual<{
+  existsSync(path: string): boolean;
+  readFileSync(path: string): Uint8Array;
+  readFileSync(path: string, encoding: 'utf8'): string;
+}>('node:fs');
+const mobileRoot = (expect.getState().testPath ?? '').replace(
+  /[\\/]src[\\/]lib[\\/]__tests__[\\/][^\\/]+$/,
+  '',
+);
+const resolve = (path: string) => `${mobileRoot}/${path.replace(/^\.\//, '')}`;
+
 /** A complete, valid `production` environment. */
 const production = {
   EAS_BUILD_PROFILE: 'production',
@@ -154,6 +166,24 @@ describe('assertDistributionConfig', () => {
       }),
     ).toThrow(/"preview"[\s\S]*https:\/\/[\s\S]*EXPO_PUBLIC_DEV_LOGIN/);
   });
+});
+
+describe('Android backup rules (ADR 0076)', () => {
+  it('come from expo-secure-store, with its default option', () => {
+    expect(createConfig(context, {}).plugins).toContain('expo-secure-store');
+  });
+
+  // An `include` makes the system back up only what is listed: the files of the app, where
+  // `expo-sqlite` keeps the saved query cache on Android, are then left out.
+  it.each(['secure_store_backup_rules', 'secure_store_data_extraction_rules'])(
+    'include the shared preferences only (%s)',
+    (rules) => {
+      const folder = 'node_modules/expo-secure-store/android/src/main/res/xml';
+      const xml = fs.readFileSync(resolve(`${folder}/${rules}.xml`), 'utf8');
+      const included = [...xml.matchAll(/<include domain="(\w+)"/g)].map((match) => match[1]);
+      expect(new Set(included)).toEqual(new Set(['sharedpref']));
+    },
+  );
 });
 
 describe('createConfig', () => {
@@ -383,18 +413,6 @@ describe('brand colours', () => {
 });
 
 describe('brand assets (ADR 0044)', () => {
-  /** The project has no Node types (they would change the app's globals): the file system is typed here. */
-  const fs = jest.requireActual<{
-    existsSync(path: string): boolean;
-    readFileSync(path: string): Uint8Array;
-    readFileSync(path: string, encoding: 'utf8'): string;
-  }>('node:fs');
-  const mobileRoot = (expect.getState().testPath ?? '').replace(
-    /[\\/]src[\\/]lib[\\/]__tests__[\\/][^\\/]+$/,
-    '',
-  );
-  const resolve = (path: string) => `${mobileRoot}/${path.replace(/^\.\//, '')}`;
-
   /** Width, height and colour type (2 = RGB, 6 = RGBA) read from the PNG header. */
   function pngHeader(path: string) {
     const bytes = fs.readFileSync(resolve(path));

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type PropsWithChildren } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { cacheStorage } from '@/api/cacheStorage';
 import { clearPersistedCache } from '@/api/persistence';
 import { QueryCacheProvider } from '@/api/QueryCacheProvider';
 import { connectQueryEventsToReactNative, createQueryClient } from '@/api/queryClient';
@@ -36,6 +37,9 @@ export function AppProviders({
   const displayFont = useDisplayFont();
 
   useEffect(() => connectQueryEventsToReactNative(), []);
+
+  // Signed in or not: a saved cache left by an earlier version must not stay in the device backups (ADR 0076).
+  useEffect(() => void cacheStorage.prepare(), []);
 
   // Cached data belongs to the previous user, in memory and on the device (saved cache); so do an invitation link and a walk or care link kept for after a sign-in.
   // Called for every end of session (sign-out, expired or refused session, deleted account). The saved cache is erased right after the memory one: a write still waiting is dropped, not written.

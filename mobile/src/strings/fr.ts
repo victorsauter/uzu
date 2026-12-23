@@ -1969,7 +1969,6 @@ export const fr = {
   errors: {
     'photo.too_large': 'Cette photo est trop lourde (5 Mo au maximum).',
     'photo.unsupported_type': 'Ce format n’est pas accepté. Utilise une photo JPEG, PNG ou WebP.',
-    'photo.missing': 'Aucune photo n’a été envoyée.',
     'photo.not_found': 'Cette photo n’existe plus.',
     'carer.home_area_required':
       'Pour te montrer sur la carte, indique d’abord ta zone (où tu habites, à peu près).',

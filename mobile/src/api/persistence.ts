@@ -6,8 +6,8 @@ import {
 } from '@tanstack/react-query-persist-client';
 import { hashKey, type DehydratedState, type Query, type QueryKey } from '@tanstack/react-query';
 import Constants from 'expo-constants';
-import KeyValueStore from 'expo-sqlite/kv-store';
 
+import { cacheStorage, type KeyValueStorage } from './cacheStorage';
 import {
   adminKeys,
   calendarFeedKeys,
@@ -27,7 +27,7 @@ import { MESSAGES_PAGE_SIZE } from './messages';
  * usual rules. Everything about what is saved, for whom, for how long and how it
  * is erased lives in this file; `QueryCacheProvider` only wires it to the session.
  *
- * Stored in the key-value storage of `expo-sqlite`, not encrypted by the app. The
+ * Stored with `expo-sqlite`, out of the device backups (`cacheStorage.ts`, ADR 0076), not encrypted by the app. The
  * session tokens stay in `expo-secure-store` (`src/auth/sessionStore.ts`) and are
  * never part of a query: a test checks the saved payload.
  */
@@ -268,13 +268,6 @@ export function prepareForSaving(state: DehydratedState): DehydratedState {
 
 // ---- Storage and persister
 
-/** What the persistence needs from a key-value storage; `expo-sqlite/kv-store` fits. */
-export interface KeyValueStorage {
-  getItemAsync(key: string): Promise<string | null>;
-  setItemAsync(key: string, value: string): Promise<unknown>;
-  removeItemAsync(key: string): Promise<unknown>;
-}
-
 export interface QueryCachePersistence {
   /** To give to `persistQueryClientRestore` and `persistQueryClientSubscribe`. */
   persister: Persister;
@@ -373,7 +366,7 @@ export function createQueryCachePersistence(
 type StampedClient = PersistedClient & { epoch: number };
 
 /** The saved cache of the app. */
-export const queryCachePersistence = createQueryCachePersistence(KeyValueStore);
+export const queryCachePersistence = createQueryCachePersistence(cacheStorage.storage);
 
 /**
  * Erases the saved cache. Called with the in-memory cache clear whenever a

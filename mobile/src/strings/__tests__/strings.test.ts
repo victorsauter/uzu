@@ -131,7 +131,6 @@ describe('error messages', () => {
     'validation.failed',
     'photo.too_large',
     'photo.unsupported_type',
-    'photo.missing',
     'photo.not_found',
     'photo.draft_limit',
     'carer.home_area_required',

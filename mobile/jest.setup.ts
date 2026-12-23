@@ -36,8 +36,8 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
-// In-memory replacement for the key-value storage of expo-sqlite (the saved query cache), shared by
-// every test and emptied before each one. `__store` is the content, to read or write it directly.
+// In-memory replacement for the key-value storage of expo-sqlite (the saved query cache on Android),
+// shared by every test and emptied before each one. `__store` is the content, to read or write it directly.
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   const mock = {
@@ -56,6 +56,32 @@ jest.mock('expo-sqlite/kv-store', () => {
   return { __esModule: true, default: mock, ...mock };
 });
 
+// The database of the saved query cache on iOS (`src/api/cacheStorage.ts`), the platform of the tests.
+// Its content is apart from the key-value storage above, which is in the device backups on iOS: a cache
+// written to the wrong one is missing here. `__store` is the content, `__database` the open database.
+jest.mock('expo-sqlite', () => {
+  const store = new Map<string, string>();
+  const database = {
+    execAsync: jest.fn(async () => undefined),
+    getFirstAsync: jest.fn(async (_sql: string, key: string) => {
+      const value = store.get(key);
+      return value === undefined ? null : { value };
+    }),
+    runAsync: jest.fn(async (sql: string, key: string, value: string) => {
+      if (sql.startsWith('DELETE')) store.delete(key);
+      else store.set(key, value);
+    }),
+  };
+  return { __store: store, __database: database, openDatabaseAsync: jest.fn(async () => database) };
+});
+
+// The local native module that keeps a directory out of the iOS backups: it accepts every directory.
+jest.mock('./modules/backup-exclusion', () => ({
+  BackupExclusion: {
+    prepareDirectoryAsync: jest.fn(async (name: string) => `/library/${name}`),
+  },
+}));
+
 // A destination opened in one test must not count as « just opened » in the next.
 beforeEach(() => {
   resetNavigationGuard();
@@ -68,6 +94,7 @@ beforeEach(() => {
 beforeEach(() => {
   (jest.requireMock('expo-secure-store') as { __store: Map<string, string> }).__store.clear();
   (jest.requireMock('expo-sqlite/kv-store') as { __store: Map<string, string> }).__store.clear();
+  (jest.requireMock('expo-sqlite') as { __store: Map<string, string> }).__store.clear();
 });
 
 // The display typeface (ADR 0067) is never loaded in tests: `useFonts` answers « failed » by default,
@@ -89,19 +116,28 @@ jest.mock('expo-network', () => ({
 
 // expo-file-system's `File` is native. In tests it is a real `Blob` (Node's),
 // so multipart bodies built with it are encoded and can be read back.
+// `__files` holds the addresses of the files that exist, for `exists` and `delete()`.
 jest.mock('expo-file-system', () => {
+  const files = new Set<string>();
   const JPEG_MAGIC = [0xff, 0xd8, 0xff, 0xe0];
   class File extends Blob {
     readonly uri: string;
     readonly name: string;
-    constructor(uri: string) {
+    constructor(...parts: string[]) {
+      const uri = parts.join('/');
       const name = uri.split('/').pop() ?? 'file';
       super([new Uint8Array(JPEG_MAGIC)], { type: /\.jpe?g$/i.test(name) ? 'image/jpeg' : '' });
       this.uri = uri;
       this.name = name;
     }
+    get exists() {
+      return files.has(this.uri);
+    }
+    delete() {
+      files.delete(this.uri);
+    }
   }
-  return { File, Paths: {} };
+  return { __files: files, File, Paths: { document: 'file:///documents' } };
 });
 
 // Maps are native: in tests a map is a View that forwards its events (fire

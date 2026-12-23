@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-query-persist-client';
 
 import { adminKeys } from '../admin';
+import type { KeyValueStorage } from '../cacheStorage';
 import { calendarFeedKeys } from '../calendarFeed';
 import { messageKeys, MESSAGES_PAGE_SIZE } from '../messages';
 import { organizationKeys } from '../organizations';
@@ -26,7 +27,6 @@ import {
   prepareForSaving,
   shouldPersistMutation,
   shouldPersistQuery,
-  type KeyValueStorage,
   type QueryCachePersistence,
 } from '../persistence';
 import { placeKeys } from '../places';

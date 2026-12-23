@@ -1,4 +1,6 @@
+import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/index';
 import {
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -65,6 +67,11 @@ export interface ScreenProps {
    * last title stays visible) or `none`, for a thread whose list ends right on the docked bar.
    */
   footerGap?: 'section' | 'none';
+  /**
+   * Scrolls the content back to its top each time this becomes set: the refusal of an action started
+   * lower in the page, which is shown as a `Banner` at the top of the content.
+   */
+  scrollToTopOn?: string | null;
   /** Called with the vertical offset of the scroll view each time it scrolls (a compact header that appears). */
   onScrollOffset?: (y: number) => void;
   /** The colour behind the content, `background` by default: the walk page's sheet is `surface` in dark. */
@@ -172,12 +179,14 @@ export function Screen({
   avoidKeyboard = true,
   footer,
   footerGap = 'section',
+  scrollToTopOn,
   onScrollOffset,
   background = 'background',
 }: PropsWithChildren<ScreenProps>) {
   const { colors, spacing } = useTheme();
   const tabBarInset = useTabBarInset();
   const headerInset = useHeaderInsetBehavior();
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const ownScrollRef = useRef<ScrollViewInstance>(null);
   const scrollRef = externalScrollRef ?? ownScrollRef;
   const rootRef = useRef<ViewInstance>(null);
@@ -214,6 +223,12 @@ export function Screen({
     });
     return () => subscription.remove();
   }, [scroll, avoidKeyboard, scrollRef, windowTop, footerHeight, spacing.lg]);
+  // iOS: what the glass header covers of the scroll view. The system insets the content by as much,
+  // so its top is at a negative offset; 0 when the header does not lie over the screen.
+  const underHeader = headerInset === 'automatic' ? Math.max(0, headerHeight - windowTop) : 0;
+  useEffect(() => {
+    if (scrollToTopOn) scrollRef.current?.scrollTo({ y: -underHeader, animated: true });
+  }, [scrollToTopOn, underHeader, scrollRef]);
   // A docked footer takes the tab bar's place: the tab bar steps aside while this screen is on
   // top, and the content pads for the footer only.
   useHideTabBar(hasFooter && tabBarInset > 0);
@@ -250,6 +265,8 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
         // iOS: under a glass header the system insets the scroll below it (`useHeaderInsetBehavior`).
         contentInsetAdjustmentBehavior={headerInset}
+        // React Native clamps `scrollTo` at 0, under the header, unless this is on.
+        scrollToOverflowEnabled={Boolean(scrollToTopOn) && underHeader > 0}
         onScroll={(event) => {
           scrollOffset.current = event.nativeEvent.contentOffset.y;
           onScrollOffset?.(scrollOffset.current);

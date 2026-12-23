@@ -15,7 +15,7 @@ export {
   type SettingsDestructiveAction,
   type SettingsScreenProps,
 } from './SettingsScreen';
-export { stateSlot, type ScreenStateProps, type ScreenStatus } from './states';
+export { stateSlot, useRefreshControl, type ScreenStateProps, type ScreenStatus } from './states';
 export {
   DetailTopBar,
   isTopBarCompact,

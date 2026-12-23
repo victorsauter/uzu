@@ -23,6 +23,8 @@ export interface ListScreenProps extends ScreenStateProps {
   /** Safe-area edges: a tab screen keeps `top` and leaves `bottom` to the tab bar (default). */
   edges?: Edge[];
   scrollRef?: RefObject<ScrollViewInstance | null>;
+  /** Scrolls back to the top each time it becomes set: the refusal shown there (see `Screen`). */
+  scrollToTopOn?: string | null;
   testID?: string;
 }
 
@@ -41,6 +43,7 @@ export function ListScreen({
   onRefresh,
   edges = ['top', 'left', 'right'],
   scrollRef,
+  scrollToTopOn,
   testID,
   children,
   ...states
@@ -54,6 +57,7 @@ export function ListScreen({
       contentStyle={{ gap: spacing.md }}
       refreshControl={refreshControl}
       scrollRef={scrollRef}
+      scrollToTopOn={scrollToTopOn}
       testID={testID}
     >
       {greeting ??

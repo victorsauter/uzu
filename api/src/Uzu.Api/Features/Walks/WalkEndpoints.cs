@@ -197,7 +197,7 @@ public static class WalkEndpoints
             .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(results
-            .Select(r => WalkSearchResult.From(r.Row, r.Distance, LaterLotFields.For(r.Row)))
+            .Select(r => WalkSearchResult.From(r.Row, r.Distance, WalkContextFields.For(r.Row)))
             .ToList());
     }
 
@@ -429,7 +429,7 @@ public static class WalkEndpoints
             .ToLookup(r => r.WalkId, MyRegistrationResponse.From);
 
         return TypedResults.Ok(rows
-            .Select(r => MyWalkResponse.From(r, LaterLotFields.For(r), myRegistrations[r.Walk.Id].ToList()))
+            .Select(r => MyWalkResponse.From(r, WalkContextFields.For(r), myRegistrations[r.Walk.Id].ToList()))
             .ToList());
     }
 

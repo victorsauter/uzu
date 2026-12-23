@@ -27,7 +27,7 @@ public sealed record WalkSearchResult(
     bool RepeatsWeekly,
     bool HasBlockedParticipant)
 {
-    internal static WalkSearchResult From(WalkRow row, double distanceMeters, LaterLotFields later) => new(
+    internal static WalkSearchResult From(WalkRow row, double distanceMeters, WalkContextFields context) => new(
         row.Walk.Id,
         row.Walk.Title,
         row.Walk.StartsAt,
@@ -42,10 +42,10 @@ public sealed record WalkSearchResult(
         row.Walk.Access,
         row.Walk.Status,
         row.Organizer is null ? null : UserSummaryResponse.From(row.Organizer),
-        later.IsProfessional,
-        later.Organization,
-        later.RepeatsWeekly,
-        later.HasBlockedParticipant);
+        context.IsProfessional,
+        context.Organization,
+        context.RepeatsWeekly,
+        context.HasBlockedParticipant);
 }
 
 /// <summary>A walk in a list without distance, e.g. the upcoming walks of an organisation. Same fields as a search result otherwise.</summary>
@@ -68,7 +68,7 @@ public sealed record WalkListItemResponse(
     bool RepeatsWeekly,
     bool HasBlockedParticipant)
 {
-    internal static WalkListItemResponse From(WalkRow row, LaterLotFields later) => new(
+    internal static WalkListItemResponse From(WalkRow row, WalkContextFields context) => new(
         row.Walk.Id,
         row.Walk.Title,
         row.Walk.StartsAt,
@@ -82,10 +82,10 @@ public sealed record WalkListItemResponse(
         row.Walk.Access,
         row.Walk.Status,
         row.Organizer is null ? null : UserSummaryResponse.From(row.Organizer),
-        later.IsProfessional,
-        later.Organization,
-        later.RepeatsWeekly,
-        later.HasBlockedParticipant);
+        context.IsProfessional,
+        context.Organization,
+        context.RepeatsWeekly,
+        context.HasBlockedParticipant);
 }
 
 /// <summary>A walk in <c>GET /me/walks</c>, with the signed-in user's registrations on it. <c>organizer</c> is null once their account has been deleted.</summary>
@@ -109,7 +109,7 @@ public sealed record MyWalkResponse(
     bool HasBlockedParticipant,
     IReadOnlyList<MyRegistrationResponse> MyRegistrations)
 {
-    internal static MyWalkResponse From(WalkRow row, LaterLotFields later, IReadOnlyList<MyRegistrationResponse> myRegistrations) => new(
+    internal static MyWalkResponse From(WalkRow row, WalkContextFields context, IReadOnlyList<MyRegistrationResponse> myRegistrations) => new(
         row.Walk.Id,
         row.Walk.Title,
         row.Walk.StartsAt,
@@ -123,10 +123,10 @@ public sealed record MyWalkResponse(
         row.Walk.Access,
         row.Walk.Status,
         row.Organizer is null ? null : UserSummaryResponse.From(row.Organizer),
-        later.IsProfessional,
-        later.Organization,
-        later.RepeatsWeekly,
-        later.HasBlockedParticipant,
+        context.IsProfessional,
+        context.Organization,
+        context.RepeatsWeekly,
+        context.HasBlockedParticipant,
         myRegistrations);
 }
 
@@ -160,7 +160,7 @@ public sealed record WalkDetailResponse(
 {
     internal static WalkDetailResponse From(
         WalkRow row,
-        LaterLotFields later,
+        WalkContextFields context,
         bool isOrganizer,
         IReadOnlyList<ParticipantResponse> participants,
         IReadOnlyList<MyRegistrationResponse> myRegistrations,
@@ -181,10 +181,10 @@ public sealed record WalkDetailResponse(
         row.Walk.Access,
         row.Walk.Status,
         row.Organizer is null ? null : UserSummaryResponse.From(row.Organizer),
-        later.IsProfessional,
-        later.Organization,
-        later.RepeatsWeekly,
-        later.HasBlockedParticipant,
+        context.IsProfessional,
+        context.Organization,
+        context.RepeatsWeekly,
+        context.HasBlockedParticipant,
         row.Walk.CreatedAt,
         isOrganizer,
         participants,

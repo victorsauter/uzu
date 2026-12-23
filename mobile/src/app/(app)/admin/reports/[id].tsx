@@ -161,7 +161,7 @@ function PersonRow({ user, role }: { user: UserSummary; role: string }) {
     <ListRow
       title={user.displayName}
       subtitle={role}
-      accessibilityLabel={format(t.admin.openProfile, { name: user.displayName })}
+      accessibilityLabel={`${format(t.admin.openProfile, { name: user.displayName })}, ${role}`}
       avatar={<Avatar name={user.displayName} photo={user} size="md" />}
       onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })}
     />

@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { CareReview } from '@/api/types';
 import { formatDate } from '@/lib/dates';
@@ -7,6 +7,7 @@ import { useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
 import { useListGroupPosition } from './ListGroup';
+import { PressableScale } from './PressableScale';
 import { RatingPaws } from './RatingInput';
 import { Text } from './Text';
 import { TextLink } from './TextLink';
@@ -67,14 +68,14 @@ export function ReviewRow({ review, onOpenAuthor, onReport }: ReviewRowProps) {
         />
       )}
       {onOpenAuthor && author ? (
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={format(t.review.authorA11y, { name })}
           onPress={onOpenAuthor}
           style={{ minHeight: touchTarget }}
         >
           {head}
-        </Pressable>
+        </PressableScale>
       ) : (
         head
       )}

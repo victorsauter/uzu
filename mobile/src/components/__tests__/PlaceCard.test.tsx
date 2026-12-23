@@ -3,7 +3,9 @@ import { StyleSheet } from 'react-native';
 
 import { t } from '@/strings';
 import { placeResult } from '@/test/fixtures';
+import { setFontScale } from '@/test/fontScale';
 import { renderWithTheme } from '@/test/render';
+import { LARGE_TEXT_SCALE } from '@/theme';
 import { lightColors } from '@/theme/tokens';
 
 import { PlaceCard } from '../PlaceCard';
@@ -36,6 +38,18 @@ describe('PlaceCard', () => {
     const style = StyleSheet.flatten(screen.getByRole('button').props.style);
     expect(style.backgroundColor).toBe(lightColors.surface);
     expect(screen.queryByText(t.map.selected)).toBeNull();
+  });
+
+  it('cuts the title at two lines, and shows it in full with large text', async () => {
+    const place = placeResult();
+    const card = <PlaceCard place={place} onOpen={() => {}} />;
+    const { unmount } = await renderWithTheme(card);
+    expect(screen.getByText(place.title).props.numberOfLines).toBe(2);
+    await unmount();
+
+    setFontScale(LARGE_TEXT_SCALE);
+    await renderWithTheme(card);
+    expect(screen.getByText(place.title).props.numberOfLines).toBeUndefined();
   });
 
   it('is the coat block as the first result, with its kind, subtitle and distance', async () => {

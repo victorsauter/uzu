@@ -34,7 +34,7 @@ export default function WalkThreadScreen() {
     return (
       <Screen scroll={false}>
         <Stack.Screen options={{ title: t.thread.title }} />
-        <EmptyState title={t.thread.title} message={t.thread.hiddenReason} icon="info" />
+        <EmptyState title={t.thread.title} message={t.thread.hiddenReason} />
       </Screen>
     );
   }

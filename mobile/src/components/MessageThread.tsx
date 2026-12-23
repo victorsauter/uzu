@@ -14,6 +14,7 @@ import { markConversationRead } from '@/api/conversations';
 import { ApiError } from '@/api/errors';
 import { useSendThreadMessage, useThreadMessages } from '@/api/messages';
 import type { Message } from '@/api/types';
+import { usePullToRefresh } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
 import {
@@ -92,6 +93,7 @@ export function MessageThread({
 
   // Refetch when the screen gets focus; poll only while it is focused.
   const { refetch } = latest;
+  const pull = usePullToRefresh(() => refetch());
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -165,7 +167,7 @@ export function MessageThread({
       latest.error instanceof ApiError &&
       latest.error.code === refusal.code;
     body = refused ? (
-      <EmptyState title={refusal.title} message={refusal.message} icon="info" />
+      <EmptyState title={refusal.title} message={refusal.message} />
     ) : (
       <ErrorState
         error={latest.error}
@@ -195,13 +197,7 @@ export function MessageThread({
         onLayout={() => {
           if (stickToBottom.current) scrollToNewest();
         }}
-        refreshControl={
-          <RefreshControl
-            refreshing={latest.isRefetching && !latest.isPending}
-            onRefresh={() => void latest.refetch()}
-            tintColor={colors.primary}
-          />
-        }
+        refreshControl={<RefreshControl {...pull} tintColor={colors.primary} />}
         ListHeaderComponent={
           hasMore || header ? (
             <View style={{ gap: spacing.xs, paddingBottom: spacing.md }}>
@@ -225,7 +221,7 @@ export function MessageThread({
             </View>
           ) : undefined
         }
-        ListEmptyComponent={<EmptyState title={emptyTitle} message={emptyMessage} icon="paw" />}
+        ListEmptyComponent={<EmptyState title={emptyTitle} message={emptyMessage} />}
         renderItem={({ item }) => {
           if (item.kind === 'day') {
             return (

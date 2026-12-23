@@ -18,7 +18,6 @@ export function AdminGate({ children }: { children: ReactNode }) {
     return (
       <Screen scroll={false}>
         <EmptyState
-          icon="info"
           title={t.admin.forbiddenTitle}
           message={t.errors['admin.forbidden']}
           action={{ label: t.common.back, onPress: leaveScreen }}

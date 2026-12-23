@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { ReviewSummary, UserStats } from '@/api/types';
 import { formatAverage } from '@/lib/reviews';
@@ -7,6 +7,7 @@ import { useLargeText, useTheme } from '@/theme';
 
 import { Card } from './Card';
 import { Icon } from './Icon';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 interface FigureProps {
@@ -20,7 +21,7 @@ interface FigureProps {
 }
 
 function Figure({ count, label, stacked, onPress, accessibilityHint }: FigureProps) {
-  const { spacing } = useTheme();
+  const { spacing, radii } = useTheme();
   // Side by side the three cards have the same height (the cell stretches, the card fills it) and
   // their label wraps between words, and the three figures sit on one line whatever the labels
   // (flex-start: a label on two lines does not push its figure down); stacked, each one is a line
@@ -55,15 +56,16 @@ function Figure({ count, label, stacked, onPress, accessibilityHint }: FigurePro
     );
   }
   return (
-    <Pressable
+    <PressableScale
+      size="large"
       accessibilityRole="button"
       accessibilityLabel={`${count} ${label}`}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
-      style={cell}
+      style={[cell, { borderRadius: radii.lg }]}
     >
       {card}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -139,7 +141,7 @@ function ReviewsFigure({
   onPress?: () => void;
   hint?: string;
 }) {
-  const { spacing } = useTheme();
+  const { spacing, radii } = useTheme();
   const average = formatAverage(summary.average ?? 0);
   const label = format(t.review.summaryA11y, { count: summary.count, average });
   const card = (
@@ -162,13 +164,15 @@ function ReviewsFigure({
     );
   }
   return (
-    <Pressable
+    <PressableScale
+      size="large"
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
       onPress={onPress}
+      style={{ borderRadius: radii.lg }}
     >
       {card}
-    </Pressable>
+    </PressableScale>
   );
 }

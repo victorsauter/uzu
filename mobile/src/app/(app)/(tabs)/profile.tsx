@@ -99,7 +99,7 @@ function ModerationRow() {
 
 export default function ProfileScreen() {
   const { user, signOut } = useSession();
-  const { spacing, controlHeights, profileLayout } = useTheme();
+  const { colors, spacing, controlHeights, profileLayout } = useTheme();
   const stacked = useLargeText();
   const router = useGuardedRouter();
   const me = useMe();
@@ -368,7 +368,15 @@ export default function ProfileScreen() {
             <ListRow
               title={t.auth.signOut}
               chevron={false}
-              trailing={signingOut ? <ActivityIndicator /> : undefined}
+              trailing={
+                signingOut ? (
+                  <ActivityIndicator color={colors.primary} accessibilityLabel={t.common.loading} />
+                ) : undefined
+              }
+              // The row is one element for a screen reader: it says the wait too.
+              accessibilityLabel={
+                signingOut ? `${t.auth.signOut}, ${t.common.loading}` : t.auth.signOut
+              }
               onPress={async () => {
                 if (signingOut) return;
                 setSigningOut(true);

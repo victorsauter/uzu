@@ -65,6 +65,7 @@ The display face is **Bricolage Grotesque** (800, and 700 shipped), from `@expo-
 
 The app runs and can be used entirely in **Expo Go and the iOS simulator** with the test sign-in. What requires a **development build** (`expo prebuild` or EAS, see « Building a test version » below; no EAS build has been made yet):
 
+- **the saved query cache on iOS** (`modules/backup-exclusion`, native code absent from Expo Go): without it nothing is saved between two launches (see « Saved query cache »);
 - **Google sign-in** (`@react-native-google-signin/google-signin`, native code absent from Expo Go); without it, or without credentials, the button is hidden;
 - **push notifications**: without an EAS project (`EXPO_PUBLIC_EAS_PROJECT_ID`), they are unavailable and the app ignores this without showing anything (see « Walk discussion, repetition and notifications » below and [ADR 0022](../docs/adr/0022-mobile-push-notifications.md)).
 
@@ -509,7 +510,13 @@ What the app does not do today, so nobody looks for it:
 
 The data the screens read (TanStack Query cache) is saved on the phone and restored at launch (ADR 0063), so the last known content is shown at once, even offline, and refreshed in the background by the usual rules (`staleTime`, refetch on focus). Nothing is queued for later: a write with no network fails as before.
 
-- **Where**: `src/api/persistence.ts` (rules, storage, persister), `src/api/QueryCacheProvider.tsx` (wiring to the session, inside `SessionProvider`), `src/lib/AppProviders.tsx`. Storage is the key-value store of `expo-sqlite` (`expo-sqlite/kv-store`, key `uzu.queryCache`), through `@tanstack/query-async-storage-persister` (its reads and writes do not block the JS thread, unlike the synchronous persister), writes throttled to one per second. **Not encrypted by the app.** The session tokens stay in `expo-secure-store` and are never part of a query.
+- **Where**: `src/api/persistence.ts` (rules, storage, persister), `src/api/QueryCacheProvider.tsx` (wiring to the session, inside `SessionProvider`), `src/lib/AppProviders.tsx`. Storage is `expo-sqlite` (key `uzu.queryCache`; which file and where: `src/api/cacheStorage.ts`, see « Out of the device backups » below), through `@tanstack/query-async-storage-persister` (its reads and writes do not block the JS thread, unlike the synchronous persister), writes throttled to one per second. **Not encrypted by the app.** The session tokens stay in `expo-secure-store` and are never part of a query.
+- **Out of the device backups** ([ADR 0076](../docs/adr/0076-saved-cache-out-of-ios-backups.md)):
+  - **iOS**: the cache has its own database, `Library/Application Support/<bundle identifier>/QueryCache/queryCache.db`. The local native module `modules/backup-exclusion` (Swift) marks that directory as excluded from backups at every start, before the database is opened. The file of earlier versions (`Documents/SQLite/ExpoSQLiteStorage` and its side files) is deleted at start-up, signed in or not.
+  - **Without the native module, or if the directory cannot be marked, nothing is saved on iOS**: the app works as before ADR 0063 (empty at launch, nothing to read offline after a restart). That is the case in **Expo Go**, and in a development client built before this module.
+  - **Installed iOS builds must be rebuilt** (`npx expo prebuild --clean -p ios`, then the usual build): until then an installed app keeps its cache in the backed-up location. The first launch of the new build starts with an empty cache, once.
+  - **Android**: unchanged, `expo-sqlite/kv-store`. The backup rules of `expo-secure-store` (default option of its plugin, `app.config.ts`) include the shared preferences only, so the file is neither in the cloud backup nor in a device transfer. Own backup rules, or `configureAndroidBackup: false`, would change that: a test of `src/lib/__tests__/appConfig.test.ts` watches the rules.
+  - **Check it on a simulator**: launch the app, then `xattr -lr "$(xcrun simctl get_app_container booted com.victorsauter.uzu data)/Library/Application Support/com.victorsauter.uzu"` lists `com.apple.metadata:com_apple_backup_excludeItem` on `QueryCache`.
 - **What is saved**: successful queries only, for the signed-in user. **Not saved**: administration queries (`admin`), search as you type (`search`, `organizations/search`), the calendar feed address and dog invitations (a secret in the data or in the key), and any query with `meta: { persist: false }`.
 - **How long**: a saved cache older than 7 days (`PERSIST_MAX_AGE_MS`) is discarded at launch. Queries keep their data in memory for at least that long (`gcTime` default in `src/api/queryClient.ts`; the library requires `gcTime` >= `maxAge`), so do not set a shorter `gcTime` on a query... except the families whose key follows a continuous input (`SHORT_LIVED_FAMILIES`: map searches by rounded coordinates, search as you type, organisation search), which keep `gcTime: SEARCH_GC_TIME_MS` (5 minutes) so memory does not grow with every pan. A new hook of that kind sets it too and joins the list.
 - **How much**: what is written is a bounded subset of the memory cache (`prepareForSaving()` and the constants of `persistence.ts`, in one place): the latest entry only of each `SHORT_LIVED_FAMILIES` family (the map has content at launch), the first page only of an infinite query (`MAX_SAVED_PAGES`, the restored list does not read every page again), the latest `MAX_SAVED_MESSAGES` messages of a thread (older ones load on demand as usual) and at most `MAX_SAVED_QUERIES` queries, the most recently updated ones. The memory cache is never trimmed by this. Mutations are never saved (`shouldPersistMutation`): a paused one would be restored with no function and block its `scope`.
@@ -519,7 +526,7 @@ The data the screens read (TanStack Query cache) is saved on the phone and resto
 - **Reset it in development**: sign out, or delete the app (or its data), or call `clearPersistedCache()` from a debug screen. Raising `CACHE_SCHEMA_VERSION` also discards every saved cache at the next launch.
 - **Exclude a query**: give it `meta: { persist: false }` in its `useQuery`, or add its key to the lists of `persistence.ts` (the one place of the rule, tested in `src/api/__tests__/persistence.test.ts`).
 - **Raise `CACHE_SCHEMA_VERSION`** (`src/api/persistence.ts`) by hand when what a query returns changes in a way an old saved cache would break a screen (renamed or removed field, changed meaning) or when a query key changes. A new app version (`expo.version`) discards the saved cache too, so a release never reads the cache of another one.
-- **Not verified**: nothing was run on a phone; the behaviour is covered by Jest with a mock of `expo-sqlite/kv-store` (`jest.setup.ts`).
+- **Not verified**: nothing was run on a phone, and no backup was made and inspected; the behaviour is covered by Jest with mocks of `expo-sqlite` and of the native module (`jest.setup.ts`). Seen on the iOS simulator (iPhone 17, iOS 27.2, Debug build, signed out): the old files deleted at launch, the directory created and marked, marked again after the mark was removed by hand, a test value kept from one launch to the next.
 
 ## Data freshness
 
@@ -643,6 +650,7 @@ They are active in a development build (`__DEV__`) and in a demo build (`EXPO_PU
 mobile/
 ├── app.config.ts          name, identifiers, uzu:// scheme, permission texts, distribution safeguard
 ├── eas.json               EAS build profiles (development, preview, production) and submission
+├── modules/               local native modules, linked by Expo autolinking (`backup-exclusion`: iOS only, ADR 0076)
 ├── scripts/generate-api.mjs
 └── src/
     ├── app/               screens (Expo Router) — only routes and layouts

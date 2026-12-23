@@ -77,6 +77,7 @@ Each file records one technical decision: its context, what is decided, what fol
 | [0073](0073-one-rule-for-a-refused-form-submit.md) | One rule for a refused form submit: explained once, on its field when the form draws it, else in the docked action bar; one error haptic | Accepted |
 | [0074](0074-invitations-revoked-when-the-link-to-the-dog-ends.md) | Dog invitations, one rule: as soon as a person is no longer linked to a dog (they leave, are removed or delete their account), the unused invitations they created for it are revoked, and coming back takes a new one; a hand-over keeps the rule of ADR 0072; refines ADRs 0042, 0050 and 0072 | Accepted |
 | [0075](0075-suspension-and-blocks-survive-account-deletion.md) | A suspension or a block survives the deletion of the account: a keyed hash of the sign-in identity, kept 365 days at most, refuses the sign-in or recreates the blocks | Proposed |
+| [0076](0076-saved-cache-out-of-ios-backups.md) | Saved query cache out of the iOS backups: its own database in a directory of `Library/Application Support` marked as excluded by a small local Expo module, old file deleted at start-up, nothing saved when the mark is impossible (Expo Go); Android unchanged; refines ADR 0063 | Proposed |
 
 Numbers 0016 and 0024 were never assigned: there is no missing ADR.
 

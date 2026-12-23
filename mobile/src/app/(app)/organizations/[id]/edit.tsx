@@ -4,12 +4,15 @@ import { useGuardedRouter } from '@/lib/navigation';
 import { useOrganization, useUpdateOrganization } from '@/api/organizations';
 import { FormScreen, OrganizationForm } from '@/components';
 import { organizationFormValues, toUpdateOrganizationRequest } from '@/lib/forms';
+import { useFocusedRouter } from '@/lib/hooks';
 import { t } from '@/strings';
 
 /** The owner edits the showcase page: name, kind, description, city, point, contacts and photos. */
 export default function EditOrganizationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useGuardedRouter();
+  // For what follows the save: the person may have left the form in the meantime.
+  const leave = useFocusedRouter();
   const organization = useOrganization(id);
   const update = useUpdateOrganization(id);
 
@@ -45,7 +48,7 @@ export default function EditOrganizationScreen() {
       submitLabel={t.common.save}
       onSubmit={async (values) => {
         await update.mutateAsync(toUpdateOrganizationRequest(values));
-        router.back();
+        leave.back();
       }}
     />
   );

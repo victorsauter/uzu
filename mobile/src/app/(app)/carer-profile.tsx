@@ -38,6 +38,7 @@ import {
   type FieldErrors,
 } from '@/lib/forms';
 import { formatDistance } from '@/lib/geo';
+import { useFocusedRouter } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -95,6 +96,8 @@ function toValues(profile: CarerProfile): CarerProfileFormValues {
 function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome: boolean }) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
+  // For what follows a save or a deletion: the person may have left the form in the meantime.
+  const leave = useFocusedRouter();
   const { user } = useSession();
   const me = useMe();
   const save = useSaveCarerProfile();
@@ -139,9 +142,9 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
       });
       // From the welcome, « Ma zone » is the next step (it only matters once there is none).
       if (welcome && area === null) {
-        router.replace({ pathname: '/home-area', params: { welcome: '1' } });
+        leave.replace({ pathname: '/home-area', params: { welcome: '1' } });
       } else {
-        router.back();
+        leave.back();
       }
     } catch (error) {
       const fieldErrors = serverFieldErrors(error, carerProfileFields);
@@ -160,7 +163,7 @@ function CarerProfileForm({ profile, welcome }: { profile: CarerProfile; welcome
         style: 'destructive',
         onPress: () =>
           remove.mutate(undefined, {
-            onSuccess: () => router.back(),
+            onSuccess: () => leave.back(),
             onError: (error) => setFormError(errorMessage(error)),
           }),
       },

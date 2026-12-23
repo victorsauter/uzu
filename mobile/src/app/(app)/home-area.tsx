@@ -28,6 +28,7 @@ import {
 } from '@/lib/forms';
 import { DEFAULT_CENTER, formatDistance } from '@/lib/geo';
 import { useUserLocation } from '@/lib/location';
+import { useFocusedRouter } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reverseGeocode } from '@/lib/reverseGeocode';
 import { format, t } from '@/strings';
@@ -45,6 +46,8 @@ export default function HomeAreaScreen() {
   const { user } = useSession();
   const me = useMe();
   const router = useGuardedRouter();
+  // For what follows the save: the person may have left the form in the meantime.
+  const leave = useFocusedRouter();
   // `?welcome=1`: the last step of the welcome. Saving, or « Plus tard », goes back to the app.
   const { welcome } = useLocalSearchParams<{ welcome?: string }>();
   const profile = me.data ?? user;
@@ -69,7 +72,7 @@ export default function HomeAreaScreen() {
     <HomeAreaForm
       area={area}
       welcome={welcoming}
-      onSaved={() => (welcoming ? router.back() : setEditing(false))}
+      onSaved={() => (welcoming ? leave.back() : setEditing(false))}
       onCancel={area ? () => setEditing(false) : undefined}
       onSkip={welcoming && !area ? () => router.back() : undefined}
     />

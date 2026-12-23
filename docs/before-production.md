@@ -70,10 +70,9 @@ Actions: **Remove** (delete the code or the resource), **Disable** (turn off in 
 ## 6. Free-signing iPhone build
 
 - **Where:** `mobile/app.config.ts` (`UZU_FREE_SIGNING`, `UZU_IOS_BUNDLE_IDENTIFIER`, `usesAppleSignIn`, removal of paid entitlements and plugins), `mobile/src/lib/freeSigning.ts`, `mobile/src/auth/providers/apple.ts`, `mobile/.env.example`; procedure in the [mobile README](../mobile/README.md) (« Demo build on an iPhone with a free Apple ID »).
-- **Gate today:** only the build-time variable. **`assertDistributionConfig` does not check `UZU_FREE_SIGNING` or `UZU_IOS_BUNDLE_IDENTIFIER`**, so a `preview` or `production` build with them set would not fail.
+- **Gate today:** both are build-time variables, absent by default. `assertDistributionConfig` in `mobile/app.config.ts` fails an EAS build of the `preview` or `production` profile if `UZU_FREE_SIGNING` is `true` or if `UZU_IOS_BUNDLE_IDENTIFIER` has any value. It reads the profile from `EAS_BUILD_PROFILE`: a build made outside EAS (Xcode, `expo run:ios`) is not checked.
 - **Before production:**
   - Keep `UZU_FREE_SIGNING` and `UZU_IOS_BUNDLE_IDENTIFIER` absent from every EAS environment and from the shell used for the store build.
-  - Consider adding them to the guard in `app.config.ts` (a code change, not part of this file).
   - The store build needs a paid Apple Developer account and the real bundle identifier `com.victorsauter.uzu`.
 
 ## 7. Free-signing expiry warnings

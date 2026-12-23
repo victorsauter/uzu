@@ -64,10 +64,15 @@ export const limits = {
   organizationPhone: 30,
   organizationWebsite: 200,
   organizationEmail: 320,
+  /** The text searched for among the organisations. */
+  organizationSearch: 80,
   homeAreaLabelMin: 2,
   homeAreaLabel: 80,
   reportFactsMin: 10,
   reportFacts: 4000,
+  /** The test sign-in (development and demo builds). */
+  devSubject: 100,
+  devEmail: 320,
 } as const;
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>;

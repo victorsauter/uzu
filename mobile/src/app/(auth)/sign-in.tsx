@@ -9,6 +9,7 @@ import { signInErrorMessage, useAppleSignIn, useDevSignIn, useGoogleSignIn } fro
 import { loadDemoDataSection, loadGalleryLink } from '@/devtools';
 import { config } from '@/lib/config';
 import { formatExactMoment } from '@/lib/dates';
+import { limits } from '@/lib/forms';
 import { setSignInNotice, useSignInNotice } from '@/lib/signInNotice';
 import { useSigningExpiry } from '@/signing';
 import { format, t } from '@/strings';
@@ -106,13 +107,13 @@ export default function SignInScreen() {
             onChangeText={setSubject}
             autoCapitalize="none"
             autoCorrect={false}
-            maxLength={100}
+            maxLength={limits.devSubject}
           />
           <TextField
             label={t.auth.devDisplayName}
             value={displayName}
             onChangeText={setDisplayName}
-            maxLength={50}
+            maxLength={limits.displayName}
           />
           <TextField
             label={t.auth.devEmail}
@@ -123,7 +124,7 @@ export default function SignInScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
-            maxLength={320}
+            maxLength={limits.devEmail}
           />
           <Button
             label={t.auth.devLoginButton}

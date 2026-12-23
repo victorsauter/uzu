@@ -69,7 +69,7 @@ function queryParameter(path: string, name: string): Schema {
 
 /** Limits of `limits` (`lib/forms.ts`) that the contract declares. */
 const formLimits: [keyof typeof limits, Bound, string[]][] = [
-  ['displayName', 'maxLength', ['UpdateMeRequest.displayName']],
+  ['displayName', 'maxLength', ['UpdateMeRequest.displayName', 'DevSignInRequest.displayName']],
   ['bio', 'maxLength', ['UpdateMeRequest.bio']],
   ['interestTags', 'maxItems', ['UpdateMeRequest.interestTags']],
   ['carerOtherAnimals', 'maxLength', ['CarerProfileRequest.otherAnimals']],
@@ -119,6 +119,13 @@ const formLimits: [keyof typeof limits, Bound, string[]][] = [
     'maxLength',
     ['CreateOrganizationRequest.city', 'UpdateOrganizationRequest.city'],
   ],
+  ['devSubject', 'maxLength', ['DevSignInRequest.subject']],
+  ['devEmail', 'maxLength', ['DevSignInRequest.email']],
+];
+
+/** Limits of `limits` that the contract declares on a query parameter. */
+const queryLimits: [keyof typeof limits, string, string][] = [
+  ['organizationSearch', '/organizations', 'query'],
 ];
 
 /** Limits of the other modules that the contract declares. */
@@ -212,12 +219,16 @@ describe('the limits copied from the API contract', () => {
       expect([field, bodyField(field)[bound]]).toEqual([field, limits[name]]);
   });
 
+  it.each(queryLimits)('limits.%s is the maxLength of GET %s?%s', (name, path, parameter) => {
+    expect(queryParameter(path, parameter).maxLength).toBe(limits[name]);
+  });
+
   it.each(otherLimits)('%s (%d) is the %s of %j', (_name, value, bound, fields) => {
     for (const field of fields) expect([field, bodyField(field)[bound]]).toEqual([field, value]);
   });
 
   it('checks every limit of `limits`, or says why not', () => {
-    const checked = formLimits.map(([name]) => name);
+    const checked = [...formLimits, ...queryLimits].map(([name]) => name);
     const byHand = [
       ...['walkTitleMin', 'walkTitle', 'organizationNameMin', 'organizationName'],
       ...['organizationAddressLabel', 'organizationPhone', 'organizationWebsite'],

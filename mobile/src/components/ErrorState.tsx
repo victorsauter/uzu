@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { ApiError, errorMessage } from '@/api/errors';
+import { ApiError, errorMessage, isDefinitiveError } from '@/api/errors';
 import { t } from '@/strings';
 
 import { EmptyState } from './EmptyState';
@@ -26,23 +26,6 @@ export interface ErrorStateProps {
  */
 export function errorExpression(error: unknown): MascotExpression {
   return error instanceof ApiError && error.kind === 'network' ? 'asleep' : 'curious';
-}
-
-/**
- * True when asking again will not change the answer: the server understood and
- * refused (a walk that does not exist, a page the person may not see). A
- * timeout (408) and rate limiting (429) are the 4xx that may pass later.
- */
-export function isDefinitiveError(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    error.kind === 'http' &&
-    error.status !== undefined &&
-    error.status >= 400 &&
-    error.status < 500 &&
-    error.status !== 408 &&
-    error.status !== 429
-  );
 }
 
 /** True for a 404: what the screen shows does not exist (or is hidden from this person). */

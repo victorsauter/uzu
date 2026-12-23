@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { isDefinitiveError } from '@/api/errors';
 import { flattenPages } from '@/api/paging';
 import { gridPhotoSource } from '@/api/photo';
 import { useGallery, useSouvenirs, type SouvenirOwner } from '@/api/souvenirs';
@@ -8,7 +9,6 @@ import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { Button } from './Button';
-import { isDefinitiveError } from './ErrorState';
 import { PressableScale } from './PressableScale';
 import { RemoteImage } from './RemoteImage';
 import { SectionHeader } from './SectionHeader';

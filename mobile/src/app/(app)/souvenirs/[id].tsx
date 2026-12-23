@@ -17,6 +17,7 @@ import {
   useUntagDog,
   useUpdateSouvenir,
 } from '@/api/souvenirs';
+import { isRefusedForGood } from '@/api/refusals';
 import type { Comment, Souvenir } from '@/api/types';
 import { useSession } from '@/auth';
 import {
@@ -31,7 +32,6 @@ import {
   CommentRow,
   ErrorState,
   InlineLoading,
-  isDefinitiveError,
   isNotFoundError,
   ListGroup,
   ListRow,
@@ -81,7 +81,7 @@ export default function SouvenirScreen() {
     );
   }
   // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
-  if (souvenir.isLoadingError || isDefinitiveError(souvenir.error)) {
+  if (souvenir.isLoadingError || isRefusedForGood(souvenir)) {
     return (
       <Screen scroll={false}>
         <Stack.Screen options={{ title: t.souvenir.detailTitle }} />

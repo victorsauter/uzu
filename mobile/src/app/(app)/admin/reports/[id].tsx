@@ -11,6 +11,7 @@ import {
 } from '@/api/admin';
 import type { ReportStatus, UserStatus } from '@/api/enums';
 import { errorMessage } from '@/api/errors';
+import { isRefusedForGood } from '@/api/refusals';
 import type { AdminReport, UserSummary } from '@/api/types';
 import { useSession } from '@/auth';
 import {
@@ -21,7 +22,6 @@ import {
   Button,
   Card,
   DetailScreen,
-  isDefinitiveError,
   ListGroup,
   ListRow,
   PhotoGrid,
@@ -67,7 +67,7 @@ function ReportDetail({ id }: { id: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const data = report.data;
   // Read again under the reason being written, it may fail: the page stays, unless it is gone or refused.
-  const failed = report.isLoadingError || isDefinitiveError(report.error);
+  const failed = report.isLoadingError || isRefusedForGood(report);
   return (
     <DetailScreen
       scrollToTopOn={actionError}

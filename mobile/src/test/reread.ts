@@ -19,8 +19,13 @@ export function readableUntilFail(read: () => unknown) {
     handler,
     fail: (status = 429, code = 'rate_limit.exceeded') => {
       refusal = { status, code };
+      refused = 0;
     },
-    /** Waits until the page was read again and refused, and the screen had time to show it. */
+    /** Answers `read()` again. */
+    recover: () => {
+      refusal = null;
+    },
+    /** Waits until the page was read again and refused since `fail()`, and the screen had time to show it. */
     refused: async () => {
       await waitFor(() => expect(refused).toBeGreaterThan(0));
       await act(() => jest.advanceTimersByTimeAsync(100));

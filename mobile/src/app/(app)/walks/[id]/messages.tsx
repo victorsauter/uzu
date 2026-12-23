@@ -1,16 +1,10 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
+import { isRefusedForGood } from '@/api/refusals';
 import type { WalkDetail } from '@/api/types';
 import { useWalk } from '@/api/walks';
-import {
-  EmptyState,
-  ErrorState,
-  isDefinitiveError,
-  MessageThread,
-  Screen,
-  SkeletonList,
-} from '@/components';
+import { EmptyState, ErrorState, MessageThread, Screen, SkeletonList } from '@/components';
 import { canUseThread } from '@/lib/thread';
 import { t } from '@/strings';
 
@@ -27,7 +21,7 @@ export default function WalkThreadScreen() {
     );
   }
   // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
-  if (walk.isLoadingError || isDefinitiveError(walk.error)) {
+  if (walk.isLoadingError || isRefusedForGood(walk)) {
     return (
       <Screen scroll={false}>
         <ErrorState

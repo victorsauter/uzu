@@ -17,6 +17,7 @@ import {
 import { useMyDogs } from '@/api/dogs';
 import { MESSAGE_MAX_LENGTH } from '@/api/messages';
 import { usePublicUser } from '@/api/profile';
+import { isRefusedForGood } from '@/api/refusals';
 import { souvenirKeys } from '@/api/souvenirs';
 import { useSession } from '@/auth';
 import {
@@ -29,7 +30,6 @@ import {
   FriendButton,
   GallerySection,
   InlineLoading,
-  isDefinitiveError,
   SkeletonList,
   ProfileHeader,
   ProfileStats,
@@ -202,7 +202,7 @@ export default function PublicProfileScreen() {
       </Screen>
     );
   // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
-  if (user.isLoadingError || isDefinitiveError(user.error)) {
+  if (user.isLoadingError || isRefusedForGood(user)) {
     return (
       <Screen scroll={false}>
         <ErrorState

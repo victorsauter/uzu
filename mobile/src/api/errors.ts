@@ -161,6 +161,23 @@ export function toApiError(error: unknown, response?: Response): ApiError {
   return new ApiError({ kind: 'client', cause: error });
 }
 
+/**
+ * True when asking again will not change the answer: the server understood and
+ * refused (a walk that does not exist, a page the person may not see). A
+ * timeout (408) and rate limiting (429) are the 4xx that may pass later.
+ */
+export function isDefinitiveError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.kind === 'http' &&
+    error.status !== undefined &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 408 &&
+    error.status !== 429
+  );
+}
+
 /** French message for any error, for display in `ErrorState` or a field. */
 export function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : t.errors.generic;

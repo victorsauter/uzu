@@ -33,6 +33,7 @@ import { formatWalkStart } from '@/lib/dates';
 import { useFocusedRouter } from '@/lib/hooks';
 import { pickPhotos } from '@/lib/photoPicker';
 import { attendedWalks, draftPhotoIds, publishBlocker, type PhotoDraft } from '@/lib/souvenirs';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -77,7 +78,6 @@ export default function NewSouvenirScreen() {
   const [walkId, setWalkId] = useState<string | null>(careParam ? null : (walkParam ?? null));
   const [audience, setAudience] = useState<SouvenirAudience>('Members');
   const [showInFeed, setShowInFeed] = useState(true);
-  const [formError, setFormError] = useState<string | null>(null);
 
   const upload = useUploadDraftPhoto();
   const deleteDraft = useDeleteDraftPhoto();
@@ -147,29 +147,32 @@ export default function NewSouvenirScreen() {
   const careLoading = !!careParam && care.isPending;
   const blocker = careLoading ? t.careJournal.careLoading : publishBlocker(drafts);
 
-  async function publish() {
-    if (blocker) return;
-    setFormError(null);
-    // The drafts belong to the souvenir from here on: leaving the screen must not delete them.
-    cleanup.hold();
-    try {
-      const souvenir = await create.mutateAsync({
-        text: text.trim(),
-        photoIds: draftPhotoIds(drafts),
-        dogIds,
-        walkId: careParam ? undefined : (walkId ?? undefined),
-        careId: careParam || undefined,
-        audience,
-        showInFeed,
-      });
-      toast.show({ message: t.toast.souvenirPublished });
-      if (careParam) router.back();
-      else router.replace({ pathname: '/souvenirs/[id]', params: { id: souvenir.id } });
-    } catch (error) {
-      cleanup.release();
-      setFormError(errorMessage(error));
-    }
-  }
+  const { formError, submitting, bridge, handleSubmit } = useFormSubmit({
+    // What is missing disables the button (`blocker`), and no field here shows a refusal.
+    validate: () => ({}),
+    fieldErrors: () => ({}),
+    submit: async () => {
+      // The drafts belong to the souvenir from here on: leaving the screen must not delete them.
+      cleanup.hold();
+      try {
+        const souvenir = await create.mutateAsync({
+          text: text.trim(),
+          photoIds: draftPhotoIds(drafts),
+          dogIds,
+          walkId: careParam ? undefined : (walkId ?? undefined),
+          careId: careParam || undefined,
+          audience,
+          showInFeed,
+        });
+        toast.show({ message: t.toast.souvenirPublished });
+        if (careParam) router.back();
+        else router.replace({ pathname: '/souvenirs/[id]', params: { id: souvenir.id } });
+      } catch (error) {
+        cleanup.release();
+        throw error;
+      }
+    },
+  });
 
   const walks = attendedWalks(organized.data, joined.data).slice(0, WALK_CHOICES);
   const walksLoading = organized.isPending || joined.isPending;
@@ -184,12 +187,14 @@ export default function NewSouvenirScreen() {
         primary: {
           label: t.souvenir.publish,
           disabled: blocker !== null,
-          loading: create.isPending,
-          onPress: () => void publish(),
+          loading: submitting,
+          onPress: () => (blocker ? undefined : handleSubmit(undefined)),
         },
         reason: blocker ?? undefined,
+        error: formError,
       }}
     >
+      {bridge}
       {careParam ? <Banner tone="info" message={t.careJournal.composerNote} /> : null}
       {careParam && care.isError ? (
         <Text color="danger" accessibilityLiveRegion="polite">
@@ -297,14 +302,6 @@ export default function NewSouvenirScreen() {
           onValueChange={setShowInFeed}
         />
       </View>
-
-      {formError ? (
-        <View style={{ marginTop: spacing.xl }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {formError}
-          </Text>
-        </View>
-      ) : null}
     </FormScreen>
   );
 }

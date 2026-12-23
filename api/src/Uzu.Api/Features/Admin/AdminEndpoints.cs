@@ -128,13 +128,15 @@ public static class AdminEndpoints
                 "The name or kind of the organisation changed since it was read.");
         }
 
-        if (organization.Status != OrganizationStatus.Approved)
-        {
-            organization.Status = OrganizationStatus.Approved;
-            organization.ApprovedAt ??= timeProvider.GetUtcNowMicroseconds();
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+        var alreadyApproved = organization.Status == OrganizationStatus.Approved;
+        organization.DateUndatedApproval();
+        organization.Status = OrganizationStatus.Approved;
+        organization.ApprovedAt ??= timeProvider.GetUtcNowMicroseconds();
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
+        if (!alreadyApproved)
+        {
             // Spec §4.4: the owner is told, once the approval is committed.
             notifications.Enqueue(new NotificationRequest(
                 NotificationType.OrganizationApproved,
@@ -159,6 +161,7 @@ public static class AdminEndpoints
         // The organisation disappears from other users' view; its walks and members are kept, and so is the date of its
         // first approval, which keeps its name and kind locked. No walk is locked here: walks come before organisations in
         // the lock order (ADR 0078).
+        organization.DateUndatedApproval();
         organization.Status = OrganizationStatus.Rejected;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

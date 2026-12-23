@@ -48,7 +48,7 @@ Shown to the owner as a list on 23/12/2026; no objection so far, no confirmation
 
 ## Decision
 
-1. **The lock.** `approved_at` records the first approval and is never cleared. Once it is set, `PATCH /organizations/{id}` refuses a *different* name or kind and saves nothing (409 `organization.review_required`), whatever the status: that it also holds after a withdrawal is a default. Unchanged values are accepted, because the app sends the whole form on every save.
+1. **The lock.** `approved_at` records the first approval and is never cleared. Once it is set, `PATCH /organizations/{id}` refuses a *different* name or kind and saves nothing (409 `organization.review_required`), whatever the status: that it also holds after a withdrawal is a default. An `Approved` status locks them too, even without the date. Unchanged values are accepted, because the app sends the whole form on every save.
 2. **An approval covers what was read.** `approve` requires the name and the kind the administrator had on screen, and is refused if they are no longer current (409 `organization.changed_since_review`). This is a default.
 3. **One lock for the three writes.** The update, the approval and the rejection lock the organization row, then read its status. The lock alone is not enough: a rename that commits just before the approval is legal, and only point 2 stops it.
 4. **A separate, immutable record per request.** `OrganizationChangeRequest` holds the complete old and new values, which never change once sent, a status and the answer. The administrator accepts or refuses that exact record. A partial unique index guarantees one waiting request per organization. Accepting applies the name and the kind together.

@@ -152,6 +152,44 @@ public sealed class OrganizationApprovalTests(ApiFixture fixture) : Organization
         Assert.Equal((OrganizationStatus.Approved, approvedAt), (stored.Status, stored.ApprovedAt));
     }
 
+    /// <summary>A status written without the date: by a script, or by the previous code during a rollback.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_approved_organisation_without_a_date_is_locked_and_the_next_decision_dates_it(bool withdrawn)
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        await RegisterDeviceAsync(owner, "owner");
+        var organization = await CreateOrganizationOkAsync(owner);
+        await WithDbAsync(db => db.Organizations.Where(o => o.Id == organization.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrganizationStatus.Approved), Ct));
+
+        await AssertProblemAsync(
+            await UpdateOrganizationAsync(owner, organization.Id, new { name = "Grande pension connue" }), HttpStatusCode.Conflict, "organization.review_required");
+        await AssertProblemAsync(
+            await UpdateOrganizationAsync(owner, organization.Id, new { kind = "Kennel" }), HttpStatusCode.Conflict, "organization.review_required");
+        Assert.Null((await StoredAsync(organization.Id)).ApprovedAt);
+
+        if (withdrawn)
+        {
+            var (admin, _) = await AdminAsync();
+            await RejectAsync(admin, organization.Id);
+        }
+        else
+        {
+            await ApproveAsync(organization.Id);
+        }
+
+        // The real date is not known: the creation date stands for it. Repeating an approval still notifies nobody.
+        var stored = await StoredAsync(organization.Id);
+        Assert.Equal(
+            (withdrawn ? OrganizationStatus.Rejected : OrganizationStatus.Approved, (DateTimeOffset?)stored.CreatedAt),
+            (stored.Status, stored.ApprovedAt));
+        Assert.Empty(await SentPushesAsync());
+        await AssertProblemAsync(
+            await UpdateOrganizationAsync(owner, organization.Id, new { name = "Grande pension connue" }), HttpStatusCode.Conflict, "organization.review_required");
+    }
+
     [Fact]
     public async Task Approving_a_name_or_kind_that_changed_since_it_was_read_is_refused()
     {

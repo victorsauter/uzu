@@ -123,6 +123,17 @@ Order to follow:
 
 **Update that brings `AddIdentityHolds`** (ADR 0075): add `Auth__IdentityHold__Key` to `.env` before step 6, otherwise the API refuses to start in Production. The migration only adds the `identity_holds` table: the previous code runs with it, so a code-only rollback stays possible.
 
+**Update that brings `AddOrganizationApprovedAt`** (ADR 0078): the migration only adds a column, so a code-only rollback stays possible, but the previous code does not date the approvals. An organization it approved and whose approval was then withdrawn, both during the rollback, comes back with an editable name. After putting the new version back, date those again (the approved ones are locked without it):
+
+```sql
+UPDATE organizations AS o SET approved_at = o.created_at
+WHERE o.approved_at IS NULL
+  AND (o.status = 'Approved'
+       OR (o.status = 'Rejected'
+           AND (EXISTS (SELECT 1 FROM walks AS w WHERE w.organization_id = o.id)
+                OR EXISTS (SELECT 1 FROM memberships AS m WHERE m.organization_id = o.id AND m.role <> 'Owner'))));
+```
+
 At each upgrade of the .NET SDK or runtime, re-read the release notes and rebuild the image without cache (`dc build --no-cache --pull api`): the base tag (`10.0-noble`) receives security fixes at each rebuild.
 
 ### 3.3 Checks after deployment

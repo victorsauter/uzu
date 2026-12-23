@@ -104,12 +104,32 @@ public sealed class Organization : IHasCreatedAt
     /// a name do not count.
     /// </summary>
     public bool HasNameAndKind(string name, OrganizationKind kind) => Name.Trim() == name.Trim() && Kind == kind;
+
+    /// <summary>
+    /// Whether the owner can no longer change the name nor the kind directly (V2 spec §4.14). An <c>Approved</c> status is
+    /// enough: a row whose status was written without <see cref="ApprovedAt"/> (a script, the code of before the field put
+    /// back by a rollback) must not be open to a rename.
+    /// </summary>
+    public bool IsNameAndKindLocked => ApprovedAt is not null || Status == OrganizationStatus.Approved;
+
+    /// <summary>
+    /// Dates an <c>Approved</c> organisation that has no <see cref="ApprovedAt"/>, so that the lock survives a withdrawal.
+    /// Its creation date stands for the real one, which is not known.
+    /// </summary>
+    public void DateUndatedApproval()
+    {
+        if (Status == OrganizationStatus.Approved)
+        {
+            ApprovedAt ??= CreatedAt;
+        }
+    }
 }
 
 internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organization>
 {
     public void Configure(EntityTypeBuilder<Organization> builder)
     {
+        builder.Ignore(o => o.IsNameAndKindLocked);
         builder.Property(o => o.Name).HasMaxLength(Organization.NameMaxLength);
         builder.Property(o => o.Description).HasMaxLength(Organization.DescriptionMaxLength);
         builder.Property(o => o.City).HasMaxLength(Organization.CityMaxLength);

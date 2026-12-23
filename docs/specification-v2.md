@@ -805,8 +805,8 @@ Complements V1 §4.6 (ADR 0054).
 
 | Rule | Behaviour |
 | --- | --- |
-| First approval | Sets `approvedAt`, which nothing clears afterwards |
-| `PATCH /organizations/{id}` with a different `name` or `kind` once `approvedAt` is set | 409 `organization.review_required`, and nothing of the request is saved. The same after a withdrawal of the approval (default): the name still shows on the walks already planned, which stay public (ADR 0037) |
+| First approval | Sets `approvedAt`, which nothing clears afterwards. An `Approved` organization found without it is locked all the same; the next approval or withdrawal sets it to the creation date |
+| `PATCH /organizations/{id}` with a different `name` or `kind` once `approvedAt` is set, or while `Approved` | 409 `organization.review_required`, and nothing of the request is saved. The same after a withdrawal of the approval (default): the name still shows on the walks already planned, which stay public (ADR 0037) |
 | The same with an unchanged `name` and `kind` | Accepted, and the other fields are saved. Names are compared without the spaces around them |
 | Organization never approved (`Pending` or `Rejected`) | Everything stays editable, name and kind included (default) |
 | `POST /admin/organizations/{id}/approve { name, kind }` | Both required: the values the administrator read. No longer the current ones: 409 `organization.changed_since_review`, nothing is approved (default). Repeating an approval with the same values changes nothing and notifies nobody |

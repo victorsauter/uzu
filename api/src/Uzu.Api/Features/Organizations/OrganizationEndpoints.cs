@@ -189,7 +189,7 @@ public static class OrganizationEndpoints
 
         // The app sends the name and kind on every save: only different ones are refused.
         var organization = access.Organization;
-        if (organization.ApprovedAt is not null
+        if (organization.IsNameAndKindLocked
             && !organization.HasNameAndKind(request.Name ?? organization.Name, request.Kind ?? organization.Kind))
         {
             return Problems.Conflict(

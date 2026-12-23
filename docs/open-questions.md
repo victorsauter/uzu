@@ -14,7 +14,7 @@
 | Section | Points | Priority |
 | --- | --- | --- |
 | 1. Product decisions to settle before publication | 17 | High: blocks the stores and the pilot |
-| 2. "Proposed" ADRs to validate | 14 | Medium: no technical urgency, but these are unvalidated decisions |
+| 2. "Proposed" ADRs to validate | 14 | Low: the ADRs are accepted (23/12/2026); those accepted by delegation remain to be confirmed |
 | 3. Choices made autonomously in the specification | 14 | Medium: easy to change as long as the pilot has not started |
 | 4. V1 scope exclusions and V2 candidates | 14 | Low: confirm that they stay out |
 | 5. Technical work remaining | 9 | Medium: device tests, Android, Walks |
@@ -128,77 +128,77 @@ What the plan calls "what belongs to you": accounts, content, rules. Until this 
 
 ## 🟡 2. "Proposed" ADRs to validate
 
-Twelve ADRs have the "Proposed" status: recommendations awaiting validation. For each one, the question is the same: **validate** (the status becomes "Accepted") or **modify** (a new ADR replaces it). An accepted ADR is not rewritten.
+The twelve ADRs listed here had the "Proposed" status. The owner accepted them on 23/12/2026, together with the later ADRs still "Proposed", up to 0073. The ADRs accepted by delegation remain to be confirmed. An accepted ADR is not rewritten.
 
-- [ ] **[ADR 0031](adr/0031-api-hardening.md) — API hardening** — Validate or modify?
+- [x] **[ADR 0031](adr/0031-api-hardening.md) — API hardening** — Validate or modify?
   - Decides: environments in an allow list (development tools only in `Development` and `Testing`, any other name treated as production), rate limiting (429) in three windows, forwarded headers read only behind a configured proxy, HSTS, `nosniff`, body limited to 256 KB. Clarified by ADR 0043 (`Demo` environment); amended on 23/12/2026 (limits on reads, search and photo files, two more startup refusals in Production).
   - Source: [ADR 0031](adr/0031-api-hardening.md), [review](review-v1.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
 - [x] **[ADR 0032](adr/0032-photo-cleaning.md) — Photo cleaning** — Validate or modify?
   - Decides: server-side decoding then rewriting (SkiaSharp) without any metadata (GPS included), HEIC refused, 25 megapixels at most, reduction to 2,048 px, private cache of one day. Clarifies ADR 0010.
   - Source: [ADR 0032](adr/0032-photo-cleaning.md).
   - Decision: ok
 
-- [ ] **[ADR 0033](adr/0033-session-end-and-network-timeouts.md) — End of session and network timeouts (mobile)** — Validate or modify?
+- [x] **[ADR 0033](adr/0033-session-end-and-network-timeouts.md) — End of session and network timeouts (mobile)** — Validate or modify?
   - Decides: only a 401 or a 403 `account.suspended` on renewal closes the session; end of session explained on screen; 20 s timeout per request; configuration error screen outside development; safe persistence of the session. Decided by the mobile agent, by delegation. Clarifies ADRs 0014 and 0022.
   - Source: [ADR 0033](adr/0033-session-end-and-network-timeouts.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **[ADR 0034](adr/0034-screen-robustness.md) — Screen robustness** — Validate or modify?
+- [x] **[ADR 0034](adr/0034-screen-robustness.md) — Screen robustness** — Validate or modify?
   - Decides: message thread in a cumulative cache, writes that return control without waiting for the reload, navigation only if the screen still has focus, walk marker placed deliberately, notification preferences saved one after the other. Decided by the mobile agent, by delegation.
   - Source: [ADR 0034](adr/0034-screen-robustness.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **[ADR 0035](adr/0035-refresh-token-rotation-grace-period.md) — Refresh token rotation** — Validate or modify?
+- [x] **[ADR 0035](adr/0035-refresh-token-rotation-grace-period.md) — Refresh token rotation** — Validate or modify?
   - Decides: token families, grace period (60 s by default) that gives a new session instead of an alert, revocation by family (not all devices), purge at 30 days. Clarifies ADR 0009.
   - Source: [ADR 0035](adr/0035-refresh-token-rotation-grace-period.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **[ADR 0036](adr/0036-suspension-and-reports.md) — Suspension and reports** — Validate or modify?
+- [x] **[ADR 0036](adr/0036-suspension-and-reports.md) — Suspension and reports** — Validate or modify?
   - Decides: suspending an account = "freeze, cancel, let go" (series stopped, upcoming walks cancelled, devices removed, registrations for other people's walks cancelled); a suspended account can delete its account; a report is notified by push to administrators. Decisions of the project owner, except the cancellation of registrations for other people's walks (an addition that was not requested, see section 3). Clarifies ADRs 0020 and 0023.
   - Source: [ADR 0036](adr/0036-suspension-and-reports.md), [review](review-v1.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **[ADR 0037](adr/0037-frozen-organizations-indistinguishable-block.md) — Frozen organizations, indistinguishable block, concurrency** — Validate or modify?
+- [x] **[ADR 0037](adr/0037-frozen-organizations-indistinguishable-block.md) — Frozen organizations, indistinguishable block, concurrency** — Validate or modify?
   - Decides: an unapproved organization freezes its walks without cancelling them; a blocked person receives the exact response of a full walk (`walk.full`); concurrent writes through conditions and locks. The first two rules are decisions of the project owner; the anti-race mechanism is a choice of the API agent. Clarifies ADR 0015.
   - Source: [ADR 0037](adr/0037-frozen-organizations-indistinguishable-block.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **[ADR 0038](adr/0038-production-image-and-migrations.md) — API image and migrations in production** — Validate or modify?
+- [x] **[ADR 0038](adr/0038-production-image-and-migrations.md) — API image and migrations in production** — Validate or modify?
   - Decides: non-root .NET Ubuntu image (uid 1654), volume `/data/photos`, EF Core migration bundle run at every deployment; a single writing instance. Clarified by ADR 0043 (migrations at startup in `Demo`).
   - Source: [ADR 0038](adr/0038-production-image-and-migrations.md), [deployment](deployment.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **[ADR 0039](adr/0039-eas-build-profiles.md) — EAS build profiles** — Validate or modify?
+- [x] **[ADR 0039](adr/0039-eas-build-profiles.md) — EAS build profiles** — Validate or modify?
   - Decides: four profiles (`development`, `development-simulator`, `preview`, `production`), EAS environment variables (never in the repository), remote build numbers, TestFlight through `preview`, a safeguard that refuses a distribution build without an `https` API or with the test login. Decided by the mobile agent, by delegation, from the Expo documentation of the day.
   - Source: [ADR 0039](adr/0039-eas-build-profiles.md), [mobile README](../mobile/README.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **[ADR 0040](adr/0040-guarded-navigation-and-refresh-after-refusal.md) — Guarded navigation and refresh after refusal** — Validate or modify?
+- [x] **[ADR 0040](adr/0040-guarded-navigation-and-refresh-after-refusal.md) — Guarded navigation and refresh after refusal** — Validate or modify?
   - Decides: a guard against repeated taps, data refresh after a 404 or 409 refusal, "Retour" rather than "Réessayer" on a final error, layout that follows the text size. Decided by the mobile agent, by delegation; known limit: a tap that lands on a new screen acts on it.
   - Source: [ADR 0040](adr/0040-guarded-navigation-and-refresh-after-refusal.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **[ADR 0042](adr/0042-dog-linked-to-several-humans.md) — A dog linked to several humans** — Validate or modify?
+- [x] **[ADR 0042](adr/0042-dog-linked-to-several-humans.md) — A dog linked to several humans** — Validate or modify?
   - Decides: `DogMember` links (`Owner` role only in V1.x), equal rights between owners, invitation by link `uzu://invitation/{token}` (single-use, 7 days, revocable), cap of 20 dogs per human. Decisions of the project owner, "to be confirmed at implementation"; four questions remain open in the ADR (see section 4). Clarifies ADRs 0023 and 0037.
   - Source: [ADR 0042](adr/0042-dog-linked-to-several-humans.md), [specification §4.1](specification-v1.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
-- [ ] **[ADR 0043](adr/0043-hosted-demo.md) — Free hosted demo** — Validate or modify?
+- [x] **[ADR 0043](adr/0043-hosted-demo.md) — Free hosted demo** — Validate or modify?
   - Decides: `Demo` environment (test login and demonstration data open), photos in S3 storage, API on Render, database and storage on Supabase, periodic health call (made by a Supabase scheduled job, [hosted demo](hosted-demo.md) section 3), iPhone build with a free Apple ID. Decides nothing for production. Clarifies ADRs 0010, 0027, 0031 and 0038.
   - Source: [ADR 0043](adr/0043-hosted-demo.md), [hosted demo](hosted-demo.md).
-  - Decision:
+  - Decision: accepted (owner, 23/12/2026).
 
 - [ ] **ADRs "accepted by delegation, to be confirmed" (20)** — Confirm them as a block, or take some back up?
   - Context: "Accepted" status in the file, but with a note "accepted by the orchestrator (or the agent), by delegation, to start development; to be confirmed". Numbers: 0005, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015, 0017, 0018, 0019, 0020, 0021, 0022, 0023, 0025, 0026, 0027. The review counted 18; this count is that of the current files.
   - Sources: [list of ADRs](adr/README.md), [review](review-v1.md) (Decisions to make).
   - Decision:
 
-- [ ] **Statuses of 0033 and 0034** — Fix the sentence in the ADR README?
+- [x] **Statuses of 0033 and 0034** — Fix the sentence in the ADR README?
   - Context: it says that ADRs 0033 and 0034 are "already Accepted in their file (to be confirmed)", but their files and the table say "Proposed" (deduced: outdated sentence).
   - Source: [list of ADRs](adr/README.md).
-  - Decision:
+  - Decision: settled (23/12/2026): both are accepted and the sentence of the ADR README is corrected.
 
 ---
 
@@ -455,9 +455,9 @@ Behaviours and gaps found while building and reviewing V2, checked against the c
   - Decision:
 - [ ] **Cancelling an expired or completed care request answers 403.** `POST /care-requests/{id}/cancel` (`CareRequestEndpoints.CancelCareRequest`) returns 403 `care.forbidden` for an `Expired` or `Completed` request (an already `Cancelled` one answers 200). A 409 `care.not_open` might be more fitting.
   - Decision:
-- [ ] **Friend request to a member who blocked the sender.** `POST /friend-requests` creates the request already ignored: it counts in the sender's cap of 30 pending requests (`friend.pending_limit`) but `GET /friend-requests?direction=Sent` leaves it out (hidden person), so the sender cannot cancel it to free the slot.
-  - Context: no longer true since 23/12/2026. The sent list keeps the requests to people who blocked the sender, who can cancel them; it still leaves out the people the sender blocked. To validate with [ADR 0072](adr/0072-invitations-revoked-on-removal-and-block-report-exception.md) ("Proposed").
-  - Decision:
+- [x] **Friend request to a member who blocked the sender.** `POST /friend-requests` creates the request already ignored: it counts in the sender's cap of 30 pending requests (`friend.pending_limit`) but `GET /friend-requests?direction=Sent` leaves it out (hidden person), so the sender cannot cancel it to free the slot.
+  - Context: no longer true since 23/12/2026. The sent list keeps the requests to people who blocked the sender, who can cancel them; it still leaves out the people the sender blocked. Recorded in [ADR 0072](adr/0072-invitations-revoked-on-removal-and-block-report-exception.md).
+  - Decision: settled (owner, 23/12/2026): ADR 0072 is accepted.
 - [ ] **Approximate radius follows the grid setting.** `GET /places` recomputes `radiusMeters` from the current `HomeArea:CellSizeKm` (`PlaceQueries`, `grid.Snap(...).RadiusMeters`) while stored centers stay those of the old grid (ADR 0047): after a change of the setting, the radius no longer matches the cells already stored.
   - Decision:
 - [ ] **A former creator keeps receiving the notifications of a care request.** `CareJob` (`care_starting`, `care_completed`) and the cancellation notifications address `CareRequest.CreatedById` even after the creator left the dog (spec §4.11, rule A) and lost the right to manage the request.

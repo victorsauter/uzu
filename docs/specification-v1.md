@@ -24,9 +24,9 @@ Two points of §1 were changed by later ADRs instead: `Demo` is a third environm
 
 The choices made here without explicit validation are listed at the end, in the section "Choices made autonomously". The exact shape of the responses (fields, types, status codes) is the one in [`api/openapi.json`](../api/openapi.json), which is authoritative; this document gives the rules.
 
-Version 0.2 carries over the decisions of the V1 review (ADR 0031 to 0037). These ADRs are "Proposed" until the project owner has validated them.
+Version 0.2 carries over the decisions of the V1 review (ADR 0031 to 0037). The project owner accepted these ADRs on 23/12/2026.
 
-Version 0.3 allows a dog to be linked to several humans (ADR 0042, also "Proposed"): `Dog.ownerId` goes away in favor of `DogMember` links, with invitation by link. The sections affected are the model (§3), the rules for dogs (§4.1), registrations (§4.3), notifications (§4.4), blocking (§4.7), account deletion (§4.8) and the lot 1 endpoints (§5).
+Version 0.3 allows a dog to be linked to several humans (ADR 0042, accepted on the same day): `Dog.ownerId` goes away in favor of `DogMember` links, with invitation by link. The sections affected are the model (§3), the rules for dogs (§4.1), registrations (§4.3), notifications (§4.4), blocking (§4.7), account deletion (§4.8) and the lot 1 endpoints (§5).
 
 ## 1. API conventions
 

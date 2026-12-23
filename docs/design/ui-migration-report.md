@@ -54,7 +54,7 @@ Phase D, family by family (device pass, about 120 captures): feed, care screens 
 - Tonal « Modifier mon inscription » bar (charter 6.2).
 - Compact « … » menu of a souvenir header.
 - Every interactive primitive through `PressableScale` (about twenty files still use `Pressable`).
-- Later API migration dropping the profile cover columns (ADR 0069, Proposed).
+- Later API migration dropping the profile cover columns (ADR 0069).
 
 ## Defects found and not fixed
 

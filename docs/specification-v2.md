@@ -6,7 +6,7 @@ This document turns the [V2 scope](scope-v2.md) into a data model, rules and end
 
 It **complements** the [V1 specification](specification-v1.md) and keeps its structure. What does not change refers to the V1 section by number ("V1 §4.2"). What changes is rewritten in full here and overrides V1. Code identifiers, enum values, routes and error codes are in English. Text shown to users is in French, using "tu"; it is quoted here as French strings next to the English identifier. The product term "souvenir" is kept as is.
 
-The exact shape of responses remains that of [`api/openapi.json`](../api/openapi.json), which is authoritative once a task is delivered; this document gives the rules and the expected fields. Technical decisions are in ADRs 0046 to 0056, "Proposed" until the project owner approves them:
+The exact shape of responses remains that of [`api/openapi.json`](../api/openapi.json), which is authoritative once a task is delivered; this document gives the rules and the expected fields. Technical decisions are in ADRs 0046 to 0056, accepted by the project owner on 23/12/2026:
 
 | ADR | Subject |
 | --- | --- |
@@ -1129,6 +1129,5 @@ These points were missing from the plan or ambiguous in it; here is the reading 
 
 ### 7.3 Still to confirm
 
-- ADRs 0046 to 0056 are "Proposed"; this document follows the plan and should be reviewed with them.
 - The new notification texts, except those given by the plan (`content_removed`, `friend_request`, `friend_accepted`), are proposals.
 - The legal points of the [V2 scope](scope-v2.md) (care, dog categories, reviews, retention, location) may change rules in this document.

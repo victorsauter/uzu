@@ -68,8 +68,8 @@ async function readSouvenir(writes: { paw?: () => Response | Promise<Response> }
       answer = next;
       await act(async () => {
         await result.current.refetch();
-        // The library tells the screens in the next task.
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        // The library tells the screens in a later task.
+        await new Promise((resolve) => setTimeout(resolve, 20));
       });
     },
     /** The next reads answer this; nothing is read now. */
@@ -165,5 +165,5 @@ it('remembers nothing for a query that holds no data', async () => {
   await act(async () => {
     await result.current.refetch();
   });
-  expect(status(result.current.error)).toBe(429);
+  await waitFor(() => expect(status(result.current.error)).toBe(429));
 });

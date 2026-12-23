@@ -283,7 +283,7 @@ public static class OrganizationEndpoints
                 .SingleOrDefaultAsync(p => p.Id == request.PhotoId && p.UploaderId == userId, cancellationToken);
             if (draft is null)
             {
-                return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+                return Problems.PhotoNotFound();
             }
 
             // The page shows the photos an administrator did not remove; those count toward the limit.
@@ -336,7 +336,7 @@ public static class OrganizationEndpoints
                 p => p.Id == photoId && p.OrganizationId == id && p.RemovedAt == null, cancellationToken);
             if (found is null)
             {
-                return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+                return Problems.PhotoNotFound();
             }
 
             photo = found;

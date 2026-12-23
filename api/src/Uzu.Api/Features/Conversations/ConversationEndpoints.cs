@@ -145,7 +145,7 @@ public static class ConversationEndpoints
             var accounts = await ConversationWrites.LockAccountsAsync(db, [userId, otherId], cancellationToken);
             if (!accounts.ContainsKey(otherId) || await BlockQueries.IsBlockedEitherWayAsync(db, userId, otherId, cancellationToken))
             {
-                return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+                return Problems.UserNotFound();
             }
 
             if (accounts.GetValueOrDefault(userId) != UserStatus.Active)

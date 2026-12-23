@@ -143,7 +143,7 @@ public static class SouvenirEndpoints
                 .ToListAsync(cancellationToken);
             if (photos.Count != photoIds.Count)
             {
-                return PhotoNotFound();
+                return Problems.PhotoNotFound();
             }
 
             if (dogIds.Count > 0)
@@ -155,7 +155,7 @@ public static class SouvenirEndpoints
                     .ToListAsync(cancellationToken);
                 if (dogs.Count != dogIds.Count || dogs.Any(d => d.IsHidden(hidden)))
                 {
-                    return DogEndpoints.DogNotFound();
+                    return Problems.DogNotFound();
                 }
 
                 var taggable = await DogAccess.TaggableAmongAsync(db, dogIds, userId, now, cancellationToken);
@@ -196,7 +196,7 @@ public static class SouvenirEndpoints
                     .SingleOrDefaultAsync(cancellationToken);
                 if (care is null)
                 {
-                    return Problems.NotFound(ErrorCodes.CareNotFound, "The care does not exist.");
+                    return Problems.CareNotFound();
                 }
 
                 if (care.CarerId != userId && !care.IsOwner)
@@ -242,7 +242,7 @@ public static class SouvenirEndpoints
         Guid id, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
     {
         var response = await SouvenirQueries.LoadOneAsync(db, principal.GetUserId(), id, cancellationToken);
-        return response is null ? SouvenirNotFound() : TypedResults.Ok(response);
+        return response is null ? Problems.SouvenirNotFound() : TypedResults.Ok(response);
     }
 
     /// <summary>The author only (403 <c>souvenir.forbidden</c>); a souvenir the caller cannot see is 404 first.</summary>
@@ -258,7 +258,7 @@ public static class SouvenirEndpoints
         var souvenir = await SouvenirQueries.VisibleTo(db, userId).SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
         if (souvenir is null)
         {
-            return SouvenirNotFound();
+            return Problems.SouvenirNotFound();
         }
 
         if (souvenir.AuthorId != userId)
@@ -340,7 +340,7 @@ public static class SouvenirEndpoints
             photo = photos.SingleOrDefault(p => p.Id == photoId);
             if (photo is null)
             {
-                return PhotoNotFound();
+                return Problems.PhotoNotFound();
             }
 
             if (photos.Count <= Souvenir.MinPhotos)
@@ -371,13 +371,13 @@ public static class SouvenirEndpoints
             .SingleOrDefaultAsync(cancellationToken);
         if (authorId is null)
         {
-            return SouvenirNotFound();
+            return Problems.SouvenirNotFound();
         }
 
         var tags = db.SouvenirDogs.Where(d => d.SouvenirId == id && d.DogId == dogId);
         if (!await tags.AnyAsync(cancellationToken))
         {
-            return DogEndpoints.DogNotFound();
+            return Problems.DogNotFound();
         }
 
         if (authorId != userId && !await DogAccess.CanRemoveTagAsync(db, dogId, userId, cancellationToken))
@@ -400,7 +400,7 @@ public static class SouvenirEndpoints
         var viewerId = principal.GetUserId();
         if (!await UserIsVisibleAsync(db, id, viewerId, cancellationToken))
         {
-            return UserNotFound();
+            return Problems.UserNotFound();
         }
 
         var souvenirs = SouvenirQueries.VisibleTo(db, viewerId).Where(s => s.AuthorId == id);
@@ -418,7 +418,7 @@ public static class SouvenirEndpoints
         var viewerId = principal.GetUserId();
         if (!await DogIsVisibleAsync(db, id, viewerId, cancellationToken))
         {
-            return DogEndpoints.DogNotFound();
+            return Problems.DogNotFound();
         }
 
         var souvenirs = SouvenirQueries.VisibleTo(db, viewerId).Where(s => s.Dogs.Any(d => d.DogId == id));
@@ -436,7 +436,7 @@ public static class SouvenirEndpoints
         var viewerId = principal.GetUserId();
         if (!await UserIsVisibleAsync(db, id, viewerId, cancellationToken))
         {
-            return UserNotFound();
+            return Problems.UserNotFound();
         }
 
         var photos = SouvenirQueries.VisiblePhotos(db, viewerId).Where(p => p.Souvenir!.AuthorId == id);
@@ -454,7 +454,7 @@ public static class SouvenirEndpoints
         var viewerId = principal.GetUserId();
         if (!await DogIsVisibleAsync(db, id, viewerId, cancellationToken))
         {
-            return DogEndpoints.DogNotFound();
+            return Problems.DogNotFound();
         }
 
         var photos = SouvenirQueries.VisiblePhotos(db, viewerId).Where(p => p.Souvenir!.Dogs.Any(d => d.DogId == id));
@@ -506,7 +506,7 @@ public static class SouvenirEndpoints
             .SingleOrDefaultAsync(cancellationToken);
         if (authorId is null)
         {
-            return SouvenirNotFound();
+            return Problems.SouvenirNotFound();
         }
 
         return authorId == userId ? null : Forbidden();
@@ -523,12 +523,6 @@ public static class SouvenirEndpoints
         var dog = await db.Dogs.AsNoTracking().Include(d => d.Members).SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
         return dog is not null && !dog.IsHidden(await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken));
     }
-
-    internal static ProblemHttpResult SouvenirNotFound() => Problems.NotFound(ErrorCodes.SouvenirNotFound, "The souvenir does not exist.");
-
-    private static ProblemHttpResult PhotoNotFound() => Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
-
-    private static ProblemHttpResult UserNotFound() => Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
 
     private static ProblemHttpResult Forbidden() =>
         Problems.Forbidden(ErrorCodes.SouvenirForbidden, "Only the author of this souvenir can do this.");

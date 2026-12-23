@@ -273,14 +273,14 @@ public static class AdminEndpoints
         }
 
         var user = await suspension.SuspendAsync(id, cancellationToken);
-        return user is null ? UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
+        return user is null ? Problems.UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
     }
 
     private static async Task<Results<Ok<AdminUserResponse>, ProblemHttpResult>> UnsuspendUser(
         Guid id, AccountSuspension suspension, CancellationToken cancellationToken)
     {
         var user = await suspension.UnsuspendAsync(id, cancellationToken);
-        return user is null ? UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
+        return user is null ? Problems.UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
     }
 
     /// <summary>An organisation an administrator can still decide on: 404, or 409 <c>organization.closed</c>.</summary>
@@ -353,6 +353,4 @@ public static class AdminEndpoints
 
     private static ProblemHttpResult NoReportContent() =>
         Problems.Conflict(ErrorCodes.ReportNoContent, "This report targets no content, or its content no longer exists.");
-
-    private static ProblemHttpResult UserNotFound() => Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
 }

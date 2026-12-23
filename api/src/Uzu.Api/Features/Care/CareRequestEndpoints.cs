@@ -122,13 +122,13 @@ public static class CareRequestEndpoints
         // creator) is 404 dog.not_found; a carer or an unlinked person is 403 care.forbidden (spec §4.9, §4.11).
         if (dogs.Count != dogIds.Length)
         {
-            return DogEndpoints.DogNotFound();
+            return Problems.DogNotFound();
         }
 
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
         if (dogs.Any(d => DogAccess.LinkOf(d, userId) is null && d.IsHidden(hidden)))
         {
-            return DogEndpoints.DogNotFound();
+            return Problems.DogNotFound();
         }
 
         if (!dogs.All(d => DogAccess.CanCreateCareRequest(DogAccess.LinkOf(d, userId))))
@@ -143,7 +143,7 @@ public static class CareRequestEndpoints
         {
             if (!await db.Users.AnyAsync(u => u.Id == targetId, cancellationToken))
             {
-                return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+                return Problems.UserNotFound();
             }
 
             if (dogs.Any(d => DogAccess.CanCreateCareRequest(DogAccess.LinkOf(d, targetId))))

@@ -52,7 +52,7 @@ public static class CommentEndpoints
         var viewerId = principal.GetUserId();
         if (!await SouvenirQueries.CanReadAsync(db, id, viewerId, cancellationToken))
         {
-            return SouvenirEndpoints.SouvenirNotFound();
+            return Problems.SouvenirNotFound();
         }
 
         var list = ListName(id);
@@ -124,7 +124,7 @@ public static class CommentEndpoints
             .SingleOrDefaultAsync(cancellationToken);
         if (souvenirAuthorId is null)
         {
-            return SouvenirEndpoints.SouvenirNotFound();
+            return Problems.SouvenirNotFound();
         }
 
         var found = await SouvenirQueries.VisibleComments(db, userId)

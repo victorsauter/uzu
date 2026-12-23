@@ -68,7 +68,7 @@ public static class CareEndpoints
         Guid id, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
     {
         var response = (await ResponsesAsync(db.Cares.VisibleTo(db, principal.GetUserId()).Where(c => c.Id == id), cancellationToken)).SingleOrDefault();
-        return response is null ? NotFound() : TypedResults.Ok(response);
+        return response is null ? Problems.CareNotFound() : TypedResults.Ok(response);
     }
 
     private static async Task<Results<Ok<CareResponse>, ProblemHttpResult>> CancelCare(
@@ -85,7 +85,7 @@ public static class CareEndpoints
         var requestId = await db.Cares.VisibleTo(db, userId).Where(c => c.Id == id).Select(c => (Guid?)c.CareRequestId).SingleOrDefaultAsync(cancellationToken);
         if (requestId is null)
         {
-            return NotFound();
+            return Problems.CareNotFound();
         }
 
         // Lock order (spec §4.11): the account the care will reference (cancelledById), then the request; the care is read
@@ -100,7 +100,7 @@ public static class CareEndpoints
             .SingleAsync(r => r.Id == requestId, cancellationToken);
         if (care is null)
         {
-            return NotFound();
+            return Problems.CareNotFound();
         }
 
         if (care.CarerId != userId && !CareRules.Manages(careRequest, userId))
@@ -175,7 +175,7 @@ public static class CareEndpoints
         var viewerId = principal.GetUserId();
         if (!await db.Cares.VisibleTo(db, viewerId).AnyAsync(c => c.Id == id, cancellationToken))
         {
-            return NotFound();
+            return Problems.CareNotFound();
         }
 
         // Every souvenir read goes through SouvenirQueries.VisibleTo: the parties see the « Amis seulement » ones linked to
@@ -240,6 +240,4 @@ public static class CareEndpoints
             c.CancelledBy is { } cancelledBy ? UserSummaryResponse.From(cancelledBy) : null,
             c.CancelReason)).ToList();
     }
-
-    private static ProblemHttpResult NotFound() => Problems.NotFound(ErrorCodes.CareNotFound, "The care does not exist.");
 }

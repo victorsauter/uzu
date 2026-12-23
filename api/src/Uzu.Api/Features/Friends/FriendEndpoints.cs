@@ -111,7 +111,7 @@ public static class FriendEndpoints
             // An unknown or deleted addressee is the only "not found": a hidden one is answered like any other (spec §4.6).
             if (!await FriendshipWrites.LockPairAsync(db, userId, addresseeId, cancellationToken))
             {
-                return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+                return Problems.UserNotFound();
             }
 
             var hidden = await BlockQueries.IsBlockedEitherWayAsync(db, userId, addresseeId, cancellationToken);
@@ -299,7 +299,7 @@ public static class FriendEndpoints
         var exists = await db.Users.WhereNotHidden(db, viewerId, u => u.Id).AnyAsync(u => u.Id == id, cancellationToken);
         if (!exists)
         {
-            return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+            return Problems.UserNotFound();
         }
 
         if (id != viewerId && !await FriendQueries.AreFriendsAsync(db, viewerId, id, cancellationToken))

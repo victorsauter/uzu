@@ -83,7 +83,7 @@ public static class ReactionEndpoints
         var userId = principal.GetUserId();
         if (!await SouvenirQueries.CanReadAsync(db, id, userId, cancellationToken))
         {
-            return SouvenirEndpoints.SouvenirNotFound();
+            return Problems.SouvenirNotFound();
         }
 
         await db.SouvenirReactions.Where(r => r.SouvenirId == id && r.UserId == userId).ExecuteDeleteAsync(cancellationToken);
@@ -100,7 +100,7 @@ public static class ReactionEndpoints
         var viewerId = principal.GetUserId();
         if (!await SouvenirQueries.CanReadAsync(db, id, viewerId, cancellationToken))
         {
-            return SouvenirEndpoints.SouvenirNotFound();
+            return Problems.SouvenirNotFound();
         }
 
         var people = await SouvenirQueries.VisiblePaws(db, viewerId)

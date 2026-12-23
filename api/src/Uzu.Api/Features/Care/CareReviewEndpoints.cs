@@ -87,10 +87,6 @@ public static class CareReviewEndpoints
             latestCompleted?.EndsAt);
     }
 
-    private static ProblemHttpResult NotFound() => Problems.NotFound(ErrorCodes.CareNotFound, "The care request does not exist.");
-
-    private static ProblemHttpResult UserNotFound() => Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
-
     private static async Task<Results<Created<CareReviewResponse>, ProblemHttpResult>> CreateReview(
         Guid id,
         CreateCareReviewRequest request,
@@ -108,14 +104,14 @@ public static class CareReviewEndpoints
         var known = await ReadPartiesAsync(db, id, cancellationToken);
         if (known is null)
         {
-            return NotFound();
+            return CareRules.NotFound();
         }
 
         if (!known.IsParty(userId))
         {
             return await db.CareRequests.VisibleTo(db, userId).AnyAsync(r => r.Id == id, cancellationToken)
                 ? Problems.Forbidden(ErrorCodes.ReviewForbidden, "Only the creator and the carer of a request can review it.")
-                : NotFound();
+                : CareRules.NotFound();
         }
 
         Guid subjectId;
@@ -130,7 +126,7 @@ public static class CareReviewEndpoints
             var parties = await ReadPartiesAsync(db, id, cancellationToken);
             if (parties is null || !parties.IsParty(userId))
             {
-                return NotFound();
+                return CareRules.NotFound();
             }
 
             if (parties.LastCompletedEndsAt is not { } lastEndsAt)
@@ -145,7 +141,7 @@ public static class CareReviewEndpoints
                 || !await db.Users.AnyAsync(u => u.Id == subjectUserId, cancellationToken)
                 || await BlockQueries.IsBlockedEitherWayAsync(db, userId, subjectUserId, cancellationToken))
             {
-                return UserNotFound();
+                return Problems.UserNotFound();
             }
 
             if (now > CareReviews.DeadlineOf(lastEndsAt))
@@ -208,7 +204,7 @@ public static class CareReviewEndpoints
         var viewerId = principal.GetUserId();
         if (!await db.Users.AsNoTracking().WhereNotHidden(db, viewerId, u => u.Id).AnyAsync(u => u.Id == id, cancellationToken))
         {
-            return UserNotFound();
+            return Problems.UserNotFound();
         }
 
         var list = ListName(id);

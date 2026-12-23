@@ -206,7 +206,7 @@ public static class WalkEndpoints
     {
         // Cancelled and past walks stay readable by id.
         var detail = await db.LoadDetailAsync(id, principal.GetUserId(), cancellationToken);
-        return detail is null ? WalkNotFound() : TypedResults.Ok(detail);
+        return detail is null ? Problems.WalkNotFound() : TypedResults.Ok(detail);
     }
 
     private static async Task<Results<Ok<WalkDetailResponse>, ProblemHttpResult>> UpdateWalk(
@@ -363,12 +363,12 @@ public static class WalkEndpoints
         var walk = await db.Walks.AsNoTracking().SingleOrDefaultAsync(w => w.Id == id, cancellationToken);
         if (walk is null)
         {
-            return WalkNotFound();
+            return Problems.WalkNotFound();
         }
 
         if (walk.OrganizerId != userId)
         {
-            return Problems.Forbidden(ErrorCodes.WalkForbidden, "Only the organizer can manage this walk.");
+            return NotOrganizer();
         }
 
         if (walk.SeriesId is not { } seriesId)
@@ -443,15 +443,16 @@ public static class WalkEndpoints
         var walk = await db.LockWalkAsync(id, cancellationToken);
         if (walk is null)
         {
-            return (null, WalkNotFound());
+            return (null, Problems.WalkNotFound());
         }
 
         return walk.OrganizerId == userId
             ? (walk, null)
-            : (null, Problems.Forbidden(ErrorCodes.WalkForbidden, "Only the organizer can manage this walk."));
+            : (null, NotOrganizer());
     }
 
-    internal static ProblemHttpResult WalkNotFound() => Problems.NotFound(ErrorCodes.WalkNotFound, "The walk does not exist.");
+    private static ProblemHttpResult NotOrganizer() =>
+        Problems.Forbidden(ErrorCodes.WalkForbidden, "Only the organizer can manage this walk.");
 
     private static List<DogSize> Sorted(IEnumerable<DogSize> sizes) => sizes.Distinct().Order().ToList();
 }

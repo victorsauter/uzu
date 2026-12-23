@@ -138,7 +138,7 @@ public static class DogEndpoints
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken);
 
         // A dog all of whose humans are hidden is unknown to the viewer (spec §4.4), exactly like a missing one.
-        return dog is null || dog.IsHidden(hidden) ? DogNotFound() : TypedResults.Ok(DogResponse.From(dog, hidden, viewerId));
+        return dog is null || dog.IsHidden(hidden) ? Problems.DogNotFound() : TypedResults.Ok(DogResponse.From(dog, hidden, viewerId));
     }
 
     private static async Task<Results<Ok<List<DogBuddyResponse>>, ProblemHttpResult>> GetDogBuddies(
@@ -156,7 +156,7 @@ public static class DogEndpoints
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken);
         if (dog is null || dog.IsHidden(hidden))
         {
-            return DogNotFound();
+            return Problems.DogNotFound();
         }
 
         return TypedResults.Ok(await DogBuddies.ListAsync(db, id, viewerId, timeProvider.GetUtcNow(), limit, cancellationToken));
@@ -469,8 +469,6 @@ public static class DogEndpoints
     /// </summary>
     internal static Task LockUserAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
         db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken);
-
-    internal static ProblemHttpResult DogNotFound() => Problems.NotFound(ErrorCodes.DogNotFound, "The dog does not exist.");
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

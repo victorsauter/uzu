@@ -96,7 +96,7 @@ public static class MessageEndpoints
         var walk = await db.Walks.AsNoTracking().SingleOrDefaultAsync(w => w.Id == walkId, cancellationToken);
         if (walk is null)
         {
-            return (null, WalkEndpoints.WalkNotFound());
+            return (null, Problems.WalkNotFound());
         }
 
         if (await ConversationAccess.IsWalkMemberAsync(db, walkId, userId, cancellationToken))

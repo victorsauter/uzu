@@ -185,7 +185,7 @@ public static class DogAccess
             : await db.Dogs.SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
         if (dog is null)
         {
-            return (null, null, DogEndpoints.DogNotFound());
+            return (null, null, Problems.DogNotFound());
         }
 
         // Read after the lock: these are the humans committed when the lock was obtained.
@@ -198,7 +198,7 @@ public static class DogAccess
 
         if (link is null && dog.IsHidden(await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken)))
         {
-            return (null, null, DogEndpoints.DogNotFound());
+            return (null, null, Problems.DogNotFound());
         }
 
         return (null, link, Refusal(link));

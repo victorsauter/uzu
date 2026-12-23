@@ -69,7 +69,7 @@ public static class BlockEndpoints
         var blocked = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == request.UserId, cancellationToken);
         if (blocked is null)
         {
-            return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+            return Problems.UserNotFound();
         }
 
         // The block and its effect on the friendship in one transaction, under the pair lock that every friend write
@@ -78,7 +78,7 @@ public static class BlockEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (!await FriendshipWrites.LockPairAsync(db, userId, blocked.Id, cancellationToken))
         {
-            return Problems.NotFound(ErrorCodes.UserNotFound, "The user does not exist.");
+            return Problems.UserNotFound();
         }
 
         // Safe when the same block is sent twice at once.

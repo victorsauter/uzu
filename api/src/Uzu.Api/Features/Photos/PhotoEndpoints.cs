@@ -267,7 +267,7 @@ public static class PhotoEndpoints
             photo = await db.Photos.Drafts().SingleOrDefaultAsync(p => p.Id == id && p.UploaderId == userId, cancellationToken);
             if (photo is null)
             {
-                return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+                return Problems.PhotoNotFound();
             }
 
             db.Photos.Remove(photo);
@@ -293,7 +293,7 @@ public static class PhotoEndpoints
     {
         if (!PhotoFileNames.IsValid(fileName))
         {
-            return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+            return Problems.PhotoNotFound();
         }
 
         // Strong validator derived from the name: the content behind a name never changes.
@@ -305,7 +305,7 @@ public static class PhotoEndpoints
         var content = await storage.OpenReadAsync(fileName, cancellationToken);
         if (content is null)
         {
-            return Problems.NotFound(ErrorCodes.PhotoNotFound, "The photo does not exist.");
+            return Problems.PhotoNotFound();
         }
 
         SetPhotoHeaders(context.Response.Headers, entityTag);

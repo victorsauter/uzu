@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, unwrap } from './client';
+import { preferenceKeys } from './keys';
 import { writeOptimistically } from './optimistic';
 import type { DevicePlatform, NotificationPreferences } from './types';
 
-export const preferenceKeys = {
-  all: ['me', 'notification-preferences'] as const,
-};
+export { preferenceKeys };
 
 export const preferenceNames = [
   'registrations',
@@ -25,7 +24,7 @@ export function useNotificationPreferences() {
   });
 }
 
-const PREFERENCES_MUTATION = ['me', 'notification-preferences', 'save'] as const;
+const PREFERENCES_MUTATION = [...preferenceKeys.all, 'save'] as const;
 
 /**
  * Saves a change to the preferences (the API wants every value, so the body is

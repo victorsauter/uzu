@@ -7,21 +7,18 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 
-import { careChanged, careKeys, useCareCandidates } from './care';
+import { careChanged, useCareCandidates } from './care';
 import { api, unwrap } from './client';
 import { ApiError } from './errors';
+import { careKeys, reviewKeys } from './keys';
+import { cursorPaging } from './paging';
 import { cachedMeId, usersChanged } from './profile';
 import type { CareCandidate, CareRequest, UserSummary } from './types';
 
+export { reviewKeys };
+
 /** Reviews per page of a profile's list. */
 export const REVIEW_PAGE_SIZE = 20;
-
-export const reviewKeys = {
-  all: ['reviews'] as const,
-  ofUser: (userId: string) => ['reviews', 'user', userId] as const,
-  /** Marker: the API answered 409 `review.duplicate` for this request (see `useReviewDuplicateSeen`). */
-  duplicate: (requestId: string) => ['reviews', 'duplicate', requestId] as const,
-};
 
 /**
  * The published reviews a person received (`GET /users/{id}/reviews`), newest first, an opaque
@@ -30,14 +27,13 @@ export const reviewKeys = {
 export function useUserReviews(userId: string) {
   return useInfiniteQuery({
     queryKey: reviewKeys.ofUser(userId),
-    initialPageParam: undefined as string | undefined,
+    ...cursorPaging,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/users/{id}/reviews', {
           params: { path: { id: userId }, query: { before: pageParam, limit: REVIEW_PAGE_SIZE } },
         }),
       ),
-    getNextPageParam: (page) => page?.next ?? undefined,
   });
 }
 
@@ -63,7 +59,7 @@ function cachedReviewedPerson(queryClient: QueryClient, requestId: string): stri
 function reviewsChanged(queryClient: QueryClient, subjectId: string | undefined): void {
   const me = cachedMeId(queryClient);
   if (subjectId === undefined || me === undefined) {
-    void queryClient.invalidateQueries({ queryKey: ['reviews', 'user'] });
+    void queryClient.invalidateQueries({ queryKey: reviewKeys.ofUsers });
   } else {
     void queryClient.invalidateQueries({ queryKey: reviewKeys.ofUser(subjectId) });
     void queryClient.invalidateQueries({ queryKey: reviewKeys.ofUser(me) });
@@ -87,7 +83,7 @@ export function useCreateCareReview(requestId: string) {
           body: { rating: body.rating, text: body.text.trim() },
         }),
       ),
-    meta: { invalidates: [careKeys.all, ['reviews', 'user']] },
+    meta: { invalidates: [careKeys.all, reviewKeys.ofUsers] },
     onSuccess: () => {
       const subjectId = cachedReviewedPerson(queryClient, requestId);
       careChanged(queryClient);

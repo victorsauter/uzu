@@ -9,23 +9,15 @@ import {
 
 import { api, unwrap } from './client';
 import type { MyCareRole, MyWalksPeriod } from './enums';
-import { souvenirKeys } from './souvenirs';
+import { careKeys, feedKeys, souvenirKeys } from './keys';
+import { cursorPaging } from './paging';
 import { placesChanged } from './places';
 import type { Care, CreateCareRequest } from './types';
 
+export { careKeys };
+
 /** Items asked for in the Agenda lists (the API maximum is 100). */
 export const AGENDA_CARE_LIMIT = 50;
-
-/** Everything about care sits under one root, so one call refreshes every view of it. */
-export const careKeys = {
-  all: ['care'] as const,
-  request: (id: string) => ['care', 'request', id] as const,
-  candidates: (id: string) => ['care', 'request', id, 'candidates'] as const,
-  care: (id: string) => ['care', 'care', id] as const,
-  myRequests: (role: MyCareRole, when: MyWalksPeriod) =>
-    ['care', 'me', 'requests', role, when] as const,
-  myCares: (role: MyCareRole, when: MyWalksPeriod) => ['care', 'me', 'cares', role, when] as const,
-};
 
 /**
  * Makes every view of care current: requests, candidates, cares, the Agenda lists, the feed (a
@@ -35,7 +27,7 @@ export const careKeys = {
  */
 export function careChanged(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: careKeys.all });
-  void queryClient.invalidateQueries({ queryKey: [...souvenirKeys.all, 'feed'] });
+  void queryClient.invalidateQueries({ queryKey: feedKeys.all });
   placesChanged(queryClient);
 }
 
@@ -85,14 +77,13 @@ export const JOURNAL_PAGE_SIZE = 10;
 export function useCareJournal(careId: string) {
   return useInfiniteQuery({
     queryKey: souvenirKeys.ofCare(careId),
-    initialPageParam: undefined as string | undefined,
+    ...cursorPaging,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/cares/{id}/journal', {
           params: { path: { id: careId }, query: { before: pageParam, limit: JOURNAL_PAGE_SIZE } },
         }),
       ),
-    getNextPageParam: (page) => page?.next ?? undefined,
   });
 }
 

@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api, unwrap } from './client';
+import { calendarFeedKeys } from './keys';
 import type { CalendarFeed } from './types';
 
-export const calendarFeedKeys = {
-  feed: ['me', 'calendar-feed'] as const,
-};
+export { calendarFeedKeys };
 
 /** The feed turned off: what the cache holds after `DELETE /calendar-feed`. */
 export const DISABLED_CALENDAR_FEED: CalendarFeed = {

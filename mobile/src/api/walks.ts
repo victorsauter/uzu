@@ -12,17 +12,13 @@ import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion 
 
 import { api, unwrap } from './client';
 import type { CareKind, DogSize, MyWalksPeriod, MyWalksRole, RegistrationStatus } from './enums';
+import { organizationKeys, walkKeys } from './keys';
 import { writeOptimistically } from './optimistic';
 import { SEARCH_GC_TIME_MS } from './persistence';
 import { walkPlaceholder } from './placeholders';
 import type { CreateWalkRequest, GeoPoint, MyWalk, UpdateWalkRequest, WalkDetail } from './types';
 
-export const walkKeys = {
-  all: ['walks'] as const,
-  search: (params: WalkSearchParams) => ['walks', 'search', params] as const,
-  detail: (id: string) => ['walks', id] as const,
-  mine: (role: MyWalksRole, when: MyWalksPeriod) => ['me', 'walks', role, when] as const,
-};
+export { walkKeys };
 
 // ---- Search
 
@@ -149,7 +145,7 @@ export function searchRefetchInterval(
 export function useWalkSearch(params: WalkSearchParams | null, options?: SearchRefreshOptions) {
   const autoRefreshMs = options?.autoRefreshMs;
   return useQuery({
-    queryKey: params ? walkKeys.search(params) : ['walks', 'search', 'idle'],
+    queryKey: params ? walkKeys.search(params) : walkKeys.idleSearch,
     queryFn: () => unwrap(api.GET('/api/v1/walks', { params: { query: params! } })),
     enabled: params !== null,
     gcTime: SEARCH_GC_TIME_MS,
@@ -210,8 +206,8 @@ export function listHolds(data: unknown, id: string): boolean {
  */
 export function walksChanged(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: walkKeys.all });
-  void queryClient.invalidateQueries({ queryKey: ['me', 'walks'] });
-  void queryClient.invalidateQueries({ queryKey: ['organizations'] });
+  void queryClient.invalidateQueries({ queryKey: walkKeys.myLists });
+  void queryClient.invalidateQueries({ queryKey: organizationKeys.all });
 }
 
 /** True when a walk, or a list of walks, shows the organisation `id`. */
@@ -235,7 +231,7 @@ export function organizationWalksChanged(queryClient: QueryClient, organizationI
     predicate: (query) => showsOrganization(query.state.data, organizationId),
   });
   void queryClient.invalidateQueries({
-    queryKey: ['me', 'walks'],
+    queryKey: walkKeys.myLists,
     predicate: (query) => showsOrganization(query.state.data, organizationId),
   });
 }
@@ -274,11 +270,11 @@ export function walkChanged(queryClient: QueryClient, change: WalkChange): void 
   if (detail) queryClient.setQueryData(walkKeys.detail(walkId), detail);
   else void queryClient.invalidateQueries({ queryKey: walkKeys.detail(walkId) });
   void queryClient.invalidateQueries({
-    queryKey: ['walks', 'search'],
+    queryKey: walkKeys.searches,
     predicate: everySearch ? undefined : (query) => listHolds(query.state.data, walkId),
   });
   void queryClient.invalidateQueries({
-    queryKey: ['me', 'walks'],
+    queryKey: walkKeys.myLists,
     predicate: (query) =>
       myWalksRole === 'all' ||
       (myWalksRole !== undefined && query.queryKey[2] === myWalksRole) ||
@@ -290,20 +286,20 @@ export function walkChanged(queryClient: QueryClient, change: WalkChange): void 
   if (known.length === 0) {
     // The walk is not known here: any organisation page may list it.
     void queryClient.invalidateQueries({
-      queryKey: ['organizations'],
+      queryKey: organizationKeys.all,
       predicate: (query) => query.queryKey.length === 2 && query.queryKey[1] !== 'search',
     });
     return;
   }
   const organizationIds = new Set(known.flatMap((walk) => walk.organization?.id ?? []));
   for (const id of organizationIds) {
-    void queryClient.invalidateQueries({ queryKey: ['organizations', id], exact: true });
+    void queryClient.invalidateQueries({ queryKey: organizationKeys.detail(id), exact: true });
   }
 }
 
 /** What a 404 or 409 refusal of a write on the walk `id` makes stale (`meta.invalidates`). */
 const walkRecoveryKeys = (id: string) =>
-  [walkKeys.detail(id), ['walks', 'search'], ['me', 'walks'], ['organizations']] as const;
+  [walkKeys.detail(id), walkKeys.searches, walkKeys.myLists, organizationKeys.all] as const;
 
 // ---- Organizer: create, edit, cancel
 
@@ -311,7 +307,7 @@ export function useCreateWalk() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateWalkRequest) => unwrap(api.POST('/api/v1/walks', { body })),
-    meta: { invalidates: [['walks', 'search'], ['me', 'walks'], ['organizations']] },
+    meta: { invalidates: [walkKeys.searches, walkKeys.myLists, organizationKeys.all] },
     onSuccess: (detail) =>
       walkChanged(queryClient, {
         walkId: detail.id,
@@ -453,7 +449,7 @@ export function useCancelRegistration(walkId: string) {
           update: (walk) => walkWithoutRegistration(walk as WalkDetail, registrationId),
         },
         {
-          filters: { queryKey: ['me', 'walks'] },
+          filters: { queryKey: walkKeys.myLists },
           update: (list) => myWalksWithoutRegistration(list, walkId, registrationId),
         },
       ]),

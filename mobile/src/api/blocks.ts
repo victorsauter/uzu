@@ -3,16 +3,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from './client';
 import { careChanged } from './care';
 import { friendsChanged } from './friends';
+import { blockKeys, profileKeys } from './keys';
 import { placesChanged } from './places';
 import { souvenirsChanged } from './souvenirs';
 import { walksChanged } from './walks';
 
+export { blockKeys };
+
 /** The API returns a plain array: 50 by default, 100 at most. */
 export const BLOCKS_LIMIT = 100;
-
-export const blockKeys = {
-  mine: ['me', 'blocks'] as const,
-};
 
 /** The people I blocked, most recent first (`GET /me/blocks`). */
 export function useBlockedUsers() {
@@ -34,7 +33,7 @@ function useBlocksChanged() {
   const queryClient = useQueryClient();
   return () => {
     void queryClient.invalidateQueries({ queryKey: blockKeys.mine });
-    void queryClient.invalidateQueries({ queryKey: ['dogs'] });
+    void queryClient.invalidateQueries({ queryKey: profileKeys.dogs });
     walksChanged(queryClient);
     friendsChanged(queryClient);
     souvenirsChanged(queryClient);

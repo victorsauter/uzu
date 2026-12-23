@@ -4,61 +4,47 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-  type InfiniteData,
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
 
 import { api, unwrap } from './client';
-import { conversationKeys } from './conversations';
-import { writeOptimistically, type OptimisticPart } from './optimistic';
 import type { FriendRequestDirection } from './enums';
+import { conversationKeys, feedKeys, friendKeys, profileKeys } from './keys';
+import { cursorPaging, flattenPages, type Pages } from './paging';
+import { writeOptimistically, type OptimisticPart } from './optimistic';
 import { cachedMeId, usersChanged } from './profile';
-import { souvenirKeys } from './souvenirs';
 import type { Friend, FriendRequest, FriendSuggestion, PublicUser } from './types';
 
+export { friendKeys };
+/** @deprecated Import `flattenPages` from `@/api/paging`. */
+export { flattenPages };
+
 /** Items per page of the lists: the API default is 50, the screen shows them in a few sections. */
-const PAGE_SIZE = 20;
+export const FRIENDS_PAGE_SIZE = 20;
 /** Suggestions asked for: the API default is 20 (50 at most). */
-const SUGGESTION_LIMIT = 20;
-
-export const friendKeys = {
-  all: ['friends'] as const,
-  /** My friends (`userId` undefined) or those of another member. */
-  list: (userId?: string) => ['friends', 'list', userId ?? 'me'] as const,
-  requests: (direction: FriendRequestDirection) => ['friends', 'requests', direction] as const,
-  suggestions: ['friends', 'suggestions'] as const,
-  walkBuddies: ['friends', 'walk-buddies'] as const,
-};
-
-/** Page of an API list with an opaque cursor: `next` goes back unchanged as `before`. */
-interface Page<T> {
-  items: T[];
-  next: string | null;
-}
-
-type Pages<T> = InfiniteData<Page<T>, unknown>;
-
-const nextCursor = (page: Page<unknown> | undefined) => page?.next ?? undefined;
+export const SUGGESTION_LIMIT = 20;
 
 /** Friends of a member (`GET /users/{id}/friends`, 403 `friend.list_private` unless I am their friend) or mine. */
 export function useFriends(userId?: string) {
   return useInfiniteQuery({
     queryKey: friendKeys.list(userId),
-    initialPageParam: undefined as string | undefined,
+    ...cursorPaging,
     queryFn: ({ pageParam }) =>
       userId
         ? unwrap(
             api.GET('/api/v1/users/{id}/friends', {
-              params: { path: { id: userId }, query: { before: pageParam, limit: PAGE_SIZE } },
+              params: {
+                path: { id: userId },
+                query: { before: pageParam, limit: FRIENDS_PAGE_SIZE },
+              },
             }),
           )
         : unwrap(
             api.GET('/api/v1/me/friends', {
-              params: { query: { before: pageParam, limit: PAGE_SIZE } },
+              params: { query: { before: pageParam, limit: FRIENDS_PAGE_SIZE } },
             }),
           ),
-    getNextPageParam: nextCursor,
   });
 }
 
@@ -66,14 +52,13 @@ export function useFriends(userId?: string) {
 export const friendRequestsOptions = (direction: FriendRequestDirection) =>
   infiniteQueryOptions({
     queryKey: friendKeys.requests(direction),
-    initialPageParam: undefined as string | undefined,
+    ...cursorPaging,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/me/friend-requests', {
-          params: { query: { direction, before: pageParam, limit: PAGE_SIZE } },
+          params: { query: { direction, before: pageParam, limit: FRIENDS_PAGE_SIZE } },
         }),
       ),
-    getNextPageParam: nextCursor,
   });
 
 export function useFriendRequests(direction: FriendRequestDirection) {
@@ -105,11 +90,6 @@ export function useMyWalkBuddies(enabled = true) {
   });
 }
 
-/** The items of every loaded page, in order. */
-export function flattenPages<T>(data: Pages<T> | undefined): T[] {
-  return data?.pages.flatMap((page) => page?.items ?? []) ?? [];
-}
-
 /**
  * Every loaded friend list, request list and suggestion list, then every public profile (count,
  * state, `canMessage`), the feed (its « Mes amis » filter follows my friends) and the Discussions
@@ -118,8 +98,8 @@ export function flattenPages<T>(data: Pages<T> | undefined): T[] {
  */
 export function friendsChanged(queryClient: QueryClient): void {
   void queryClient.invalidateQueries({ queryKey: friendKeys.all });
-  void queryClient.invalidateQueries({ queryKey: ['users'] });
-  void queryClient.invalidateQueries({ queryKey: [...souvenirKeys.all, 'feed'] });
+  void queryClient.invalidateQueries({ queryKey: profileKeys.users });
+  void queryClient.invalidateQueries({ queryKey: feedKeys.all });
   void queryClient.invalidateQueries({ queryKey: conversationKeys.all });
 }
 
@@ -147,14 +127,14 @@ export function friendshipChanged(queryClient: QueryClient, change: FriendshipCh
   for (const queryKey of change.lists) void queryClient.invalidateQueries({ queryKey });
   const me = cachedMeId(queryClient);
   if (change.userId !== undefined && me !== undefined) {
-    void queryClient.invalidateQueries({ queryKey: ['users'], refetchType: 'none' });
+    void queryClient.invalidateQueries({ queryKey: profileKeys.users, refetchType: 'none' });
   }
   usersChanged(queryClient, [change.userId, me]);
   if (!change.friendship) return;
-  void queryClient.invalidateQueries({ queryKey: [...souvenirKeys.all, 'feed'] });
+  void queryClient.invalidateQueries({ queryKey: feedKeys.all });
   void queryClient.invalidateQueries({ queryKey: conversationKeys.inboxes });
   void queryClient.invalidateQueries({ queryKey: conversationKeys.unread });
-  void queryClient.invalidateQueries({ queryKey: ['conversations', 'detail'] });
+  void queryClient.invalidateQueries({ queryKey: conversationKeys.details });
 }
 
 /** The person a friend request is with, read from the loaded request lists and profiles. */
@@ -163,13 +143,13 @@ export function userOfFriendship(
   friendshipId: string,
 ): string | undefined {
   for (const [, data] of queryClient.getQueriesData<Pages<FriendRequest>>({
-    queryKey: ['friends', 'requests'],
+    queryKey: friendKeys.requestLists,
   })) {
     const request = flattenPages(data).find((item) => item.id === friendshipId);
     if (request) return request.user.id;
   }
   for (const [, user] of queryClient.getQueriesData<{ id?: string; friendshipId?: string | null }>({
-    queryKey: ['users'],
+    queryKey: profileKeys.users,
   })) {
     if (user?.friendshipId === friendshipId && typeof user.id === 'string') return user.id;
   }
@@ -177,7 +157,7 @@ export function userOfFriendship(
 }
 
 /** What a 404 or 409 refusal of a friendship write makes stale (`meta.invalidates`). */
-const FRIENDSHIP_RECOVERY_KEYS = [friendKeys.all, ['users']] as const;
+const FRIENDSHIP_RECOVERY_KEYS = [friendKeys.all, profileKeys.users] as const;
 
 /** Drops an item from every loaded page of a list at once, before the refetch brings the truth. */
 function removeFromPages<T>(
@@ -220,7 +200,7 @@ function answeredRequestParts(friendshipId: string, next: ProfileFriendship): Op
       },
     },
     {
-      filters: { queryKey: ['users'] },
+      filters: { queryKey: profileKeys.users },
       update: (data) => {
         const user = data as (ProfileFriendship & { id?: string }) | undefined;
         return user?.friendshipId === friendshipId ? { ...user, ...next } : data;
@@ -239,7 +219,7 @@ function setProfileState(
   next: ProfileFriendship,
 ): void {
   queryClient.setQueriesData<ProfileFriendship & { id?: string }>(
-    { queryKey: ['users'] },
+    { queryKey: profileKeys.users },
     (user) => {
       if (!user) return user;
       const concerned =
@@ -327,7 +307,7 @@ export function useAcceptFriendRequest() {
         lists: [
           friendKeys.requests('Received'),
           friendKeys.list(),
-          userId ? friendKeys.list(userId) : ['friends', 'list'],
+          userId ? friendKeys.list(userId) : friendKeys.lists,
           friendKeys.suggestions,
         ],
         friendship: true,

@@ -12,6 +12,8 @@ import {
 import { pageWithRead, withoutUnread } from '@/lib/unread';
 
 import { api, unwrap } from './client';
+import { conversationKeys, profileKeys } from './keys';
+import { cursorPaging, flattenPages } from './paging';
 import { avatarSource } from './photo';
 import { conversationPlaceholder } from './placeholders';
 import type {
@@ -22,22 +24,12 @@ import type {
   UnreadCount,
 } from './types';
 
+export { conversationKeys };
+
 /** Conversations per page of the inbox (the API default is 50). */
 export const INBOX_PAGE_SIZE = 30;
 /** Direct conversations read to find the one with a given person (newest activity first). */
-const DIRECT_LOOKUP_SIZE = 50;
-
-/**
- * Every key starts with `conversations`: `conversationsChanged` refreshes the inbox, the unread
- * counts, the opened conversations and their messages at once.
- */
-export const conversationKeys = {
-  all: ['conversations'] as const,
-  inbox: (filter: ConversationFilter) => ['conversations', 'inbox', filter] as const,
-  inboxes: ['conversations', 'inbox'] as const,
-  unread: ['conversations', 'unread'] as const,
-  detail: (id: string) => ['conversations', 'detail', id] as const,
-};
+export const DIRECT_LOOKUP_SIZE = 50;
 
 type InboxPages = InfiniteData<ConversationPage, unknown>;
 
@@ -53,14 +45,13 @@ export function conversationsChanged(queryClient: QueryClient): void {
 export const inboxOptions = (filter: ConversationFilter) =>
   infiniteQueryOptions({
     queryKey: conversationKeys.inbox(filter),
-    initialPageParam: undefined as string | undefined,
+    ...cursorPaging,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/me/conversations', {
           params: { query: { filter, before: pageParam, limit: INBOX_PAGE_SIZE } },
         }),
       ),
-    getNextPageParam: (page) => page?.next ?? undefined,
   });
 
 export function useInbox(filter: ConversationFilter) {
@@ -69,7 +60,7 @@ export function useInbox(filter: ConversationFilter) {
 
 /** The conversations of every loaded page, in order. */
 export function inboxItems(data: InboxPages | undefined): ConversationSummary[] {
-  return data?.pages.flatMap((page) => page?.items ?? []) ?? [];
+  return flattenPages(data);
 }
 
 /**
@@ -184,7 +175,7 @@ export function useStartDirectConversation() {
   return useMutation({
     mutationFn: ({ userId, text }: StartDirectConversationInput): Promise<Conversation> =>
       unwrap(api.POST('/api/v1/conversations/direct', { body: { userId, text: text.trim() } })),
-    meta: { invalidates: [conversationKeys.all, ['users']] },
+    meta: { invalidates: [conversationKeys.all, profileKeys.users] },
     onSuccess: (conversation) => {
       queryClient.setQueryData(conversationKeys.detail(conversation.id), conversation);
       conversationsChanged(queryClient);

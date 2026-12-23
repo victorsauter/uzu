@@ -4,7 +4,10 @@ import { roundCoordinate } from '@/lib/geo';
 
 import { api, unwrap } from './client';
 import { ApiError } from './errors';
+import { feedVisitKeys } from './keys';
 import type { FeedVisit, GeoPoint } from './types';
+
+export { feedVisitKeys };
 
 /** A visit is posted at most once in this time; in between, the last count stays on screen. */
 export const FEED_VISIT_MIN_INTERVAL_MS = 30 * 60 * 1000;
@@ -25,14 +28,6 @@ export interface LastFeedVisit {
   postedAt: number;
   visit: FeedVisit | null;
 }
-
-/**
- * Held in the query cache so that signing out (which clears it) forgets it; never saved to disk
- * (`persistence.ts`), so the rule applies per app launch.
- */
-export const feedVisitKeys = {
-  last: ['feed-visit', 'last'] as const,
-};
 
 /** `POST /feed/visit`: `null` when the API has no such route (404, an older hosted demo). */
 export async function postFeedVisit(position: GeoPoint | null): Promise<FeedVisit | null> {

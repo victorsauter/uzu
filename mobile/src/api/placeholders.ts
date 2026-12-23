@@ -1,10 +1,13 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
-import { conversationKeys } from './conversations';
-import { friendKeys } from './friends';
-import { organizationKeys } from './organizations';
-import { queryKeys } from './profile';
-import { souvenirKeys } from './souvenirs';
+import {
+  conversationKeys,
+  feedKeys,
+  friendKeys,
+  organizationKeys,
+  profileKeys,
+  walkKeys,
+} from './keys';
 import type {
   Conversation,
   ConversationPage,
@@ -17,7 +20,6 @@ import type {
   WalkDetail,
   WalkSummary,
 } from './types';
-import { walkKeys } from './walks';
 
 /**
  * What a detail screen can show at once, from the matching item that a list already holds in the
@@ -47,12 +49,12 @@ function cached<T>(queryClient: QueryClient, queryKey: readonly unknown[]): T[] 
 /** A walk as the lists hold it (search, my walks, the feed, the walks of an organisation). */
 function findWalkSummary(queryClient: QueryClient, id: string): WalkSummary | undefined {
   const lists: WalkSummary[][] = [
-    ...cached<WalkSummary[]>(queryClient, [...walkKeys.all, 'search']),
-    ...cached<WalkSummary[]>(queryClient, ['me', 'walks']),
+    ...cached<WalkSummary[]>(queryClient, walkKeys.searches),
+    ...cached<WalkSummary[]>(queryClient, walkKeys.myLists),
     ...cached<OrganizationDetail>(queryClient, organizationKeys.all)
       .filter((organization) => Array.isArray(organization?.upcomingWalks))
       .map((organization) => organization.upcomingWalks),
-    ...cached<Pages<FeedPage>>(queryClient, [...souvenirKeys.all, 'feed']).map(
+    ...cached<Pages<FeedPage>>(queryClient, feedKeys.all).map(
       (data) =>
         data?.pages.flatMap((page) =>
           (page?.items ?? []).flatMap((item) => (item.walk ? [item.walk] : [])),
@@ -107,10 +109,10 @@ export function walkPlaceholder(queryClient: QueryClient, id: string): WalkDetai
 
 /** A full dog, as the lists of dogs hold it: mine, and the dogs of a member's public profile. */
 function findDog(queryClient: QueryClient, id: string): Dog | undefined {
-  const mine = cached<Dog[]>(queryClient, queryKeys.myDogs).flatMap((dogs) =>
+  const mine = cached<Dog[]>(queryClient, profileKeys.myDogs).flatMap((dogs) =>
     Array.isArray(dogs) ? dogs : [],
   );
-  const ofMembers = cached<PublicUser>(queryClient, ['users']).flatMap((user) =>
+  const ofMembers = cached<PublicUser>(queryClient, profileKeys.users).flatMap((user) =>
     Array.isArray(user?.dogs) ? user.dogs : [],
   );
   return [...mine, ...ofMembers].find((dog) => dog?.id === id);
@@ -137,10 +139,10 @@ function findUserSummary(queryClient: QueryClient, id: string): UserSummary | un
     ...cached<Pages<ConversationPage>>(queryClient, conversationKeys.inboxes).flatMap(
       (data) => data?.pages?.flatMap((page) => (page?.items ?? []).flatMap((c) => c.avatars)) ?? [],
     ),
-    ...cached<WalkSummary[]>(queryClient, [...walkKeys.all, 'search']).flatMap((walks) =>
+    ...cached<WalkSummary[]>(queryClient, walkKeys.searches).flatMap((walks) =>
       Array.isArray(walks) ? walks.map((walk) => walk.organizer) : [],
     ),
-    ...cached<WalkSummary[]>(queryClient, ['me', 'walks']).flatMap((walks) =>
+    ...cached<WalkSummary[]>(queryClient, walkKeys.myLists).flatMap((walks) =>
       Array.isArray(walks) ? walks.map((walk) => walk.organizer) : [],
     ),
   ];
@@ -189,10 +191,9 @@ function findOrganizationSummary(
   const mine = cached<{ organization: OrganizationSummary }[]>(queryClient, organizationKeys.mine)
     .flatMap((entries) => (Array.isArray(entries) ? entries : []))
     .map((entry) => entry.organization);
-  const searched = cached<OrganizationSummary[]>(queryClient, [
-    ...organizationKeys.all,
-    'search',
-  ]).flatMap((organizations) => (Array.isArray(organizations) ? organizations : []));
+  const searched = cached<OrganizationSummary[]>(queryClient, organizationKeys.searches).flatMap(
+    (organizations) => (Array.isArray(organizations) ? organizations : []),
+  );
   return [...mine, ...searched].find((organization) => organization?.id === id);
 }
 

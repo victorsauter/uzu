@@ -4,9 +4,12 @@ import { MAX_SEARCH_RADIUS_KM, radiusForRegion, roundCoordinate, type MapRegion 
 
 import { api, unwrap } from './client';
 import type { CareKind, DogSize, PlaceKind } from './enums';
+import { placeKeys } from './keys';
 import { SEARCH_GC_TIME_MS } from './persistence';
 import type { GeoPoint } from './types';
 import { searchRefetchInterval, type SearchRefreshOptions } from './walks';
+
+export { placeKeys };
 
 /**
  * Always sent: the API's default (50) would silently drop the farthest places
@@ -26,11 +29,6 @@ export interface PlaceSearchParams {
   careKinds?: CareKind[];
   limit: number;
 }
-
-export const placeKeys = {
-  all: ['places'] as const,
-  search: (params: PlaceSearchParams) => ['places', 'search', params] as const,
-};
 
 /**
  * Every map and list of places is stale: a care request published or closed, a carer who shows
@@ -76,7 +74,7 @@ export function placeParamsFor(
 export function usePlaces(params: PlaceSearchParams | null, options?: SearchRefreshOptions) {
   const autoRefreshMs = options?.autoRefreshMs;
   return useQuery({
-    queryKey: params ? placeKeys.search(params) : ['places', 'search', 'idle'],
+    queryKey: params ? placeKeys.search(params) : placeKeys.idleSearch,
     queryFn: () =>
       unwrap(
         api.GET('/api/v1/places', {

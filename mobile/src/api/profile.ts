@@ -13,27 +13,21 @@ import { useSession } from '@/auth';
 import { api, unwrap } from './client';
 import { ApiError } from './errors';
 import type { InterestTag } from './enums';
+import { profileKeys } from './keys';
 import { photoForm, type PickedPhoto } from './photoUpload';
 import { placesChanged } from './places';
 import { userPlaceholder } from './placeholders';
 import type { CarerProfile, Dog, SaveCarerProfileRequest, SessionUser } from './types';
 import { walksChanged } from './walks';
 
-export const queryKeys = {
-  me: ['me'] as const,
-  myDogs: ['me', 'dogs'] as const,
-  myCarerProfile: ['me', 'carer-profile'] as const,
-  user: (id: string) => ['users', id] as const,
-  dog: (id: string) => ['dogs', id] as const,
-  dogInvitations: (id: string) => ['dogs', id, 'invitations'] as const,
-  dogBuddies: (id: string) => ['dogs', id, 'buddies'] as const,
-  dogInvitation: (token: string) => ['dog-invitations', token] as const,
-};
+export { profileKeys };
+/** @deprecated Use `profileKeys`. */
+export const queryKeys = profileKeys;
 
 export const fetchMe = () => unwrap(api.GET('/api/v1/me'));
 
 /** Key and function of `GET /me`, shared by the hook, the session sync and the launch prefetch. */
-export const meOptions = queryOptions({ queryKey: queryKeys.me, queryFn: fetchMe });
+export const meOptions = queryOptions({ queryKey: profileKeys.me, queryFn: fetchMe });
 
 /** The signed-in user's profile (`GET /me`). */
 export function useMe() {
@@ -110,7 +104,7 @@ export function useSessionUserSync() {
 /** Key and function of `GET /users/{id}`, shared by the hook and the prefetch on press. */
 export const publicUserOptions = (id: string) =>
   queryOptions({
-    queryKey: queryKeys.user(id),
+    queryKey: profileKeys.user(id),
     queryFn: () => unwrap(api.GET('/api/v1/users/{id}', { params: { path: { id } } })),
   });
 
@@ -135,7 +129,7 @@ export function usePublicUser(
 
 /** The signed-in user's id, as the cache knows it (`GET /me`), or `undefined`. */
 export function cachedMeId(queryClient: QueryClient): string | undefined {
-  return queryClient.getQueryData<SessionUser>(queryKeys.me)?.id;
+  return queryClient.getQueryData<SessionUser>(profileKeys.me)?.id;
 }
 
 /**
@@ -144,11 +138,11 @@ export function cachedMeId(queryClient: QueryClient): string | undefined {
  */
 export function usersChanged(queryClient: QueryClient, ids: readonly (string | undefined)[]): void {
   if (ids.length === 0 || ids.some((id) => id === undefined)) {
-    void queryClient.invalidateQueries({ queryKey: ['users'] });
+    void queryClient.invalidateQueries({ queryKey: profileKeys.users });
     return;
   }
   for (const id of new Set(ids))
-    void queryClient.invalidateQueries({ queryKey: queryKeys.user(id!) });
+    void queryClient.invalidateQueries({ queryKey: profileKeys.user(id!) });
 }
 
 /** Makes every view of my profile current: cache, session, my public profile, the walks. */
@@ -156,7 +150,7 @@ export function useProfileUpdated() {
   const queryClient = useQueryClient();
   const { updateUser } = useSession();
   return async (user: SessionUser) => {
-    queryClient.setQueryData(queryKeys.me, user);
+    queryClient.setQueryData(profileKeys.me, user);
     await updateUser(user);
     // Only my own public profile shows my profile; other people's show their friends, not me.
     usersChanged(queryClient, [user.id]);
@@ -180,7 +174,7 @@ export function useUpdateProfile() {
   const onUpdated = useProfileUpdated();
   return useMutation({
     mutationFn: (body: UpdateProfileInput) => unwrap(api.PATCH('/api/v1/me', { body })),
-    meta: { invalidates: [queryKeys.me] },
+    meta: { invalidates: [profileKeys.me] },
     onSuccess: onUpdated,
   });
 }
@@ -188,7 +182,7 @@ export function useUpdateProfile() {
 /** My carer profile (`GET /me/carer-profile`): an empty one, `isAvailable` false, when I have none. */
 export function useCarerProfile() {
   return useQuery({
-    queryKey: queryKeys.myCarerProfile,
+    queryKey: profileKeys.myCarerProfile,
     queryFn: () => unwrap(api.GET('/api/v1/me/carer-profile')),
   });
 }
@@ -198,7 +192,7 @@ function useCarerProfileUpdated() {
   const queryClient = useQueryClient();
   const { user } = useSession();
   return (profile: CarerProfile) => {
-    queryClient.setQueryData(queryKeys.myCarerProfile, profile);
+    queryClient.setQueryData(profileKeys.myCarerProfile, profile);
     usersChanged(queryClient, [user?.id ?? cachedMeId(queryClient)]);
     placesChanged(queryClient);
   };
@@ -210,7 +204,7 @@ export function useSaveCarerProfile() {
   return useMutation({
     mutationFn: (body: SaveCarerProfileRequest) =>
       unwrap(api.PUT('/api/v1/me/carer-profile', { body })),
-    meta: { invalidates: [queryKeys.myCarerProfile] },
+    meta: { invalidates: [profileKeys.myCarerProfile] },
     onSuccess: onUpdated,
   });
 }
@@ -221,9 +215,9 @@ export function useDeleteCarerProfile() {
   const { user } = useSession();
   return useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/v1/me/carer-profile')),
-    meta: { invalidates: [queryKeys.myCarerProfile] },
+    meta: { invalidates: [profileKeys.myCarerProfile] },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.myCarerProfile });
+      void queryClient.invalidateQueries({ queryKey: profileKeys.myCarerProfile });
       usersChanged(queryClient, [user?.id ?? cachedMeId(queryClient)]);
       placesChanged(queryClient);
     },
@@ -235,7 +229,7 @@ export function useUploadMyPhoto() {
   return useMutation({
     mutationFn: (photo: PickedPhoto) =>
       unwrap(api.PUT('/api/v1/me/photo', { body: {}, bodySerializer: () => photoForm(photo) })),
-    meta: { invalidates: [queryKeys.me] },
+    meta: { invalidates: [profileKeys.me] },
     onSuccess: onUpdated,
   });
 }
@@ -259,7 +253,7 @@ export interface DogChange {
 
 /** The ids of the humans of a cached dog, or `undefined` when the dog is not cached. */
 export function cachedDogHumans(queryClient: QueryClient, dogId: string): string[] | undefined {
-  return queryClient.getQueryData<Dog>(queryKeys.dog(dogId))?.members?.map((m) => m.user.id);
+  return queryClient.getQueryData<Dog>(profileKeys.dog(dogId))?.members?.map((m) => m.user.id);
 }
 
 /**
@@ -270,8 +264,10 @@ export function cachedDogHumans(queryClient: QueryClient, dogId: string): string
  */
 export function invalidateDogs(queryClient: QueryClient, change: DogChange = {}): void {
   const { dogId, walks = true } = change;
-  void queryClient.invalidateQueries({ queryKey: queryKeys.myDogs });
-  void queryClient.invalidateQueries({ queryKey: dogId ? queryKeys.dog(dogId) : ['dogs'] });
+  void queryClient.invalidateQueries({ queryKey: profileKeys.myDogs });
+  void queryClient.invalidateQueries({
+    queryKey: dogId ? profileKeys.dog(dogId) : profileKeys.dogs,
+  });
   const humans = change.humans ?? (dogId ? cachedDogHumans(queryClient, dogId) : undefined);
   usersChanged(queryClient, humans ? [...humans, cachedMeId(queryClient)] : [undefined]);
   if (walks) walksChanged(queryClient);

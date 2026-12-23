@@ -4,18 +4,14 @@ import { useSession } from '@/auth';
 
 import { api, unwrap } from './client';
 import type { ReportStatus } from './enums';
+import { adminKeys } from './keys';
 import { useMe } from './profile';
 import type { AdminReport } from './types';
 
+export { adminKeys };
+
 /** Longest list the API gives (`limit`, 1 to 100): there is no cursor, so this is all one status shows. */
 export const REPORTS_LIMIT = 100;
-
-export const adminKeys = {
-  all: ['admin'] as const,
-  list: (status: ReportStatus) => ['admin', 'reports', 'list', status] as const,
-  lists: ['admin', 'reports', 'list'] as const,
-  report: (id: string) => ['admin', 'reports', 'detail', id] as const,
-};
 
 /**
  * True when the signed-in account is an administrator (`MeResponse.isAdmin`, ADR 0020). The fresh

@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from '@/auth';
 
 import { api, unwrap } from './client';
-import { queryKeys, useProfileUpdated } from './profile';
+import { profileKeys } from './keys';
+import { useProfileUpdated } from './profile';
 import type { HomeArea, SessionUser } from './types';
 
 /**
@@ -16,10 +17,10 @@ function useStoreHomeArea() {
   const { user } = useSession();
   const onUpdated = useProfileUpdated();
   return async (homeArea: HomeArea | null) => {
-    const current = queryClient.getQueryData<SessionUser>(queryKeys.me) ?? user;
+    const current = queryClient.getQueryData<SessionUser>(profileKeys.me) ?? user;
     if (current) await onUpdated({ ...current, homeArea });
     // Clearing the area turns « Me montrer sur la carte » off on the server.
-    void queryClient.invalidateQueries({ queryKey: queryKeys.myCarerProfile });
+    void queryClient.invalidateQueries({ queryKey: profileKeys.myCarerProfile });
   };
 }
 
@@ -39,7 +40,7 @@ export function useSetHomeArea() {
   const store = useStoreHomeArea();
   return useMutation({
     mutationFn: (body: SetHomeAreaInput) => unwrap(api.PUT('/api/v1/me/home-area', { body })),
-    meta: { invalidates: [queryKeys.me, queryKeys.myCarerProfile] },
+    meta: { invalidates: [profileKeys.me, profileKeys.myCarerProfile] },
     onSuccess: (area) => store(area),
   });
 }
@@ -49,7 +50,7 @@ export function useDeleteHomeArea() {
   const store = useStoreHomeArea();
   return useMutation({
     mutationFn: () => unwrap(api.DELETE('/api/v1/me/home-area')),
-    meta: { invalidates: [queryKeys.me, queryKeys.myCarerProfile] },
+    meta: { invalidates: [profileKeys.me, profileKeys.myCarerProfile] },
     onSuccess: () => store(null),
   });
 }

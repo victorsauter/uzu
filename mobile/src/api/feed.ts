@@ -3,9 +3,12 @@ import { infiniteQueryOptions, useInfiniteQuery, type InfiniteData } from '@tans
 import { roundCoordinate } from '@/lib/geo';
 
 import { api, unwrap } from './client';
+import { feedKeys } from './keys';
+import { cursorPaging, flattenPages } from './paging';
 import { avatarSource, cardPhotoSource, gridPhotoSource } from './photo';
-import { souvenirKeys } from './souvenirs';
 import type { FeedFilter, FeedItem, FeedPage, GeoPoint } from './types';
+
+export { feedKeys };
 
 /** Cards per page (the API default): the next page is read at the end of the list. */
 export const FEED_PAGE_SIZE = 20;
@@ -15,16 +18,6 @@ export const FEED_PAGE_SIZE = 20;
  * chip again goes back to `All`. The launch prefetch reads this one.
  */
 export const FEED_DEFAULT_FILTER: FeedFilter = 'Nearby';
-
-/**
- * The feed sits under the souvenirs' root, so a paw, a comment or a new souvenir (which all call
- * `souvenirsChanged`) make it current too. Only whether a position is sent is part of the key: the
- * position itself is never stored, and a small move must not read the feed again.
- */
-export const feedKeys = {
-  list: (filter: FeedFilter, withPosition: boolean) =>
-    [...souvenirKeys.all, 'feed', filter, withPosition] as const,
-};
 
 /**
  * `GET /feed`: the news feed, newest first; `next` is opaque and goes back unchanged as `before`.
@@ -41,7 +34,7 @@ export const feedOptions = (
 ) =>
   infiniteQueryOptions({
     queryKey: feedKeys.list(filter, keyedWithPosition),
-    initialPageParam: undefined as string | undefined,
+    ...cursorPaging,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET('/api/v1/feed', {
@@ -60,7 +53,6 @@ export const feedOptions = (
           },
         }),
       ),
-    getNextPageParam: (page) => page?.next ?? undefined,
   });
 
 export function useFeed(
@@ -105,14 +97,12 @@ export function feedItemKey(item: FeedItem): string {
 export function feedItems(data: InfiniteData<FeedPage, unknown> | undefined): FeedItem[] {
   const seen = new Set<string>();
   const items: FeedItem[] = [];
-  for (const page of data?.pages ?? []) {
-    for (const item of page?.items ?? []) {
-      if (!isShowableFeedItem(item)) continue;
-      const key = feedItemKey(item);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      items.push(item);
-    }
+  for (const item of flattenPages(data)) {
+    if (!isShowableFeedItem(item)) continue;
+    const key = feedItemKey(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push(item);
   }
   return items;
 }

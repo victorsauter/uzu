@@ -158,7 +158,8 @@ function WriteButton({
  * relie », « À propos » with the interests, the dogs and the « Garde » block (first for a member
  * without a dog). When it is not me, the « … » menu at the top right holds « Signaler » and
  * « Bloquer »; the friend action is the one primary button, « Écrire » and « Demander une garde »
- * are tonal.
+ * are tonal. A refused action is a banner at the top. My own profile, seen as the others see it,
+ * speaks in the first person: « Mes chiens », « Mes amis » (ADR 0077).
  */
 export default function PublicProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -268,7 +269,10 @@ export default function PublicProfileScreen() {
 
   const dogsSection = (
     <View>
-      <SectionHeader first title={format(t.profile.dogsOf, { name: displayName })} />
+      <SectionHeader
+        first
+        title={itsMe ? t.profile.myDogs : format(t.profile.dogsOf, { name: displayName })}
+      />
       {dogs.length === 0 ? (
         <Text color="textMuted">{t.profile.noDogsPublic}</Text>
       ) : (
@@ -400,12 +404,18 @@ export default function PublicProfileScreen() {
                   router.push(itsMe ? '/friends' : { pathname: '/friends', params: { userId: id } })
               : undefined
           }
-          friendsHint={format(t.friends.figureOpenA11y, { name: displayName })}
+          friendsHint={
+            itsMe ? t.friends.entry : format(t.friends.figureOpenA11y, { name: displayName })
+          }
           reviews={reviews}
           onReviewsPress={() =>
             router.push({ pathname: '/reviews/[userId]', params: { userId: id } })
           }
-          reviewsHint={format(t.review.figureOpenA11y, { name: displayName })}
+          reviewsHint={
+            itsMe
+              ? t.profile.activityReviews
+              : format(t.review.figureOpenA11y, { name: displayName })
+          }
         />
         {!itsMe && socialProof ? <SocialProof proof={socialProof} name={displayName} /> : null}
       </View>

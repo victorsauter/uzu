@@ -150,6 +150,42 @@ describe('social proof on a profile', () => {
   });
 });
 
+describe('my own profile, as the others see it', () => {
+  it('speaks in the first person', async () => {
+    mockApi({
+      [`GET /api/v1/users/${testUser.id}`]: () =>
+        ok(
+          publicUser({
+            id: testUser.id,
+            displayName: testUser.displayName,
+            friendCount: 4,
+            reviews: { count: 2, average: 4.5 },
+          }),
+        ),
+      'GET /api/v1/me/blocks': () => ok([]),
+    });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/users/${testUser.id}` });
+
+    expect(await screen.findByText('Mes chiens')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '4 amis' }).props.accessibilityHint).toBe('Mes amis');
+    expect(screen.getByRole('button', { name: /avis/ }).props.accessibilityHint).toBe('Avis reçus');
+    // The name is said once, as the title; no label talks about me as about someone else.
+    expect(screen.getAllByText(new RegExp(testUser.displayName))).toHaveLength(1);
+    expect(screen.queryByHintText(new RegExp(testUser.displayName))).toBeNull();
+  });
+
+  it('keeps the third person on the profile of someone else', async () => {
+    await openProfile(
+      publicUser({ friendCount: 2, friendshipState: 'Friend', friendshipId, dogs: [] }),
+    );
+    expect(screen.getByText('Les chiens de Hugo Bernard')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '2 amis' }).props.accessibilityHint).toBe(
+      'Voir les amis de Hugo Bernard',
+    );
+  });
+});
+
 describe('friend count', () => {
   it('shows the count of anyone, in the singular for 0 and 1', async () => {
     await openProfile(publicUser({ friendCount: 1 }));

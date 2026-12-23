@@ -14,7 +14,6 @@ import { placeParamsAround } from '@/api/places';
 import type { PlaceResponse, WalkSearchResult } from '@/api/types';
 import { isSearchCapped, searchParamsAround } from '@/api/walks';
 import {
-  Button,
   IconButton,
   EmptyState,
   ErrorState,
@@ -22,6 +21,7 @@ import {
   PlaceCard,
   SkeletonList,
   Text,
+  useIconButtonMetrics,
   useTabBarInset,
   WalkCard,
   WalksMap,
@@ -131,13 +131,12 @@ export function ListLayout({
       <ErrorState error={content.placesQuery.error} onRetry={() => content.placesQuery.refetch()} />
     ) : content.walkWording ? (
       <EmptyState
-        icon="paw"
         title={t.discover.listEmptyTitle}
         message={t.discover.listEmptyMessage}
         action={{ label: t.discover.emptyAction, onPress: createWalk }}
       />
     ) : (
-      <EmptyState icon="map" title={t.map.listEmptyTitle} message={t.map.listEmptyMessage} />
+      <EmptyState title={t.map.listEmptyTitle} message={t.map.listEmptyMessage} />
     );
 
   return (
@@ -330,7 +329,8 @@ function FullScreenMap({
   onOpenWalk: (id: string) => void;
   onOpenPlace: (place: PlaceResponse) => void;
 }) {
-  const { colors, radii, spacing, minTouchSize, controlHeights } = useTheme();
+  const { colors, spacing } = useTheme();
+  const { drawn, box } = useIconButtonMetrics('map');
   const insets = useSafeAreaInsets();
   const tabBarInset = useTabBarInset();
   const largeText = useLargeText();
@@ -418,7 +418,7 @@ function FullScreenMap({
             location={location}
             map={map}
             // The button (not its larger touch area) keeps the screen's margin.
-            style={{ alignSelf: 'flex-end', marginRight: -(minTouchSize - controlHeights.md) / 2 }}
+            style={{ alignSelf: 'flex-end', marginRight: -(box - drawn) / 2 }}
           />
           {/* A failed `GET /places` leaves the walks usable: said apart, with a retry. */}
           {area.placesFailed ? (
@@ -432,28 +432,10 @@ function FullScreenMap({
           {notice}
           {selected ? (
             <View testID="selected-walk" style={{ gap: spacing.sm }}>
-              <Material
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: spacing.sm,
-                  minHeight: minTouchSize,
-                  paddingLeft: spacing.md,
-                  paddingRight: spacing.xs,
-                  borderRadius: radii.pill,
-                }}
-              >
-                <Text variant="caption" color="textMuted" style={{ flexShrink: 1 }}>
-                  {t.discover.openWalkHint}
-                </Text>
-                <Button
-                  variant="tonal"
-                  label={t.discover.closeWalk}
-                  accessibilityLabel={t.discover.closeWalkA11y}
-                  onPress={() => setSelected(null)}
-                />
-              </Material>
+              <CloseSelectionButton
+                accessibilityLabel={t.discover.closeWalkA11y}
+                onPress={() => setSelected(null)}
+              />
               {/* The fawn coat block, the one strong element; the whole block opens the walk. */}
               <WalkCard
                 compact
@@ -466,14 +448,10 @@ function FullScreenMap({
           ) : null}
           {selectedPlace ? (
             <View testID="selected-place" style={{ gap: spacing.sm }}>
-              <View style={{ alignItems: 'flex-end' }}>
-                <IconButton
-                  icon="close"
-                  variant="material"
-                  accessibilityLabel={t.map.closeA11y}
-                  onPress={() => setSelectedPlace(null)}
-                />
-              </View>
+              <CloseSelectionButton
+                accessibilityLabel={t.map.closeA11y}
+                onPress={() => setSelectedPlace(null)}
+              />
               <PlaceCard
                 place={selectedPlace}
                 origin={location.coords}
@@ -531,6 +509,26 @@ function FullScreenMap({
         onFiltersChange={onFiltersChange}
         selection={selection}
         resultCount={!located || area.pending ? null : count}
+      />
+    </View>
+  );
+}
+
+/** The round cross over the chosen walk or place of the full-screen map: puts the choice away. */
+function CloseSelectionButton({
+  accessibilityLabel,
+  onPress,
+}: {
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  return (
+    <View style={{ alignItems: 'flex-end' }}>
+      <IconButton
+        icon="close"
+        variant="material"
+        accessibilityLabel={accessibilityLabel}
+        onPress={onPress}
       />
     </View>
   );

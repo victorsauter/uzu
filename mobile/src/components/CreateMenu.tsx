@@ -9,6 +9,7 @@ import { createActionsFor, type CreateActionId } from '@/lib/createActions';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { haptics } from '@/lib/haptics';
 import { useGuardedRouter } from '@/lib/navigation';
+import { currentTouchTarget } from '@/lib/touchTarget';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -87,7 +88,8 @@ const ACTIONS: Record<CreateActionId, ActionDefinition> = {
 export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
   const router = useGuardedRouter();
   const myDogs = useMyDogs();
-  const { colors, spacing, minTouchSize } = useTheme();
+  const { colors, spacing } = useTheme();
+  const target = currentTouchTarget();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const sheet = useRef<BottomSheet>(null);
@@ -161,15 +163,15 @@ export function CreateMenu({ visible, onClose, activeTab }: CreateMenuProps) {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: spacing.md,
-                minHeight: minTouchSize + spacing.md,
+                minHeight: target + spacing.md,
                 paddingVertical: spacing.xs,
               }}
             >
               <View
                 style={{
-                  width: minTouchSize,
-                  height: minTouchSize,
-                  borderRadius: minTouchSize / 2,
+                  width: target,
+                  height: target,
+                  borderRadius: target / 2,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: colors.primarySoft,

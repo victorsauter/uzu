@@ -245,7 +245,7 @@ function DogCardShape() {
   );
 }
 
-/** Shape of `ListItem` (people, organizations, reports): avatar `md`, title, subtitle; a row of `rowHeights.lg`. */
+/** Shape of a `ListRow` with an avatar (people, organizations, reports): avatar `md`, title, subtitle; a row of `rowHeights.lg`. */
 function ListItemShape() {
   const { spacing } = useTheme();
   return (

@@ -1,10 +1,10 @@
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
+import { BackHandler, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { defaultWalkFilters } from '@/api/walks';
-import { Button, ChoiceGroup, sheetChrome, Text, useHideTabBar } from '@/components';
+import { Button, ChoiceGroup, sheetChrome, Text, TextLink, useHideTabBar } from '@/components';
 import { haptics } from '@/lib/haptics';
 import type { MapSelection } from '@/lib/mapKinds';
 import { plural, t } from '@/strings';
@@ -41,7 +41,7 @@ export function FiltersSheet({
   selection,
   resultCount,
 }: FiltersSheetProps) {
-  const { spacing, minTouchSize } = useTheme();
+  const { spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const sheet = useRef<BottomSheet>(null);
@@ -95,27 +95,16 @@ export function FiltersSheet({
           <Text variant="title" accessibilityRole="header" style={{ flex: 1 }}>
             {t.filters.title}
           </Text>
-          <Pressable
+          <TextLink
             testID="filters-reset"
             accessibilityRole="button"
-            accessibilityLabel={t.filters.reset}
-            accessibilityState={{ disabled: active === 0 }}
+            label={t.filters.reset}
             disabled={active === 0}
             onPress={() => {
               haptics.selection();
               onFiltersChange(() => defaultWalkFilters);
             }}
-            hitSlop={8}
-            style={{
-              minHeight: minTouchSize,
-              justifyContent: 'center',
-              opacity: active === 0 ? 0.4 : 1,
-            }}
-          >
-            <Text variant="label" color="primary">
-              {t.filters.reset}
-            </Text>
-          </Pressable>
+          />
         </View>
 
         {FILTER_SECTIONS.map((section) => {

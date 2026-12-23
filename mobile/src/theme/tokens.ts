@@ -308,7 +308,7 @@ export const touchTarget: number = Platform.OS === 'ios' ? touchTargets.ios : to
  * Visible height of a control, three only (charter 3.5). A control drawn at
  * `sm` keeps a touch target of `touchTarget` through `hitSlop` or padding.
  * Floating controls on their material (filter pill, « Créer », « Ma position »)
- * use `md`, centred in a `minTouchSize` touch area; they are capsules: their
+ * use `md`, centred in a touch area of `touchTarget`; they are capsules: their
  * corner radius is half of it.
  */
 export const controlHeights = {
@@ -1149,6 +1149,8 @@ export const opacity = {
   disabled: 0.5,
   /** A pressed row, card or image (Button, ParticipantsCard). */
   pressed: 0.85,
+  /** The card of a cancelled walk in a list: set back, still readable (WalkCard). */
+  cancelled: 0.75,
   /** The tint of an Android ripple, laid over the control in its own foreground colour (Material: 12 %). */
   ripple: 0.12,
 } as const;

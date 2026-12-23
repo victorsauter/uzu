@@ -121,7 +121,6 @@ export function PawButton({ paw }: PawButtonProps) {
       accessibilityLabel={label}
       accessibilityState={{ selected: paw.pawed, busy: paw.pending }}
       onPress={paw.toggle}
-      hitSlop={4}
       style={{
         minHeight: currentTouchTarget(),
         flexDirection: 'row',

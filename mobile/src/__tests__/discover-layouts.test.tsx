@@ -25,6 +25,7 @@ import {
 } from '@/test/fixtures';
 import { setFontScale } from '@/test/fontScale';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { lightTheme, typography } from '@/theme';
 
 const APP_DIR = './src/app';
 const devLogin = config.devLogin;
@@ -152,6 +153,16 @@ describe('« Liste » view — list first, map on demand', () => {
     expect(pill('filter-radius')).toHaveAccessibleName('Distance, 25 km');
   });
 
+  it('draws its title as the other tabs do', async () => {
+    mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
+    await open('list');
+    const title = await screen.findByRole('header', { name: t.discover.title });
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({
+      fontSize: typography.display.fontSize,
+      lineHeight: typography.display.lineHeight,
+    });
+  });
+
   it('switches to the full-screen map and back, keeping the filters', async () => {
     const { calls } = mockApi({ 'GET /api/v1/walks': () => ok([lake]) });
     await open('list');
@@ -193,7 +204,10 @@ describe('« Liste » view — list first, map on demand', () => {
     const card = await screen.findByTestId('selected-walk');
     expect(within(card).getByText(forest.title)).toBeTruthy();
 
-    await fireEvent.press(within(card).getByRole('button', { name: t.discover.closeWalkA11y }));
+    // A round cross, as for a place: no word in it.
+    const close = within(card).getByRole('button', { name: t.discover.closeWalkA11y });
+    expect(within(close).queryByText(/./)).toBeNull();
+    await fireEvent.press(close);
     expect(screen.queryByTestId('selected-walk')).toBeNull();
 
     await fireEvent.press(screen.getAllByTestId('map-marker')[0]!);
@@ -720,7 +734,12 @@ describe.each(['panel', 'list'] as const)('« %s » view, « Filtres » pill and
 
     await openFilters();
     expect(screen.getByTestId('filters-reset')).toBeDisabled();
+    // The disabled look of a `TextLink`: a muted label, not a lowered opacity.
+    const resetColor = () =>
+      StyleSheet.flatten(screen.getByText(t.filters.reset).props.style).color;
+    expect(resetColor()).toBe(lightTheme.colors.textMuted);
     await fireEvent.press(sizeRadio('Petit'));
+    expect(resetColor()).toBe(lightTheme.colors.primary);
     await fireEvent.press(sizeRadio(t.discover.periodAll));
     await waitFor(() => expect(lastSearch(calls)).toMatchObject({ size: 'Small' }));
     expect(lastSearch(calls).to).toBeUndefined();

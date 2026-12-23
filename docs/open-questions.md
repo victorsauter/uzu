@@ -253,7 +253,7 @@ The specification (§7) lists the choices made without explicit validation; they
 - [ ] **Form of the dog invitation** — Validate the link `uzu://invitation/{token}`, the token kept hashed, and the invitation remaining valid after its author leaves?
   - Context: the invitation itself is a decision of the project owner; the form of the link, the hashing and the survival after the author are choices of the agent.
   - Sources: [specification §7](specification-v1.md#7-choices-made-autonomously), [ADR 0042](adr/0042-dog-linked-to-several-humans.md).
-  - Decision:
+  - Decision: partly settled (owner, 23/12/2026): an invitation does not remain valid after its author leaves. It is revoked as soon as the author is no longer linked to the dog, whatever the reason ([ADR 0074](adr/0074-invitations-revoked-when-the-link-to-the-dog-ends.md)). Still open: the form of the link and the token kept hashed.
 
 - [ ] **Departure of an owner** — Do their registrations already made for the dog stay (current choice), or are they cancelled?
   - Context: avoids silently cancelling what a human organized; marked "to be confirmed". ADR 0042 says "to be revisited if it surprises in use".

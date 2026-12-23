@@ -23,6 +23,7 @@ Actions: **Remove** (delete the code or the resource), **Disable** (turn off in 
 | 11 | Infrastructure names that keep `dogo` | ADR 0045 list: `ConnectionStrings__Dogo`, database and user `dogo`, Compose project, `dogo-api` tag, token issuer and audience | Not gated, deliberate | Decide (keep, rename with a migration plan) | None functional; confusion only |
 | 12 | Defaults meant for local work | `api/src/Uzu.Api/appsettings.json` (`Notifications:Provider` `Log`, `Storage` local path, `AllowedHosts`; `Proxy:Enabled` not set), `mobile/eas.json` placeholders | Startup checks in Production, `AllowedHosts` and `Proxy:Enabled` included (see section 12) | Keep but configure | Refused start, or placeholders in a submission |
 | 13 | Managed database: public data API and certificate check | Outside the repository (provider's settings), `ConnectionStrings__Dogo`; demo values in `docs/hosted-demo.md` sections 1.4 and 1.5 | Not gated: nothing in the API checks either | Disable (the data API) and keep but configure (`SSL Mode=VerifyFull`) | Anyone with the project's public key reads and writes every table; a false server can pose as the database |
+| 14 | Suspensions and blocks after an account deletion | `api/src/Uzu.Api/Features/Auth/IdentityHolds.cs`, `Auth:IdentityHold:*`, ADR 0075 | Startup refuses a missing key in Production only; off with a warning elsewhere | Keep but configure (`Auth__IdentityHold__Key`) and decide (retention period) | Refused start. On the demo without a key, a suspended or blocked person starts again by deleting their account |
 
 ## 1. Test sign-in `POST /api/v1/auth/dev`
 
@@ -123,12 +124,20 @@ Actions: **Remove** (delete the code or the resource), **Disable** (turn off in 
   - For any managed database, use `SSL Mode=VerifyFull` with the provider's certificate (`Root Certificate=…` in the connection string, the file being available in the container), and no `Trust Server Certificate=true` ([Npgsql: security](https://www.npgsql.org/doc/security.html)).
   - Never copy the connection string of the demo.
 
+## 14. Suspensions and blocks after an account deletion
+
+- **Where:** `api/src/Uzu.Api/Features/Auth/IdentityHolds.cs` and `IdentityHoldPurgeJob.cs`, settings in `api/src/Uzu.Api/Infrastructure/Auth/IdentityHoldOptions.cs`, table `identity_holds` (migration `AddIdentityHolds`), [ADR 0075](adr/0075-suspension-and-blocks-survive-account-deletion.md).
+- **Gate today:** in Production the API refuses to start without `Auth:IdentityHold:Key` (`StartupChecks`). In any other environment, the hosted demo included, a missing key turns the feature off with one warning at startup.
+- **Before production:**
+  - Generate the key (`openssl rand -base64 48`), different from the signing key and from any key of the demo, and keep a copy in the password manager: a lost or changed key drops what is held.
+  - Decide the retention period: 365 days is a proposal waiting for the owner (ADR 0075 is « Proposed »). Check that the published privacy text says the same; it announces 12 months at most.
+
 ## Already safe in production
 
 These look development-only but are correctly gated. Nothing to do beyond not changing the environment.
 
 - **`/auth/dev` and `/dev/demo-data` routes:** not declared (404) unless the environment is `Development`, `Testing` or `Demo` and the option is on; startup fails with a message naming the option otherwise (`AuthOptionsValidator`, `DemoDataOptionsValidator`). Tests: `api/tests/Uzu.Api.Tests/Common/DevToolsHiddenTests.cs`, `StartupConfigurationTests.cs`.
-- **Development signing key:** the key committed in `appsettings.Development.json` is rejected outside `Development` (`api/src/Uzu.Api/Infrastructure/Auth/AuthOptions.cs`).
+- **Development signing key and identity hold key:** the keys committed in `appsettings.Development.json` are rejected outside `Development` (`AuthOptions.cs` and `IdentityHoldOptions.cs` in `api/src/Uzu.Api/Infrastructure/Auth/`).
 - **Development settings file:** `appsettings.Development.json` (local database, development key, admin test address) is not copied into the production image ([ADR 0038](adr/0038-production-image-and-migrations.md)).
 - **OpenAPI live document `/openapi/v1.json`:** mapped only in `Development` (`Program.cs`).
 - **Migrations at startup:** only in `Development` and `Demo`; production uses the migration bundle at each deployment.

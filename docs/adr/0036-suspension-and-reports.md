@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 19/11/2026
-- **Refined by:** [ADR 0049](0049-content-reports-and-moderation.md) (`report_created` carries a link to the moderation screen; a suspension also hides published content).
+- **Refined by:** [ADR 0049](0049-content-reports-and-moderation.md) (`report_created` carries a link to the moderation screen; a suspension also hides published content); [ADR 0075](0075-suspension-and-blocks-survive-account-deletion.md) (deleting a suspended account no longer lifts the suspension: signing in again is refused for a limited time).
 
 ## Context
 

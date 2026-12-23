@@ -128,6 +128,7 @@ In the **Environment Variables** section (mark the secrets as such if Render off
 | `PORT` | `8080` | The image listens on 8080 (`ASPNETCORE_HTTP_PORTS`, set in the Dockerfile; the API itself does not read `PORT`); Render routes to `PORT` (10000 by default), so it must be aligned ([Render: ports](https://render.com/docs/web-services)). |
 | `ConnectionStrings__Dogo` | the string from section 1.4 | Secret. |
 | `Auth__Jwt__SigningKey` | a random key | `openssl rand -base64 48` in the terminal. Secret, at least 32 bytes. The repository's development key is rejected. |
+| `Auth__IdentityHold__Key` | another random key | Optional in the demo ([ADR 0075](adr/0075-suspension-and-blocks-survive-account-deletion.md)): without it the API starts, logs a warning, and a suspended or blocked account starts afresh after a deletion. Secret, at least 32 bytes. |
 | `Auth__AllowDevLogin` | `true` | Enables the test login, which the demo app uses ("Se connecter comme…", i.e. "Sign in as…"). |
 | `DemoData__Enabled` | `true` | Enables `/dev/demo-data`. Requires `Auth__AllowDevLogin=true`. |
 | `Storage__Provider` | `S3` | |

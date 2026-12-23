@@ -65,6 +65,10 @@ export function createFieldRegistry() {
     async firstErrorOffset(errors: Record<string, unknown>): Promise<number | null> {
       return (await firstError(errors))?.offset ?? null;
     },
+    /** Whether one of the fields in error is on the form at the moment. */
+    draws(errors: Record<string, unknown>): boolean {
+      return Object.keys(errors).some((name) => Boolean(errors[name]) && fields.has(name));
+    },
     /** Shakes the field `name` once. */
     shake(name: string) {
       fields.get(name)?.shake?.();
@@ -184,29 +188,47 @@ export function FieldAnchor({
   );
 }
 
-type ScrollToErrors = (errors: Record<string, unknown>) => Promise<void>;
+/** What the screen gives to the form that renders it. */
+interface ScreenErrors {
+  scrollToFirstError: (errors: Record<string, unknown>) => Promise<void>;
+  drawsField: (errors: Record<string, unknown>) => boolean;
+}
 
-/** Hands the scroll-to-first-error function of the screen (it needs the screen's context) to the form. */
-function ScrollBridge({ onReady }: { onReady: (scroll: ScrollToErrors) => void }) {
+/** Hands the error functions of the screen (they need the screen's context) to the form. */
+function ScrollBridge({ onReady }: { onReady: (screen: ScreenErrors) => void }) {
+  const context = useContext(FormScrollContext);
   const scrollToFirstError = useScrollToFirstError();
-  useEffect(() => onReady(scrollToFirstError), [onReady, scrollToFirstError]);
+  useEffect(
+    () =>
+      onReady({
+        scrollToFirstError,
+        drawsField: (errors) => context?.registry.draws(errors) ?? false,
+      }),
+    [context, onReady, scrollToFirstError],
+  );
   return null;
 }
 
 /**
  * `useScrollToFirstError()` for a form that renders its own `FormScreen`: the scroll context
  * only exists inside the screen, while the submit handler lives outside it. Render `bridge` as the
- * first child of the screen and call `scrollToFirstError(errors)` from the handler.
+ * first child of the screen and call `scrollToFirstError(errors)` from the handler;
+ * `drawsField(errors)` says whether one of these fields is on the form to show its message.
+ * `useFormSubmit` does both: a form uses it rather than this.
  */
 export function useScrollToErrorsBridge() {
-  const target = useRef<ScrollToErrors>(async () => {});
-  const onReady = useCallback((scroll: ScrollToErrors) => {
-    target.current = scroll;
+  const target = useRef<ScreenErrors | null>(null);
+  const onReady = useCallback((screen: ScreenErrors) => {
+    target.current = screen;
   }, []);
   const scrollToFirstError = useCallback(
-    (errors: Record<string, unknown>) => target.current(errors),
+    async (errors: Record<string, unknown>) => target.current?.scrollToFirstError(errors),
+    [],
+  );
+  const drawsField = useCallback(
+    (errors: Record<string, unknown>) => target.current?.drawsField(errors) ?? false,
     [],
   );
   const bridge = useMemo(() => <ScrollBridge onReady={onReady} />, [onReady]);
-  return { scrollToFirstError, bridge };
+  return { scrollToFirstError, drawsField, bridge };
 }

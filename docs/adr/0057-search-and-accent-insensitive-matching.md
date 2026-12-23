@@ -1,6 +1,6 @@
 # ADR 0057 — Search and accent-insensitive matching
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 02/12/2026
 - **Refines:** [ADR 0047](0047-approximate-area-for-individuals.md) (a search must not locate a private person) and [ADR 0054](0054-unified-map-and-typed-organizations.md) (the map gets a search bar and two more filters).
 

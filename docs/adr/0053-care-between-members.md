@@ -1,6 +1,6 @@
 # ADR 0053 — Care between members
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 01/12/2026
 - **Note:** bringing care into V2, free of charge between members, is a decision of the project owner ([V2 scope](../scope-v2.md), block C).
 

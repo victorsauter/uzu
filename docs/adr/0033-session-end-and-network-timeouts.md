@@ -1,6 +1,6 @@
 # ADR 0033 — Explained end of session, safe persistence and network timeouts on mobile
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 18/11/2026
 - **Note:** decided by the mobile agent, by delegation, after a review of the session and the network; to be confirmed. Refines [ADR 0014](0014-mobile-session.md) (end of session, sign-out) and [ADR 0022](0022-mobile-push-notifications.md) (order of the sign-out).
 

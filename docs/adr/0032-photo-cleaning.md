@@ -1,6 +1,6 @@
 # ADR 0032 — Photo cleaning: server-side decoding and re-encoding, HEIC refused, private cache
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 18/11/2026
 - **Refines:** [ADR 0010](0010-photo-storage.md) ("no image transformation is done" and "long cache" are no longer true).
 - **Refined by:** [ADR 0046](0046-multiple-photos-and-object-storage.md) (a 640 px thumbnail is produced in the same cleaning pass).

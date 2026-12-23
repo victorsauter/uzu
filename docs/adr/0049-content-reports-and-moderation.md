@@ -1,6 +1,6 @@
 # ADR 0049 — Content reports, removal and moderation screen
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 01/12/2026
 - **Refines:** [ADR 0020](0020-admin-by-configured-emails.md) (a moderation screen is added to the `/admin` endpoints) and [ADR 0036](0036-suspension-and-reports.md) (the `report_created` notification carries a link; content of a suspended account is hidden).
 

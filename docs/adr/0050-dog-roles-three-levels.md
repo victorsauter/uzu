@@ -1,6 +1,6 @@
 # ADR 0050 — Dog roles: three levels of rights
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 01/12/2026
 - **Note:** decisions of the project owner. The three levels and the rights matrix were confirmed, cell by cell, on 01/12/2026 (question 2 of the [V2 plan](../plan-v2.md)).
 - **Partly supersedes:** [ADR 0042](0042-dog-linked-to-several-humans.md): decision 2 ("equal rights between owners") and the rejected alternative "primary owner and co-owners with reduced rights"; also refines its decisions 1, 3, 4, 5 and 6 and answers three of its open questions.

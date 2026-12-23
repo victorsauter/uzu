@@ -1,6 +1,6 @@
 # ADR 0062 — Warning before a free-signing build expires: date read from the provisioning profile, local notification and banner
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 03/12/2026
 - **Refines:** [ADR 0022](0022-mobile-push-notifications.md) (`expo-notifications` is also loaded for one local notification) and [ADR 0043](0043-hosted-demo.md) (the demo build warns before it expires).
 

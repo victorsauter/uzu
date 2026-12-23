@@ -1,6 +1,6 @@
 # ADR 0031 — API hardening: environment allowlist, rate limiting, forwarded headers
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 18/11/2026
 - **Refined by:** [ADR 0043](0043-hosted-demo.md) (`Demo`, third environment allowed for the development tools).
 - **Amended:** 2026-12-23, see the last section (limits on reads, two more startup refusals in Production).

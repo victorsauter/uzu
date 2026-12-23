@@ -1,5 +1,7 @@
 # Uzu — V2 development plan
 
+> **Historical document.** V2, the version this plan builds, is delivered and was merged into `main` on 03/12/2026. Superseded since this plan was written: the profile cover photo and its endpoints no longer exist ([ADR 0069](adr/0069-profile-cover-removal-and-file-erasure.md)); the five tabs are now four (Carte, Fil, Discussions, Profil) with a round « + » button beside them, and the Agenda is a screen opened from a calendar button ([ADR 0058](adr/0058-tab-bar-with-central-create-button.md), [ADR 0066](adr/0066-ui-charter.md), [ADR 0068](adr/0068-one-app-drawn-tab-bar.md)). The ADRs called « Proposed » below are accepted. What changed since is in the [V2 specification](specification-v2.md) and the [ADRs](adr/README.md), which are the reference.
+
 **Version:** 0.3 · 01/12/2026
 
 This plan applies the [V2 scope](scope-v2.md). It follows the conventions of the [V1 plan](plan.md): one orchestrator, sub-agents per side (`api` or `mobile`), one pull request per group, the API one wave ahead of the mobile app. Task numbers continue those of V1 (1 to 31): V2 runs from **32 to 68**, that is 37 tasks. Tasks **67 and 68** (friends) were added afterwards, in lot 2; they keep the last two numbers so that existing tasks are not renumbered, hence their out-of-order place: they run after 41 (API) and after 42 (mobile).

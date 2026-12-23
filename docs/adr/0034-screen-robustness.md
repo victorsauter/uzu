@@ -1,6 +1,6 @@
 # ADR 0034 — Screen robustness: cumulative thread cache, writes without waiting, navigation conditional on focus
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 18/11/2026
 - **Note:** decided by the mobile agent of the "screen robustness" lot, by delegation; to be confirmed.
 

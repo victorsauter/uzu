@@ -1002,7 +1002,7 @@ Order, top to bottom:
 4. Docked ActionBar with the `primary` button (52); when it is disabled, the reason sits just above it.
 5. A refused submit is explained once: on its field when the form draws that field (section 7), else in
    the ActionBar, just above the button (4.17). Never at the end of the scroll, where nobody sees it.
-   `useFormSubmit` applies this for every form (ADR 0073, proposed).
+   `useFormSubmit` applies this for every form (ADR 0073).
 
 ### 5.3 List and feed
 
@@ -1577,7 +1577,7 @@ On 06/12/2026 the seven mock-up screens (Carte, Fil, Balade, Balade inscrit, Dis
 - **Fawn block on the review and report forms** (only the care request form has one).
 - **`OrganizationPhotos`** keeps its own tiles; it can move to the gallery variant of `PhotoPicker`.
 - **The big number** of the display face waits for a component that uses it; the 700 weight is shipped and no text role uses it.
-- **Dropping the profile cover columns.** The API clears the three cover columns and queues the files for erasure; a later migration, one release after this one is live everywhere, drops the columns (ADR 0069, status Proposed: not shipped).
+- **Dropping the profile cover columns.** The API clears the three cover columns and queues the files for erasure; a later migration, one release after this one is live everywhere, drops the columns (ADR 0069: not shipped).
 - **Product ideas set aside (Default):** weekly rhythm, « one year ago » memories, weekly recap. Each needs a specification line.
 
 **Not verified (seen nowhere, or not on a real device):**

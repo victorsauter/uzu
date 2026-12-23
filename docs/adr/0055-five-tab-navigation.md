@@ -1,6 +1,6 @@
 # ADR 0055 — Five-tab navigation
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 01/12/2026
 - **Note:** five tabs (Carte, Fil, Agenda, Discussions, Profil) are a decision of the project owner ([V2 scope](../scope-v2.md)).
 - **Refined by:** [ADR 0058](0058-tab-bar-with-central-create-button.md) (four tabs and a centre « + »; the Agenda becomes a screen pushed above the tabs, `mine` becomes `/agenda`).

@@ -1,6 +1,6 @@
 # ADR 0052 — Unified messaging
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 01/12/2026
 - **Note:** "who can write to whom" is a decision of the project owner (question 1 of the [V2 plan](../plan-v2.md)). ADR 0008 (no real time) is confirmed.
 - **Refines:** [ADR 0008](0008-notifications-without-real-time.md) (confirmed; the 15-second refresh and the inbox are specified).

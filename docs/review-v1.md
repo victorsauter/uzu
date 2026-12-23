@@ -16,7 +16,7 @@ This document says whether V1 is ready to be deployed and tested by real users, 
 | API security | Not ready: 1 blocking finding, 11 important | Ready: all fixed and verified by execution; one decision remains (login of a suspended account) |
 | Mobile app | Not ready: 3 blocking findings, 8 important | Ready on the code side; the legal texts remain and, for Android, the Google Maps key and the Google credentials |
 | Deployment | Nothing existed | Files ready and tried locally (Docker image, migrations, `eas.json`, procedure); nothing is deployed, the host remains to be chosen |
-| Documentation | To be updated | Up to date; ADRs 0031 to 0040 to be confirmed |
+| Documentation | To be updated | Up to date; ADRs 0031 to 0040 accepted on 23/12/2026 |
 | Acceptance test | — | Replayed in full, Android included; see the "Acceptance test" section |
 | Never tried | Apple and Google login, real notification, physical device | Unchanged: accounts and a device are needed |
 
@@ -213,7 +213,7 @@ Remaining to decide:
 | Additions made without an explicit request (see "Corrections") | Keep them |
 | Legal texts, legal points of the scope | Content to provide |
 | Sentences of `docs/scope-v1.md` that are no longer true (report, right of reply, category 1 and 2 dogs, roadmap) | Reword them |
-| ADRs 0031 to 0040 with "Proposed" status, and the 18 ADRs "accepted by delegation" | To confirm or to take back up |
+| ADRs 0031 to 0040 (accepted on 23/12/2026), and the 18 ADRs "accepted by delegation" | The ones accepted by delegation: to confirm or to take back up |
 
 ## Corrections
 

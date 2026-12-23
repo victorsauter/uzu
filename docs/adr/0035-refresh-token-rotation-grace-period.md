@@ -1,6 +1,6 @@
 # ADR 0035 — Refresh token rotation: families, grace period, revocation by family and purge; refines ADR 0009
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 19/11/2026
 
 ## Context

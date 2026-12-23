@@ -1,6 +1,6 @@
 # ADR 0036 — Account suspension (freeze, cancel, let go) and push notification of reports; refines ADRs 0020 and 0023
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 19/11/2026
 - **Refined by:** [ADR 0049](0049-content-reports-and-moderation.md) (`report_created` carries a link to the moderation screen; a suspension also hides published content).
 

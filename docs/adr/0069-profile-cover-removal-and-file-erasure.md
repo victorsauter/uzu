@@ -1,6 +1,6 @@
 # ADR 0069 — Profile cover removal: files queued by the migration, erased by a job, columns dropped one release later
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 04/12/2026
 - **Note:** removing the cover is a decision of the project owner (04/12/2026, [V2 specification](../specification-v2.md) §4.1, [charter](../design/charter.md) section 13). This ADR records how the API removes it and erases the files already uploaded.
 - **Refines:** [ADR 0046](0046-multiple-photos-and-object-storage.md) (the cover as a file name on the account row) and [ADR 0064](0064-photo-variants-and-blurred-previews.md) (its variant and placeholder).

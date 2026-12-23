@@ -9,6 +9,7 @@ import type { GeoPoint, HomeArea } from '@/api/types';
 import { useSession } from '@/auth';
 import {
   Banner,
+  BulletList,
   Button,
   Card,
   FormScreen,
@@ -20,9 +21,9 @@ import {
 } from '@/components';
 import { homeAreaServerErrors, limits, validateHomeArea } from '@/lib/forms';
 import { DEFAULT_CENTER, formatDistance } from '@/lib/geo';
+import { useFocusedRouter } from '@/lib/hooks';
 import { useUserLocation } from '@/lib/location';
 import { PLACE_STYLES } from '@/lib/mapKinds';
-import { useFocusedRouter } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reverseGeocode } from '@/lib/reverseGeocode';
 import { useFormSubmit } from '@/lib/useFormSubmit';
@@ -87,11 +88,7 @@ function Intro({ welcome }: { welcome: boolean }) {
       </View>
       <SectionHeader title={t.homeArea.privacyTitle} />
       <Card>
-        {t.homeArea.privacy.map((line) => (
-          <Text key={line} color="textMuted">
-            {`• ${line}`}
-          </Text>
-        ))}
+        <BulletList items={t.homeArea.privacy} color="textMuted" />
       </Card>
     </>
   );

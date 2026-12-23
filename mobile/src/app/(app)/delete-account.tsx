@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useDeleteAccount } from '@/api/account';
 import { errorMessage } from '@/api/errors';
 import { useSession } from '@/auth';
-import { Button, Card, SettingsScreen, Text, TextField } from '@/components';
+import { BulletList, Button, Card, SettingsScreen, Text, TextField } from '@/components';
 import { setSignInNotice } from '@/lib/signInNotice';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -44,12 +44,7 @@ export default function DeleteAccountScreen() {
       <View style={{ gap: spacing.lg }}>
         <Text>{t.deleteAccount.intro}</Text>
         <Card>
-          {t.deleteAccount.consequences.map((consequence) => (
-            <View key={consequence} style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Text>•</Text>
-              <Text style={{ flex: 1 }}>{consequence}</Text>
-            </View>
-          ))}
+          <BulletList items={t.deleteAccount.consequences} />
         </Card>
         <TextField
           label={t.deleteAccount.confirmField}

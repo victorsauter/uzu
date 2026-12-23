@@ -62,7 +62,7 @@ describe('setting my area', () => {
 
     expect(await screen.findByText(t.homeArea.intro)).toBeTruthy();
     expect(screen.getByText(t.homeArea.privacyTitle)).toBeTruthy();
-    for (const line of t.homeArea.privacy) expect(screen.getByText(`• ${line}`)).toBeTruthy();
+    for (const line of t.homeArea.privacy) expect(screen.getByText(line)).toBeTruthy();
     expect(screen.getByLabelText(t.homeArea.mapA11y)).toBeTruthy();
     // The house of a carer on the map tab, not the paw of a walk.
     const pin = screen.getByTestId('picker-pin', { includeHiddenElements: true });

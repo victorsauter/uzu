@@ -220,14 +220,7 @@ describe('codes of the API (api/src/Uzu.Api/Common/ErrorCodes.cs)', () => {
    * Codes the app needs no message of their own for: the HTTP status decides
    * (`t.errors.notFound`, `server`, `generic`…) or the user cannot meet them (405).
    */
-  const decidedByStatus = [
-    'error',
-    'not_found',
-    'method_not_allowed',
-    'server.error',
-    // Never sent by the API nor specified: the constant leaves `ErrorCodes.cs` on its own (DEV-226).
-    'photo.missing',
-  ];
+  const decidedByStatus = ['error', 'not_found', 'method_not_allowed', 'server.error'];
   const codesFile = path.join(
     __dirname,
     '..',

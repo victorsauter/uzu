@@ -25,8 +25,11 @@ export interface FormSubmit<V, K extends string> {
   submitting: boolean;
   /** First child of the `FormScreen`: it gives the hook the scroll of the screen. */
   bridge: ReactNode;
-  /** To call when a value changes: its error and the last refusal no longer apply. */
-  clearError: (key: K | Extract<keyof V, string>) => void;
+  /**
+   * To call when a value changes: its error and the last refusal no longer apply. Without a key,
+   * only the refusal is forgotten (a photo, which has no field in the errors).
+   */
+  clearError: (key?: K | Extract<keyof V, string>) => void;
   /** The same for the whole form (a choice that changes which fields there are). */
   clearErrors: () => void;
   /** Puts a message on one field, outside a submit (a choice past its limit). */
@@ -91,7 +94,7 @@ export function useFormSubmit<V, K extends string>({
     submitting,
     bridge,
     clearError: (key) => {
-      setErrors((current) => ({ ...current, [key]: undefined }));
+      if (key !== undefined) setErrors((current) => ({ ...current, [key]: undefined }));
       setFormError(null);
     },
     clearErrors,

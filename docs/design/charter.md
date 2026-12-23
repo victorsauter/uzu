@@ -336,6 +336,7 @@ Other scales (**In code**; `Button`, `IconButton` and `PressableScale` read `opa
 | `mapPanel.*` | see section 5.5 | The sizes of the map's panel the scales do not hold: field, chip glyph, count line, first result, compact row, small sticker. **In code** (#84) |
 | `opacity.disabled` | 0.5 | A disabled control that keeps its look |
 | `opacity.pressed` | 0.85 | A pressed row, card or image |
+| `opacity.cancelled` | 0.75 | The card of a cancelled walk in a list: set back, still readable (`WalkCard`). **In code** (#112) |
 | `opacity.ripple` | 0.12 | The tint of an Android ripple: the control's foreground colour at 12 % (Material). **In code** |
 | `buttonPaddings` | `sm` 14, `md` 18, `lg` 24 | Horizontal padding of the three button sizes (section 4.1). **In code** |
 
@@ -609,8 +610,8 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.8 ListGroup and ListRow
 
-- **Maps to:** `ListGroup.tsx` and `ListRow.tsx` (**In code**). `ListItem.tsx`,
-  `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
+- **Maps to:** `ListGroup.tsx` and `ListRow.tsx` (**In code**; they replaced `ListItem.tsx`,
+  removed in #112). `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
   (phase D; `ConversationRow.tsx` has its own row since issue 88, drawn from the mock-up: see 6.5, it
   reads the `ListGroup` position for its hairline); until then they only take their row height from `rowHeights`.
 - **Rule:** a list is **one grouped card** (`list` card) with inset hairlines (`border`, inset 16 from

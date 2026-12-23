@@ -1,6 +1,6 @@
 # Plan — Migration of the mobile app to the UI charter
 
-- **Status:** proposed on 04/12/2026, waiting for the owner's approval. No application code is changed before it.
+- **Status:** done on 4 and 5 December 2026 (pull requests 41 to 78), see [the final report](design/ui-migration-report.md). The text below is the plan as it was proposed on 04/12/2026.
 - **Reference:** [UI charter](design/charter.md), [ADR 0066](adr/0066-ui-charter.md), the `uzu-ui` skill (`.claude/skills/uzu-ui/SKILL.md`).
 - **Relation to [plan-ui-charter.md](plan-ui-charter.md):** that plan holds the review findings and phases 2 to 7 as lists of tasks. This document splits them into pull requests, in order, with what changes on screen and how each one is checked. The check boxes of `plan-ui-charter.md` are ticked as the pull requests below land.
 

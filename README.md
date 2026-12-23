@@ -6,7 +6,13 @@ The product, the repository, the folders, the .NET projects and the namespaces a
 
 ## Status
 
-V1 is built: an API (`api/`) and an iOS and Android app (`mobile/`). It runs locally and has been tried in the iOS simulator. A demo API can be put online for free, with an iPhone build signed by a free Apple ID ([hosted demo guide](docs/hosted-demo.md), [ADR 0043](docs/adr/0043-hosted-demo.md)). The app is not published on any store and the production API is not hosted; the remaining steps are listed in the [plan](docs/plan.md#what-this-plan-does-not-cover).
+V1 and V2 are built and merged into `main`: an API (`api/`) and an iOS and Android app (`mobile/`).
+
+- **V1:** profiles and dogs, walks with registrations, a discussion per walk, notifications, organisations, blocking, reports and account deletion.
+- **V2** (merged on 03/12/2026): richer profiles and friends, souvenirs and a news feed, care between members, private conversations, a map of everything, and moderation in the app.
+- **Interface:** moved to the [UI charter](docs/design/charter.md) on 4 and 5 December 2026 ([report](docs/design/ui-migration-report.md)).
+
+The app runs locally and has been tried in the iOS simulator and the Android emulator. A demo API can be put online for free, with an iPhone build signed by a free Apple ID ([hosted demo guide](docs/hosted-demo.md), [ADR 0043](docs/adr/0043-hosted-demo.md)). The app is not published on any store and the production API is not hosted; the remaining steps are listed in the [plan](docs/plan.md#what-this-plan-does-not-cover).
 
 ## 🧱 Tech stack
 
@@ -115,7 +121,7 @@ cd api && dotnet test
 ```
 
 ```bash
-cd mobile && npm run typecheck && npm run lint && npm test
+cd mobile && npm run typecheck && npm run lint && npm run format:check && npm test
 ```
 
 The API tests start their own PostgreSQL database and a MinIO storage in Docker (Testcontainers): Docker must be running, and the first run downloads the images.
@@ -149,8 +155,10 @@ Other API-specific cases (Testcontainers, MinIO, slow first start): [API README]
 | Document | Content |
 | --- | --- |
 | [V1 scope](docs/scope-v1.md) | What V1 does and what it leaves out |
-| [Technical specification](docs/specification-v1.md) | Data model, business rules, endpoints |
-| [Development plan](docs/plan.md) | The tasks, their status, and what remains to be done |
+| [V2 scope](docs/scope-v2.md) | What V2 adds, what it leaves out, the differences from V1 |
+| [V1 specification](docs/specification-v1.md) and [V2 specification](docs/specification-v2.md) | Data model, business rules, endpoints. Together they are the contract; V2 complements V1 and overrides the sections it rewrites |
+| [V1 plan](docs/plan.md) and [V2 plan](docs/plan-v2.md) | The tasks and how they were split; the V1 plan also lists what remains before publication |
+| [UI charter](docs/design/charter.md) | The reference for every screen and component of the mobile app |
 | [Plan: views of the Walks tab](docs/plan-walks-panel.md) | Sliding panel and list; what remains to be done |
 | [Architecture decisions](docs/adr/README.md) | One file per technical decision |
 | [Deployment guide](docs/deployment.md) | Putting the API online: image, migrations, backups, hosts |

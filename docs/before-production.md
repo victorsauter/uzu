@@ -17,11 +17,12 @@ Actions: **Remove** (delete the code or the resource), **Disable** (turn off in 
 | 5 | Mobile test sign-in, demo data section and design gallery | `mobile/src/lib/config.ts`, `mobile/src/devtools/` (with `gallery/`), `mobile/src/app/gallery.tsx`, `mobile/src/app/(auth)/sign-in.tsx`, `mobile/app.config.ts` | `EXPO_PUBLIC_DEV_LOGIN` (development build only) or `EXPO_PUBLIC_DEMO_MODE`; `preview` and `production` builds fail if either is `true` | Disable (keep both absent in the EAS `preview` and `production` environments) | Test sign-in button shown to users |
 | 6 | Free-signing iPhone build | `mobile/app.config.ts`, `mobile/src/lib/freeSigning.ts`, `mobile/.env.example` | `UZU_FREE_SIGNING=true` at build time; not checked by the distribution guard | Disable (never set it in the EAS `preview` and `production` environments) | Store build without Sign in with Apple and push notifications |
 | 7 | Free-signing expiry warnings | `mobile/src/signing/`, `mobile/src/app/_layout.tsx`, `EXPO_PUBLIC_SIGNING_EXPIRES_AT` | Active only with `extra.freeSigning`; the override only in `__DEV__` | Decide (inert in a store build; remove with the demo build if it is dropped) | None in production; dead code |
-| 8 | Hosted demo (Render, Supabase, cron-job.org) | `docs/hosted-demo.md`, ADR 0043, `api/src/Uzu.Api/appsettings.Demo.json`, `api/src/Uzu.Api/Common/UzuEnvironments.cs` | Environment `Demo`, set by hand on Render | Decide (keep, close or replace: [open questions](open-questions.md) section 6) | Open demo API with fictional data stays public; free-tier limits |
+| 8 | Hosted demo (Render, Supabase) | `docs/hosted-demo.md`, ADR 0043, `api/src/Uzu.Api/appsettings.Demo.json`, `api/src/Uzu.Api/Common/UzuEnvironments.cs` | Environment `Demo`, set by hand on Render | Decide (keep, close or replace: [open questions](open-questions.md) section 6) | Open demo API with fictional data stays public; free-tier limits |
 | 9 | Request logging switched off | `api/src/Uzu.Api/Program.cs`, ADR 0059 | `Microsoft.AspNetCore.Hosting.Diagnostics` set to `None` for every environment | Decide (reconsider for production monitoring) | No request log lines for diagnosing incidents |
-| 10 | No dedicated rate limit on `GET /search` | `api/src/Uzu.Api/Infrastructure/Http/RateLimiting.cs`, `api/src/Uzu.Api/Features/Search/` | General limits only | Decide (already in [open questions](open-questions.md) section 7) | Search used to scrape or load the database |
+| 10 | Rate limits on reads, search and photo files | `api/src/Uzu.Api/Infrastructure/Http/RateLimiting.cs`, `RateLimiting` section of `appsettings.json` | On by default since 2026-12-23: `Reads`, `Search`, `Photos` | Keep but configure (keep the defaults, review them against real traffic) | Limits too low: ordinary use refused. Switched off: search used to scrape or load the database |
 | 11 | Infrastructure names that keep `dogo` | ADR 0045 list: `ConnectionStrings__Dogo`, database and user `dogo`, Compose project, `dogo-api` tag, token issuer and audience | Not gated, deliberate | Decide (keep, rename with a migration plan) | None functional; confusion only |
-| 12 | Defaults meant for local work | `api/src/Uzu.Api/appsettings.json` (`Notifications:Provider` `Log`, `Storage` local path, `AllowedHosts`), `mobile/eas.json` placeholders | Startup checks in Production (see section 12) | Keep but configure | Refused start, or placeholders in a submission |
+| 12 | Defaults meant for local work | `api/src/Uzu.Api/appsettings.json` (`Notifications:Provider` `Log`, `Storage` local path, `AllowedHosts`; `Proxy:Enabled` not set), `mobile/eas.json` placeholders | Startup checks in Production, `AllowedHosts` and `Proxy:Enabled` included (see section 12) | Keep but configure | Refused start, or placeholders in a submission |
+| 13 | Managed database: public data API and certificate check | Outside the repository (provider's settings), `ConnectionStrings__Dogo`; demo values in `docs/hosted-demo.md` sections 1.4 and 1.5 | Not gated: nothing in the API checks either | Disable (the data API) and keep but configure (`SSL Mode=VerifyFull`) | Anyone with the project's public key reads and writes every table; a false server can pose as the database |
 
 ## 1. Test sign-in `POST /api/v1/auth/dev`
 
@@ -83,12 +84,12 @@ Actions: **Remove** (delete the code or the resource), **Disable** (turn off in 
 
 ## 8. Hosted demo
 
-- **Where:** [hosted demo guide](hosted-demo.md), [ADR 0043](adr/0043-hosted-demo.md); `api/src/Uzu.Api/appsettings.Demo.json`; the `Demo` environment in `api/src/Uzu.Api/Common/UzuEnvironments.cs` (also applies migrations at startup, `Program.cs`). Outside the repository: a Render web service `uzu-demo` deploying branch `feat/demo-hebergee`, a Supabase project (database and private bucket with the photo pack), a cron-job.org ping.
+- **Where:** [hosted demo guide](hosted-demo.md), [ADR 0043](adr/0043-hosted-demo.md); `api/src/Uzu.Api/appsettings.Demo.json`; the `Demo` environment in `api/src/Uzu.Api/Common/UzuEnvironments.cs` (also applies migrations at startup, `Program.cs`). Outside the repository: a Render web service `uzu-demo` deploying branch `feat/demo-hebergee`, a Supabase project (database, private bucket with the photo pack, and the scheduled job `uzu-keep-awake` that calls the health check: [hosted demo guide](hosted-demo.md) section 3).
 - **Gate today:** `ASPNETCORE_ENVIRONMENT=Demo` plus `Auth__AllowDevLogin=true` and `DemoData__Enabled=true`, all set by hand on Render. The service is open to anyone who knows its address.
 - **Before production:**
   - Decide whether to keep, close or replace it (open question in [open questions](open-questions.md) section 6); the guide's « Stopping everything » section lists what to delete.
   - Production must be a separate service, database and bucket, never the demo with the variables changed.
-  - Delete the Render service, the Supabase project and the cron-job.org job when the demo is closed, and remove the `EXPO_PUBLIC_API_URL` of the demo from any build you keep.
+  - Delete the Render service and the Supabase project (its scheduled job goes with it) when the demo is closed, and remove the `EXPO_PUBLIC_API_URL` of the demo from any build you keep.
   - If the branch `feat/demo-hebergee` is obsolete, remove or retarget the Render branch setting.
 
 ## 9. Request logging switched off
@@ -97,11 +98,11 @@ Actions: **Remove** (delete the code or the resource), **Disable** (turn off in 
 - **Gate today:** none; it applies to every environment and every route, so there are no "Request starting" lines at all. Errors are still logged by the exception handler.
 - **Before production:** decide whether that is enough for monitoring ([open questions](open-questions.md) section 6, monitoring), or whether to log requests with a redacted path (for example, a custom middleware that logs the route template, never the calendar feed address).
 
-## 10. `GET /search` without its own rate limit
+## 10. Rate limits on reads, search and photo files
 
-- **Where:** `api/src/Uzu.Api/Features/Search/`, `api/src/Uzu.Api/Infrastructure/Http/RateLimiting.cs` (`SensitiveEndpoints` does not list it).
-- **Gate today:** the general limits only (`RateLimiting` section of `appsettings.json`).
-- **Before production:** decide on a dedicated policy; the point is already tracked in [open questions](open-questions.md) section 7.
+- **Where:** `api/src/Uzu.Api/Infrastructure/Http/RateLimiting.cs`, `RateLimiting` section of `appsettings.json`.
+- **Gate today:** since 2026-12-23, `GET /search` has its own limit (`Search`, 180 per minute per user), on top of the general limit on the reads of a signed-in user (`Reads`, 600 per minute). Photo files, served without a token, have a limit per client address (`Photos`, 3,000 per minute).
+- **Before production:** keep the defaults. They were estimated from the code of the app, not measured: review them against real traffic. `Photos` is per client address, so it is shared by everyone if the proxy is not declared (item 12).
 
 ## 11. Infrastructure names that keep `dogo`
 
@@ -110,9 +111,18 @@ Actions: **Remove** (delete the code or the resource), **Disable** (turn off in 
 
 ## 12. Defaults meant for local work
 
-- **Where:** `api/src/Uzu.Api/appsettings.json`: `Notifications:Provider` is `Log`, photos go to the local disk (`Storage:Local:Path`), `AllowedHosts` is permissive; `mobile/eas.json` submit profiles hold `A_REMPLIR_…` placeholders.
-- **Gate today:** in Production the API refuses to start with `Notifications:Provider=Log`, and `StartupChecks` verifies the connection string, the time zone and the identity audiences ([deployment guide](deployment.md) section 2).
-- **Before production:** set `Notifications__Provider=Expo`, `Storage__Provider=S3`, `AllowedHosts`, Apple and Google audiences; fill the submit values of `mobile/eas.json` with the real Apple team values. Follow [deployment.md](deployment.md) section 6 for the rest.
+- **Where:** `api/src/Uzu.Api/appsettings.json`: `Notifications:Provider` is `Log`, photos go to the local disk (`Storage:Local:Path`), `AllowedHosts` is `*`, `Proxy:Enabled` is not set; `mobile/eas.json` submit profiles hold `A_REMPLIR_…` placeholders.
+- **Gate today:** in Production the API refuses to start with `Notifications:Provider=Log`, and `StartupChecks` verifies the connection string, the time zone and the identity audiences ([deployment guide](deployment.md) section 2). Since 2026-12-23 it also refuses to start in Production when `AllowedHosts` is missing, empty or accepts any host, and when `Proxy:Enabled` is not set. Photos on the local disk are not refused.
+- **Before production:** set `Notifications__Provider=Expo`, `Storage__Provider=S3`, `AllowedHosts` (the public name of the API), `Proxy__Enabled` (`true` behind a proxy, with its address or network), Apple and Google audiences; fill the submit values of `mobile/eas.json` with the real Apple team values. Follow [deployment.md](deployment.md) section 6 for the rest.
+
+## 13. Managed database: public data API and certificate check
+
+- **Where:** outside the repository, in the settings of the database provider and in `ConnectionStrings__Dogo`. The demo shows both risks: Supabase serves the tables of the `public` schema over REST ([hosted demo guide](hosted-demo.md) section 1.5), and its connection string uses `SSL Mode=Require;Trust Server Certificate=true` (section 1.4), which encrypts without checking who answers.
+- **Gate today:** none. The API cannot see the provider's settings and does not check the connection string beyond its presence. Its migrations create the tables in the `public` schema and do not enable row-level security.
+- **Before production:**
+  - On a provider that exposes the database over HTTP (Supabase does), turn the data API off, or keep the tables outside the exposed schema. Check that a call with the project's public key returns no table.
+  - For any managed database, use `SSL Mode=VerifyFull` with the provider's certificate (`Root Certificate=…` in the connection string, the file being available in the container), and no `Trust Server Certificate=true` ([Npgsql: security](https://www.npgsql.org/doc/security.html)).
+  - Never copy the connection string of the demo.
 
 ## Already safe in production
 
@@ -123,7 +133,7 @@ These look development-only but are correctly gated. Nothing to do beyond not ch
 - **Development settings file:** `appsettings.Development.json` (local database, development key, admin test address) is not copied into the production image ([ADR 0038](adr/0038-production-image-and-migrations.md)).
 - **OpenAPI live document `/openapi/v1.json`:** mapped only in `Development` (`Program.cs`).
 - **Migrations at startup:** only in `Development` and `Demo`; production uses the migration bundle at each deployment.
-- **Startup deployment checks and HSTS:** skipped or relaxed only in `Development` (`StartupChecks.cs`, `HttpHardening.cs`).
+- **Startup deployment checks and HSTS:** HSTS and the checks of the connection string and time zone are skipped only in `Development`; the other startup checks run only under the exact name `Production` ([deployment guide](deployment.md) section 2) (`StartupChecks.cs`, `HttpHardening.cs`).
 - **Mobile test sign-in in a distribution build:** the `preview` and `production` EAS profiles fail on `EXPO_PUBLIC_DEV_LOGIN=true` or `EXPO_PUBLIC_DEMO_MODE=true`, and a distribution build refuses a missing or non-`https` API address (`mobile/app.config.ts`, `mobile/src/lib/config.ts`).
 - **Mobile `localhost` fallback:** the API address falls back to `http://localhost:5080` only in a development build (`__DEV__`).
 - **Signing expiry override:** `EXPO_PUBLIC_SIGNING_EXPIRES_AT` is ignored outside `__DEV__`.
@@ -131,8 +141,7 @@ These look development-only but are correctly gated. Nothing to do beyond not ch
 
 ## Not verified
 
-- The Render, Supabase and cron-job.org configuration lives outside the repository; its current state (service name, branch, variables) is taken from `docs/hosted-demo.md` and was not checked online.
+- The Render and Supabase configuration lives outside the repository; its current state (service name, branch, variables) is taken from `docs/hosted-demo.md` and was not checked online.
 - The EAS environment variables (`preview`, `production`) were not read; whether `EXPO_PUBLIC_DEV_LOGIN`, `EXPO_PUBLIC_DEMO_MODE`, `UZU_FREE_SIGNING` are absent there must be checked with `eas env:list`.
 - No app or API was run: the gating was read in the code, and the tests that cover it were not executed for this file.
 - The licences of the pictures in the demo photo pack were not checked.
-- `docs/deployment.md` (environment table) says `Development` or `Testing` open the test login; the code also allows `Demo` (ADR 0043). The guide was left unchanged.

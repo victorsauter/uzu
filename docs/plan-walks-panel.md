@@ -2,6 +2,8 @@
 
 **Version:** 0.2 · 18/11/2026 · **Status:** first lot delivered on iPhone (pull requests #15 and #16); Android, screen reader and trials remain to be done
 
+**Written before V2.** The Walks tab is now « Carte » ([ADR 0055](adr/0055-five-tab-navigation.md)) and shows every kind of place, with both views kept ([ADR 0054](adr/0054-unified-map-and-typed-organizations.md)). The map now refreshes by itself, without the refresh button of this plan ([ADR 0060](adr/0060-map-refreshes-by-itself.md)), and its look follows the [UI charter](design/charter.md). What is still open is in [open questions](open-questions.md), section 5.
+
 The Walks tab offers two views to choose from: the full-screen map with a sliding panel, by default, and a full-screen list ([ADR 0028](adr/0028-walks-map-and-sliding-panel.md)). The choice of a single view waits for trials with users. This document lists what had to be done to go from the prototype to the app, and where each task stands.
 
 ## Where we start from

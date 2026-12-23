@@ -34,7 +34,7 @@ Moving to several instances requires S3 storage for the photos (available, secti
 In production, photos go to an **S3-compatible object storage hosted in the European Union**, through `S3PhotoStorage` (already used by the hosted demo, ADR 0043). The provider is chosen at publication; nothing in the code depends on it.
 
 - **What is stored.** Every photo is one object: avatars, covers, dog photos, and, from V2, the original **and** the thumbnail of each souvenir or organisation photo (`POST /photos`, two objects per upload). Names are random (32 hexadecimal characters and the extension), the same as on disk.
-- **Private bucket.** No public access, no listing: the API reads the object and relays the bytes on `/photos/{file}` with its own headers (private cache of one day, `nosniff`, sandbox). The client contract (`photoUrl`, `url`, `thumbnailUrl`, relative paths) does not change.
+- **Private bucket.** No public access, no listing: the API reads the object and relays the bytes on `/photos/{file}` with its own headers (private cache of one year, `immutable`, since a file name is never reused; `nosniff`, sandbox). The client contract (`photoUrl`, `url`, `thumbnailUrl`, relative paths) does not change.
 - **Settings.** `Storage__Provider=S3` and the five `Storage__S3__*` values below, all required: the API refuses to start, naming each missing value, otherwise. The secret key goes in the host's secret manager or the server's `.env`, never in the repository.
 - **Access key.** Create a key restricted to this bucket, with read, write and delete rights on objects only (the API never creates or lists buckets).
 - **Deletions.** The API deletes an object after the database commit that drops its reference (account deletion, replaced or deleted photo, purged draft, and the photos of content removed by an administrator, see below). A failed deletion is logged as a warning and leaves an orphan object: harmless, visible in the logs.
@@ -61,6 +61,7 @@ The image already sets `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_HTTP_POR
 | `Proxy__ForwardLimit` | `1` (default); more only with a chain of trusted proxies | |
 | `RateLimiting__Enabled`, `RateLimiting__Auth__*`, `RateLimiting__Writes__*`, `RateLimiting__SensitiveWrites__*` | Keep the defaults (60 per minute, 60 per minute, 30 per 10 minutes) | `Enabled=false` turns off every limit: avoid online. Several people on the same address (carrier mobile network) share the `/auth` limit |
 | `RateLimiting__Reads__*`, `RateLimiting__Search__*`, `RateLimiting__Photos__*` | Keep the defaults, per minute: 600 reads per user, 180 searches per user, 3,000 photo files per client address | Too low: ordinary use gets 429 (lists that stop refreshing, photos that stay blank). Everyone on the same address shares the photo limit, and all users do if the proxy is not declared. A value below 1: refuses to start |
+| `RateLimiting__CalendarFeed__*` | Keep the default: 300 per 10 minutes, per client address (the anonymous calendar feed, ADR 0059) | Too low: calendar apps get 429 and stop refreshing. A value below 1: refuses to start |
 | `Admin__Emails__0`, `__1`… | Emails (verified by Apple or Google) of the administrators | Empty: nobody is an administrator, no organisation can be validated, no report is readable |
 | `Admin__ReportEmail` | Optional | No effect for now: no emails are sent (reports are read through `GET /admin/reports`) |
 | `Storage__Provider` | `S3` in production (section 1.1) | `Local` (default): photos on the container's disk; without a mounted volume they disappear each time the container is recreated |
@@ -71,10 +72,21 @@ The image already sets `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_HTTP_POR
 | `Storage__Local__Path` | Only with `Local`: keep `/data/photos` and mount the volume there | Another path that is not mounted: photos disappear each time the container is recreated |
 | `Photos__ThumbnailSide`, `Photos__DraftLifetime`, `Photos__MaxDraftsPerUser`, `Photos__RemovedRetention` | Keep the defaults (640, `1.00:00:00`, 20, `90.00:00:00`; the last one is the longest the files of removed content are kept) | Out-of-range values are brought back into range; an unreadable value **refuses to start** |
 | `BackgroundJobs__Enabled`, `BackgroundJobs__Interval` | Keep `true` and `00:01:00` | `false`: no more walk reminders, weekly streaks, care follow-up (end of cares, reviews) or purges (drafts, removed files) |
-| `Auth__AllowDevLogin`, `DemoData__Enabled` | Do not set them (or `false`) | True outside Development and Testing: **refuses to start** |
-| `ASPNETCORE_ENVIRONMENT` | Keep `Production`. Any name other than `Development` or `Testing` counts as Production | `Development` or `Testing` would open the test login: never set them |
+| `Auth__AllowDevLogin`, `DemoData__Enabled` | Do not set them (or `false`) | True outside `Development`, `Testing` and `Demo`: **refuses to start** |
+| `ASPNETCORE_ENVIRONMENT` | Keep `Production`: it is the only name that runs every startup check (see below) | `Development`, `Testing` and `Demo` allow the test login and the demo data: never set them here. Another name (`Staging`…) refuses both, but skips the checks reserved to `Production` |
 | `ASPNETCORE_URLS` | Do not set it with the image | It takes precedence over the image's port; the image's health check would no longer follow it |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | Never set it | Trusts any sender of `X-Forwarded-For` |
+
+Which startup checks apply depends on the environment name:
+
+| Check (refuses to start) | `Production` | Another name (`Staging`…) | `Demo` | `Testing` | `Development` |
+| --- | --- | --- | --- | --- | --- |
+| Test login or demo data enabled | yes | yes | allowed | allowed | allowed |
+| Signing key missing or too short | yes | yes | yes | yes | yes |
+| Development signing key; empty connection string; missing time zone | yes | yes | yes | yes | no |
+| `Notifications__Provider=Log`; no Apple and no Google audience; `AllowedHosts` missing or accepting any host; `Proxy__Enabled` not set | yes | **no** | no | no | no |
+
+So a pre-production server named `Staging` starts with notifications that go nowhere, any `Host` accepted and an undeclared proxy: set these values by hand there. `Demo` is for the [hosted demo](hosted-demo.md) only; it also applies the migrations at startup.
 
 The `Europe/Paris` time zone is provided by the image; on another base (without the image), install `tzdata` or the API refuses to start.
 
@@ -129,8 +141,8 @@ curl -sS -o /dev/null -w '%{http_code}\n' $API/api/v1/me
 curl -sS -I $API/api/v1/health | grep -i -E 'strict-transport|x-content-type'
 
 # 5. A foreign Host header is rejected (expected: 400)
-curl -sS -o /dev/null -w '%{http_code}\n' --resolve autre.example.com:443:$(dig +short api.example.com | head -1) \
-  https://autre.example.com/api/v1/health
+curl -sS -o /dev/null -w '%{http_code}\n' --resolve other.example.com:443:$(dig +short api.example.com | head -1) \
+  https://other.example.com/api/v1/health
 
 # 6. HTTP redirects to HTTPS (expected: 308 or 301)
 curl -sS -o /dev/null -w '%{http_code}\n' http://api.example.com/api/v1/health
@@ -170,12 +182,12 @@ Two things to back up: the **database** and the **photos** (the volume with `Loc
 **Restore test** (before opening to testers, then once a month): on a test database, never on production.
 
 ```bash
-dc exec db createdb -U dogo dogo_restauration
-dc exec -T db pg_restore -U dogo -d dogo_restauration --no-owner < dogo-AAAA-MM-JJ-HHMM.dump
-dc exec db psql -U dogo -d dogo_restauration -c 'select count(*) from users' -c 'select count(*) from walks'
-dc exec db dropdb -U dogo dogo_restauration
+dc exec db createdb -U dogo dogo_restore
+dc exec -T db pg_restore -U dogo -d dogo_restore --no-owner < dogo-YYYY-MM-DD-HHMM.dump
+dc exec db psql -U dogo -d dogo_restore -c 'select count(*) from users' -c 'select count(*) from walks'
+dc exec db dropdb -U dogo dogo_restore
 # Photos: extract the archive into an empty folder and open a photo
-mkdir /tmp/photos-test && tar xzf photos-AAAA-MM-JJ.tgz -C /tmp/photos-test && ls /tmp/photos-test | head
+mkdir /tmp/photos-test && tar xzf photos-YYYY-MM-DD.tgz -C /tmp/photos-test && ls /tmp/photos-test | head
 ```
 
 The numbers must match those of production, and `select postgis_version()` must answer. Note the duration: it is the real recovery time.
@@ -195,7 +207,7 @@ The numbers must match those of production, and `select postgis_version()` must 
   b = lambda d: base64.urlsafe_b64encode(d).rstrip(b"=").decode()
   now = int(time.time())
   head = b(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
-  body = b(json.dumps({"sub": "<identifiant-utilisateur>", "iss": "dogo-api", "aud": "dogo-app",
+  body = b(json.dumps({"sub": "<user-id>", "iss": "dogo-api", "aud": "dogo-app",
                        "iat": now, "nbf": now, "exp": now + 900}, separators=(",", ":")).encode())
   sig = b(hmac.new(os.environ["DOGO_KEY"].encode(), f"{head}.{body}".encode(), hashlib.sha256).digest())
   print(f"{head}.{body}.{sig}")

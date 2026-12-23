@@ -1,6 +1,6 @@
 # Plan — UI charter and interface polish
 
-- **Status:** owner decisions of 04/12/2026 recorded in phase 0; only the product ideas outside the specification stay open (working default: set aside). Nothing here is implemented.
+- **Status:** owner decisions of 04/12/2026 recorded in phase 0; only the product ideas outside the specification stay open (working default: set aside). Implemented on 4 and 5 December 2026, except the boxes left unticked below: see [the final report](design/ui-migration-report.md).
 - **Date:** 04/12/2026
 - **Source:** UI/UX review of 04/12/2026 (three code audits, a capture of 43 screens in the simulator
   against the hosted demo, research on Liquid Glass and on comparable apps).

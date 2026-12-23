@@ -5,6 +5,7 @@
 - **Note:** decisions of the project owner; to be confirmed at implementation.
 - **Refines:** [ADR 0023](0023-account-deletion.md) (deleting a dog when the account is deleted) and [ADR 0037](0037-frozen-organizations-indistinguishable-block.md) (20-dog cap and locks on dogs).
 - **Partly superseded by:** [ADR 0050](0050-dog-roles-three-levels.md) (three levels of rights: primary owner, co-owner, regular carer; decision 2 "equal rights" and the rejected "primary owner" alternative are superseded).
+- **Refined by:** [ADR 0072](0072-invitations-revoked-on-removal-and-block-report-exception.md) (decision 3: an unused invitation is revoked when its author is removed from the dog, and a co-owner one when its author hands over the primary role).
 
 ## Context
 

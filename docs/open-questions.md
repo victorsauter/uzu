@@ -1,6 +1,6 @@
 # Uzu — Open points to settle
 
-**Date:** 23/11/2026 · offline working document, drawn from the repository documents (nothing is invented; what is a deduction is marked "(deduced)").
+**Date:** 23/11/2026, last updated 23/12/2026 · offline working document, drawn from the repository documents (nothing is invented; what is a deduction is marked "(deduced)").
 
 ## How to use this document
 
@@ -21,7 +21,8 @@
 | 6. Infrastructure and going online | 7 | High for the production host, low for the rest |
 | 7. V2 implementation: points to validate | 11 | Medium: behaviours built but not decided by the product |
 | 8. UI charter: points to settle | 4 | Medium: block parts of the UI migration, not the publication |
-| **Total** | **90** | |
+| 9. Ideas noted for later | 4 | Low: after V2 |
+| **Total** | **94** | |
 
 ---
 
@@ -41,7 +42,7 @@ What the plan calls "what belongs to you": accounts, content, rules. Until this 
   - Sources: [scope](scope-v1.md) (Safety and reports section), [plan](plan.md) (Legal line), [review](review-v1.md).
   - Decision:
 
-- [X] **Category 1 and 2 dogs** — Add a field or a rule (leash, muzzle in public places) to walks and dogs, or reword the scope's promise?
+- [x] **Category 1 and 2 dogs** — Add a field or a rule (leash, muzzle in public places) to walks and dogs, or reword the scope's promise?
   - Context: the scope says to include them in the walk rules; the review finds that neither a rule nor a field exists.
   - Sources: [scope](scope-v1.md), [review](review-v1.md) (Documentation section).
   - Decision: reminder that the muzzle is mandatory, and maybe some kind of tag to flag the dog's category. hoping it's not too discriminatory
@@ -58,22 +59,22 @@ What the plan calls "what belongs to you": accounts, content, rules. Until this 
 
 ### Moderation and reports
 
-- [X] **Contact channel and right of reply** — Which contact e-mail address, and which procedure for the right of reply of a reported person?
+- [x] **Contact channel and right of reply** — Which contact e-mail address, and which procedure for the right of reply of a reported person?
   - Context: the scope says the right of reply goes through e-mail; the review finds that no channel or contact is defined.
   - Sources: [scope](scope-v1.md), [review](review-v1.md).
   - Decision: couldn't we dev a specific view to manage conflicts? with an admin view to see everything
 
-- [X] **Report alert** — Is the push notification to administrators enough for V1, or is sending e-mails needed (hence an e-mail provider)?
+- [x] **Report alert** — Is the push notification to administrators enough for V1, or is sending e-mails needed (hence an e-mail provider)?
   - Context: the scope promises that a report "arrives at your place"; in practice it is logged and notified by push (category only), and readable through `GET /admin/reports`. `Admin:ReportEmail` exists but is not used; no e-mail provider is chosen.
   - Sources: [review (SEC-10)](review-v1.md), [ADR 0036](adr/0036-suspension-and-reports.md), [specification §7](specification-v1.md#7-choices-made-autonomously), [deployment](deployment.md), [API README](../api/README.md).
   - Decision: I think we will need to think about creating an e-mail or else, as said above, dev a specific view or app for the admin part
 
-- [X] **Administration without a screen** — Keep administration through `/admin` endpoints (approving organizations, reading reports, suspension) for the pilot, or build a screen first?
+- [x] **Administration without a screen** — Keep administration through `/admin` endpoints (approving organizations, reading reports, suspension) for the pilot, or build a screen first?
   - Context: administrators are designated by their e-mail (`Admin__Emails`); the deployment guide says a better administration tool should be planned if the pilot grows; tooled moderation is outside V1 ("when volume requires it").
   - Sources: [ADR 0020](adr/0020-admin-by-configured-emails.md), [deployment](deployment.md), [scope](scope-v1.md), [specification §7](specification-v1.md#7-choices-made-autonomously).
   - Decision: I think it would be great to build a view,
 
-- [X] **Suspended account that deletes its account (RF-1)** — Allow a suspended account to log in for this one action?
+- [x] **Suspended account that deletes its account (RF-1)** — Allow a suspended account to log in for this one action?
   - Context: the API accepts the deletion, but a suspended account can no longer authenticate: it is possible only during the 15 minutes of its open session. Review recommendation: allow it for this one action.
   - Sources: [review](review-v1.md) (Decisions to make, What remains open), [ADR 0036](adr/0036-suspension-and-reports.md).
   - Decision: OK
@@ -85,7 +86,7 @@ What the plan calls "what belongs to you": accounts, content, rules. Until this 
 
 ### Accounts and publication
 
-- [X] **Apple Developer account and Apple login** — Create the account (99 USD per year) and set up Apple login?
+- [x] **Apple Developer account and Apple login** — Create the account (99 USD per year) and set up Apple login?
   - Context: essential for TestFlight, Apple login in a build and iOS notifications. Until it exists, the test login replaces Apple login, and the demo build with a free Apple ID has neither Apple login nor notifications.
   - Sources: [plan](plan.md) (What this plan does not cover), [mobile README](../mobile/README.md), [ADR 0006](adr/0006-apple-google-sign-in.md), [ADR 0043](adr/0043-hosted-demo.md).
   - Decision: TODO yes, but in a month I think, first we finalize the work. Maybe we should use github issues so we don't forget? or something else?
@@ -100,7 +101,7 @@ What the plan calls "what belongs to you": accounts, content, rules. Until this 
   - Sources: [plan](plan.md), [mobile README](../mobile/README.md), [ADR 0022](adr/0022-mobile-push-notifications.md), [ADR 0039](adr/0039-eas-build-profiles.md).
   - Decision:
 
-- [X] **Distribute Android to the pilot?** — Yes or no, and if yes, when to start the closed test?
+- [x] **Distribute Android to the pilot?** — Yes or no, and if yes, when to start the closed test?
   - Context: Android requires a Google Maps key (billing account with a bank card), Google credentials, a Play Console account (25 USD, identity verification) and, for a recent personal account, a closed test with 12 testers for 14 days before production. Android has never been validated on a real device. The Walks tab plan says the 14-day duration cannot be shortened and that the test must be opened as early as possible.
   - Options: iPhone only for the pilot / iPhone and Android.
   - Sources: [review (MOB-4)](review-v1.md), [mobile README](../mobile/README.md), [plan](plan.md) (Risks), [Walks plan](plan-walks-panel.md).
@@ -113,12 +114,12 @@ What the plan calls "what belongs to you": accounts, content, rules. Until this 
 
 ### Pilot
 
-- [X] **Pilot success criterion** — Which threshold, once the number of partner educators is known?
+- [x] **Pilot success criterion** — Which threshold, once the number of partner educators is known?
   - Context: the only open decision of the scope. Proposed starting point: 10 walks per week for 4 weeks, half of them created by individuals. It blocks the decision to move on to the next step.
   - Sources: [scope](scope-v1.md).
   - Decision: success if the selected educator manages to get their clientele to join and use the app. Goal: one organization with 3 dog educators and 20 clients minimum.
 
-- [X] **Partner educators and payment** — What to do if an educator refuses without built-in payment: move pro lot 2 before V1.1?
+- [x] **Partner educators and payment** — What to do if an educator refuses without built-in payment: move pro lot 2 before V1.1?
   - Context: this is the main bootstrapping risk identified; V1 recruits 1 to 3 educators or clubs before individuals. The scope says pro lot 2 moves before V1.1 if the educators make it a condition.
   - Sources: [scope](scope-v1.md) (Bootstrapping, Roadmap).
   - Decision: Then we can look at developing everything before the release. we have the whole month of December to dev
@@ -130,11 +131,11 @@ What the plan calls "what belongs to you": accounts, content, rules. Until this 
 Twelve ADRs have the "Proposed" status: recommendations awaiting validation. For each one, the question is the same: **validate** (the status becomes "Accepted") or **modify** (a new ADR replaces it). An accepted ADR is not rewritten.
 
 - [ ] **[ADR 0031](adr/0031-api-hardening.md) — API hardening** — Validate or modify?
-  - Decides: environments in an allow list (development tools only in `Development` and `Testing`, any other name treated as production), rate limiting (429) in three windows, forwarded headers read only behind a configured proxy, HSTS, `nosniff`, body limited to 256 KB. Clarified by ADR 0043 (`Demo` environment).
+  - Decides: environments in an allow list (development tools only in `Development` and `Testing`, any other name treated as production), rate limiting (429) in three windows, forwarded headers read only behind a configured proxy, HSTS, `nosniff`, body limited to 256 KB. Clarified by ADR 0043 (`Demo` environment); amended on 23/12/2026 (limits on reads, search and photo files, two more startup refusals in Production).
   - Source: [ADR 0031](adr/0031-api-hardening.md), [review](review-v1.md).
   - Decision:
 
-- [X] **[ADR 0032](adr/0032-photo-cleaning.md) — Photo cleaning** — Validate or modify?
+- [x] **[ADR 0032](adr/0032-photo-cleaning.md) — Photo cleaning** — Validate or modify?
   - Decides: server-side decoding then rewriting (SkiaSharp) without any metadata (GPS included), HEIC refused, 25 megapixels at most, reduction to 2,048 px, private cache of one day. Clarifies ADR 0010.
   - Source: [ADR 0032](adr/0032-photo-cleaning.md).
   - Decision: ok
@@ -179,13 +180,13 @@ Twelve ADRs have the "Proposed" status: recommendations awaiting validation. For
   - Source: [ADR 0040](adr/0040-guarded-navigation-and-refresh-after-refusal.md).
   - Decision:
 
-- [] **[ADR 0042](adr/0042-dog-linked-to-several-humans.md) — A dog linked to several humans** — Validate or modify?
+- [ ] **[ADR 0042](adr/0042-dog-linked-to-several-humans.md) — A dog linked to several humans** — Validate or modify?
   - Decides: `DogMember` links (`Owner` role only in V1.x), equal rights between owners, invitation by link `uzu://invitation/{token}` (single-use, 7 days, revocable), cap of 20 dogs per human. Decisions of the project owner, "to be confirmed at implementation"; four questions remain open in the ADR (see section 4). Clarifies ADRs 0023 and 0037.
   - Source: [ADR 0042](adr/0042-dog-linked-to-several-humans.md), [specification §4.1](specification-v1.md).
   - Decision:
 
 - [ ] **[ADR 0043](adr/0043-hosted-demo.md) — Free hosted demo** — Validate or modify?
-  - Decides: `Demo` environment (test login and demonstration data open), photos in S3 storage, API on Render, database and storage on Supabase, periodic health call by cron-job.org, iPhone build with a free Apple ID. Decides nothing for production. Clarifies ADRs 0010, 0027, 0031 and 0038.
+  - Decides: `Demo` environment (test login and demonstration data open), photos in S3 storage, API on Render, database and storage on Supabase, periodic health call (made by a Supabase scheduled job, [hosted demo](hosted-demo.md) section 3), iPhone build with a free Apple ID. Decides nothing for production. Clarifies ADRs 0010, 0027, 0031 and 0038.
   - Source: [ADR 0043](adr/0043-hosted-demo.md), [hosted demo](hosted-demo.md).
   - Decision:
 
@@ -305,7 +306,7 @@ Nothing is abandoned: each subject is placed in a later stage. Common question: 
   - Source: [scope](scope-v1.md).
   - Decision:
 
-- [X] **Support for dogs in difficulty, assistance AI (later)** — Stay out?
+- [x] **Support for dogs in difficulty, assistance AI (later)** — Stay out?
   - Context: assumes certified educators and an incident history.
   - Source: [scope](scope-v1.md).
   - Decision: stylish that, what AI tech would you suggest for that?
@@ -315,7 +316,7 @@ Nothing is abandoned: each subject is placed in a later stage. Common question: 
   - Source: [scope](scope-v1.md).
   - Decision: To integrate at the start, so that people grasp the app's potential right away
 
-- [X] **Equine app** — Still set aside until the canine V1 reaches its success criterion?
+- [x] **Equine app** — Still set aside until the canine V1 reaches its success criterion?
   - Context: stable comparison tool, other users and journeys; no shared package as long as there is only one product. Idea to keep: distinguish what is declared by the stable from what is confirmed by customers.
   - Source: [scope](scope-v1.md).
   - Decision: out of scope. Will be in a separate app.
@@ -325,27 +326,27 @@ Nothing is abandoned: each subject is placed in a later stage. Common question: 
   - Source: [ADR 0042](adr/0042-dog-linked-to-several-humans.md#open-questions), [specification §4.1](specification-v1.md).
   - Decision:
 
-- [X] **Removing another owner from a dog** — Allow it, and with which protection against an abusive removal?
+- [x] **Removing another owner from a dog** — Allow it, and with which protection against an abusive removal?
   - Context: today only an owner can remove themselves; cases mentioned: separation, invitation sent to the wrong person.
   - Source: [ADR 0042](adr/0042-dog-linked-to-several-humans.md#open-questions).
   - Decision: have a main owner. will always be the first one who created the dog. then the other co-owners
 
-- [X] **Cap on pending invitations per dog** — None for now; add one only if abuse appears?
+- [x] **Cap on pending invitations per dog** — None for now; add one only if abuse appears?
   - Context: the rate limiting of ADR 0031 already applies.
   - Source: [ADR 0042](adr/0042-dog-linked-to-several-humans.md#open-questions).
   - Decision: Max 10
 
-- [X] **No real time** — Confirm that other people's changes appear only on returning to the screen, by pulling to refresh, or every 15 s in the thread?
+- [x] **No real time** — Confirm that other people's changes appear only on returning to the screen, by pulling to refresh, or every 15 s in the thread?
   - Context: "planned behavior in V1"; push notifications without real time.
   - Sources: [plan](plan.md), [ADR 0008](adr/0008-notifications-without-real-time.md).
   - Decision: how so? or no auto-refresh?
 
-- [X] **Administration screen and link of the report notification** — Outside V1, to be built later?
+- [x] **Administration screen and link of the report notification** — Outside V1, to be built later?
   - Context: the `report_created` notification has no link; ADR 0036 says an administration screen could later give it one.
   - Source: [ADR 0036](adr/0036-suspension-and-reports.md).
   - Decision: 
 
-- [X] **Updates without going through the stores (`expo-updates`)** — Add them later?
+- [x] **Updates without going through the stores (`expo-updates`)** — Add them later?
   - Context: not installed; the EAS channel is ready for later. The scope reminds that Expo makes it possible to fix application code without going back through store validation (deduced: to decide before publication).
   - Sources: [mobile README](../mobile/README.md), [scope](scope-v1.md).
   - Decision: how does it work? is it allowed by the stores?
@@ -358,7 +359,7 @@ Short: what remains after the V1 was developed and the review corrections. Some 
 
 ### Walks tab (panel and list)
 
-- [X] **Test of the two views with users, then final rule** — When to do the test, with whom, and keep a single view or both?
+- [x] **Test of the two views with users, then final rule** — When to do the test, with whom, and keep a single view or both?
   - Context: task 9, "outside code", not done. Three instructions are written (find the nearest walk, show the walks of the week, open a walk and say how many dogs are registered), with people not at ease with a phone. The result is written in a new ADR (a single view, or both with their default view). The choice stays open until the test has taken place.
   - Sources: [Walks plan](plan-walks-panel.md), [ADR 0028](adr/0028-walks-map-and-sliding-panel.md).
   - Decision: we should ask for the choice at the first use of the app or at registration
@@ -415,7 +416,7 @@ Short: what remains after the V1 was developed and the review corrections. Some 
   - Decision:
 
 - [ ] **Public domain name of the API** — Which name? (deduced)
-  - Context: the checklist requires `AllowedHosts` equal to the public name, valid TLS and the API address in the mobile app; no name is cited in the documents read.
+  - Context: the checklist requires `AllowedHosts` equal to the public name, valid TLS and the API address in the mobile app; no name is cited in the documents read. Since 23/12/2026 the API refuses to start in Production without `AllowedHosts`, so the name is needed before the first start.
   - Sources: [deployment](deployment.md) (section 6), [mobile README](../mobile/README.md).
   - Decision:
 
@@ -430,12 +431,12 @@ Short: what remains after the V1 was developed and the review corrections. Some 
   - Decision:
 
 - [ ] **Checklist before opening to testers (API side)** — Go through all of it before the first tester?
-  - Context: 14 boxes including `Production` without test login, signing key specific to the deployment (copy in the password manager), `AllowedHosts`, TLS and HSTS, `Proxy__Enabled`, real notification received, real Apple and Google logins, `Admin__Emails`, photo that survives a restart, firewall.
+  - Context: 15 boxes including `Production` without test login, signing key specific to the deployment (copy in the password manager), `AllowedHosts`, TLS and HSTS, `Proxy__Enabled`, real notification received, real Apple and Google logins, `Admin__Emails`, photo that survives a restart, firewall. Since 23/12/2026 the API itself refuses to start in Production when `AllowedHosts` is missing or accepts any host, or when `Proxy__Enabled` is not set; that their values are right still has to be checked by hand.
   - Source: [deployment §6](deployment.md).
   - Decision:
 
 - [ ] **Hosted demo: keep, close, or replace** — How long to keep it, and what to do about its limits?
-  - Context: online since 22/11/2026 (Render, Supabase, cron-job.org), open to anyone who knows the address, fictional data only, `Admin:Emails` to keep empty; the iPhone build with a free Apple ID stops opening after 7 days (reinstall from the Mac). The guide explains how to stop everything.
+  - Context: online since 22/11/2026 (Render, and Supabase, whose scheduled job keeps it awake), open to anyone who knows the address, fictional data only, `Admin:Emails` to keep empty; the iPhone build with a free Apple ID stops opening after 7 days (reinstall from the Mac). The guide explains how to stop everything.
   - Sources: [hosted demo](hosted-demo.md), [ADR 0043](adr/0043-hosted-demo.md), [mobile README](../mobile/README.md).
   - Decision:
 
@@ -455,6 +456,7 @@ Behaviours and gaps found while building and reviewing V2, checked against the c
 - [ ] **Cancelling an expired or completed care request answers 403.** `POST /care-requests/{id}/cancel` (`CareRequestEndpoints.CancelCareRequest`) returns 403 `care.forbidden` for an `Expired` or `Completed` request (an already `Cancelled` one answers 200). A 409 `care.not_open` might be more fitting.
   - Decision:
 - [ ] **Friend request to a member who blocked the sender.** `POST /friend-requests` creates the request already ignored: it counts in the sender's cap of 30 pending requests (`friend.pending_limit`) but `GET /friend-requests?direction=Sent` leaves it out (hidden person), so the sender cannot cancel it to free the slot.
+  - Context: no longer true since 23/12/2026. The sent list keeps the requests to people who blocked the sender, who can cancel them; it still leaves out the people the sender blocked. To validate with [ADR 0072](adr/0072-invitations-revoked-on-removal-and-block-report-exception.md) ("Proposed").
   - Decision:
 - [ ] **Approximate radius follows the grid setting.** `GET /places` recomputes `radiusMeters` from the current `HomeArea:CellSizeKm` (`PlaceQueries`, `grid.Snap(...).RadiusMeters`) while stored centers stay those of the old grid (ADR 0047): after a change of the setting, the radius no longer matches the cells already stored.
   - Decision:
@@ -466,8 +468,8 @@ Behaviours and gaps found while building and reviewing V2, checked against the c
   - Decision:
 - [ ] **Walk rows in the inbox lack the date and the participants.** `ConversationSummaryResponse` of a walk conversation carries the title and avatars only (`GET /conversations`): two walks with the same title cannot be told apart.
   - Decision:
-- [ ] **`GET /search` has no dedicated rate-limiting policy.** It is not in `RateLimiting.SensitiveEndpoints` and has no policy of its own (spec §4.17); only the general limits apply.
-  - Decision:
+- [x] **`GET /search` has no dedicated rate-limiting policy.** It is not in `RateLimiting.SensitiveEndpoints` and has no policy of its own (spec §4.17); the general limits covered writes only, so no limit applied to it.
+  - Decision: settled (security review, 23/12/2026): search has its own limit, `RateLimiting:Search`, 180 requests per minute per user, on top of a new limit on all the reads of a signed-in user, `RateLimiting:Reads`, 600 per minute.
 - [ ] **Suspended accounts on the public profile.** `GET /users/{id}` still answers for a suspended account (its `carerProfile` is null), while search, places and friend lists exclude suspended accounts.
   - Decision:
 - [ ] **Never run or verified.** Android (builds, rendering, reverse geocoding); real push notifications (Expo, on a device); Apple and Google sign-in on a real device.
@@ -501,6 +503,25 @@ Points the UI charter of 04/12/2026 leaves open ([charter](design/charter.md), [
 
 ---
 
+## 💡 9. Ideas noted for later
+
+Notes of the project owner. The [V2 scope](scope-v2.md) ("Out of V2") postpones the first three to after V2.
+
+- [ ] **View for foldable phones** — Plan a view for the iPhone Duo and the Samsung Fold?
+  - Decision:
+
+- [ ] **PC view** — Plan one? Useful for the administration and for the management of organizations.
+  - Decision:
+
+- [ ] **Tablet view** — Plan one if it takes little effort, otherwise rely on the PC web version?
+  - Decision:
+
+- [ ] **Keeping people in the app** — How to keep people once they are used to walking together, when nothing prevents them from moving to WhatsApp once they know each other?
+  - Context: to brainstorm. Idea noted: a section that gathers all the discussions and looks like a chat app, so that Uzu becomes a discussion channel. The Discussions inbox of V2 goes in that direction ([V2 scope](scope-v2.md), "Bootstrapping", point 5).
+  - Decision:
+
+---
+
 ## Outside this document
 
 - The detail of code, tests and commits: see [`plan.md`](plan.md) and [`review-v1.md`](review-v1.md).
@@ -509,12 +530,3 @@ Points the UI charter of 04/12/2026 leaves open ([charter](design/charter.md), [
 - The step-by-step procedure for accounts and builds: [mobile README](../mobile/README.md), [deployment](deployment.md), [hosted demo](hosted-demo.md).
 - The `DogoMeet` repository: kept as is, separate.
 - The working copies of `.claude/worktrees/`: ignored.
-
-
-# Additional TODO
-- plan a view for iPhone duo and samsung fold
-- maybe plan a PC view too: useful for the admin version and also for organization management
-- plan a tablet view (if little effort, otherwise we will go with the PC web version)
-
-- we will need to brainstorm how to retain people in using the app. Indeed how to keep people on the app once they are used to walking together? nothing prevents them from moving to WhatsApp or others once they know each other...
-maybe there should be a special section linked to all the discussions so that it looks like a chat app, and get people to use Uzu as a discussion channel

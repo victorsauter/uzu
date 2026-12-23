@@ -4,6 +4,24 @@
 
 This document turns the [V1 scope](scope-v1.md) into a data model, rules and endpoints. It is the contract between the API and the mobile app. Code identifiers are in English; displayed texts are in French.
 
+**V2 overrides parts of this document.** The [V2 specification](specification-v2.md) complements this one; where it rewrites a rule, V2 applies. The V1 text below is kept as it was written.
+
+| V1 section | What V2 changes | V2 section |
+| --- | --- | --- |
+| §1 (photos), §7 (photos on the server's disk) | S3 storage in production | §1 |
+| §2 | New and changed enumerations, `DogMemberRole` and `ReportType` among them | §2 |
+| §3 | Changed fields of the V1 entities; messages belong to a conversation, no longer to a walk | §3.1, §3.3 |
+| §4.1 | Humans; then dogs: primary owner, co-owners and regular carers instead of equal owners, removal of a human, hand-over, end of some invitations (ADR 0072), codes `dog.has_other_owners` and `dog.already_owner` removed | §4.5, §4.9, §1.1 |
+| §4.3 | Who may register a dog: carers too, no longer its owners only | §4.10 |
+| §4.4 | Messages; the table of notifications | §4.13, §4.15 |
+| §4.6 | Completed: kind, contact details, exact point and photos of an organization | §4.14 |
+| §4.7 | Blocking hides both ways; reports may target content; a suspension also hides content | §4.4, §4.3, §4.16 |
+| §4.8 | Completed: what a deletion does to V2 data, to shared dogs and to the contact details of a closed organization | §4.16 |
+| §5 | Changed endpoints: dogs, invitations, registrations, reports, organizations, preferences | §5 |
+| §7 (administration without a screen) | Moderation screen in the app | §4.3 |
+
+Two points of §1 were changed by later ADRs instead: `Demo` is a third environment where the test login and the demonstration data are allowed (ADR 0043), and photo files are cached for one year instead of one day (ADR 0064).
+
 The choices made here without explicit validation are listed at the end, in the section "Choices made autonomously". The exact shape of the responses (fields, types, status codes) is the one in [`api/openapi.json`](../api/openapi.json), which is authoritative; this document gives the rules.
 
 Version 0.2 carries over the decisions of the V1 review (ADR 0031 to 0037). These ADRs are "Proposed" until the project owner has validated them.

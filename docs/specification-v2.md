@@ -19,7 +19,7 @@ The exact shape of responses remains that of [`api/openapi.json`](../api/openapi
 | [0052](adr/0052-unified-messaging.md) | Unified messaging |
 | [0053](adr/0053-care-between-members.md) | Care between members |
 | [0054](adr/0054-unified-map-and-typed-organizations.md) | Unified map and typed organizations |
-| [0055](adr/0055-five-tab-navigation.md) | Five-tab navigation |
+| [0055](adr/0055-five-tab-navigation.md) | Five-tab navigation (now four tabs and a create button: [ADR 0058](adr/0058-tab-bar-with-central-create-button.md), [ADR 0068](adr/0068-one-app-drawn-tab-bar.md)) |
 | [0056](adr/0056-friends-and-friend-requests.md) | Friends and friend requests |
 
 Choices made without explicit approval are listed at the end, in section 7 "Autonomous choices".
@@ -452,7 +452,7 @@ New (ADR 0056). The link is mutual; one does not "follow" an individual.
 - **Cancel**: `DELETE /friend-requests/{id}`, by the sender, while the request is `Pending` (ignored included). A new request is possible afterwards: cancelling then resending after an ignore creates a new, notified request, bounded by the rate limit and the cap of pending sent requests.
 - **Remove a friend**: `DELETE /friends/{userId}`, by either, without notification; the row disappears.
 - **Block**: a block in either direction answers a friend request like a success (`RequestSent`), never 404: the row is created already ignored and nothing is notified; if a request from the other person already exists, it stays ignored and no friendship is created. Accepting a request between two people one of whom has blocked the other returns 404 `friend.not_found`. The outcome is indistinguishable from an ignored request. The block itself also updates the friendship (§4.4).
-- **Lists**: `GET /me/friends` and `GET /users/{id}/friends` (reserved to the person and their friends), sorted by most recent friendship. `GET /me/friend-requests?direction=Received` excludes ignored requests; `direction=Sent` includes them (the sender must not see the difference).
+- **Lists**: `GET /me/friends` and `GET /users/{id}/friends` (reserved to the person and their friends), sorted by most recent friendship. `GET /me/friend-requests?direction=Received` excludes ignored requests; `direction=Sent` includes them (the sender must not see the difference). For the same reason, `direction=Sent` still lists a request to someone who has blocked the sender; it leaves out the people the sender has blocked (ADR 0072).
 - **Friend count**: `friendCount` is visible to all members.
 - **Social proof** (on another member's profile, never on one's own): mutual friends (my friends who are also theirs; three names at most, and their count); walks done together (walks done, §4.5: started and not cancelled, where we were both present); "walked with" (my friends who have done at least one walk done with this person; three names at most, and their count).
 - **Suggestions**: `GET /me/friend-suggestions?limit` (20 by default, 50 at most): people I have walked with (`WalkedTogether`), then friends of friends (`FriendsOfFriends`); excluding me, my friends, requests in progress in either direction (ignored included), hidden persons and suspended accounts; sorted by walks together, then mutual friends. No hiding of a suggestion in V2.
@@ -575,6 +575,7 @@ The one-off carer has these rights only within their window: registration for wa
 - `DELETE /dogs/{id}/members/me`: a co-owner or a carer leaves at any time. A primary who leaves hands the role to the oldest co-owner (oldest link); if they are the only owner, 409 `dog.last_owner`, even if carers remain.
 - `POST /dogs/{id}/primary-owner { userId }`: the primary hands the role to a co-owner; the target becomes primary, the former primary becomes co-owner, the target receives `dog_primary_changed`. An automatic hand-over (leaving, account deletion) notifies the new primary in the same way.
 - Removing or leaving does not touch registrations already made: they stay with the human who created them (as in V1).
+- Removing a human revokes the unused invitations for this dog that they created, whatever the role; handing over the primary role through `POST /dogs/{id}/primary-owner` revokes the unused `Owner` invitations for this dog that the former primary created, not their `Carer` ones. The invitations of a human who leaves or deletes their account stay valid (ADR 0072).
 - A carer cannot be promoted to co-owner in place: they leave the dog, then accept a co-owner invitation (otherwise `dog.already_member`).
 - A suspended primary owner keeps the role; the actions reserved to the primary owner are frozen during the suspension (co-owners keep theirs).
 - Hand-over, leave, remove and delete lock the dog row (`FOR UPDATE`), so that "one primary, at least one owner" holds under concurrency. They follow the lock order of §4.11 (account, care request, dogs, walks).
@@ -826,6 +827,7 @@ Complements V1 §4.7 (suspension) and V1 §4.8 (deletion), which remain true for
 | Direct and care conversations | Kept | Kept for the other person, sending closed; a care conversation whose application is deleted keeps its messages (`careApplicationId` null) |
 | Reports made and received | Kept | Kept, `reporterId` or `targetUserId` null (V1) |
 | Organization photos uploaded | Kept | Kept, `uploaderId` null |
+| Organizations of which they are the sole `Owner` | Kept | `Closed` (V1), with their phone, public e-mail, website, address label and point erased |
 | Notification preferences (`care`, `social` included), devices | Devices deleted (V1) | Deleted (V1) |
 
 After a deletion or a suspension, the access token stops working immediately (V1 §4.8).
@@ -1032,7 +1034,7 @@ Unchanged: V1 §6. Added:
 
 ### Mobile (`mobile/`)
 
-- Five tabs, files `index` (Carte), `feed` (Fil), `mine` (Agenda), `inbox` (Discussions), `profile` (Profil), in the Expo Router sort order checked by `navigation-order.test.ts` (ADR 0026, 0055). « Fil de balade » becomes « Discussion de la balade ».
+- Four tabs, files `index` (Carte), `feed` (Fil), `inbox` (Discussions), `profile` (Profil), in the Expo Router sort order checked by `navigation-order.test.ts` (ADR 0026), and a create button « + », which is not a route: it opens the « Créer » sheet (ADR 0058). The Agenda is a screen above the tabs (`agenda`), opened by a calendar button (ADR 0058). The bar is drawn by the app on both platforms (ADR 0068). « Fil de balade » becomes « Discussion de la balade ».
 - Texts in `src/strings/fr.ts`, one block per feature; every new error code has a French message.
 - An area, and the zone of an approximate place, always come from the API; the position sent is never displayed as such. The circle is drawn only on the member's own « Ma zone » screen; other members' carers and requests are single markers (§4.2).
 

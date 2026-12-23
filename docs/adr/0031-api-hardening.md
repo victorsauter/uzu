@@ -3,6 +3,7 @@
 - **Status:** Proposed
 - **Date:** 18/11/2026
 - **Refined by:** [ADR 0043](0043-hosted-demo.md) (`Demo`, third environment allowed for the development tools).
+- **Amended:** 2026-12-23, see the last section (limits on reads, two more startup refusals in Production).
 
 ## Context
 
@@ -32,3 +33,10 @@ A security review found that the API had no hardening at all. The safeguards of 
 - **Limit only at the proxy.** Depends on the hosting, does not know the user and leaves the API bare locally or if the proxy changes.
 - **Trust any `X-Forwarded-For`** (`ASPNETCORE_FORWARDEDHEADERS_ENABLED`). A client would choose its address and get around the per-IP limit.
 - **Sliding window or token bucket.** Smoother, but the fixed window is enough for these volumes and gives a simple `Retry-After`.
+
+## Amendment, 2026-12-23: limits on reads, two more startup refusals
+
+The decision above stands; the December 2026 security review (findings SEC-04 and SEC-07) added to it.
+
+- **Rate limiting.** The three windows above covered sign-in and writes; [ADR 0059](0059-calendar-subscription-feed.md) had added one for the calendar feed. Three more, configurable in the same way, now cover reads: `Reads` (every `GET` of a signed-in user, except `/health` and photo files, 600 per minute per user), `Search` (`GET /search`, in addition, 180 per minute per user) and `Photos` (photo files, 3,000 per minute per client address). The values were estimated from the code of the app, not measured.
+- **Startup.** In Production, the API also refuses to start when `AllowedHosts` is missing, empty or accepts any host, and when `Proxy:Enabled` is not set. Like the other checks reserved to Production, they do not apply to `Demo`, `Development`, `Testing` or any other environment name.

@@ -356,7 +356,8 @@ public static class FriendEndpoints
 
         // The other person must be active in both. Received: ignored ones and hidden people excluded. Sent: ignored ones
         // included, so that the sender never sees an ignore, and people who blocked the sender too: a request missing here
-        // would tell them about the block (ADR 0048, point 4). Hence no WhereNotHidden: only the sender's own blocks hide.
+        // would tell them about the block (ADR 0048, point 4; ADR 0072). Hence no WhereNotHidden but db.Blocks directly, the
+        // exception named in BlockQueries: only the sender's own blocks hide.
         var requests = direction == FriendRequestDirection.Received
             ? pending.Where(f => f.AddresseeId == userId && f.IgnoredAt == null && active.Contains(f.RequesterId))
                 .WhereNotHidden(db, userId, f => f.RequesterId)

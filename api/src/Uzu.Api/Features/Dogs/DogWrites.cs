@@ -60,9 +60,9 @@ internal static class DogWrites
         var told = await CareRules.CancelRequestsLeftWithoutDogsAsync(db, dogIds, actorId, now, cancellationToken);
 
         await db.Registrations
-            .Where(r => r.DogId != null && dogIds.Contains(r.DogId.Value)
-                && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted)
-                && r.Walk.StartsAt > now)
+            .Where(r => r.DogId != null && dogIds.Contains(r.DogId.Value))
+            .Active()
+            .Where(r => r.Walk.StartsAt > now)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, RegistrationStatus.Cancelled), cancellationToken);
         await db.Dogs.Where(d => dogIds.Contains(d.Id)).ExecuteDeleteAsync(cancellationToken);
         return told;

@@ -340,9 +340,9 @@ public static class MembershipEndpoints
         var now = timeProvider.GetUtcNow();
         var leaverId = membership.UserId;
         await db.Registrations
-            .Where(r => r.UserId == leaverId
-                && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted)
-                && r.Walk.OrganizationId == id
+            .Where(r => r.UserId == leaverId)
+            .Active()
+            .Where(r => r.Walk.OrganizationId == id
                 && r.Walk.OrganizerId != leaverId
                 && r.Walk.StartsAt > now)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, RegistrationStatus.Cancelled), cancellationToken);

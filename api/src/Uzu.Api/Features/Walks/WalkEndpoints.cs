@@ -387,6 +387,7 @@ public static class WalkEndpoints
     /// <summary>Owners of <c>Accepted</c> and <c>Pending</c> registrations, told about changes and cancellation (spec §4.4).</summary>
     private static Task<List<Guid>> ActiveRegistrantIdsAsync(UzuDbContext db, Guid walkId, CancellationToken cancellationToken) =>
         db.Registrations
+            // Registration.ActiveExpression, written out: the shared form lists the statuses in the other order in the SQL.
             .Where(r => r.WalkId == walkId && (r.Status == RegistrationStatus.Accepted || r.Status == RegistrationStatus.Pending))
             .Select(r => r.UserId)
             .Distinct()
@@ -413,8 +414,7 @@ public static class WalkEndpoints
         // Cancelled walks are included: the app shows them as cancelled.
         var walks = role == MyWalksRole.Organizer
             ? db.Walks.AsNoTracking().Where(w => w.OrganizerId == userId)
-            : db.Walks.AsNoTracking().Where(w => w.Registrations.Any(r => r.UserId == userId
-                && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted)));
+            : db.Walks.AsNoTracking().Where(w => w.Registrations.AsQueryable().Where(r => r.UserId == userId).Any(Registration.ActiveExpression));
         walks = when == MyWalksPeriod.Upcoming
             ? walks.Where(w => w.StartsAt > now).OrderBy(w => w.StartsAt).ThenBy(w => w.Id)
             : walks.Where(w => w.StartsAt <= now).OrderByDescending(w => w.StartsAt).ThenBy(w => w.Id);

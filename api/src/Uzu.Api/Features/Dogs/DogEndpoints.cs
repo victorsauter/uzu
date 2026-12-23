@@ -183,10 +183,8 @@ public static class DogEndpoints
         // A dog cannot take a size that one of the walks it is registered to does not allow.
         var now = timeProvider.GetUtcNow();
         if (request.Size is { } newSize && newSize != dog.Size
-            && await db.Registrations.AnyAsync(
-                r => r.DogId == id
-                    && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted)
-                    && r.Walk.Status == WalkStatus.Scheduled
+            && await db.Registrations.Where(r => r.DogId == id).Active().AnyAsync(
+                r => r.Walk.Status == WalkStatus.Scheduled
                     && r.Walk.StartsAt > now
                     && !r.Walk.AllowedSizes.Contains(newSize),
                 cancellationToken))

@@ -134,9 +134,9 @@ public sealed partial class AccountSuspension(
     private async Task<int> CancelUpcomingRegistrationsAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var walkIds = await db.Registrations
-            .Where(r => r.UserId == userId
-                && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted)
-                && r.Walk.Status == WalkStatus.Scheduled
+            .Where(r => r.UserId == userId)
+            .Active()
+            .Where(r => r.Walk.Status == WalkStatus.Scheduled
                 && r.Walk.StartsAt > now)
             .Select(r => r.WalkId)
             .Distinct()
@@ -152,9 +152,8 @@ public sealed partial class AccountSuspension(
                 $"""SELECT id AS "Value" FROM walks WHERE id = ANY({walkIds}) ORDER BY id FOR UPDATE""")
             .ToListAsync(cancellationToken);
         return await db.Registrations
-            .Where(r => r.UserId == userId
-                && walkIds.Contains(r.WalkId)
-                && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted))
+            .Where(r => r.UserId == userId && walkIds.Contains(r.WalkId))
+            .Active()
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, RegistrationStatus.Cancelled), cancellationToken);
     }
 

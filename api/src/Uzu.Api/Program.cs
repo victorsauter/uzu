@@ -44,6 +44,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     // Web defaults (camelCase) + enums as strings (names only, never integers) + numbers as JSON numbers only.
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    // No U+0000 in any string: PostgreSQL cannot store it.
+    options.SerializerOptions.Converters.Add(new NoNulStringConverter());
 });
 builder.Services.AddUzuProblemDetails();
 builder.Services.AddValidation();
@@ -139,8 +141,9 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 }
 
-// Enum query parameters take member names only, and date ones an explicit offset, like in bodies.
-var api = app.MapGroup("/api/v1").RequireDefinedEnumQueryValues().RequireExplicitOffsetDateQueryValues();
+// Enum query parameters take member names only, date ones an explicit offset, and none holds U+0000, like in bodies.
+var api = app.MapGroup("/api/v1")
+    .RequireNoNulQueryValues().RequireDefinedEnumQueryValues().RequireExplicitOffsetDateQueryValues();
 api.MapHealthEndpoints();
 
 // Development routes exist only where the environment allows them and their option is on (ADR 0031); everywhere

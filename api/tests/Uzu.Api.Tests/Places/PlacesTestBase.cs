@@ -80,7 +80,7 @@ public abstract class PlacesTestBase(ApiFixture fixture) : CareTestBase(fixture)
         if (approve)
         {
             var (admin, _) = await AdminAsync();
-            var approved = await admin.PostAsync($"/api/v1/admin/organizations/{id}/approve", null, Ct);
+            var approved = await ApproveOrganizationAsync(admin, id, name, kind);
             Assert.True(approved.StatusCode == HttpStatusCode.OK, await approved.Content.ReadAsStringAsync(Ct));
         }
 

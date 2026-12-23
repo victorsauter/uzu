@@ -80,6 +80,11 @@ public static class ErrorCodes
     public const string OrganizationNotApproved = "organization.not_approved";
     public const string OrganizationClosed = "organization.closed";
     public const string OrganizationPhotoLimit = "organization.photo_limit";
+
+    // Name and kind of an organisation approved once (V2 spec §4.14, ADR 0078).
+    public const string OrganizationReviewRequired = "organization.review_required";
+    public const string OrganizationChangedSinceReview = "organization.changed_since_review";
+
     public const string MembershipNotFound = "membership.not_found";
     public const string MembershipDuplicate = "membership.duplicate";
     public const string MembershipNotPending = "membership.not_pending";

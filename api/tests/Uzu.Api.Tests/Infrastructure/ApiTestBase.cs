@@ -169,6 +169,10 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
         Assert.Fail($"No command on {sqlFragment} ever waited for a lock.");
     }
 
+    /// <summary>An administrator approves an organisation under the name and kind they read (V2 spec §4.14).</summary>
+    protected static Task<HttpResponseMessage> ApproveOrganizationAsync(HttpClient admin, Guid organizationId, string name, string kind) =>
+        admin.PostAsJsonAsync($"/api/v1/admin/organizations/{organizationId}/approve", new { name, kind }, Ct);
+
     protected async Task WithDbAsync(Func<UzuDbContext, Task> action)
     {
         await using var scope = Factory.Services.CreateAsyncScope();

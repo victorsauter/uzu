@@ -4542,7 +4542,7 @@
         "tags": [
           "Organizations"
         ],
-        "summary": "Update an organisation and its showcase page (owner only).",
+        "summary": "Update an organisation and its showcase page (owner only). Once approved, its name and kind can no longer change here.",
         "operationId": "updateOrganization",
         "parameters": [
           {
@@ -9568,7 +9568,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Approve an organisation; its owner is notified. Idempotent.",
+        "summary": "Approve an organisation under the name and kind that were read, refused if they changed since; its owner is notified. Idempotent.",
         "operationId": "adminApproveOrganization",
         "parameters": [
           {
@@ -9581,6 +9581,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveOrganizationRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -9588,6 +9598,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdminOrganizationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -10537,6 +10557,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ApproveOrganizationRequest": {
+        "required": [
+          "name",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OrganizationKind"
           }
         }
       },

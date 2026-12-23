@@ -30,8 +30,8 @@ internal enum RowLock
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Lock order</b> (ADR 0037, V2 spec §4.11): accounts, care requests, dogs, walks; several rows of one table by
-/// increasing id. A write that takes them in another order can deadlock with the others.
+/// <b>Lock order</b> (ADR 0037, ADR 0078, V2 spec §4.11): accounts, care requests, dogs, walks, organisations; several
+/// rows of one table by increasing id. A write that takes them in another order can deadlock with the others.
 /// </para>
 /// <para>
 /// The mode is chosen by each caller; the modes written here for a table are those in use. The clause cannot be a SQL

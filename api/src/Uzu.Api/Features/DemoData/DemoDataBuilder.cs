@@ -305,6 +305,7 @@ internal sealed partial class DemoDataBuilder
         {
             var spec = DemoCommunity.Organizations[i];
             var owner = _users[spec.Owner];
+            var createdAt = _set.CreatedAt[owner].AddDays(3);
             var organization = new Organization
             {
                 Name = spec.Name,
@@ -312,9 +313,11 @@ internal sealed partial class DemoDataBuilder
                 Description = spec.Description,
                 City = spec.City,
                 Status = spec.Status,
+
+                // Approved the same day, before anyone joined: only an approved organisation can be joined.
+                ApprovedAt = spec.Status == OrganizationStatus.Approved ? createdAt.AddHours(4) : null,
                 CreatedById = owner.Id,
             };
-            var createdAt = _set.CreatedAt[owner].AddDays(3);
             Created(organization, createdAt);
             _set.Organizations.Add(organization);
             _organizations.Add(spec.Key, organization);

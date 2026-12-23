@@ -96,7 +96,7 @@ public sealed class OrganizationShowcaseTests(ApiFixture fixture) : Organization
             await ApproveAsync(created.Id);
         }
 
-        // Changing it is the owner's right too.
+        // Changing it is the owner's right too, until the organisation is approved (OrganizationApprovalTests).
         var page = await CreateKennelAsync(owner);
         Assert.Equal(OrganizationKind.OtherProfessional, (await PatchOkAsync(owner, page.Id, new { kind = "OtherProfessional" })).Kind);
         await AssertValidationProblemAsync(await PatchAsync(owner, page.Id, new { kind = "Shop" }), "kind");

@@ -16,6 +16,7 @@ export { AvatarStack, type AvatarStackProps } from './AvatarStack';
 export { Banner, type BannerProps, type BannerTone } from './Banner';
 export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
+export { BulletList, type BulletListProps } from './BulletList';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card, type CardProps, type CardVariant } from './Card';
 export {

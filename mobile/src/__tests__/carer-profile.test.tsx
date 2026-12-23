@@ -178,14 +178,16 @@ describe('« Je peux garder des chiens »', () => {
     expect(putBody(calls)).toMatchObject({ isAvailable: false });
   });
 
-  it('shows a French message under the form when the API refuses', async () => {
+  it('shows a French message above the docked button when the API refuses', async () => {
     await openCarer({
       profile: savedProfile,
       routes: { [`PUT ${carerPath}`]: () => problemResponse(409, 'carer.home_area_required') },
     });
     await fireEvent.press(screen.getByRole('button', { name: t.carer.save }));
 
-    expect(await screen.findByText(t.errors['carer.home_area_required'])).toBeTruthy();
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['carer.home_area_required'],
+    );
   });
 
   it('puts the server validation on the right field', async () => {
@@ -199,7 +201,7 @@ describe('« Je peux garder des chiens »', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.carer.save }));
 
     expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
-    expect(screen.getByText(t.errors['validation.failed'])).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
   });
 
   it('is cut into sections, with « Facultatif » on the optional fields and nowhere else', async () => {

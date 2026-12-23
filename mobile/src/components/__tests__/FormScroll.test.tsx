@@ -61,6 +61,17 @@ describe('field registry', () => {
   });
 });
 
+describe('the fields a form draws', () => {
+  it('knows whether a field in error is on the form at the moment', () => {
+    const registry = createFieldRegistry();
+    const leave = registry.register('note', async () => 0);
+    expect(registry.draws({ note: 'x', other: 'x' })).toBe(true);
+    expect(registry.draws({ note: undefined, other: 'x' })).toBe(false);
+    leave();
+    expect(registry.draws({ note: 'x' })).toBe(false);
+  });
+});
+
 describe('shake of the token', () => {
   it('swings the distance of the token each side and ends at rest', () => {
     const steps = shakeSteps(lightTheme.motion.shake.distance);

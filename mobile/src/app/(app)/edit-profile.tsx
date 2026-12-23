@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 
 import { enumValues, type InterestTag } from '@/api/enums';
 import { useMyDogs } from '@/api/dogs';
@@ -9,27 +10,25 @@ import { useDeleteMyPhoto } from '@/api/photos';
 import { useUpdateProfile, useUploadMyPhoto } from '@/api/profile';
 import { useSession } from '@/auth';
 import {
-  Button,
   ChoiceGroup,
-  FieldAnchor,
-  FormHeader,
+  FieldFrame,
+  FormScreen,
   PhotoPicker,
-  Screen,
+  SectionHeader,
   SwitchRow,
   Text,
   TextField,
-  useScrollToFirstError,
 } from '@/components';
 import {
   limits,
   profileFields,
   serverFieldErrors,
   validateProfile,
-  type FieldErrors,
   type ProfileFormValues,
 } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
 import { takePendingInvitation } from '@/lib/pendingInvitation';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { endWelcome } from '@/lib/welcomeNudge';
 import { SigningExpiryFrame } from '@/signing';
 import { enumLabel, format, t } from '@/strings';
@@ -38,23 +37,22 @@ import { useTheme } from '@/theme';
 /** Edit my profile; `?welcome=1` adds the first-run sentence (new member). */
 export default function EditProfileScreen() {
   const { welcome } = useLocalSearchParams<{ welcome?: string }>();
-  const router = useFocusedRouter();
   return (
     // A modal sheet covers the banner of the root layout: it brings its own.
     <SigningExpiryFrame>
-      <Screen>
-        <FormHeader title={t.profile.editTitle} onCancel={() => router.back()} />
-        <EditProfileForm welcome={Boolean(welcome)} />
-      </Screen>
+      <EditProfileForm welcome={Boolean(welcome)} />
     </SigningExpiryFrame>
   );
 }
 
-/** Rendered inside `Screen`, so a failed save can scroll to the first field in error. */
+/**
+ * The form of my profile (charter 5.2), on the form template: my photo, what I say about myself,
+ * and whether the others see when I am active; « Enregistrer » is docked, with « Plus tard »
+ * beside it in the welcome only.
+ */
 function EditProfileForm({ welcome }: { welcome: boolean }) {
   const { user } = useSession();
   const { spacing } = useTheme();
-  const scrollToFirstError = useScrollToFirstError();
   const router = useFocusedRouter();
   const update = useUpdateProfile();
   const dogs = useMyDogs();
@@ -68,10 +66,7 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
     showLastActive: user?.showLastActive ?? true,
   });
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
-  const [errors, setErrors] = useState<FieldErrors<keyof ProfileFormValues>>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | undefined>();
-  const saving = update.isPending || uploadPhoto.isPending;
 
   // However the welcome is left, whatever was waiting for it (an invitation link) may go on.
   useEffect(() => (welcome ? endWelcome : undefined), [welcome]);
@@ -88,149 +83,148 @@ function EditProfileForm({ welcome }: { welcome: boolean }) {
     return true;
   }
 
-  async function save() {
-    const found = validateProfile(values);
-    setErrors(found);
-    setFormError(null);
-    setPhotoError(undefined);
-    if (Object.keys(found).length > 0) {
-      void scrollToFirstError(found);
-      return;
-    }
+  const { errors, formError, submitting, bridge, clearError, setError, handleSubmit } =
+    useFormSubmit({
+      validate: validateProfile,
+      fieldErrors: (error) => serverFieldErrors(error, profileFields),
+      submit: async (current, refuse) => {
+        await update.mutateAsync({
+          displayName: current.displayName.trim(),
+          bio: current.bio.trim(),
+          interestTags: current.interestTags,
+          showLastActive: current.showLastActive,
+        });
+        if (photo) {
+          try {
+            await uploadPhoto.mutateAsync(photo);
+          } catch (error) {
+            // The rest is saved: say which part is missing, and why next to the photo.
+            setPhotoError(errorMessage(error));
+            refuse(t.profile.photoSaveFailed);
+            return;
+          }
+        }
+        // A member without a dog is a member like any other: the next step is a choice, not an obligation.
+        if (welcome) {
+          if (goToPendingInvitation()) return;
+          const mine = dogs.data ?? (await dogs.refetch()).data;
+          if (mine?.length === 0) {
+            router.replace('/welcome');
+            return;
+          }
+        }
+        router.back();
+      },
+    });
 
-    try {
-      await update.mutateAsync({
-        displayName: values.displayName.trim(),
-        bio: values.bio.trim(),
-        interestTags: values.interestTags,
-        showLastActive: values.showLastActive,
-      });
-    } catch (error) {
-      const serverErrors = serverFieldErrors(error, profileFields);
-      setErrors(serverErrors);
-      setFormError(errorMessage(error));
-      void scrollToFirstError(serverErrors);
+  const set = <K extends keyof ProfileFormValues>(key: K, value: ProfileFormValues[K]) => {
+    setValues((current) => ({ ...current, [key]: value }));
+    clearError(key);
+  };
+
+  function chooseInterests(interestTags: InterestTag[]) {
+    // The API refuses a ninth tag: stop at the limit and say so, instead of failing on save.
+    if (interestTags.length > limits.interestTags) {
+      setError('interestTags', format(t.profile.interestsMax, { max: limits.interestTags }));
       return;
     }
-    if (photo) {
-      try {
-        await uploadPhoto.mutateAsync(photo);
-      } catch (error) {
-        setPhotoError(errorMessage(error));
-        setFormError(t.profile.photoSaveFailed);
-        return;
-      }
-    }
-    // A member without a dog is a member like any other: the next step is a choice, not an obligation.
-    if (welcome) {
-      if (goToPendingInvitation()) return;
-      const mine = dogs.data ?? (await dogs.refetch()).data;
-      if (mine?.length === 0) {
-        router.replace('/welcome');
-        return;
-      }
-    }
-    router.back();
+    set('interestTags', interestTags);
   }
 
-  const name = values.displayName || user?.displayName || '';
   return (
-    <>
+    <FormScreen
+      title={t.profile.editTitle}
+      onCancel={() => router.back()}
+      actionBar={{
+        primary: {
+          label: t.common.save,
+          loading: submitting,
+          onPress: () => {
+            setPhotoError(undefined);
+            return handleSubmit(values);
+          },
+        },
+        secondary: welcome
+          ? {
+              label: t.profile.later,
+              onPress: () => {
+                if (!goToPendingInvitation()) router.back();
+              },
+            }
+          : undefined,
+        error: formError,
+      }}
+    >
+      {bridge}
       {welcome ? <Text color="textMuted">{t.profile.welcome}</Text> : null}
-      <Text variant="subheading">{t.profile.photoSection}</Text>
+      <SectionHeader title={t.profile.photoSection} first={!welcome} />
       <PhotoPicker
-        name={name}
+        name={values.displayName || user?.displayName || ''}
         photo={user}
         picked={photo}
         onPick={(picked) => {
           setPhoto(picked);
           setPhotoError(undefined);
+          clearError();
         }}
         onRemove={async () => {
           await deletePhoto.mutateAsync();
           setPhoto(null);
         }}
         error={photoError}
-        disabled={saving}
+        disabled={submitting}
       />
-      <TextField
-        name="displayName"
-        label={t.profile.displayName}
-        value={values.displayName}
-        onChangeText={(text) => {
-          setValues((current) => ({ ...current, displayName: text }));
-          setErrors((current) => ({ ...current, displayName: undefined }));
-        }}
-        error={errors.displayName}
-        maxLength={limits.displayName}
-        autoCapitalize="words"
-      />
-      <TextField
-        name="bio"
-        label={t.profile.bio}
-        value={values.bio}
-        onChangeText={(text) => {
-          setValues((current) => ({ ...current, bio: text }));
-          setErrors((current) => ({ ...current, bio: undefined }));
-        }}
-        error={errors.bio}
-        hint={t.profile.bioHint}
-        maxLength={limits.bio}
-        multiline
-      />
-      <FieldAnchor name="interestTags" style={{ gap: spacing.sm }}>
-        <Text variant="label">{t.profile.interests}</Text>
-        <Text variant="caption" color="textMuted">
-          {format(t.profile.interestsHint, { max: limits.interestTags })}
-        </Text>
-        <ChoiceGroup
-          multiple
-          accessibilityLabel={t.profile.interests}
-          options={enumValues.InterestTag.map((value) => ({
-            value,
-            label: enumLabel('InterestTag', value),
-          }))}
-          value={values.interestTags}
-          onChange={(interestTags: InterestTag[]) => {
-            // The API refuses a ninth tag: stop at the limit and say so, instead of failing on save.
-            if (interestTags.length > limits.interestTags) {
-              setErrors((current) => ({
-                ...current,
-                interestTags: format(t.profile.interestsMax, { max: limits.interestTags }),
-              }));
-              return;
-            }
-            setValues((current) => ({ ...current, interestTags }));
-            setErrors((current) => ({ ...current, interestTags: undefined }));
-          }}
+
+      <SectionHeader title={t.profile.about} />
+      <View style={{ gap: spacing.md }}>
+        <TextField
+          name="displayName"
+          label={t.profile.displayName}
+          value={values.displayName}
+          onChangeText={(text) => set('displayName', text)}
+          error={errors.displayName}
+          maxLength={limits.displayName}
+          autoCapitalize="words"
         />
-        {errors.interestTags ? (
-          <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
-            {errors.interestTags}
-          </Text>
-        ) : null}
-      </FieldAnchor>
-      <SwitchRow
-        label={t.profile.showLastActive}
-        description={t.profile.showLastActiveHint}
-        value={values.showLastActive}
-        onValueChange={(showLastActive) => setValues((current) => ({ ...current, showLastActive }))}
-      />
-      {formError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {formError}
-        </Text>
-      ) : null}
-      <Button label={t.common.save} loading={saving} onPress={save} />
-      {welcome ? (
-        <Button
-          label={t.profile.later}
-          variant="tonal"
-          onPress={() => {
-            if (!goToPendingInvitation()) router.back();
-          }}
+        <TextField
+          name="bio"
+          label={t.profile.bio}
+          optional
+          value={values.bio}
+          onChangeText={(text) => set('bio', text)}
+          error={errors.bio}
+          hint={t.profile.bioHint}
+          maxLength={limits.bio}
+          multiline
         />
-      ) : null}
-    </>
+        <FieldFrame
+          name="interestTags"
+          label={t.profile.interests}
+          optional
+          hint={format(t.profile.interestsHint, { max: limits.interestTags })}
+          error={errors.interestTags}
+        >
+          <ChoiceGroup
+            multiple
+            accessibilityLabel={t.profile.interests}
+            options={enumValues.InterestTag.map((value) => ({
+              value,
+              label: enumLabel('InterestTag', value),
+            }))}
+            value={values.interestTags}
+            onChange={chooseInterests}
+          />
+        </FieldFrame>
+      </View>
+
+      <View style={{ marginTop: spacing.xl }}>
+        <SwitchRow
+          label={t.profile.showLastActive}
+          description={t.profile.showLastActiveHint}
+          value={values.showLastActive}
+          onValueChange={(showLastActive) => set('showLastActive', showLastActive)}
+        />
+      </View>
+    </FormScreen>
   );
 }

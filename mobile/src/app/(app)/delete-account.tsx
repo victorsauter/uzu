@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useDeleteAccount } from '@/api/account';
 import { errorMessage } from '@/api/errors';
 import { useSession } from '@/auth';
-import { Button, Card, SettingsScreen, Text, TextField } from '@/components';
+import { BulletList, Button, Card, SettingsScreen, Text, TextField } from '@/components';
 import { setSignInNotice } from '@/lib/signInNotice';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -26,6 +26,7 @@ export default function DeleteAccountScreen() {
   const deleteAccount = useDeleteAccount();
   const [word, setWord] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const confirmed = matchesWord(word);
 
   function submit() {
     setError(null);
@@ -44,12 +45,7 @@ export default function DeleteAccountScreen() {
       <View style={{ gap: spacing.lg }}>
         <Text>{t.deleteAccount.intro}</Text>
         <Card>
-          {t.deleteAccount.consequences.map((consequence) => (
-            <View key={consequence} style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Text>•</Text>
-              <Text style={{ flex: 1 }}>{consequence}</Text>
-            </View>
-          ))}
+          <BulletList items={t.deleteAccount.consequences} />
         </Card>
         <TextField
           label={t.deleteAccount.confirmField}
@@ -68,13 +64,20 @@ export default function DeleteAccountScreen() {
             <Text color="danger">{error}</Text>
           </View>
         ) : null}
-        <Button
-          label={t.deleteAccount.submit}
-          variant="danger"
-          disabled={!matchesWord(word)}
-          loading={deleteAccount.isPending}
-          onPress={submit}
-        />
+        <View style={{ gap: spacing.sm }}>
+          {confirmed ? null : (
+            <Text variant="caption" color="textMuted" align="center">
+              {format(t.deleteAccount.confirmReason, { word: t.deleteAccount.confirmWord })}
+            </Text>
+          )}
+          <Button
+            label={t.deleteAccount.submit}
+            variant="danger"
+            disabled={!confirmed}
+            loading={deleteAccount.isPending}
+            onPress={submit}
+          />
+        </View>
       </View>
     </SettingsScreen>
   );

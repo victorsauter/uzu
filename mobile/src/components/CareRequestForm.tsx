@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import type { CareKind, CarePlace } from '@/api/enums';
-import { ApiError, errorMessage } from '@/api/errors';
+import { ApiError } from '@/api/errors';
 import type { DogSummary, UserSummary } from '@/api/types';
 import {
   careLimits,
@@ -17,7 +17,8 @@ import {
   type CareRequestFormValues,
 } from '@/lib/care';
 import { formatDuration } from '@/lib/dates';
-import { serverFieldErrors, type FieldErrors } from '@/lib/forms';
+import { serverFieldErrors } from '@/lib/forms';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -28,7 +29,7 @@ import { CoatBlock } from './CoatBlock';
 import { DateField } from './DateField';
 import { DateTimeField } from './DateTimeField';
 import { FieldMessage } from './FieldShell';
-import { FieldAnchor, useScrollToErrorsBridge } from './FormScroll';
+import { FieldAnchor } from './FormScroll';
 import { Icon } from './Icon';
 import { ListGroup } from './ListGroup';
 import { ListRow } from './ListRow';
@@ -72,6 +73,17 @@ const formFields: readonly CareRequestField[] = [
   'note',
 ];
 
+/** Publishing needs « Ma zone »: the form answers with a banner that opens it, among the audience. */
+const isAreaRefusal = (error: unknown) =>
+  error instanceof ApiError && error.code === 'care.home_area_required';
+
+/** Field errors of a refused request; the missing area belongs to the audience, so the screen scrolls to its banner. */
+function careSubmitErrors(error: unknown) {
+  const errors = serverFieldErrors(error, formFields);
+  if (isAreaRefusal(error)) errors.audience = t.care.publishNeedsArea;
+  return errors;
+}
+
 const kindOptions: { kind: CareKind; hint: string }[] = [
   { kind: 'OneOffWalk', hint: t.care.kindWalkHint },
   { kind: 'DayCare', hint: t.care.kindDayHint },
@@ -99,21 +111,24 @@ export function CareRequestForm({
 }: CareRequestFormProps) {
   const { spacing } = useTheme();
   const [values, setValues] = useState(initial);
-  const [errors, setErrors] = useState<FieldErrors<CareRequestField>>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [areaRefused, setAreaRefused] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
+  const { errors, formError, submitting, bridge, clearError, clearErrors, handleSubmit } =
+    useFormSubmit({
+      validate: validateCareRequest,
+      fieldErrors: careSubmitErrors,
+      submit: async (current) => {
+        try {
+          await onSubmit(current);
+        } catch (error) {
+          setAreaRefused(isAreaRefusal(error));
+          throw error;
+        }
+      },
+    });
 
   const set = <K extends keyof CareRequestFormValues>(key: K, value: CareRequestFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
-    setFormError(null);
-    setErrors((current) => {
-      const next = { ...current };
-      if (key === 'targetUserId' || key === 'isPublished') delete next.audience;
-      else delete next[key as CareRequestField];
-      return next;
-    });
+    clearError(key === 'targetUserId' || key === 'isPublished' ? 'audience' : key);
   };
 
   function chooseKind(kind: CareKind) {
@@ -124,31 +139,7 @@ export function CareRequestForm({
       // A walk always starts from the owner's home.
       place: kind === 'OneOffWalk' ? 'OwnerHome' : current.place,
     }));
-    setErrors({});
-    setFormError(null);
-  }
-
-  async function submit() {
-    const found = validateCareRequest(values);
-    setErrors(found);
-    setFormError(null);
-    setAreaRefused(false);
-    if (Object.keys(found).length > 0) {
-      void scrollToFirstError(found);
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await onSubmit(values);
-    } catch (error) {
-      const fieldErrors = serverFieldErrors(error, formFields);
-      setErrors(fieldErrors);
-      setAreaRefused(error instanceof ApiError && error.code === 'care.home_area_required');
-      setFormError(errorMessage(error));
-      void scrollToFirstError(fieldErrors);
-    } finally {
-      setSubmitting(false);
-    }
+    clearErrors();
   }
 
   const chosenDogs = dogs.filter((dog) => values.dogIds.includes(dog.id));
@@ -183,9 +174,13 @@ export function CareRequestForm({
           label: t.care.send,
           loading: submitting,
           disabled: !values.kind,
-          onPress: submit,
+          onPress: () => {
+            setAreaRefused(false);
+            return handleSubmit(values);
+          },
         },
         reason: t.care.sendNeedsKind,
+        error: formError,
       }}
     >
       {bridge}
@@ -203,11 +198,11 @@ export function CareRequestForm({
             <FieldMessage error={errors.dogIds} hint={t.care.dogsHint} />
           </FieldAnchor>
         </>
-      ) : errors.dogIds ? (
-        <FieldAnchor name="dogIds" style={{ marginTop: spacing.md }}>
+      ) : (
+        <FieldAnchor name="dogIds" style={errors.dogIds ? { marginTop: spacing.md } : undefined}>
           <FieldMessage error={errors.dogIds} />
         </FieldAnchor>
-      ) : null}
+      )}
 
       <SectionHeader title={t.care.kindTitle} />
       <FieldAnchor name="kind" style={{ gap: spacing.xs }}>
@@ -388,7 +383,8 @@ export function CareRequestForm({
                 action={{ label: t.care.openHomeArea, onPress: onOpenHomeArea }}
               />
             ) : null}
-            <FieldMessage error={errors.audience} />
+            {/* The banner above says it already, with the way out. */}
+            <FieldMessage error={areaRefused ? undefined : errors.audience} />
           </FieldAnchor>
 
           <SectionHeader title={t.care.noteSection} />
@@ -403,14 +399,6 @@ export function CareRequestForm({
             maxLength={careLimits.note}
             multiline
           />
-
-          {formError && !areaRefused ? (
-            <View style={{ marginTop: spacing.xl }}>
-              <Text color="danger" accessibilityLiveRegion="polite">
-                {formError}
-              </Text>
-            </View>
-          ) : null}
         </>
       ) : null}
     </FormScreen>

@@ -7,6 +7,7 @@ import { validateWalk, emptyWalkForm, toCreateWalkRequest } from '@/lib/forms';
 import { t } from '@/strings';
 import { authResponse, testUser, walkDetail } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { topHeader } from '@/test/nodes';
 import { placeMeetingPoint } from '@/test/walkForm';
 
 const APP_DIR = './src/app';
@@ -217,7 +218,22 @@ describe('create a walk', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.walk.create }));
 
     expect(await screen.findAllByText(t.common.fieldInvalid)).toHaveLength(2);
-    expect(screen.getByText(t.errors['validation.failed'])).toBeTruthy();
+    // On the fields only: no second message for the form.
+    expect(screen.queryByText(t.errors['validation.failed'])).toBeNull();
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
+  });
+
+  it('shows a refusal without a field in the docked bar, until the form changes', async () => {
+    mockApi({ 'POST /api/v1/walks': () => problemResponse(403) });
+    await openNewWalk();
+    await fireEvent.changeText(screen.getByLabelText(t.walk.title), 'Balade');
+    await fireEvent.changeText(screen.getByLabelText(t.walk.locationLabel), 'Fontaine');
+    await placePin();
+    await fireEvent.press(screen.getByRole('button', { name: t.walk.create }));
+
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(t.errors.forbidden);
+    await fireEvent.changeText(screen.getByLabelText(t.walk.title), 'Balade du soir');
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
   });
 });
 
@@ -254,15 +270,16 @@ describe('edit a walk', () => {
     async (code) => {
       await openEdit(() => problemResponse(409, code));
       await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
-      // Once on the field, once as the form message.
-      expect(await screen.findAllByText(t.errors[code])).toHaveLength(2);
+      // Once, on the field: no second message for the form.
+      expect(await screen.findAllByText(t.errors[code])).toHaveLength(1);
+      expect(screen.queryByTestId('action-bar-note')).toBeNull();
     },
   );
 
   it('drops the refusal message once the field is corrected', async () => {
     await openEdit(() => problemResponse(409, 'walk.size_in_use'));
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
-    expect(await screen.findAllByText(t.errors['walk.size_in_use'])).toHaveLength(2);
+    expect(await screen.findByText(t.errors['walk.size_in_use'])).toBeTruthy();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Petit' }));
     expect(screen.queryByText(t.errors['walk.size_in_use'])).toBeNull();
   });
@@ -327,6 +344,25 @@ describe('walk form on the form template (charter 6.6)', () => {
     expect(screen.getByTestId('action-bar-primary')).toHaveTextContent(t.walk.create);
     expect(screen.getAllByRole('button', { name: t.walk.create })).toHaveLength(1);
     expect(screen.queryByTestId('action-bar-note')).toBeNull();
+  });
+
+  it.each([
+    ['while it loads', () => new Promise<Response>(() => {}), null],
+    ['when it is not found', () => problemResponse(404), t.walk.notFoundTitle],
+    [
+      'when I am not the organizer',
+      () => ok({ ...created, isOrganizer: false }),
+      t.walk.notOrganizer,
+    ],
+  ])('has the header of the form %s', async (_case, answer, message) => {
+    mockApi({ [`GET /api/v1/walks/${created.id}`]: answer });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/walks/${created.id}/edit` });
+
+    if (message) expect(await screen.findByText(message)).toBeTruthy();
+    await waitFor(() =>
+      expect(topHeader()).toMatchObject({ title: t.walk.editTitle, hideBackButton: true }),
+    );
   });
 
   it('docks « Enregistrer » on edit, without the weekly switch', async () => {

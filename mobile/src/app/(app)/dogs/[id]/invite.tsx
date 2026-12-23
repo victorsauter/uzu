@@ -9,6 +9,7 @@ import {
   Badge,
   DetailScreen,
   FormHeader,
+  FormScreen,
   Icon,
   ListGroup,
   ListRow,
@@ -61,10 +62,21 @@ function InviteHumanScreen() {
   const [error, setError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
 
-  if (dog.isPending) return <DetailScreen status="loading" />;
+  // The name is not known yet: the sheet has its general title, and « Annuler » from the start.
+  if (dog.isPending) {
+    return (
+      <FormScreen
+        title={t.dogInvitation.screenTitle}
+        onCancel={() => router.back()}
+        status="loading"
+      />
+    );
+  }
   if (dog.isError) {
     return (
-      <DetailScreen
+      <FormScreen
+        title={t.dogInvitation.screenTitle}
+        onCancel={() => router.back()}
         status="error"
         error={{
           error: dog.error,
@@ -79,7 +91,14 @@ function InviteHumanScreen() {
   const rights = dogRights(dog.data.myRole);
   if (!rights.canManageCarers) {
     // Reached without the right to invite (a regular carer, or someone not linked): nothing to offer.
-    return <DetailScreen status="error" error={{ message: t.errors['dog.forbidden'] }} />;
+    return (
+      <FormScreen
+        title={t.dogInvitation.screenTitle}
+        onCancel={() => router.back()}
+        status="error"
+        error={{ message: t.errors['dog.forbidden'] }}
+      />
+    );
   }
   const options: RoleOption[] = [
     ...(rights.canInviteOwner

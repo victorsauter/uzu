@@ -4,7 +4,7 @@ import type MapView from 'react-native-maps';
 
 import type { GeoPoint } from '@/api/types';
 import { regionAround } from '@/lib/geo';
-import { WALK_STYLE } from '@/lib/mapKinds';
+import { WALK_STYLE, type MapKindStyle } from '@/lib/mapKinds';
 import { t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -22,8 +22,12 @@ export interface MeetingPointPickerProps {
   name?: string;
   /** Texts of the walk's meeting point, unless another use (my area) gives its own. `null`: no label. */
   label?: string | null;
+  /** « Facultatif » at the right of the label. */
+  optional?: boolean;
   hint?: string;
   mapLabel?: string;
+  /** What the point is: its pin is the one the map tab draws for that kind (the paw of a walk by default). */
+  kind?: MapKindStyle;
   /** The map takes all the height there is (the full screen of the walk form), not `mapPicker.height`. */
   fill?: boolean;
 }
@@ -31,8 +35,8 @@ export interface MeetingPointPickerProps {
 const PICKER_DELTA = 0.01;
 
 /**
- * Map to place the meeting point: tap anywhere or drag the pin (the paw pin of a walk). Drawn like a field of the charter
- * (4.10): label above, box with the field's radius and border, helper replaced by the error.
+ * Map to place the meeting point: tap anywhere or drag the pin (a walk's, unless `kind` says otherwise). Drawn like
+ * a field of the charter (4.10): label above, box with the field's radius and border, helper replaced by the error.
  */
 export function MeetingPointPicker({
   value,
@@ -41,8 +45,10 @@ export function MeetingPointPicker({
   error,
   name,
   label = t.walk.meetingPoint,
+  optional,
   hint = t.walk.meetingPointHint,
   mapLabel = t.walk.meetingPointMap,
+  kind = WALK_STYLE,
   fill = false,
 }: MeetingPointPickerProps) {
   const { colors, radii, spacing, borderWidths, mapPicker } = useTheme();
@@ -54,7 +60,7 @@ export function MeetingPointPicker({
 
   return (
     <FieldAnchor name={name} style={[{ gap: spacing.xs }, fill ? { flex: 1 } : null]}>
-      {label ? <FieldLabel label={label} /> : null}
+      {label ? <FieldLabel label={label} optional={optional} /> : null}
       <View
         style={{
           ...(fill ? { flex: 1 } : { height: mapPicker.height }),
@@ -74,8 +80,8 @@ export function MeetingPointPicker({
           showsUserLocation
         >
           <PinMarker
-            kind={WALK_STYLE}
-            pinTestID="walk-pin"
+            kind={kind}
+            pinTestID="picker-pin"
             coordinate={value}
             draggable
             onDragEnd={(event) => onChange(event.nativeEvent.coordinate)}

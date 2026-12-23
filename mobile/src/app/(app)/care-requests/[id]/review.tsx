@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useCareRequest } from '@/api/care';
-import { ApiError, errorMessage } from '@/api/errors';
+import { ApiError } from '@/api/errors';
 import { useCreateCareReview, useReviewDuplicateSeen, useReviewedPerson } from '@/api/reviews';
 import type { CareRequest, CareReview } from '@/api/types';
 import { useSession } from '@/auth';
@@ -13,14 +13,12 @@ import {
   FormScreen,
   RatingInput,
   SectionHeader,
-  Text,
   TextField,
   firstName,
-  useScrollToErrorsBridge,
   useToast,
 } from '@/components';
 import { formatDate } from '@/lib/dates';
-import { serverFieldErrors, type FieldErrors } from '@/lib/forms';
+import { serverFieldErrors } from '@/lib/forms';
 import { useGuardedRouter } from '@/lib/navigation';
 import {
   finalReviewRefusals,
@@ -30,6 +28,7 @@ import {
   validateReview,
   type ReviewFormValues,
 } from '@/lib/reviews';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -73,12 +72,26 @@ function ReviewForm({ request }: { request: CareRequest }) {
   const toast = useToast();
   const duplicateSeen = useReviewDuplicateSeen(request.id);
   const other = useReviewedPerson(request, user?.id);
-  const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
   const [values, setValues] = useState<ReviewFormValues>({ rating: null, text: '' });
-  const [errors, setErrors] = useState<FieldErrors<keyof ReviewFormValues>>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [sent, setSent] = useState<CareReview | null>(null);
+  const { errors, formError, submitting, bridge, clearError, handleSubmit } = useFormSubmit({
+    validate: validateReview,
+    fieldErrors: (error) => serverFieldErrors(error, reviewFields),
+    submit: async (current) => {
+      try {
+        setSent(await create.mutateAsync({ rating: current.rating!, text: current.text }));
+        toast.show({ message: t.toast.reviewSent });
+      } catch (error) {
+        // A refusal that settles the matter replaces the form.
+        if (error instanceof ApiError && error.code && finalReviewRefusals.includes(error.code)) {
+          setRefusal(error.message);
+          return;
+        }
+        throw error;
+      }
+    },
+  });
 
   const done = () => router.back();
   const name = other ? firstName(other.displayName) : null;
@@ -119,35 +132,17 @@ function ReviewForm({ request }: { request: CareRequest }) {
     return closed({ title: t.review.unavailableTitle, message });
   }
 
-  async function submit() {
-    const found = validateReview(values);
-    setErrors(found);
-    setFormError(null);
-    if (Object.keys(found).length > 0) {
-      void scrollToFirstError(found);
-      return;
-    }
-    try {
-      setSent(await create.mutateAsync({ rating: values.rating!, text: values.text }));
-      toast.show({ message: t.toast.reviewSent });
-    } catch (error) {
-      if (error instanceof ApiError && error.code && finalReviewRefusals.includes(error.code)) {
-        setRefusal(error.message);
-        return;
-      }
-      const fieldErrors = serverFieldErrors(error, reviewFields);
-      setErrors(fieldErrors);
-      setFormError(errorMessage(error));
-      void scrollToFirstError(fieldErrors);
-    }
-  }
-
   return (
     <FormScreen
       title={t.review.promptTitle}
       onCancel={done}
       actionBar={{
-        primary: { label: t.review.submit, loading: create.isPending, onPress: submit },
+        primary: {
+          label: t.review.submit,
+          loading: submitting,
+          onPress: () => handleSubmit(values),
+        },
+        error: formError,
       }}
     >
       {bridge}
@@ -170,7 +165,7 @@ function ReviewForm({ request }: { request: CareRequest }) {
             value={values.rating}
             onChange={(rating) => {
               setValues((current) => ({ ...current, rating }));
-              setErrors((current) => ({ ...current, rating: undefined }));
+              clearError('rating');
             }}
           />
         </FieldFrame>
@@ -184,20 +179,13 @@ function ReviewForm({ request }: { request: CareRequest }) {
           value={values.text}
           onChangeText={(text) => {
             setValues((current) => ({ ...current, text }));
-            setErrors((current) => ({ ...current, text: undefined }));
+            clearError('text');
           }}
           error={errors.text}
           maxLength={reviewLimits.textMax}
           multiline
         />
       </View>
-      {formError ? (
-        <View style={{ marginTop: spacing.xl }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {formError}
-          </Text>
-        </View>
-      ) : null}
     </FormScreen>
   );
 }

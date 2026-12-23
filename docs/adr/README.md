@@ -74,6 +74,7 @@ Each file records one technical decision: its context, what is decided, what fol
 | [0070](0070-sheets-keep-gorhom-bottom-sheet.md) | Sheets: `@gorhom/bottom-sheet` is kept for the « Créer » sheet, the filters sheet and the map panel (the system `formSheet` is compared on paper, not switched to); one shared shape (opaque `surface`, top radius 28, 32 × 4 handle, backdrop) in `SheetChrome.tsx`; refines ADR 0066 | Accepted |
 | [0071](0071-ios-map-style.md) | iOS map style: muted Apple Maps without points of interest on iOS, Google Maps with the warm style on Android; each platform keeps its own map (owner decision); Google on iOS and styled pictures rejected; refines ADRs 0021 and 0066 | Accepted |
 | [0072](0072-invitations-revoked-on-removal-and-block-report-exception.md) | Dog invitations: the unused ones a person created are revoked when they are removed from the dog, the co-owner ones when they hand over the primary role; leaving by oneself unchanged (open question); sent friend requests stay listed despite a block, and reporting a hidden person stays possible (accepted exception); refines ADRs 0042, 0048 and 0050 | Proposed |
+| [0073](0073-one-rule-for-a-refused-form-submit.md) | One rule for a refused form submit: explained once, on its field when the form draws it, else in the docked action bar; one error haptic | Proposed |
 
 Numbers 0016 and 0024 were never assigned: there is no missing ADR.
 

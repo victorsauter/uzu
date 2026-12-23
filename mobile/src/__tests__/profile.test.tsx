@@ -173,7 +173,30 @@ describe('edit profile', () => {
     await fireEvent.press(await screen.findByRole('button', { name: t.common.save }));
 
     expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
-    expect(screen.getByText(t.errors['validation.failed'])).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
+  });
+
+  it('shows a refusal without a field just above the docked button', async () => {
+    mockApi({ ...routes(), 'PATCH /api/v1/me': () => problemResponse(500) });
+    await openProfile();
+    await fireEvent.press(await screen.findByRole('button', { name: t.profile.editButton }));
+    await fireEvent.press(await screen.findByRole('button', { name: t.common.save }));
+
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(t.errors.server);
+    expect(screen).toHavePathname('/edit-profile');
+  });
+
+  it('is a form on the template: sections, two optional fields, one docked button', async () => {
+    mockApi(routes());
+    await openProfile();
+    await fireEvent.press(await screen.findByRole('button', { name: t.profile.editButton }));
+
+    expect(await screen.findByTestId('action-bar-primary')).toHaveTextContent(t.common.save);
+    // « Plus tard » belongs to the welcome.
+    expect(screen.queryByTestId('action-bar-secondary')).toBeNull();
+    expect(screen.getByRole('header', { name: t.profile.photoSection })).toBeTruthy();
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(2);
+    expect(screen.queryByText(/facultatif\)/)).toBeNull();
   });
 
   it('uploads the chosen photo as multipart after saving the profile', async () => {
@@ -221,7 +244,7 @@ describe('edit profile', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
 
     expect(await screen.findByText(t.errors[code as 'photo.too_large'])).toBeTruthy();
-    expect(screen.getByText(t.profile.photoSaveFailed)).toBeTruthy();
+    expect(screen.getByTestId('action-bar-note')).toHaveTextContent(t.profile.photoSaveFailed);
     expect(screen).toHavePathname('/edit-profile');
   });
 });
@@ -408,6 +431,7 @@ describe('first-run nudge', () => {
     expect(await screen.findByText(t.profile.welcome)).toBeTruthy();
     expect(screen).toHavePathname('/edit-profile');
     expect(screen.queryByDisplayValue('Nouveau membre')).toBeNull();
+    expect(screen.getByTestId('action-bar-secondary')).toHaveTextContent(t.profile.later);
 
     await fireEvent.changeText(screen.getByLabelText(t.profile.displayName), 'Léa');
     await fireEvent.press(screen.getByRole('button', { name: t.common.save }));

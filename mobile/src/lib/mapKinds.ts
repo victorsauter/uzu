@@ -1,4 +1,4 @@
-import type { PlaceKind } from '@/api/enums';
+import type { OrganizationKind, PlaceKind } from '@/api/enums';
 import type { PlaceResponse } from '@/api/types';
 import type { IconName } from '@/components/Icon';
 import { t } from '@/strings';
@@ -189,6 +189,19 @@ export const PLACE_STYLES: Record<PlaceKind, MapKindStyle> = {
     action: t.map.openRequest,
   },
 };
+
+/** The kind the map gives to an organisation: an educator is shown with the clubs, as the API does. */
+const PLACE_OF_ORGANIZATION: Record<OrganizationKind, PlaceKind> = {
+  Club: 'Club',
+  Educator: 'Club',
+  Kennel: 'Kennel',
+  OtherProfessional: 'Professional',
+};
+
+/** The pin of an organisation, the same on its page, in its form and on the map tab. */
+export function organizationStyle(kind: OrganizationKind): MapKindStyle {
+  return PLACE_STYLES[PLACE_OF_ORGANIZATION[kind]];
+}
 
 /** Label and glyph of each chip. */
 export const FAMILY_CHIPS: Record<MapFamily, { label: string; style: MapKindStyle }> = {

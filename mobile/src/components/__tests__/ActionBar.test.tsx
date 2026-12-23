@@ -13,8 +13,8 @@ const { spacing, controlHeights } = lightTheme;
 /** An iPhone with a home indicator: 34 at the bottom. */
 const SAFE_BOTTOM = 34;
 
-function renderBar(ui: ReactElement) {
-  return render(
+function inApp(ui: ReactElement) {
+  return (
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -22,9 +22,11 @@ function renderBar(ui: ReactElement) {
       }}
     >
       <ThemeProvider scheme="light">{ui}</ThemeProvider>
-    </SafeAreaProvider>,
+    </SafeAreaProvider>
   );
 }
+
+const renderBar = (ui: ReactElement) => render(inApp(ui));
 
 /** The keyboard listeners the bar registers, by event name, to fire them. */
 function captureKeyboard() {
@@ -105,6 +107,30 @@ describe('ActionBar', () => {
     });
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalled();
+  });
+
+  it('shows a refusal in the danger colour, before the reason and the summary', async () => {
+    const bar = (error: string | null, disabled = false) => (
+      <ActionBar
+        primary={{ label: 'Publier', onPress: () => {}, disabled }}
+        reason="Ajoute une photo"
+        summary="2 photos"
+        error={error}
+      />
+    );
+    const { rerender } = await renderBar(bar('Pas de connexion'));
+    const note = screen.getByTestId('action-bar-note');
+    expect(note).toHaveTextContent('Pas de connexion');
+    expect(note.props.accessibilityLiveRegion).toBe('polite');
+    expect(StyleSheet.flatten(note.props.style).color).toBe(lightTheme.colors.danger);
+
+    await rerender(inApp(bar('Pas de connexion', true)));
+    expect(screen.getByTestId('action-bar-note')).toHaveTextContent('Pas de connexion');
+    await rerender(inApp(bar(null)));
+    expect(screen.getByTestId('action-bar-note')).toHaveTextContent('2 photos');
+    expect(StyleSheet.flatten(screen.getByTestId('action-bar-note').props.style).color).toBe(
+      lightTheme.colors.textMuted,
+    );
   });
 
   it('shows the reason of a disabled primary just above it, and only while it is disabled', async () => {

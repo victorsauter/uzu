@@ -4,11 +4,14 @@ import { useGuardedRouter } from '@/lib/navigation';
 import { useAddOrganizationPhoto, useCreateOrganization } from '@/api/organizations';
 import { OrganizationForm } from '@/components';
 import { emptyOrganizationValues, toCreateOrganizationRequest } from '@/lib/forms';
+import { useFocusedRouter } from '@/lib/hooks';
 import { t } from '@/strings';
 
 /** Ask for a new organisation: the Uzu team validates it before it becomes visible. */
 export default function NewOrganizationScreen() {
   const router = useGuardedRouter();
+  // For what follows the save: the person may have left the form in the meantime.
+  const leave = useFocusedRouter();
   const create = useCreateOrganization();
   const attachPhoto = useAddOrganizationPhoto();
 
@@ -31,7 +34,7 @@ export default function NewOrganizationScreen() {
             failed = true;
           }
         }
-        router.replace({ pathname: '/organizations/[id]', params: { id: organization.id } });
+        leave.replace({ pathname: '/organizations/[id]', params: { id: organization.id } });
         if (failed) Alert.alert(t.organization.photosAttachFailed);
       }}
     />

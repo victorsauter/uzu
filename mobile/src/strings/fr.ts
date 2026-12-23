@@ -931,7 +931,7 @@ export const fr = {
     welcome: 'Bienvenue sur Uzu ! Dis-nous comment t’appeler et présente-toi en quelques mots.',
     displayName: 'Nom affiché',
     bio: 'Présentation',
-    bioHint: 'Quelques mots sur toi et tes balades (facultatif).',
+    bioHint: 'Quelques mots sur toi et tes balades.',
     myDogs: 'Mes chiens',
     publicTitle: 'Profil',
     dogsOf: 'Les chiens de {name}',
@@ -954,7 +954,7 @@ export const fr = {
     actionsA11y: 'Actions pour {name}',
     about: 'À propos',
     interests: 'Centres d’intérêt',
-    interestsHint: 'Choisis-en {max} au maximum (facultatif).',
+    interestsHint: 'Choisis-en {max} au maximum.',
     interestsMax: 'Tu peux choisir {max} centres d’intérêt au maximum.',
     showLastActive: 'Montrer quand je suis actif',
     showLastActiveHint:
@@ -1834,6 +1834,8 @@ export const fr = {
     confirmWord: 'SUPPRIMER',
     confirmField: 'Confirmation',
     confirmHint: 'Pour confirmer, écris le mot {word}.',
+    /** Above the button, while it is disabled. */
+    confirmReason: 'Écris {word} pour confirmer.',
     submit: 'Supprimer définitivement mon compte',
     failed: 'Le compte n’a pas pu être supprimé.',
   },

@@ -9,7 +9,16 @@ import {
 } from '@/api/calendarFeed';
 import { errorMessage } from '@/api/errors';
 import type { CalendarFeed } from '@/api/types';
-import { Banner, Card, ListGroup, ListRow, SettingsScreen, SkeletonList, Text } from '@/components';
+import {
+  Banner,
+  BulletList,
+  Card,
+  ListGroup,
+  ListRow,
+  SettingsScreen,
+  SkeletonList,
+  Text,
+} from '@/components';
 import { googleCalendarAddUrl } from '@/lib/calendarFeed';
 import { formatDate } from '@/lib/dates';
 import { openExternal } from '@/lib/linking';
@@ -176,12 +185,7 @@ export default function CalendarSyncScreen() {
     >
       <Text>{t.calendarSync.intro}</Text>
       <Card style={{ marginTop: spacing.lg }}>
-        {t.calendarSync.points.map((point) => (
-          <View key={point} style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <Text>•</Text>
-            <Text style={{ flex: 1 }}>{point}</Text>
-          </View>
-        ))}
+        <BulletList items={t.calendarSync.points} />
       </Card>
 
       <ListGroup style={{ marginTop: spacing.xl }}>

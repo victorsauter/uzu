@@ -276,7 +276,9 @@ describe('the care request form', () => {
     await fireEvent.press(screen.getByRole('radio', { name: /^Camille/ }));
     await fireEvent.press(screen.getByRole('button', { name: t.care.send }));
 
-    expect(await screen.findByText(t.errors['rate_limit.exceeded'])).toBeTruthy();
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['rate_limit.exceeded'],
+    );
     expect(screen.getByRole('button', { name: t.care.send })).toBeTruthy();
     expect(screen).toHavePathname('/care-requests/new');
   });
@@ -297,6 +299,29 @@ describe('the care request form', () => {
     await fireEvent.press(screen.getByRole('button', { name: t.care.send }));
 
     expect(await screen.findByRole('button', { name: t.care.openHomeArea })).toBeTruthy();
+    // The banner says it once, with the way out: nothing under it, nothing in the bar.
+    expect(screen.getAllByText(t.care.publishNeedsArea)).toHaveLength(1);
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
+  });
+
+  it('shows a refusal of a field the form does not draw above the docked button', async () => {
+    disclaimerAccepted();
+    await open(
+      `/care-requests/new?dogId=${testDog.id}`,
+      formRoutes({
+        // A walk has a duration on screen, and an end only on the wire.
+        'POST /api/v1/care-requests': () =>
+          problemResponse(400, 'validation.failed', { errors: { EndsAt: ['bad'] } }),
+      }),
+      { user: { homeArea: area } },
+    );
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Promenade/ }));
+    await fireEvent(screen.getByLabelText(t.care.publish), 'valueChange', true);
+    await fireEvent.press(screen.getByRole('button', { name: t.care.send }));
+
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['validation.failed'],
+    );
   });
 
   it('preselects the person whose carer profile it came from', async () => {

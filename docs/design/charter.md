@@ -778,6 +778,8 @@ are `info`. The mascot keeps its own colours in dark.
 - Holds the primary button (52) or one line: dog selector + primary button, 12 apart (`spacing.md`,
   since #86; it was 8).
 - When the primary button is disabled, its reason shows just above it (`caption`), never under it.
+- The refusal of a submit that no field of the form can show (`error`: no connection, a limit reached)
+  takes that same line, in `danger`, announced politely; it comes before the reason and the summary.
 - iOS: the cream material of the tab bar (4.18), top corners radius 24, 1 px edge at the top and sides,
   shadow `0 -8 24`. Android: opaque `surface`, square, 1 px top `border` and a soft upward shadow
   (`0 -2 12`; dark `0 -6 18`). The mock-up wins over the former « glass » and « hairline » (#81, #82).
@@ -999,9 +1001,9 @@ Order, top to bottom:
    preview is 14 lower than in the picture: the gap under the bar is the mock-up's.
 3. Sections in groups, with SectionHeaders; fields of 52, label above.
 4. Docked ActionBar with the `primary` button (52); when it is disabled, the reason sits just above it.
-
-Today the primary action is the last element of every form's scroll (the walk form has about 14
-fields).
+5. A refused submit is explained once: on its field when the form draws that field (section 7), else in
+   the ActionBar, just above the button (4.17). Never at the end of the scroll, where nobody sees it.
+   `useFormSubmit` applies this for every form (ADR 0073, proposed).
 
 ### 5.3 List and feed
 
@@ -1340,8 +1342,10 @@ Drawn from the mock-up `M-Discussions` (issue 88, the mock-up wins, #81).
   « Avis envoyé » (`t.toast`).
 - A form submit that fails validation (client or server): once per submit, an error haptic (never one
   per field), the screen scrolls to the first field in error (the highest on screen) and that field
-  shakes once. All of it lives in `FormScroll` (`useScrollToFirstError`, `FieldAnchor`), so every form
-  gets it through the fields' `name`, with no per-screen code. Outside a scrolling `Screen` only the
+  shakes once. A refusal without a field gives the same single haptic and its message in the
+  ActionBar (4.17), with no scroll. The scroll and the shake live in `FormScroll`
+  (`useScrollToFirstError`, `FieldAnchor`), so every form gets them through the fields' `name`, with
+  no per-screen code. Outside a scrolling `Screen` only the
   haptic is requested. Reduce Motion: no shake, the haptic, the error message and the scroll stay.
 | Menu, sheet | Spring from its origin, 220 ms | None |
 

@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
-import { errorMessage } from '@/api/errors';
 import { enumValues, type OrganizationKind } from '@/api/enums';
 import type { GeoPoint, Photo } from '@/api/types';
 import { DEFAULT_CENTER } from '@/lib/geo';
 import { requestUserLocation } from '@/lib/location';
+import { organizationStyle } from '@/lib/mapKinds';
 import {
   limits,
   organizationServerErrors,
   validateOrganization,
-  type FieldErrors,
   type OrganizationFormValues,
   type ValidOrganizationValues,
 } from '@/lib/forms';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { enumLabel, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -21,7 +21,6 @@ import { Banner } from './Banner';
 import { Button } from './Button';
 import { ChoiceGroup } from './Chip';
 import { FieldFrame } from './FieldShell';
-import { useScrollToFirstError } from './FormScroll';
 import { MeetingPointPicker } from './MeetingPointPicker';
 import {
   OrganizationPhotos,
@@ -53,14 +52,10 @@ export interface OrganizationFormProps {
   onSubmit: (values: ValidOrganizationValues, newPhotoIds: string[]) => Promise<void>;
 }
 
-type Errors = FieldErrors<keyof OrganizationFormValues>;
-
 const kindOptions = enumValues.OrganizationKind.map((value) => ({
   value: value as OrganizationKind,
   label: enumLabel('OrganizationKind', value),
 }));
-
-type ScrollToErrors = (errors: Record<string, unknown>) => Promise<void>;
 
 /**
  * Create and edit form of a showcase page (charter 5.2), on the form template: a whole screen with
@@ -78,26 +73,33 @@ export function OrganizationForm({
 }: OrganizationFormProps) {
   const { spacing } = useTheme();
   const [values, setValues] = useState(initial);
-  const [errors, setErrors] = useState<Errors>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
   const [locating, setLocating] = useState(false);
-  // The scroll to a field in error is provided inside the screen (`ScrollBridge`), the submit is outside.
-  const scrollToFirstError = useRef<ScrollToErrors>(async () => {});
-  const setScrollToErrors = useCallback((scroll: ScrollToErrors) => {
-    scrollToFirstError.current = scroll;
-  }, []);
   const photos = useOrganizationPhotoDrafts(page?.id, page?.photos.length ?? 0);
   const blocker = photosBlocker(photos.drafts, page !== undefined);
   // The API cannot clear a saved point: the owner may only move it.
   const pointSaved = initial.point !== null;
+  const { errors, formError, submitting, bridge, clearError, handleSubmit } = useFormSubmit({
+    validate: validateOrganization,
+    fieldErrors: organizationServerErrors,
+    submit: async (current) => {
+      // On a page being created, the submit attaches the drafts once the page exists.
+      if (!page) photos.hold();
+      try {
+        // `validateOrganization` refuses a form without a kind.
+        await onSubmit({ ...current, kind: current.kind! }, uploadedDraftIds(photos.drafts));
+      } catch (error) {
+        photos.release();
+        throw error;
+      }
+    },
+  });
 
   const set = <K extends keyof OrganizationFormValues>(
     key: K,
     value: OrganizationFormValues[K],
   ) => {
     setValues((current) => ({ ...current, [key]: value }));
-    setErrors((current) => ({ ...current, [key]: undefined }));
+    clearError(key);
   };
 
   /** Puts the pin on the phone's position, else on the default centre, for the owner to move. */
@@ -108,31 +110,6 @@ export function OrganizationForm({
       set('point', location.coords ?? DEFAULT_CENTER);
     } finally {
       setLocating(false);
-    }
-  }
-
-  async function submit() {
-    if (blocker) return;
-    const found = validateOrganization(values);
-    setErrors(found);
-    setFormError(null);
-    if (Object.keys(found).length > 0 || values.kind === null) {
-      void scrollToFirstError.current(found);
-      return;
-    }
-    setSubmitting(true);
-    // On a page being created, the submit attaches the drafts once the page exists.
-    if (!page) photos.hold();
-    try {
-      await onSubmit({ ...values, kind: values.kind }, uploadedDraftIds(photos.drafts));
-    } catch (error) {
-      photos.release();
-      const fieldErrors = organizationServerErrors(error);
-      setErrors(fieldErrors);
-      setFormError(errorMessage(error));
-      void scrollToFirstError.current(fieldErrors);
-    } finally {
-      setSubmitting(false);
     }
   }
 
@@ -148,12 +125,13 @@ export function OrganizationForm({
           label: submitLabel,
           loading: submitting,
           disabled: blocker !== null,
-          onPress: submit,
+          onPress: () => (blocker ? undefined : handleSubmit(values)),
         },
         reason: blocker ?? undefined,
+        error: formError,
       }}
     >
-      <ScrollBridge onReady={setScrollToErrors} />
+      {bridge}
       {explanation ? <Banner tone="info" message={explanation} /> : null}
 
       <SectionHeader title={t.organization.sectionPage} first={!explanation} />
@@ -210,6 +188,9 @@ export function OrganizationForm({
             <MeetingPointPicker
               name="point"
               label={t.organization.pointLabel}
+              optional
+              // Until a kind is chosen, the neutral pin of a professional.
+              kind={organizationStyle(values.kind ?? 'OtherProfessional')}
               hint={pointSaved ? t.organization.pointHintSaved : t.organization.pointHint}
               mapLabel={t.organization.pointMapA11y}
               value={point}
@@ -302,21 +283,6 @@ export function OrganizationForm({
 
       <SectionHeader title={t.organization.photosTitle} />
       <OrganizationPhotos photos={page?.photos ?? []} organizationId={page?.id} state={photos} />
-
-      {formError ? (
-        <View style={{ marginTop: spacing.xl }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {formError}
-          </Text>
-        </View>
-      ) : null}
     </FormScreen>
   );
-}
-
-/** Hands the scroll-to-first-error function of the screen (it needs the screen's context) to the form. */
-function ScrollBridge({ onReady }: { onReady: (scroll: ScrollToErrors) => void }) {
-  const scrollToFirstError = useScrollToFirstError();
-  useEffect(() => onReady(scrollToFirstError), [onReady, scrollToFirstError]);
-  return null;
 }

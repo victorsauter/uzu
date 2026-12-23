@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, StyleSheet } from 'react-native';
 
 import type { OrganizationDetail, Photo } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
@@ -17,6 +17,8 @@ import {
 } from '@/test/fixtures';
 import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { topHeader } from '@/test/nodes';
+import { lightColors } from '@/theme/tokens';
 
 jest.mock('@/lib/photoPicker', () => ({
   pickPhoto: jest.fn(),
@@ -72,6 +74,11 @@ async function openPage(detail: OrganizationDetail, extra: Record<string, MockHa
   return mocked;
 }
 
+/** The colour of a pin's disc: it tells the kind. */
+const pinColour = (testID: string) =>
+  StyleSheet.flatten(screen.getByTestId(testID, { includeHiddenElements: true }).props.style)
+    .backgroundColor;
+
 const callButton = () => screen.queryByRole('button', { name: /^Appeler le / });
 const websiteButton = () => screen.queryByRole('button', { name: /^Ouvrir le site web / });
 const emailButton = () => screen.queryByRole('button', { name: /^Écrire un e-mail à / });
@@ -95,10 +102,13 @@ describe('a showcase page', () => {
 
     expect(screen.getAllByTestId('photo-thumbnail')).toHaveLength(2);
     expect(screen.getByText('Pension du Lac')).toBeTruthy();
+    expect(topHeader().title).toBe('Pension du Lac');
     expect(screen.getByText(t.organization.addressTitle)).toBeTruthy();
     expect(screen.getByText('12 rue des Prés, 68000 Colmar')).toBeTruthy();
     expect(screen.getByTestId('organization-map')).toBeTruthy();
+    // The pin of a kennel on the map tab, not the system's.
     expect(screen.getAllByTestId('map-marker')).toHaveLength(1);
+    expect(pinColour('organization-pin')).toBe(lightColors.pinBusiness);
     expect(screen.getByText('Éducation positive, cours collectifs.')).toBeTruthy();
     expect(screen.getByText(t.organization.contactTitle)).toBeTruthy();
     expect(callButton()).toBeTruthy();
@@ -340,6 +350,21 @@ describe('creating a showcase page', () => {
       website: 'https://pension.example',
       publicEmail: 'contact@pension.example',
     });
+  });
+
+  it('draws the pin of the chosen kind, and keeps « Facultatif » once the point is placed', async () => {
+    mockApi(createRoutes());
+    await openAt('/organizations/new');
+    await screen.findByLabelText(t.organization.name);
+    const optional = screen.getAllByText(t.common.optional).length;
+    await pick('Club');
+    await fireEvent.press(screen.getByRole('button', { name: t.organization.pointAdd }));
+    await screen.findByTestId('meeting-point-map');
+
+    expect(pinColour('picker-pin')).toBe(lightColors.pinClub);
+    expect(screen.getAllByText(t.common.optional)).toHaveLength(optional);
+    await pick('Kennel');
+    expect(pinColour('picker-pin')).toBe(lightColors.pinBusiness);
   });
 
   it('starts the pin on the phone’s position', async () => {

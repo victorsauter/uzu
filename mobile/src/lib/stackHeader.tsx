@@ -149,6 +149,31 @@ export function formHeaderOptions({
 }
 
 /**
+ * The ordinary header of a pushed screen (the back button and the title), for a screen that shows a
+ * form and its saved state in turn. The options a screen sets stay until they are set again, so
+ * every option of `formHeaderOptions` goes back to the stack's own value here.
+ */
+export function backHeaderOptions({
+  title,
+  theme,
+  os = Platform.OS,
+}: {
+  title: string;
+  theme: Pick<Theme, 'colors' | 'dark'>;
+  os?: typeof Platform.OS;
+}): NativeStackNavigationOptions {
+  return {
+    headerTitle: undefined,
+    headerTitleAlign: undefined,
+    headerBackVisible: undefined,
+    headerLeft: undefined,
+    unstable_headerLeftItems: undefined,
+    ...stackScreenOptions(theme, os),
+    title,
+  };
+}
+
+/**
  * The first screen of a navigator has no back button of its own (the legal stack, reached from
  * outside the signed-in stack): the same back control as the others, on iOS a native item with a
  * chevron, on Android the back arrow.

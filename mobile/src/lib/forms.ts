@@ -80,14 +80,6 @@ const fieldOfCode: Record<string, string> = {
 };
 
 /**
- * True when the refusal is already shown on its field (see `serverFieldErrors`):
- * the form then shows no second message under the button.
- */
-export function isFieldRefusal(error: unknown): boolean {
-  return error instanceof ApiError && error.code !== undefined && error.code in fieldOfCode;
-}
-
-/**
  * Maps `validation.failed` field errors of the API to a French message per
  * form field. Server messages are not translated, so a generic one is shown.
  * Field names are JSON names (`displayName`), sometimes PascalCase, and nested
@@ -105,6 +97,14 @@ export function serverFieldErrors<K extends string>(error: unknown, fields: read
     if (fields.includes(key)) errors[key] = t.common.fieldInvalid;
   }
   return errors;
+}
+
+/** True when the API refused the `latitude` or the `longitude` that a form shows as one point. */
+function refusesCoordinates(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    Object.keys(error.fieldErrors).some((name) => /^(latitude|longitude)$/i.test(name))
+  );
 }
 
 // ---- Profile
@@ -428,12 +428,7 @@ export function validateOrganization(values: OrganizationFormValues) {
  */
 export function organizationServerErrors(error: unknown) {
   const errors = serverFieldErrors(error, organizationFields);
-  if (
-    error instanceof ApiError &&
-    Object.keys(error.fieldErrors).some((name) => /^(latitude|longitude)$/i.test(name))
-  ) {
-    errors.point = t.common.fieldInvalid;
-  }
+  if (refusesCoordinates(error)) errors.point = t.common.fieldInvalid;
   return errors;
 }
 
@@ -517,6 +512,13 @@ export function validateHomeArea(values: HomeAreaFormValues) {
       max: limits.homeAreaLabel,
     });
   }
+  return errors;
+}
+
+/** Field errors of a refused area: the point is two fields on the wire, one on the screen. */
+export function homeAreaServerErrors(error: unknown) {
+  const errors = serverFieldErrors(error, homeAreaFields);
+  if (refusesCoordinates(error)) errors.point = t.common.fieldInvalid;
   return errors;
 }
 

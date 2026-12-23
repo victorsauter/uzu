@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
-import { errorMessage } from '@/api/errors';
 import { useCreateReport } from '@/api/reports';
 import {
   Banner,
@@ -11,16 +10,13 @@ import {
   FieldFrame,
   FormScreen,
   SectionHeader,
-  Text,
   TextField,
-  useScrollToErrorsBridge,
 } from '@/components';
 import {
   limits,
   reportFields,
   serverFieldErrors,
   validateReport,
-  type FieldErrors,
   type ReportFormValues,
 } from '@/lib/forms';
 import {
@@ -30,6 +26,7 @@ import {
   reportTypesFor,
   type ReportKind,
 } from '@/lib/report';
+import { useFormSubmit } from '@/lib/useFormSubmit';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -73,39 +70,25 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
   const router = useGuardedRouter();
   const create = useCreateReport();
   const [values, setValues] = useState<ReportFormValues>({ type: null, facts: '' });
-  const [errors, setErrors] = useState<FieldErrors<keyof ReportFormValues>>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const { scrollToFirstError, bridge } = useScrollToErrorsBridge();
+  const { errors, formError, submitting, bridge, clearError, handleSubmit } = useFormSubmit({
+    validate: validateReport,
+    fieldErrors: (error) => serverFieldErrors(error, reportFields),
+    submit: async (current) => {
+      await create.mutateAsync({
+        type: current.type!,
+        facts: current.facts.trim(),
+        ...reportTarget(kind, id),
+      });
+      setSent(true);
+    },
+  });
 
   // A message gets the content categories, the others the incident categories.
   const typeOptions = reportTypesFor(kind).map((value) => ({
     value,
     label: enumLabel('ReportType', value),
   }));
-
-  async function submit() {
-    const found = validateReport(values);
-    setErrors(found);
-    setFormError(null);
-    if (Object.keys(found).length > 0) {
-      void scrollToFirstError(found);
-      return;
-    }
-    try {
-      await create.mutateAsync({
-        type: values.type!,
-        facts: values.facts.trim(),
-        ...reportTarget(kind, id),
-      });
-      setSent(true);
-    } catch (error) {
-      const fieldErrors = serverFieldErrors(error, reportFields);
-      setErrors(fieldErrors);
-      setFormError(errorMessage(error));
-      void scrollToFirstError(fieldErrors);
-    }
-  }
 
   if (sent) {
     return (
@@ -127,7 +110,12 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
       title={t.report.title}
       onCancel={() => router.back()}
       actionBar={{
-        primary: { label: t.report.submit, loading: create.isPending, onPress: submit },
+        primary: {
+          label: t.report.submit,
+          loading: submitting,
+          onPress: () => handleSubmit(values),
+        },
+        error: formError,
       }}
     >
       {bridge}
@@ -141,7 +129,7 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
             value={values.type}
             onChange={(type) => {
               setValues((current) => ({ ...current, type }));
-              setErrors((current) => ({ ...current, type: undefined }));
+              clearError('type');
             }}
           />
         </FieldFrame>
@@ -151,7 +139,7 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
           value={values.facts}
           onChangeText={(facts) => {
             setValues((current) => ({ ...current, facts }));
-            setErrors((current) => ({ ...current, facts: undefined }));
+            clearError('facts');
           }}
           error={errors.facts}
           hint={isContentReportKind(kind) ? t.report.factsHintContent : t.report.factsHint}
@@ -159,13 +147,6 @@ function ReportForm({ kind, id, name }: { kind: ReportKind; id: string; name: st
           multiline
         />
       </View>
-      {formError ? (
-        <View style={{ marginTop: spacing.xl }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {formError}
-          </Text>
-        </View>
-      ) : null}
     </FormScreen>
   );
 }

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { useUpdateWalk, useWalk } from '@/api/walks';
-import { ErrorState, LoadingState, Screen, WalkForm } from '@/components';
+import { FormScreen, WalkForm } from '@/components';
 import { walkTiming } from '@/lib/dates';
 import { toUpdateWalkRequest, walkFormFrom } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
@@ -15,29 +15,31 @@ export default function EditWalkScreen() {
   const updateWalk = useUpdateWalk(id);
 
   if (walk.isPending) {
-    return (
-      <Screen scroll={false}>
-        <LoadingState />
-      </Screen>
-    );
+    return <FormScreen title={t.walk.editTitle} onCancel={() => router.back()} status="loading" />;
   }
   if (walk.isError) {
     return (
-      <Screen scroll={false}>
-        <ErrorState
-          error={walk.error}
-          notFoundTitle={t.walk.notFoundTitle}
-          onRetry={() => walk.refetch()}
-        />
-      </Screen>
+      <FormScreen
+        title={t.walk.editTitle}
+        onCancel={() => router.back()}
+        status="error"
+        error={{
+          error: walk.error,
+          notFoundTitle: t.walk.notFoundTitle,
+          onRetry: () => walk.refetch(),
+        }}
+      />
     );
   }
   const editable = walk.data.status === 'Scheduled' && walkTiming(walk.data) === 'upcoming';
   if (!walk.data.isOrganizer || !editable) {
     return (
-      <Screen scroll={false}>
-        <ErrorState message={walk.data.isOrganizer ? t.walk.notEditable : t.walk.notOrganizer} />
-      </Screen>
+      <FormScreen
+        title={t.walk.editTitle}
+        onCancel={() => router.back()}
+        status="error"
+        error={{ message: walk.data.isOrganizer ? t.walk.notEditable : t.walk.notOrganizer }}
+      />
     );
   }
   return (

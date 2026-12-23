@@ -28,6 +28,12 @@ export const iconNodes = () => nodesOfType('ViewManagerAdapter_SymbolModule');
 /** The spinners drawn on screen. */
 export const spinnerNodes = () => nodesOfType('ActivityIndicator');
 
+/** What the native header of the screen on top is given: its `title`, `hideBackButton`, items… */
+export const topHeader = () =>
+  nodesOfType('RNSScreenStackHeaderConfig')
+    .filter((node) => !node.props.hidden)
+    .at(-1)?.props ?? {};
+
 /**
  * Presses a native header bar item (`unstable_headerLeftItems`: « Annuler », the legal back
  * control) by its label. The system draws those, so the test renderer shows no button for them;

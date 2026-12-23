@@ -36,6 +36,11 @@ export interface ActionBarProps {
    * buttons, never under them. Shown only while `primary.disabled` is true.
    */
   reason?: string;
+  /**
+   * Why the last press was refused, when no field of the form shows it (network down, 403, a limit
+   * reached): a `caption` in `danger` at the same place, before `reason` and `summary`.
+   */
+  error?: string | null;
   /** A short summary above the buttons when there is no reason to show (« 2 chiens choisis »). */
   summary?: string;
   /**
@@ -122,6 +127,7 @@ export function ActionBar({
   primary,
   secondary,
   reason,
+  error,
   summary,
   leading,
   done,
@@ -140,7 +146,7 @@ export function ActionBar({
     hasLeading: Boolean(leading),
     largeText,
   });
-  const note = !done && primary.disabled && reason ? reason : summary;
+  const note = error || (!done && primary.disabled && reason ? reason : summary);
   const stacked = layout === 'stack';
 
   function onLayout(event: LayoutChangeEvent) {
@@ -198,7 +204,7 @@ export function ActionBar({
   const noteText = note ? (
     <Text
       variant="caption"
-      color="textMuted"
+      color={error ? 'danger' : 'textMuted'}
       align="center"
       testID="action-bar-note"
       accessibilityLiveRegion="polite"

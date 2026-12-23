@@ -207,7 +207,9 @@ describe('create', () => {
       screen.getByRole('radio', { name: enumLabel('OrganizationKind', 'Club') }),
     );
     await fireEvent.press(screen.getByRole('button', { name: t.organization.createSubmit }));
-    expect(await screen.findByText(t.errors['organization.too_many_pending'])).toBeTruthy();
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['organization.too_many_pending'],
+    );
   });
 });
 
@@ -714,7 +716,7 @@ describe('professional walks', () => {
     await placePin();
     await fireEvent.press(screen.getByRole('radio', { name: 'Club canin du lac' }));
     await fireEvent.press(screen.getByRole('button', { name: t.walk.create }));
-    expect(await screen.findAllByText(t.errors['walk.organization_forbidden'])).toHaveLength(2);
+    expect(await screen.findAllByText(t.errors['walk.organization_forbidden'])).toHaveLength(1);
   });
 
   describe('on the walk detail', () => {

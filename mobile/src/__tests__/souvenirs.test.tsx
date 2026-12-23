@@ -251,7 +251,9 @@ describe('publishing a souvenir', () => {
     await addPhotos('a');
     await fireEvent.press(publishButton());
 
-    expect(await screen.findByText(t.errors['souvenir.walk_not_attended'])).toBeTruthy();
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['souvenir.walk_not_attended'],
+    );
     expect(screen).toHavePathname('/souvenirs/new');
   });
 

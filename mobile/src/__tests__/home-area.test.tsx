@@ -7,7 +7,7 @@ import { formatDistance } from '@/lib/geo';
 import { format, t } from '@/strings';
 import { authResponse, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
-import { pressHeaderItem } from '@/test/nodes';
+import { pressHeaderItem, topHeader } from '@/test/nodes';
 import { lightTheme } from '@/theme';
 
 const APP_DIR = './src/app';
@@ -62,8 +62,11 @@ describe('setting my area', () => {
 
     expect(await screen.findByText(t.homeArea.intro)).toBeTruthy();
     expect(screen.getByText(t.homeArea.privacyTitle)).toBeTruthy();
-    for (const line of t.homeArea.privacy) expect(screen.getByText(`• ${line}`)).toBeTruthy();
+    for (const line of t.homeArea.privacy) expect(screen.getByText(line)).toBeTruthy();
     expect(screen.getByLabelText(t.homeArea.mapA11y)).toBeTruthy();
+    // The house of a carer on the map tab, not the paw of a walk.
+    const pin = screen.getByTestId('picker-pin', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(pin.props.style).backgroundColor).toBe(lightTheme.colors.pinCarer);
     // The phone's position (Altkirch in the tests) is the starting point: its commune is proposed.
     await waitFor(() =>
       expect(screen.getByLabelText(t.homeArea.label).props.value).toBe('Altkirch'),
@@ -213,9 +216,36 @@ describe('setting my area', () => {
     await fireEvent.changeText(screen.getByLabelText(t.homeArea.label), 'Seppois');
     await fireEvent.press(screen.getByRole('button', { name: t.homeArea.save }));
 
-    expect(await screen.findByText(t.errors['validation.failed'])).toBeTruthy();
-    expect(screen.getByText(t.common.fieldInvalid)).toBeTruthy();
+    expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
     expect(screen.getByLabelText(t.homeArea.mapA11y)).toBeTruthy();
+  });
+
+  it('shows a refused position on the map field', async () => {
+    mockApi({
+      ...meRoute(null),
+      [`PUT ${areaPath}`]: () =>
+        problemResponse(400, 'validation.failed', { errors: { Latitude: ['x'] } }),
+    });
+    await openArea();
+    await screen.findByLabelText(t.homeArea.mapA11y);
+    await placePin();
+    await fireEvent.changeText(screen.getByLabelText(t.homeArea.label), 'Seppois');
+    await fireEvent.press(screen.getByRole('button', { name: t.homeArea.save }));
+
+    expect(await screen.findByText(t.common.fieldInvalid)).toBeTruthy();
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
+  });
+
+  it('shows a refusal without a field just above the docked button', async () => {
+    mockApi({ ...meRoute(null), [`PUT ${areaPath}`]: () => problemResponse(500) });
+    await openArea();
+    await screen.findByLabelText(t.homeArea.mapA11y);
+    await placePin();
+    await fireEvent.changeText(screen.getByLabelText(t.homeArea.label), 'Seppois');
+    await fireEvent.press(screen.getByRole('button', { name: t.homeArea.save }));
+
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(t.errors.server);
   });
 });
 
@@ -265,12 +295,20 @@ describe('my saved area', () => {
   it('edits it: the form starts from the saved label, and cancelling goes back to the circle', async () => {
     mockApi(meRoute(cell));
     await openArea(cell);
-    await fireEvent.press(await screen.findByRole('button', { name: t.homeArea.edit }));
+    await screen.findByTestId('map-circle');
+    // A page to read: its back button, and nothing to cancel.
+    expect(topHeader()).toMatchObject({ title: t.homeArea.title, hideBackButton: false });
+    await expect(pressHeaderItem(t.common.cancel)).rejects.toThrow();
+    await fireEvent.press(screen.getByRole('button', { name: t.homeArea.edit }));
 
+    expect(topHeader().hideBackButton).toBe(true);
     expect(screen.getByLabelText(t.homeArea.label).props.value).toBe(cell.label);
     expect(screen.getByLabelText(t.homeArea.mapA11y)).toBeTruthy();
     await pressHeaderItem(t.common.cancel);
     expect(await screen.findByTestId('map-circle')).toBeTruthy();
+    // The header of the form does not stay behind.
+    expect(topHeader()).toMatchObject({ title: t.homeArea.title, hideBackButton: false });
+    await expect(pressHeaderItem(t.common.cancel)).rejects.toThrow();
   });
 
   it('replaces it with the new circle after a new save', async () => {

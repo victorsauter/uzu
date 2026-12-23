@@ -22,9 +22,6 @@ namespace Uzu.Api.Features.Souvenirs;
 /// </summary>
 public static class SouvenirEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     private const string UserSouvenirsList = "user-souvenirs";
     private const string DogSouvenirsList = "dog-souvenirs";
     private const string UserGalleryList = "user-photos";
@@ -398,7 +395,7 @@ public static class SouvenirEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var viewerId = principal.GetUserId();
         if (!await UserIsVisibleAsync(db, id, viewerId, cancellationToken))
@@ -416,7 +413,7 @@ public static class SouvenirEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var viewerId = principal.GetUserId();
         if (!await DogIsVisibleAsync(db, id, viewerId, cancellationToken))
@@ -434,7 +431,7 @@ public static class SouvenirEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var viewerId = principal.GetUserId();
         if (!await UserIsVisibleAsync(db, id, viewerId, cancellationToken))
@@ -452,7 +449,7 @@ public static class SouvenirEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var viewerId = principal.GetUserId();
         if (!await DogIsVisibleAsync(db, id, viewerId, cancellationToken))

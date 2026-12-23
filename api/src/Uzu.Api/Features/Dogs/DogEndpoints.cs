@@ -14,9 +14,6 @@ namespace Uzu.Api.Features.Dogs;
 
 public static class DogEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapDogEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("").WithTags("Dogs");
@@ -87,7 +84,7 @@ public static class DogEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         CancellationToken cancellationToken,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var dogs = await db.Dogs.AsNoTracking()

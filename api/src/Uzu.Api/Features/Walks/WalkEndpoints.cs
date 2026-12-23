@@ -12,8 +12,6 @@ namespace Uzu.Api.Features.Walks;
 
 public static class WalkEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
     public const double DefaultRadiusKm = 10;
     public const double MaxRadiusKm = 100;
 
@@ -130,7 +128,7 @@ public static class WalkEndpoints
         DateTimeOffset? from = null,
         DateTimeOffset? to = null,
         DogSize? size = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Built-in validation does not enforce [Required] on query parameters.
         if (lat is null || lng is null)
@@ -401,7 +399,7 @@ public static class WalkEndpoints
         CancellationToken cancellationToken,
         MyWalksRole? role,
         MyWalksPeriod when = MyWalksPeriod.Upcoming,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Built-in validation does not enforce [Required] on query parameters.
         if (role is null)

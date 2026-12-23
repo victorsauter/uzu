@@ -23,9 +23,6 @@ namespace Uzu.Api.Features.Care;
 /// </remarks>
 public static class CareEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     private const string JournalList = "care-journal";
 
     public static IEndpointRouteBuilder MapCareEndpoints(this IEndpointRouteBuilder routes)
@@ -173,7 +170,7 @@ public static class CareEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var viewerId = principal.GetUserId();
         if (!await db.Cares.VisibleTo(db, viewerId).AnyAsync(c => c.Id == id, cancellationToken))
@@ -194,7 +191,7 @@ public static class CareEndpoints
         CancellationToken cancellationToken,
         MyCareRole? role,
         MyWalksPeriod when = MyWalksPeriod.Upcoming,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Built-in validation does not enforce [Required] on query parameters.
         if (role is null)

@@ -114,7 +114,7 @@ public static class MembershipEndpoints
         UzuDbContext db,
         IOptions<AdminOptions> admin,
         CancellationToken cancellationToken,
-        [Range(1, OrganizationEndpoints.MaxListLimit)] int limit = OrganizationEndpoints.DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var (access, problem) = await db.FindVisibleAsync(admin.Value, id, principal.GetUserId(), cancellationToken);
         if (access is null)

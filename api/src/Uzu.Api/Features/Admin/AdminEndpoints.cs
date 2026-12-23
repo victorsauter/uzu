@@ -18,9 +18,6 @@ namespace Uzu.Api.Features.Admin;
 /// </summary>
 public static class AdminEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/admin")
@@ -92,7 +89,7 @@ public static class AdminEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         OrganizationStatus status = OrganizationStatus.Pending,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var organizations = await db.Organizations.AsNoTracking()
             .Where(o => o.Status == status)
@@ -148,7 +145,7 @@ public static class AdminEndpoints
         ReportableContentRegistry registry,
         CancellationToken cancellationToken,
         ReportStatus status = ReportStatus.Open,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var reports = await WithReferences(db.Reports.AsNoTracking())
             .Where(r => r.Status == status)

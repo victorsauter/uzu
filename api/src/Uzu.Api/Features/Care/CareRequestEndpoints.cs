@@ -16,8 +16,6 @@ namespace Uzu.Api.Features.Care;
 /// <summary>Care requests (V2 spec §4.11, ADR 0053): create, read, edit while open, cancel, search, my requests.</summary>
 public static class CareRequestEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
     public const double DefaultRadiusKm = 15;
     public const double MaxRadiusKm = 100;
 
@@ -219,7 +217,7 @@ public static class CareRequestEndpoints
         DateTimeOffset? from = null,
         DateTimeOffset? to = null,
         CareKind? kind = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Built-in validation does not enforce [Required] on query parameters.
         if (lat is null || lng is null)
@@ -433,7 +431,7 @@ public static class CareRequestEndpoints
         CancellationToken cancellationToken,
         MyCareRole? role,
         MyWalksPeriod when = MyWalksPeriod.Upcoming,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Built-in validation does not enforce [Required] on query parameters.
         if (role is null)

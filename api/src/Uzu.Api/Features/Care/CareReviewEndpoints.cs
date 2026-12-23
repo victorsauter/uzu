@@ -23,9 +23,6 @@ namespace Uzu.Api.Features.Care;
 /// </remarks>
 public static class CareReviewEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapCareReviewEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("").WithTags("Care");
@@ -205,7 +202,7 @@ public static class CareReviewEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // One answer for an unknown, a deleted and a hidden person (spec §4.4). A suspended person stays visible, as in V1.
         var viewerId = principal.GetUserId();

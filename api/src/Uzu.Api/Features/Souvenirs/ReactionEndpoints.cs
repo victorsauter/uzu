@@ -16,9 +16,6 @@ namespace Uzu.Api.Features.Souvenirs;
 /// </summary>
 public static class ReactionEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapReactionEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/souvenirs/{id:guid}").WithTags("Souvenirs");
@@ -98,7 +95,7 @@ public static class ReactionEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         CancellationToken cancellationToken,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var viewerId = principal.GetUserId();
         if (!await SouvenirQueries.CanReadAsync(db, id, viewerId, cancellationToken))

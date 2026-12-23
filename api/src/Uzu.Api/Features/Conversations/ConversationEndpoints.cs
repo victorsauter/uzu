@@ -19,9 +19,6 @@ namespace Uzu.Api.Features.Conversations;
 /// </summary>
 public static class ConversationEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapConversationEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("").WithTags("Conversations");
@@ -78,7 +75,7 @@ public static class ConversationEndpoints
         CancellationToken cancellationToken,
         ConversationFilter filter = ConversationFilter.All,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var now = timeProvider.GetUtcNow();
@@ -199,7 +196,7 @@ public static class ConversationEndpoints
         TimeProvider timeProvider,
         CancellationToken cancellationToken,
         Guid? before = null,
-        [Range(1, MessageEndpoints.MaxPageSize)] int limit = MessageEndpoints.DefaultPageSize)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var readable = await ConversationAccess.FindReadableAsync(db, id, userId, timeProvider.GetUtcNow(), cancellationToken);

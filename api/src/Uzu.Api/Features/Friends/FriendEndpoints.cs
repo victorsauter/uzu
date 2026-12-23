@@ -20,9 +20,6 @@ namespace Uzu.Api.Features.Friends;
 /// </summary>
 public static class FriendEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     private const string FriendsList = "friends";
     private const string ReceivedList = "friend-requests-received";
     private const string SentList = "friend-requests-sent";
@@ -283,7 +280,7 @@ public static class FriendEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         return await FriendPageAsync(db, userId, userId, before, limit, cancellationToken);
@@ -295,7 +292,7 @@ public static class FriendEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Same answer as the profile for an unknown, deleted or hidden person (spec §4.4).
         var viewerId = principal.GetUserId();
@@ -357,7 +354,7 @@ public static class FriendEndpoints
         CancellationToken cancellationToken,
         FriendRequestDirection direction,
         string? before = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var list = direction == FriendRequestDirection.Received ? ReceivedList : SentList;

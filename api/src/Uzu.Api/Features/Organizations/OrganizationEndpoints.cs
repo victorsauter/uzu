@@ -14,8 +14,6 @@ namespace Uzu.Api.Features.Organizations;
 
 public static class OrganizationEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
     public const int QueryMaxLength = 80;
 
     public static IEndpointRouteBuilder MapOrganizationEndpoints(this IEndpointRouteBuilder routes)
@@ -129,7 +127,7 @@ public static class OrganizationEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         [StringLength(QueryMaxLength)] string? query = null,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         // Only approved organisations are visible to other users (spec §4.6).
         var organizations = db.Organizations.AsNoTracking().Where(o => o.Status == OrganizationStatus.Approved);
@@ -396,7 +394,7 @@ public static class OrganizationEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         CancellationToken cancellationToken,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var results = await db.Memberships.AsNoTracking()

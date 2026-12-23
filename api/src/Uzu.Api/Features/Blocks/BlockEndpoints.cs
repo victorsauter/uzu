@@ -28,9 +28,6 @@ public sealed record BlockResponse(UserSummaryResponse User, DateTimeOffset Crea
 /// </summary>
 public static class BlockEndpoints
 {
-    public const int DefaultListLimit = 50;
-    public const int MaxListLimit = 100;
-
     public static IEndpointRouteBuilder MapBlockEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("").WithTags("Blocks");
@@ -115,7 +112,7 @@ public static class BlockEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         CancellationToken cancellationToken,
-        [Range(1, MaxListLimit)] int limit = DefaultListLimit)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var blocks = await db.Blocks.AsNoTracking()

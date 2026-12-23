@@ -12,9 +12,6 @@ namespace Uzu.Api.Features.Messages;
 
 public static class MessageEndpoints
 {
-    public const int DefaultPageSize = 50;
-    public const int MaxPageSize = 100;
-
     public static IEndpointRouteBuilder MapMessageEndpoints(this IEndpointRouteBuilder routes)
     {
         var group = routes.MapGroup("/walks/{id:guid}/messages").WithTags("Messages");
@@ -43,7 +40,7 @@ public static class MessageEndpoints
         UzuDbContext db,
         CancellationToken cancellationToken,
         Guid? before = null,
-        [Range(1, MaxPageSize)] int limit = DefaultPageSize)
+        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
     {
         var userId = principal.GetUserId();
         var (walk, problem) = await FindThreadAsync(db, id, userId, cancellationToken);

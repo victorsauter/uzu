@@ -47,6 +47,28 @@ export function useRefetchOnFocus(refetch: () => unknown): void {
   );
 }
 
+/**
+ * Pull to refresh of a screen: spread the result on `ListScreen`, `DetailScreen` or a
+ * `RefreshControl` (`refreshing`, `onRefresh`). `refetchAll` reads again everything the screen
+ * shows and returns a promise (`Promise.all` of the queries). The spinner shows only for a pull by
+ * the person, never for a background refetch, and stops once every read has answered.
+ */
+export function usePullToRefresh(refetchAll: () => Promise<unknown>): {
+  refreshing: boolean;
+  onRefresh: () => Promise<void>;
+} {
+  const [refreshing, setRefreshing] = useState(false);
+  async function onRefresh() {
+    setRefreshing(true);
+    try {
+      await refetchAll();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+  return { refreshing, onRefresh };
+}
+
 /** How fresh data must be to skip the refresh when a tab regains focus. */
 export const FOCUS_REFRESH_MIN_AGE_MS = 30_000;
 

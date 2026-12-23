@@ -21,8 +21,10 @@ import {
 } from '@/components';
 import { agendaRows, buildAgenda, type AgendaEntry } from '@/lib/care';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
+import { usePullToRefresh } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { enumLabel, t } from '@/strings';
+import { useLargeText } from '@/theme';
 
 type Segment = 'all' | 'walks' | 'cares';
 
@@ -56,8 +58,9 @@ function FilterRow<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const largeText = useLargeText();
   return (
-    <ChipRow wrap accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <ChipRow wrap={largeText} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((option) => (
         <Chip
           key={option.value}
@@ -85,7 +88,6 @@ export default function AgendaScreen() {
   const [walkRole, setWalkRole] = useState<MyWalksRole>('Organizer');
   const [careRole, setCareRole] = useState<MyCareRole>('Owner');
   const [when, setWhen] = useState<MyWalksPeriod>('Upcoming');
-  const [refreshing, setRefreshing] = useState(false);
 
   const all = segment === 'all';
   const walksOnly = segment === 'walks';
@@ -156,14 +158,7 @@ export default function AgendaScreen() {
   // Placeholders only while there is nothing at all to show: what was already read stays on screen.
   const loading = anyPending && rows.length === 0;
 
-  async function refresh() {
-    setRefreshing(true);
-    try {
-      await Promise.all(queries.map((query) => query.refetch()));
-    } finally {
-      setRefreshing(false);
-    }
-  }
+  const pull = usePullToRefresh(() => Promise.all(queries.map((query) => query.refetch())));
 
   const askCare = () => router.push('/care-requests/new');
 
@@ -262,9 +257,8 @@ export default function AgendaScreen() {
       status={status}
       loading={<SkeletonList shape="listItem" count={4} testID="agenda-skeleton" />}
       empty={empty()}
-      error={failed ? { error: failed.error, onRetry: () => void refresh() } : undefined}
-      refreshing={refreshing}
-      onRefresh={() => void refresh()}
+      error={failed ? { error: failed.error, onRetry: () => void pull.onRefresh() } : undefined}
+      {...pull}
       filters={
         <>
           {canAskCare ? (
@@ -275,7 +269,6 @@ export default function AgendaScreen() {
           <ListGroup>
             <ListRow
               title={t.agenda.addToCalendar}
-              accessibilityLabel={t.agenda.addToCalendar}
               subtitle={calendarFeed.data?.enabled ? t.agenda.calendarSynced : undefined}
               onPress={() => router.push('/calendar-sync')}
             />
@@ -307,7 +300,7 @@ export default function AgendaScreen() {
             <Banner
               tone="warning"
               message={t.agenda.partialError}
-              action={{ label: t.common.retry, onPress: () => void refresh() }}
+              action={{ label: t.common.retry, onPress: () => void pull.onRefresh() }}
             />
           ) : null}
         </>

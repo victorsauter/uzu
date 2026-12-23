@@ -64,7 +64,8 @@ describe('the Agenda entry', () => {
   it('shows the status line when the feed is on', async () => {
     await openAt('/agenda', { [`GET ${FEED}`]: () => ok(on) });
     expect(await screen.findByText(t.agenda.calendarSynced)).toBeTruthy();
-    expect(button(t.agenda.addToCalendar)).toBeTruthy();
+    // The row is one element: the status is read with its title.
+    expect(button(`${t.agenda.addToCalendar}, ${t.agenda.calendarSynced}`)).toBeTruthy();
   });
 
   it('stays usable when the feed cannot be read', async () => {

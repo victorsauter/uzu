@@ -11,6 +11,7 @@ import {
   Badge,
   DetailScreen,
   leaveScreen,
+  SkeletonList,
   Text,
   type StateAction,
 } from '@/components';
@@ -122,12 +123,19 @@ export default function DogInvitationScreen() {
     </>
   );
 
-  if (preview.isPending) return titled(<DetailScreen status="loading" />);
+  if (preview.isPending) {
+    return titled(
+      <DetailScreen
+        status="loading"
+        loading={<SkeletonList shape="profileDetail" count={1} testID="invitation-skeleton" />}
+      />,
+    );
+  }
   if (preview.isError) {
     const problem = problemFor(preview.error, undefined, seeDog);
     return titled(
       problem ? (
-        <DetailScreen status="empty" empty={{ icon: 'warning', ...problem }} />
+        <DetailScreen status="empty" empty={problem} />
       ) : (
         <DetailScreen
           status="error"
@@ -142,7 +150,7 @@ export default function DogInvitationScreen() {
     (isDogMember(dog, user?.id) ? alreadyMember(dog, seeDog) : null) ??
     problemFor(acceptError, dog, seeDog);
   if (problem) {
-    return titled(<DetailScreen status="empty" empty={{ icon: 'warning', ...problem }} />);
+    return titled(<DetailScreen status="empty" empty={problem} />);
   }
 
   const users = dog.members.map((member) => member.user);

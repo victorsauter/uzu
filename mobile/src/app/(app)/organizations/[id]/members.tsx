@@ -17,15 +17,17 @@ import {
   ActionMenu,
   Avatar,
   Badge,
+  Banner,
   Button,
   DetailScreen,
   ListGroup,
   ListRow,
   SectionHeader,
+  SkeletonList,
   Text,
   type ActionMenuAction,
 } from '@/components';
-import { useRefetchOnFocus } from '@/lib/hooks';
+import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -43,20 +45,25 @@ export default function MembersScreen() {
   const organization = useOrganization(id);
   const members = useOrganizationMembers(id);
   useRefetchOnFocus(members.refetch);
+  const pull = usePullToRefresh(() => Promise.all([organization.refetch(), members.refetch()]));
   const decide = useDecideMembership(id);
   const remove = useRemoveMembership(id);
   const changeRole = useChangeRole(id);
   const [error, setError] = useState<string | null>(null);
   const onError = (e: unknown) => setError(errorMessage(e));
 
-  if (organization.isPending || members.isPending) return <DetailScreen status="loading" />;
+  if (organization.isPending || members.isPending) {
+    return (
+      <DetailScreen
+        status="loading"
+        loading={<SkeletonList shape="listItem" testID="members-skeleton" />}
+      />
+    );
+  }
   if (members.isError) {
     const forbidden = members.error instanceof ApiError && members.error.status === 403;
     return forbidden ? (
-      <DetailScreen
-        status="empty"
-        empty={{ icon: 'info', title: t.organization.membersForbidden }}
-      />
+      <DetailScreen status="empty" empty={{ title: t.organization.membersForbidden }} />
     ) : (
       <DetailScreen
         status="error"
@@ -131,8 +138,13 @@ export default function MembersScreen() {
   }
 
   return (
-    <DetailScreen>
+    <DetailScreen testID="members" scrollToTopOn={error} {...pull}>
       <Stack.Screen options={{ title: t.organization.membersTitle }} />
+      {error ? (
+        <View style={{ marginBottom: spacing.lg }}>
+          <Banner live message={error} />
+        </View>
+      ) : null}
 
       <SectionHeader first title={t.organization.requests} />
       {members.data.requests.length === 0 ? (
@@ -214,6 +226,7 @@ export default function MembersScreen() {
           {members.data.members.map((member) => {
             const name = member.user.displayName;
             const actions = actionsOn(member);
+            const role = enumLabel('MembershipRole', member.role);
             return (
               // The « … » menu is a sibling of the row, not inside its target.
               <View key={member.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -222,12 +235,9 @@ export default function MembersScreen() {
                     title={name}
                     avatar={<Avatar name={name} photo={member.user} size="md" />}
                     below={
-                      <Badge
-                        tone={member.role === 'Member' ? 'neutral' : 'primary'}
-                        label={enumLabel('MembershipRole', member.role)}
-                      />
+                      <Badge tone={member.role === 'Member' ? 'neutral' : 'primary'} label={role} />
                     }
-                    accessibilityLabel={format(t.walk.organizerA11y, { name })}
+                    accessibilityLabel={`${format(t.walk.organizerA11y, { name })}, ${role}`}
                     onPress={() => openUser(member.user.id)}
                   />
                 </View>
@@ -248,14 +258,6 @@ export default function MembersScreen() {
         <View style={{ marginTop: spacing.md }}>
           <Text color="textMuted" accessibilityLiveRegion="polite">
             {format(t.organization.membersPartial, { count: members.data.members.length })}
-          </Text>
-        </View>
-      ) : null}
-
-      {error ? (
-        <View style={{ marginTop: spacing.md }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {error}
           </Text>
         </View>
       ) : null}

@@ -339,7 +339,7 @@ describe('a report about a person, a dog or a walk (V1)', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: format(t.admin.openProfile, { name: author.displayName }),
+        name: `${format(t.admin.openProfile, { name: author.displayName })}, ${format(t.admin.roleDogMember, { role: enumLabel('DogMemberRole', 'Owner'), dog: 'Biscotte' })}`,
       }),
     );
     await waitFor(() => expect(screen).toHavePathname(`/users/${author.id}`));

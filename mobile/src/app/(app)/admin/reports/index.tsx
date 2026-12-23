@@ -11,9 +11,10 @@ import {
   SkeletonList,
   Text,
 } from '@/components';
-import { useRefetchOnFocus } from '@/lib/hooks';
+import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { enumLabel, format, t } from '@/strings';
+import { useLargeText } from '@/theme';
 
 /** « Modération »: the reports, one status at a time (open first), oldest first. Administrators only. */
 export default function ModerationScreen() {
@@ -34,6 +35,8 @@ function ReportList() {
   const [status, setStatus] = useState<ReportStatus>('Open');
   const reports = useAdminReports(status);
   useRefetchOnFocus(reports.refetch);
+  const pull = usePullToRefresh(() => reports.refetch());
+  const largeText = useLargeText();
 
   const items = reports.data ?? [];
   const screenStatus = reports.isPending
@@ -45,7 +48,11 @@ function ReportList() {
         : 'ready';
 
   const filters = (
-    <ChipRow wrap accessibilityRole="radiogroup" accessibilityLabel={t.admin.statusFilter}>
+    <ChipRow
+      wrap={largeText}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t.admin.statusFilter}
+    >
       {statusOptions.map((option) => (
         <Chip
           key={option.value}
@@ -66,8 +73,8 @@ function ReportList() {
       loading={<SkeletonList shape="listItem" />}
       error={{ error: reports.error, onRetry: () => reports.refetch() }}
       empty={{ title: t.admin.emptyTitle, message: t.admin.emptyMessage }}
-      refreshing={reports.isRefetching}
-      onRefresh={() => void reports.refetch()}
+      testID="admin-reports"
+      {...pull}
     >
       <Text variant="caption" color="textMuted">
         {t.admin.listIntro}

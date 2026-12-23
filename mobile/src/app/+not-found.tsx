@@ -12,7 +12,6 @@ export default function NotFoundScreen() {
   return (
     <Screen scroll={false}>
       <EmptyState
-        icon="map"
         title={t.states.notFoundTitle}
         message={t.states.notFoundMessage}
         action={{ label: t.states.notFoundHome, onPress: () => router.replace('/') }}

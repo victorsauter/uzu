@@ -23,6 +23,7 @@ import {
 } from '@/components';
 import { useSession } from '@/auth';
 import { newCountCaption } from '@/lib/feedGreeting';
+import { usePullToRefresh } from '@/lib/hooks';
 import { useUserLocation } from '@/lib/location';
 import { useGuardedRouter } from '@/lib/navigation';
 import { markLaunch } from '@/lib/perf';
@@ -92,7 +93,6 @@ export default function FeedScreen() {
   const tabBarInset = useTabBarInset();
   const location = useUserLocation();
   const [filter, setFilter] = useState<FeedFilter>(FEED_DEFAULT_FILTER);
-  const [refreshing, setRefreshing] = useState(false);
   // The first read waits until the position is known or known to be missing, and for
   // `FEED_POSITION_WAIT_MS` at most. What it found is kept: a position arriving later is sent with
   // the next requests, but does not change the key, so the list stays as it is.
@@ -139,14 +139,7 @@ export default function FeedScreen() {
     }
   }, [hiddenPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
 
-  async function refresh() {
-    setRefreshing(true);
-    try {
-      await feed.refetch();
-    } finally {
-      setRefreshing(false);
-    }
-  }
+  const pull = usePullToRefresh(() => feed.refetch());
 
   function loadMore() {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
@@ -157,7 +150,6 @@ export default function FeedScreen() {
     if (filter === 'Friends') {
       return (
         <EmptyState
-          icon="group"
           title={t.feed.friendsEmptyTitle}
           message={t.feed.friendsEmptyMessage}
           action={{ label: t.feed.friendsEmptyAction, onPress: () => router.push('/friends') }}
@@ -166,7 +158,6 @@ export default function FeedScreen() {
     }
     return (
       <EmptyState
-        icon="feed"
         title={t.feed.emptyTitle}
         message={t.feed.emptyMessage}
         action={{ label: t.feed.emptyPublish, onPress: () => router.push('/souvenirs/new') }}
@@ -239,12 +230,7 @@ export default function FeedScreen() {
             ) : undefined
           }
           refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-            />
+            <RefreshControl {...pull} tintColor={colors.primary} colors={[colors.primary]} />
           }
         />
       )}

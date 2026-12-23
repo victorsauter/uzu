@@ -79,7 +79,7 @@ export default function AppLayout() {
       <Stack.Screen name="admin/reports/[id]" options={{ title: t.admin.detailTitle }} />
       <Stack.Screen name="care-requests/[id]/index" options={{ title: t.care.newTitle }} />
       <Stack.Screen name="care-requests/[id]/review" options={{ title: t.review.promptTitle }} />
-      <Stack.Screen name="cares/[id]/index" options={{ title: t.agenda.cares }} />
+      <Stack.Screen name="cares/[id]/index" options={{ title: t.care.detailTitle }} />
       <Stack.Screen name="cares/[id]/journal" options={{ title: t.careJournal.title }} />
       <Stack.Screen name="conversations/[id]" options={{ title: t.conversation.title }} />
       <Stack.Screen name="dogs/[id]/edit" options={{ title: t.dog.editTitle }} />

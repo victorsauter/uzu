@@ -4,7 +4,7 @@ import type { GeoPoint, PlaceResponse } from '@/api/types';
 import { distanceMeters, formatDistance } from '@/lib/geo';
 import { isApproximate, PLACE_STYLES } from '@/lib/mapKinds';
 import { format, t } from '@/strings';
-import { useTheme } from '@/theme';
+import { useLineLimit, useTheme } from '@/theme';
 
 import { Badge } from './Badge';
 import { Card } from './Card';
@@ -43,6 +43,7 @@ export function PlaceCard({
   selected = false,
 }: PlaceCardProps) {
   const { spacing, avatarSizes } = useTheme();
+  const titleLines = useLineLimit(2);
   const kind = PLACE_STYLES[place.kind];
   const approximate = isApproximate(place);
   const distance = origin
@@ -112,7 +113,7 @@ export function PlaceCard({
         <Icon name="chevron" size="sm" color="textMuted" />
       </View>
       {selected ? <Badge tone="primary" icon="pin" label={t.map.selected} /> : null}
-      <Text variant="subheading" numberOfLines={2}>
+      <Text variant="subheading" numberOfLines={titleLines}>
         {place.title}
       </Text>
       {place.subtitle ? <Text color="textMuted">{place.subtitle}</Text> : null}

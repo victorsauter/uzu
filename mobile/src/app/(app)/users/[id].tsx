@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
@@ -16,9 +17,11 @@ import {
 import { useMyDogs } from '@/api/dogs';
 import { MESSAGE_MAX_LENGTH } from '@/api/messages';
 import { usePublicUser } from '@/api/profile';
+import { souvenirKeys } from '@/api/souvenirs';
 import { useSession } from '@/auth';
 import {
   ActionMenu,
+  Banner,
   Button,
   CarerCard,
   DogCard,
@@ -37,9 +40,11 @@ import {
   Text,
   TextField,
   type ActionMenuAction,
+  useRefreshControl,
   useToast,
 } from '@/components';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
+import { usePullToRefresh } from '@/lib/hooks';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -178,6 +183,17 @@ export default function PublicProfileScreen() {
   // screen's `primary` button, and the other one stays `tonal` (charter 4.1).
   const [friendComposing, setFriendComposing] = useState(false);
   const [writing, setWriting] = useState(false);
+  const queryClient = useQueryClient();
+  const pull = usePullToRefresh(() =>
+    Promise.all([
+      user.refetch(),
+      blocks.refetch(),
+      myDogs.refetch(),
+      queryClient.invalidateQueries({ queryKey: souvenirKeys.ofUser(id) }),
+      queryClient.invalidateQueries({ queryKey: souvenirKeys.galleryOfUser(id) }),
+    ]),
+  );
+  const refreshControl = useRefreshControl(pull.refreshing, pull.onRefresh);
 
   if (user.isPending)
     return (
@@ -309,8 +325,15 @@ export default function PublicProfileScreen() {
   }
 
   return (
-    <Screen edges={['left', 'right', 'bottom']} contentStyle={{ gap: spacing.xl }}>
+    <Screen
+      testID="public-profile"
+      edges={['left', 'right', 'bottom']}
+      contentStyle={{ gap: spacing.xl }}
+      refreshControl={refreshControl}
+      scrollToTopOn={actionError}
+    >
       <View style={{ gap: spacing.lg }}>
+        {actionError ? <Banner live message={actionError} /> : null}
         <ProfileHeader
           name={displayName}
           photo={user.data}
@@ -377,11 +400,6 @@ export default function PublicProfileScreen() {
               unblock.mutate(id, { onError });
             }}
           />
-        ) : null}
-        {actionError ? (
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {actionError}
-          </Text>
         ) : null}
       </View>
       <View style={{ gap: spacing.md }}>

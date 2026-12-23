@@ -3,11 +3,13 @@ import { Pressable, View } from 'react-native';
 import type { PendingMessage } from '@/api/messages';
 import type { Message } from '@/api/types';
 import { formatTime } from '@/lib/dates';
+import { hitSlopFor } from '@/lib/touchTarget';
 import { format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
 import { Button } from './Button';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 export interface MessageBubbleProps {
@@ -28,7 +30,7 @@ export interface MessageBubbleProps {
  * grey placeholder: the API sends neither its text nor its author.
  */
 export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubbleProps) {
-  const { colors, radii, spacing } = useTheme();
+  const { colors, radii, spacing, avatarSizes, typography } = useTheme();
   const { author } = message;
   if (message.removed || message.hidden) return <MessagePlaceholder message={message} />;
   const name = author?.displayName ?? t.thread.deletedAccount;
@@ -74,16 +76,22 @@ export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubble
 
   return (
     <View style={{ flexDirection: 'row', gap: spacing.sm, paddingRight: spacing.xxl * 2 }}>
-      <Pressable
+      {/* The name beside it is the one link to the profile: a screen reader skips the avatar. */}
+      <PressableScale
+        testID="message-avatar"
         disabled={!author}
         onPress={() => author && onOpenAuthor(author.id)}
-        accessibilityRole={author ? 'link' : undefined}
-        accessibilityLabel={author ? format(t.thread.authorA11y, { name }) : name}
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        hitSlop={hitSlopFor(avatarSizes.sm)}
+        style={{ alignSelf: 'flex-start', borderRadius: radii.pill }}
       >
-        <Avatar name={author?.displayName ?? ''} photo={author} size="sm" />
-      </Pressable>
+        <Avatar name={author?.displayName ?? ''} photo={author} size="sm" decorative />
+      </PressableScale>
       <View style={{ gap: spacing.xs, flexShrink: 1 }}>
-        <Pressable
+        <PressableScale
+          hitSlop={hitSlopFor(typography.captionStrong.lineHeight)}
           disabled={!author}
           onPress={() => author && onOpenAuthor(author.id)}
           accessibilityRole={author ? 'link' : undefined}
@@ -96,7 +104,7 @@ export function MessageBubble({ message, onOpenAuthor, onReport }: MessageBubble
           >
             {name}
           </Text>
-        </Pressable>
+        </PressableScale>
         {onReport ? (
           <Pressable
             onLongPress={() => onReport(message)}

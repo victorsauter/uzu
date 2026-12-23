@@ -32,6 +32,8 @@ export interface DetailScreenProps extends ScreenStateProps {
   /** Safe-area edges; a pushed screen under a header drops `top` (default). */
   edges?: Edge[];
   scrollRef?: RefObject<ScrollViewInstance | null>;
+  /** Scrolls back to the top each time it becomes set: the refusal shown there (see `Screen`). */
+  scrollToTopOn?: string | null;
   testID?: string;
 }
 
@@ -53,6 +55,7 @@ export function DetailScreen({
   onRefresh,
   edges = ['left', 'right', 'bottom'],
   scrollRef,
+  scrollToTopOn,
   testID,
   children,
   ...states
@@ -75,6 +78,7 @@ export function DetailScreen({
       contentStyle={{ gap: 0, paddingBottom: spacing.xl }}
       refreshControl={refreshControl}
       scrollRef={scrollRef}
+      scrollToTopOn={scrollToTopOn}
       testID={testID}
       footer={actionBar ? <ActionBar {...actionBar} /> : undefined}
       onScrollOffset={onScrollOffset}

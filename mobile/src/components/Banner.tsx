@@ -15,6 +15,8 @@ export interface BannerProps {
   tone?: BannerTone;
   /** A button under the message (« Ouvrir les réglages »). */
   action?: { label: string; onPress: () => void };
+  /** Announced when it appears (Android): the refusal of an action the person just made. */
+  live?: boolean;
 }
 
 const palette: Record<
@@ -27,12 +29,13 @@ const palette: Record<
 };
 
 /** A sentence (or two) that frames a whole screen: « Cette balade est annulée », « Compte suspendu »… */
-export function Banner({ message, title, tone = 'danger', action }: BannerProps) {
+export function Banner({ message, title, tone = 'danger', action, live }: BannerProps) {
   const { colors, radii, spacing, iconSizes } = useTheme();
   const { background, text, icon } = palette[tone];
   return (
     <View
       accessibilityRole={tone === 'info' ? undefined : 'alert'}
+      accessibilityLiveRegion={live ? 'polite' : undefined}
       style={{
         flexDirection: 'row',
         alignItems: 'flex-start',

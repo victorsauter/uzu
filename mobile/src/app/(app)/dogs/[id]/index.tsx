@@ -1,9 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
-import { useOngoingCareForDog } from '@/api/care';
+import { careKeys, useOngoingCareForDog } from '@/api/care';
 import {
   useDeleteDog,
   useDog,
@@ -15,6 +16,8 @@ import {
   useRevokeDogInvitation,
 } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
+import { profileKeys } from '@/api/profile';
+import { souvenirKeys } from '@/api/souvenirs';
 import type { DogMember } from '@/api/types';
 import { useSession } from '@/auth';
 import {
@@ -54,7 +57,7 @@ import {
   memberRoleLabel,
   withHumansPhrase,
 } from '@/lib/dogMembers';
-import { useFocusedRouter } from '@/lib/hooks';
+import { useFocusedRouter, usePullToRefresh } from '@/lib/hooks';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, t } from '@/strings';
 import { avatarSizes, useTheme } from '@/theme';
@@ -97,6 +100,18 @@ export default function DogDetailScreen() {
   );
   // Refusal of delete, leave, remove, hand over or cancel-invitation: the state may have changed meanwhile (409).
   const [actionError, setActionError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  // The dog's key is also the prefix of its buddies and its invitations.
+  const pull = usePullToRefresh(() =>
+    Promise.all(
+      [
+        profileKeys.dog(id),
+        careKeys.myLists,
+        souvenirKeys.ofDog(id),
+        souvenirKeys.galleryOfDog(id),
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    ),
+  );
 
   if (dog.isPending)
     return (
@@ -280,7 +295,9 @@ export default function DogDetailScreen() {
   // the dog, and « Signaler » for someone who is not one of its humans.
   const menuActions: ActionMenuAction[] = [
     ...(settled && !linked ? [{ id: 'report', label: t.report.action }] : []),
-    ...(canLeave ? [{ id: 'leave', label: format(t.dog.leave, { name: data.name }) }] : []),
+    ...(canLeave
+      ? [{ id: 'leave', label: format(t.dog.leave, { name: data.name }), destructive: true }]
+      : []),
     ...(rights.canDelete ? [{ id: 'delete', label: t.common.delete, destructive: true }] : []),
   ];
   function onMenuAction(action: string) {
@@ -299,7 +316,10 @@ export default function DogDetailScreen() {
 
   return (
     <DetailScreen
+      testID="dog-detail"
       scrollRef={scrollRef}
+      scrollToTopOn={actionError}
+      {...pull}
       actionBar={
         linked && rights.canEdit
           ? {
@@ -313,6 +333,7 @@ export default function DogDetailScreen() {
       }
       header={
         <View style={{ gap: spacing.lg }}>
+          {actionError ? <Banner live message={actionError} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg }}>
             <View style={{ width: DOG_AVATAR, height: DOG_AVATAR }}>
               <Avatar name={data.name} photo={data} size="xl" kind="dog" />
@@ -398,11 +419,6 @@ export default function DogDetailScreen() {
                 router.push({ pathname: '/care-requests/new', params: { dogId: data.id } })
               }
             />
-          ) : null}
-          {actionError ? (
-            <Text color="danger" accessibilityLiveRegion="polite">
-              {actionError}
-            </Text>
           ) : null}
         </View>
       }

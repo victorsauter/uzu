@@ -56,6 +56,7 @@ import {
   formatWalkStart,
   walkTiming,
 } from '@/lib/dates';
+import { usePullToRefresh } from '@/lib/hooks';
 import { regionAround } from '@/lib/geo';
 import { openMapsAt } from '@/lib/linking';
 import { reportHref } from '@/lib/report';
@@ -121,8 +122,9 @@ export default function WalkDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   // Opened from a list: the header shows at once, the rest waits for the detail (`partial`).
   const walk = useWalk(id, { fromLists: true });
-  // Pulled by the person only: background refetches do not show the spinner.
-  const [refreshing, setRefreshing] = useState(false);
+  // A request accepted, a new participant or a change by the organizer happen elsewhere: pulling
+  // the page shows them.
+  const refresh = usePullToRefresh(() => walk.refetch());
   const clearance = useTopClearance();
 
   if (walk.isPending) {
@@ -155,19 +157,6 @@ export default function WalkDetailScreen() {
       </WalkFrame>
     );
   }
-  const refresh = {
-    refreshing,
-    // A request accepted, a new participant or a change by the organizer
-    // happen elsewhere: pulling the page shows them.
-    onRefresh: async () => {
-      setRefreshing(true);
-      try {
-        await walk.refetch();
-      } finally {
-        setRefreshing(false);
-      }
-    },
-  };
   return walk.isPlaceholderData ? (
     <WalkDetailContent walk={walk.data} partial registration={null} {...refresh} />
   ) : (
@@ -404,6 +393,8 @@ function WalkDetailContent({
   );
 
   const banners = [
+    // The refusal of an action of the menu or of a participant's row, above everything else.
+    organizerError ? <Banner key="refusal" live message={organizerError} /> : null,
     cancelled ? <Banner key="cancelled" message={t.walk.cancelledBanner} /> : null,
     !cancelled && timing === 'past' ? <Banner key="past" message={t.walk.pastBanner} /> : null,
     !cancelled && timing === 'started' ? (
@@ -531,6 +522,7 @@ function WalkDetailContent({
         actionBar={registration?.actionBar}
         refreshing={refreshing}
         onRefresh={onRefresh}
+        scrollToTopOn={organizerError}
         onScrollOffset={(offset) =>
           setCompact(isTopBarCompact(offset, detailMap.height, detailTopBar.height, insets.top))
         }
@@ -601,16 +593,6 @@ function WalkDetailContent({
                 footer={registration?.registeredLine}
               />
             </View>
-
-            {organizerError ? (
-              <Text
-                color="danger"
-                accessibilityLiveRegion="polite"
-                style={{ marginTop: spacing.md }}
-              >
-                {organizerError}
-              </Text>
-            ) : null}
 
             {registration?.section ? (
               <View style={{ marginTop: spacing.xl }}>{registration.section}</View>

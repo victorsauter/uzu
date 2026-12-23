@@ -10,8 +10,10 @@ import {
   RatingSummary,
   ReviewRow,
   SectionHeader,
+  SkeletonList,
   TextLink,
 } from '@/components';
+import { usePullToRefresh } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
 import { format, t } from '@/strings';
@@ -27,6 +29,7 @@ export default function ReviewsScreen() {
   const { user: me } = useSession();
   const reviews = useUserReviews(userId);
   const profile = usePublicUser(userId);
+  const pull = usePullToRefresh(() => Promise.all([reviews.refetch(), profile.refetch()]));
   const items = flattenPages(reviews.data);
   const itsMe = me?.id === userId;
   const summary = profile.data?.reviews;
@@ -43,7 +46,10 @@ export default function ReviewsScreen() {
       <Stack.Screen options={{ title: t.review.listTitle }} />
       <ListScreen
         edges={['left', 'right', 'bottom']}
+        testID="reviews"
+        {...pull}
         status={status}
+        loading={<SkeletonList shape="listItem" testID="reviews-skeleton" />}
         error={{
           error: reviews.error,
           notFoundTitle: t.review.notFoundTitle,

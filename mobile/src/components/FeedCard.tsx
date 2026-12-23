@@ -176,6 +176,7 @@ function NewDogCard({ dog, areaLabel }: { dog: DogSummary; areaLabel: string | n
         label={t.feed.openDog}
         accessibilityLabel={format(t.feed.openDogA11y, { name: dog.name })}
         variant="tonal"
+        size="sm"
         onPressIn={() => intent.dog(dog.id)}
         onPress={() => router.push({ pathname: '/dogs/[id]', params: { id: dog.id } })}
       />
@@ -305,6 +306,7 @@ function CareRequestCard({
         label={mine ? t.care.seeRequest : t.care.help}
         accessibilityLabel={`${mine ? t.care.seeRequest : t.care.help}, ${title}`}
         variant="tonal"
+        size="sm"
         onPressIn={() => intent.careRequest(request.id)}
         onPress={open}
       />

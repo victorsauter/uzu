@@ -145,6 +145,30 @@ public abstract class ApiTestBase(ApiFixture fixture) : IAsyncLifetime
     protected async Task ForgetAccountsAsync() =>
         await Factory.Services.GetRequiredService<HybridCache>().RemoveByTagAsync("*", Ct);
 
+    /// <summary>
+    /// Waits until a command that contains <paramref name="sqlFragment"/> (a table or a column) waits for a lock that another
+    /// transaction holds; fails if none does.
+    /// </summary>
+    protected async Task WaitForLockWaitAsync(string sqlFragment)
+    {
+        var pattern = $"%{sqlFragment}%";
+        for (var attempt = 0; attempt < 200; attempt++)
+        {
+            var waiting = await WithDbAsync(db => db.Database.SqlQuery<int>($"""
+                SELECT count(*)::int AS "Value" FROM pg_stat_activity
+                WHERE wait_event_type = 'Lock' AND query LIKE {pattern}
+                """).SingleAsync(Ct));
+            if (waiting > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(25, Ct);
+        }
+
+        Assert.Fail($"No command on {sqlFragment} ever waited for a lock.");
+    }
+
     protected async Task WithDbAsync(Func<UzuDbContext, Task> action)
     {
         await using var scope = Factory.Services.CreateAsyncScope();

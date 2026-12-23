@@ -405,21 +405,7 @@ public sealed class SouvenirTests(ApiFixture fixture) : SouvenirTestBase(fixture
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.SmallThumbnailFileName, variant), Ct));
 
         var pending = deletion();
-        for (var attempt = 0; ; attempt++)
-        {
-            var waiting = await WithDbAsync(other => other.Database.SqlQuery<int>($"""
-                SELECT count(*)::int AS "Value" FROM pg_stat_activity
-                WHERE wait_event_type = 'Lock' AND query LIKE '%photos%'
-                """).SingleAsync(Ct));
-            if (waiting > 0)
-            {
-                break;
-            }
-
-            Assert.True(attempt < 200, "The deletion never waited for the photo row.");
-            await Task.Delay(25, Ct);
-        }
-
+        await WaitForLockWaitAsync("photos");
         await transaction.CommitAsync(Ct);
         return await pending;
     }

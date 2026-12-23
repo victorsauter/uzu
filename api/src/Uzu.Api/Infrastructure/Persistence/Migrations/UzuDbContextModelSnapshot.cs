@@ -18,12 +18,57 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Uzu.Api.Features.Auth.IdentityHold", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BlockerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocker_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("IdentityHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("identity_hash");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.HasKey("Id")
+                        .HasName("pk_identity_holds");
+
+                    b.HasIndex("BlockerId")
+                        .HasDatabaseName("ix_identity_holds_blocker_id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_identity_holds_expires_at");
+
+                    b.HasIndex("IdentityHash")
+                        .HasDatabaseName("ix_identity_holds_identity_hash");
+
+                    b.ToTable("identity_holds", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_identity_holds_blocker_with_block", "(kind = 'Block') = (blocker_id IS NOT NULL)");
+                        });
+                });
 
             modelBuilder.Entity("Uzu.Api.Features.Auth.RefreshToken", b =>
                 {
@@ -1777,6 +1822,15 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_walk_series_organizer_id");
 
                     b.ToTable("walk_series", (string)null);
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Auth.IdentityHold", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("BlockerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_identity_holds_users_blocker_id");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Auth.RefreshToken", b =>

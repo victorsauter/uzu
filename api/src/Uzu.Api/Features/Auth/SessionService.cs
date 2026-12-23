@@ -17,6 +17,7 @@ namespace Uzu.Api.Features.Auth;
 public sealed partial class SessionService(
     UzuDbContext db,
     AccessTokenIssuer accessTokens,
+    IdentityHolds identityHolds,
     IOptions<JwtOptions> jwtOptions,
     IOptions<AdminOptions> adminOptions,
     HomeAreaGrid homeAreaGrid,
@@ -26,36 +27,20 @@ public sealed partial class SessionService(
     /// <summary>Default display name of an account whose provider gave no name.</summary>
     public const string DefaultDisplayName = "Nouveau membre";
 
-    /// <summary>Signs in the account of an external identity, creating it on first sign-in.</summary>
+    /// <summary>
+    /// Signs in the account of an external identity, creating it on first sign-in. Every provider comes through here, the dev
+    /// sign-in included, so a suspension or a block held after a deletion applies to all of them (ADR 0075).
+    /// </summary>
     public async Task<Results<Ok<SessionResponse>, ProblemHttpResult>> SignInAsync(
         IdentityProvider provider, string subject, string? email, string? displayName, CancellationToken cancellationToken)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.Provider == provider && u.ProviderSubject == subject, cancellationToken);
         if (user is null)
         {
-            user = new User
+            user = await CreateAccountAsync(provider, subject, email, displayName, cancellationToken);
+            if (user is null)
             {
-                Provider = provider,
-                ProviderSubject = subject,
-                Email = email,
-                DisplayName = NormalizeDisplayName(displayName),
-            };
-            db.Users.Add(user);
-            try
-            {
-                await db.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException)
-            {
-                // Two first sign-ins may have raced: the other one created the account.
-                db.ChangeTracker.Clear();
-                var existing = await db.Users.SingleOrDefaultAsync(u => u.Provider == provider && u.ProviderSubject == subject, cancellationToken);
-                if (existing is null)
-                {
-                    throw;
-                }
-
-                user = existing;
+                return Problems.AccountSuspended();
             }
         }
         else if (email is not null && email != user.Email)
@@ -70,6 +55,50 @@ public sealed partial class SessionService(
 
         // A sign-in starts a new family.
         return TypedResults.Ok(await CreateSessionAsync(user, familyId: null, cancellationToken));
+    }
+
+    /// <summary>
+    /// Creates the account of an identity that has none, with the blocks held for it since the deletion of its previous
+    /// account; null, and no account, while a suspension is held for it.
+    /// </summary>
+    private async Task<User?> CreateAccountAsync(
+        IdentityProvider provider, string subject, string? email, string? displayName, CancellationToken cancellationToken)
+    {
+        var held = await identityHolds.FindAsync(provider, subject, cancellationToken);
+        if (held.Any(h => h.Kind == IdentityHoldKind.Suspension))
+        {
+            return null;
+        }
+
+        var user = new User
+        {
+            Provider = provider,
+            ProviderSubject = subject,
+            Email = email,
+            DisplayName = NormalizeDisplayName(displayName),
+        };
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            db.Users.Add(user);
+            await identityHolds.RestoreBlocksAsync(user, held, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return user;
+        }
+        catch (DbUpdateException)
+        {
+            // Two first sign-ins may have raced: the other one created the account, with its blocks.
+            await transaction.RollbackAsync(cancellationToken);
+            db.ChangeTracker.Clear();
+            var existing = await db.Users.SingleOrDefaultAsync(u => u.Provider == provider && u.ProviderSubject == subject, cancellationToken);
+            if (existing is null)
+            {
+                throw;
+            }
+
+            return existing;
+        }
     }
 
     /// <summary>

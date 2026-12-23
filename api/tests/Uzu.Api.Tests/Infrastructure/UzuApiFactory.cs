@@ -28,6 +28,7 @@ public sealed class UzuApiFactory(
     Action<IServiceCollection>? configureServices = null) : WebApplicationFactory<Program>
 {
     public const string SigningKey = "test-signing-key-0123456789-abcdefghij";
+    public const string IdentityHoldKey = "test-identity-hold-key-0123456789-abcdefghij";
     public const string AdminEmail = "admin@dogo.test";
 
     public string PhotoPath { get; } = Path.Combine(Path.GetTempPath(), "uzu-tests", Guid.NewGuid().ToString("N"));
@@ -52,6 +53,7 @@ public sealed class UzuApiFactory(
             // Like the configuration files: dev tools on only where they are allowed (Development, Testing, Demo).
             ["Auth:AllowDevLogin"] = DevTools ? "true" : "false",
             ["Auth:Jwt:SigningKey"] = SigningKey,
+            ["Auth:IdentityHold:Key"] = IdentityHoldKey,
             ["Storage:Local:Path"] = PhotoPath,
             ["Admin:Emails:0"] = AdminEmail,
             ["BackgroundJobs:Enabled"] = "false",

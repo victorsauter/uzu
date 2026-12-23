@@ -40,6 +40,7 @@ public static class StartupChecks
         IReadOnlyCollection<string> googleAudiences,
         string? allowedHosts,
         string? proxyEnabled,
+        string? identityHoldKey,
         Func<string, bool> timeZoneExists)
     {
         var failures = new List<string>();
@@ -88,6 +89,13 @@ public static class StartupChecks
                     "Proxy:Enabled is not set in Production. Set Proxy__Enabled=true behind a reverse proxy (with " +
                     "Proxy__KnownProxies__0 or Proxy__KnownNetworks__0), or Proxy__Enabled=false when clients reach the API directly.");
             }
+
+            if (string.IsNullOrWhiteSpace(identityHoldKey))
+            {
+                failures.Add(
+                    "Auth:IdentityHold:Key is not set in Production: a suspended or blocked person could delete their account and " +
+                    "start again. Set it with the Auth__IdentityHold__Key environment variable.");
+            }
         }
 
         return failures;
@@ -132,6 +140,7 @@ internal sealed class StartupChecksValidator(
             NonBlank(identityProviders.Get(IdentityProviderOptions.GoogleSectionName).Audiences),
             configuration["AllowedHosts"],
             configuration[$"{ProxyOptions.SectionName}:{nameof(ProxyOptions.Enabled)}"],
+            configuration[$"{IdentityHoldOptions.SectionName}:{nameof(IdentityHoldOptions.Key)}"],
             StartupChecks.TimeZoneExists);
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

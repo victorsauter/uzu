@@ -76,6 +76,7 @@ builder.Services.AddUzuPush();
 
 // Feature services.
 builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<IdentityHolds>();
 builder.Services.AddScoped<AccountDeletion>();
 builder.Services.AddScoped<AccountSuspension>();
 
@@ -104,6 +105,7 @@ builder.Services.AddHostedService<NotificationDispatcher>();
 builder.Services.AddScoped<WalkReminderJob>();
 builder.Services.AddScoped<WalkSeriesJob>();
 builder.Services.AddScoped<RefreshTokenPurgeJob>();
+builder.Services.AddScoped<IdentityHoldPurgeJob>();
 builder.Services.AddScoped<DraftPhotoPurgeJob>();
 builder.Services.AddScoped<RemovedContentPurgeJob>();
 builder.Services.AddScoped<CoverFileErasureJob>();

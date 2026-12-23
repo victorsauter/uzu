@@ -12,6 +12,7 @@ public static class AuthSetup
     {
         services.AddOptions<AuthOptions>().BindConfiguration(AuthOptions.SectionName).ValidateOnStart();
         services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.SectionName).ValidateOnStart();
+        services.AddOptions<IdentityHoldOptions>().BindConfiguration(IdentityHoldOptions.SectionName).ValidateOnStart();
         services.AddOptions<IdentityProviderOptions>(IdentityProviderOptions.AppleSectionName).BindConfiguration(IdentityProviderOptions.AppleSectionName);
         services.AddOptions<IdentityProviderOptions>(IdentityProviderOptions.GoogleSectionName).BindConfiguration(IdentityProviderOptions.GoogleSectionName);
         services.AddOptions<AdminOptions>().BindConfiguration(AdminOptions.SectionName)
@@ -20,7 +21,10 @@ public static class AuthSetup
         {
             services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
             services.AddSingleton<IValidateOptions<JwtOptions>, AuthOptionsValidator>();
+            services.AddSingleton<IValidateOptions<IdentityHoldOptions>, IdentityHoldOptionsValidator>();
         }
+
+        services.AddHostedService<IdentityHoldNotice>();
 
         services.AddHttpClient(nameof(JwksIdentityTokenValidator), client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddSingleton<IIdentityTokenValidator, JwksIdentityTokenValidator>();

@@ -247,6 +247,24 @@ public static class DogInvitationEndpoints
         return TypedResults.Ok(DogResponse.From(accepted, hidden, userId));
     }
 
+    /// <summary>
+    /// Revokes, like an explicit revocation, the unused invitations of the dog that <paramref name="authorId"/> created:
+    /// all of them, or those for <paramref name="onlyRole"/>. Called when the author is removed from the dog or hands over
+    /// the primary role (ADR 0072), in that transaction and under the dog lock; not when they leave by themselves or delete
+    /// their account (ADR 0042, decision 3).
+    /// </summary>
+    internal static Task<int> RevokeUnusedOfAuthorAsync(
+        UzuDbContext db, Guid dogId, Guid authorId, DogMemberRole? onlyRole, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var unused = db.DogInvitations.Where(i => i.DogId == dogId && i.CreatedById == authorId && i.UsedAt == null && i.RevokedAt == null);
+        if (onlyRole is { } role)
+        {
+            unused = unused.Where(i => i.Role == role);
+        }
+
+        return unused.ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedAt, now), cancellationToken);
+    }
+
     /// <summary>The row of the matrix that creating or revoking an invitation for <paramref name="role"/> needs (V2 spec §4.9).</summary>
     private static Func<DogMember?, bool> RightToInvite(DogMemberRole role) =>
         role == DogMemberRole.Owner ? DogAccess.CanInviteOwner : DogAccess.CanManageCarers;

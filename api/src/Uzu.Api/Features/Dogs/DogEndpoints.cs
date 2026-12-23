@@ -406,9 +406,12 @@ public static class DogEndpoints
         }
 
         // Registrations already made by the removed human are kept (V2 spec §4.9); their open requests that include the dog
-        // are cancelled, as when they leave it (review).
+        // are cancelled, as when they leave it (review). Their unused invitations are revoked, so that they cannot come back
+        // with a link they kept (ADR 0072); an acceptance locks the dog too, so it ran before or finds the invitation revoked.
+        var now = timeProvider.GetUtcNow();
         await db.DogMembers.Where(m => m.DogId == id && m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
-        var careNotifications = await CareRules.CancelOpenRequestsOfLockedAsync(db, requestIds, callerId, timeProvider.GetUtcNow(), cancellationToken);
+        await DogInvitationEndpoints.RevokeUnusedOfAuthorAsync(db, id, userId, onlyRole: null, now, cancellationToken);
+        var careNotifications = await CareRules.CancelOpenRequestsOfLockedAsync(db, requestIds, callerId, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         foreach (var notification in careNotifications)
         {
@@ -424,6 +427,7 @@ public static class DogEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         NotificationQueue notifications,
+        TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
         // Same lock as leaving and removing (V2 spec §4.9): of two simultaneous hand-overs, the second
@@ -445,6 +449,10 @@ public static class DogEndpoints
         await db.DogMembers.Where(m => m.DogId == id && m.UserId == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsPrimary, false), cancellationToken);
         await SetPrimaryAsync(db, id, request.UserId, cancellationToken);
+
+        // Inviting a co-owner is the primary owner's right: the former one's unused co-owner invitations go with the role;
+        // their carer invitations stay, since a co-owner may create those (ADR 0072).
+        await DogInvitationEndpoints.RevokeUnusedOfAuthorAsync(db, id, userId, DogMemberRole.Owner, timeProvider.GetUtcNow(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifications.Enqueue(PrimaryChangedNotification(dog.Id, dog.Name, userId, request.UserId));
 

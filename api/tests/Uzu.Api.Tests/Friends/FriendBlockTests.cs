@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Uzu.Api.Features.Friends;
+using Uzu.Api.Features.Users;
 using Uzu.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -91,6 +92,47 @@ public sealed class FriendBlockTests(ApiFixture fixture) : FriendTestBase(fixtur
         var row = await WithDbAsync(db => db.Friendships.AsNoTracking().SingleAsync(f => f.Id == fromOther.FriendshipId, Ct));
         Assert.Equal((FriendshipStatus.Pending, other.Id), (row.Status, row.RequesterId));
         Assert.NotNull(row.IgnoredAt);
+    }
+
+    [Fact]
+    public async Task Sent_list_is_the_same_with_and_without_a_block_from_the_addressee()
+    {
+        var sender = await PersonAsync("Sender");
+        var later = await PersonAsync("Later");
+        var before = await PersonAsync("Before");
+        var mine = await PersonAsync("Mine");
+
+        // One addressee blocked the sender before the request; the other does after it: the list does not move, pages included.
+        await BlockAsync(before, sender.Id);
+        var toLater = await SendOkAsync(sender, later, "Balade ?");
+        var toBefore = await SendOkAsync(sender, before, "Salut");
+        var expected = await RequestsAsync(sender, FriendRequestDirection.Sent);
+        var firstPage = await RequestsAsync(sender, FriendRequestDirection.Sent, "&limit=1");
+        await BlockAsync(later, sender.Id);
+        Assert.Equal(expected.Items, (await RequestsAsync(sender, FriendRequestDirection.Sent)).Items);
+        Assert.Equal(firstPage.Items, (await RequestsAsync(sender, FriendRequestDirection.Sent, "&limit=1")).Items);
+        Assert.NotNull(firstPage.Next);
+        var secondPage = await RequestsAsync(sender, FriendRequestDirection.Sent, $"&limit=1&before={Uri.EscapeDataString(firstPage.Next)}");
+        Assert.Equal(toLater.FriendshipId, Assert.Single(secondPage.Items).Id);
+
+        // Both are listed with the summary only (name and avatar), and the list is the same once nobody blocks.
+        Assert.Equal([toBefore.FriendshipId, toLater.FriendshipId], expected.Items.Select(r => r.Id));
+        Assert.Equal((new UserSummaryResponse(before.Id, "Before", null, null, null), "Salut"), (expected.Items[0].User, expected.Items[0].Message));
+        await UnblockAsync(before, sender.Id);
+        await UnblockAsync(later, sender.Id);
+        Assert.Equal(expected.Items, (await RequestsAsync(sender, FriendRequestDirection.Sent)).Items);
+
+        // The profile stays hidden, and the addressee never sees the request.
+        await BlockAsync(before, sender.Id);
+        await AssertProblemAsync(await sender.Client.GetAsync($"/api/v1/users/{before.Id}", Ct), HttpStatusCode.NotFound, "user.not_found");
+        Assert.Empty((await RequestsAsync(before, FriendRequestDirection.Received)).Items);
+
+        // The sender's own block still hides the person from their list; whether that person blocked them too changes nothing.
+        await BlockAsync(sender, mine.Id);
+        await SendOkAsync(sender, mine);
+        Assert.Equal(expected.Items, (await RequestsAsync(sender, FriendRequestDirection.Sent)).Items);
+        await BlockAsync(mine, sender.Id);
+        Assert.Equal(expected.Items, (await RequestsAsync(sender, FriendRequestDirection.Sent)).Items);
     }
 
     [Fact]

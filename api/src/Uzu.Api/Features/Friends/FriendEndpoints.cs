@@ -365,13 +365,14 @@ public static class FriendEndpoints
         var active = db.Users.Where(u => u.Status == UserStatus.Active).Select(u => u.Id);
         var pending = db.Friendships.AsNoTracking().Where(f => f.Status == FriendshipStatus.Pending);
 
-        // Received: ignored ones excluded. Sent: all of them, so that the sender never sees an ignore. The other person
-        // must be active and not hidden in both.
+        // The other person must be active in both. Received: ignored ones and hidden people excluded. Sent: ignored ones
+        // included, so that the sender never sees an ignore, and people who blocked the sender too: a request missing here
+        // would tell them about the block (ADR 0048, point 4). Hence no WhereNotHidden: only the sender's own blocks hide.
         var rows = direction == FriendRequestDirection.Received
             ? pending.Where(f => f.AddresseeId == userId && f.IgnoredAt == null && active.Contains(f.RequesterId))
                 .WhereNotHidden(db, userId, f => f.RequesterId)
-            : pending.Where(f => f.RequesterId == userId && active.Contains(f.AddresseeId))
-                .WhereNotHidden(db, userId, f => f.AddresseeId);
+            : pending.Where(f => f.RequesterId == userId && active.Contains(f.AddresseeId)
+                && !db.Blocks.Any(b => b.BlockerId == userId && b.BlockedId == f.AddresseeId));
         if (before is not null)
         {
             if (!PageCursor.TryDecode(before, list, out var cursor))

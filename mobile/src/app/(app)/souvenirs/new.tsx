@@ -197,7 +197,7 @@ export default function NewSouvenirScreen() {
     >
       {bridge}
       {careParam ? <Banner tone="info" message={t.careJournal.composerNote} /> : null}
-      {careParam && care.isError ? (
+      {careParam && care.isLoadingError ? (
         <Text color="danger" accessibilityLiveRegion="polite">
           {t.careJournal.careFailed}
         </Text>

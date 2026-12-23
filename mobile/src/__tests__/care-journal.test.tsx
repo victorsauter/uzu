@@ -19,6 +19,7 @@ import {
   testUser,
 } from '@/test/fixtures';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { comeBackAfter, readableUntilFail } from '@/test/reread';
 
 jest.mock('@/lib/photoPicker', () => ({
   pickPhoto: jest.fn(),
@@ -381,6 +382,34 @@ describe('« Ajouter une nouvelle »', () => {
       ).toBeTruthy();
       expect(screen.queryByRole('checkbox', { name: otherDog.name })).toBeNull();
       expect(screen.queryByText(t.souvenir.walkTitle)).toBeNull();
+    });
+
+    it('does not say that the care could not be loaded when only a later read of it fails', async () => {
+      const care = ongoing();
+      const read = readableUntilFail(() => care);
+      await open(`/souvenirs/new?careId=${care.id}`, {
+        ...baseRoutes(care, []),
+        [`GET /api/v1/cares/${care.id}`]: read.handler,
+      });
+      const ticked = { name: testDog.name, checked: true };
+      expect(await screen.findByRole('checkbox', ticked)).toBeTruthy();
+
+      read.fail();
+      await comeBackAfter(2);
+      await read.refused();
+
+      expect(screen.queryByText(t.careJournal.careFailed)).toBeNull();
+      expect(screen.getByRole('checkbox', ticked)).toBeTruthy();
+    });
+
+    it('says that the care could not be loaded when it was never read', async () => {
+      const care = ongoing();
+      await open(`/souvenirs/new?careId=${care.id}`, {
+        ...baseRoutes(care, []),
+        [`GET /api/v1/cares/${care.id}`]: () => problemResponse(429, 'rate_limit.exceeded'),
+      });
+
+      expect(await screen.findByText(t.careJournal.careFailed)).toBeTruthy();
     });
 
     it('publishes the entry linked to the care, with its dogs and no walk, then shows it in the journal', async () => {

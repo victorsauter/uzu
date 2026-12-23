@@ -17,6 +17,7 @@ import { usePublicUser } from '@/api/profile';
 import type { FriendSuggestion } from '@/api/types';
 import { useSession } from '@/auth';
 import {
+  Banner,
   Button,
   EmptyState,
   FriendRow,
@@ -24,11 +25,10 @@ import {
   ListScreen,
   SectionHeader,
   SkeletonList,
-  Text,
   TextLink,
   useToast,
 } from '@/components';
-import { useRefetchOnFocus } from '@/lib/hooks';
+import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
 
@@ -85,6 +85,16 @@ function MyFriends() {
   useRefetchOnFocus(suggestions.refetch);
   useRefetchOnFocus(friends.refetch);
 
+  const pull = usePullToRefresh(() =>
+    Promise.all([
+      received.refetch(),
+      sent.refetch(),
+      suggestions.refetch(),
+      friends.refetch(),
+      publicMe.refetch(),
+    ]),
+  );
+
   const openProfile = (id: string) => router.push({ pathname: '/users/[id]', params: { id } });
   const options = {
     onError: (error: unknown) => setActionError(errorMessage(error)),
@@ -101,6 +111,12 @@ function MyFriends() {
   const friendItems = flattenPages(friends.data);
   const suggestionItems = suggestions.data ?? [];
   const friendCount = publicMe.data?.friendCount ?? friendItems.length;
+  // A section that could not be read says so in its place: a request must not just be missing.
+  const receivedFailed = received.isError && !received.data;
+  const suggestionsFailed = suggestions.isError && !suggestions.data;
+  const sentFailed = sent.isError && !sent.data;
+  const receivedShown = receivedItems.length > 0 || receivedFailed;
+  const suggestionsShown = suggestionItems.length > 0 || suggestionsFailed;
   const answering = accept.isPending || ignore.isPending;
 
   return (
@@ -109,11 +125,18 @@ function MyFriends() {
       status={status}
       loading={<SkeletonList shape="listItem" />}
       error={{ error: friends.error, onRetry: () => friends.refetch() }}
+      testID="friends"
+      scrollToTopOn={actionError}
+      {...pull}
     >
-      {actionError ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {actionError}
-        </Text>
+      {actionError ? <Banner live message={actionError} /> : null}
+
+      {receivedFailed ? (
+        <Banner
+          tone="warning"
+          message={t.friends.receivedFailed}
+          action={{ label: t.common.retry, onPress: () => void received.refetch() }}
+        />
       ) : null}
 
       {receivedItems.length > 0 ? (
@@ -137,6 +160,7 @@ function MyFriends() {
                         name: request.user.displayName,
                       })}
                       variant="tonal"
+                      size="sm"
                       disabled={answering}
                       onPress={() =>
                         write(() =>
@@ -153,6 +177,7 @@ function MyFriends() {
                         name: request.user.displayName,
                       })}
                       variant="plain"
+                      size="sm"
                       disabled={answering}
                       onPress={() => write(() => ignore.mutate(request.id, options))}
                     />
@@ -169,9 +194,16 @@ function MyFriends() {
         </>
       ) : null}
 
+      {suggestionsFailed ? (
+        <Banner
+          tone="warning"
+          message={t.friends.suggestionsFailed}
+          action={{ label: t.common.retry, onPress: () => void suggestions.refetch() }}
+        />
+      ) : null}
       {suggestionItems.length > 0 ? (
         <>
-          <SectionHeader first={receivedItems.length === 0} title={t.friends.suggestionsTitle} />
+          <SectionHeader first={!receivedShown} title={t.friends.suggestionsTitle} />
           <ListGroup>
             {suggestionItems.map((suggestion) => (
               <FriendRow
@@ -186,6 +218,7 @@ function MyFriends() {
                       name: suggestion.user.displayName,
                     })}
                     variant="tonal"
+                    size="sm"
                     disabled={send.isPending}
                     onPress={() =>
                       write(() => send.mutate({ userId: suggestion.user.id }, options))
@@ -199,7 +232,7 @@ function MyFriends() {
       ) : null}
 
       <SectionHeader
-        first={receivedItems.length === 0 && suggestionItems.length === 0}
+        first={!receivedShown && !suggestionsShown}
         title={format(t.friends.friendsCount, { count: friendCount })}
       />
       {friendItems.length === 0 ? (
@@ -221,6 +254,13 @@ function MyFriends() {
         onPress={() => void friends.fetchNextPage()}
       />
 
+      {sentFailed ? (
+        <Banner
+          tone="warning"
+          message={t.friends.sentFailed}
+          action={{ label: t.common.retry, onPress: () => void sent.refetch() }}
+        />
+      ) : null}
       {sentItems.length > 0 ? (
         <>
           <SectionHeader title={t.friends.sentTitle} />
@@ -238,6 +278,7 @@ function MyFriends() {
                       name: request.user.displayName,
                     })}
                     variant="plain"
+                    size="sm"
                     disabled={cancel.isPending}
                     onPress={() => write(() => cancel.mutate(request.id, options))}
                   />
@@ -263,7 +304,8 @@ function FriendsOf({ userId }: { userId: string }) {
   const friends = useFriends(userId);
   const title = owner.data
     ? format(t.friends.titleOf, { name: owner.data.displayName })
-    : t.friends.title;
+    : t.friends.titleOther;
+  const pull = usePullToRefresh(() => Promise.all([owner.refetch(), friends.refetch()]));
   const items = flattenPages(friends.data);
   const status = friends.isPending
     ? 'loading'
@@ -282,6 +324,8 @@ function FriendsOf({ userId }: { userId: string }) {
         loading={<SkeletonList shape="listItem" />}
         error={{ error: friends.error, onRetry: () => friends.refetch() }}
         empty={{ message: t.friends.noFriendsOf }}
+        testID="friends-of"
+        {...pull}
       >
         <ListGroup>
           {items.map((friend) => (

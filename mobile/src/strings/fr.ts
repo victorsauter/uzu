@@ -372,6 +372,8 @@ export const fr = {
     disclaimer:
       'Uzu met en relation des membres qui s’entraident pour garder leurs chiens, gratuitement. Uzu ne vérifie pas les personnes et ne garantit pas les gardes : prends le temps de faire connaissance, de préférence en balade, avant de confier ton chien ou de garder celui de quelqu’un. Une adresse ne se donne que dans la discussion avec la personne, une fois la garde confirmée.',
     disclaimerAccept: 'J’ai compris',
+    /** Header of a care until its kind is read. */
+    detailTitle: 'Garde',
     // Form « Un coup de main pour… »
     newTitle: 'Demande de garde',
     formTitle: 'Un coup de main pour {names}',
@@ -991,6 +993,8 @@ export const fr = {
     title: 'Mes amis',
     /** Title of the friend list of another member. */
     titleOf: 'Amis de {name}',
+    /** The same, until the name is read. */
+    titleOther: 'Amis',
     /** Row of the own profile that opens the screen. */
     entry: 'Mes amis',
     entryRequests: '{count} demande reçue|{count} demandes reçues',
@@ -1004,6 +1008,10 @@ export const fr = {
     suggestionsTitle: 'Suggestions',
     friendsCount: 'Tes amis ({count})',
     sentTitle: 'Demandes envoyées',
+    /** In place of a section that could not be read, with « Réessayer ». */
+    receivedFailed: 'Les demandes d’ami reçues n’ont pas pu être chargées.',
+    suggestionsFailed: 'Les suggestions n’ont pas pu être chargées.',
+    sentFailed: 'Les demandes envoyées n’ont pas pu être chargées.',
     noFriends: 'Tu n’as pas encore d’amis. Les personnes rencontrées en balade apparaîtront ici.',
     noFriendsOf: 'Aucun ami à afficher.',
     more: 'Voir plus',

@@ -19,6 +19,7 @@ import {
 import type { ConversationFilter, ConversationSummary, FriendRequest } from '@/api/types';
 import {
   AgendaButton,
+  Banner,
   Button,
   ConversationRow,
   EmptyState,
@@ -35,7 +36,7 @@ import {
   useToast,
 } from '@/components';
 import { useSession } from '@/auth';
-import { useRefetchOnFocus } from '@/lib/hooks';
+import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { inboxCaption, unreadConversations } from '@/lib/inbox';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
@@ -80,7 +81,6 @@ export default function InboxScreen() {
   const { user } = useSession();
   const tabBarInset = useTabBarInset();
   const [filter, setFilter] = useState<ConversationFilter>('All');
-  const [refreshing, setRefreshing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const inbox = useInbox(filter);
   const requests = useFriendRequests('Received');
@@ -107,14 +107,7 @@ export default function InboxScreen() {
   );
   useRefetchOnFocus(refreshAll);
 
-  async function refresh() {
-    setRefreshing(true);
-    try {
-      await Promise.all([refreshAll(), reloadNextWalk()]);
-    } finally {
-      setRefreshing(false);
-    }
-  }
+  const pull = usePullToRefresh(() => Promise.all([refreshAll(), reloadNextWalk()]));
 
   function loadMore() {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
@@ -173,60 +166,69 @@ export default function InboxScreen() {
       </View>
     ) : null;
 
-  const requestsSection =
-    showsRequests(filter) && requestItems.length > 0 ? (
-      <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
-        <SectionHeader first title={t.inbox.requestsTitle} />
-        <ListGroup>
-          {requestItems.map((request) => (
-            <FriendRow
-              key={request.id}
-              user={request.user}
-              subtitle={format(t.inbox.requestCaption, { name: request.user.displayName })}
-              message={request.message}
-              onPress={() =>
-                router.push({ pathname: '/users/[id]', params: { id: request.user.id } })
-              }
-              onReport={() =>
-                router.push(reportHref('friendRequest', request.id, request.user.displayName))
-              }
-              actions={
-                <>
-                  <Button
-                    label={t.friends.accept}
-                    accessibilityLabel={format(t.friends.acceptA11y, {
-                      name: request.user.displayName,
-                    })}
-                    variant="tonal"
-                    disabled={accept.isPending || ignore.isPending}
-                    onPress={() => acceptRequest(request)}
-                  />
-                  <Button
-                    label={t.friends.ignore}
-                    accessibilityLabel={format(t.friends.ignoreA11y, {
-                      name: request.user.displayName,
-                    })}
-                    variant="plain"
-                    disabled={accept.isPending || ignore.isPending}
-                    onPress={() => {
-                      setActionError(null);
-                      ignore.mutate(request.id, { onError });
-                    }}
-                  />
-                </>
-              }
-            />
-          ))}
-        </ListGroup>
-      </View>
-    ) : null;
+  const requestsSection = !showsRequests(filter) ? null : requests.isError && !requests.data ? (
+    // The requests could not be read: said in their place, a request must not just be missing.
+    <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
+      <Banner
+        tone="warning"
+        message={t.friends.receivedFailed}
+        action={{ label: t.common.retry, onPress: () => void refetchRequests() }}
+      />
+    </View>
+  ) : requestItems.length > 0 ? (
+    <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
+      <SectionHeader first title={t.inbox.requestsTitle} />
+      <ListGroup>
+        {requestItems.map((request) => (
+          <FriendRow
+            key={request.id}
+            user={request.user}
+            subtitle={format(t.inbox.requestCaption, { name: request.user.displayName })}
+            message={request.message}
+            onPress={() =>
+              router.push({ pathname: '/users/[id]', params: { id: request.user.id } })
+            }
+            onReport={() =>
+              router.push(reportHref('friendRequest', request.id, request.user.displayName))
+            }
+            actions={
+              <>
+                <Button
+                  label={t.friends.accept}
+                  accessibilityLabel={format(t.friends.acceptA11y, {
+                    name: request.user.displayName,
+                  })}
+                  variant="tonal"
+                  size="sm"
+                  disabled={accept.isPending || ignore.isPending}
+                  onPress={() => acceptRequest(request)}
+                />
+                <Button
+                  label={t.friends.ignore}
+                  accessibilityLabel={format(t.friends.ignoreA11y, {
+                    name: request.user.displayName,
+                  })}
+                  variant="plain"
+                  size="sm"
+                  disabled={accept.isPending || ignore.isPending}
+                  onPress={() => {
+                    setActionError(null);
+                    ignore.mutate(request.id, { onError });
+                  }}
+                />
+              </>
+            }
+          />
+        ))}
+      </ListGroup>
+    </View>
+  ) : null;
 
   function empty() {
     if (hasNextPage) return <InboxSkeleton />;
     const { title, message } = emptyTexts[filter];
     return (
       <EmptyState
-        icon="conversations"
         title={title}
         message={message}
         action={
@@ -255,11 +257,7 @@ export default function InboxScreen() {
           <AgendaButton />
         </View>
         <InboxFilters value={filter} onChange={setFilter} />
-        {actionError ? (
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {actionError}
-          </Text>
-        ) : null}
+        {actionError ? <Banner live message={actionError} /> : null}
       </View>
       {inbox.isPending || (inbox.isError && !inbox.data) ? (
         // Loading and error states stay above the floating tab bar.
@@ -331,12 +329,7 @@ export default function InboxScreen() {
             </View>
           }
           refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-            />
+            <RefreshControl {...pull} tintColor={colors.primary} colors={[colors.primary]} />
           }
         />
       )}

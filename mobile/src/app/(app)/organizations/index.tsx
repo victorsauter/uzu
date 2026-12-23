@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useGuardedRouter } from '@/lib/navigation';
 import { useOrganizationSearch } from '@/api/organizations';
 import { ListScreen, OrganizationCard, SkeletonList, TextField } from '@/components';
-import { useDebouncedValue } from '@/lib/hooks';
+import { useDebouncedValue, usePullToRefresh } from '@/lib/hooks';
 import { t } from '@/strings';
 
 /**
@@ -16,6 +16,7 @@ export default function FindOrganizationScreen() {
   const [text, setText] = useState('');
   const query = useDebouncedValue(text.trim(), 400);
   const results = useOrganizationSearch(query);
+  const pull = usePullToRefresh(() => results.refetch());
 
   const status = results.isPending
     ? 'loading'
@@ -40,6 +41,8 @@ export default function FindOrganizationScreen() {
           maxLength={80}
         />
       }
+      testID="organizations"
+      {...pull}
       status={status}
       loading={<SkeletonList shape="card" count={3} testID="organizations-skeleton" />}
       error={{ error: results.error, onRetry: () => results.refetch() }}

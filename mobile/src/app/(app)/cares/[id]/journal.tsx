@@ -1,10 +1,11 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 
-import { useCare } from '@/api/care';
+import { useCare, useCareJournal } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
 import { useSession } from '@/auth';
-import { CareJournal, DetailScreen, ErrorState } from '@/components';
+import { CareJournal, DetailScreen, ErrorState, SkeletonList } from '@/components';
 import { journalRights } from '@/lib/care';
+import { usePullToRefresh } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { t } from '@/strings';
 
@@ -21,19 +22,38 @@ export default function CareJournalScreen() {
   const router = useGuardedRouter();
   const care = useCare(id);
   const myDogs = useMyDogs();
+  const journal = useCareJournal(id);
+  const pull = usePullToRefresh(() =>
+    Promise.all([care.refetch(), myDogs.refetch(), journal.refetch()]),
+  );
 
-  if (care.isPending) return <DetailScreen status="loading" />;
+  if (care.isPending) {
+    return (
+      <DetailScreen
+        status="loading"
+        loading={<SkeletonList shape="card" count={1} testID="care-journal-skeleton" />}
+      />
+    );
+  }
   if (care.isError) {
     return (
       <DetailScreen
         status="error"
-        error={<ErrorState error={care.error} onRetry={() => care.refetch()} />}
+        error={
+          <ErrorState
+            error={care.error}
+            notFoundTitle={t.care.notFoundTitle}
+            onRetry={() => care.refetch()}
+          />
+        }
       />
     );
   }
   const { canAdd, iAmCarer } = journalRights(care.data, user?.id, myDogs.data ?? []);
   return (
     <DetailScreen
+      testID="care-journal"
+      {...pull}
       actionBar={
         canAdd
           ? {

@@ -684,20 +684,16 @@ describe('a care', () => {
 
     await chooseFromMenu(t.care.careActionsA11y, t.care.cancelCare);
     await fireEvent.changeText(screen.getByLabelText(t.care.cancelReasonLabel), 'Imprévu');
+    // Who is told is written above the button, which cancels in one step.
+    expect(
+      screen.getByText(format(t.care.cancelCareMessage, { name: otherUser.displayName })),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: t.care.cancelConfirm }));
-    await waitFor(() => expect(alert).toHaveBeenCalled());
-    // The confirmation says who is told.
-    expect(alert.mock.calls.at(-1)![1]).toBe(
-      format(t.care.cancelCareMessage, { name: otherUser.displayName }),
-    );
-    await pressAlertButton(alert, t.care.cancelCare);
 
-    await waitFor(() =>
-      expect(calls.find((call) => call.path === `${path}/cancel`)?.json).toEqual({
-        reason: 'Imprévu',
-      }),
-    );
     expect(await screen.findByText(t.enums.CareStatus.Cancelled)).toBeTruthy();
+    const cancellations = calls.filter((call) => call.path === `${path}/cancel`);
+    expect(cancellations.map((call) => call.json)).toEqual([{ reason: 'Imprévu' }]);
+    expect(alert).not.toHaveBeenCalled();
   });
 
   it('offers no cancellation once it is completed', async () => {
@@ -781,7 +777,7 @@ describe('the care detail layout', () => {
       'GET /api/v1/me/dogs': () => ok([testDog]),
       [`GET /api/v1/cares/${ongoing.id}`]: () => ok(ongoing),
     });
-    expect(await screen.findByLabelText(new RegExp(`^${t.care.factPlace}, `))).toBeTruthy();
+    expect(await screen.findByLabelText(new RegExp(`^${t.care.factPlace} : `))).toBeTruthy();
     expect(screen.queryByTestId('action-bar-primary')).toBeNull();
   });
 });

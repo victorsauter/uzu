@@ -67,7 +67,10 @@ describe('ReviewPrompt', () => {
 
     expect(backgroundAround(screen.getByText(t.review.promptTitle))).toBe(colors.primarySoft);
     const leave = screen.getByRole('button', { name: t.review.leave });
-    expect(StyleSheet.flatten(leave.props.style).backgroundColor).toBe(colors.primarySoft);
+    expect(StyleSheet.flatten(leave.props.style)).toMatchObject({
+      backgroundColor: colors.primarySoft,
+      minHeight: lightTheme.controlHeights.sm,
+    });
     await fireEvent.press(leave);
     expect(onLeave).toHaveBeenCalled();
   });

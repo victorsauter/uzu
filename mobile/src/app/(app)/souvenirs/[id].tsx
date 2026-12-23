@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, RefreshControl, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
@@ -24,11 +24,13 @@ import {
   ActionMenu,
   AudiencePicker,
   Avatar,
+  Banner,
   Button,
   Card,
   CommentComposer,
   CommentRow,
   ErrorState,
+  InlineLoading,
   isNotFoundError,
   ListGroup,
   ListRow,
@@ -39,11 +41,12 @@ import {
   SwitchRow,
   Text,
   TextField,
+  useRefreshControl,
   type ActionMenuAction,
   type ScreenProps,
 } from '@/components';
 import { isDogOwner } from '@/lib/dogMembers';
-import { useFocusedRouter } from '@/lib/hooks';
+import { useFocusedRouter, usePullToRefresh } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
 import { format, plural, t } from '@/strings';
@@ -54,17 +57,17 @@ import { useTheme } from '@/theme';
  * that may be untagged, the people who put a paw and the comments, with the comment composer docked
  * at the bottom as in a thread (« Publier » is the one primary button). The author's tools (edit
  * the text, the audience and « Afficher dans le fil », delete) and « Signaler » are in the « … »
- * menu; while the author edits, the docked bar is « Enregistrer » (primary) and « Annuler »
- * instead of the composer. A souvenir that was deleted, removed or is hidden from me (404) says it
+ * menu; while the author edits, the edit form takes the place of the whole detail and the docked
+ * bar is « Enregistrer » (primary) and « Annuler » instead of the composer. The refusal of an action
+ * is a banner at the top. A souvenir that was deleted, removed or is hidden from me (404) says it
  * is no longer available.
  */
 export default function SouvenirScreen() {
   const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
   const souvenir = useSouvenir(id);
   const comments = useSouvenirComments(id);
-  const { colors } = useTheme();
-  // Pulled by the person only: background refetches do not show the spinner.
-  const [refreshing, setRefreshing] = useState(false);
+  const pull = usePullToRefresh(() => Promise.all([souvenir.refetch(), comments.refetch()]));
+  const refreshControl = useRefreshControl(pull.refreshing, pull.onRefresh);
 
   if (souvenir.isPending) {
     return (
@@ -91,21 +94,7 @@ export default function SouvenirScreen() {
       souvenir={souvenir.data}
       // « Modifier le souvenir » of the feed card opens the souvenir in edit mode (the author only).
       editOnOpen={edit === '1'}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={async () => {
-            setRefreshing(true);
-            try {
-              await Promise.all([souvenir.refetch(), comments.refetch()]);
-            } finally {
-              setRefreshing(false);
-            }
-          }}
-          tintColor={colors.primary}
-          colors={[colors.primary]}
-        />
-      }
+      refreshControl={refreshControl}
     />
   );
 }
@@ -124,7 +113,7 @@ function SouvenirContent({
   souvenir: Souvenir;
   /** Open on the edit form (ignored when I am not the author). */
   editOnOpen: boolean;
-  refreshControl: NonNullable<ScreenProps['refreshControl']>;
+  refreshControl: ScreenProps['refreshControl'];
 }) {
   const { spacing } = useTheme();
   const router = useGuardedRouter();
@@ -182,6 +171,7 @@ function SouvenirContent({
   }
 
   function startEditing() {
+    setActionError(null);
     update.reset();
     setDraft({ text: souvenir.text, audience: souvenir.audience, showInFeed: souvenir.showInFeed });
     setEditing(true);
@@ -206,9 +196,13 @@ function SouvenirContent({
       router.push(reportHref('souvenir', souvenir.id, souvenir.author.displayName));
   }
 
+  // One refusal at a time: of the edit while editing, of an action on the detail otherwise.
+  const refusal = editing ? (update.isError ? errorMessage(update.error) : null) : actionError;
+
   return (
     <Screen
       testID="souvenir-detail"
+      scrollToTopOn={refusal}
       edges={['left', 'right', 'bottom']}
       refreshControl={refreshControl}
       contentStyle={{ gap: 0 }}
@@ -244,64 +238,60 @@ function SouvenirContent({
     >
       <Stack.Screen options={{ title: t.souvenir.detailTitle }} />
 
-      <View style={{ gap: spacing.md }}>
-        <View style={{ alignSelf: 'flex-end' }}>
-          <ActionMenu
-            testID="souvenir-menu"
-            label={format(t.souvenir.actionsA11y, { name: souvenir.author.displayName })}
-            actions={menuActions}
-            onAction={onMenuAction}
-          />
+      {refusal ? (
+        <View style={{ marginBottom: spacing.lg }}>
+          <Banner live message={refusal} />
         </View>
-        <SouvenirCard souvenir={souvenir} />
-      </View>
+      ) : null}
 
       {editing ? (
-        <View style={{ marginTop: spacing.xl }}>
-          <SectionHeader first title={t.souvenir.editTitle} />
-          <EditForm
-            draft={draft}
-            onChange={setDraft}
-            error={update.isError ? errorMessage(update.error) : null}
-          />
-        </View>
-      ) : null}
-
-      {untaggable.length > 0 ? (
         <View>
-          <SectionHeader title={t.souvenir.dogsOfSouvenir} />
-          <ListGroup>
-            {untaggable.map((dog) => (
-              <ListRow
-                key={dog.id}
-                title={dog.name}
-                accessibilityLabel={dog.name}
-                trailing={
-                  <Button
-                    label={t.souvenir.untag}
-                    accessibilityLabel={format(t.souvenir.untagA11y, { name: dog.name })}
-                    variant="dangerSoft"
-                    size="sm"
-                    loading={untag.isPending && untag.variables === dog.id}
-                    onPress={() => confirmUntag(dog.id, dog.name)}
-                  />
-                }
+          <SectionHeader first title={t.souvenir.editTitle} />
+          <EditForm draft={draft} onChange={setDraft} />
+        </View>
+      ) : (
+        <>
+          <View style={{ gap: spacing.md }}>
+            <View style={{ alignSelf: 'flex-end' }}>
+              <ActionMenu
+                testID="souvenir-menu"
+                label={format(t.souvenir.actionsA11y, { name: souvenir.author.displayName })}
+                actions={menuActions}
+                onAction={onMenuAction}
               />
-            ))}
-          </ListGroup>
-        </View>
-      ) : null}
+            </View>
+            <SouvenirCard souvenir={souvenir} />
+          </View>
 
-      {actionError ? (
-        <View style={{ marginTop: spacing.md }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {actionError}
-          </Text>
-        </View>
-      ) : null}
+          {untaggable.length > 0 ? (
+            <View>
+              <SectionHeader title={t.souvenir.dogsOfSouvenir} />
+              <ListGroup>
+                {untaggable.map((dog) => (
+                  <ListRow
+                    key={dog.id}
+                    title={dog.name}
+                    accessibilityLabel={dog.name}
+                    trailing={
+                      <Button
+                        label={t.souvenir.untag}
+                        accessibilityLabel={format(t.souvenir.untagA11y, { name: dog.name })}
+                        variant="dangerSoft"
+                        size="sm"
+                        loading={untag.isPending && untag.variables === dog.id}
+                        onPress={() => confirmUntag(dog.id, dog.name)}
+                      />
+                    }
+                  />
+                ))}
+              </ListGroup>
+            </View>
+          ) : null}
 
-      <Paws souvenir={souvenir} />
-      <Comments souvenir={souvenir} mine={mine} />
+          <Paws souvenir={souvenir} />
+          <Comments souvenir={souvenir} mine={mine} onRefusal={setActionError} />
+        </>
+      )}
     </Screen>
   );
 }
@@ -309,11 +299,9 @@ function SouvenirContent({
 /** The three things the author may change after publishing: the text, the audience, « Afficher dans le fil ». */
 function EditForm({
   draft,
-  error,
   onChange,
 }: {
   draft: EditChanges;
-  error: string | null;
   onChange: (draft: EditChanges) => void;
 }) {
   const { spacing } = useTheme();
@@ -339,14 +327,12 @@ function EditForm({
         value={draft.showInFeed}
         onValueChange={(showInFeed) => onChange({ ...draft, showInFeed })}
       />
-      {error ? (
-        <Text color="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
     </Card>
   );
 }
+
+/** Placeholders drawn while the people who put a paw are read, at most. */
+const PAWS_SKELETON_MAX = 4;
 
 /** « Voir qui a mis une patte »: the people, read only when asked for. */
 function Paws({ souvenir }: { souvenir: Souvenir }) {
@@ -367,7 +353,11 @@ function Paws({ souvenir }: { souvenir: Souvenir }) {
       />
       {shown ? (
         paws.isPending ? (
-          <Text color="textMuted">{t.common.loading}</Text>
+          <SkeletonList
+            shape="listItem"
+            count={Math.min(souvenir.pawCount, PAWS_SKELETON_MAX)}
+            testID="paws-skeleton"
+          />
         ) : paws.isError ? (
           <Text color="danger" accessibilityLiveRegion="polite">
             {t.souvenir.pawsFailed}
@@ -393,23 +383,31 @@ function Paws({ souvenir }: { souvenir: Souvenir }) {
 }
 
 /** The comments, oldest first, with the older pages on demand. The composer is the docked bar. */
-function Comments({ souvenir, mine }: { souvenir: Souvenir; mine: boolean }) {
+function Comments({
+  souvenir,
+  mine,
+  onRefusal,
+}: {
+  souvenir: Souvenir;
+  mine: boolean;
+  /** The API refused to delete a comment (`null` when a new attempt starts): shown by the screen. */
+  onRefusal: (message: string | null) => void;
+}) {
   const router = useGuardedRouter();
   const { spacing } = useTheme();
   const comments = useSouvenirComments(souvenir.id);
   const remove = useDeleteComment(souvenir.id);
-  const [error, setError] = useState<string | null>(null);
   const items = commentsOldestFirst(comments.data);
 
   function confirmDelete(comment: Comment) {
-    setError(null);
+    onRefusal(null);
     Alert.alert(t.souvenir.commentDeleteTitle, t.souvenir.commentDeleteMessage, [
       { text: t.common.cancel, style: 'cancel' },
       {
         text: t.common.delete,
         style: 'destructive',
         onPress: () =>
-          remove.mutate(comment.id, { onError: (cause) => setError(errorMessage(cause)) }),
+          remove.mutate(comment.id, { onError: (cause) => onRefusal(errorMessage(cause)) }),
       },
     ]);
   }
@@ -418,7 +416,7 @@ function Comments({ souvenir, mine }: { souvenir: Souvenir; mine: boolean }) {
     <View>
       <SectionHeader title={t.souvenir.commentsTitle} />
       {comments.isPending ? (
-        <Text color="textMuted">{t.common.loading}</Text>
+        <InlineLoading />
       ) : comments.isError ? (
         <View style={{ gap: spacing.sm }}>
           <Text color="danger" accessibilityLiveRegion="polite">
@@ -466,13 +464,6 @@ function Comments({ souvenir, mine }: { souvenir: Souvenir; mine: boolean }) {
           )}
         </View>
       )}
-      {error ? (
-        <View style={{ marginTop: spacing.md }}>
-          <Text color="danger" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 }

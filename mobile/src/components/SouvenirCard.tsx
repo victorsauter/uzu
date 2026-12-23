@@ -55,7 +55,7 @@ export interface SouvenirCardProps {
  * else's. The souvenir's own screen (no `onOpen`) draws its menu above the card, so the card has none.
  */
 export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
-  const { spacing, postCard } = useTheme();
+  const { spacing, radii, postCard, typography } = useTheme();
   const router = useGuardedRouter();
   const { user } = useSession();
   const deletePhoto = useDeleteSouvenirPhoto(souvenir.id);
@@ -90,21 +90,27 @@ export function SouvenirCard({ souvenir, onOpen }: SouvenirCardProps) {
           paddingRight: detail ? spacing.lg : postCard.headerPaddingRight,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={format(t.souvenir.authorA11y, { name: author.displayName })}
+        {/* The name beside it is the one link to the profile: a screen reader skips the avatar. */}
+        <PressableScale
+          testID="souvenir-avatar"
           onPress={openAuthor}
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          hitSlop={hitSlopFor(postCard.avatar)}
+          style={{ borderRadius: radii.pill }}
         >
-          <Avatar name={author.displayName} photo={author} size="post" />
-        </Pressable>
+          <Avatar name={author.displayName} photo={author} size="post" decorative />
+        </PressableScale>
         <View style={{ flex: 1 }}>
-          <Pressable
+          <PressableScale
             accessibilityRole="button"
             accessibilityLabel={format(t.souvenir.authorA11y, { name: author.displayName })}
             onPress={openAuthor}
+            hitSlop={hitSlopFor(typography.bodyStrong.lineHeight)}
           >
             <Text variant="bodyStrong">{author.displayName}</Text>
-          </Pressable>
+          </PressableScale>
           <Text variant="caption" color="textMuted">
             {souvenir.editedAt
               ? `${formatRelative(souvenir.createdAt)} · ${t.souvenir.editedMark}`

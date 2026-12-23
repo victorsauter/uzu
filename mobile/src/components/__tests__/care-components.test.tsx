@@ -6,36 +6,10 @@ import { careFixture, careRequestFixture } from '@/test/fixtures';
 import { renderWithTheme } from '@/test/render';
 import { darkColors, lightColors, radii } from '@/theme';
 
-import { AgendaEntryRow, CareDisclaimer, CareFacts } from '..';
+import { AgendaEntryRow, CareDisclaimer } from '..';
 
 const style = (el: { props: { style?: unknown } }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
-
-describe('CareFacts', () => {
-  it('draws one quiet cell per fact: caption label over a label value, on surfaceMuted', async () => {
-    await renderWithTheme(
-      <CareFacts
-        facts={[
-          { label: 'Lieu', value: 'Chez le gardien' },
-          { label: 'Secteur', value: 'Vers Altkirch' },
-        ]}
-      />,
-    );
-    const cell = screen.getByLabelText('Lieu, Chez le gardien');
-    expect(style(cell)).toMatchObject({
-      backgroundColor: lightColors.surfaceMuted,
-      borderRadius: radii.md,
-    });
-    expect(style(cell)).not.toHaveProperty('shadowOpacity');
-    expect(screen.getByText('Secteur')).toBeTruthy();
-    expect(screen.getByText('Vers Altkirch')).toBeTruthy();
-  });
-
-  it('draws nothing without facts', async () => {
-    await renderWithTheme(<CareFacts facts={[]} testID="facts" />);
-    expect(screen.queryByTestId('facts')).toBeNull();
-  });
-});
 
 describe('CareDisclaimer', () => {
   it.each([

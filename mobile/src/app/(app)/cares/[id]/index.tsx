@@ -1,10 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { View, type ScrollViewInstance } from 'react-native';
 
 import { isCareOngoing, useCancelCare, useCare, useCareRequest } from '@/api/care';
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
+import { careKeys, souvenirKeys } from '@/api/keys';
 import type { Care, UserSummary } from '@/api/types';
 import { useSession } from '@/auth';
 import {
@@ -13,10 +15,10 @@ import {
   Badge,
   Banner,
   Button,
-  CareFacts,
   CareJournal,
   DetailScreen,
   ErrorState,
+  FactGrid,
   LegalCategoryBadge,
   ListGroup,
   ListRow,
@@ -37,6 +39,7 @@ import {
   journalRights,
 } from '@/lib/care';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
+import { usePullToRefresh } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -51,9 +54,9 @@ function statusTone(care: Care, now: Date): BadgeTone {
  * A confirmed care, on the detail template (charter 5.1): who looks after which dogs, when, where
  * (never an address), and where it stands (« À venir », « En cours », « Terminée », « Annulée »).
  * Its carer, the request's creator and the owners of its dogs may cancel it before its end, with an
- * optional reason, after a confirmation that says who is told. « Annuler la garde » is in the « … »
- * menu: it opens the reason field and the red confirmation. « Voir la demande » stays a `tonal`
- * button in the content; the screen has no primary action.
+ * optional reason. « Annuler la garde » is in the « … » menu: it brings the reason field into view,
+ * focused, with who is told and the red button that cancels (one step, no second confirmation).
+ * « Voir la demande » stays a `tonal` button in the content; the screen has no primary action.
  */
 export default function CareScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -66,6 +69,19 @@ export default function CareScreen() {
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // Set by the menu, until the cancellation block it opens is laid out and scrolled to.
+  const revealCancel = useRef(false);
+  const queryClient = useQueryClient();
+  const requestId = care.data?.careRequestId;
+  const pull = usePullToRefresh(() =>
+    Promise.all([
+      care.refetch(),
+      myDogs.refetch(),
+      queryClient.invalidateQueries({ queryKey: souvenirKeys.ofCare(id) }),
+      requestId ? queryClient.invalidateQueries({ queryKey: careKeys.request(requestId) }) : null,
+    ]),
+  );
 
   if (care.isPending) {
     return (
@@ -79,7 +95,13 @@ export default function CareScreen() {
     return (
       <DetailScreen
         status="error"
-        error={<ErrorState error={care.error} onRetry={() => care.refetch()} />}
+        error={
+          <ErrorState
+            error={care.error}
+            notFoundTitle={t.care.notFoundTitle}
+            onRetry={() => care.refetch()}
+          />
+        }
       />
     );
   }
@@ -114,26 +136,12 @@ export default function CareScreen() {
     );
   }
 
-  function confirmCancel() {
+  function cancelCare() {
     setActionError(null);
-    Alert.alert(
-      t.care.cancelCareTitle,
-      otherParty
-        ? format(t.care.cancelCareMessage, { name: otherParty.displayName })
-        : t.care.cancelCareMessageOthers,
-      [
-        { text: t.care.keep, style: 'cancel' },
-        {
-          text: t.care.cancelCare,
-          style: 'destructive',
-          onPress: () =>
-            cancel.mutate(reason, {
-              onSuccess: () => setCancelling(false),
-              onError: (error) => setActionError(errorMessage(error)),
-            }),
-        },
-      ],
-    );
+    cancel.mutate(reason, {
+      onSuccess: () => setCancelling(false),
+      onError: (error) => setActionError(errorMessage(error)),
+    });
   }
 
   // Destructive actions go to the « … » menu (charter 5.1).
@@ -144,15 +152,27 @@ export default function CareScreen() {
   function onMenuAction(action: string) {
     if (action !== 'cancelCare') return;
     setActionError(null);
+    revealCancel.current = true;
     setCancelling(true);
+  }
+
+  /** The block ends the page: its end in view is the whole block in view. Once per opening. */
+  function showCancelBlock() {
+    if (!revealCancel.current) return;
+    revealCancel.current = false;
+    scrollRef.current?.scrollToEnd({ animated: true });
   }
 
   return (
     <DetailScreen
       testID="care"
+      scrollRef={scrollRef}
+      scrollToTopOn={actionError}
+      {...pull}
       header={
         <View style={{ gap: spacing.md }}>
           <Stack.Screen options={{ title: enumLabel('CareKind', data.kind) }} />
+          {actionError ? <Banner live message={actionError} /> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             <Badge label={careStatusLabel(data, now)} tone={statusTone(data, now)} />
           </View>
@@ -177,7 +197,7 @@ export default function CareScreen() {
             ) : null}
           </View>
           <Text color="textMuted">{formatCarePeriod(data.startsAt, data.endsAt, now)}</Text>
-          <CareFacts
+          <FactGrid
             facts={[
               {
                 label: t.care.factPlace,
@@ -262,25 +282,30 @@ export default function CareScreen() {
         />
         {canCancel && cancelling ? (
           // The confirmation step of the cancellation: the one place where red is filled.
-          <View style={{ gap: spacing.md }}>
+          <View testID="care-cancel" style={{ gap: spacing.md }} onLayout={showCancelBlock}>
             <TextField
               label={t.care.cancelReasonLabel}
               optional
+              autoFocus
               value={reason}
               onChangeText={setReason}
               maxLength={careLimits.cancelReason}
               multiline
             />
+            <Text color="textMuted">
+              {otherParty
+                ? format(t.care.cancelCareMessage, { name: otherParty.displayName })
+                : t.care.cancelCareMessageOthers}
+            </Text>
             <Button
               label={t.care.cancelConfirm}
               variant="danger"
               loading={cancel.isPending}
-              onPress={confirmCancel}
+              onPress={cancelCare}
             />
             <Button label={t.care.keep} variant="tonal" onPress={() => setCancelling(false)} />
           </View>
         ) : null}
-        {actionError ? <Banner tone="danger" message={actionError} /> : null}
       </View>
     </DetailScreen>
   );

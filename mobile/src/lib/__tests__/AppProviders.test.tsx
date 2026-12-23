@@ -1,12 +1,14 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import { useFonts } from 'expo-font';
 import { SplashScreen } from 'expo-router';
-import { StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
+import { cacheStorage, createCacheStorage } from '@/api/cacheStorage';
 import { Text as AppText } from '@/components';
 import { t } from '@/strings';
 import { fonts } from '@/theme';
 
+import { BackupExclusion } from '../../../modules/backup-exclusion';
 import { AppProviders } from '../AppProviders';
 
 // Outside the router's test renderer, the provider waits for native insets: use the library's mock.
@@ -110,5 +112,36 @@ describe('AppProviders', () => {
     expect(screen.getByText(t.errors.configTitle)).toBeTruthy();
     expect(screen.getByText(message)).toBeTruthy();
     expect(screen.queryByText('app')).toBeNull();
+  });
+});
+
+describe('AppProviders, saved cache of an earlier version (ADR 0076)', () => {
+  const files = jest.requireMock<{ __files: Set<string> }>('expo-file-system').__files;
+  const exclude = jest.mocked(BackupExclusion!.prepareDirectoryAsync);
+
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    // The storage of the app gets ready once per launch: a new one makes each test a new launch.
+    jest.spyOn(cacheStorage, 'prepare').mockImplementation(createCacheStorage().prepare);
+    files.add('file:///documents/SQLite/ExpoSQLiteStorage');
+    files.add('file:///documents/SQLite/ExpoSQLiteStorage-wal');
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    files.clear();
+  });
+
+  it.each([
+    ['nobody is signed in', undefined],
+    ['the configuration is wrong', 'missingApiUrl'],
+  ] as const)('leaves the device backups at start-up when %s', async (_case, configError) => {
+    await render(
+      <AppProviders configError={configError}>
+        <Text>app</Text>
+      </AppProviders>,
+    );
+
+    await waitFor(() => expect(files.size).toBe(0));
+    expect(exclude).toHaveBeenCalledTimes(1);
   });
 });

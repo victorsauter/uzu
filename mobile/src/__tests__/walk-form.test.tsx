@@ -7,6 +7,7 @@ import { validateWalk, emptyWalkForm, toCreateWalkRequest } from '@/lib/forms';
 import { t } from '@/strings';
 import { authResponse, testUser, walkDetail } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { topHeader } from '@/test/nodes';
 import { placeMeetingPoint } from '@/test/walkForm';
 
 const APP_DIR = './src/app';
@@ -343,6 +344,25 @@ describe('walk form on the form template (charter 6.6)', () => {
     expect(screen.getByTestId('action-bar-primary')).toHaveTextContent(t.walk.create);
     expect(screen.getAllByRole('button', { name: t.walk.create })).toHaveLength(1);
     expect(screen.queryByTestId('action-bar-note')).toBeNull();
+  });
+
+  it.each([
+    ['while it loads', () => new Promise<Response>(() => {}), null],
+    ['when it is not found', () => problemResponse(404), t.walk.notFoundTitle],
+    [
+      'when I am not the organizer',
+      () => ok({ ...created, isOrganizer: false }),
+      t.walk.notOrganizer,
+    ],
+  ])('has the header of the form %s', async (_case, answer, message) => {
+    mockApi({ [`GET /api/v1/walks/${created.id}`]: answer });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/walks/${created.id}/edit` });
+
+    if (message) expect(await screen.findByText(message)).toBeTruthy();
+    await waitFor(() =>
+      expect(topHeader()).toMatchObject({ title: t.walk.editTitle, hideBackButton: true }),
+    );
   });
 
   it('docks « Enregistrer » on edit, without the weekly switch', async () => {

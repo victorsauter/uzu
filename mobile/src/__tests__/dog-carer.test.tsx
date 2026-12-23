@@ -19,6 +19,7 @@ import {
 } from '@/test/fixtures';
 import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { pressHeaderItem, topHeader } from '@/test/nodes';
 import { renderWithTheme } from '@/test/render';
 
 const APP_DIR = './src/app';
@@ -145,6 +146,9 @@ describe('the dog page of a regular carer', () => {
     await renderRouter(APP_DIR, { initialUrl: `/dogs/${testDog.id}/invite` });
     expect(await screen.findByText(t.errors['dog.forbidden'])).toBeTruthy();
     expect(screen.queryByText(t.dogInvitation.roleTitle)).toBeNull();
+    // A sheet always has its « Annuler ».
+    expect(topHeader().title).toBe(t.dogInvitation.screenTitle);
+    await pressHeaderItem(t.common.cancel);
   });
 });
 

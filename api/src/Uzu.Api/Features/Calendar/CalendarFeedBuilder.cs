@@ -28,7 +28,7 @@ public sealed record CalendarEvent(
 /// <summary>
 /// Builds a member's calendar feed (V2 spec §4.18, ADR 0059): exactly their Agenda, that is the walks <c>GET /me/walks</c>
 /// returns (organised, or registered with a pending or accepted registration) and the cares <c>GET /me/cares</c> returns
-/// (owner side or carer, through <see cref="CareEndpoints.VisibleTo"/>), without the cancelled ones, from
+/// (owner side or carer, through <see cref="CareQueries.VisibleTo"/>), without the cancelled ones, from
 /// <see cref="PastDays"/> days ago to the last upcoming one, <see cref="MaxEvents"/> at most (the nearest to now are kept).
 /// Texts are French, like the notifications, and never name another member.
 /// </summary>

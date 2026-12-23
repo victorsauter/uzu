@@ -72,7 +72,7 @@ public static class DogInvitationEndpoints
         // invitations together (V2 spec §4.9).
         var userId = principal.GetUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var (dog, _, problem) = await DogEndpoints.FindDogForAsync(db, id, userId, RightToInvite(request.Role), cancellationToken, forUpdate: true);
+        var (dog, _, problem) = await DogAccess.FindDogForAsync(db, id, userId, RightToInvite(request.Role), cancellationToken, forUpdate: true);
         if (dog is null)
         {
             return problem!;
@@ -91,7 +91,7 @@ public static class DogInvitationEndpoints
             CreatedById = userId,
             Role = request.Role,
             TokenHash = DogInvitation.Hash(token),
-            ExpiresAt = TruncateToMicroseconds(now + DogInvitation.Lifetime),
+            ExpiresAt = (now + DogInvitation.Lifetime).TruncateToMicroseconds(),
         };
         db.DogInvitations.Add(invitation);
         await db.SaveChangesAsync(cancellationToken);
@@ -105,7 +105,7 @@ public static class DogInvitationEndpoints
     private static async Task<Results<Ok<List<DogInvitationResponse>>, ProblemHttpResult>> ListInvitations(
         Guid id, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
-        var (dog, link, problem) = await DogEndpoints.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanManageCarers, cancellationToken);
+        var (dog, link, problem) = await DogAccess.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanManageCarers, cancellationToken);
         if (dog is null)
         {
             return problem!;
@@ -124,7 +124,7 @@ public static class DogInvitationEndpoints
     private static async Task<Results<NoContent, ProblemHttpResult>> RevokeInvitation(
         Guid id, Guid invitationId, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
-        var (dog, link, problem) = await DogEndpoints.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanManageCarers, cancellationToken);
+        var (dog, link, problem) = await DogAccess.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanManageCarers, cancellationToken);
         if (dog is null)
         {
             return problem!;
@@ -225,14 +225,14 @@ public static class DogInvitationEndpoints
         }
 
         // Owner links count towards the 20 dogs, carer links have their own cap (V2 spec §4.9).
-        if (invitation!.Role == DogMemberRole.Owner && await DogEndpoints.HasReachedLimitAsync(db, userId, cancellationToken))
+        if (invitation!.Role == DogMemberRole.Owner && await DogWrites.HasReachedLimitAsync(db, userId, cancellationToken))
         {
-            return DogEndpoints.LimitReached();
+            return DogWrites.LimitReached();
         }
 
-        if (invitation.Role == DogMemberRole.Carer && await DogEndpoints.HasReachedCarerLimitAsync(db, userId, cancellationToken))
+        if (invitation.Role == DogMemberRole.Carer && await DogWrites.HasReachedCarerLimitAsync(db, userId, cancellationToken))
         {
-            return DogEndpoints.CarerLimitReached();
+            return DogWrites.CarerLimitReached();
         }
 
         // Never primary: the dog already has its primary owner.
@@ -245,24 +245,6 @@ public static class DogInvitationEndpoints
         var accepted = await db.Dogs.AsNoTracking().WithMembers().SingleAsync(d => d.Id == dog.Id, cancellationToken);
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
         return TypedResults.Ok(DogResponse.From(accepted, hidden, userId));
-    }
-
-    /// <summary>
-    /// Revokes, like an explicit revocation, the unused invitations of the dog that <paramref name="authorId"/> created:
-    /// all of them, or those for <paramref name="onlyRole"/>. Called when the author is removed from the dog or hands over
-    /// the primary role (ADR 0072), in that transaction and under the dog lock; not when they leave by themselves or delete
-    /// their account (ADR 0042, decision 3).
-    /// </summary>
-    internal static Task<int> RevokeUnusedOfAuthorAsync(
-        UzuDbContext db, Guid dogId, Guid authorId, DogMemberRole? onlyRole, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        var unused = db.DogInvitations.Where(i => i.DogId == dogId && i.CreatedById == authorId && i.UsedAt == null && i.RevokedAt == null);
-        if (onlyRole is { } role)
-        {
-            unused = unused.Where(i => i.Role == role);
-        }
-
-        return unused.ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedAt, now), cancellationToken);
     }
 
     /// <summary>The row of the matrix that creating or revoking an invitation for <paramref name="role"/> needs (V2 spec §4.9).</summary>
@@ -297,7 +279,4 @@ public static class DogInvitationEndpoints
     private static ProblemHttpResult NotFound() => Problems.NotFound(ErrorCodes.InvitationNotFound, "The invitation does not exist or was revoked.");
 
     private static ProblemHttpResult AlreadyUsed() => Problems.Conflict(ErrorCodes.InvitationAlreadyUsed, "The invitation has already been used.");
-
-    private static DateTimeOffset TruncateToMicroseconds(DateTimeOffset value) =>
-        value.AddTicks(-(value.Ticks % TimeSpan.TicksPerMicrosecond)).ToUniversalTime();
 }

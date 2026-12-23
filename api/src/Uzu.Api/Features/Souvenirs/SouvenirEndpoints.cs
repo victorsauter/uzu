@@ -237,14 +237,14 @@ public static class SouvenirEndpoints
         // dog_tagged (spec §4.15): after the commit, to the humans of the tagged dogs.
         await SouvenirSocial.NotifyTaggedAsync(db, notifications, souvenir.Id, userId, dogIds, cancellationToken);
 
-        var response = await LoadOneAsync(db, userId, souvenir.Id, cancellationToken);
+        var response = await SouvenirQueries.LoadOneAsync(db, userId, souvenir.Id, cancellationToken);
         return TypedResults.Created($"/api/v1/souvenirs/{souvenir.Id}", response!);
     }
 
     private static async Task<Results<Ok<SouvenirResponse>, ProblemHttpResult>> GetSouvenir(
         Guid id, ClaimsPrincipal principal, UzuDbContext db, CancellationToken cancellationToken)
     {
-        var response = await LoadOneAsync(db, principal.GetUserId(), id, cancellationToken);
+        var response = await SouvenirQueries.LoadOneAsync(db, principal.GetUserId(), id, cancellationToken);
         return response is null ? SouvenirNotFound() : TypedResults.Ok(response);
     }
 
@@ -272,7 +272,7 @@ public static class SouvenirEndpoints
         if (request.Text is { } text && text.Trim() != souvenir.Text)
         {
             souvenir.Text = text.Trim();
-            souvenir.EditedAt = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+            souvenir.EditedAt = timeProvider.GetUtcNowMicroseconds();
         }
 
         if (request.ShowInFeed is { } showInFeed)
@@ -286,7 +286,7 @@ public static class SouvenirEndpoints
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return TypedResults.Ok((await LoadOneAsync(db, userId, id, cancellationToken))!);
+        return TypedResults.Ok((await SouvenirQueries.LoadOneAsync(db, userId, id, cancellationToken))!);
     }
 
     /// <summary>
@@ -312,7 +312,7 @@ public static class SouvenirEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await PhotoEndpoints.DeleteFilesAsync(storage, files, cancellationToken);
+        await PhotoFiles.DeleteFilesAsync(storage, files, cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -356,7 +356,7 @@ public static class SouvenirEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await PhotoEndpoints.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
+        await PhotoFiles.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -407,7 +407,7 @@ public static class SouvenirEndpoints
         }
 
         var souvenirs = SouvenirQueries.VisibleTo(db, viewerId).Where(s => s.AuthorId == id);
-        return await SouvenirPageAsync(db, viewerId, souvenirs, UserSouvenirsList, before, limit, cancellationToken);
+        return await SouvenirQueries.SouvenirPageAsync(db, viewerId, souvenirs, UserSouvenirsList, before, limit, cancellationToken);
     }
 
     private static async Task<Results<Ok<SouvenirPageResponse>, ProblemHttpResult>> ListDogSouvenirs(
@@ -425,7 +425,7 @@ public static class SouvenirEndpoints
         }
 
         var souvenirs = SouvenirQueries.VisibleTo(db, viewerId).Where(s => s.Dogs.Any(d => d.DogId == id));
-        return await SouvenirPageAsync(db, viewerId, souvenirs, DogSouvenirsList, before, limit, cancellationToken);
+        return await SouvenirQueries.SouvenirPageAsync(db, viewerId, souvenirs, DogSouvenirsList, before, limit, cancellationToken);
     }
 
     private static async Task<Results<Ok<GalleryPageResponse>, ProblemHttpResult>> ListUserGallery(
@@ -464,37 +464,6 @@ public static class SouvenirEndpoints
         return await GalleryPageAsync(photos, DogGalleryList, before, limit, cancellationToken);
     }
 
-    /// <summary>One page of souvenirs, newest first, keyed on (<c>createdAt</c>, <c>id</c>).</summary>
-    internal static async Task<Results<Ok<SouvenirPageResponse>, ProblemHttpResult>> SouvenirPageAsync(
-        UzuDbContext db,
-        Guid viewerId,
-        IQueryable<Souvenir> souvenirs,
-        string list,
-        string? before,
-        int limit,
-        CancellationToken cancellationToken)
-    {
-        if (before is not null)
-        {
-            if (!PageCursor.TryDecode(before, list, out var cursor))
-            {
-                return PageCursor.Invalid();
-            }
-
-            souvenirs = souvenirs.Where(s => EF.Functions.LessThan(
-                ValueTuple.Create(s.CreatedAt, s.Id), ValueTuple.Create(cursor.At, cursor.Id)));
-        }
-
-        var page = await LoadAsync(
-            db,
-            viewerId,
-            souvenirs.OrderByDescending(s => s.CreatedAt).ThenByDescending(s => s.Id).Take(limit + 1),
-            cancellationToken);
-        var items = page.Take(limit).ToList();
-        var next = page.Count > limit ? PageCursor.Encode(list, new CursorPosition(items[^1].CreatedAt, items[^1].Id)) : null;
-        return TypedResults.Ok(new SouvenirPageResponse(items, next));
-    }
-
     /// <summary>
     /// One page of a derived gallery: newest souvenir first, then each souvenir's photos in their order, keyed on
     /// (souvenir <c>createdAt</c>, souvenir id, photo position).
@@ -527,95 +496,6 @@ public static class SouvenirEndpoints
             items.Select(p => new GalleryPhotoResponse(PhotoResponse.From(p.Photo), p.SouvenirId)).ToList(),
             next));
     }
-
-    /// <summary>The souvenir as <paramref name="viewerId"/> sees it, or null when it is not visible to them.</summary>
-    internal static async Task<SouvenirResponse?> LoadOneAsync(UzuDbContext db, Guid viewerId, Guid id, CancellationToken cancellationToken) =>
-        (await LoadAsync(db, viewerId, SouvenirQueries.VisibleTo(db, viewerId).Where(s => s.Id == id), cancellationToken)).SingleOrDefault();
-
-    /// <summary>
-    /// Builds the responses of souvenirs already filtered by <see cref="SouvenirQueries.VisibleTo"/> (and ordered), in
-    /// their order: a few queries whatever the number of souvenirs (split query, no N+1).
-    /// </summary>
-    internal static async Task<List<SouvenirResponse>> LoadAsync(
-        UzuDbContext db, Guid viewerId, IQueryable<Souvenir> souvenirs, CancellationToken cancellationToken)
-    {
-        var rows = await souvenirs.AsNoTracking()
-            .Include(s => s.Author)
-            .Include(s => s.Walk)
-            .Include(s => s.Photos.Where(p => p.RemovedAt == null).OrderBy(p => p.Position))
-            .Include(s => s.Dogs).ThenInclude(d => d.Dog).ThenInclude(d => d.Members)
-            .AsSplitQuery()
-            .ToListAsync(cancellationToken);
-        if (rows.Count == 0)
-        {
-            return [];
-        }
-
-        // Paws and comments as the viewer sees them (hidden and suspended people, removed comments excluded): three
-        // grouped queries whatever the number of souvenirs.
-        var ids = rows.Select(s => s.Id).ToList();
-        var pawCounts = await SouvenirQueries.VisiblePaws(db, viewerId)
-            .Where(r => ids.Contains(r.SouvenirId))
-            .GroupBy(r => r.SouvenirId)
-            .Select(g => new { SouvenirId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.SouvenirId, x => x.Count, cancellationToken);
-        var pawed = (await db.SouvenirReactions
-            .Where(r => r.UserId == viewerId && ids.Contains(r.SouvenirId))
-            .Select(r => r.SouvenirId)
-            .ToListAsync(cancellationToken)).ToHashSet();
-        var commentCounts = await SouvenirQueries.VisibleComments(db, viewerId)
-            .Where(c => ids.Contains(c.SouvenirId))
-            .GroupBy(c => c.SouvenirId)
-            .Select(g => new { SouvenirId = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.SouvenirId, x => x.Count, cancellationToken);
-
-        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken);
-        return rows.Select(s => ToResponse(
-            s, hidden, pawCounts.GetValueOrDefault(s.Id), pawed.Contains(s.Id), commentCounts.GetValueOrDefault(s.Id))).ToList();
-    }
-
-    private static SouvenirResponse ToResponse(
-        Souvenir souvenir, IReadOnlySet<Guid> hidden, int pawCount, bool pawedByMe, int commentCount) => ToResponse(
-        souvenir,
-        souvenir.Author,
-        souvenir.Walk is { } walk ? new SouvenirWalkResponse(walk.Id, walk.Title, walk.StartsAt) : null,
-        souvenir.Photos,
-        souvenir.Dogs.Where(d => !d.Dog.IsHidden(hidden)).Select(d => (d.CreatedAt, d.Dog)),
-        pawCount,
-        pawedByMe,
-        commentCount);
-
-    /// <summary>
-    /// Builds a response from its parts, for readers that load them in their own query (the feed): the photos not
-    /// removed, and the tags whose dog is not hidden for the reader (<see cref="DogQueries.IsHidden"/>), with
-    /// the instant of the tag. The order of photos and dogs is applied here, the same for every reader of souvenirs.
-    /// </summary>
-    internal static SouvenirResponse ToResponse(
-        Souvenir souvenir,
-        User author,
-        SouvenirWalkResponse? walk,
-        IEnumerable<Photo> photos,
-        IEnumerable<(DateTimeOffset TaggedAt, Dog Dog)> visibleTags,
-        int pawCount,
-        bool pawedByMe,
-        int commentCount) => new(
-        souvenir.Id,
-        UserSummaryResponse.From(author),
-        souvenir.Text,
-        photos.OrderBy(p => p.Position).Select(PhotoResponse.From).ToList(),
-        visibleTags
-            .OrderBy(t => t.TaggedAt).ThenBy(t => t.Dog.Name, StringComparer.Ordinal).ThenBy(t => t.Dog.Id)
-            .Select(t => DogSummaryResponse.From(t.Dog))
-            .ToList(),
-        walk,
-        souvenir.CareId,
-        souvenir.CreatedAt,
-        souvenir.EditedAt,
-        souvenir.ShowInFeed,
-        souvenir.Audience,
-        pawCount,
-        pawedByMe,
-        commentCount);
 
     /// <summary>
     /// Locks the souvenir row (<c>FOR UPDATE</c>), then checks it is visible to the caller (404) and theirs (403).

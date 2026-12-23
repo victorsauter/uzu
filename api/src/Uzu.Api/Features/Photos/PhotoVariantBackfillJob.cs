@@ -303,7 +303,7 @@ public sealed partial class PhotoVariantBackfillJob(
             return await WriteAsync(candidate, candidate.Source, derived?.Placeholder, cancellationToken) ? Outcome.Unrecoverable : Outcome.Skipped;
         }
 
-        var variantFileName = await PhotoEndpoints.StoreAsync(storage, variant, PhotoVariants.Format, cancellationToken);
+        var variantFileName = await PhotoFiles.StoreAsync(storage, variant, PhotoVariants.Format, cancellationToken);
         bool written;
         try
         {

@@ -108,9 +108,9 @@ public static class DogEndpoints
         var ownerId = principal.GetUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockUserAsync(db, ownerId, cancellationToken);
-        if (await HasReachedLimitAsync(db, ownerId, cancellationToken))
+        if (await DogWrites.HasReachedLimitAsync(db, ownerId, cancellationToken))
         {
-            return LimitReached();
+            return DogWrites.LimitReached();
         }
 
         var owner = await db.Users.SingleAsync(u => u.Id == ownerId, cancellationToken);
@@ -177,7 +177,7 @@ public static class DogEndpoints
         // share-locks it) either finishes before the check below, or reads the new size.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var userId = principal.GetUserId();
-        var (dog, _, problem) = await FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken, forUpdate: true);
+        var (dog, _, problem) = await DogAccess.FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken, forUpdate: true);
         if (dog is null)
         {
             return problem!;
@@ -283,7 +283,7 @@ public static class DogEndpoints
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await CareRules.LockRequestsOfDogsAsync(db, [id], cancellationToken);
         var userId = principal.GetUserId();
-        var (dog, _, problem) = await FindDogForAsync(db, id, userId, DogAccess.CanDelete, cancellationToken, forUpdate: true);
+        var (dog, _, problem) = await DogAccess.FindDogForAsync(db, id, userId, DogAccess.CanDelete, cancellationToken, forUpdate: true);
         if (dog is null)
         {
             return problem!;
@@ -291,14 +291,14 @@ public static class DogEndpoints
 
         // Reserved to the primary owner, even if co-owners remain (V2 spec §4.9): the others are told.
         var others = dog.Members.Where(m => m.UserId != userId).Select(m => m.UserId).ToList();
-        var careNotifications = await DeleteLockedDogsAsync(db, [id], userId, timeProvider.GetUtcNow(), cancellationToken);
+        var careNotifications = await DogWrites.DeleteLockedDogsAsync(db, [id], userId, timeProvider.GetUtcNow(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         foreach (var fileName in dog.PhotoFileNames())
         {
             await photos.DeleteAsync(fileName, cancellationToken);
         }
 
-        notifications.Enqueue(DogDeletedNotification(dog.Id, dog.Name, userId, others));
+        notifications.Enqueue(DogWrites.DogDeletedNotification(dog.Id, dog.Name, userId, others));
         foreach (var notification in careNotifications)
         {
             notifications.Enqueue(notification);
@@ -323,7 +323,7 @@ public static class DogEndpoints
         var userId = principal.GetUserId();
         await LockUserAsync(db, userId, cancellationToken);
         var requestIds = await CareRules.LockOpenRequestsOfCreatorAsync(db, userId, id, cancellationToken);
-        var (dog, link, problem) = await FindDogForAsync(db, id, userId, l => l is not null, cancellationToken, forUpdate: true);
+        var (dog, link, problem) = await DogAccess.FindDogForAsync(db, id, userId, l => l is not null, cancellationToken, forUpdate: true);
         if (dog is null)
         {
             return problem!;
@@ -331,7 +331,7 @@ public static class DogEndpoints
 
         // A primary owner who leaves hands the role to the oldest co-owner; alone among the owners, they
         // cannot leave, even if carers remain (V2 spec §4.9): they can only delete the dog.
-        var successor = link!.IsPrimary ? OldestCoOwner(dog, userId) : null;
+        var successor = link!.IsPrimary ? DogWrites.OldestCoOwner(dog, userId) : null;
         if (link.IsPrimary && successor is null)
         {
             return Problems.Conflict(ErrorCodes.DogLastOwner, "The only owner cannot leave the dog; it can only be deleted.");
@@ -342,7 +342,7 @@ public static class DogEndpoints
         await db.DogMembers.Where(m => m.DogId == id && m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         if (successor is not null)
         {
-            await SetPrimaryAsync(db, id, successor.UserId, cancellationToken);
+            await DogWrites.SetPrimaryAsync(db, id, successor.UserId, cancellationToken);
         }
 
         // A creator who no longer owns one of their request's dogs cannot manage it: their open requests that include
@@ -351,7 +351,7 @@ public static class DogEndpoints
         await transaction.CommitAsync(cancellationToken);
         if (successor is not null)
         {
-            notifications.Enqueue(PrimaryChangedNotification(dog.Id, dog.Name, userId, successor.UserId));
+            notifications.Enqueue(DogWrites.PrimaryChangedNotification(dog.Id, dog.Name, userId, successor.UserId));
         }
 
         foreach (var notification in careNotifications)
@@ -380,7 +380,7 @@ public static class DogEndpoints
 
         // Removing anyone requires at least the right to remove a carer: a carer or an unlinked person
         // learns nothing about the dog's humans.
-        var (dog, link, problem) = await FindDogForAsync(db, id, callerId, DogAccess.CanManageCarers, cancellationToken, forUpdate: true);
+        var (dog, link, problem) = await DogAccess.FindDogForAsync(db, id, callerId, DogAccess.CanManageCarers, cancellationToken, forUpdate: true);
         if (dog is null)
         {
             return problem!;
@@ -410,7 +410,7 @@ public static class DogEndpoints
         // with a link they kept (ADR 0072); an acceptance locks the dog too, so it ran before or finds the invitation revoked.
         var now = timeProvider.GetUtcNow();
         await db.DogMembers.Where(m => m.DogId == id && m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
-        await DogInvitationEndpoints.RevokeUnusedOfAuthorAsync(db, id, userId, onlyRole: null, now, cancellationToken);
+        await DogWrites.RevokeUnusedOfAuthorAsync(db, id, userId, onlyRole: null, now, cancellationToken);
         var careNotifications = await CareRules.CancelOpenRequestsOfLockedAsync(db, requestIds, callerId, now, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         foreach (var notification in careNotifications)
@@ -434,7 +434,7 @@ public static class DogEndpoints
         // one finds that its author is no longer the primary owner.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var userId = principal.GetUserId();
-        var (dog, _, problem) = await FindDogForAsync(db, id, userId, DogAccess.CanHandOverPrimary, cancellationToken, forUpdate: true);
+        var (dog, _, problem) = await DogAccess.FindDogForAsync(db, id, userId, DogAccess.CanHandOverPrimary, cancellationToken, forUpdate: true);
         if (dog is null)
         {
             return problem!;
@@ -448,105 +448,17 @@ public static class DogEndpoints
         // Cleared before it is set: the partial unique index never sees two primary owners.
         await db.DogMembers.Where(m => m.DogId == id && m.UserId == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsPrimary, false), cancellationToken);
-        await SetPrimaryAsync(db, id, request.UserId, cancellationToken);
+        await DogWrites.SetPrimaryAsync(db, id, request.UserId, cancellationToken);
 
         // Inviting a co-owner is the primary owner's right: the former one's unused co-owner invitations go with the role;
         // their carer invitations stay, since a co-owner may create those (ADR 0072).
-        await DogInvitationEndpoints.RevokeUnusedOfAuthorAsync(db, id, userId, DogMemberRole.Owner, timeProvider.GetUtcNow(), cancellationToken);
+        await DogWrites.RevokeUnusedOfAuthorAsync(db, id, userId, DogMemberRole.Owner, timeProvider.GetUtcNow(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        notifications.Enqueue(PrimaryChangedNotification(dog.Id, dog.Name, userId, request.UserId));
+        notifications.Enqueue(DogWrites.PrimaryChangedNotification(dog.Id, dog.Name, userId, request.UserId));
 
         var updated = await db.Dogs.AsNoTracking().WithMembers().SingleAsync(d => d.Id == id, cancellationToken);
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
         return TypedResults.Ok(DogResponse.From(updated, hidden, userId));
-    }
-
-    /// <summary>
-    /// The co-owner who takes over the primary role when the primary owner <paramref name="leavingUserId"/> leaves or
-    /// deletes their account: the oldest co-owner link (V2 spec §4.9); null when there is none. Requires
-    /// <see cref="Dog.Members"/> to be loaded, after the dog row was locked.
-    /// </summary>
-    internal static DogMember? OldestCoOwner(Dog dog, Guid leavingUserId) =>
-        dog.Members
-            .Where(m => m.UserId != leavingUserId && m.Role == DogMemberRole.Owner && !m.IsPrimary)
-            .OrderBy(m => m.CreatedAt).ThenBy(m => m.UserId)
-            .FirstOrDefault();
-
-    /// <summary>Makes <paramref name="userId"/>'s link the primary one; the previous primary link must already be cleared or deleted.</summary>
-    internal static Task SetPrimaryAsync(UzuDbContext db, Guid dogId, Guid userId, CancellationToken cancellationToken) =>
-        db.DogMembers.Where(m => m.DogId == dogId && m.UserId == userId)
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsPrimary, true), cancellationToken);
-
-    /// <summary><c>dog_primary_changed</c> to the new primary owner (V2 spec §4.15): always sent, opens the dog.</summary>
-    internal static NotificationRequest PrimaryChangedNotification(Guid dogId, string dogName, Guid actorId, Guid newPrimaryId) =>
-        new(NotificationType.DogPrimaryChanged, NotificationSubject.ForDog(dogId, dogName), actorId, [newPrimaryId]);
-
-    /// <summary><c>dog_deleted</c> to the dog's other humans, carers included (V2 spec §4.15): always sent, without link.</summary>
-    internal static NotificationRequest DogDeletedNotification(Guid dogId, string dogName, Guid actorId, IReadOnlyCollection<Guid> recipientIds) =>
-        new(NotificationType.DogDeleted, NotificationSubject.ForDeletedDog(dogId, dogName), actorId, recipientIds);
-
-    /// <summary>
-    /// Deletes dogs whose rows the caller has locked, with what spec §4.1 and V2 §4.9 say: their upcoming
-    /// registrations (whoever made them) are cancelled, which frees their places; registrations of
-    /// past walks are kept as history (the foreign key sets their dog to null); links (carers included),
-    /// invitations, souvenir tags and the dog's place in care requests go by cascade. An open or confirmed care request
-    /// left without any dog is cancelled with its upcoming cares (by <paramref name="actorId"/>; its pending candidates
-    /// and its carer get <c>care_request_cancelled</c>); a request that keeps other dogs goes on without this one (V2 spec
-    /// §4.9, §4.11). The caller has locked the dogs' care requests before the dogs (lock order, V2 spec §4.11). Returns the
-    /// care notifications; photo files and notifications are the caller's business, after the commit.
-    /// </summary>
-    internal static async Task<List<NotificationRequest>> DeleteLockedDogsAsync(
-        UzuDbContext db, IReadOnlyCollection<Guid> dogIds, Guid? actorId, DateTimeOffset now, CancellationToken cancellationToken)
-    {
-        if (dogIds.Count == 0)
-        {
-            return [];
-        }
-
-        var told = await CareRules.CancelRequestsLeftWithoutDogsAsync(db, dogIds, actorId, now, cancellationToken);
-
-        await db.Registrations
-            .Where(r => r.DogId != null && dogIds.Contains(r.DogId.Value)
-                && (r.Status == RegistrationStatus.Pending || r.Status == RegistrationStatus.Accepted)
-                && r.Walk.StartsAt > now)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, RegistrationStatus.Cancelled), cancellationToken);
-        await db.Dogs.Where(d => dogIds.Contains(d.Id)).ExecuteDeleteAsync(cancellationToken);
-        return told;
-    }
-
-    /// <summary>
-    /// Loads a dog, with its humans, for an action of <paramref name="userId"/> that <paramref name="right"/> (a row of
-    /// <see cref="DogAccess"/>) must allow: 404 <c>dog.not_found</c> when the dog does not exist, or when the user is
-    /// not linked to it and all its humans are hidden from them (V2 spec §4.4); otherwise the refusal of
-    /// <see cref="DogAccess.Refusal"/> (403 <c>dog.forbidden</c> or <c>dog.not_primary_owner</c>). Returns the user's
-    /// link (null when not linked) along with the dog.
-    /// </summary>
-    /// <param name="forUpdate">Locks the dog row (<c>SELECT … FOR UPDATE</c>) until the current transaction ends.</param>
-    internal static async Task<(Dog? Dog, DogMember? Link, ProblemHttpResult? Problem)> FindDogForAsync(
-        UzuDbContext db, Guid id, Guid userId, Func<DogMember?, bool> right, CancellationToken cancellationToken, bool forUpdate = false)
-    {
-        var dog = forUpdate
-            ? await LockDogAsync(db, id, cancellationToken)
-            : await db.Dogs.SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
-        if (dog is null)
-        {
-            return (null, null, DogNotFound());
-        }
-
-        // Read after the lock: these are the humans committed when the lock was obtained.
-        await db.Entry(dog).Collection(d => d.Members).Query().Include(m => m.User).LoadAsync(cancellationToken);
-        var link = DogAccess.LinkOf(dog, userId);
-        if (right(link))
-        {
-            return (dog, link, null);
-        }
-
-        if (link is null && dog.IsHidden(await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken)))
-        {
-            return (null, null, DogNotFound());
-        }
-
-        return (null, link, DogAccess.Refusal(link));
     }
 
     /// <summary>Loads a dog and locks its row (<c>SELECT … FOR UPDATE</c>) until the current transaction ends.</summary>
@@ -560,23 +472,6 @@ public static class DogEndpoints
     /// </summary>
     internal static Task LockUserAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
         db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken);
-
-    /// <summary>
-    /// Whether the user already has <see cref="Dog.MaxPerOwner"/> dogs, counted on their <c>Owner</c> links (shared dogs
-    /// included, dogs they look after excluded; V2 spec §4.9).
-    /// </summary>
-    internal static async Task<bool> HasReachedLimitAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
-        await db.DogMembers.CountAsync(m => m.UserId == userId && m.Role == DogMemberRole.Owner, cancellationToken) >= Dog.MaxPerOwner;
-
-    /// <summary>Whether the user is already the regular carer of <see cref="Dog.MaxCarerLinksPerUser"/> dogs (V2 spec §4.9).</summary>
-    internal static async Task<bool> HasReachedCarerLimitAsync(UzuDbContext db, Guid userId, CancellationToken cancellationToken) =>
-        await db.DogMembers.CountAsync(m => m.UserId == userId && m.Role == DogMemberRole.Carer, cancellationToken) >= Dog.MaxCarerLinksPerUser;
-
-    internal static ProblemHttpResult LimitReached() =>
-        Problems.Conflict(ErrorCodes.DogLimitReached, $"A human cannot have more than {Dog.MaxPerOwner} dogs.");
-
-    internal static ProblemHttpResult CarerLimitReached() =>
-        Problems.Conflict(ErrorCodes.DogCarerLimitReached, $"A human cannot be the regular carer of more than {Dog.MaxCarerLinksPerUser} dogs.");
 
     internal static ProblemHttpResult DogNotFound() => Problems.NotFound(ErrorCodes.DogNotFound, "The dog does not exist.");
 

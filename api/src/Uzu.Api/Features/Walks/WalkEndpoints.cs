@@ -101,7 +101,7 @@ public static class WalkEndpoints
             SeriesId = series?.Id,
             Title = request.Title.Trim(),
             Description = request.Description?.Trim() ?? "",
-            StartsAt = TruncateToMicroseconds(request.StartsAt),
+            StartsAt = request.StartsAt.TruncateToMicroseconds(),
             DurationMinutes = request.DurationMinutes,
             Location = Walk.CreatePoint(request.Location.Latitude, request.Location.Longitude),
             LocationLabel = request.LocationLabel.Trim(),
@@ -267,10 +267,10 @@ public static class WalkEndpoints
             walk.Description = request.Description.Trim();
         }
 
-        if (request.StartsAt is { } startsAt && TruncateToMicroseconds(startsAt) != walk.StartsAt)
+        if (request.StartsAt is { } startsAt && startsAt.TruncateToMicroseconds() != walk.StartsAt)
         {
             // The reminder is due again relative to the new start.
-            walk.StartsAt = TruncateToMicroseconds(startsAt);
+            walk.StartsAt = startsAt.TruncateToMicroseconds();
             walk.ReminderSentAt = null;
         }
 
@@ -454,10 +454,6 @@ public static class WalkEndpoints
     }
 
     internal static ProblemHttpResult WalkNotFound() => Problems.NotFound(ErrorCodes.WalkNotFound, "The walk does not exist.");
-
-    /// <summary>PostgreSQL keeps microseconds: the value returned after a write equals the one read back later.</summary>
-    internal static DateTimeOffset TruncateToMicroseconds(DateTimeOffset value) =>
-        value.AddTicks(-(value.Ticks % TimeSpan.TicksPerMicrosecond)).ToUniversalTime();
 
     private static List<DogSize> Sorted(IEnumerable<DogSize> sizes) => sizes.Distinct().Order().ToList();
 }

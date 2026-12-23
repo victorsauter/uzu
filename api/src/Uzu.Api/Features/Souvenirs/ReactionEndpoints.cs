@@ -3,7 +3,6 @@ using System.Security.Claims;
 using Uzu.Api.Common;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Users;
-using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -75,7 +74,7 @@ public static class ReactionEndpoints
 
         if (added)
         {
-            await SouvenirSocial.NotifyPawAsync(db, notifications, id, userId, WalkEndpoints.TruncateToMicroseconds(now), cancellationToken);
+            await SouvenirSocial.NotifyPawAsync(db, notifications, id, userId, now.TruncateToMicroseconds(), cancellationToken);
         }
 
         return TypedResults.NoContent();

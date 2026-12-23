@@ -1,3 +1,4 @@
+using Uzu.Api.Common;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +28,7 @@ public sealed partial class WalkReminderJob(
     /// <summary>Claims and sends the due reminders; returns how many walks were reminded.</summary>
     public async Task<int> RunAsync(CancellationToken cancellationToken)
     {
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
         var dueUntil = now + Lead;
         var scheduled = nameof(WalkStatus.Scheduled);
 

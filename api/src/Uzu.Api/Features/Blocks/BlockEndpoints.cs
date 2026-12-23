@@ -5,7 +5,6 @@ using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Friends;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Users;
-using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -78,7 +77,7 @@ public static class BlockEndpoints
 
         // The block and its effect on the friendship in one transaction, under the pair lock that every friend write
         // takes (spec §4.4, §4.6): a request sent at the same time is either deleted or ignored here, or sees the block.
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (!await FriendshipWrites.LockPairAsync(db, userId, blocked.Id, cancellationToken))
         {

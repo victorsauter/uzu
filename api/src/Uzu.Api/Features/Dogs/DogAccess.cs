@@ -1,4 +1,5 @@
 using Uzu.Api.Common;
+using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Care;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
@@ -167,6 +168,41 @@ public static class DogAccess
         IsOwner(link)
             ? Problems.Forbidden(ErrorCodes.DogNotPrimaryOwner, "Only the primary owner of this dog can do this.")
             : Problems.Forbidden(ErrorCodes.DogForbidden, "Only an owner of this dog can do this.");
+
+    /// <summary>
+    /// Loads a dog, with its humans, for an action of <paramref name="userId"/> that <paramref name="right"/> (a row of
+    /// the matrix) must allow: 404 <c>dog.not_found</c> when the dog does not exist, or when the user is
+    /// not linked to it and all its humans are hidden from them (V2 spec §4.4); otherwise the refusal of
+    /// <see cref="Refusal"/> (403 <c>dog.forbidden</c> or <c>dog.not_primary_owner</c>). Returns the user's
+    /// link (null when not linked) along with the dog.
+    /// </summary>
+    /// <param name="forUpdate">Locks the dog row (<c>SELECT … FOR UPDATE</c>) until the current transaction ends.</param>
+    internal static async Task<(Dog? Dog, DogMember? Link, ProblemHttpResult? Problem)> FindDogForAsync(
+        UzuDbContext db, Guid id, Guid userId, Func<DogMember?, bool> right, CancellationToken cancellationToken, bool forUpdate = false)
+    {
+        var dog = forUpdate
+            ? await DogEndpoints.LockDogAsync(db, id, cancellationToken)
+            : await db.Dogs.SingleOrDefaultAsync(d => d.Id == id, cancellationToken);
+        if (dog is null)
+        {
+            return (null, null, DogEndpoints.DogNotFound());
+        }
+
+        // Read after the lock: these are the humans committed when the lock was obtained.
+        await db.Entry(dog).Collection(d => d.Members).Query().Include(m => m.User).LoadAsync(cancellationToken);
+        var link = LinkOf(dog, userId);
+        if (right(link))
+        {
+            return (dog, link, null);
+        }
+
+        if (link is null && dog.IsHidden(await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken)))
+        {
+            return (null, null, DogEndpoints.DogNotFound());
+        }
+
+        return (null, link, Refusal(link));
+    }
 
     private static bool IsOwner(DogMember? link) => link is { Role: DogMemberRole.Owner };
 

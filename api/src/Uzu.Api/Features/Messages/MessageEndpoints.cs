@@ -53,7 +53,7 @@ public static class MessageEndpoints
         }
 
         // The walk's conversation has the walk's id (ADR 0052): no row yet simply means no message yet.
-        return await ConversationEndpoints.MessagePageAsync(db, id, userId, before, limit, cancellationToken);
+        return await ConversationQueries.MessagePageAsync(db, id, userId, before, limit, cancellationToken);
     }
 
     private static async Task<Results<Created<MessageResponse>, ProblemHttpResult>> PostMessage(
@@ -85,7 +85,7 @@ public static class MessageEndpoints
             return Problems.Forbidden(ErrorCodes.MessageForbidden, "Only the organizer and the owners of accepted dogs can use this thread.");
         }
 
-        return await ConversationEndpoints.PostAsync(db, notifications, readable, userId, request.Text.Trim(), cancellationToken);
+        return await ConversationWrites.PostAsync(db, notifications, readable, userId, request.Text.Trim(), cancellationToken);
     }
 
     /// <summary>

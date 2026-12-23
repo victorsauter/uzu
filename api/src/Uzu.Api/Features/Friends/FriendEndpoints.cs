@@ -5,7 +5,6 @@ using Uzu.Api.Features.Blocks;
 using Uzu.Api.Features.Conversations;
 using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Users;
-using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -106,7 +105,7 @@ public static class FriendEndpoints
         }
 
         var message = string.IsNullOrWhiteSpace(request.Message) ? null : request.Message.Trim();
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
         NotificationRequest? notification = null;
         FriendRequestResultResponse result;
 
@@ -198,7 +197,7 @@ public static class FriendEndpoints
         Guid id, ClaimsPrincipal principal, UzuDbContext db, NotificationQueue notifications, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var friendship = await LockReceivedAsync(db, id, userId, cancellationToken);
 
@@ -221,7 +220,7 @@ public static class FriendEndpoints
         Guid id, ClaimsPrincipal principal, UzuDbContext db, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var friendship = await LockReceivedAsync(db, id, userId, cancellationToken);
         if (friendship is null || await BlockQueries.IsBlockedEitherWayAsync(db, userId, friendship.RequesterId, cancellationToken))

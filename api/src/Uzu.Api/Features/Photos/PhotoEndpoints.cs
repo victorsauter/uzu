@@ -103,7 +103,7 @@ public static class PhotoEndpoints
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        var (dog, _, ownershipProblem) = await DogEndpoints.FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken);
+        var (dog, _, ownershipProblem) = await DogAccess.FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken);
         if (dog is null)
         {
             return ownershipProblem!;
@@ -125,11 +125,11 @@ public static class PhotoEndpoints
             // The dog read above is forgotten, so that the row is read again under the lock rather than taken from the context.
             db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            (dog, _, ownershipProblem) = await DogEndpoints.FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken, forUpdate: true);
+            (dog, _, ownershipProblem) = await DogAccess.FindDogForAsync(db, id, userId, DogAccess.CanEdit, cancellationToken, forUpdate: true);
             if (dog is null)
             {
                 await transaction.RollbackAsync(cancellationToken);
-                await DeleteFilesAsync(storage, stored.Names, cancellationToken);
+                await PhotoFiles.DeleteFilesAsync(storage, stored.Names, cancellationToken);
                 return ownershipProblem!;
             }
 
@@ -142,11 +142,11 @@ public static class PhotoEndpoints
         }
         catch
         {
-            await DeleteFilesAsync(storage, stored.Names, CancellationToken.None);
+            await PhotoFiles.DeleteFilesAsync(storage, stored.Names, CancellationToken.None);
             throw;
         }
 
-        await DeleteFilesAsync(storage, previous, cancellationToken);
+        await PhotoFiles.DeleteFilesAsync(storage, previous, cancellationToken);
         var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
         return TypedResults.Ok(DogResponse.From(dog, hidden, userId));
     }
@@ -161,7 +161,7 @@ public static class PhotoEndpoints
         List<string> previous;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
-            var (dog, _, problem) = await DogEndpoints.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanEdit, cancellationToken, forUpdate: true);
+            var (dog, _, problem) = await DogAccess.FindDogForAsync(db, id, principal.GetUserId(), DogAccess.CanEdit, cancellationToken, forUpdate: true);
             if (dog is null)
             {
                 return problem!;
@@ -175,7 +175,7 @@ public static class PhotoEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await DeleteFilesAsync(storage, previous, cancellationToken);
+        await PhotoFiles.DeleteFilesAsync(storage, previous, cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -238,13 +238,13 @@ public static class PhotoEndpoints
         }
         catch
         {
-            await DeleteFilesAsync(storage, stored.Names, CancellationToken.None);
+            await PhotoFiles.DeleteFilesAsync(storage, stored.Names, CancellationToken.None);
             throw;
         }
 
         if (refusal is not null)
         {
-            await DeleteFilesAsync(storage, stored.Names, cancellationToken);
+            await PhotoFiles.DeleteFilesAsync(storage, stored.Names, cancellationToken);
             return refusal;
         }
 
@@ -275,7 +275,7 @@ public static class PhotoEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
+        await PhotoFiles.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -409,17 +409,17 @@ public static class PhotoEndpoints
         }
         catch
         {
-            await DeleteFilesAsync(storage, stored.Names, CancellationToken.None);
+            await PhotoFiles.DeleteFilesAsync(storage, stored.Names, CancellationToken.None);
             throw;
         }
 
         if (user is null)
         {
-            await DeleteFilesAsync(storage, stored.Names, cancellationToken);
+            await PhotoFiles.DeleteFilesAsync(storage, stored.Names, cancellationToken);
             return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
         }
 
-        await DeleteFilesAsync(storage, previous, cancellationToken);
+        await PhotoFiles.DeleteFilesAsync(storage, previous, cancellationToken);
         return TypedResults.Ok(MeResponse.From(user, admin, homeAreaGrid));
     }
 
@@ -446,7 +446,7 @@ public static class PhotoEndpoints
             await transaction.CommitAsync(cancellationToken);
         }
 
-        await DeleteFilesAsync(storage, previous, cancellationToken);
+        await PhotoFiles.DeleteFilesAsync(storage, previous, cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -507,12 +507,6 @@ public static class PhotoEndpoints
         return (photo, null);
     }
 
-    internal static async Task<string> StoreAsync(IPhotoStorage storage, byte[] content, PhotoFormat format, CancellationToken cancellationToken)
-    {
-        await using var stream = new MemoryStream(content, writable: false);
-        return await storage.SaveAsync(stream, format.Extension, cancellationToken);
-    }
-
     /// <summary>The files written for one upload: the original, the thumbnail of a draft, the variant when one was produced.</summary>
     private sealed record StoredFiles(string FileName, string? ThumbnailFileName, string? VariantFileName)
     {
@@ -522,31 +516,22 @@ public static class PhotoEndpoints
     /// <summary>Stores every file of a processed photo; when one write fails, the files already written are erased.</summary>
     private static async Task<StoredFiles> StoreAllAsync(IPhotoStorage storage, ProcessedPhoto photo, CancellationToken cancellationToken)
     {
-        var fileName = await StoreAsync(storage, photo.Content, photo.Format, cancellationToken);
+        var fileName = await PhotoFiles.StoreAsync(storage, photo.Content, photo.Format, cancellationToken);
         string? thumbnailFileName = null;
         try
         {
             if (photo.Thumbnail is { } thumbnail)
             {
-                thumbnailFileName = await StoreAsync(storage, thumbnail, photo.Format, cancellationToken);
+                thumbnailFileName = await PhotoFiles.StoreAsync(storage, thumbnail, photo.Format, cancellationToken);
             }
 
-            var variantFileName = photo.Variant is { } variant ? await StoreAsync(storage, variant, PhotoVariants.Format, cancellationToken) : null;
+            var variantFileName = photo.Variant is { } variant ? await PhotoFiles.StoreAsync(storage, variant, PhotoVariants.Format, cancellationToken) : null;
             return new StoredFiles(fileName, thumbnailFileName, variantFileName);
         }
         catch
         {
-            await DeleteFilesAsync(storage, [fileName, thumbnailFileName], CancellationToken.None);
+            await PhotoFiles.DeleteFilesAsync(storage, [fileName, thumbnailFileName], CancellationToken.None);
             throw;
-        }
-    }
-
-    /// <summary>Erases stored files; called only once the change that drops their reference is committed.</summary>
-    internal static async Task DeleteFilesAsync(IPhotoStorage storage, IEnumerable<string?> fileNames, CancellationToken cancellationToken)
-    {
-        foreach (var fileName in fileNames.OfType<string>())
-        {
-            await storage.DeleteAsync(fileName, cancellationToken);
         }
     }
 }

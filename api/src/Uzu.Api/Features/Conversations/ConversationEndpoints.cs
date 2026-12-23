@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
@@ -206,7 +205,7 @@ public static class ConversationEndpoints
         var readable = await ConversationAccess.FindReadableAsync(db, id, userId, timeProvider.GetUtcNow(), cancellationToken);
         return readable is null
             ? ConversationAccess.NotFound()
-            : await MessagePageAsync(db, readable.Conversation.Id, userId, before, limit, cancellationToken);
+            : await ConversationQueries.MessagePageAsync(db, readable.Conversation.Id, userId, before, limit, cancellationToken);
     }
 
     private static async Task<Results<Created<MessageResponse>, ProblemHttpResult>> PostConversationMessage(
@@ -223,7 +222,7 @@ public static class ConversationEndpoints
         var readable = await ConversationAccess.FindReadableAsync(db, id, userId, now, cancellationToken);
         return readable is null
             ? ConversationAccess.NotFound()
-            : await PostAsync(db, notifications, readable, userId, request.Text.Trim(), cancellationToken);
+            : await ConversationWrites.PostAsync(db, notifications, readable, userId, request.Text.Trim(), cancellationToken);
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> MarkConversationRead(
@@ -239,124 +238,6 @@ public static class ConversationEndpoints
 
         await ConversationWrites.MarkReadAsync(db, readable.Conversation.Id, userId, now, cancellationToken);
         return TypedResults.NoContent();
-    }
-
-    /// <summary>
-    /// A page of messages of a conversation (V1 contract, V2 spec §1): the most recent ones, or those strictly older than
-    /// the message <paramref name="before"/>, returned oldest first; <c>hasMore</c> when older ones exist. A
-    /// <paramref name="before"/> that is not a message of this conversation is a validation error.
-    /// </summary>
-    internal static async Task<Results<Ok<MessagePageResponse>, ProblemHttpResult>> MessagePageAsync(
-        UzuDbContext db, Guid conversationId, Guid viewerId, Guid? before, int limit, CancellationToken cancellationToken)
-    {
-        var messages = db.Messages.AsNoTracking().Where(m => m.ConversationId == conversationId);
-        if (before is { } beforeId)
-        {
-            var cursor = await db.Messages.AsNoTracking()
-                .Where(m => m.Id == beforeId && m.ConversationId == conversationId)
-                .Select(m => new { m.CreatedAt, m.Id })
-                .SingleOrDefaultAsync(cancellationToken);
-            if (cursor is null)
-            {
-                return Problems.Validation(nameof(before), "The message does not exist in this thread.");
-            }
-
-            // Row value comparison: strictly older in the (created_at, id) order.
-            messages = messages.Where(m => EF.Functions.LessThan(
-                ValueTuple.Create(m.CreatedAt, m.Id), ValueTuple.Create(cursor.CreatedAt, cursor.Id)));
-        }
-
-        // One extra row tells whether older messages exist.
-        var page = await messages
-            .OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
-            .Take(limit + 1)
-            .Include(m => m.Author)
-            .ToListAsync(cancellationToken);
-        var hasMore = page.Count > limit;
-        var hidden = await BlockQueries.HiddenUserIdSetAsync(db, viewerId, cancellationToken);
-        var items = page.Take(limit).Reverse().Select(m => MessageResponse.From(m, viewerId, hidden)).ToList();
-        return TypedResults.Ok(new MessagePageResponse(items, hasMore));
-    }
-
-    /// <summary>
-    /// Posts a message in a conversation <paramref name="userId"/> can read, then pushes <c>message_posted</c> to the other
-    /// members (not the author, not the people hidden for the author). A direct or care conversation first locks the
-    /// accounts of its members (<see cref="ConversationWrites.LockAccountsAsync"/>) and checks the contact again under
-    /// the lock: a friendship removed, a block or an account deleted at the same time either happens before (refused) or
-    /// waits for the message.
-    /// </summary>
-    internal static async Task<Results<Created<MessageResponse>, ProblemHttpResult>> PostAsync(
-        UzuDbContext db, NotificationQueue notifications, ReadableConversation readable, Guid userId, string text, CancellationToken cancellationToken)
-    {
-        var conversation = readable.Conversation;
-        List<Guid> recipients;
-        Message message;
-        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
-        {
-            if (conversation.Kind == ConversationKind.Walk)
-            {
-                if (await ConversationAccess.SendProblemAsync(db, readable, userId, cancellationToken) is { } closed)
-                {
-                    return closed;
-                }
-
-                var hidden = await BlockQueries.HiddenUserIdSetAsync(db, userId, cancellationToken);
-                recipients = readable.OthersThan(userId).Where(id => !hidden.Contains(id)).ToList();
-            }
-            else
-            {
-                var accounts = await ConversationWrites.LockAccountsAsync(db, readable.MemberIds.Append(userId), cancellationToken);
-                if (!accounts.TryGetValue(userId, out var status))
-                {
-                    return ConversationAccess.NotFound();
-                }
-
-                if (status != UserStatus.Active)
-                {
-                    return Problems.AccountSuspended();
-                }
-
-                // Read again under the locks: the other member may have deleted their account meanwhile.
-                var members = await db.ConversationMembers
-                    .Where(m => m.ConversationId == conversation.Id)
-                    .Select(m => m.UserId)
-                    .ToListAsync(cancellationToken);
-                if (!members.Contains(userId))
-                {
-                    return ConversationAccess.NotFound();
-                }
-
-                var current = readable with { MemberIds = members };
-                if (await ConversationAccess.SendProblemAsync(db, current, userId, cancellationToken) is { } closed)
-                {
-                    return closed;
-                }
-
-                recipients = current.OthersThan(userId).ToList();
-            }
-
-            message = await ConversationWrites.AddMessageAsync(db, conversation.Id, userId, text, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-
-        await db.Entry(message).Reference(m => m.Author).LoadAsync(cancellationToken);
-        var title = conversation.Kind switch
-        {
-            ConversationKind.Walk => readable.Walk!.Title,
-            ConversationKind.Care => InboxQueries.Title(
-                ConversationKind.Care,
-                await db.CareApplications
-                    .Where(a => a.Id == conversation.CareApplicationId)
-                    .Select(a => (CareKind?)a.CareRequest.Kind)
-                    .SingleOrDefaultAsync(cancellationToken),
-                message.Author!.DisplayName),
-            _ => message.Author!.DisplayName,
-        };
-        notifications.Enqueue(new NotificationRequest(
-            NotificationType.MessagePosted, NotificationSubject.ForConversation(conversation.Id, title), userId, recipients, message.Text));
-
-        // The author of the message is the reader: nobody is hidden from themselves.
-        return TypedResults.Created((string?)null, MessageResponse.From(message, userId, FrozenSet<Guid>.Empty));
     }
 
     /// <summary>The full response of a conversation the reader can read: summary, members and <c>canSend</c>.</summary>

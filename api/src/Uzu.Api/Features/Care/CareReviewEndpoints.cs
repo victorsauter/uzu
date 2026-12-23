@@ -104,7 +104,7 @@ public static class CareReviewEndpoints
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
-        var now = WalkEndpoints.TruncateToMicroseconds(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNowMicroseconds();
 
         // Without lock first: who the parties are, to know which accounts to lock. Someone who is neither creator nor
         // carer gets 403 when they can see the request, 404 when they cannot.

@@ -79,6 +79,7 @@ Each file records one technical decision: its context, what is decided, what fol
 | [0075](0075-suspension-and-blocks-survive-account-deletion.md) | A suspension or a block survives the deletion of the account: a keyed hash of the sign-in identity, kept 365 days at most, refuses the sign-in or recreates the blocks | Proposed |
 | [0076](0076-saved-cache-out-of-ios-backups.md) | Saved query cache out of the iOS backups: its own database in a directory of `Library/Application Support` marked as excluded by a small local Expo module, old file deleted at start-up, nothing saved when the mark is impossible (Expo Go); Android unchanged; refines ADR 0063 | Proposed |
 | [0077](0077-screen-rules-of-23-december-2026.md) | Screen rules decided on 23 December 2026: a refused action outside a form is a banner at the top, editing lives in the « … » menu of a detail page, one control for a duration, my own profile in the first person, accepting a friend request never moves the person | Accepted |
+| [0078](0078-name-and-kind-of-an-approved-organization.md) | The name and kind of an approved organization change through an accepted request: locked from the first approval, one immutable record per request, an approval covers the values read, mandatory reason on a refusal, organizations administered in the app; refines ADRs 0020, 0036, 0037, 0049 and 0054 | Proposed |
 
 Numbers 0016 and 0024 were never assigned: there is no missing ADR.
 

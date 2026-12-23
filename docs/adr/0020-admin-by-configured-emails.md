@@ -5,6 +5,7 @@
 - **Note:** accepted by the orchestrator, by delegation, to start development; to be confirmed.
 - **Refined by:** [ADR 0031](0031-api-hardening.md) and [ADR 0036](0036-suspension-and-reports.md).
 - **Refined by:** [ADR 0049](0049-content-reports-and-moderation.md) (in-app moderation screen for administrators, content removal).
+- **Refined by:** [ADR 0078](0078-name-and-kind-of-an-approved-organization.md) (organizations get administration screens too; approving covers the name and kind read).
 
 ## Context
 

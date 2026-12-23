@@ -384,25 +384,37 @@ describe('organisation requests', () => {
   });
 
   it('updates every text (an empty one clears it) and never sends half a point', () => {
-    const cleared = toUpdateOrganizationRequest({
-      ...filled,
-      point: null,
-      phone: '',
-      website: '',
-      publicEmail: '',
-      addressLabel: '',
-    });
+    const cleared = toUpdateOrganizationRequest(
+      { ...filled, point: null, phone: '', website: '', publicEmail: '', addressLabel: '' },
+      filled,
+    );
     expect(cleared).toEqual({
-      name: 'Pension du lac',
       description: 'Chiens de tous âges',
       city: 'Annecy',
-      kind: 'Kennel',
       addressLabel: '',
       phone: '',
       website: '',
       publicEmail: '',
     });
-    expect(toUpdateOrganizationRequest(filled)).toMatchObject({ latitude: 45.9, longitude: 6.12 });
+    expect(toUpdateOrganizationRequest(filled, filled)).toMatchObject({
+      latitude: 45.9,
+      longitude: 6.12,
+    });
+  });
+
+  it('updates the name and the kind only when they differ from the opened form', () => {
+    const update = (change: Partial<ValidOrganizationValues>) =>
+      toUpdateOrganizationRequest({ ...filled, ...change }, { ...filled, name: 'Pension du lac' });
+
+    // Spaces around the name are not a change.
+    expect(update({})).not.toHaveProperty('name');
+    expect(update({})).not.toHaveProperty('kind');
+
+    expect(update({ name: ' Pension des prés ' })).toHaveProperty('name', 'Pension des prés');
+    expect(update({ name: 'Pension des prés' })).not.toHaveProperty('kind');
+
+    expect(update({ kind: 'Club' })).toHaveProperty('kind', 'Club');
+    expect(update({ kind: 'Club' })).not.toHaveProperty('name');
   });
 
   it('shows a refused point on the point field, whatever the casing', () => {

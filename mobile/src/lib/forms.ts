@@ -456,17 +456,22 @@ export function toCreateOrganizationRequest(
 }
 
 /**
- * The body of `PATCH /organizations/{id}`: every text is sent, and an empty one clears the field
- * (API semantics). The point goes as a pair, and only when there is one: it cannot be cleared.
+ * The body of `PATCH /organizations/{id}`: every other text is sent, and an empty one clears the
+ * field (API semantics). The point goes as a pair, and only when there is one: it cannot be cleared.
+ * The name and the kind go only when they differ from `opened`, the values the form was opened
+ * with: once an organisation has been approved the API refuses different ones (ADR 0078), so a form
+ * opened before they were corrected must not send the old ones back.
  */
 export function toUpdateOrganizationRequest(
   values: ValidOrganizationValues,
+  opened: OrganizationFormValues,
 ): UpdateOrganizationRequest {
+  const name = values.name.trim();
   return {
-    name: values.name.trim(),
+    ...(name !== opened.name.trim() ? { name } : {}),
+    ...(values.kind !== opened.kind ? { kind: values.kind } : {}),
     description: values.description.trim(),
     city: values.city.trim(),
-    kind: values.kind,
     ...(values.point ? { latitude: values.point.latitude, longitude: values.point.longitude } : {}),
     addressLabel: values.addressLabel.trim(),
     phone: values.phone.trim(),

@@ -1,7 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { useOrganization, useUpdateOrganization } from '@/api/organizations';
+import type { OrganizationDetail } from '@/api/types';
 import { FormScreen, OrganizationForm } from '@/components';
 import { organizationFormValues, toUpdateOrganizationRequest } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
@@ -11,10 +13,7 @@ import { t } from '@/strings';
 export default function EditOrganizationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useGuardedRouter();
-  // For what follows the save: the person may have left the form in the meantime.
-  const leave = useFocusedRouter();
   const organization = useOrganization(id);
-  const update = useUpdateOrganization(id);
 
   if (organization.isPending) {
     return (
@@ -39,15 +38,26 @@ export default function EditOrganizationScreen() {
       />
     );
   }
+  return <EditOrganizationForm organization={organization.data} />;
+}
+
+function EditOrganizationForm({ organization }: { organization: OrganizationDetail }) {
+  const router = useGuardedRouter();
+  // For what follows the save: the person may have left the form in the meantime.
+  const leave = useFocusedRouter();
+  const update = useUpdateOrganization(organization.id);
+  // Kept while the page is read again under the form: what the person changed is measured from here.
+  const [opened] = useState(() => organizationFormValues(organization));
+
   return (
     <OrganizationForm
       title={t.organization.editTitle}
       onCancel={() => router.back()}
-      initial={organizationFormValues(organization.data)}
-      page={{ id, photos: organization.data.photos }}
+      initial={opened}
+      page={{ id: organization.id, photos: organization.photos }}
       submitLabel={t.common.save}
       onSubmit={async (values) => {
-        await update.mutateAsync(toUpdateOrganizationRequest(values));
+        await update.mutateAsync(toUpdateOrganizationRequest(values, opened));
         leave.back();
       }}
     />

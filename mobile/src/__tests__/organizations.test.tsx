@@ -455,7 +455,6 @@ describe('detail', () => {
       name: 'Club canin',
       city: '',
       description: 'Éducation positive, cours collectifs.',
-      kind: 'Club',
       addressLabel: '',
       phone: '',
       website: '',

@@ -479,7 +479,6 @@ describe('editing a showcase page', () => {
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')!.json).toEqual({
-      name: 'Pension du Lac',
       description: 'Éducation positive, cours collectifs.',
       city: 'Annecy',
       kind: 'Club',
@@ -507,6 +506,56 @@ describe('editing a showcase page', () => {
 
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')!.json).not.toHaveProperty('latitude');
+  });
+
+  it('does not send back a name and a kind corrected while the form was open', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let page = kennel({ myMembership: owner });
+    const { calls } = await openEdit(page, {
+      [`GET ${orgPath}`]: () => ok(page),
+      [`DELETE ${orgPath}/photos/${photoFixture(1).id}`]: noContent,
+    });
+
+    // Removing a photo reads the page again, which was corrected (and got photos) meanwhile.
+    page = {
+      ...page,
+      name: 'Pension des Prés',
+      kind: 'Educator',
+      photos: [photoFixture(2), photoFixture(3), photoFixture(4)],
+    };
+    await fireEvent.press(
+      screen.getByRole('button', { name: format(t.organization.photoRemoveA11y, { index: 1 }) }),
+    );
+    const buttons = alert.mock.calls.at(-1)![2]!;
+    await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
+    await waitFor(() => expect(screen.getAllByTestId('organization-photo-tile')).toHaveLength(3));
+
+    await fireEvent.changeText(screen.getByDisplayValue('Annecy'), 'Colmar');
+    await save();
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    const body = calls.find((c) => c.method === 'PATCH')!.json;
+    expect(body).toHaveProperty('city', 'Colmar');
+    expect(body).not.toHaveProperty('name');
+    expect(body).not.toHaveProperty('kind');
+  });
+
+  it('explains just above « Enregistrer » that a validated name can no longer change', async () => {
+    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+      [`PATCH ${orgPath}`]: () => problemResponse(409, 'organization.review_required'),
+    });
+
+    await fireEvent.changeText(screen.getByDisplayValue('Pension du Lac'), 'Chenil royal');
+    await save();
+
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['organization.review_required'],
+    );
+    expect(calls.find((c) => c.method === 'PATCH')!.json).toHaveProperty('name', 'Chenil royal');
+    // Said once, and the form stays as it was typed.
+    expect(screen.getAllByText(t.errors['organization.review_required'])).toHaveLength(1);
+    expect(screen.getByDisplayValue('Chenil royal')).toBeTruthy();
+    expect(screen).toHavePathname(`/organizations/${orgId}/edit`);
   });
 });
 

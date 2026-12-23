@@ -1003,7 +1003,7 @@ Order, top to bottom:
 4. Docked ActionBar with the `primary` button (52); when it is disabled, the reason sits just above it.
 5. A refused submit is explained once: on its field when the form draws that field (section 7), else in
    the ActionBar, just above the button (4.17). Never at the end of the scroll, where nobody sees it.
-   `useFormSubmit` applies this for every form.
+   `useFormSubmit` applies this for every form (ADR 0073, proposed).
 
 ### 5.3 List and feed
 

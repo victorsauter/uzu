@@ -88,6 +88,8 @@ public sealed class DemoEnvironmentTests(ApiFixture fixture) : ApiTestBase(fixtu
                 {
                     ["Notifications:Provider"] = "Expo",
                     ["Auth:Google:Audiences:0"] = "client-id.apps.googleusercontent.com",
+                    ["AllowedHosts"] = "localhost",
+                    ["Proxy:Enabled"] = "false",
                 },
                 environment: "Production");
 

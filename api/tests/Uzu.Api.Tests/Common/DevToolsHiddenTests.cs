@@ -32,6 +32,8 @@ public sealed class DevToolsHiddenTests(ApiFixture fixture) : ApiTestBase(fixtur
         {
             settings["Notifications:Provider"] = "Expo";
             settings["Auth:Google:Audiences:0"] = "client-id.apps.googleusercontent.com";
+            settings["AllowedHosts"] = "localhost";
+            settings["Proxy:Enabled"] = "false";
         }
 
         return new UzuApiFactory(Fixture.ConnectionString, settings, environment);

@@ -1,5 +1,6 @@
 using Uzu.Api.Common;
 using Uzu.Api.Infrastructure.Auth;
+using Uzu.Api.Infrastructure.Http;
 using Uzu.Api.Infrastructure.Push;
 using Microsoft.Extensions.Options;
 
@@ -37,6 +38,8 @@ public static class StartupChecks
         PushProvider pushProvider,
         IReadOnlyCollection<string> appleAudiences,
         IReadOnlyCollection<string> googleAudiences,
+        string? allowedHosts,
+        string? proxyEnabled,
         Func<string, bool> timeZoneExists)
     {
         var failures = new List<string>();
@@ -70,9 +73,33 @@ public static class StartupChecks
                     "Auth:Apple:Audiences and Auth:Google:Audiences are both empty in Production: every sign-in would be refused. " +
                     "Set Auth__Apple__Audiences__0 or Auth__Google__Audiences__0.");
             }
+
+            if (AcceptsAnyHost(allowedHosts))
+            {
+                failures.Add(
+                    "AllowedHosts is empty or accepts any host in Production. Set it to the public name of the API, " +
+                    "for example AllowedHosts=api.example.com (several names separated by ;).");
+            }
+
+            // Not set, it would be false: behind a proxy, every client would then share the proxy's address and its rate limits.
+            if (string.IsNullOrWhiteSpace(proxyEnabled))
+            {
+                failures.Add(
+                    "Proxy:Enabled is not set in Production. Set Proxy__Enabled=true behind a reverse proxy (with " +
+                    "Proxy__KnownProxies__0 or Proxy__KnownNetworks__0), or Proxy__Enabled=false when clients reach the API directly.");
+            }
         }
 
         return failures;
+    }
+
+    /// <summary>
+    /// No name at all, or one of the values the host filtering middleware reads as « any host », alone or among names.
+    /// </summary>
+    private static bool AcceptsAnyHost(string? allowedHosts)
+    {
+        var names = (allowedHosts ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return names.Length == 0 || names.Any(name => name is "*" or "[::]" or "0.0.0.0");
     }
 
     public static bool TimeZoneExists(string id)
@@ -103,6 +130,8 @@ internal sealed class StartupChecksValidator(
             pushOptions.Value.Provider,
             NonBlank(identityProviders.Get(IdentityProviderOptions.AppleSectionName).Audiences),
             NonBlank(identityProviders.Get(IdentityProviderOptions.GoogleSectionName).Audiences),
+            configuration["AllowedHosts"],
+            configuration[$"{ProxyOptions.SectionName}:{nameof(ProxyOptions.Enabled)}"],
             StartupChecks.TimeZoneExists);
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

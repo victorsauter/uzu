@@ -55,8 +55,8 @@ The image already sets `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_HTTP_POR
 | `Auth__Google__Audiences__0`, `__1`… | Google OAuth client identifiers used by the app (web, and iOS: see `mobile/.env.example`) | See above; if only Google is missing: Google sign-in is rejected |
 | `Notifications__Provider` | `Expo` | `Log` (default value) in Production: **refuses to start** |
 | `Notifications__Expo__AccessToken` | Only if "enhanced security" is enabled in the Expo project | Otherwise optional; if it is enabled and the token is missing, sending is rejected by Expo (visible in the logs) |
-| `AllowedHosts` | The public name, for example `api.example.com` (several: separated by `;`) | Stays `*`: accepts any `Host` header. A wrong name: every request gets 400 |
-| `Proxy__Enabled` | `true` behind a proxy | `false`: `X-Forwarded-*` ignored, the API sees the proxy's address, the per-IP limit applies to everyone together (cascading 429s) |
+| `AllowedHosts` | The public name, for example `api.example.com` (several: separated by `;`) | Missing, empty or `*`: **refuses to start** in Production. A wrong name: every request gets 400 |
+| `Proxy__Enabled` | Yes. `true` behind a proxy, `false` only if clients reach the API directly | Missing: **refuses to start** in Production. `false` behind a proxy: `X-Forwarded-*` ignored, the API sees the proxy's address, the per-IP limit applies to everyone together (cascading 429s) |
 | `Proxy__KnownProxies__0` or `Proxy__KnownNetworks__0` | Address or CIDR network of the proxy, as seen by the API | Empty: only loopback is trusted, so nothing behind a remote proxy. Invalid value: refuses to start |
 | `Proxy__ForwardLimit` | `1` (default); more only with a chain of trusted proxies | |
 | `RateLimiting__Enabled`, `RateLimiting__Auth__*`, `RateLimiting__Writes__*`, `RateLimiting__SensitiveWrites__*` | Keep the defaults (60 per minute, 60 per minute, 30 per 10 minutes) | `Enabled=false` turns off every limit: avoid online. Several people on the same address (carrier mobile network) share the `/auth` limit |

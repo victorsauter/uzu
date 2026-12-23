@@ -16,6 +16,7 @@ import {
   testUser,
 } from '@/test/fixtures';
 import { mockApi, ok, problemResponse, screenCalls, type MockHandler } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 
 const APP_DIR = './src/app';
 const reportId = 'a0a0a0a0-0000-4000-8000-000000000001';
@@ -499,6 +500,38 @@ describe('a report about a content', () => {
       // The next action starts with a clean page.
       await fireEvent.press(screen.getByRole('button', { name: t.admin.markReviewed }));
       await waitFor(() => expect(screen.queryByText(refusal)).toBeNull());
+    });
+  });
+
+  describe('a report that cannot be read again', () => {
+    /** Has a removal refused, then the report read again and refused with `status`. */
+    async function refusedThenUnreadable(status: number, code: string) {
+      const alert = jest.spyOn(Alert, 'alert');
+      const read = readableUntilFail(() => commentReport());
+      serveReport(commentReport(), {
+        [`GET ${reportPath}`]: read.handler,
+        [`POST ${removePath}`]: () => problemResponse(409, 'report.content_purged'),
+      });
+      await openAt(`/admin/reports/${reportId}`);
+      await fireEvent.changeText(await screen.findByLabelText(t.admin.removeReason), 'Insulte');
+      await fireEvent.press(screen.getByRole('button', { name: t.admin.removeButton }));
+      read.fail(status, code);
+      await pressAlert(alert, t.admin.removeConfirm);
+      await read.refused();
+    }
+
+    it('keeps the reason and the refusal', async () => {
+      await refusedThenUnreadable(429, 'rate_limit.exceeded');
+
+      expect(screen.getByLabelText(t.admin.removeReason).props.value).toBe('Insulte');
+      expect(screen.getByText(t.errors['report.content_purged'])).toBeTruthy();
+    });
+
+    it('still shows the refusal of the administration when the role was lost meanwhile', async () => {
+      await refusedThenUnreadable(403, 'admin.forbidden');
+
+      expect(screen.getByText(t.errors['admin.forbidden'])).toBeTruthy();
+      expect(screen.queryByLabelText(t.admin.removeReason)).toBeNull();
     });
   });
 

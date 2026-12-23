@@ -985,6 +985,9 @@ Order, top to bottom:
   holds what sits astride its top edge (the sticker badge, 14 above it, 20 from the left on iOS and 16
   on Android).
 - Strong element: one coat block (for a walk, the rendez-vous).
+- A page on which something is written or chosen in place (a message, a comment, a reason) keeps its
+  content when it is read again and that fails. When the page is gone, hidden or closed to me, the error
+  state replaces it, until it can be read again ([ADR 0079](../adr/0079-error-of-a-read-over-cached-content.md)).
 
 ### 5.2 Form
 
@@ -1012,6 +1015,10 @@ Order, top to bottom:
 5. A refused submit is explained once: on its field when the form draws that field (section 7), else in
    the ActionBar, just above the button (4.17). Never at the end of the scroll, where nobody sees it.
    `useFormSubmit` applies this for every form (ADR 0073).
+6. The error state replaces a form only when there is nothing to edit: its data was never read, or its
+   thing is gone, hidden or closed to me when the form opens. Once the form is open, a read that fails
+   leaves it with what was typed and its refusal
+   ([ADR 0079](../adr/0079-error-of-a-read-over-cached-content.md)).
 
 ### 5.3 List and feed
 

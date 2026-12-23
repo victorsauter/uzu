@@ -6,6 +6,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
 import { errorMessage } from '@/api/errors';
 import { useOrganization, useRemoveMembership, useRequestMembership } from '@/api/organizations';
+import { isRefusedForGood } from '@/api/refusals';
 import type { OrganizationDetail, Photo } from '@/api/types';
 import {
   ActionMenu,
@@ -54,7 +55,8 @@ export default function OrganizationDetailScreen() {
       />
     );
   }
-  if (organization.isError) {
+  // Read again under a refusal just shown, it may fail: the page stays, unless it is gone or hidden.
+  if (organization.isLoadingError || isRefusedForGood(organization)) {
     return (
       <DetailScreen
         status="error"

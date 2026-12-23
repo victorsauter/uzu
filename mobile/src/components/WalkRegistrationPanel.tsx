@@ -288,18 +288,20 @@ export function useWalkRegistration({
   }
 
   const loading = open && (dogs.isPending || cares.isPending);
+  // Only when my dogs were never read: the dogs chosen stay when they cannot be read again.
+  const dogsFailed = dogs.isLoadingError;
   const canPick = choices.some((choice) => !choice.unavailableReason && !choice.registered);
-  const barShown = open && !loading && !dogs.isError && !full && registrable.length > 0;
+  const barShown = open && !loading && !dogsFailed && !full && registrable.length > 0;
   // « Modifier mon inscription » stands in for the primary button while no other dog is chosen.
   const editing = cancellable.length > 0 && selected.length === 0;
   // Full, or without a dog to register any more, my registration keeps its way out: a bar with
   // « Modifier mon inscription » only.
-  const editBarShown = !barShown && open && !loading && !dogs.isError && cancellable.length > 0;
+  const editBarShown = !barShown && open && !loading && !dogsFailed && cancellable.length > 0;
 
   // What stands in for the bar: loading, an error, no dog to register, or a full walk.
   const instead = !open ? null : loading ? (
     <InlineLoading />
-  ) : dogs.isError ? (
+  ) : dogsFailed ? (
     <ErrorState error={dogs.error} onRetry={() => dogs.refetch()} />
   ) : registrable.length === 0 ? (
     editBarShown ? null : (

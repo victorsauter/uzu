@@ -15,6 +15,7 @@ import {
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import { useReviewedPerson } from '@/api/reviews';
+import { isRefusedForGood } from '@/api/refusals';
 import type { CareApplication, CareCandidate, CareRequest } from '@/api/types';
 import { useSession } from '@/auth';
 import {
@@ -92,7 +93,8 @@ export default function CareRequestScreen() {
       />
     );
   }
-  if (request.isError) {
+  // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
+  if (request.isLoadingError || isRefusedForGood(request)) {
     return (
       <DetailScreen
         status="error"

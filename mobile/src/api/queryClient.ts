@@ -12,6 +12,7 @@ import { AppState, Platform } from 'react-native';
 import { ApiError } from './errors';
 
 import { PERSIST_MAX_AGE_MS } from './persistence';
+import { createQueryCache } from './refusals';
 import { staleTimeForKey } from './staleTimes';
 
 declare module '@tanstack/react-query' {
@@ -80,6 +81,7 @@ export function invalidateAfterOutdatedData(
 
 export function createQueryClient(): QueryClient {
   const queryClient: QueryClient = new QueryClient({
+    queryCache: createQueryCache(),
     mutationCache: new MutationCache({
       // One mechanism for every write, whatever the screen does with the error.
       onError: (error, _variables, _context, mutation) => {

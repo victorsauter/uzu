@@ -4,6 +4,7 @@
 - **Date:** 03/12/2026
 - **Refines:** [ADR 0013](0013-api-client-and-data-cache.md) and [ADR 0014](0014-mobile-session.md).
 - **Refined by:** [ADR 0076](0076-saved-cache-out-of-ios-backups.md) (the cache is kept out of the iOS device backups; on iOS it is no longer saved in Expo Go).
+- **Refined by:** [ADR 0079](0079-error-of-a-read-over-cached-content.md) (when an error replaces cached content on forms and pages written on in place).
 
 ## Context
 

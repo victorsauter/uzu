@@ -71,7 +71,8 @@ export default function NewCareRequestScreen() {
   if (myDogs.isPending || disclaimer.accepted === null) {
     return <FormScreen title={t.care.newTitle} onCancel={cancel} status="loading" />;
   }
-  if (myDogs.isError) {
+  // Only when my dogs were never read: what was typed stays when they cannot be read again.
+  if (myDogs.isLoadingError) {
     return (
       <FormScreen
         title={t.care.newTitle}

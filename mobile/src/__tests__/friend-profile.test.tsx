@@ -7,6 +7,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { format, t } from '@/strings';
 import { authResponse, otherUser, publicUser, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { comeBackAfter, readableUntilFail } from '@/test/reread';
 
 const APP_DIR = './src/app';
 const userPath = `/api/v1/users/${otherUser.id}`;
@@ -484,6 +485,72 @@ describe('friend button', () => {
 
     await screen.findByText(t.errors['friend.pending_limit']);
     expect(screen.getByLabelText(t.friends.messageLabel).props.value).toBe('Coucou');
+  });
+
+  it('keeps what was typed and the refusal when the profile cannot be read again', async () => {
+    const read = readableUntilFail(() => publicUser());
+    await openProfile(publicUser(), {
+      [`GET ${userPath}`]: read.handler,
+      'POST /api/v1/friend-requests': () => problemResponse(409, 'friend.pending_limit'),
+    });
+    await fireEvent.press(screen.getByText(t.enums.FriendshipState.None));
+    await fireEvent.changeText(screen.getByLabelText(t.friends.messageLabel), 'Coucou');
+
+    read.fail();
+    await fireEvent.press(screen.getByRole('button', { name: t.friends.send }));
+    // The refusal makes the profile stale: it is read again under the message, and that read fails.
+    await read.refused();
+
+    expect(screen.getByLabelText(t.friends.messageLabel).props.value).toBe('Coucou');
+    expect(screen.getByText(t.errors['friend.pending_limit'])).toBeTruthy();
+  });
+
+  it.each([
+    ['someone else', lea],
+    ['that person', otherUser],
+  ])('keeps a hidden profile hidden after a friend request to %s', async (_, addressee) => {
+    const read = readableUntilFail(() => publicUser({ bio: 'Deux chiens et un vélo.' }));
+    const { calls } = await openProfile(publicUser(), {
+      [`GET ${userPath}`]: read.handler,
+      [`GET /api/v1/users/${lea.id}`]: () => ok(publicUser(lea)),
+      'GET /api/v1/me/friends': () => ok({ items: [], next: null }),
+      'GET /api/v1/me/friend-requests': () => ok({ items: [], next: null }),
+      'GET /api/v1/me/walk-buddies': () => ok([]),
+      'GET /api/v1/me/friend-suggestions': () =>
+        ok([{ user: addressee, reason: 'WalkedTogether', walksTogether: 2, mutualFriendCount: 0 }]),
+      'POST /api/v1/friend-requests': () => ok({ state: 'RequestSent', friendshipId }),
+    });
+    expect(screen.getByText('Deux chiens et un vélo.')).toBeTruthy();
+    read.fail(404, 'user.not_found');
+    await comeBackAfter(2);
+    await read.refused();
+    expect(screen.queryByText('Deux chiens et un vélo.')).toBeNull();
+
+    // The request is sent from the suggestions, over the hidden profile.
+    await act(() => router.push('/friends'));
+    read.fail();
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: format(t.friends.addA11y, { name: addressee.displayName }),
+      }),
+    );
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/v1/friend-requests')).toBe(true));
+    await act(() => jest.advanceTimersByTimeAsync(100));
+
+    await act(() => router.back());
+    await comeBackAfter(2);
+    await read.refused();
+    expect(screen).toHavePathname(`/users/${otherUser.id}`);
+    expect(screen.queryByText('Deux chiens et un vélo.')).toBeNull();
+  });
+
+  it('shows the error when the profile was never read', async () => {
+    mockApi({ [`GET ${userPath}`]: () => problemResponse(429, 'rate_limit.exceeded') });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/users/${otherUser.id}` });
+
+    expect(await screen.findByText(t.errors.tooManyRequests)).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.common.retry })).toBeTruthy();
   });
 
   it('offers no friend button on the profile of someone I blocked', async () => {

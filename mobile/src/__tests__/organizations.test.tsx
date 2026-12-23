@@ -18,6 +18,7 @@ import {
 } from '@/test/fixtures';
 import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 import { placeMeetingPoint } from '@/test/walkForm';
 
 const APP_DIR = './src/app';
@@ -434,6 +435,34 @@ describe('detail', () => {
       await openAt(`/organizations/${orgId}`);
       await fireEvent.press(await screen.findByRole('button', { name: t.organization.join }));
       expect(await screen.findByText(t.errors['membership.duplicate'])).toBeTruthy();
+    });
+
+    /** Has my request refused, then the page read again and refused with `status`. */
+    async function refusedThenUnreadable(status: number, code: string) {
+      const read = readableUntilFail(() => organizationDetail());
+      mockApi({
+        [`GET ${orgPath}`]: read.handler,
+        [`POST ${membersPath}`]: () => problemResponse(409, 'membership.duplicate'),
+      });
+      await openAt(`/organizations/${orgId}`);
+      const join = await screen.findByRole('button', { name: t.organization.join });
+      read.fail(status, code);
+      await fireEvent.press(join);
+      await read.refused();
+    }
+
+    it('keeps the refusal on screen when the page cannot be read again', async () => {
+      await refusedThenUnreadable(429, 'rate_limit.exceeded');
+
+      expect(screen.getByText(t.errors['membership.duplicate'])).toBeTruthy();
+      expect(screen.getByText('Club canin du lac')).toBeTruthy();
+    });
+
+    it('still says the organisation is gone when reading it again answers so', async () => {
+      await refusedThenUnreadable(404, 'organization.not_found');
+
+      expect(screen.getByText(t.organization.notFoundTitle)).toBeTruthy();
+      expect(screen.queryByText('Club canin du lac')).toBeNull();
     });
   });
 

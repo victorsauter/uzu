@@ -20,6 +20,7 @@ import {
   walkResult,
 } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { comeBackAfter, readableUntilFail } from '@/test/reread';
 import { controlHeights, lightColors, spacing } from '@/theme';
 
 const APP_DIR = './src/app';
@@ -440,6 +441,70 @@ describe('walk detail and registration', () => {
     await waitFor(() =>
       expect(calls.filter((c) => c.method === 'GET' && c.path === walkPath)).toHaveLength(2),
     );
+  });
+
+  describe('when something cannot be read again', () => {
+    const moka: Dog = { ...testDog, id: 'd-moka', name: 'Moka' };
+
+    /** Adds Moka to the dog chosen beforehand: a selection that is not the default one. */
+    async function chooseBoth() {
+      await screen.findByRole('checkbox', { name: `${testDog.name}, choisi` });
+      await fireEvent.press(screen.getByRole('checkbox', { name: /^Moka/ }));
+      expect(screen.getByRole('checkbox', { name: 'Moka, choisi' })).toBeTruthy();
+    }
+
+    /** Has the registration refused, then the walk read again and refused with `status`. */
+    async function refusedThenUnreadable(status: number, code: string) {
+      const read = readableUntilFail(() => walk);
+      mockApi({
+        ...routes(walk, [testDog, moka]),
+        [`GET ${walkPath}`]: read.handler,
+        [`POST ${walkPath}/registrations`]: () => problemResponse(409, 'walk.not_open'),
+      });
+      await openWalk();
+      await chooseBoth();
+      read.fail(status, code);
+      await fireEvent.press(screen.getByRole('button', { name: /^Inscrire/ }));
+      await read.refused();
+    }
+
+    it('keeps the chosen dogs and the refusal when it is the walk', async () => {
+      await refusedThenUnreadable(429, 'rate_limit.exceeded');
+
+      expect(screen.getByText(t.errors['walk.not_open'])).toBeTruthy();
+      expect(screen.getByRole('checkbox', { name: 'Moka, choisi' })).toBeTruthy();
+    });
+
+    it('still says the walk is gone when reading it again answers so', async () => {
+      await refusedThenUnreadable(404, 'walk.not_found');
+
+      expect(screen.getByText(t.walk.notFoundTitle)).toBeTruthy();
+      expect(screen.queryByText(walk.title)).toBeNull();
+    });
+
+    it('keeps the chosen dogs when it is my dogs', async () => {
+      const read = readableUntilFail(() => [testDog, moka]);
+      mockApi({ ...routes(), 'GET /api/v1/me/dogs': read.handler });
+      await openWalk();
+      await chooseBoth();
+      read.fail();
+      await comeBackAfter(6);
+      await read.refused();
+
+      expect(screen.getByRole('checkbox', { name: 'Moka, choisi' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /^Inscrire/ })).toBeTruthy();
+    });
+
+    it('shows the error in place of the bar when my dogs were never read', async () => {
+      mockApi({
+        ...routes(),
+        'GET /api/v1/me/dogs': () => problemResponse(429, 'rate_limit.exceeded'),
+      });
+      await openWalk();
+
+      expect(await screen.findByText(t.errors.tooManyRequests)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /^Inscrire/ })).toBeNull();
+    });
   });
 
   it('a blocked person gets the very same refusal as for a full walk (ADR 0037)', async () => {

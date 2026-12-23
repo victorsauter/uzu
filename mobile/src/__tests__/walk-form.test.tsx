@@ -7,6 +7,7 @@ import { validateWalk, emptyWalkForm, toCreateWalkRequest } from '@/lib/forms';
 import { t } from '@/strings';
 import { authResponse, testUser, walkDetail } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 import { topHeader } from '@/test/nodes';
 import { placeMeetingPoint } from '@/test/walkForm';
 
@@ -282,6 +283,61 @@ describe('edit a walk', () => {
     expect(await screen.findByText(t.errors['walk.size_in_use'])).toBeTruthy();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Petit' }));
     expect(screen.queryByText(t.errors['walk.size_in_use'])).toBeNull();
+  });
+
+  it('keeps what was typed and the refusal when the walk cannot be read again', async () => {
+    const read = readableUntilFail(() => created);
+    mockApi({
+      [`GET ${path}`]: read.handler,
+      [`PATCH ${path}`]: () => problemResponse(409, 'walk.size_in_use'),
+    });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/walks/${created.id}/edit` });
+    await fireEvent.changeText(await screen.findByDisplayValue(created.title), 'Balade modifiée');
+
+    read.fail();
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+    // The refusal makes the walk stale: it is read again under the form, and that read fails.
+    await read.refused();
+
+    expect(screen.getByDisplayValue('Balade modifiée')).toBeTruthy();
+    expect(screen.getByText(t.errors['walk.size_in_use'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.common.save })).toBeTruthy();
+  });
+
+  it('keeps the form of a walk deleted meanwhile, and each save says why it is refused', async () => {
+    const read = readableUntilFail(() => created);
+    const { calls } = mockApi({
+      [`GET ${path}`]: read.handler,
+      [`PATCH ${path}`]: () => problemResponse(404, 'walk.not_found'),
+    });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/walks/${created.id}/edit` });
+    await fireEvent.changeText(await screen.findByDisplayValue(created.title), 'Balade modifiée');
+
+    read.fail(404, 'walk.not_found');
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+    await read.refused();
+    expect(screen.getByTestId('action-bar-note')).toHaveTextContent(t.errors['walk.not_found']);
+
+    // Typing again clears the reason, and the next save gives it again.
+    await fireEvent.changeText(screen.getByDisplayValue('Balade modifiée'), 'Balade du matin');
+    expect(screen.queryByTestId('action-bar-note')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: t.common.save }));
+    expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['walk.not_found'],
+    );
+    expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2);
+    expect(screen.getByDisplayValue('Balade du matin')).toBeTruthy();
+  });
+
+  it('shows the error, not an empty form, when the walk was never read', async () => {
+    mockApi({ [`GET ${path}`]: () => problemResponse(404, 'walk.not_found') });
+    await sessionStore.set(authResponse());
+    await renderRouter(APP_DIR, { initialUrl: `/walks/${created.id}/edit` });
+
+    expect(await screen.findByText(t.walk.notFoundTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.common.save })).toBeNull();
   });
 
   it('refuses to edit a walk I do not organise', async () => {

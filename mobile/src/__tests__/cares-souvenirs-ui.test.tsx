@@ -19,6 +19,7 @@ import {
 import { setFontScale } from '@/test/fontScale';
 import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 import { controlHeights, LARGE_TEXT_SCALE, lightColors } from '@/theme';
 
 const APP_DIR = './src/app';
@@ -151,6 +152,45 @@ describe('« Annuler la garde »', () => {
     await expectBannerAbove(t.care.statusOngoing);
     expect(screen.getByLabelText(t.care.cancelReasonLabel).props.value).toBe('Imprévu');
     expect(alert).not.toHaveBeenCalled();
+  });
+});
+
+describe('« Annuler la garde » when the care cannot be read again', () => {
+  async function refusedThenUnreadable(status: number, code: string) {
+    const read = readableUntilFail(() => care);
+    await open(`/cares/${care.id}`, {
+      ...careRoutes,
+      [`GET ${carePath}`]: read.handler,
+      [`POST ${carePath}/cancel`]: () => problemResponse(409, 'care.not_cancellable'),
+    });
+    await chooseFromMenu(t.care.careActionsA11y, t.care.cancelCare);
+    await fireEvent.changeText(screen.getByLabelText(t.care.cancelReasonLabel), 'Imprévu');
+
+    read.fail(status, code);
+    await fireEvent.press(screen.getByRole('button', { name: t.care.cancelConfirm }));
+    // The refusal makes the care stale: it is read again under the reason, and that read fails.
+    await read.refused();
+  }
+
+  it('keeps the reason and the refusal', async () => {
+    await refusedThenUnreadable(429, 'rate_limit.exceeded');
+
+    expect(screen.getByLabelText(t.care.cancelReasonLabel).props.value).toBe('Imprévu');
+    expect(screen.getByText(t.errors['care.not_cancellable'])).toBeTruthy();
+  });
+
+  it('still says the care is gone when reading it again answers so', async () => {
+    await refusedThenUnreadable(404, 'care.not_found');
+
+    expect(screen.getByText(t.care.notFoundTitle)).toBeTruthy();
+    expect(screen.queryByLabelText(t.care.cancelReasonLabel)).toBeNull();
+  });
+
+  it('shows the error when the care was never read', async () => {
+    await open(`/cares/${care.id}`, { ...careRoutes, [`GET ${carePath}`]: refused });
+
+    expect(await screen.findByText(refusal)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.care.careActionsA11y })).toBeNull();
   });
 });
 

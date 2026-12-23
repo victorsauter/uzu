@@ -2,6 +2,7 @@ import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 
 import { useConversation } from '@/api/conversations';
+import { isRefusedForGood } from '@/api/refusals';
 import type { Conversation } from '@/api/types';
 import { ErrorState, ListGroup, ListRow, MessageThread, Screen, SkeletonList } from '@/components';
 import { useRefetchOnFocus } from '@/lib/hooks';
@@ -29,7 +30,8 @@ export default function ConversationScreen() {
       </Screen>
     );
   }
-  if (conversation.isError) {
+  // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
+  if (conversation.isLoadingError || isRefusedForGood(conversation)) {
     return (
       <Screen scroll={false}>
         <Stack.Screen options={{ title: t.conversation.title }} />

@@ -11,6 +11,7 @@ import {
 } from '@/api/admin';
 import type { ReportStatus, UserStatus } from '@/api/enums';
 import { errorMessage } from '@/api/errors';
+import { isRefusedForGood } from '@/api/refusals';
 import type { AdminReport, UserSummary } from '@/api/types';
 import { useSession } from '@/auth';
 import {
@@ -65,10 +66,12 @@ function ReportDetail({ id }: { id: string }) {
   // Refusal of any action of the page: a banner at its top (ADR 0077).
   const [actionError, setActionError] = useState<string | null>(null);
   const data = report.data;
+  // Read again under the reason being written, it may fail: the page stays, unless it is gone or refused.
+  const failed = report.isLoadingError || isRefusedForGood(report);
   return (
     <DetailScreen
       scrollToTopOn={actionError}
-      status={report.isPending ? 'loading' : report.isError ? 'error' : 'ready'}
+      status={report.isPending ? 'loading' : failed ? 'error' : 'ready'}
       loading={<SkeletonList shape="detail" count={1} />}
       error={{
         error: report.error,

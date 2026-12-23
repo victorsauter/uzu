@@ -58,7 +58,9 @@ export default function CarerProfileScreen() {
   if (carer.isPending) {
     return <FormScreen title={t.carer.title} onCancel={() => router.back()} status="loading" />;
   }
-  if (carer.isError) {
+  // Only when there is nothing to edit: a profile read again under the form (a refused save, or « Ma
+  // zone » saved from here, does it) may fail, and what was typed stays.
+  if (carer.isLoadingError) {
     return (
       <FormScreen
         title={t.carer.title}

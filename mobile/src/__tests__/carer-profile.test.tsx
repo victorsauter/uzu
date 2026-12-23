@@ -11,6 +11,7 @@ import { sessionStore } from '@/auth/sessionStore';
 import { format, t } from '@/strings';
 import { authResponse, carerProfile, testUser } from '@/test/fixtures';
 import { mockApi, ok, problemResponse } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 import { lightTheme } from '@/theme';
 
 const APP_DIR = './src/app';
@@ -265,6 +266,26 @@ describe('« Je peux garder des chiens »', () => {
     await act(async () => cancel?.onPress?.());
 
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
+  });
+
+  it('keeps what was typed and the refusal when the profile cannot be read again', async () => {
+    const read = readableUntilFail(() => savedProfile);
+    await openCarer({
+      routes: {
+        [`GET ${carerPath}`]: read.handler,
+        [`PUT ${carerPath}`]: () => problemResponse(409, 'carer.home_area_required'),
+      },
+    });
+    await fireEvent.changeText(screen.getByDisplayValue('Disponible le soir.'), 'Le matin aussi.');
+
+    read.fail();
+    await fireEvent.press(screen.getByRole('button', { name: t.carer.save }));
+    // The refusal makes the profile stale: it is read again under the form, and that read fails.
+    await read.refused();
+
+    expect(screen.getByDisplayValue('Le matin aussi.')).toBeTruthy();
+    expect(screen.getByText(t.errors['carer.home_area_required'])).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.carer.save })).toBeTruthy();
   });
 
   it('shows a French error with a retry when the profile cannot be read', async () => {

@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
+import { useRefusedAtOpening } from '@/api/refusals';
 import { useUpdateWalk, useWalk } from '@/api/walks';
 import { FormScreen, WalkForm } from '@/components';
 import { walkTiming } from '@/lib/dates';
@@ -13,11 +14,14 @@ export default function EditWalkScreen() {
   const router = useFocusedRouter();
   const walk = useWalk(id);
   const updateWalk = useUpdateWalk(id);
+  const refused = useRefusedAtOpening(walk);
 
   if (walk.isPending) {
     return <FormScreen title={t.walk.editTitle} onCancel={() => router.back()} status="loading" />;
   }
-  if (walk.isError) {
+  // Only when there is nothing to edit (never read, or gone when the form opens): a walk read again
+  // under the form (a refused save does it) may fail, and what was typed stays.
+  if (walk.isLoadingError || refused) {
     return (
       <FormScreen
         title={t.walk.editTitle}

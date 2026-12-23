@@ -176,7 +176,8 @@ export default function NewSouvenirScreen() {
 
   const walks = attendedWalks(organized.data, joined.data).slice(0, WALK_CHOICES);
   const walksLoading = organized.isPending || joined.isPending;
-  const walksFailed = organized.isError || joined.isError;
+  // Only when they were never read: the walk chosen stays when they cannot be read again.
+  const walksFailed = organized.isLoadingError || joined.isLoadingError;
   const section = { gap: spacing.md } as const;
 
   return (
@@ -196,7 +197,7 @@ export default function NewSouvenirScreen() {
     >
       {bridge}
       {careParam ? <Banner tone="info" message={t.careJournal.composerNote} /> : null}
-      {careParam && care.isError ? (
+      {careParam && care.isLoadingError ? (
         <Text color="danger" accessibilityLiveRegion="polite">
           {t.careJournal.careFailed}
         </Text>

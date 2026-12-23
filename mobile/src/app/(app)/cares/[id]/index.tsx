@@ -7,6 +7,7 @@ import { isCareOngoing, useCancelCare, useCare, useCareRequest } from '@/api/car
 import { useMyDogs } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
 import { careKeys, souvenirKeys } from '@/api/keys';
+import { isRefusedForGood } from '@/api/refusals';
 import type { Care, UserSummary } from '@/api/types';
 import { useSession } from '@/auth';
 import {
@@ -91,7 +92,8 @@ export default function CareScreen() {
       />
     );
   }
-  if (care.isError) {
+  // Read again under what is being written, it may fail: the page stays, unless it is gone or hidden.
+  if (care.isLoadingError || isRefusedForGood(care)) {
     return (
       <DetailScreen
         status="error"

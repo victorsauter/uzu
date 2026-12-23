@@ -4,6 +4,7 @@ import { Share, View } from 'react-native';
 
 import { useCreateDogInvitation, useDog } from '@/api/dogs';
 import { errorMessage } from '@/api/errors';
+import { useRefusedAtOpening } from '@/api/refusals';
 import type { DogMemberRole } from '@/api/types';
 import {
   Badge,
@@ -54,6 +55,7 @@ function InviteHumanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { spacing } = useTheme();
   const dog = useDog(id);
+  const refused = useRefusedAtOpening(dog);
   const create = useCreateDogInvitation(id);
   const router = useFocusedRouter();
   const [role, setRole] = useState<DogMemberRole>('Carer');
@@ -72,7 +74,9 @@ function InviteHumanScreen() {
       />
     );
   }
-  if (dog.isError) {
+  // Only when the dog was never read, or is gone when the sheet opens: the role chosen and a refusal
+  // stay when it cannot be read again.
+  if (dog.isLoadingError || refused) {
     return (
       <FormScreen
         title={t.dogInvitation.screenTitle}

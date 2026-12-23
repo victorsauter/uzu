@@ -45,7 +45,7 @@ import {
 } from '@/components';
 import { careLimits, careTitle, dogNames, formatCarePeriod, hasLegalCategoryDog } from '@/lib/care';
 import { useCareDisclaimer } from '@/lib/careDisclaimer';
-import { useRefetchOnFocus } from '@/lib/hooks';
+import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { formatDate } from '@/lib/dates';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -95,7 +95,13 @@ export default function CareRequestScreen() {
     return (
       <DetailScreen
         status="error"
-        error={<ErrorState error={request.error} onRetry={() => request.refetch()} />}
+        error={
+          <ErrorState
+            error={request.error}
+            notFoundTitle={t.care.requestNotFoundTitle}
+            onRetry={() => request.refetch()}
+          />
+        }
       />
     );
   }
@@ -129,8 +135,6 @@ function CareRequestView({
   const { user } = useSession();
   const reviewedPerson = useReviewedPerson(request, user?.id);
   const [actionError, setActionError] = useState<string | null>(null);
-  // Pulled by the person only: background refetches do not show the spinner.
-  const [refreshing, setRefreshing] = useState(false);
   // Applications arrive while the creator stays here: read them again with the request.
   const candidates = useCareCandidates(request.id, ownerSide);
   const refetchCandidates = candidates.refetch;
@@ -139,6 +143,9 @@ function CareRequestView({
       () => (ownerSide ? refetchCandidates() : undefined),
       [ownerSide, refetchCandidates],
     ),
+  );
+  const pull = usePullToRefresh(() =>
+    Promise.all([refetchRequest(), ownerSide ? refetchCandidates() : null]),
   );
   const cancel = useCancelCareRequest(request.id);
   const stopSeries = useStopCareSeries(request.id);
@@ -184,10 +191,10 @@ function CareRequestView({
     ]);
   }
 
-  // Secondary and destructive actions go to the « … » menu (charter 5.1); « Annuler la demande »
-  // comes last, in red.
+  // Secondary and destructive actions go to the « … » menu (charter 5.1), the destructive
+  // ones in red; « Annuler la demande » comes last.
   const menuActions: ActionMenuAction[] = [
-    ...(canStopSeries ? [{ id: 'stopSeries', label: t.care.stopSeries }] : []),
+    ...(canStopSeries ? [{ id: 'stopSeries', label: t.care.stopSeries, destructive: true }] : []),
     ...carer.menu,
     ...(!isCreator ? [{ id: 'report', label: t.report.action }] : []),
     ...(ownerSide && active
@@ -215,19 +222,13 @@ function CareRequestView({
   return (
     <DetailScreen
       testID="care-request"
-      refreshing={refreshing}
-      onRefresh={async () => {
-        setRefreshing(true);
-        try {
-          await Promise.all([refetchRequest(), ownerSide ? refetchCandidates() : null]);
-        } finally {
-          setRefreshing(false);
-        }
-      }}
+      scrollToTopOn={actionError}
+      {...pull}
       actionBar={carer.actionBar}
       header={
         <View style={{ gap: spacing.md }}>
           <Stack.Screen options={{ title: t.care.newTitle }} />
+          {actionError ? <Banner live message={actionError} /> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
             <Badge
               label={enumLabel('CareRequestStatus', request.status)}
@@ -285,7 +286,6 @@ function CareRequestView({
               {format(t.care.targetLine, { name: request.target.displayName })}
             </Text>
           ) : null}
-          {actionError ? <Banner tone="danger" message={actionError} /> : null}
           <ReviewPrompt
             request={request}
             other={reviewedPerson}

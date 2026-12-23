@@ -374,6 +374,8 @@ export const fr = {
     disclaimerAccept: 'J’ai compris',
     /** Header of a care until its kind is read. */
     detailTitle: 'Garde',
+    notFoundTitle: 'Garde introuvable',
+    requestNotFoundTitle: 'Demande introuvable',
     // Form « Un coup de main pour… »
     newTitle: 'Demande de garde',
     formTitle: 'Un coup de main pour {names}',
@@ -521,7 +523,6 @@ export const fr = {
     cancelCare: 'Annuler la garde',
     cancelReasonLabel: 'Un mot pour expliquer',
     cancelConfirm: 'Confirmer l’annulation',
-    cancelCareTitle: 'Annuler la garde ?',
     cancelCareMessage: '{name} sera prévenu.',
     cancelCareMessageOthers: 'Les autres humains de la garde seront prévenus.',
     // Agenda and feed cards

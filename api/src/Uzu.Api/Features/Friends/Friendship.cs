@@ -132,9 +132,7 @@ internal static class FriendshipWrites
     public static async Task<bool> LockPairAsync(UzuDbContext db, Guid a, Guid b, CancellationToken cancellationToken)
     {
         Guid[] ids = a == b ? [a] : [a, b];
-        var locked = await db.Database
-            .SqlQuery<Guid>($"""SELECT id AS "Value" FROM users WHERE id = ANY({ids}) ORDER BY id FOR NO KEY UPDATE""")
-            .ToListAsync(cancellationToken);
+        var locked = await db.LockUsersAsync(ids, RowLock.NoKeyUpdate, cancellationToken);
         return locked.Count == ids.Length;
     }
 

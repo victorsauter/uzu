@@ -81,7 +81,7 @@ public static partial class ReportEndpoints
 
             // Serialized per reporter: two identical reports sent at once cannot both pass the duplicate rule.
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM users WHERE id = {userId} FOR UPDATE").ToListAsync(cancellationToken);
+            await db.LockUserAsync(userId, RowLock.Update, cancellationToken);
             var (created, problem) = await NewContentReportAsync(db, registry, userId, kind, contentId, request, cancellationToken);
             if (created is null)
             {

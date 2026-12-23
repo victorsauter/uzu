@@ -50,8 +50,7 @@ public sealed partial class AccountSuspension(
         // created by this very account takes FOR KEY SHARE on the row, and FOR UPDATE would make it
         // wait while holding its dog and walk locks, against the walk locks taken below
         // (a deadlock, ADR 0037: the lock order is user row, dogs, then walks).
-        var user = (await db.Users.FromSql($"SELECT * FROM users WHERE id = {userId} FOR NO KEY UPDATE").ToListAsync(cancellationToken))
-            .SingleOrDefault();
+        var user = await db.LockAndLoadUserAsync(userId, RowLock.NoKeyUpdate, cancellationToken);
         if (user is null)
         {
             return null;
@@ -148,9 +147,7 @@ public sealed partial class AccountSuspension(
 
         // The walk row locks serialise this with registrations and acceptances in progress
         // (ADR 0015); taken in id order so that two such operations cannot deadlock.
-        await db.Database.SqlQuery<Guid>(
-                $"""SELECT id AS "Value" FROM walks WHERE id = ANY({walkIds}) ORDER BY id FOR UPDATE""")
-            .ToListAsync(cancellationToken);
+        await db.LockWalksAsync(walkIds, RowLock.Update, cancellationToken);
         return await db.Registrations
             .Where(r => r.UserId == userId && walkIds.Contains(r.WalkId))
             .Active()

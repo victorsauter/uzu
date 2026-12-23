@@ -55,9 +55,7 @@ public sealed class SouvenirReportableContent : IReportableContent
         var own = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
         try
         {
-            await db.Database
-                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM souvenirs WHERE id = {id} FOR UPDATE")
-                .ToListAsync(cancellationToken);
+            await db.LockSouvenirAsync(id, RowLock.Update, cancellationToken);
             var restored = await db.Souvenirs
                 .Where(s => s.Id == id && s.RemovedAt != null && !s.Photos.Any(p => p.PurgedAt != null && p.RemovedAt == null))
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.RemovedAt, (DateTimeOffset?)null), cancellationToken) == 1;

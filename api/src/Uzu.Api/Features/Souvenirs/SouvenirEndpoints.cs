@@ -126,18 +126,15 @@ public static class SouvenirEndpoints
 
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
-            // FOR NO KEY UPDATE: inserting rows that reference the account (KEY SHARE) stays possible.
-            var author = (await db.Users.FromSql($"SELECT * FROM users WHERE id = {userId} FOR NO KEY UPDATE").ToListAsync(cancellationToken))
-                .SingleOrDefault();
+            // Not RowLock.Update: inserting rows that reference the account (KEY SHARE) stays possible.
+            var author = await db.LockAndLoadUserAsync(userId, RowLock.NoKeyUpdate, cancellationToken);
             if (author is null)
             {
                 return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
             }
 
             var lockedIds = photoIds.Order().ToArray();
-            await db.Database
-                .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM photos WHERE id = ANY({lockedIds}) ORDER BY id FOR UPDATE")
-                .ToListAsync(cancellationToken);
+            await db.LockPhotosAsync(lockedIds, RowLock.Update, cancellationToken);
             var photos = await db.Photos.Drafts()
                 .Where(p => photoIds.Contains(p.Id) && p.UploaderId == userId)
                 .ToListAsync(cancellationToken);
@@ -498,7 +495,7 @@ public static class SouvenirEndpoints
     /// </summary>
     private static async Task<ProblemHttpResult?> LockOwnSouvenirAsync(UzuDbContext db, Guid id, Guid userId, CancellationToken cancellationToken)
     {
-        await db.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM souvenirs WHERE id = {id} FOR UPDATE").ToListAsync(cancellationToken);
+        await db.LockSouvenirAsync(id, RowLock.Update, cancellationToken);
         var authorId = await SouvenirQueries.VisibleTo(db, userId)
             .Where(s => s.Id == id)
             .Select(s => (Guid?)s.AuthorId)

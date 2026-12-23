@@ -20,6 +20,7 @@ import {
 } from './dates';
 import { dogRights } from './dogMembers';
 import type { FieldErrors } from './forms';
+import { joinNames } from './names';
 
 /**
  * Care requests on the app side (spec V2 §4.11): the form's rules, which the API checks again
@@ -289,9 +290,7 @@ export function hasLegalCategoryDog(dogs: readonly Pick<DogSummary, 'legalCatego
 
 /** The names of the dogs of a request: « Biscotte », « Biscotte et Pixel ». */
 export function dogNames(dogs: readonly Pick<DogSummary, 'name'>[]): string {
-  const names = dogs.map((dog) => dog.name);
-  if (names.length <= 1) return names[0] ?? '';
-  return format(t.dog.listAnd, { names: names.slice(0, -1).join(', '), last: names.at(-1)! });
+  return joinNames(dogs.map((dog) => dog.name));
 }
 
 /** « Garde à la journée · Biscotte ». */

@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import type { SocialProof as SocialProofData } from '@/api/types';
+import { firstName, joinNames } from '@/lib/names';
 import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -9,20 +10,6 @@ import { AvatarStack } from './AvatarStack';
 import { Card } from './Card';
 import { Icon } from './Icon';
 import { Text } from './Text';
-
-/** « Léa », from « Léa Martin »: how the screen names someone in a sentence. */
-export function firstName(displayName: string): string {
-  return displayName.trim().split(/\s+/)[0] ?? displayName;
-}
-
-/** « Léa », « Léa et Hugo », « Léa, Hugo et Sam », « Léa, Hugo, Sam et 2 autres » (`total` counts everyone). */
-export function joinNames(names: string[], total = names.length): string {
-  const others = total - names.length;
-  const parts = names.map(firstName);
-  if (others > 0) parts.push(plural(t.friends.othersCount, others));
-  if (parts.length < 2) return parts[0] ?? '';
-  return `${parts.slice(0, -1).join(', ')} ${t.friends.and} ${parts[parts.length - 1]}`;
-}
 
 export interface SocialProofProps {
   /** `socialProof` of the public profile of someone else. */
@@ -42,6 +29,10 @@ export function SocialProof({ proof, name }: SocialProofProps) {
   const alsoWalked = friendsWhoWalkedWith.count - friendsWhoWalkedWith.friends.length;
   const linked = mutualFriendCount > 0 || walksTogether > 0 || friendsWhoWalkedWith.count > 0;
   const first = firstName(name);
+  const mutualNames = joinNames(
+    mutualFriends.map((friend) => firstName(friend.displayName)),
+    { total: mutualFriendCount },
+  );
 
   return (
     <View style={{ gap: spacing.md }}>
@@ -58,19 +49,13 @@ export function SocialProof({ proof, name }: SocialProofProps) {
             <AvatarStack
               users={mutualFriends}
               accessibilityLabel={format(t.friends.mutualFriendsWith, {
-                names: joinNames(
-                  mutualFriends.map((friend) => friend.displayName),
-                  mutualFriendCount,
-                ),
+                names: mutualNames,
               })}
             />
             <View style={{ flex: 1 }}>
               <Text variant="subheading">{plural(t.friends.mutualFriends, mutualFriendCount)}</Text>
               <Text variant="caption" color="textMuted">
-                {joinNames(
-                  mutualFriends.map((friend) => friend.displayName),
-                  mutualFriendCount,
-                )}
+                {mutualNames}
               </Text>
             </View>
           </View>

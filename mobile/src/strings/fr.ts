@@ -31,6 +31,9 @@ export const fr = {
     /** Pill opening a menu of choices: what is chosen, then the current choice. */
     menuPillA11y: '{label}, {value}',
     menuPillHint: 'Ouvre la liste des choix.',
+    /** A list of names (`joinNames`): « Léa, Hugo et Sam », « Léa, Hugo et 2 autres ». */
+    listAnd: '{names} et {last}',
+    listOthers: '{count} autre|{count} autres',
   },
   auth: {
     signInWithApple: 'Continuer avec Apple',
@@ -1050,9 +1053,6 @@ export const fr = {
       'et {count} autre ami a aussi marché avec {name}|et {count} autres amis ont aussi marché avec {name}',
     noLink: 'Vous n’avez pas encore marché ensemble.',
     proposeWalk: 'Propose-lui une balade pour faire connaissance.',
-    /** « Léa, Hugo et Sam » */
-    and: 'et',
-    othersCount: '{count} autre|{count} autres',
   },
   carer: {
     title: 'Je peux garder des chiens',
@@ -1318,9 +1318,6 @@ export const fr = {
     withHumans: 'avec {names}',
     /** Line of a dog's card on a human's profile: « aussi avec Camille ». */
     alsoWithHumans: 'aussi avec {names}',
-    /** « {names} et {last} » (two or more names) and « {names} et {count} autres ». */
-    listAnd: '{names} et {last}',
-    listOthers: '{names} et {count} autres',
     /** Myself, inside a sentence (« avec Camille et toi »), then as a line title. */
     youInline: 'toi',
     you: 'Toi',

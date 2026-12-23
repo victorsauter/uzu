@@ -38,7 +38,6 @@ import {
   SkeletonList,
   Text,
   TextField,
-  firstName,
   type ActionBarProps,
   type ActionMenuAction,
   type Fact,
@@ -49,6 +48,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { formatDate } from '@/lib/dates';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
+import { firstName } from '@/lib/names';
 import { useGuardedRouter } from '@/lib/navigation';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, t } from '@/strings';

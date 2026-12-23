@@ -43,7 +43,6 @@ import {
   SouvenirsSection,
   Text,
   TextLink,
-  firstName,
   type ActionMenuAction,
   type Fact,
 } from '@/components';
@@ -59,6 +58,7 @@ import {
   withHumansPhrase,
 } from '@/lib/dogMembers';
 import { useFocusedRouter, usePullToRefresh } from '@/lib/hooks';
+import { firstName } from '@/lib/names';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, t } from '@/strings';
 import { avatarSizes, useTheme } from '@/theme';

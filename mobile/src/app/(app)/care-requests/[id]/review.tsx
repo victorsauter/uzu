@@ -14,11 +14,11 @@ import {
   RatingInput,
   SectionHeader,
   TextField,
-  firstName,
   useToast,
 } from '@/components';
 import { formatDate } from '@/lib/dates';
 import { serverFieldErrors } from '@/lib/forms';
+import { firstName } from '@/lib/names';
 import { useGuardedRouter } from '@/lib/navigation';
 import {
   finalReviewRefusals,

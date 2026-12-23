@@ -1,5 +1,5 @@
 import type { ConversationSummary } from '@/api/types';
-import { firstName } from '@/components/SocialProof';
+import { firstName } from '@/lib/names';
 import { plural, t } from '@/strings';
 
 /** How many of the conversations hold unread messages. */

@@ -202,7 +202,8 @@ The numbers must match those of production, and `select postgis_version()` must 
 - **Health.** `GET /api/v1/health` (200 if the database answers, 503 otherwise). Connect a free probe service (UptimeRobot, Better Stack, Healthchecks.io…) to this URL with an email alert; not verified here: choose from their official sites. The image carries its own check (`docker ps` shows `healthy`).
 - **Logs.** On standard output, in .NET console format: `dc logs -f api`. The useful levels: `warn` and `fail`. With Compose, limit their size (`logging: driver: local` or `max-size`) so as not to fill the disk. The logs contain neither device tokens nor message text (except at Debug level). A `Cannot load library libgssapi_krb5.so.2` message at startup is harmless (the PostgreSQL driver looks for Kerberos, which is unused).
 - **Disk.** Monitor the space (`df -h`, `docker system df`): photos, local backups and logs fill it. Alert at 80%.
-- **Reports** (specification §4.7): no email is sent; each report writes only its identifier and type to the log. Read them through the API, with an administrator token: `GET /api/v1/admin/reports` (status `Open` by default), and close them with `PATCH /api/v1/admin/reports/{id}`. There is no administration screen: do this at least daily during the pilot.
+- **Reports** (specification §4.7): no email is sent; each report writes only its identifier and type to the log, and sends a push notification to the administrators, except its author. Handle them in the app, signed in with an account listed in `Admin__Emails`: « Profil », « Modération » ([ADR 0049](adr/0049-content-reports-and-moderation.md)). The API does the same with an administrator token: `GET /api/v1/admin/reports` (status `Open` by default), `PATCH /api/v1/admin/reports/{id}` to close one. Look at them at least daily during the pilot: a push notification can be missed.
+- **Organizations to validate.** No screen and no notification yet: list them through the API with an administrator token, `GET /api/v1/admin/organizations` (status `Pending` by default), at least daily during the pilot too. Screens and notifications are specified, not built ([ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md)).
 - **Administrator token.** The `/admin` routes require an access token for your account (listed in `Admin__Emails`). The app does not display it. As a last resort, sign it yourself with the signing key, for 15 minutes, reading the key from the environment (never as a command argument):
 
   ```bash
@@ -219,7 +220,7 @@ The numbers must match those of production, and `select postgis_version()` must 
   EOF
   ```
 
-  The user identifier is read from the database (`select id from users where email = '…'`). A better administration tool should be planned if the pilot grows.
+  The user identifier is read from the database (`select id from users where email = '…'`). Reports no longer need this token, since the app has screens for them; organizations do until theirs are built (ADR 0078).
 - **Notifications.** If no notification arrives, look in the logs for errors sending to Expo; they are logged without breaking requests (ADR 0019). Notifications queued at the time of a restart are lost.
 
 ## 6. Checklist before opening to testers (API side)

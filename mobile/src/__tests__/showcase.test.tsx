@@ -606,6 +606,63 @@ describe('editing a showcase page', () => {
     expect(body).not.toHaveProperty('name');
     expect(body).not.toHaveProperty('kind');
   });
+
+  const typeName = (from: string, to: string) =>
+    fireEvent.changeText(screen.getByDisplayValue(from), to);
+  const chooseKind = (label: string) => fireEvent.press(screen.getByRole('radio', { name: label }));
+
+  it.each([
+    {
+      field: 'name',
+      other: 'kind',
+      sent: ['Chenil royal', 'Chenil du parc', 'Pension du Lac'],
+      changes: [
+        () => typeName('Pension du Lac', 'Chenil royal'),
+        () => typeName('Chenil royal', 'Chenil du parc'),
+        () => typeName('Chenil du parc', 'Pension du Lac'),
+      ],
+    },
+    {
+      field: 'kind',
+      other: 'name',
+      sent: ['Club', 'Educator', 'Kennel'],
+      changes: [
+        () => chooseKind('Club'),
+        () => chooseKind('Éducateur'),
+        () => chooseKind('Pension'),
+      ],
+    },
+  ])(
+    'still sends the first $field again when a refusal follows a save without a sure answer',
+    async ({ field, other, sent, changes }) => {
+      const answers: MockHandler[] = [
+        () => {
+          throw new TypeError('Network request failed');
+        },
+        () => problemResponse(409, 'organization.review_required'),
+        () => ok(organizationSummary()),
+      ];
+      const { calls } = await openEdit(kennel({ myMembership: owner }), {
+        [`PATCH ${orgPath}`]: (request) => answers.shift()!(request),
+      });
+      const bodies = () => calls.filter((c) => c.method === 'PATCH').map((c) => c.json);
+
+      await changes[0]!();
+      await save();
+      await screen.findByText(t.errors.network);
+      await changes[1]!();
+      await save();
+      await screen.findByText(t.errors['organization.review_required']);
+      await changes[2]!();
+      await save();
+      await waitFor(() => expect(bodies()).toHaveLength(3));
+
+      // The refusal says nothing of the first save, which may have gone through.
+      expect(bodies()).toEqual(sent.map((value) => expect.objectContaining({ [field]: value })));
+      // The one never changed never goes: the API could refuse it (ADR 0078).
+      for (const body of bodies()) expect(body).not.toHaveProperty(other);
+    },
+  );
 });
 
 // ---- Photos in the form

@@ -1,5 +1,7 @@
 # Uzu — V1 scope (v0.3)
 
+> **Historical document.** V1, the version this scope describes, is delivered. Names and counts are those of the time: the code and the repository have since been renamed from `dogo` to `uzu` ([ADR 0045](adr/0045-code-renamed-to-uzu.md)). What changed since is in the [V1 specification](specification-v1.md), the [V2 specification](specification-v2.md) and the [ADRs](adr/README.md), which are the reference.
+
 **Version:** 0.3 · 18/11/2026
 
 ## What changes since v0.2

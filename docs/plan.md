@@ -1,5 +1,7 @@
 # Uzu — Development plan
 
+> **Historical document.** V1, the version this plan builds, is delivered. Names and counts are those of the time: the code and the repository have since been renamed from `dogo` to `uzu` ([ADR 0045](adr/0045-code-renamed-to-uzu.md)). What changed since is in the [V1 specification](specification-v1.md), the [V2 specification](specification-v2.md) and the [ADRs](adr/README.md), which are the reference.
+
 **Version:** 0.4 · 19/11/2026
 
 V1 is developed in four lots, split into 31 tasks spread over six waves of work. Each task has a difficulty, and each group of tasks is given to a subagent whose model is chosen according to that difficulty.

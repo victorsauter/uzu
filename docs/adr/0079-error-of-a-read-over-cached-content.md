@@ -24,12 +24,14 @@ The code is in `mobile/src/api/refusals.ts`.
 ## Consequences
 
 - A page needs only its own query to decide, and it keeps the reason of the refusal: a thread closed to me still says so after a 429, instead of « Réessayer ».
-- The refusal is kept in memory only. That is enough: a query in error is left out of the next save of the cache (within about a second), so after a restart the page is read again before it shows anything.
+- The refusal is kept in memory only: a query in error is left out of the next save of the cache (within about a second), so after a restart the page is read again. Until that read ends, a page opened from a list may still show what the saved lists hold (its row), and a discussion its saved messages, as ADR 0063 already accepts. With no network, that lasts until the network is back.
 - **If the app has not yet learned of a block or a deletion, the old content stays for as long as reads fail for a passing reason.** Before, the first failed read hid it. ADR 0063 already accepts that cached content outlives a block until a refresh ends.
 - **Known gap:** ADR 0063 asks for a sign that a refresh failed. The pages of rule 2 have none after a passing failure, their only sign was the error state. A notice needs a text and a mock-up accepted by the owner.
 - What is typed while the opening read of a form is still under way is lost if that read is refused for good. The save could only have been refused.
+- A form opened with no network counts as open at once, since its read waits for the network: what is typed offline stays if that read is later refused, and the next save says why.
 - A write that does not prove access must not use `setQueryData` on such a query, but `writeOptimistically` or `setDataKeepingRefusal`. Nothing enforces it.
 - `form-gates.test.tsx` and `page-gates.test.tsx` hold one table each: a new form or page is added to it.
+- Sections 5.1 (page) and 5.2, point 6 (form) of the UI charter carry rules 1 and 2.
 
 ## Rejected alternatives
 

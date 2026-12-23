@@ -123,7 +123,12 @@ Order to follow:
 
 **Update that brings `AddIdentityHolds`** (ADR 0075): add `Auth__IdentityHold__Key` to `.env` before step 6, otherwise the API refuses to start in Production. The migration only adds the `identity_holds` table: the previous code runs with it, so a code-only rollback stays possible.
 
-**Update that brings `AddOrganizationApprovedAt`** (ADR 0078): the migration only adds a column, so a code-only rollback stays possible, but the previous code does not date the approvals. An organization it approved and whose approval was then withdrawn, both during the rollback, comes back with an editable name. After putting the new version back, date those again (the approved ones are locked without it):
+**Update that brings `AddOrganizationApprovedAt`** (ADR 0078): the migration only adds a column, so a code-only rollback stays possible, but it reopens what the update closed. While the previous code runs:
+
+- the owner of an approved organization can change its name and kind again, and an approval does not compare them with what you read;
+- the approvals are not dated: an organization approved, then withdrawn, both during the rollback, comes back with an editable name and kind.
+
+After putting the new version back, first date the missing approvals (the approved organizations are locked without it):
 
 ```sql
 UPDATE organizations AS o SET approved_at = o.created_at
@@ -133,6 +138,17 @@ WHERE o.approved_at IS NULL
            AND (EXISTS (SELECT 1 FROM walks AS w WHERE w.organization_id = o.id)
                 OR EXISTS (SELECT 1 FROM memberships AS m WHERE m.organization_id = o.id AND m.role <> 'Owner'))));
 ```
+
+Like the migration, this statement misses an organization approved, then withdrawn, with no walk and no membership other than its owner's: its name and kind stay editable, but its name shows nowhere publicly (ADR 0078, Consequences).
+
+Then read again the name and kind of every organization approved once, since any of them may have changed during the rollback, and correct them if needed (section 5, "Organizations to validate"):
+
+```sql
+SELECT id, name, kind, status FROM organizations
+WHERE status = 'Approved' OR approved_at IS NOT NULL ORDER BY name;
+```
+
+This last statement was not run while writing this guide.
 
 At each upgrade of the .NET SDK or runtime, re-read the release notes and rebuild the image without cache (`dc build --no-cache --pull api`): the base tag (`10.0-noble`) receives security fixes at each rebuild.
 
@@ -214,7 +230,19 @@ The numbers must match those of production, and `select postgis_version()` must 
 - **Logs.** On standard output, in .NET console format: `dc logs -f api`. The useful levels: `warn` and `fail`. With Compose, limit their size (`logging: driver: local` or `max-size`) so as not to fill the disk. The logs contain neither device tokens nor message text (except at Debug level). A `Cannot load library libgssapi_krb5.so.2` message at startup is harmless (the PostgreSQL driver looks for Kerberos, which is unused).
 - **Disk.** Monitor the space (`df -h`, `docker system df`): photos, local backups and logs fill it. Alert at 80%.
 - **Reports** (specification §4.7): no email is sent; each report writes only its identifier and type to the log, and sends a push notification to the administrators, except its author. Handle them in the app, signed in with an account listed in `Admin__Emails`: « Profil », « Modération » ([ADR 0049](adr/0049-content-reports-and-moderation.md)). The API does the same with an administrator token: `GET /api/v1/admin/reports` (status `Open` by default), `PATCH /api/v1/admin/reports/{id}` to close one. Look at them at least daily during the pilot: a push notification can be missed.
-- **Organizations to validate.** No screen and no notification yet: list them through the API with an administrator token, `GET /api/v1/admin/organizations` (status `Pending` by default), at least daily during the pilot too. Read the page of each one (`GET /api/v1/organizations/{id}`, open to administrators), then approve it under the name and kind you read, `POST /api/v1/admin/organizations/{id}/approve` with the body `{ "name": "…", "kind": "…" }` (409 `organization.changed_since_review` if they changed meanwhile: read it again), or refuse it with `POST /api/v1/admin/organizations/{id}/reject`, without a body. Once approved, its owner can no longer change its name or kind. Until change requests are built, you correct a name yourself when the owner asks: no route does it, so it is one statement in the database, `update organizations set name = '…' where id = '…';` (3 to 80 characters, no space before or after), run with `dc exec db psql -U dogo -d dogo`; this statement was not run while writing this guide. Screens and notifications are specified, not built ([ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md)).
+- **Organizations to validate.** No screen and no notification yet: list them through the API with an administrator token, `GET /api/v1/admin/organizations` (status `Pending` by default), at least daily during the pilot too. Read the page of each one (`GET /api/v1/organizations/{id}`, open to administrators), then approve it under the name and kind you read, `POST /api/v1/admin/organizations/{id}/approve` with the body `{ "name": "…", "kind": "…" }` (409 `organization.changed_since_review` if they changed meanwhile: read it again), or refuse it with `POST /api/v1/admin/organizations/{id}/reject`, without a body. Once approved, its owner can no longer change its name or kind. Screens and notifications are specified, not built ([ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md)).
+
+  **Correcting a locked name or kind.** Until change requests are built, you correct a name or a kind yourself when the owner asks: no route does it. Open the database prompt with `dc exec db psql -U dogo -d dogo`, then type the statement you need there:
+
+  ```sql
+  update organizations set name = $$L'École du chien$$ where id = '<organization-id>';
+  update organizations set kind = 'Educator' where id = '<organization-id>';
+  ```
+
+  - The answer must be `UPDATE 1`; `UPDATE 0` means that the identifier is wrong.
+  - Name: 3 to 80 characters, no space before or after. Keep the `$$` on both sides: between them, the name is written as it is, apostrophes included. Type it at the prompt, not in a `psql -c "…"` command, where the shell would replace `$$`.
+  - Kind: only `Club`, `Educator`, `Kennel` or `OtherProfessional`, in this exact case. No database constraint rejects another value.
+  - These statements were not run while writing this guide.
 - **Administrator token.** The `/admin` routes require an access token for your account (listed in `Admin__Emails`). The app does not display it. As a last resort, sign it yourself with the signing key, for 15 minutes, reading the key from the environment (never as a command argument):
 
   ```bash

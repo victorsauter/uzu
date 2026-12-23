@@ -663,6 +663,35 @@ describe('editing a showcase page', () => {
       for (const body of bodies()) expect(body).not.toHaveProperty(other);
     },
   );
+
+  it('keeps what was typed and the refusal when the page cannot be read again', async () => {
+    let reads = 0;
+    await openEdit(kennel({ myMembership: owner }), {
+      [`GET ${orgPath}`]: () =>
+        ++reads === 1 ? ok(kennel({ myMembership: owner })) : problemResponse(429, 'rate_limited'),
+      [`PATCH ${orgPath}`]: () => problemResponse(409, 'organization.review_required'),
+    });
+
+    await typeName('Pension du Lac', 'Chenil royal');
+    await save();
+    // The refusal makes the page stale: it is read again under the form, and that read fails.
+    await waitFor(() => expect(reads).toBe(2));
+    await act(() => jest.advanceTimersByTimeAsync(100));
+
+    expect(screen.getByDisplayValue('Chenil royal')).toBeTruthy();
+    expect(screen.getByTestId('action-bar-note')).toHaveTextContent(
+      t.errors['organization.review_required'],
+    );
+    expect(screen.getByRole('button', { name: t.common.save })).toBeTruthy();
+  });
+
+  it('shows the error, not an empty form, when the page was never read', async () => {
+    mockApi({ [`GET ${orgPath}`]: () => problemResponse(404, 'organization.not_found') });
+    await openAt(`/organizations/${orgId}/edit`);
+
+    expect(await screen.findByText(t.organization.notFoundTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t.common.save })).toBeNull();
+  });
 });
 
 // ---- Photos in the form

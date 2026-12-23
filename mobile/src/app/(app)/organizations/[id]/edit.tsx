@@ -29,7 +29,9 @@ export default function EditOrganizationScreen() {
       />
     );
   }
-  if (organization.isError) {
+  // Only when there is nothing to edit: a page read again under the form (a refused save does it) may
+  // fail, and what was typed stays.
+  if (organization.isLoadingError) {
     return (
       <FormScreen
         title={t.organization.editTitle}

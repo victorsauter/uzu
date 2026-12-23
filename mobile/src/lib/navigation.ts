@@ -76,6 +76,11 @@ export function notePathname(pathname: string): void {
   currentPathname = pathname;
 }
 
+/** The path now shown, for what navigates after the screen that asked for it may be gone (a toast). */
+export function shownPathname(): string | null {
+  return currentPathname;
+}
+
 /** Forgets the navigation under way and the path seen (between tests). */
 export function resetNavigationGuard(): void {
   pending = null;

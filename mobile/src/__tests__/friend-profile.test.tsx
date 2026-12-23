@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -295,6 +296,57 @@ describe('friend button', () => {
     expect(await screen.findByRole('button', { name: '4 amis' })).toBeTruthy();
     expect(await screen.findByText(t.toast.friendAccepted)).toBeTruthy();
     expect(calls.some((call) => call.path.endsWith('/accept'))).toBe(true);
+    expect(screen).toHavePathname(`/users/${otherUser.id}`);
+  });
+
+  describe('« Écrire » in the toast of an accepted request', () => {
+    async function accept(conversations: unknown[]) {
+      const received = publicUser({ friendshipState: 'RequestReceived', friendshipId });
+      const server = serverProfile(received);
+      const { calls } = await openProfile(received, {
+        [`GET ${userPath}`]: server.get,
+        [`POST /api/v1/friend-requests/${friendshipId}/accept`]: () => {
+          server.become({ friendshipState: 'Friend' });
+          return ok({ friendshipId, state: 'Friend' });
+        },
+        'GET /api/v1/me/conversations': () => ok({ items: conversations, next: null }),
+      });
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: format(t.friends.acceptA11y, { name: 'Hugo Bernard' }),
+        }),
+      );
+      await screen.findByText(t.toast.friendAccepted);
+      // The « Écrire » of the profile itself is named « Écrire à Hugo Bernard ».
+      await fireEvent.press(screen.getByRole('button', { name: t.conversation.write }));
+      await waitFor(() =>
+        expect(calls.some((call) => call.path.includes('filter=Direct'))).toBe(true),
+      );
+    }
+
+    it('opens the conversation', async () => {
+      const id = 'c0c0c0c0-0000-4000-8000-0000000000b2';
+      await accept([
+        {
+          id,
+          kind: 'Direct',
+          title: otherUser.displayName,
+          avatars: [otherUser],
+          lastMessage: null,
+          unreadCount: 0,
+          walkId: null,
+          careRequestId: null,
+        },
+      ]);
+      await waitFor(() => expect(screen).toHavePathname(`/conversations/${id}`));
+    });
+
+    it('does not stack the same profile when the conversation is not found', async () => {
+      await accept([]);
+      await act(async () => {});
+      expect(screen).toHavePathname(`/users/${otherUser.id}`);
+      expect(router.canGoBack()).toBe(false);
+    });
   });
 
   it('ignores a request silently: no message, and the person goes back to « Ajouter en ami »', async () => {

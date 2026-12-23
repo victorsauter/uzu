@@ -277,6 +277,60 @@ describe('requests received', () => {
     expect(screen.queryByText(t.friends.receivedTitle)).toBeNull();
     expect(screen.getByText('Léa Martin')).toBeTruthy();
     expect(posts(calls)).toHaveLength(1);
+    // Nobody is moved: « Écrire » in the toast is the way to the conversation.
+    expect(screen).toHavePathname('/friends');
+  });
+
+  describe('« Écrire » in the toast of an accepted request', () => {
+    const conversationId = 'c0c0c0c0-0000-4000-8000-0000000000b1';
+    async function acceptLea(conversations: () => Response) {
+      const { state, routes } = server({ received: [request('r1', lea, 'Received')] });
+      const { calls } = mockApi({
+        ...routes,
+        'POST /api/v1/friend-requests/r1/accept': () => {
+          state.received = [];
+          state.friends = [friend('r1', lea)];
+          return ok({ friendshipId: 'r1', state: 'Friend' });
+        },
+        'GET /api/v1/me/conversations': conversations,
+        [`GET /api/v1/users/${lea.id}`]: () => ok(publicUser(lea)),
+      });
+      await openFriends();
+      await screen.findByText('Léa Martin');
+      await fireEvent.press(
+        screen.getByRole('button', { name: format(t.friends.acceptA11y, { name: 'Léa Martin' }) }),
+      );
+      await screen.findByText(t.toast.friendAccepted);
+      // The conversation is only looked for when it is asked for.
+      expect(calls.some((call) => call.path.includes('filter=Direct'))).toBe(false);
+      await fireEvent.press(screen.getByRole('button', { name: t.conversation.write }));
+    }
+
+    it('opens the conversation the request started', async () => {
+      await acceptLea(() =>
+        page([
+          {
+            id: conversationId,
+            kind: 'Direct',
+            title: 'Léa Martin',
+            avatars: [lea],
+            lastMessage: null,
+            unreadCount: 0,
+            walkId: null,
+            careRequestId: null,
+          },
+        ]),
+      );
+      await waitFor(() => expect(screen).toHavePathname(`/conversations/${conversationId}`));
+    });
+
+    it.each([
+      ['is not found', () => page([])],
+      ['cannot be read', () => problemResponse(500, 'server.error')],
+    ])('opens the profile when the conversation %s', async (_what, conversations) => {
+      await acceptLea(conversations);
+      await waitFor(() => expect(screen).toHavePathname(`/users/${lea.id}`));
+    });
   });
 
   it('explains a request that no longer exists (404 friend.not_found)', async () => {

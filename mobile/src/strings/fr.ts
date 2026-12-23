@@ -869,7 +869,6 @@ export const fr = {
     unread: '{count} message non lu|{count} messages non lus',
     /** Friend requests received, under the list. */
     requestsTitle: 'Demandes d’ami',
-    requestCaption: '{name} souhaite t’écrire',
   },
   /** A private or care conversation, opened from the Discussions tab. */
   conversation: {
@@ -1486,7 +1485,7 @@ export const fr = {
   },
   /** Toast (charter 4.16). */
   toast: {
-    /** The one action a toast may hold. */
+    /** An action a toast may hold; after a friend request, it is `conversation.write`. */
     undo: 'Annuler',
     /** After the action succeeded (charter 7): short, past tense, no exclamation. */
     souvenirPublished: 'Souvenir publié',

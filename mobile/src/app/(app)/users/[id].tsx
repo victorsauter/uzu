@@ -9,7 +9,6 @@ import { useBlockedUsers, useBlockUser, useUnblockUser } from '@/api/blocks';
 import { findDirectConversation, useStartDirectConversation } from '@/api/conversations';
 import { errorMessage } from '@/api/errors';
 import {
-  useAcceptFriendRequest,
   useCancelFriendRequest,
   useIgnoreFriendRequest,
   useRemoveFriend,
@@ -42,11 +41,11 @@ import {
   TextField,
   type ActionMenuAction,
   useRefreshControl,
-  useToast,
 } from '@/components';
 import { dogsICanRequestCareFor } from '@/lib/dogMembers';
 import { usePullToRefresh } from '@/lib/hooks';
 import { reportHref } from '@/lib/report';
+import { useAcceptFriend } from '@/lib/useAcceptFriend';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -173,8 +172,7 @@ export default function PublicProfileScreen() {
   const unblock = useUnblockUser();
   const sendRequest = useSendFriendRequest();
   const cancelRequest = useCancelFriendRequest();
-  const acceptRequest = useAcceptFriendRequest();
-  const toast = useToast();
+  const { accept, isPending: accepting } = useAcceptFriend();
   const ignoreRequest = useIgnoreFriendRequest();
   const removeFriend = useRemoveFriend();
   const myDogs = useMyDogs();
@@ -248,7 +246,7 @@ export default function PublicProfileScreen() {
   const friendBusy =
     sendRequest.isPending ||
     cancelRequest.isPending ||
-    acceptRequest.isPending ||
+    accepting ||
     ignoreRequest.isPending ||
     removeFriend.isPending;
   const friendOptions = { onError: (error: unknown) => setFriendError(errorMessage(error)) };
@@ -363,12 +361,7 @@ export default function PublicProfileScreen() {
               () => friendshipId && cancelRequest.mutate(friendshipId, friendOptions),
             )}
             onAccept={friendWrite(
-              () =>
-                friendshipId &&
-                acceptRequest.mutate(friendshipId, {
-                  ...friendOptions,
-                  onSuccess: () => toast.show({ message: t.toast.friendAccepted }),
-                }),
+              () => friendshipId && accept({ friendshipId, userId: id }, { onError }),
             )}
             onIgnore={friendWrite(
               () => friendshipId && ignoreRequest.mutate(friendshipId, friendOptions),

@@ -232,7 +232,7 @@ The numbers must match those of production, and `select postgis_version()` must 
 - **Reports** (specification §4.7): no email is sent; each report writes only its identifier and type to the log, and sends a push notification to the administrators, except its author. Handle them in the app, signed in with an account listed in `Admin__Emails`: « Profil », « Modération » ([ADR 0049](adr/0049-content-reports-and-moderation.md)). The API does the same with an administrator token: `GET /api/v1/admin/reports` (status `Open` by default), `PATCH /api/v1/admin/reports/{id}` to close one. Look at them at least daily during the pilot: a push notification can be missed.
 - **Organizations to validate.** No screen and no notification yet: list them through the API with an administrator token, `GET /api/v1/admin/organizations` (status `Pending` by default), at least daily during the pilot too. Read the page of each one (`GET /api/v1/organizations/{id}`, open to administrators), then approve it under the name and kind you read, `POST /api/v1/admin/organizations/{id}/approve` with the body `{ "name": "…", "kind": "…" }` (409 `organization.changed_since_review` if they changed meanwhile: read it again), or refuse it with `POST /api/v1/admin/organizations/{id}/reject`, without a body. Once approved, its owner can no longer change its name or kind. Screens and notifications are specified, not built ([ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md)).
 
-  **Correcting a locked name or kind.** Until change requests are built, you correct a name or a kind yourself when the owner asks: no route does it. Open the database prompt with `dc exec db psql -U dogo -d dogo`, then type the statement you need there:
+  **Correcting a locked name or kind.** Until an administrator can answer change requests, you correct a name or a kind yourself when the owner asks: no route does it. Open the database prompt with `dc exec db psql -U dogo -d dogo`, then type the statement you need there:
 
   ```sql
   update organizations set name = $$L'École du chien$$ where id = '<organization-id>';
@@ -242,6 +242,14 @@ The numbers must match those of production, and `select postgis_version()` must 
   - The answer must be `UPDATE 1`; `UPDATE 0` means that the identifier is wrong.
   - Name: 3 to 80 characters, no space before or after. Keep the `$$` on both sides: between them, the name is written as it is, apostrophes included. Type it at the prompt, not in a `psql -c "…"` command, where the shell would replace `$$`.
   - Kind: only `Club`, `Educator`, `Kennel` or `OtherProfessional`, in this exact case. No database constraint rejects another value.
+  - A change request that waits is not updated by these statements: it stays on the page of the owner and the educators, and blocks another request. No route lists the requests for you, so look for one before and after the correction, at the same prompt:
+
+    ```sql
+    select id, previous_name, previous_kind, requested_name, requested_kind, created_at
+    from organization_change_requests where organization_id = '<organization-id>' and status = 'Pending';
+    ```
+
+    If there is one, ask the owner to withdraw it: `DELETE /api/v1/organizations/{id}/change-requests/{requestId}`, with their own token (403 for anyone else). The app has no screen for it yet.
   - These statements were not run while writing this guide.
 - **Administrator token.** The `/admin` routes require an access token for your account (listed in `Admin__Emails`). The app does not display it. As a last resort, sign it yourself with the signing key, for 15 minutes, reading the key from the environment (never as a command argument):
 

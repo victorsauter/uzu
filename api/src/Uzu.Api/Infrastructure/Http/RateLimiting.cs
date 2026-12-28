@@ -87,10 +87,10 @@ public static class RateLimiting
 {
     /// <summary>
     /// Endpoint names (operation ids) of the sensitive requests: registrations, messages, membership
-    /// requests, friend requests and acceptances, change requests of organisations, and reports notify other people; photos fill the disk; devices are stored per user;
-    /// dog invitations hand out a token, and the routes taking a token (reading included) are
-    /// limited so that tokens cannot be tried in bulk (ADR 0042). Matched by name so that feature
-    /// files stay free of rate limiting concerns.
+    /// requests, friend requests and acceptances, and reports notify other people; change requests of organisations wait for
+    /// an administrator; photos fill the disk; devices are stored per user; dog invitations hand out a token, and the
+    /// routes taking a token (reading included) are limited so that tokens cannot be tried in bulk (ADR 0042). Matched by
+    /// name so that feature files stay free of rate limiting concerns.
     /// </summary>
     public static readonly IReadOnlySet<string> SensitiveEndpoints = new HashSet<string>(StringComparer.Ordinal)
     {

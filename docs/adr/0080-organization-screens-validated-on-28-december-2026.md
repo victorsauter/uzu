@@ -31,15 +31,15 @@ ADR 0078 decided that the name and the kind of an approved organization change t
 **Behaviour**
 
 12. **A refusal is sent from its own screen without a second confirmation.** Only the withdrawal of an approval asks again. « Valider » and « Accepter » act at once and answer with a toast.
-13. **Lists of the administrator:** « À traiter » shows the oldest first; the other filters show the most recent first. « Refusées » also holds the organizations whose approval was withdrawn. « Toutes » is ordered by the last thing that happened to each organization, and each row shows that date.
-14. **« Valider » is an accepted label** for the button that validates an organization, although the charter gives the word as an example of a vague label: it names the act and the state that follows, « Validée ».
+13. **Lists of the administrator:** « À traiter » shows the oldest first; the other filters show the most recent first. « Refusées » also holds the organizations whose approval was withdrawn. « Toutes » is ordered by the last thing that happened to each organization, and each row shows that date. Whether the answer to a change request is such an event was not asked: the owner decides before the list is built (V2 §4.14, "Still to settle").
+14. **« Valider » is an accepted label** for the button that validates an organization, although the charter gives the word as an example of a vague label: it names the act and the state that follows, « Validée ». This point is deduced from the validated drawings, which use the word; the owner was not asked about it separately.
 
 ## Consequences
 
 - Sections 4.1, 4.5, 4.8, 4.15 to 4.17, 4.24 (new), 5.4, 6.4, 6.7 and 6.8 (new), 8, 12 and 13 of the [UI charter](../design/charter.md) carry the rules. The images are in `docs/design/mockups/` (`org-admin-*`, `org-owner-*`), their generators in `docs/design/mockups/src/organisation-changes/`.
 - The [V2 specification](../specification-v2.md), §4.14 and §4.15, carries the behaviour, the French texts of the notifications and what the lists need from the API. The API planned by ADR 0078 did not provide the order of « Toutes », nor the dates it shows.
 - **Point 4 changes screens that exist today:** every banner with a button (« Réessayer », « Ouvrir les réglages »…). They are to be looked at again when `Banner.tsx` changes, in light and dark, and the pairs get their test in `theme.test.ts`.
-- The reason of a refusal can be read on a locked phone, by whoever holds it. The administrator is told, on the screen where it is written, that it is sent in a notification.
+- The reason of a refusal can be read on a locked phone, by whoever holds it. The two screens of a refusal (A6) tell the administrator that the reason is sent in a notification. The screen of a withdrawal (A7) does not: it says that the owner receives the reason and is the only one to read it. It is recorded here as drawn.
 - ADR 0078 stays « Proposed »: its data model and most of its defaults still wait for the owner. One default is now confirmed, since the validated notes say it: a refused change stays shown to the owner until they send another request, or for 30 days.
 - Some texts and states were not drawn. They are listed in the specification, §4.14, "Still to settle", and are not to be invented when the screens are built.
 

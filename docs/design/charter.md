@@ -785,9 +785,9 @@ are `info`. The mascot keeps its own colours in dark.
   On the page of an organisation this banner sits just under the photos, above the name.
 - **Button of a banner (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet):** `surface` fill, `primary` label, 1.5
   outline in the text colour of the banner (`danger`, `warning` or `info`); 44 high, as wide as the
-  text. It applies to **every** banner that has a button, « Réessayer » included. `Banner.tsx` still
-  draws the `tonal` button, which nearly vanishes: its fill is too close to the banner's. Ratios (WCAG
-  formula), to be asserted in `theme.test.ts` with the change:
+  text column of the banner, whatever its label. It applies to **every** banner that has a button,
+  « Réessayer » included. `Banner.tsx` still draws the `tonal` button, which nearly vanishes: its fill is
+  too close to the banner's. Ratios (WCAG formula), to be asserted in `theme.test.ts` with the change:
 
 | Pair | On `dangerSoft`, light / dark | On `warningSoft`, light / dark | On `infoSoft`, light / dark |
 |---|---|---|---|
@@ -1444,13 +1444,14 @@ behind the screens are in V2 §4.14.
    request no longer waits: a danger banner at the top, no bar, no highlighted cell.
 5. **Refusing** (template 5.2): a sand banner that says who will read the reason, what is refused as a quiet
    grid, the reason (3 to 500 characters), « Envoyer le refus ». **No second confirmation** (5.4).
-6. **« Retirer la validation »** is in the « … » menu of a validated organisation. It opens a form: « Ce qui va
-   se passer » lists every effect in a card, then the reason, then the soft red button (4.17), then **a system
-   confirmation** (« Annuler » / « Retirer »).
+6. **« Retirer la validation »** is in the « … » menu of a validated organisation, after « Voir la page
+   publique ». It opens a form: « Ce qui va se passer » lists every effect in a card, then the reason, then
+   the soft red button (4.17), then **a system confirmation** (« Annuler » / « Retirer »).
 7. **« Valider » and « Accepter » act at once** and answer with a toast (4.16). « Valider » is accepted here
    although section 8 calls the word vague: it is the name of the act, and of the state it gives (« Validée »).
 8. A refused organisation keeps « Valider », and one whose approval was withdrawn has « Valider à nouveau »,
-   each under a sand banner with the date and the reason. A closed one has no button.
+   each under a sand banner with the date and the reason. A closed one has no button, no
+   « Responsable », and usually no address or contact (section 12, known differences).
 
 ### 6.8 Name, type and validation on the organisation's side
 
@@ -1756,7 +1757,10 @@ What the owner and the educators of an organisation see (6.8):
 | O5 | [org-owner-O5-too-many-ios.png](mockups/org-owner-O5-too-many-ios.png) | A new validation refused: three organisations already wait |
 
 Not drawn, so without a text yet: the loading and failed states (the skeleton and `ErrorState` of the app
-apply), a list cut at 100, large text, and what V2 §4.14 lists under "Still to settle".
+apply), a list cut at 100, large text, the counts of the « Administration » rows when they are not loaded or
+reach 100, the cards of « Mes organisations », and what V2 §4.14 lists under "Still to settle". A reason
+refused by the server, or sent without a connection, is not drawn in A6 and A7 either: it uses the line above
+the docked button, as in `org-owner-O2-request-not-sent`.
 
 Known differences between the mock-ups and this document (the document wins):
 
@@ -1774,7 +1778,10 @@ Known differences between the mock-ups and this document (the document wins):
 - the four `charter-*` boards are drawn in the light theme only; the dark-mode panel of the foundations
   board shows the dark values of today's code, not the charter's (section 3.1);
 - the organisation lists write the date of an organisation sent again as « Envoyée hier » in A2 and
-  « Renvoyée hier à 19:05 » in A3: each list is built as it is drawn.
+  « Renvoyée hier à 19:05 » in A3: each list is built as it is drawn;
+- the closed organisation of A7 shows « Responsable » with « Hugo Lang », and an address on a map. An
+  organisation closes when it has no owner left, so « Responsable » is absent; the deletion of the owner's
+  account also erases the address, the point and the contacts (V2 §4.16), so these sections usually are too.
 
 ## 13. What is not in code yet
 

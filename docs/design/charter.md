@@ -410,6 +410,7 @@ on 04/12/2026) or « new ».
 | `dangerSoft` | `dangerSoft` | `danger` | Reversible destructive action (« Retirer ma zone ») |
 | `danger` | `danger` | `onDanger` | Irreversible action, in its confirmation only (« Supprimer mon compte ») |
 | On a coat block | Light: `background` on fawn; on warm black a dark tonal `#3A291B` (the `coatButton` token, in code). Dark: `primary` on fawn; `tonal` with a 1 px `primary` outline at 40 % on warm black | Light: `text` on fawn; sand on warm black. Dark: as the `primary` and `tonal` variants | The button inside a coat block (section 4.7) |
+| On a banner (**Decided**, 28/12/2026, **not in code yet**) | `surface`, 1.5 outline (`borderWidths.control`) in the text colour of the banner | `primary` | The button inside a banner (section 4.15) |
 
 | Size | Height | Label | Horizontal padding |
 |---|---|---|---|
@@ -520,6 +521,18 @@ Rules:
 | Success | `successSoft` | `success` | In code |
 | Warning | `warningSoft` | `warning` | In code |
 | Danger soft | `dangerSoft` | `danger` | In code |
+
+**Badges of an organisation** (**Decided**, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); **not in code yet**), beside the four states that
+have a label today (« En attente », « Validée », « Refusée », « Fermée »). They wrap, 4 apart:
+
+| Badge | Tone | When |
+|---|---|---|
+| « Validation retirée » | Danger soft | The approval was withdrawn. It takes the place of « Refusée », which stays for an organisation never validated |
+| « Changement demandé » | Warning | A change of name or type is waiting. Beside the state, never in its place |
+| « Renvoyée après un refus » | Sand | Beside « En attente »: the owner corrected the page and asked for a new validation |
+
+A change request has its own states: « En attente » (warning), « Acceptée » (success), « Refusée » (danger soft),
+« Annulée » (neutral).
 
 **Sticker badge** (`StickerBadge.tsx`, **In code**, used nowhere yet but the gallery; tokens `badgeSizes.sticker`, `stickerBadge`): the one badge with B's character. At most two per screen, for a small status
 only (« Chaque semaine », « 8 places restantes »).
@@ -633,6 +646,13 @@ only (« Chaque semaine », « 8 places restantes »).
   large text). The hairline sits above each row but the first, drawn by the row, inset 16 plus
   the width of its icon (24) or avatar (44) plus 12; `ListGroup` only tells the row whether it is
   the first.
+- **Title on two lines (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet):** in the administrator's lists of
+  organisations the title takes up to two lines, then an ellipsis, because a name holds up to 80
+  characters and its end can tell two organisations apart. `ListRow` cuts every title after one line
+  today, and this stays the default. Under the title, one line of `caption` per fact, then the badges (4.5).
+- **Row of an earlier request (Decided, 28/12/2026; not in code yet):** what was asked (`label`), its date
+  (`caption`, `textMuted`), the reason when there is one (`detail`, « Motif : … »), then the badge of the
+  answer. Padding 12 and 16, no icon, no chevron: the row is not pressable, all it knows is on it.
 
 ### 4.9 SectionHeader
 
@@ -762,6 +782,26 @@ are `info`. The mascot keeps its own colours in dark.
   button of a profile, the actions of a moderation report): no red line next to the button. A form
   follows 4.17. The places that do not follow the rule yet are listed in the ADR (known gaps): do not
   copy them.
+  On the page of an organisation this banner sits just under the photos, above the name.
+- **Button of a banner (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet):** `surface` fill, `primary` label, 1.5
+  outline in the text colour of the banner (`danger`, `warning` or `info`); 44 high, as wide as the
+  text. It applies to **every** banner that has a button, « Réessayer » included. `Banner.tsx` still
+  draws the `tonal` button, which nearly vanishes: its fill is too close to the banner's. Ratios (WCAG
+  formula), to be asserted in `theme.test.ts` with the change:
+
+| Pair | On `dangerSoft`, light / dark | On `warningSoft`, light / dark | On `infoSoft`, light / dark |
+|---|---|---|---|
+| `primarySoft` fill (today) | 1.05 / 1.01 | 1.05 / 1.10 | 1.31 / 1.07 |
+| `surface` fill alone | 1.24 / 1.25 | 1.25 / 1.39 | 1.55 / 1.36 |
+| Outline on the banner | 5.28 / 6.87 | 5.63 / 6.64 | 6.42 / 7.16 |
+
+  The label (`primary` on `surface`) reaches 5.48 in light and 6.86 in dark. The outline is what makes the
+  button readable as a button: the fill alone is not enough.
+- **Several paragraphs (Decided, 28/12/2026; not in code yet):** a banner may hold more than one paragraph,
+  8 apart (`spacing.sm`), under one title: the fact or the reason first, then what to do about it, then
+  what goes on meanwhile. The button closes it. Today a banner holds one text.
+- **A reason written by an administrator** is shown exactly as it was typed, after « Motif : », without
+  added quotation marks.
 
 ### 4.16 Toast
 
@@ -773,6 +813,7 @@ are `info`. The mascot keeps its own colours in dark.
 - A floating capsule (glass on iOS, opaque on Android) with a check and a short message
   (« Souvenir publié »). Appears in 320 ms with the success haptic and leaves by itself. No close
   button. It is announced to the screen reader.
+- « Valider » and « Accepter » in the administration (6.7) answer with a toast. Its texts are not drawn.
 
 ### 4.17 Docked ActionBar
 
@@ -790,6 +831,10 @@ are `info`. The mascot keeps its own colours in dark.
   shadow `0 -8 24`. Android: opaque `surface`, square, 1 px top `border` and a soft upward shadow
   (`0 -2 12`; dark `0 -6 18`). The mock-up wins over the former « glass » and « hairline » (#81, #82).
 - The last section title of the content must stay visible above it.
+- **Soft red main button (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet):** the main action of a form that only
+  takes something away, and that can be undone, is `dangerSoft` in the bar: « Retirer la validation ».
+  It is the only button of the bar. Today the bar knows `primary` and `tonal` only. Filled red stays for
+  the irreversible (3.1).
 
 ### 4.18 Tab bar and create button
 
@@ -942,6 +987,20 @@ are `info`. The mascot keeps its own colours in dark.
 - **Theme switch:** a pin and the dot are drawn again when the theme or the selection changes
   (`useTracksViewChanges`); on Android each theme gets a fresh native marker.
 
+### 4.24 FactGrid
+
+- **Maps to:** `FactGrid.tsx` (**In code**, `variant` `quiet` and `tile`): the facts of a detail screen,
+  the label (`caption`, `textMuted`) over the value (`label`). `quiet` (default): `surfaceMuted` cells,
+  radius 12, padding 12, 8 apart, two by two; a lone last cell takes the whole line. `tile`: the walk
+  page (6.2).
+- **Highlighted cell (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet):** in a before / after grid, the
+  requested value is on `infoSoft` (sand), its label in `info`, its value in `text`; the current value
+  stays quiet at its left. The label says which is which (« Nom actuel », « Nom demandé »), so that the
+  colour is not the only cue.
+- A value that does not change takes the whole line in a quiet cell, and says so: « Type (ne change pas) ».
+- The highlight means « this waits for your answer »: once the request no longer waits, every cell is quiet.
+- A value is never cut in this grid: two names of 80 characters wrap and stay readable side by side.
+
 ## 5. Screen templates
 
 A new screen picks one template. It invents nothing.
@@ -1045,6 +1104,11 @@ Where actions go (all templates):
 | Navigation from a card | The whole card | No button |
 | Reversible destructive | « … » menu or `dangerSoft` button | « Retirer ma zone » |
 | Irreversible destructive | Bottom of settings as plain red text, then a confirmation with a `danger` button | « Supprimer mon compte » |
+
+**When an action asks again (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)), in the administration of organisations:** a refusal
+that has its own screen, with its reason to write, is sent without a second question: writing the reason is
+the confirmation. A withdrawal of an approval asks again, because it also acts on the page, the
+registrations and the weekly walks. « Valider » and « Accepter » act at once.
 
 ### 5.5 Map
 
@@ -1260,12 +1324,18 @@ same on both). Top to bottom:
    heading, grouped icon list). Without an organisation, a sentence (`detail`, `textMuted`) and the two
    rows « Trouver une organisation » (search) and « Créer une organisation » (plus); with some, their cards
    come first, then the same two rows.
-6. « Réglages »: one grouped list of 56 rows without icons: « Modération » (administrators only), «
+6. « Administration » (administrators only; **Decided**, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); **not in code yet**): `heading`,
+   then one grouped list of two rows without icons, 68 high because they hold a second line (`caption`):
+   « Signalements » (« 3 signalements ouverts », « Aucun signalement ouvert ») and « Organisations »
+   (« 3 à valider · 2 changements demandés », « Rien à traiter »). The rows stay when nothing waits. Each
+   opens its own list, titled like its row: the list of reports is titled « Signalements » instead of
+   « Modération ». Until it is built, « Modération » is a row of « Réglages »; it leaves it then.
+7. « Réglages »: one grouped list of 56 rows without icons: « Modération » (administrators only, until 6 is built), «
    Affichage des balades », « Ma zone » (its commune as a `detail` value), notifications, blocked people,
    the two legal texts. « Affichage des balades » is one row with a chevron that opens a menu of the two
    views, the chosen one ticked (the system menu on iOS, the app's `AnchoredMenu` elsewhere, as `MenuPill`);
    the setting and its storage are unchanged.
-7. Below it, in the same section, **one** grouped card without a title: « Se déconnecter », then « Supprimer
+8. Below it, in the same section, **one** grouped card without a title: « Se déconnecter », then « Supprimer
    mon compte » as plain `danger` text with its chevron.
 
 Another member's profile keeps its own layout (figures as cards, « À propos », dogs as row cards); it
@@ -1342,6 +1412,74 @@ Drawn from the mock-up `M-Discussions` (issue 88, the mock-up wins, #81).
    segmented « Accès », then « Répéter chaque semaine » as a bordered switch row (no section title of its
    own) with its helper text under it.
 6. Docked « Créer la balade » (`primary` 52).
+
+### 6.7 Administration of organisations
+
+**Decided** (28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)), drawn in the mock-ups A1 to A7 of section 12, **not in code yet**. The rules
+behind the screens are in V2 §4.14.
+
+1. **Entry:** the section « Administration » of the Profile tab (6.4).
+2. **List** (template 5.3, title « Organisations » in the compact header): filter chips « À traiter » (with
+   its count), « Toutes », « Validées », « Refusées », one `caption` that says the order (« Les demandes les
+   plus anciennes sont en haut. », « Ce qui a bougé en dernier est en haut. »), then grouped rows (4.8): the
+   icon of the kind, the name on two lines, the facts, the date, the badges.
+   - « À traiter » holds two sections with their figure, « À valider » then « Changements demandés », each
+     with the oldest first. A change row shows what is asked (« Nouveau nom : … », « Nouveau type : … »),
+     who asked and when. Empty: the asleep mascot, « Rien à traiter » and one sentence, without a button.
+   - « Toutes » is one list ordered by the last thing that happened to each organisation. The row shows that
+     date and the state.
+   - « Refusées » also holds the organisations whose approval was withdrawn.
+3. **An organisation to decide on** (template 5.1): the page as a visitor will see it, then « Créée par »
+   with the date, the address, the contacts. Bar: « Refuser » (`tonal`) and « Valider » (`primary`).
+   - **« Ce qui manque sur la page »:** a section with one `textMuted` line that names what is absent
+     (« Aucune photo, aucune adresse, aucun contact. »). Elsewhere an empty section is simply hidden; here
+     the absence is what the administrator has to judge. No section when nothing is missing.
+   - An organisation sent again shows the earlier refusal in a sand banner under the badges: its date as the
+     title, its reason as the text.
+   - When the name or the type changed since the page was opened, nothing is validated: a danger banner says
+     so and the page shows the new values.
+4. **A change to decide on** (template 5.1): the current name as the title, « Ce qui change » as a before /
+   after grid (4.24), « Demandé par » (the person, then « Voir la page de l'organisation »), « Demandes
+   précédentes » (rows of 4.8, or « Aucune demande précédente. »). Bar: « Refuser » and « Accepter ». When the
+   request no longer waits: a danger banner at the top, no bar, no highlighted cell.
+5. **Refusing** (template 5.2): a sand banner that says who will read the reason, what is refused as a quiet
+   grid, the reason (3 to 500 characters), « Envoyer le refus ». **No second confirmation** (5.4).
+6. **« Retirer la validation »** is in the « … » menu of a validated organisation. It opens a form: « Ce qui va
+   se passer » lists every effect in a card, then the reason, then the soft red button (4.17), then **a system
+   confirmation** (« Annuler » / « Retirer »).
+7. **« Valider » and « Accepter » act at once** and answer with a toast (4.16). « Valider » is accepted here
+   although section 8 calls the word vague: it is the name of the act, and of the state it gives (« Validée »).
+8. A refused organisation keeps « Valider », and one whose approval was withdrawn has « Valider à nouveau »,
+   each under a sand banner with the date and the reason. A closed one has no button.
+
+### 6.8 Name, type and validation on the organisation's side
+
+**Decided** (28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)), drawn in the mock-ups O1 to O5 of section 12, **not in code yet**.
+
+1. **One place explains the situation:** a single banner under the name and its badges says what is going on,
+   why, and what can be done about it. The docked « Membres » button never moves.
+
+| Situation | Tone | Title | Button |
+|---|---|---|---|
+| A change is waiting | Warning | « Changement en attente » | « Annuler la demande », then a system confirmation |
+| The change was refused | Danger soft | « Changement refusé » | « Faire une autre demande » |
+| The organisation was refused | Danger soft | « Organisation refusée » | « Demander une nouvelle validation » |
+| The approval was withdrawn | Danger soft | « Validation retirée » | « Demander une nouvelle validation » |
+| A new validation was asked for | Warning | « En attente de validation » | None |
+
+2. An educator sees the waiting change and the state, **without the button and without the reason**. An
+   ordinary member sees the state only. An accepted change has no banner: the new name is in place.
+3. **Asking for a change** starts in « Modifier l'organisation »: the name and the type are two quiet cells
+   (4.24), then a sentence that says why they are locked, then « Demander un changement » (`tonal`, 44). While
+   a request waits, the button is disabled and its reason sits just above it (« Une demande est déjà en
+   attente. »).
+4. **The request opens over the form.** What was typed in the form is still there on return, and
+   « Enregistrer » still saves it: the two are independent.
+5. **The request** (template 5.2): a sand banner (« Le nom et le type actuels restent affichés jusqu'à la réponse
+   de l'équipe Uzu. »), the new name and the new type, each with today's value under it, « Envoyer la
+   demande ». Nothing changed: the button is disabled and says why just above it (4.17).
+6. A new validation that is refused because three organisations already wait is a danger banner under the
+   photos (4.15); the banner of the situation stays.
 
 ## 7. Motion and haptics
 
@@ -1439,7 +1577,7 @@ only in a greeting, a caption or an empty state.
 | « Deux nouvelles à renifler. » (caption) | « Renifler la balade » (button label) |
 | « Trois discussions à renifler. » (caption) | « Oups, ta truffe s'est trompée » (error) |
 | « Pas encore de souvenir par ici » (empty state) | « Tu n'as encore rien publié » (scolds) |
-| « Inscrire Filou » (verb + object) | « Valider » (vague) |
+| « Inscrire Filou » (verb + object) | « Valider » (vague), except to validate an organisation (6.7) |
 | « Choisis au moins un chien » (reason of a disabled button) | A disabled button with no reason |
 | « Par exemple : Tour du lac tranquille. » (placeholder) | A rule written as a placeholder |
 
@@ -1559,6 +1697,67 @@ The same screens in the dark theme, drawn with the dark values of the charter (s
 | Screen templates | [charter-templates.png](mockups/charter-templates.png) |
 | Moments and mascot | [charter-moments.png](mockups/charter-moments.png) |
 
+**Organisations** (validated by the owner on 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet). Light iOS screens, with a dark
+or an Android version where the file name says so. The scripts that draw them are in
+[mockups/src/organisation-changes](mockups/src/organisation-changes/README.md). A code is the name of the
+screen in the specification and in the tickets.
+
+What an administrator sees (6.7):
+
+| Code | File | What it shows |
+|---|---|---|
+| A1 | [org-admin-A1-A-entry-ios.png](mockups/org-admin-A1-A-entry-ios.png) | Profile tab: the section « Administration », with something waiting |
+| A1 | [org-admin-A1-A-entry-none-ios.png](mockups/org-admin-A1-A-entry-none-ios.png) | The same with nothing waiting: the two rows stay |
+| A2 | [org-admin-A2-waiting-ios.png](mockups/org-admin-A2-waiting-ios.png)<br>[org-admin-A2-waiting-ios-dark.png](mockups/org-admin-A2-waiting-ios-dark.png)<br>[org-admin-A2-waiting-android.png](mockups/org-admin-A2-waiting-android.png) | « À traiter »: three organisations to validate, two changes asked for, oldest first; a name of 79 characters; one sent again |
+| A2 | [org-admin-A2-empty-ios.png](mockups/org-admin-A2-empty-ios.png) | « À traiter » when nothing waits |
+| A2 | [org-admin-A2-notifications-ios.png](mockups/org-admin-A2-notifications-ios.png) | The two notifications sent to administrators, without a name |
+| A3 | [org-admin-A3-all-ios.png](mockups/org-admin-A3-all-ios.png) | « Toutes »: the state and the last date of each organisation. The list goes on past the bottom of the picture |
+| A4 | [org-admin-A4-new-org-ios.png](mockups/org-admin-A4-new-org-ios.png) | A new organisation: photos, name, type, description, who created it and when |
+| A4 | [org-admin-A4-new-org-scrolled-ios.png](mockups/org-admin-A4-new-org-scrolled-ios.png) | The same scrolled to the bottom: address and contacts |
+| A4 | [org-admin-A4-sent-again-ios.png](mockups/org-admin-A4-sent-again-ios.png) | Sent again after a refusal: the earlier reason, and « Ce qui manque sur la page » |
+| A4 | [org-admin-A4-changed-meanwhile-ios.png](mockups/org-admin-A4-changed-meanwhile-ios.png) | Nothing validated because the name changed after the page was opened |
+| A5 | [org-admin-A5-change-ios.png](mockups/org-admin-A5-change-ios.png)<br>[org-admin-A5-change-ios-dark.png](mockups/org-admin-A5-change-ios-dark.png) | A change of name and type, before and after |
+| A5 | [org-admin-A5-change-scrolled-ios.png](mockups/org-admin-A5-change-scrolled-ios.png) | The same scrolled to the bottom: who asked, the earlier requests and their answers |
+| A5 | [org-admin-A5-change-long-names-ios.png](mockups/org-admin-A5-change-long-names-ios.png) | Two long names (80 and 78 characters); the type does not change |
+| A5 | [org-admin-A5-change-type-only-ios.png](mockups/org-admin-A5-change-type-only-ios.png) | Only the type changes |
+| A5 | [org-admin-A5-change-cancelled-ios.png](mockups/org-admin-A5-change-cancelled-ios.png) | The owner cancelled in the meantime: no button, no highlighted cell |
+| A6 | [org-admin-A6-refuse-change-ios.png](mockups/org-admin-A6-refuse-change-ios.png) | Refusing a change, reason written |
+| A6 | [org-admin-A6-refuse-org-error-ios.png](mockups/org-admin-A6-refuse-org-error-ios.png) | Refusing an organisation, reason missing: the error under the field |
+| A7 | [org-admin-A7-validated-menu-ios.png](mockups/org-admin-A7-validated-menu-ios.png) | A validated organisation, « Retirer la validation » in the « … » menu |
+| A7 | [org-admin-A7-withdraw-ios.png](mockups/org-admin-A7-withdraw-ios.png) | Withdrawing: the effects, the reason, the soft red button |
+| A7 | [org-admin-A7-withdraw-confirm-ios.png](mockups/org-admin-A7-withdraw-confirm-ios.png) | The system confirmation of the withdrawal |
+| A7 | [org-admin-A7-refused-ios.png](mockups/org-admin-A7-refused-ios.png) | A refused organisation: the recorded reason, « Valider » |
+| A7 | [org-admin-A7-withdrawn-ios.png](mockups/org-admin-A7-withdrawn-ios.png) | An approval withdrawn: the recorded reason, « Valider à nouveau » |
+| A7 | [org-admin-A7-closed-ios.png](mockups/org-admin-A7-closed-ios.png) | A closed organisation: nothing to decide |
+
+What the owner and the educators of an organisation see (6.8):
+
+| Code | File | What it shows |
+|---|---|---|
+| O1 | [org-owner-O1-B-edit-form-ios.png](mockups/org-owner-O1-B-edit-form-ios.png) | « Modifier l'organisation »: name and type locked, « Demander un changement » |
+| O1 | [org-owner-O1-B-edit-form-waiting-ios.png](mockups/org-owner-O1-B-edit-form-waiting-ios.png) | The same while a request waits: button disabled, reason above it |
+| O2 | [org-owner-O2-request-ios.png](mockups/org-owner-O2-request-ios.png) | The request: a new name, today's value under each field |
+| O2 | [org-owner-O2-request-both-ios.png](mockups/org-owner-O2-request-both-ios.png) | A new name and a new type in one request |
+| O2 | [org-owner-O2-request-unchanged-ios.png](mockups/org-owner-O2-request-unchanged-ios.png) | Nothing changed: button disabled, reason above it |
+| O2 | [org-owner-O2-request-name-error-ios.png](mockups/org-owner-O2-request-name-error-ios.png) | Name too short: the error under the field |
+| O2 | [org-owner-O2-request-not-sent-ios.png](mockups/org-owner-O2-request-not-sent-ios.png) | No connection: explained just above the button |
+| O3 | [org-owner-O3-waiting-ios.png](mockups/org-owner-O3-waiting-ios.png)<br>[org-owner-O3-waiting-ios-dark.png](mockups/org-owner-O3-waiting-ios-dark.png)<br>[org-owner-O3-waiting-android.png](mockups/org-owner-O3-waiting-android.png) | The owner sees the waiting change and can cancel it |
+| O3 | [org-owner-O3-waiting-both-ios.png](mockups/org-owner-O3-waiting-both-ios.png) | The same for a name and a type |
+| O3 | [org-owner-O3-waiting-cancel-ios.png](mockups/org-owner-O3-waiting-cancel-ios.png) | The confirmation before cancelling |
+| O3 | [org-owner-O3-educator-ios.png](mockups/org-owner-O3-educator-ios.png) | An educator: the same information, no button |
+| O4 | [org-owner-O4-accepted-ios.png](mockups/org-owner-O4-accepted-ios.png) | Change accepted: the notification, the new name in place |
+| O4 | [org-owner-O4-refused-ios.png](mockups/org-owner-O4-refused-ios.png) | Change refused: what was asked, the reason, « Faire une autre demande » |
+| O4 | [org-owner-O4-notifications-A-ios.png](mockups/org-owner-O4-notifications-A-ios.png) | The three notifications of a refusal, with the reason (three examples, not one owner) |
+| O5 | [org-owner-O5-refused-ios.png](mockups/org-owner-O5-refused-ios.png)<br>[org-owner-O5-refused-ios-dark.png](mockups/org-owner-O5-refused-ios-dark.png) | Organisation refused: the reason, what to do, « Demander une nouvelle validation » |
+| O5 | [org-owner-O5-refused-no-reason-ios.png](mockups/org-owner-O5-refused-no-reason-ios.png) | Refused before reasons were recorded |
+| O5 | [org-owner-O5-withdrawn-ios.png](mockups/org-owner-O5-withdrawn-ios.png) | Approval withdrawn: also what goes on and what stops |
+| O5 | [org-owner-O5-withdrawn-educator-ios.png](mockups/org-owner-O5-withdrawn-educator-ios.png) | The same for an educator: the state only |
+| O5 | [org-owner-O5-sent-again-ios.png](mockups/org-owner-O5-sent-again-ios.png) | Waiting again after a new validation was asked for |
+| O5 | [org-owner-O5-too-many-ios.png](mockups/org-owner-O5-too-many-ios.png) | A new validation refused: three organisations already wait |
+
+Not drawn, so without a text yet: the loading and failed states (the skeleton and `ErrorState` of the app
+apply), a list cut at 100, large text, and what V2 §4.14 lists under "Still to settle".
+
 Known differences between the mock-ups and this document (the document wins):
 
 - the map mock-up draws the result count as a line with a large figure; ADR 0060 keeps it as a
@@ -1573,7 +1772,9 @@ Known differences between the mock-ups and this document (the document wins):
 - the map mock-ups write the count as « 21 résultats à flairer autour de toi »; the caption of
   section 5.5 applies, and the dog word is optional there (section 8);
 - the four `charter-*` boards are drawn in the light theme only; the dark-mode panel of the foundations
-  board shows the dark values of today's code, not the charter's (section 3.1).
+  board shows the dark values of today's code, not the charter's (section 3.1);
+- the organisation lists write the date of an organisation sent again as « Envoyée hier » in A2 and
+  « Renvoyée hier à 19:05 » in A3: each list is built as it is drawn.
 
 ## 13. What is not in code yet
 
@@ -1592,6 +1793,7 @@ On 06/12/2026 the seven mock-up screens (Carte, Fil, Balade, Balade inscrit, Dis
 
 **Not done (design or code):**
 
+- **Administration of organisations, change of name or type, and what they bring to the components** ([ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)): sections 6.7 and 6.8, the section « Administration » (6.4), the button and the paragraphs of a banner (4.1, 4.15), the highlighted cell (4.24), the title on two lines and the row of an earlier request (4.8), the soft red button of the bar (4.17), the badges (4.5). Drawn and validated on 28/12/2026, no code yet. The new banner button also changes the banners of today.
 - **Zoom transition from a feed photo to the souvenir (7.1).** Not done: `Link.AppleZoom` is alpha and was evaluated on paper only (7.1); the photo opens the souvenir with the normal push.
 - **Other feed cards (new dog, birthday, care request)** keep their buttons; they are not moved to the one card pattern.
 - **Floating back and « … » of 5.1 on the detail screens other than the walk detail.** Not done: the dog, organisation, souvenir and care screens use the stack header, with the « … » at the right of the title or in the content header. The compact header after scroll is the system header (F1).

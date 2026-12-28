@@ -83,12 +83,15 @@ export function BadgesSection() {
         {bannerTones.map((tone) => (
           <Banner key={tone} tone={tone} message="Une phrase qui cadre tout l’écran." />
         ))}
-        <Banner
-          tone="warning"
-          title="Un titre"
-          message="Et sa phrase, avec un bouton dessous."
-          action={{ label: 'Ouvrir les réglages', onPress: () => {} }}
-        />
+        {bannerTones.map((tone) => (
+          <Banner
+            key={`${tone}-action`}
+            tone={tone}
+            title="Un titre"
+            message={['Un premier paragraphe.', 'Et un second, avec un bouton dessous.']}
+            action={{ label: 'Ouvrir les réglages', onPress: () => {} }}
+          />
+        ))}
       </Group>
     </Section>
   );

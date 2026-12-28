@@ -22,8 +22,10 @@ export interface ActionBarAction {
   /**
    * For `primary` only: `tonal` draws the main action of a screen that has no primary to offer, such
    * as « Modifier mon inscription » on a walk I joined (mock-ups « Balade, inscrit », #81).
+   * `dangerSoft` draws the main action of a screen whose purpose is to take something back
+   * (« Retirer la validation »): reversible, so soft red and never the filled `danger`.
    */
-  variant?: 'primary' | 'tonal';
+  variant?: 'primary' | 'tonal' | 'dangerSoft';
 }
 
 export interface ActionBarProps {

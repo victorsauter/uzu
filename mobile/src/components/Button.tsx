@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, View, type PressableProps } from 'react-native';
 
 import { currentTouchTarget, hitSlopFor } from '@/lib/touchTarget';
-import { useTheme } from '@/theme';
+import { useTheme, type ColorTokens } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -10,9 +10,10 @@ import { Text } from './Text';
 /**
  * `primary`: the one action of the screen. `tonal`: the second action, beside a primary.
  * `plain`: low emphasis, no fill. `dangerSoft`: a reversible destructive action. `danger`: an
- * irreversible action, in its confirmation (charter 4.1).
+ * irreversible action, in its confirmation (charter 4.1). `onBanner`: the button of a `Banner`, which
+ * gives it the `outline`: the soft fills are too close to the soft fills of the banners.
  */
-export type ButtonVariant = 'primary' | 'tonal' | 'plain' | 'dangerSoft' | 'danger';
+export type ButtonVariant = 'primary' | 'tonal' | 'plain' | 'dangerSoft' | 'danger' | 'onBanner';
 
 /** `sm` 36, `md` 44 (default), `lg` 52 (`controlHeights`). */
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -21,6 +22,8 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   label: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** With `onBanner`: the colour of its 1.5 outline, the text colour of the banner. */
+  outline?: keyof ColorTokens;
   /** An icon (20) at the left of the label. */
   icon?: IconName;
   /** Shows a spinner in place of the label (the width does not change) and ignores presses. */
@@ -36,13 +39,15 @@ export function Button({
   label,
   variant = 'primary',
   size = 'md',
+  outline,
   icon,
   loading = false,
   disabled = false,
   accessibilityLabel,
   ...props
 }: ButtonProps) {
-  const { colors, radii, spacing, controlHeights, buttonLabels, buttonPaddings } = useTheme();
+  const { colors, radii, spacing, borderWidths, controlHeights, buttonLabels, buttonPaddings } =
+    useTheme();
   const inactive = disabled || loading;
   const palette = disabled
     ? { background: colors.surfaceMuted, foreground: colors.textMuted }
@@ -52,6 +57,7 @@ export function Button({
         plain: { background: undefined, foreground: colors.primary },
         dangerSoft: { background: colors.dangerSoft, foreground: colors.danger },
         danger: { background: colors.danger, foreground: colors.onDanger },
+        onBanner: { background: colors.surface, foreground: colors.primary },
       }[variant];
   const height = controlHeights[size];
 
@@ -73,6 +79,9 @@ export function Button({
           paddingVertical: spacing.xs,
           backgroundColor: palette.background,
         },
+        variant === 'onBanner' && outline && !disabled
+          ? { borderWidth: borderWidths.control, borderColor: colors[outline] }
+          : null,
       ]}
       {...props}
     >

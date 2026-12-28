@@ -10,10 +10,14 @@ import { Text } from './Text';
 export type BannerTone = 'danger' | 'warning' | 'info';
 
 export interface BannerProps {
-  message: string;
+  /** One text, or several paragraphs, 8 apart (what was asked, the reason, what to do next). */
+  message: string | readonly string[];
   title?: string;
   tone?: BannerTone;
-  /** A button under the message (« Ouvrir les réglages »). */
+  /**
+   * A button under the message (« Ouvrir les réglages »): `surface` fill, `primary` label and an
+   * outline in the text colour of the banner, on every tone.
+   */
   action?: { label: string; onPress: () => void };
   /** Announced when it appears (Android): the refusal of an action the person just made. */
   live?: boolean;
@@ -30,8 +34,14 @@ const palette: Record<
 
 /** A sentence (or two) that frames a whole screen: « Cette balade est annulée », « Compte suspendu »… */
 export function Banner({ message, title, tone = 'danger', action, live }: BannerProps) {
-  const { colors, radii, spacing, iconSizes } = useTheme();
+  const { colors, radii, spacing, iconSizes, typography } = useTheme();
   const { background, text, icon } = palette[tone];
+  const paragraphs = typeof message === 'string' ? [message] : message;
+  const lines = paragraphs.map((paragraph, index) => (
+    <Text key={index} variant={title ? 'body' : 'label'} color={text}>
+      {paragraph}
+    </Text>
+  ));
   return (
     <View
       accessibilityRole={tone === 'info' ? undefined : 'alert'}
@@ -45,8 +55,13 @@ export function Banner({ message, title, tone = 'danger', action, live }: Banner
         padding: spacing.md,
       }}
     >
-      {/* The icon sits on the first line of text (line height 20), so that it stays with it. */}
-      <View style={{ minHeight: iconSizes.md, justifyContent: 'center' }}>
+      {/* The icon is centred on the first line: the title (line height 24) or the message (20). */}
+      <View
+        style={{
+          minHeight: title ? typography.subheading.lineHeight : iconSizes.md,
+          justifyContent: 'center',
+        }}
+      >
         <Icon name={icon} size="md" color={text} />
       </View>
       <View style={{ flex: 1, gap: spacing.xs }}>
@@ -55,10 +70,18 @@ export function Banner({ message, title, tone = 'danger', action, live }: Banner
             {title}
           </Text>
         ) : null}
-        <Text variant={title ? 'body' : 'label'} color={text}>
-          {message}
-        </Text>
-        {action ? <Button variant="tonal" label={action.label} onPress={action.onPress} /> : null}
+        {lines.length > 1 ? <View style={{ gap: spacing.sm }}>{lines}</View> : lines}
+        {action ? (
+          // 12 under the text: the gap of the column (4) and 8 more.
+          <View style={{ marginTop: spacing.sm }}>
+            <Button
+              variant="onBanner"
+              outline={text}
+              label={action.label}
+              onPress={action.onPress}
+            />
+          </View>
+        ) : null}
       </View>
     </View>
   );

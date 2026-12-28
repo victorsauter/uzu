@@ -127,6 +127,12 @@ export function CardsListsSection() {
             toggle={{ value: weekly, onValueChange: setWeekly, disabled: true }}
           />
           <ListRow icon="info" title="Version" value="1.0.0" />
+          <ListRow
+            icon="group"
+            title="Association des amis du chien et de la randonnée douce en Alsace"
+            titleLines={2}
+            onPress={noop}
+          />
           <ListRow title="Supprimer mon compte" danger onPress={noop} />
         </ListGroup>
       </Group>

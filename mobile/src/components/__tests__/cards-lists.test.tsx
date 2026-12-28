@@ -243,6 +243,25 @@ describe('ListRow', () => {
     expect(souvenirs!.props.stroke).toBe(lightColors.text);
   });
 
+  it('keeps the title to one line, or to two when asked, and to none at all at large text', async () => {
+    const rows = (
+      <>
+        <ListRow title="Un titre" onPress={() => {}} />
+        <ListRow title="Un nom très long" titleLines={2} onPress={() => {}} />
+      </>
+    );
+    await renderWithTheme(rows);
+    expect(screen.getByText('Un titre').props.numberOfLines).toBe(1);
+    expect(screen.getByText('Un nom très long').props.numberOfLines).toBe(2);
+    // The whole name is read, whatever is cut on screen.
+    expect(screen.getByRole('button', { name: 'Un nom très long' })).toBeTruthy();
+
+    await screen.unmount();
+    setFontScale(1.3);
+    await renderWithTheme(rows);
+    expect(screen.getByText('Un nom très long').props.numberOfLines).toBeUndefined();
+  });
+
   it('keeps the subtitle to the lines asked for, and to none at all at large text', async () => {
     await renderWithTheme(
       <>

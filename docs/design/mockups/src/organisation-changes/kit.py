@@ -1,10 +1,11 @@
 # Shared pieces of the Uzu mock-ups. Values: mobile/src/theme/tokens.ts and the charter.
-import glob, os, re
+import glob, os, re, sys
 # The mobile folder of a checkout with its dependencies installed: assets and the title font are read from it.
 R=os.environ.get('UZU_MOBILE') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../../../mobile'))
 BR=R+'/node_modules/@expo-google-fonts/bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf'
-RB='/Users/victorsauter/Library/pnpm/store/v11/dir-clone-cache/content/64/e4ca7df038206dfe2a6559756a43646e05c6c799ba45429e68367611c01ba9/node_modules/pdfmake/fonts/Roboto/'
-RBOLD='/Users/victorsauter/dev/uzu/mobile/ios/Pods/GoogleSignIn/GoogleSignIn/Sources/Resources/Roboto-Bold.ttf'
+# Folder that holds Roboto-Regular.ttf, Roboto-Medium.ttf and Roboto-Bold.ttf: needed for the Android screens only.
+RB=os.path.join(os.environ.get('UZU_ROBOTO',''),'')
+RBOLD=RB+'Roboto-Bold.ttf'
 LIGHT=dict(barFill='#FBF6ECE6',background='#FBF6EC',surface='#FFFDF9',surfaceMuted='#F3EADC',border='#E3D3BC',text='#1F1A17',textMuted='#62564A',primary='#9C5626',onPrimary='#FFFFFF',primarySoft='#F5E8D7',pro='#1F1A17',onPro='#FBF6EC',danger='#A8322A',onDanger='#FFFFFF',dangerSoft='#F8E0D9',success='#4A6326',successSoft='#E4ECD3',warning='#7A4F00',warningSoft='#F6E3B8',info='#5C3A1C',infoSoft='#E9C9A0',capsuleFill='#FBF6ECB8',capsuleEdge='#FFFFFFB3',createEdge='#FFFFFF59',tabInactive='#1F1A17',tabPillIos='#9C562624',tabPillAndroid='#E9C9A0',tabActiveAndroid='#1F1A17',compactBarEdge='#1F1A1714',chipSel='#1F1A17',onChipSel='#FBF6EC',
  shCard='0 1px 2px rgba(31,26,23,.06),0 6px 16px rgba(31,26,23,.05)',shCapsule='0 8px 24px rgba(31,26,23,.14)',shCapsuleO='0 6px 18px rgba(31,26,23,.16)',shCreate='0 8px 24px rgba(156,86,38,.32)',shDock='0 -8px 24px rgba(31,26,23,.10)',shDockO='0 -2px 12px rgba(31,26,23,.08)',shBar='0 8px 24px rgba(31,26,23,.08)',
  ground='#F1EADB',park='#DCE5C8',road='#FFFDF9',casing='#E3D3BC',pinEdge='#FFFFFF',ph1='#E9D9BF',ph2='#E9C9A0',ph3='#DFC09A',phPaw='#5C3A1C66',sys='#FBF9F5',sysSep='#1F1A1722',sysBtn='#1F1A1714',sysRed='#D70015')
@@ -85,6 +86,7 @@ body.light .av{color:var(--text)}
 '''%(BR,RB,RB,RBOLD)
 class S:
   def __init__(s,plat='ios',dark=False):
+    if plat!='ios' and not all(os.path.isfile(f'{RB}Roboto-{w}.ttf') for w in ('Regular','Medium','Bold')): sys.exit('Android screens need UZU_ROBOTO=/absolute/path/to/a/folder with Roboto-Regular.ttf, Roboto-Medium.ttf and Roboto-Bold.ttf.')
     s.ios=plat=='ios'; s.dark=dark; s.W,s.H=(390,844) if s.ios else (412,915); s.top=102 if s.ios else 105; s.parts=[]
   def add(s,*h): s.parts+=h; return s
   def status(s,c='background'):

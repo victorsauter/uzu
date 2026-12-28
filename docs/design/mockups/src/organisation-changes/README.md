@@ -13,6 +13,7 @@ These scripts drew the `org-admin-*.png` and `org-owner-*.png` files of [`docs/d
 From this folder, with Google Chrome installed and the dependencies of `mobile/` installed (about 30 seconds for everything):
 
 ```sh
+export UZU_ROBOTO=/path/to/roboto       # needed for the Android screens, see below
 python3 screens.py                      # every screen
 python3 screens.py org-owner-O3         # only the names that contain this text
 python3 screens.py && python3 sheet.py  # the screens, then the contact sheets
@@ -24,7 +25,7 @@ python3 screens.py && python3 sheet.py  # the screens, then the contact sheets
 
 ## What depends on the machine
 
-- **Roboto** (Android screens): the paths `RB` and `RBOLD` at the top of `kit.py` are those of the Mac that drew the screens. Change them to your own copies of Roboto Regular, Medium and Bold. A font that is not found raises no error: the text is drawn with another one.
+- **Roboto** (Android screens): `UZU_ROBOTO` is the absolute path of a folder that holds `Roboto-Regular.ttf`, `Roboto-Medium.ttf` and `Roboto-Bold.ttf`. Without them the scripts stop at the first Android screen, after the iOS ones.
 - **San Francisco** (iOS screens) is the system font of macOS.
 - **Google Chrome**: the path `CH_` in `screens.py` is the one of macOS.
 

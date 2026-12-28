@@ -4,7 +4,7 @@ import { Keyboard, Platform, StyleSheet, Text, type StyleProp, type ViewStyle } 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { setFontScale } from '@/test/fontScale';
-import { lightTheme, ThemeProvider } from '@/theme';
+import { darkTheme, lightTheme, ThemeProvider } from '@/theme';
 
 import { ActionBar, actionBarBottomPadding, actionBarLayout, ToastProvider, useToast } from '..';
 
@@ -13,7 +13,7 @@ const { spacing, controlHeights } = lightTheme;
 /** An iPhone with a home indicator: 34 at the bottom. */
 const SAFE_BOTTOM = 34;
 
-function inApp(ui: ReactElement) {
+function inApp(ui: ReactElement, scheme: 'light' | 'dark' = 'light') {
   return (
     <SafeAreaProvider
       initialMetrics={{
@@ -21,7 +21,7 @@ function inApp(ui: ReactElement) {
         insets: { top: 47, left: 0, right: 0, bottom: SAFE_BOTTOM },
       }}
     >
-      <ThemeProvider scheme="light">{ui}</ThemeProvider>
+      <ThemeProvider scheme={scheme}>{ui}</ThemeProvider>
     </SafeAreaProvider>
   );
 }
@@ -108,6 +108,34 @@ describe('ActionBar', () => {
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalled();
   });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)(
+    'draws a main action that takes something back in soft red: « Retirer la validation » (%s)',
+    async (scheme, { colors }) => {
+      const onPress = jest.fn();
+      await render(
+        inApp(
+          <ActionBar
+            primary={{ label: 'Retirer la validation', onPress, variant: 'dangerSoft' }}
+          />,
+          scheme,
+        ),
+      );
+      const button = screen.getByRole('button', { name: 'Retirer la validation' });
+      expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+        minHeight: controlHeights.lg,
+        backgroundColor: colors.dangerSoft,
+      });
+      expect(StyleSheet.flatten(screen.getByText('Retirer la validation').props.style).color).toBe(
+        colors.danger,
+      );
+      await fireEvent.press(button);
+      expect(onPress).toHaveBeenCalled();
+    },
+  );
 
   it('shows a refusal in the danger colour, before the reason and the summary', async () => {
     const bar = (error: string | null, disabled = false) => (

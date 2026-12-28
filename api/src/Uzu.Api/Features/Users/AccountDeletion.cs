@@ -130,7 +130,7 @@ public sealed partial class AccountDeletion(
         await db.RefreshTokens.Where(t => t.UserId == userId).ExecuteDeleteAsync(cancellationToken);
 
         // Organisations whose only owner they were are closed, without the contact details and the point, often personal for
-        // a small professional; then their memberships go.
+        // a small professional, and their waiting change requests are cancelled, silently (V2 spec §4.14); then their memberships go.
         var closedCount = await db.Organizations
             .Where(o => o.Status != OrganizationStatus.Closed
                 && o.Memberships.Any(m => m.UserId == userId && m.Role == MembershipRole.Owner && m.Status == MembershipStatus.Accepted)
@@ -143,6 +143,9 @@ public sealed partial class AccountDeletion(
                     .SetProperty(o => o.AddressLabel, (string?)null)
                     .SetProperty(o => o.Location, (Point?)null),
                 cancellationToken);
+        await db.CancelRequestsOfClosedAsync(
+            db.Organizations.Where(o => o.Memberships.Any(m => m.UserId == userId && m.Role == MembershipRole.Owner && m.Status == MembershipStatus.Accepted)),
+            cancellationToken);
         await db.Memberships.Where(m => m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.Organizations.Where(o => o.CreatedById == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.CreatedById, (Guid?)null), cancellationToken);

@@ -1,10 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using Uzu.Api.Features.Organizations;
-using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Uzu.Api.Tests.Organizations;
 
@@ -276,23 +274,5 @@ public sealed class OrganizationApprovalTests(ApiFixture fixture) : Organization
 
         await AssertProblemAsync(response, HttpStatusCode.Conflict, "organization.closed");
         Assert.Equal(OrganizationStatus.Closed, (await StoredAsync(organization.Id)).Status);
-    }
-
-    /// <summary>
-    /// Runs <paramref name="write"/> while another transaction has made <paramref name="change"/> to the organisation and not
-    /// committed it yet: the write waits for the row, then the change commits.
-    /// </summary>
-    private async Task<HttpResponseMessage> WhileTheRowIsHeldAsync(Guid id, Action<Organization> change, Func<Task<HttpResponseMessage>> write)
-    {
-        await using var scope = Factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<UzuDbContext>();
-        await using var transaction = await db.Database.BeginTransactionAsync(Ct);
-        change(await db.Organizations.SingleAsync(o => o.Id == id, Ct));
-        await db.SaveChangesAsync(Ct);
-
-        var pending = write();
-        await WaitForLockWaitAsync("organizations");
-        await transaction.CommitAsync(Ct);
-        return await pending;
     }
 }

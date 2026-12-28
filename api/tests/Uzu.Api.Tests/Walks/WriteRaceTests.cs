@@ -11,7 +11,7 @@ namespace Uzu.Api.Tests.Walks;
 /// <summary>
 /// Writes that do not take the walk lock (cancelling a registration, deleting a dog, leaving an
 /// organisation) racing the organizer's decisions and capacity changes (ADR 0037), and an organisation's update
-/// racing its approval (ADR 0078). Each test starts
+/// racing its approval, its change requests racing one another and its closing (ADR 0078). Each test starts
 /// many pairs of requests together and checks an invariant that a blind overwrite would break.
 /// </summary>
 public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fixture)
@@ -316,6 +316,74 @@ public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fi
                 Assert.Null(organization.ApprovedAt);
             }
         }
+    }
+
+    /// <summary>V2 spec §4.14 (ADR 0078): one change request waits at a time, even when two are sent together.</summary>
+    [Fact]
+    public async Task Of_two_change_requests_filed_together_exactly_one_waits()
+    {
+        var organizations = await ApprovedOrganizationsAsync();
+
+        var results = await RaceAsync(
+            organizations,
+            o => FileChangeAsync(o.Owner, o.Id, new { name = "Amicale canine du lac" }),
+            o => FileChangeAsync(o.Owner, o.Id, new { kind = "Kennel" }));
+
+        foreach (var (first, second) in results)
+        {
+            Assert.Single([first, second], r => r.StatusCode == HttpStatusCode.Created);
+            await AssertOneOfAsync(
+                first.StatusCode == HttpStatusCode.Created ? second : first, (HttpStatusCode.Conflict, "organization_change.already_pending"));
+        }
+
+        var stored = await WithDbAsync(db => db.OrganizationChangeRequests.AsNoTracking().ToListAsync(Ct));
+        Assert.Equal(organizations.Select(o => o.Id).Order(), stored.Select(r => r.OrganizationId).Order());
+        Assert.All(stored, r => Assert.Equal(OrganizationChangeRequestStatus.Pending, r.Status));
+    }
+
+    /// <summary>
+    /// V2 spec §4.14, §4.16 (ADR 0078): the filing ran first and the closing cancels it, or the account is gone and nothing
+    /// is filed. Neither deadlocks, and no request is left waiting on a closed organisation.
+    /// </summary>
+    [Fact]
+    public async Task A_change_request_filed_while_the_owner_deletes_their_account_never_keeps_waiting()
+    {
+        var organizations = await ApprovedOrganizationsAsync();
+
+        var results = await RaceAsync(
+            organizations,
+            o => FileChangeAsync(o.Owner, o.Id, new { name = "Amicale canine du lac" }),
+            o => o.Owner.DeleteAsync("/api/v1/me", Ct));
+
+        var stored = await WithDbAsync(db => db.OrganizationChangeRequests.AsNoTracking().ToDictionaryAsync(r => r.OrganizationId, Ct));
+        foreach (var ((file, delete), (_, id)) in results.Zip(organizations))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+            if (file.StatusCode == HttpStatusCode.Created)
+            {
+                Assert.Equal((OrganizationChangeRequestStatus.Cancelled, null), (stored[id].Status, stored[id].RequestedById));
+            }
+            else
+            {
+                Assert.True(file.StatusCode == HttpStatusCode.Unauthorized, await file.Content.ReadAsStringAsync(Ct));
+                Assert.False(stored.ContainsKey(id));
+            }
+        }
+
+        Assert.Equal(Pairs, await WithDbAsync(db => db.Organizations.CountAsync(o => o.Status == OrganizationStatus.Closed, Ct)));
+    }
+
+    /// <summary>Approved organisations, each with its own owner.</summary>
+    private async Task<List<(HttpClient Owner, Guid Id)>> ApprovedOrganizationsAsync()
+    {
+        var organizations = new List<(HttpClient, Guid)>();
+        for (var i = 0; i < Pairs; i++)
+        {
+            var (owner, _) = await SignedInAsync($"owner{i}", $"Owner {i}");
+            organizations.Add((owner, (await ApprovedOrganizationAsync(owner, $"Club {i}")).Id));
+        }
+
+        return organizations;
     }
 
     [Fact]

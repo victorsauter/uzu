@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Uzu.Api.Features.DemoData;
+using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Tests.Infrastructure;
@@ -362,6 +363,41 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
             Assert.False(await db.DogMembers.AnyAsync(m => m.DogId == looked.Id, Ct));
         });
         Assert.False(File.Exists(Path.Combine(Factory.PhotoPath, photoFile)));
+    }
+
+    /// <summary>V2 spec §4.14, ADR 0078: a demo organisation that stays closes, and its waiting change request is cancelled.</summary>
+    [Fact]
+    public async Task Removal_cancels_the_change_request_of_a_kept_organisation_and_deletes_those_of_the_others()
+    {
+        await GenerateAsync();
+        var (member, session) = await SignedInAsync("real-member", "Real Member");
+        var organizations = await WithDbAsync(db => db.Organizations.AsNoTracking()
+            .Where(o => o.Status == OrganizationStatus.Approved)
+            .OrderBy(o => o.Id)
+            .Select(o => new { o.Id, Owner = o.Memberships.Single(m => m.Role == MembershipRole.Owner).User.ProviderSubject })
+            .Take(2)
+            .ToListAsync(Ct));
+        var requests = new List<Guid>();
+        foreach (var organization in organizations)
+        {
+            var owner = await SignInAsDemoAsync(organization.Owner);
+            requests.Add((await FileChangeOkAsync(owner, organization.Id, new { name = "Un autre nom" })).Id);
+        }
+
+        // A real member keeps the first one.
+        var kept = organizations[0];
+        await AddMemberAsync(await SignInAsDemoAsync(kept.Owner), kept.Id, member);
+
+        await RemoveAsync();
+
+        await WithDbAsync(async db =>
+        {
+            var organization = await db.Organizations.SingleAsync(Ct);
+            Assert.Equal((kept.Id, OrganizationStatus.Closed), (organization.Id, organization.Status));
+            var request = await db.OrganizationChangeRequests.SingleAsync(Ct);
+            Assert.Equal((requests[0], OrganizationChangeRequestStatus.Cancelled, null), (request.Id, request.Status, request.RequestedById));
+            Assert.Equal(session.User.Id, (await db.Memberships.SingleAsync(Ct)).UserId);
+        });
     }
 
     /// <summary>Every table of V2 is empty: the set leaves nothing behind (rows and, with the files checked by the callers, pictures).</summary>

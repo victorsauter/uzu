@@ -147,6 +147,22 @@ public sealed class RateLimitingTests(ApiFixture fixture) : ApiTestBase(fixture)
     }
 
     [Fact]
+    public async Task Filing_a_change_request_of_an_organisation_is_a_sensitive_write_and_withdrawing_it_is_not()
+    {
+        // V2 spec §1, §4.14: there is no other limit on the number of requests.
+        await using var factory = Limited(("RateLimiting:SensitiveWrites:PermitLimit", "1"));
+        var alice = await SignedInAsync(factory, "alice");
+        var requests = $"/api/v1/organizations/{Guid.NewGuid()}/change-requests";
+
+        await AssertProblemAsync(
+            await alice.PostAsJsonAsync(requests, new { name = "Club canin du lac" }, Ct), HttpStatusCode.NotFound, "organization.not_found");
+
+        await AssertRateLimitedAsync(await alice.PostAsJsonAsync(requests, new { name = "Club canin du lac" }, Ct));
+        await AssertProblemAsync(
+            await alice.DeleteAsync($"{requests}/{Guid.NewGuid()}", Ct), HttpStatusCode.NotFound, "organization.not_found");
+    }
+
+    [Fact]
     public async Task Dog_invitation_tokens_cannot_be_tried_in_bulk()
     {
         // ADR 0042: looking at an invitation is a read, but it takes a token: limited like a sensitive write.

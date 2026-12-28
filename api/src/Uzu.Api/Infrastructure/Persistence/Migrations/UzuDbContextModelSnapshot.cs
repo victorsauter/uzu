@@ -1069,6 +1069,91 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("organizations", (string)null);
                 });
 
+            modelBuilder.Entity("Uzu.Api.Features.Organizations.OrganizationChangeRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid?>("DecidedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_id");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decision_reason");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("PreviousKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("previous_kind");
+
+                    b.Property<string>("PreviousName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("previous_name");
+
+                    b.Property<Guid?>("RequestedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_id");
+
+                    b.Property<string>("RequestedKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("requested_kind");
+
+                    b.Property<string>("RequestedName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("requested_name");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_organization_change_requests");
+
+                    b.HasIndex("DecidedById")
+                        .HasDatabaseName("ix_organization_change_requests_decided_by_id");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("ix_organization_change_requests_organization_id");
+
+                    b.HasIndex("RequestedById")
+                        .HasDatabaseName("ix_organization_change_requests_requested_by_id");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_organization_change_requests_status_created_at");
+
+                    b.HasIndex(new[] { "OrganizationId" }, "ix_organization_change_requests_organization_id_pending")
+                        .IsUnique()
+                        .HasDatabaseName("ix_organization_change_requests_organization_id_pending")
+                        .HasFilter("status = 'Pending'");
+
+                    b.ToTable("organization_change_requests", (string)null);
+                });
+
             modelBuilder.Entity("Uzu.Api.Features.Photos.CoverFileErasure", b =>
                 {
                     b.Property<string>("FileName")
@@ -2166,6 +2251,34 @@ namespace Uzu.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_organizations_users_created_by_id");
 
                     b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Uzu.Api.Features.Organizations.OrganizationChangeRequest", b =>
+                {
+                    b.HasOne("Uzu.Api.Features.Users.User", "DecidedBy")
+                        .WithMany()
+                        .HasForeignKey("DecidedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_organization_change_requests_users_decided_by_id");
+
+                    b.HasOne("Uzu.Api.Features.Organizations.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_organization_change_requests_organizations_organization_id");
+
+                    b.HasOne("Uzu.Api.Features.Users.User", "RequestedBy")
+                        .WithMany()
+                        .HasForeignKey("RequestedById")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_organization_change_requests_users_requested_by_id");
+
+                    b.Navigation("DecidedBy");
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("RequestedBy");
                 });
 
             modelBuilder.Entity("Uzu.Api.Features.Photos.Photo", b =>

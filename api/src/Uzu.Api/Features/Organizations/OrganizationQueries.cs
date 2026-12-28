@@ -54,6 +54,43 @@ internal static class OrganizationQueries
     }
 
     /// <summary>
+    /// Locks the organisation row (inside the caller's transaction), then loads it for <paramref name="userId"/> and
+    /// checks that it is theirs: visible (404 otherwise) and they are its owner (403 <c>organization.forbidden</c>).
+    /// </summary>
+    public static async Task<(OrganizationAccess? Access, ProblemHttpResult? Problem)> LockOwnedAsync(
+        this UzuDbContext db, AdminOptions admin, Guid id, Guid userId, CancellationToken cancellationToken)
+    {
+        await db.LockOrganizationAsync(id, RowLock.Update, cancellationToken);
+        var (access, problem) = await db.FindVisibleAsync(admin, id, userId, cancellationToken);
+        if (access is null)
+        {
+            return (null, problem);
+        }
+
+        return access.IsOwner ? (access, null) : (null, Forbidden("Only the owner can modify this organisation."));
+    }
+
+    /// <summary><see cref="LockOwnedAsync"/>, for a write that needs the page open: not <c>Closed</c> (409 <c>organization.closed</c>).</summary>
+    public static async Task<(OrganizationAccess? Access, ProblemHttpResult? Problem)> LockManagedAsync(
+        this UzuDbContext db, AdminOptions admin, Guid id, Guid userId, CancellationToken cancellationToken)
+    {
+        var (access, problem) = await db.LockOwnedAsync(admin, id, userId, cancellationToken);
+        return access is { Organization.Status: OrganizationStatus.Closed } ? (null, Closed()) : (access, problem);
+    }
+
+    /// <summary>
+    /// Cancels the waiting request of each of these organisations that is <c>Closed</c> (V2 spec §4.14, ADR 0078), without
+    /// a notification. Every path that closes organisations calls it right after, in the same transaction: the rows it has
+    /// just closed are locked, so no request can be filed meanwhile.
+    /// </summary>
+    public static Task<int> CancelRequestsOfClosedAsync(
+        this UzuDbContext db, IQueryable<Organization> organizations, CancellationToken cancellationToken) =>
+        db.OrganizationChangeRequests
+            .Where(r => r.Status == OrganizationChangeRequestStatus.Pending
+                && organizations.Any(o => o.Id == r.OrganizationId && o.Status == OrganizationStatus.Closed))
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, OrganizationChangeRequestStatus.Cancelled), cancellationToken);
+
+    /// <summary>
     /// The organisations every member can see, whoever they are: the <c>Approved</c> ones (spec §4.6, the same rule as
     /// <see cref="FindVisibleAsync"/> for a reader who is neither a member nor an administrator). A pending, rejected or
     /// closed organisation is not listed.
@@ -119,7 +156,25 @@ internal static class OrganizationQueries
             organization.Phone,
             organization.Website,
             organization.PublicEmail,
-            photos.Select(PhotoResponse.From).ToList());
+            photos.Select(PhotoResponse.From).ToList(),
+            await db.LoadShownChangeRequestAsync(access, cancellationToken));
+    }
+
+    /// <summary>
+    /// The change request this reader sees on the page (V2 spec §4.14): the waiting one, for the owner and the educators.
+    /// Null for anyone else, an administrator included, who reads the requests through <c>/admin</c>.
+    /// </summary>
+    private static async Task<OrganizationChangeRequestResponse?> LoadShownChangeRequestAsync(
+        this UzuDbContext db, OrganizationAccess access, CancellationToken cancellationToken)
+    {
+        if (!access.IsManager)
+        {
+            return null;
+        }
+
+        var waiting = await db.OrganizationChangeRequests.AsNoTracking().SingleOrDefaultAsync(
+            r => r.OrganizationId == access.Organization.Id && r.Status == OrganizationChangeRequestStatus.Pending, cancellationToken);
+        return waiting is null ? null : OrganizationChangeRequestResponse.From(waiting);
     }
 
     /// <summary>Accepted owners and educators: told about join requests.</summary>

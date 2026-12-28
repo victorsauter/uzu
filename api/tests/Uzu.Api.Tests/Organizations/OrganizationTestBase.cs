@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using Uzu.Api.Features.Organizations;
+using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Tests.Infrastructure;
 using Uzu.Api.Tests.Walks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Uzu.Api.Tests.Organizations;
 
@@ -90,5 +93,42 @@ public abstract class OrganizationTestBase(ApiFixture fixture) : WalkTestBase(fi
         var response = await SetRoleAsync(owner, organizationId, membership.Id, "Educator");
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
         return (await response.Content.ReadFromJsonAsync<MembershipResponse>(Json, Ct))!;
+    }
+
+    protected static Task<HttpResponseMessage> FileChangeAsync(HttpClient client, Guid organizationId, object body) =>
+        client.PostAsJsonAsync($"/api/v1/organizations/{organizationId}/change-requests", body, Ct);
+
+    /// <summary>Files a request to change the name or kind of an organisation (V2 spec §4.14).</summary>
+    protected static async Task<OrganizationChangeRequestResponse> FileChangeOkAsync(HttpClient client, Guid organizationId, object body)
+    {
+        var response = await FileChangeAsync(client, organizationId, body);
+        Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync(Ct));
+        return (await response.Content.ReadFromJsonAsync<OrganizationChangeRequestResponse>(Json, Ct))!;
+    }
+
+    protected static Task<HttpResponseMessage> WithdrawChangeAsync(HttpClient client, Guid organizationId, Guid requestId) =>
+        client.DeleteAsync($"/api/v1/organizations/{organizationId}/change-requests/{requestId}", Ct);
+
+    /// <summary>
+    /// Runs <paramref name="write"/> while another transaction has made <paramref name="change"/> to the organisation (and
+    /// <paramref name="alsoChange"/>) and not committed it yet: the write waits for the row, then the change commits.
+    /// </summary>
+    protected async Task<HttpResponseMessage> WhileTheRowIsHeldAsync(
+        Guid id, Action<Organization> change, Func<Task<HttpResponseMessage>> write, Func<UzuDbContext, Task>? alsoChange = null)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<UzuDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync(Ct);
+        change(await db.Organizations.SingleAsync(o => o.Id == id, Ct));
+        await db.SaveChangesAsync(Ct);
+        if (alsoChange is not null)
+        {
+            await alsoChange(db);
+        }
+
+        var pending = write();
+        await WaitForLockWaitAsync("organizations");
+        await transaction.CommitAsync(Ct);
+        return await pending;
     }
 }

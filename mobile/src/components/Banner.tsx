@@ -10,10 +10,14 @@ import { Text } from './Text';
 export type BannerTone = 'danger' | 'warning' | 'info';
 
 export interface BannerProps {
-  message: string;
+  /** One text, or several paragraphs, 8 apart (what was asked, the reason, what to do next). */
+  message: string | readonly string[];
   title?: string;
   tone?: BannerTone;
-  /** A button under the message (« Ouvrir les réglages »). */
+  /**
+   * A button under the message (« Ouvrir les réglages »): `surface` fill, `primary` label and an
+   * outline in the text colour of the banner, on every tone.
+   */
   action?: { label: string; onPress: () => void };
   /** Announced when it appears (Android): the refusal of an action the person just made. */
   live?: boolean;
@@ -32,6 +36,12 @@ const palette: Record<
 export function Banner({ message, title, tone = 'danger', action, live }: BannerProps) {
   const { colors, radii, spacing, iconSizes } = useTheme();
   const { background, text, icon } = palette[tone];
+  const paragraphs = typeof message === 'string' ? [message] : message;
+  const lines = paragraphs.map((paragraph, index) => (
+    <Text key={index} variant={title ? 'body' : 'label'} color={text}>
+      {paragraph}
+    </Text>
+  ));
   return (
     <View
       accessibilityRole={tone === 'info' ? undefined : 'alert'}
@@ -55,10 +65,18 @@ export function Banner({ message, title, tone = 'danger', action, live }: Banner
             {title}
           </Text>
         ) : null}
-        <Text variant={title ? 'body' : 'label'} color={text}>
-          {message}
-        </Text>
-        {action ? <Button variant="tonal" label={action.label} onPress={action.onPress} /> : null}
+        {lines.length > 1 ? <View style={{ gap: spacing.sm }}>{lines}</View> : lines}
+        {action ? (
+          // 12 under the text: the gap of the column (4) and 8 more.
+          <View style={{ marginTop: spacing.sm }}>
+            <Button
+              variant="onBanner"
+              outline={text}
+              label={action.label}
+              onPress={action.onPress}
+            />
+          </View>
+        ) : null}
       </View>
     </View>
   );

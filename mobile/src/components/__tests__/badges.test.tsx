@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
+import { contrast } from '@/test/contrast';
 import { setFontScale } from '@/test/fontScale';
 import { renderWithTheme } from '@/test/render';
-import { darkColors, lightColors, typography } from '@/theme';
+import { darkColors, lightColors, spacing, ThemeProvider, typography } from '@/theme';
 
 import { Badge, Banner, CountBadge, StickerBadge, type BadgeTone } from '..';
 
@@ -192,7 +193,83 @@ describe('Banner', () => {
     );
     expect(screen.getByText('Titre')).toBeTruthy();
     expect(screen.getByText('Message')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Agir' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Agir' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  describe.each([
+    ['light', lightColors],
+    ['dark', darkColors],
+  ] as const)('button (%s)', (scheme, colors) => {
+    it.each([
+      ['info', 'infoSoft', 'info'],
+      ['warning', 'warningSoft', 'warning'],
+      ['danger', 'dangerSoft', 'danger'],
+    ] as const)(
+      'is surface, with a primary label and an outline in the text colour of the %s banner',
+      async (tone, fill, text) => {
+        await renderWithTheme(
+          <Banner tone={tone} message="Message" action={{ label: 'Agir', onPress: () => {} }} />,
+          scheme,
+        );
+        const button = style(screen.getByRole('button', { name: 'Agir' }));
+        expect(button).toMatchObject({
+          backgroundColor: colors.surface,
+          borderWidth: 1.5,
+          borderColor: colors[text],
+          borderRadius: 999,
+          minHeight: 44,
+        });
+        const label = style(screen.getByText('Agir')).color as string;
+        expect(label).toBe(colors.primary);
+
+        // Seen on the banner by its outline (3:1 for a control), read on its own fill (4.5:1).
+        expect(contrast(button.borderColor as string, colors[fill])).toBeGreaterThanOrEqual(3);
+        expect(contrast(button.borderColor as string, colors.surface)).toBeGreaterThanOrEqual(3);
+        expect(contrast(label, button.backgroundColor as string)).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+  });
+
+  it('puts its button 12 under the text: the gap of the column and 8 more', async () => {
+    await renderWithTheme(
+      <Banner message="Message" action={{ label: 'Agir', onPress: () => {} }} />,
+    );
+    const slot = screen.getByRole('button', { name: 'Agir' }).parent!;
+    expect(style(slot).marginTop).toBe(spacing.sm);
+    expect(style(slot.parent!).gap).toBe(spacing.xs);
+  });
+
+  it('draws several paragraphs 8 apart, each its own text, in the colour of the tone', async () => {
+    await renderWithTheme(
+      <Banner tone="danger" title="Titre" message={['Un motif.', 'Une suite.', 'Une fin.']} />,
+    );
+    const paragraphs = ['Un motif.', 'Une suite.', 'Une fin.'].map((text) =>
+      screen.getByText(text),
+    );
+    for (const paragraph of paragraphs) {
+      expect(style(paragraph)).toMatchObject({
+        color: lightColors.danger,
+        fontSize: typography.body.fontSize,
+        lineHeight: typography.body.lineHeight,
+      });
+    }
+    const group = paragraphs[0]!.parent!;
+    expect(style(group).gap).toBe(spacing.sm);
+    expect(group.children).toEqual(paragraphs);
+    // The title stays 4 above the first paragraph.
+    expect(style(group.parent!).gap).toBe(spacing.xs);
+  });
+
+  it('draws one paragraph exactly like a single text', async () => {
+    const { toJSON, rerender } = await renderWithTheme(<Banner message="Une phrase" />);
+    const single = toJSON();
+    await rerender(
+      <ThemeProvider scheme="light">
+        <Banner message={['Une phrase']} />
+      </ThemeProvider>,
+    );
+    expect(toJSON()).toEqual(single);
   });
 });
 

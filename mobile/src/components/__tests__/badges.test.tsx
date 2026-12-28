@@ -231,6 +231,17 @@ describe('Banner', () => {
     );
   });
 
+  it.each([
+    ['message', undefined, typography.label.lineHeight],
+    ['title', 'Titre', typography.subheading.lineHeight],
+  ])('centres its icon on the first line, the %s', async (_first, title, lineHeight) => {
+    await renderWithTheme(<Banner title={title} message="Message" />);
+    // text, then its column, then the banner, whose first child holds the icon
+    const banner = screen.getByText('Message').parent!.parent!;
+    const slot = banner.children[0] as Exclude<(typeof banner.children)[number], string>;
+    expect(style(slot)).toMatchObject({ minHeight: lineHeight, justifyContent: 'center' });
+  });
+
   it('puts its button 12 under the text: the gap of the column and 8 more', async () => {
     await renderWithTheme(
       <Banner message="Message" action={{ label: 'Agir', onPress: () => {} }} />,

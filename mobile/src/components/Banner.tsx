@@ -34,7 +34,7 @@ const palette: Record<
 
 /** A sentence (or two) that frames a whole screen: « Cette balade est annulée », « Compte suspendu »… */
 export function Banner({ message, title, tone = 'danger', action, live }: BannerProps) {
-  const { colors, radii, spacing, iconSizes } = useTheme();
+  const { colors, radii, spacing, iconSizes, typography } = useTheme();
   const { background, text, icon } = palette[tone];
   const paragraphs = typeof message === 'string' ? [message] : message;
   const lines = paragraphs.map((paragraph, index) => (
@@ -55,8 +55,13 @@ export function Banner({ message, title, tone = 'danger', action, live }: Banner
         padding: spacing.md,
       }}
     >
-      {/* The icon sits on the first line of text (line height 20), so that it stays with it. */}
-      <View style={{ minHeight: iconSizes.md, justifyContent: 'center' }}>
+      {/* The icon is centred on the first line: the title (line height 24) or the message (20). */}
+      <View
+        style={{
+          minHeight: title ? typography.subheading.lineHeight : iconSizes.md,
+          justifyContent: 'center',
+        }}
+      >
         <Icon name={icon} size="md" color={text} />
       </View>
       <View style={{ flex: 1, gap: spacing.xs }}>

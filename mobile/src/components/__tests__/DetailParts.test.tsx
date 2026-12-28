@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 
 import { format, t } from '@/strings';
 import { comment, dogSummary, otherDog, otherUser, testDog } from '@/test/fixtures';
-import { lightColors, radii, ThemeProvider } from '@/theme';
+import { darkColors, lightColors, radii, ThemeProvider } from '@/theme';
 
 import { CommentComposer, CommentRow, DogBuddies, FactGrid } from '..';
 
@@ -14,10 +14,10 @@ const metrics = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-function renderPart(ui: ReactElement) {
+function renderPart(ui: ReactElement, scheme: 'light' | 'dark' = 'light') {
   return render(
     <SafeAreaProvider initialMetrics={metrics}>
-      <ThemeProvider scheme="light">{ui}</ThemeProvider>
+      <ThemeProvider scheme={scheme}>{ui}</ThemeProvider>
     </SafeAreaProvider>,
   );
 }
@@ -41,6 +41,30 @@ describe('FactGrid', () => {
     expect(screen.getByLabelText('Âge : 3 ans')).toBeTruthy();
     expect(screen.getByText('Gabarit')).toBeTruthy();
     expect(screen.getByText('Moyen')).toBeTruthy();
+  });
+
+  it.each([
+    ['light', lightColors],
+    ['dark', darkColors],
+  ] as const)('puts a highlighted fact on sand, its label in info (%s)', async (scheme, colors) => {
+    await renderPart(
+      <FactGrid
+        facts={[
+          { label: 'Type actuel', value: 'Éducateur' },
+          { label: 'Type demandé', value: 'Pension', highlighted: true },
+        ]}
+      />,
+      scheme,
+    );
+    const fillOf = (name: string) =>
+      StyleSheet.flatten(screen.getByLabelText(name).props.style).backgroundColor;
+    const colorOf = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style).color;
+    expect(fillOf('Type demandé : Pension')).toBe(colors.infoSoft);
+    expect(colorOf('Type demandé')).toBe(colors.info);
+    expect(colorOf('Pension')).toBe(colors.text);
+    // The cell beside it does not change.
+    expect(fillOf('Type actuel : Éducateur')).toBe(colors.surfaceMuted);
+    expect(colorOf('Type actuel')).toBe(colors.textMuted);
   });
 
   it('draws nothing without a fact', async () => {

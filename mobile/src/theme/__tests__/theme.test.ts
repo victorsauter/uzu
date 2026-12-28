@@ -1,5 +1,7 @@
 import { StyleSheet } from 'react-native';
 
+import { contrast } from '@/test/contrast';
+
 import {
   avatarMarks,
   avatarGlyphs,
@@ -63,17 +65,6 @@ import {
   type ColorTokens,
 } from '../tokens';
 
-function luminance(hex: string): number {
-  const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const [r, g, b] = channels.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-
-function contrast(a: string, b: string): number {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (light! + 0.05) / (dark! + 0.05);
-}
-
 /** Foreground/background pairs actually used for text, with WCAG AA thresholds. */
 const pairs: [keyof ColorTokens, keyof ColorTokens, number][] = [
   ['text', 'background', 4.5],
@@ -99,6 +90,7 @@ const pairs: [keyof ColorTokens, keyof ColorTokens, number][] = [
   ['warning', 'surfaceMuted', 4.5],
   ['warning', 'surface', 4.5],
   ['info', 'infoSoft', 4.5],
+  ['info', 'surface', 3], // outline of the button of a sand banner, against its fill
   ['text', 'infoSoft', 4.5], // sand banner and coat block
   ['onCoatButton', 'coatButton', 4.5], // button inside a warm-black coat block (charter 4.7)
   ['success', 'surface', 4.5],

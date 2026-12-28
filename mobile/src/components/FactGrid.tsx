@@ -7,6 +7,12 @@ import { Text } from './Text';
 export interface Fact {
   label: string;
   value: string;
+  /**
+   * The cell stands out, on sand (`infoSoft`, its label in `info`): the value someone asks for, beside
+   * today's (« Nom demandé »). The label must say it too, colour is never the only cue. Drawn in the
+   * `quiet` variant only.
+   */
+  highlighted?: boolean;
 }
 
 /**
@@ -81,7 +87,7 @@ export function FactGrid({ facts, columns = 2, variant = 'quiet', testID }: Fact
 
   return (
     <View testID={testID} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      {facts.map(({ label, value }) => (
+      {facts.map(({ label, value, highlighted }) => (
         <View
           key={label}
           accessible
@@ -89,12 +95,12 @@ export function FactGrid({ facts, columns = 2, variant = 'quiet', testID }: Fact
           style={{
             flexBasis: columns === 2 ? '48%' : '100%',
             flexGrow: 1,
-            backgroundColor: colors.surfaceMuted,
+            backgroundColor: highlighted ? colors.infoSoft : colors.surfaceMuted,
             borderRadius: radii.md,
             padding: spacing.md,
           }}
         >
-          <Text variant="caption" color="textMuted">
+          <Text variant="caption" color={highlighted ? 'info' : 'textMuted'}>
             {label}
           </Text>
           <Text variant="label">{value}</Text>

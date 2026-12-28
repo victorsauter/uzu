@@ -24,6 +24,13 @@ export function FactsSection() {
       <View style={{ gap: spacing.sm }}>
         <Text variant="subheading">FactGrid, two columns</Text>
         <FactGrid testID="gallery-fact-grid" facts={facts} />
+        <Text variant="subheading">FactGrid, a highlighted cell</Text>
+        <FactGrid
+          facts={[
+            { label: 'Type actuel', value: 'Éducateur' },
+            { label: 'Type demandé', value: 'Pension', highlighted: true },
+          ]}
+        />
         <Text variant="subheading">FactGrid, one column</Text>
         <FactGrid
           facts={[{ label: 'Jouet préféré', value: 'Une balle de tennis usée' }]}

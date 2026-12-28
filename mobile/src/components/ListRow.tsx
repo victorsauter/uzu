@@ -25,6 +25,8 @@ export interface ListRowToggle {
 
 export interface ListRowProps {
   title: string;
+  /** Lines of the title at most (default 1): 2 for names that run long (an organisation, 80 characters). */
+  titleLines?: 1 | 2;
   /** Under the title, `caption`, `textMuted`. */
   subtitle?: string;
   /** Leading icon (24): the simple row. */
@@ -102,6 +104,7 @@ export interface ListRowProps {
  */
 export function ListRow({
   title,
+  titleLines: titleLimit = 1,
   subtitle,
   icon,
   iconColor = 'text',
@@ -130,7 +133,7 @@ export function ListRow({
   const { colors, spacing, rowHeights, iconSizes, avatarSizes, borderWidths, opacity } = useTheme();
   const { first, onSheet } = useListGroupPosition();
   const fills = useCardFills(onSheet);
-  const titleLines = useLineLimit(1);
+  const titleLines = useLineLimit(titleLimit);
   const subtitleLines = useLineLimit(subtitleLimit);
 
   const rowSize = size ?? (avatar ? 'lg' : 'md');

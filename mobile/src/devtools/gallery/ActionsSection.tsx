@@ -113,6 +113,11 @@ export function ActionsSection() {
             summary="3 photos choisies"
           />
         </View>
+        <View testID="gallery-actionbar-danger-soft">
+          <ActionBar
+            primary={{ label: 'Retirer la validation', onPress: noop, variant: 'dangerSoft' }}
+          />
+        </View>
         <View testID="gallery-actionbar-leading">
           <ActionBar
             primary={{ label: 'Inscrire', onPress: noop, disabled: selected.length === 0 }}

@@ -4,6 +4,7 @@
 - **Date:** 23/12/2026
 - **Note:** follows finding SEC-08 of the December 2026 security review; tracked under DEV-226. The rule and the seven answers below were decided by the project owner in chat on 23/12/2026 (recorded on Linear DEV-185 and DEV-226) and are final. The status waits for the rest: the owner has not read the data model, and was shown the defaults as a list without having confirmed them.
 - **Refines:** [ADR 0020](0020-admin-by-configured-emails.md) (organizations get administration screens too), [ADR 0036](0036-suspension-and-reports.md) (administrators are notified of more than reports), [ADR 0037](0037-frozen-organizations-indistinguishable-block.md) (what stays locked after an approval is withdrawn; lock order), [ADR 0049](0049-content-reports-and-moderation.md) (administration in the app goes beyond reports) and [ADR 0054](0054-unified-map-and-typed-organizations.md) (what the manager may edit once approved; what an approval covers).
+- **Refined by:** [ADR 0080](0080-organization-screens-validated-on-28-december-2026.md) (the screens, validated by the owner on 28/12/2026: where the administration is reached, where the owner asks, the reason in the notification, the order of the lists).
 
 ## Context
 
@@ -39,7 +40,7 @@ Shown to the owner as a list on 23/12/2026; no objection so far, no confirmation
 - An organization approved once keeps its name and kind locked, even after a withdrawal. Its owner can still file a request, since the name shows on its public walks.
 - If the approval is withdrawn, a waiting request keeps waiting and the administrator decides. If the organization closes, the request is cancelled without a notification.
 - The request of a suspended owner keeps waiting; the administrator decides.
-- A refused change stays shown to the owner until they send another request, or for 30 days.
+- A refused change stays shown to the owner until they send another request, or for 30 days (confirmed on 28/12/2026 with the mock-ups, ADR 0080).
 - Administrators see the earlier requests of an organization when they decide: old and new values, answer, reason and date.
 - « Organisation validée » and the answers to requests always arrive, even with the registration notifications turned off. For « Organisation validée » this changes V1 §4.4.
 - Members are not told when an accepted change renames their organization.
@@ -54,7 +55,7 @@ Shown to the owner as a list on 23/12/2026; no objection so far, no confirmation
 4. **A separate, immutable record per request.** `OrganizationChangeRequest` holds the complete old and new values, which never change once sent, a status and the answer. The administrator accepts or refuses that exact record. A partial unique index guarantees one waiting request per organization. Accepting applies the name and the kind together.
 5. **Lock order:** accounts, care requests, dogs, walks, **organizations, change requests**. A change to the photos of a page already locks the photo after the organization. This extends ADR 0037; a registration and an account deletion already take the organization after the walks. A rejection must never lock a walk after the organization. An administrator's decision first takes a `FOR KEY SHARE` lock on their own account, since the row records who decided and that account may be deleted at the same moment.
 6. **Closing cancels.** Every path that closes an organization (account deletion, removal of the demo data) cancels its waiting request through one shared helper. This is a default.
-7. **Administration stays in the app**, behind the same `/admin` filter as the reports. The mock-ups decide where it is reached. No web console, as in ADR 0049.
+7. **Administration stays in the app**, behind the same `/admin` filter as the reports. It is reached from a section « Administration » of the Profile tab (ADR 0080). No web console, as in ADR 0049.
 
 The rules, fields, codes, endpoints and notifications are in the [V2 specification](../specification-v2.md), §4.14 and the sections it cites.
 
@@ -65,7 +66,7 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 | 1 | The lock (points 1 to 3), API | Nothing |
 | 2 | The edit form of the app leaves out an unchanged name or kind and explains the refusal; ships with step 1 or just after | Step 1 |
 | 3 | Change requests, then administration, reasons, asking again and notifications, API | Step 1 and this ADR |
-| 4 | Screens of the administrator, of the owner and of the educators | Step 3, and **mock-ups approved by the owner** |
+| 4 | Screens of the administrator, of the owner and of the educators | Step 3. The mock-ups were approved by the owner on 28/12/2026 (ADR 0080) |
 
 ## Consequences
 
@@ -87,7 +88,7 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 - **Let the change through and review it afterwards.** The misleading name would be public until someone looks.
 - **Send the organization back to `Pending` on a rename.** It would hide the page and freeze the walks of a club for a typo.
 - **Unlock the name when the approval is withdrawn.** The name still shows on public walks (hole 3).
-- **Release the lock with the requests, not before.** The hole would stay open until the mock-ups are approved.
+- **Release the lock with the requests, not before.** The hole would have stayed open until the screens were drawn and built.
 
 ## Open questions for the project owner
 

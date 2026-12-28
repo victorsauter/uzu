@@ -1,0 +1,5 @@
+# Written by screens.py and sheet.py. The validated images are in docs/design/mockups.
+*.html
+*.png
+.chrome-profile/
+__pycache__/

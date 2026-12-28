@@ -28,6 +28,7 @@ describe('Button variants', () => {
       plain: [undefined, colors.primary],
       dangerSoft: [colors.dangerSoft, colors.danger],
       danger: [colors.danger, colors.onDanger],
+      onBanner: [colors.surface, colors.primary],
     };
     const variants = Object.keys(expected) as ButtonVariant[];
     await renderWithTheme(
@@ -57,6 +58,23 @@ describe('Button variants', () => {
     expect(style.borderRadius).toBe(lightTheme.radii.pill);
     expect(style.borderWidth).toBeUndefined();
     expect(style.opacity).toBeUndefined();
+  });
+
+  it('outlines only the button of a banner, in the colour given, and not while disabled', async () => {
+    await renderWithTheme(
+      <>
+        <Button label="Bandeau" variant="onBanner" outline="danger" onPress={() => {}} />
+        <Button label="Inactif" variant="onBanner" outline="danger" disabled onPress={() => {}} />
+        <Button label="Tonal" variant="tonal" outline="danger" onPress={() => {}} />
+      </>,
+    );
+    expect(styleOf('Bandeau')).toMatchObject({
+      borderWidth: lightTheme.borderWidths.control,
+      borderColor: lightTheme.colors.danger,
+      minHeight: lightTheme.controlHeights.md,
+    });
+    expect(styleOf('Inactif').borderWidth).toBeUndefined();
+    expect(styleOf('Tonal').borderWidth).toBeUndefined();
   });
 });
 

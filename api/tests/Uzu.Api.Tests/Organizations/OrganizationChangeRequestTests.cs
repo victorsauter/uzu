@@ -73,7 +73,8 @@ public sealed class OrganizationChangeRequestTests(ApiFixture fixture) : Organiz
 
         var (visitor, _) = await SignedInAsync("visitor", "Visitor");
         var places = string.Create(CultureInfo.InvariantCulture, $"/api/v1/places?lat={45.8992}&lng={6.1294}");
-        foreach (var path in new[] { $"/api/v1/organizations/{organization.Id}", "/api/v1/organizations?query=lac", "/api/v1/search?q=lac", places, $"/api/v1/walks/{walk.Id}" })
+        var feed = string.Create(CultureInfo.InvariantCulture, $"/api/v1/feed?lat={walk.Location.Latitude}&lng={walk.Location.Longitude}");
+        foreach (var path in new[] { $"/api/v1/organizations/{organization.Id}", "/api/v1/organizations?query=lac", "/api/v1/search?q=lac", places, $"/api/v1/walks/{walk.Id}", feed })
         {
             var body = await visitor.GetStringAsync(path, Ct);
             Assert.Contains("Club canin du lac", body, StringComparison.Ordinal);

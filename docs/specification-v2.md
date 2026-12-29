@@ -1288,7 +1288,7 @@ Questions 1, 2, 3, 5 and 24 are settled by the project owner and written here as
 | 16 | "Active recently" | Shown by default, to within 7 days, can be hidden |
 | 17 | Kennels and professionals | Typed organization, validated by hand; exact address public |
 | 18 | Categories 1 and 2 | Optional field on the dog, leash and muzzle reminder; wording to be validated by the lawyer |
-| 19 | Administration screen | Moderation screen in the app, administrators only; no web version. Screens for the organizations: specified, drawn and validated, built later (§4.14, ADR 0078, ADR 0080) |
+| 19 | Administration screen | Moderation screen in the app, administrators only; no web version. Screens for the organizations too, in the app (§4.14, ADR 0078, ADR 0080) |
 | 20 | Identity verification | V3 |
 | 21 | Request for a dog with several owners | The creator chooses the carer; the other owners see request and care and can cancel them |
 | 22 | Photos in messages | Not in V2 |

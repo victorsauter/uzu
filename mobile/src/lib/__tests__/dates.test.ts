@@ -8,6 +8,7 @@ import {
   formatMonthYear,
   formatNextWalkStart,
   formatRelative,
+  formatSentAt,
   formatShortWalkStart,
   formatSoonDay,
   formatTime,
@@ -35,6 +36,12 @@ describe('walk dates in French', () => {
   it('formats the time on 24 hours and the start sentence', () => {
     expect(formatTime(new Date(2026, 10, 19, 9, 5))).toBe('09:05');
     expect(formatWalkStart(new Date(2026, 10, 19, 14, 30), now)).toBe('Demain à 14:30');
+  });
+
+  it('says when something was sent inside a sentence, in lower case', () => {
+    expect(formatSentAt(new Date(2026, 10, 17, 18, 42), now)).toBe('hier à 18:42');
+    expect(formatSentAt(new Date(2026, 10, 18, 8, 5), now)).toBe('aujourd’hui à 08:05');
+    expect(formatSentAt(new Date(2026, 10, 10, 18, 42), now)).toBe('mardi 10 novembre à 18:42');
   });
 
   it('reads API instants (UTC) in the device time zone', () => {

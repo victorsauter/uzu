@@ -167,6 +167,10 @@ const otherLimits: [string, number, Bound, string[]][] = [
 const undeclared: [string, () => Schema][] = [
   ['limits.walkTitle', () => bodyField('CreateWalkRequest.title')],
   ['limits.organizationName', () => bodyField('CreateOrganizationRequest.name')],
+  [
+    'limits.organizationName (change request)',
+    () => bodyField('CreateOrganizationChangeRequestRequest.name'),
+  ],
   ['limits.organizationAddressLabel', () => bodyField('CreateOrganizationRequest.addressLabel')],
   ['limits.organizationPhone', () => bodyField('CreateOrganizationRequest.phone')],
   ['limits.organizationWebsite', () => bodyField('CreateOrganizationRequest.website')],

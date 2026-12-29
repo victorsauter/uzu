@@ -819,7 +819,7 @@ Complements V1 §4.6 (ADR 0054).
 | `Closed` organization | 409 `organization.closed`, as in V1 |
 
 - An administrator can open the page of an organization whatever its status (`GET /organizations/{id}`): it gives the name and kind to send back.
-- Until an administrator can answer the change requests below, they correct the name or the kind of an approved organization on request, in the database. The app offers the owner no other way yet.
+- Until an administrator can answer the change requests below, they correct the name or the kind of an approved organization on request, in the database. The owner can send a request in the app, but nobody can answer it there yet.
 
 **Change requests and administration of the organizations** (ADR 0078, DEV-226). Built in steps. What follows, up to the end of §4.14, exists only where this list says so. The screens are drawn, and the project owner validated the drawings on 28/12/2026 ([ADR 0080](adr/0080-organization-screens-validated-on-28-december-2026.md)); they are listed in the [UI charter](design/charter.md#12-mock-ups), section 12, by the codes used below (A1 to A7 for the administrator, O1 to O5 for the organization).
 
@@ -830,7 +830,8 @@ Complements V1 §4.6 (ADR 0054).
 | Cancellation of the waiting request when the organization closes | Built (API) |
 | Accepting and declining; the administrator's lists and the new `/admin` routes; the reason of a refusal or of a withdrawal (`rejectionReason`); asking for a new validation; `approvedAt` and `resubmittedAt` in a response; the other dates and the events; notifications (§4.15) | Built later |
 | Declined request in `changeRequest` | Built later |
-| Screens | Built later |
+| Screens of the owner and the educators: asking, waiting and cancelling (O1 to O3) | Built (app) |
+| The other screens (O4, O5, A1 to A7) | Built later |
 
 *The request*
 

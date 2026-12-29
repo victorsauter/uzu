@@ -242,6 +242,18 @@ describe('Banner', () => {
     expect(style(slot)).toMatchObject({ minHeight: lineHeight, justifyContent: 'center' });
   });
 
+  it('shows that what its button does is under way, and takes no other press', async () => {
+    const onPress = jest.fn();
+    await renderWithTheme(
+      <Banner message="Message" action={{ label: 'Agir', onPress, loading: true }} />,
+    );
+    const button = screen.getByRole('button', { name: 'Agir' });
+    expect(button).toBeBusy();
+    expect(button).toBeDisabled();
+    await fireEvent.press(button);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it('puts its button 12 under the text: the gap of the column and 8 more', async () => {
     await renderWithTheme(
       <Banner message="Message" action={{ label: 'Agir', onPress: () => {} }} />,

@@ -107,6 +107,17 @@ const forms: [string, Form][] = [
       notFoundTitle: t.organization.notFoundTitle,
     },
   ],
+  [
+    'a change request of an organisation',
+    {
+      from: `/organizations/${orgId}/edit`,
+      url: `/organizations/${orgId}/change-request`,
+      path: `/api/v1/organizations/${orgId}`,
+      body: organizationDetail(),
+      submit: t.organization.change.send,
+      notFoundTitle: t.organization.notFoundTitle,
+    },
+  ],
 ];
 
 async function open(url: string, path: string, handler: MockHandler) {

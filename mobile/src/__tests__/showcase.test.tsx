@@ -17,7 +17,7 @@ import {
 } from '@/test/fixtures';
 import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
-import { topHeader } from '@/test/nodes';
+import { pressHeaderItem, topHeader } from '@/test/nodes';
 import { lightColors } from '@/theme/tokens';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -454,10 +454,16 @@ describe('editing a showcase page', () => {
     await screen.findByRole('button', { name: t.common.save });
     return mocked;
   }
+  /**
+   * A page whose name and kind are still fields: never approved as far as the page tells. The API
+   * refuses to change them when its approval was withdrawn, which the page does not say (ADR 0078).
+   */
+  const editable = () => kennel({ myMembership: owner, status: 'Rejected' });
+
   const save = () => fireEvent.press(screen.getByRole('button', { name: t.common.save }));
 
   it('starts from the page: kind, point, address and contacts', async () => {
-    await openEdit(kennel({ myMembership: owner }));
+    await openEdit(editable());
 
     expect(screen.getByRole('radio', { name: 'Pension' })).toBeChecked();
     expect(screen.getByTestId('meeting-point-map')).toBeTruthy();
@@ -468,7 +474,7 @@ describe('editing a showcase page', () => {
   });
 
   it('sends the new kind and the moved point, and an empty string to remove a contact', async () => {
-    const { calls } = await openEdit(kennel({ myMembership: owner }));
+    const { calls } = await openEdit(editable());
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Club' }));
     await fireEvent(screen.getByTestId('meeting-point-map'), 'press', {
@@ -492,7 +498,7 @@ describe('editing a showcase page', () => {
   });
 
   it('cannot take a saved point back (the API cannot clear it), only move it', async () => {
-    await openEdit(kennel({ myMembership: owner }));
+    await openEdit(editable());
 
     expect(screen.queryByRole('button', { name: t.organization.pointRemove })).toBeNull();
     expect(screen.getByText(t.organization.pointHintSaved)).toBeTruthy();
@@ -511,7 +517,7 @@ describe('editing a showcase page', () => {
   /** Opens the form, then has its page read again with a name and a kind corrected elsewhere. */
   async function openThenCorrectPage(extra: Record<string, MockHandler> = {}) {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    let page = kennel({ myMembership: owner });
+    let page = editable();
     const { calls } = await openEdit(page, {
       [`GET ${orgPath}`]: () => ok(page),
       [`DELETE ${orgPath}/photos/${photoFixture(1).id}`]: noContent,
@@ -571,28 +577,50 @@ describe('editing a showcase page', () => {
     }
   });
 
-  it('explains just above « Enregistrer » that a validated name can no longer change', async () => {
-    const { calls } = await openEdit(kennel({ myMembership: owner }), {
-      [`PATCH ${orgPath}`]: () => problemResponse(409, 'organization.review_required'),
+  it('locks a validated name once the API refused it, and says just above « Enregistrer » where to ask', async () => {
+    const answers = [
+      () => problemResponse(409, 'organization.review_required'),
+      () => ok(organizationSummary()),
+    ];
+    const { calls } = await openEdit(editable(), {
+      [`PATCH ${orgPath}`]: () => answers.shift()!(),
     });
+    const ask = () => screen.queryByRole('button', { name: t.organization.change.ask });
 
     await fireEvent.changeText(screen.getByDisplayValue('Pension du Lac'), 'Chenil royal');
+    await fireEvent.changeText(screen.getByDisplayValue('Annecy'), 'Colmar');
+    expect(ask()).toBeNull();
     await save();
 
     expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
       t.errors['organization.review_required'],
     );
     expect(calls.find((c) => c.method === 'PATCH')!.json).toHaveProperty('name', 'Chenil royal');
-    // Said once, and the form stays as it was typed.
+    // Said once. Today's name and kind take the place of the fields, with the button it names.
     expect(screen.getAllByText(t.errors['organization.review_required'])).toHaveLength(1);
-    expect(screen.getByDisplayValue('Chenil royal')).toBeTruthy();
-    expect(screen).toHavePathname(`/organizations/${orgId}/edit`);
+    expect(screen.queryByDisplayValue('Chenil royal')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByLabelText(`${t.organization.name} : Pension du Lac`)).toBeTruthy();
+    expect(screen.getByText(t.organization.change.lockedNotApproved)).toBeTruthy();
+    expect(ask()).toBeEnabled();
+
+    // It opens the request over the form, which keeps the rest and saves it without the name.
+    await fireEvent.press(ask()!);
+    await waitFor(() => expect(screen).toHavePathname(`/organizations/${orgId}/change-request`));
+    await pressHeaderItem(t.common.cancel);
+    await waitFor(() => expect(screen).toHavePathname(`/organizations/${orgId}/edit`));
+    await save();
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2));
+    const body = calls.filter((c) => c.method === 'PATCH')[1]!.json;
+    expect(body).toHaveProperty('city', 'Colmar');
+    expect(body).not.toHaveProperty('name');
+    expect(body).not.toHaveProperty('kind');
   });
 
   /** Saves a new name and kind, answered by `first`, then puts the opened ones back and saves again. */
   async function changeThenPutBack(first: MockHandler) {
     let attempts = 0;
-    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+    const { calls } = await openEdit(editable(), {
       [`PATCH ${orgPath}`]: (request) =>
         ++attempts === 1 ? first(request) : ok(organizationSummary()),
     });
@@ -632,7 +660,7 @@ describe('editing a showcase page', () => {
 
   it('sends the new name and kind again when saving again after a lost answer', async () => {
     let attempts = 0;
-    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+    const { calls } = await openEdit(editable(), {
       [`PATCH ${orgPath}`]: () => {
         if (++attempts === 1) throw new TypeError('Network request failed');
         return ok(organizationSummary());
@@ -652,7 +680,6 @@ describe('editing a showcase page', () => {
   });
 
   it.each([
-    [409, 'organization.review_required'],
     [400, 'validation.failed'],
     [429, 'rate_limit.exceeded'],
   ])(
@@ -696,10 +723,10 @@ describe('editing a showcase page', () => {
         () => {
           throw new TypeError('Network request failed');
         },
-        () => problemResponse(409, 'organization.review_required'),
+        () => problemResponse(429, 'rate_limit.exceeded'),
         () => ok(organizationSummary()),
       ];
-      const { calls } = await openEdit(kennel({ myMembership: owner }), {
+      const { calls } = await openEdit(editable(), {
         [`PATCH ${orgPath}`]: (request) => answers.shift()!(request),
       });
       const bodies = () => calls.filter((c) => c.method === 'PATCH').map((c) => c.json);
@@ -709,7 +736,7 @@ describe('editing a showcase page', () => {
       await screen.findByText(t.errors.network);
       await changes[1]!();
       await save();
-      await screen.findByText(t.errors['organization.review_required']);
+      await screen.findByText(t.errors.tooManyRequests);
       await changes[2]!();
       await save();
       await waitFor(() => expect(bodies()).toHaveLength(3));
@@ -723,19 +750,22 @@ describe('editing a showcase page', () => {
 
   it('keeps what was typed and the refusal when the page cannot be read again', async () => {
     let reads = 0;
-    await openEdit(kennel({ myMembership: owner }), {
+    await openEdit(editable(), {
       [`GET ${orgPath}`]: () =>
-        ++reads === 1 ? ok(kennel({ myMembership: owner })) : problemResponse(429, 'rate_limited'),
+        ++reads === 1 ? ok(editable()) : problemResponse(429, 'rate_limited'),
       [`PATCH ${orgPath}`]: () => problemResponse(409, 'organization.review_required'),
     });
 
     await typeName('Pension du Lac', 'Chenil royal');
+    await fireEvent.changeText(screen.getByDisplayValue('Annecy'), 'Colmar');
     await save();
     // The refusal makes the page stale: it is read again under the form, and that read fails.
     await waitFor(() => expect(reads).toBe(2));
     await act(() => jest.advanceTimersByTimeAsync(100));
 
-    expect(screen.getByDisplayValue('Chenil royal')).toBeTruthy();
+    expect(screen.getByDisplayValue('Colmar')).toBeTruthy();
+    // Locked by the refusal itself, whatever the page read again says.
+    expect(screen.getByRole('button', { name: t.organization.change.ask })).toBeEnabled();
     expect(screen.getByTestId('action-bar-note')).toHaveTextContent(
       t.errors['organization.review_required'],
     );

@@ -79,7 +79,8 @@ export function waitingChangeRequest(page: OrganizationDetail): OrganizationChan
 /**
  * Whether the name and the kind are known to change through a request only (ADR 0078): the
  * organisation is approved, or it has a waiting request, which takes a first approval. The page
- * does not say that an approval was withdrawn: the API then refuses (`organization.review_required`).
+ * does not say that an approval was withdrawn: the refusal of a save does
+ * (`organization.review_required`), and the edit form then locks them.
  */
 export function hasLockedNameAndKind(page: OrganizationDetail): boolean {
   return page.status === 'Approved' || waitingChangeRequest(page) !== null;

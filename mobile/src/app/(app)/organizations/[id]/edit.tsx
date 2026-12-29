@@ -69,6 +69,7 @@ function EditOrganizationForm({ organization }: { organization: OrganizationDeta
   const saved = useRef<SavedNameAndKind>({ name: organization.name, kind: organization.kind });
 
   // Nothing unlocks them (ADR 0078): an approval withdrawn while the form is open does not either.
+  // The page does not say that an approval was withdrawn before: the refusal of a save does.
   const [locked, setLocked] = useState(false);
   const lockedNow = locked || hasLockedNameAndKind(organization);
   if (lockedNow && !locked) setLocked(true);
@@ -108,6 +109,10 @@ function EditOrganizationForm({ organization }: { organization: OrganizationDeta
         } catch (error) {
           // The API refused it, so nothing of it was saved.
           if (error instanceof ApiError && error.isClientError) saved.current = before;
+          // Approved once: they change through a request only, and the message names its button.
+          if (error instanceof ApiError && error.code === 'organization.review_required') {
+            setLocked(true);
+          }
           throw error;
         }
         leave.back();

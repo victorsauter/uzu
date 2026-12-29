@@ -17,7 +17,7 @@ import {
 } from '@/test/fixtures';
 import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
-import { topHeader } from '@/test/nodes';
+import { pressHeaderItem, topHeader } from '@/test/nodes';
 import { lightColors } from '@/theme/tokens';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -577,22 +577,44 @@ describe('editing a showcase page', () => {
     }
   });
 
-  it('explains just above « Enregistrer » that a validated name can no longer change', async () => {
+  it('locks a validated name once the API refused it, and says just above « Enregistrer » where to ask', async () => {
+    const answers = [
+      () => problemResponse(409, 'organization.review_required'),
+      () => ok(organizationSummary()),
+    ];
     const { calls } = await openEdit(editable(), {
-      [`PATCH ${orgPath}`]: () => problemResponse(409, 'organization.review_required'),
+      [`PATCH ${orgPath}`]: () => answers.shift()!(),
     });
+    const ask = () => screen.queryByRole('button', { name: t.organization.change.ask });
 
     await fireEvent.changeText(screen.getByDisplayValue('Pension du Lac'), 'Chenil royal');
+    await fireEvent.changeText(screen.getByDisplayValue('Annecy'), 'Colmar');
+    expect(ask()).toBeNull();
     await save();
 
     expect(await screen.findByTestId('action-bar-note')).toHaveTextContent(
       t.errors['organization.review_required'],
     );
     expect(calls.find((c) => c.method === 'PATCH')!.json).toHaveProperty('name', 'Chenil royal');
-    // Said once, and the form stays as it was typed.
+    // Said once. Today's name and kind take the place of the fields, with the button it names.
     expect(screen.getAllByText(t.errors['organization.review_required'])).toHaveLength(1);
-    expect(screen.getByDisplayValue('Chenil royal')).toBeTruthy();
-    expect(screen).toHavePathname(`/organizations/${orgId}/edit`);
+    expect(screen.queryByDisplayValue('Chenil royal')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByLabelText(`${t.organization.name} : Pension du Lac`)).toBeTruthy();
+    expect(screen.getByText(t.organization.change.lockedNotApproved)).toBeTruthy();
+    expect(ask()).toBeEnabled();
+
+    // It opens the request over the form, which keeps the rest and saves it without the name.
+    await fireEvent.press(ask()!);
+    await waitFor(() => expect(screen).toHavePathname(`/organizations/${orgId}/change-request`));
+    await pressHeaderItem(t.common.cancel);
+    await waitFor(() => expect(screen).toHavePathname(`/organizations/${orgId}/edit`));
+    await save();
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(2));
+    const body = calls.filter((c) => c.method === 'PATCH')[1]!.json;
+    expect(body).toHaveProperty('city', 'Colmar');
+    expect(body).not.toHaveProperty('name');
+    expect(body).not.toHaveProperty('kind');
   });
 
   /** Saves a new name and kind, answered by `first`, then puts the opened ones back and saves again. */
@@ -658,7 +680,6 @@ describe('editing a showcase page', () => {
   });
 
   it.each([
-    [409, 'organization.review_required'],
     [400, 'validation.failed'],
     [429, 'rate_limit.exceeded'],
   ])(
@@ -702,7 +723,7 @@ describe('editing a showcase page', () => {
         () => {
           throw new TypeError('Network request failed');
         },
-        () => problemResponse(409, 'organization.review_required'),
+        () => problemResponse(429, 'rate_limit.exceeded'),
         () => ok(organizationSummary()),
       ];
       const { calls } = await openEdit(editable(), {
@@ -715,7 +736,7 @@ describe('editing a showcase page', () => {
       await screen.findByText(t.errors.network);
       await changes[1]!();
       await save();
-      await screen.findByText(t.errors['organization.review_required']);
+      await screen.findByText(t.errors.tooManyRequests);
       await changes[2]!();
       await save();
       await waitFor(() => expect(bodies()).toHaveLength(3));
@@ -736,12 +757,15 @@ describe('editing a showcase page', () => {
     });
 
     await typeName('Pension du Lac', 'Chenil royal');
+    await fireEvent.changeText(screen.getByDisplayValue('Annecy'), 'Colmar');
     await save();
     // The refusal makes the page stale: it is read again under the form, and that read fails.
     await waitFor(() => expect(reads).toBe(2));
     await act(() => jest.advanceTimersByTimeAsync(100));
 
-    expect(screen.getByDisplayValue('Chenil royal')).toBeTruthy();
+    expect(screen.getByDisplayValue('Colmar')).toBeTruthy();
+    // Locked by the refusal itself, whatever the page read again says.
+    expect(screen.getByRole('button', { name: t.organization.change.ask })).toBeEnabled();
     expect(screen.getByTestId('action-bar-note')).toHaveTextContent(
       t.errors['organization.review_required'],
     );

@@ -284,10 +284,10 @@ describe('new codes of the review', () => {
 });
 
 describe('the locked name and kind of a validated organisation (ADR 0078)', () => {
-  it('promises neither a request in the app nor a delay', () => {
-    expect(t.errors['organization.review_required']).not.toMatch(
-      /demande|bientôt|jour|heure|délai/i,
-    );
+  it('names the button that asks for a change, and promises no delay', () => {
+    const refusal = t.errors['organization.review_required'];
+    expect(refusal).toContain(t.organization.change.ask);
+    expect(refusal).not.toMatch(/contacte|bientôt|jour|heure|délai/i);
   });
 });
 

@@ -2066,7 +2066,7 @@ export const fr = {
     'organization.forbidden': 'Tu n’as pas le droit de faire cela dans cette organisation.',
     'organization.closed': 'Cette organisation est fermée : elle ne peut plus être modifiée.',
     'organization.review_required':
-      'Le nom et le type d’une organisation déjà validée ne peuvent plus être modifiés directement. Pour corriger une erreur, contacte l’équipe Uzu.',
+      'Le nom et le type d’une organisation déjà validée ne peuvent plus être modifiés directement. Pour en changer, passe par « Demander un changement ».',
     'organization.changed_since_review':
       'Le nom ou le type de cette organisation a changé depuis que tu l’as ouverte. Relis-la avant de la valider.',
     'organization.photo_limit':

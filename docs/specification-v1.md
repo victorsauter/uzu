@@ -18,7 +18,7 @@ This document turns the [V1 scope](scope-v1.md) into a data model, rules and end
 | §4.7 | Blocking hides both ways; reports may target content; a suspension also hides content; approving and rejecting an organization (ADR 0078) | §4.4, §4.3, §4.16, §4.14 |
 | §4.8 | Completed: what a deletion does to V2 data, to shared dogs and to the contact details of a closed organization | §4.16 |
 | §5 | Changed endpoints: dogs, invitations, registrations, reports, organizations, preferences | §5 |
-| §7 (administration without a screen) | Moderation screen in the app | §4.3 |
+| §7 (administration without a screen) | Screens in the app for the reports and for the organizations (ADR 0049, 0078, 0080) | §4.3, §4.14 |
 
 Two points of §1 were changed by later ADRs instead: `Demo` is a third environment where the test login and the demonstration data are allowed (ADR 0043), and photo files are cached for one year instead of one day (ADR 0064).
 

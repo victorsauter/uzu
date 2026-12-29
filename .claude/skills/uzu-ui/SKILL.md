@@ -8,12 +8,10 @@ description: Rules and checklist for any UI work in the Uzu mobile app (`mobile/
 The reference is [`docs/design/charter.md`](../../../docs/design/charter.md) (ADR 0066). This skill
 holds the rules that matter most and the checklist; the charter holds the detail.
 
-**The charter is ahead of the code.** Many tokens and components it names are marked « proposed, not
-in code yet » (for example the coat block).
-The dark palette of the charter is in `tokens.ts`. The scales of the charter
+**The charter is in code since 05/12/2026, except what its section 13 lists.** The scales of the charter
 (`controlHeights`, `avatarSizes`, `iconSizes`, `radii.xl`, `typography.display`, `successSoft`...) are
-in `tokens.ts` now, but a component reads them only from its own migration step (`Button`, `IconButton`,
-`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`; `Chip`, `ChipRow` and `SegmentedControl` since B2, `Chip` has four kinds: filter 36, choice 44, floating 44, dog tag 28; `Mascot`, `CoatBlock` and the mascot of `EmptyState` and `ErrorState` since B7; `Avatar`, `AvatarStack`, `Skeleton` and `Icon` since B6: `size` is a name of the scale, never a number; since B8 the docked `ActionBar`, `Toast` (`useToast`, provider in the root layout), `DogSelector`, `SlotsSummary` and the templates `DetailScreen`, `FormScreen`, `ListScreen`, `SettingsScreen`, which the screens adopt in phase D). Until the migration of `docs/plan-ui-charter.md` adds them:
+in `tokens.ts`, and the components read them (`Button`, `IconButton`,
+`TextLink` and `PressableScale` since B1; the fields of 4.10 since B5: `TextField`, `DateField`, `DateTimeField`, `SelectField`, `Stepper`, `SwitchRow`; `Chip`, `ChipRow` and `SegmentedControl` since B2, `Chip` has four kinds: filter 36, choice 36, floating 44, dog tag 28; `Mascot`, `CoatBlock` and the mascot of `EmptyState` and `ErrorState` since B7; `Avatar`, `AvatarStack`, `Skeleton` and `Icon` since B6: `size` is a name of the scale, never a number; since B8 the docked `ActionBar`, `Toast` (`useToast`, provider in the root layout), `DogSelector`, `SlotsSummary` and the templates `DetailScreen`, `FormScreen`, `ListScreen`, `SettingsScreen`). For what the charter still marks « proposed »:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the components of
   `mobile/src/components/`;
@@ -64,9 +62,8 @@ with its test, exactly as the charter describes it.
 6. A list is one grouped card with inset hairlines, not one card per row.
 7. Section title: `heading`, 24 above, 12 below, outside the card.
 8. At most one coat block, two sticker badges (`StickerBadge`) and one mascot per screen. A count is a `CountBadge`.
-9. A walk never shows a cover photo: it shows its map and pin. The profile has no cover photo in new
-   designs (its removal from the app, with the erasure of the photos already uploaded, needs a
-   specification line first).
+9. A walk never shows a cover photo: it shows its map and pin. The profile has no cover photo:
+   it was removed (V2 §4.1, ADR 0069).
 10. Selected chip: warm-black fill in light, `pro` fill in dark (`Chip`; a row is a `ChipRow`, which scrolls with a fade at the edge, never clipped). A choice between two named options is a `SegmentedControl`.
 11. Glass only on the floating navigation layer on iOS; never on content; never on Android.
 12. Never move a control whose place an ADR fixes (tab bar, create button, map search and chips)
@@ -75,7 +72,7 @@ with its test, exactly as the charter describes it.
     block titles, big numbers and the name on a dog tile (`tileTitle`). `Text` is the only place that chooses it: the roles `display` and
     `title` use it, `face="display"` is for a coat block title and a big number, nowhere else.
 14. Nothing outside the specification: product ideas seen in the mock-ups (weekly rhythm, memories, weekly recap) are not built. The feed greeting with a count (what is new
-    since the member's last visit) is decided but waits for its specification line.
+    since the member's last visit) is specified (V2 §4.8) and built.
 
 ## Quick reference
 
@@ -84,7 +81,7 @@ with its test, exactly as the charter describes it.
 | Spacing | inset 16 · sections 24 · title to content 12 · cards 12 · card padding 16 · inside 8 | `spacing` |
 | Radii | 8 thumbnail · 12 field, photo in card · 20 card · 28 coat block, sheet · capsule | `radii.xl` (28) |
 | Control heights | 36 compact · 44 standard · 52 primary and fields | `controlHeights` (36 · 44 · 52) |
-| Chips | filter 36 · form choice 44 with a check · floating 44 on `Material` · dog tag 28 (not a button) · segmented track 44, segments 36 | `Chip` `kind`, `ChipRow`, `SegmentedControl`, `dogTag` |
+| Chips | filter 36 · form choice 36 with a check, in a row of 44 · floating 44 on `Material` · dog tag 28 (not a button) · segmented track 44, segments 36 | `Chip` `kind`, `ChipRow`, `SegmentedControl`, `dogTag` |
 | Rows | 56 one line · 68 avatar and two lines | `rowHeights`; `ListGroup` and `ListRow` draw them, `SectionHeader` the titles, `Card` has the variants `plain`, `list`, `media`, `tinted` |
 | Fields | 52 at least, radius 12, border 1.5; label above, `optional` prop for « Facultatif », placeholder = an example, helper = a rule (replaced by the error); date, time, select with an icon at the right; stepper = field + two 44 buttons; switch row 56 | `TextField`, `DateField`, `DateTimeField` (`FieldRow` for side by side), `SelectField`, `Stepper`, `SwitchRow` |
 | Mascot | 44 small form · 56 next to a line of text · 96 empty state | `mascotSizes` (`Mascot` `size` `sm`, `md`, `lg`), `mascotColors`; `coatBlock` (strip 96) |
@@ -94,7 +91,7 @@ with its test, exactly as the charter describes it.
 | Touch target | 44 iOS · 48 Android | `touchTarget` (44 iOS, 48 Android), read by `Button`, `TextLink`, `IconButton` through `lib/touchTarget.ts` |
 | Buttons | primary, tonal, plain, dangerSoft, danger × 36 / 44 / 52; onBanner (44, only inside a `Banner`, which draws it); `icon`; `IconButton` tonal, on material, compact; `TextLink` | `Button` (`variant`, `size`, `icon`), `IconButton`, `TextLink`, `buttonLabels`, `buttonPaddings` |
 | Type | display 34/40 (`displayCompact` 30/34 for the feed greeting only) · title 28/34 · heading 22/28 · subheading 17/24 · body 16/22 · label 15/20 · detail 15/20 regular (a row value, the commune) · caption 13/18 · captionStrong 13/18 · tileTitle 18/22 (dog tile name, display face) | `typography` (with `display` and `captionStrong`), `fonts`, `displayLetterSpacing` (the display face is chosen by `Text`), `buttonLabels` |
-| Docked bar and templates | primary 52 docked, reason above it (`caption`), tonal + primary, stacks at 130 %; toast 4 s (7 s with an action: « Annuler », « Écrire »); dog selector avatars 44 with ring 2 and check 20; slots 32, at most 8 then « +N » | `ActionBar` (through `Screen` `footer` or a template's `actionBar`), `Toast`, `DogSelector`, `SlotsSummary`, `avatarMarks`, `templates/*` |
+| Docked bar and templates | primary 52 docked, reason above it (`caption`), tonal + primary, stacks at 130 %; toast 4 s (7 s with an action: « Annuler », « Écrire »); dog selector avatars 44 with ring 2 and check 18; slots 34, at most 8 then « +N » | `ActionBar` (through `Screen` `footer` or a template's `actionBar`), `Toast`, `DogSelector`, `SlotsSummary`, `avatarMarks`, `templates/*` |
 | Sheet | opaque `surface`, top radius 28, handle 32 × 4, dimmed backdrop; `@gorhom/bottom-sheet` kept (ADR 0070) | `sheetChrome` from `SheetChrome.tsx` (`{...sheetChrome}` on the `BottomSheet`), `sheet` tokens |
 | Motion | press 0.96 · 140 selection · 220 menu, sheet · 320 success | `motion.durations` (`fast` 140 · `base` 220 · `slow` 320), `motion.springs` (`pop`, `sheet`) |
 | Haptics | selection tick · medium impact (paw) · success · error | `haptics`: `selection`, `impactLight`, `impactMedium`, `success`, `warning`, `error` |

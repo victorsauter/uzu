@@ -303,7 +303,7 @@ Nothing is abandoned: each subject is placed in a later stage. Common question: 
   - Decision: yes later, because a lot of things to define
 
 - [ ] **Tooled moderation** — Stay manual (graduated restrictions, in-app appeal outside V1)?
-  - Context: manageable by hand at the scale of a pilot area; "when volume requires it". To link with the "administration without a screen" point of section 1.
+  - Context: manageable by hand at the scale of a pilot area; "when volume requires it". To link with the "administration without a screen" point of section 1 (closed: the screens exist; graduated restrictions and in-app appeal stay open).
   - Source: [scope](scope-v1.md).
   - Decision:
 

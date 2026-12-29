@@ -1895,7 +1895,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refuse an organisation, or withdraw its approval, with a reason sent to its owner. Idempotent: the first reason stays. */
+        /** Refuse an organisation, or withdraw its approval, with a reason sent to its owner; refused if its status is no longer the one that was read. Idempotent: the first reason stays. */
         post: operations["adminRejectOrganization"];
         delete?: never;
         options?: never;
@@ -2926,6 +2926,8 @@ export interface components {
         MyOrganizationResponse: {
             organization: components["schemas"]["OrganizationSummaryResponse"];
             membership: components["schemas"]["MyMembershipResponse"];
+            /** Format: date-time */
+            approvedAt: null | string;
         };
         MyRegistrationResponse: {
             /** Format: uuid */
@@ -3154,7 +3156,10 @@ export interface components {
         RegistrationStatus: "Pending" | "Accepted" | "Declined" | "Cancelled";
         RejectOrganizationRequest: {
             reason: string;
+            expectedStatus: components["schemas"]["RejectableOrganizationStatus"];
         };
+        /** @enum {string} */
+        RejectableOrganizationStatus: "Pending" | "Approved";
         RemoveContentRequest: {
             reason: string;
         };

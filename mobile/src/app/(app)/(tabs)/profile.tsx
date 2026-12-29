@@ -354,11 +354,12 @@ export default function ProfileScreen() {
               {t.organization.mineEmpty}
             </Text>
           ) : (
-            myOrganizations.map(({ organization, membership }) => (
+            myOrganizations.map(({ organization, membership, approvedAt }) => (
               <OrganizationCard
                 key={organization.id}
                 organization={organization}
                 membership={membership}
+                approvedAt={approvedAt}
                 onPress={() =>
                   router.push({ pathname: '/organizations/[id]', params: { id: organization.id } })
                 }

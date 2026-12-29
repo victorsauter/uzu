@@ -522,7 +522,7 @@ Rules:
 | Warning | `warningSoft` | `warning` | In code |
 | Danger soft | `dangerSoft` | `danger` | In code |
 
-**Badges of an organisation** (**Decided**, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); **In code** in the administration, `src/lib/adminOrganizations.ts`), beside the four states that
+**Badges of an organisation** (**Decided**, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); **In code** in the administration, `src/lib/adminOrganizations.ts`; « Validation retirée » also on the cards of « Mes organisations », `OrganizationCard.tsx`), beside the four states that
 have a label today (« En attente », « Validée », « Refusée », « Fermée »). They wrap, 4 apart:
 
 | Badge | Tone | When |

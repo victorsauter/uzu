@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { useIntentPrefetch } from '@/api/prefetch';
 import type { MyMembership, OrganizationSummary } from '@/api/types';
+import { stateBadge } from '@/lib/adminOrganizations';
 import { enumLabel, plural, t } from '@/strings';
 import { useLineLimit, useTheme } from '@/theme';
 
@@ -13,11 +14,21 @@ export interface OrganizationCardProps {
   organization: OrganizationSummary;
   /** My membership: shows my role, and « Demande envoyée » while pending. */
   membership?: MyMembership;
+  /**
+   * When it was approved first (`GET /me/organizations`): tells a withdrawn approval from a refusal.
+   * A list saved on the phone by an earlier version has none: « Refusée », as before.
+   */
+  approvedAt?: string | null;
   onPress: () => void;
 }
 
 /** An organisation in a list: name, city, member count, my role and what is pending. */
-export function OrganizationCard({ organization, membership, onPress }: OrganizationCardProps) {
+export function OrganizationCard({
+  organization,
+  membership,
+  approvedAt = null,
+  onPress,
+}: OrganizationCardProps) {
   const { spacing } = useTheme();
   const intent = useIntentPrefetch();
   const titleLines = useLineLimit(2);
@@ -26,21 +37,21 @@ export function OrganizationCard({ organization, membership, onPress }: Organiza
     .join(' · ');
   const requestPending = membership?.status === 'Pending';
   const organizationStatus = organization.status !== 'Approved' ? organization.status : null;
+  const statusLabel =
+    organizationStatus === 'Pending'
+      ? t.organization.pendingBadge
+      : organizationStatus && stateBadge({ status: organizationStatus, approvedAt }).label;
   const role =
     membership?.status === 'Accepted' ? enumLabel('MembershipRole', membership.role) : null;
 
   const badges = [
     role ? <Badge key="role" tone="primary" label={role} /> : null,
-    organizationStatus ? (
+    statusLabel ? (
       <Badge
         key="status"
         tone={organizationStatus === 'Pending' ? 'info' : 'danger'}
         icon={organizationStatus === 'Pending' ? 'clock' : undefined}
-        label={
-          organizationStatus === 'Pending'
-            ? t.organization.pendingBadge
-            : enumLabel('OrganizationStatus', organizationStatus)
-        }
+        label={statusLabel}
       />
     ) : null,
     requestPending ? (
@@ -52,11 +63,7 @@ export function OrganizationCard({ organization, membership, onPress }: Organiza
     organization.name,
     details,
     role,
-    organizationStatus === 'Pending'
-      ? t.organization.pendingBadge
-      : organizationStatus
-        ? enumLabel('OrganizationStatus', organizationStatus)
-        : null,
+    statusLabel,
     requestPending ? t.organization.requestBadge : null,
   ]
     .filter(Boolean)

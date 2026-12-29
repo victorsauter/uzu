@@ -562,6 +562,7 @@ describe('« Refuser l’organisation » (A6)', () => {
     expect(alert).not.toHaveBeenCalled();
     expect(calls.find((call) => call.path === rejectPath)!.json).toEqual({
       reason: 'Ajoute une adresse.',
+      expectedStatus: 'Pending',
     });
     expect(await screen.findByText('Refusée le 23 décembre')).toBeTruthy();
     expect(screen.getByText(drawn('Motif : Ajoute une adresse.'))).toBeTruthy();
@@ -607,6 +608,80 @@ describe('« Refuser l’organisation » (A6)', () => {
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
     expect(screen).toHavePathname(`${organizationUrl}/reject`);
     expect(screen.getByDisplayValue('Ajoute une adresse.')).toBeTruthy();
+  });
+
+  it('says the same when the approval came after that last reading, and the API refuses', async () => {
+    const { server, calls } = await openForm(newOrganization(), {
+      [`POST ${rejectPath}`]: () => {
+        server.page = validated({ name: 'Pension des Trois Chênes' });
+        return problemResponse(409, 'organization.decided_meanwhile');
+      },
+    });
+    await fireEvent.changeText(field(), 'Ajoute une adresse.');
+    await fireEvent.press(button('Envoyer le refus'));
+
+    await waitFor(() =>
+      expect(note()).toHaveTextContent('Cette organisation n’attend plus ta réponse.'),
+    );
+    await waitFor(() => expect(button('Envoyer le refus')).toBeDisabled());
+    expect(screen).toHavePathname(`${organizationUrl}/reject`);
+    expect(screen.getByDisplayValue('Ajoute une adresse.')).toBeTruthy();
+    await settle();
+    // Opened, read before sending, sent once, then read again.
+    const read = `GET ${organizationPath}`;
+    expect(adminCalls(calls).slice(-3)).toEqual([read, `POST ${rejectPath}`, read]);
+
+    // Writing more does not bring the button back.
+    await fireEvent.changeText(field(), 'Ajoute une adresse et un contact.');
+    expect(note()).toHaveTextContent('Cette organisation n’attend plus ta réponse.');
+    expect(button('Envoyer le refus')).toBeDisabled();
+
+    // The page behind shows what changed.
+    await pressHeaderItem('Annuler');
+    await waitFor(() => expect(screen).toHavePathname(organizationUrl));
+    expect(screen.getByText('Validée')).toBeTruthy();
+    expect(queryButton('Refuser')).toBeNull();
+  });
+
+  it('keeps the button disabled after that refusal while the page cannot be read again', async () => {
+    const page = readableUntilFail(() => newOrganization());
+    await openForm(newOrganization(), {
+      [`GET ${organizationPath}`]: page.handler,
+      [`POST ${rejectPath}`]: () => {
+        page.fail();
+        return problemResponse(409, 'organization.decided_meanwhile');
+      },
+    });
+    await fireEvent.changeText(field(), 'Ajoute une adresse.');
+    await fireEvent.press(button('Envoyer le refus'));
+    await page.refused();
+
+    expect(note()).toHaveTextContent('Cette organisation n’attend plus ta réponse.');
+    expect(button('Envoyer le refus')).toBeDisabled();
+    expect(screen.getByDisplayValue('Ajoute une adresse.')).toBeTruthy();
+  });
+
+  it('can be sent again when that new reading says it waits after all', async () => {
+    let refused = false;
+    const { calls } = await openForm(newOrganization(), {
+      [`POST ${rejectPath}`]: () => {
+        if (refused) return problemResponse(429, 'rate_limit.exceeded');
+        refused = true;
+        // An answer takes time: the page is read again after the sending, not at the same instant.
+        jest.setSystemTime(Date.now() + 200);
+        return problemResponse(409, 'organization.decided_meanwhile');
+      },
+    });
+    await fireEvent.changeText(field(), 'Ajoute une adresse.');
+    await fireEvent.press(button('Envoyer le refus'));
+    await waitFor(() =>
+      expect(note()).toHaveTextContent('Cette organisation n’attend plus ta réponse.'),
+    );
+    await waitFor(() => expect(button('Envoyer le refus')).toBeEnabled());
+
+    await fireEvent.press(button('Envoyer le refus'));
+    await waitFor(() => expect(note()).toHaveTextContent(t.errors.tooManyRequests));
+    expect(calls.filter((call) => call.path === rejectPath)).toHaveLength(2);
   });
 
   it('sends nothing when it cannot be read again first, and says why', async () => {
@@ -712,6 +787,7 @@ describe('« Retirer la validation » (A7)', () => {
     await waitFor(() => expect(screen).toHavePathname(organizationUrl));
     expect(calls.find((call) => call.path === rejectPath)!.json).toEqual({
       reason: 'Trois membres nous signalent une fermeture.',
+      expectedStatus: 'Approved',
     });
     expect(await screen.findByText('Validation retirée le 23 décembre')).toBeTruthy();
     expect(button('Valider à nouveau')).toBeEnabled();
@@ -733,6 +809,22 @@ describe('« Retirer la validation » (A7)', () => {
     await waitFor(() => expect(note()).toHaveTextContent('Cette organisation n’est plus validée.'));
     await waitFor(() => expect(withdrawButton()).toBeDisabled());
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it('says the same when it was sent again after that last reading, and the API refuses', async () => {
+    const { server, calls } = await openForm({
+      [`POST ${rejectPath}`]: () => {
+        server.page = validated({ status: 'Pending', resubmittedAt: december(23, '17:50') });
+        return problemResponse(409, 'organization.decided_meanwhile');
+      },
+    });
+    const { buttons } = await askToWithdraw();
+    await act(async () => buttons[1]!.onPress!());
+    await waitFor(() => expect(note()).toHaveTextContent('Cette organisation n’est plus validée.'));
+    await waitFor(() => expect(withdrawButton()).toBeDisabled());
+    expect(calls.filter((call) => call.path === rejectPath)).toHaveLength(1);
+    expect(screen).toHavePathname(`${organizationUrl}/withdraw`);
+    expect(screen.getByDisplayValue('Trois membres nous signalent une fermeture.')).toBeTruthy();
   });
 
   it('has nothing to withdraw once the organisation is no longer validated', async () => {

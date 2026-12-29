@@ -7,7 +7,8 @@ import { reportSubject } from '@/lib/admin';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
-import { Badge, type BadgeTone } from './Badge';
+import type { BadgeTone } from './Badge';
+import { BadgeLine, type BadgeText } from './BadgeLine';
 import { ListRow } from './ListRow';
 
 const statusTone: Record<ReportStatus, BadgeTone> = {
@@ -17,8 +18,8 @@ const statusTone: Record<ReportStatus, BadgeTone> = {
 };
 
 /** « Ouvert », « Examiné » or « Clos », in the tone of its urgency. */
-export function ReportStatusBadge({ status }: { status: ReportStatus }) {
-  return <Badge label={enumLabel('ReportStatus', status)} tone={statusTone[status]} />;
+export function reportStatusBadge(status: ReportStatus): BadgeText {
+  return { label: enumLabel('ReportStatus', status), tone: statusTone[status] };
 }
 
 export interface AdminReportRowProps {
@@ -27,7 +28,7 @@ export interface AdminReportRowProps {
 }
 
 /**
- * One report of the moderation list, a `ListRow` of a `ListGroup` (charter 4.8): its category, what
+ * One report of « Signalements », a `ListRow` of a `ListGroup` (charter 4.8): its category, what
  * it is about and when, then its status and whether its content is removed, in badges.
  */
 export function AdminReportRow({ report, onPress }: AdminReportRowProps) {
@@ -41,11 +42,15 @@ export function AdminReportRow({ report, onPress }: AdminReportRowProps) {
       subtitle={`${subject} · ${formatWalkStart(report.createdAt)}`}
       accessibilityLabel={format(t.admin.rowA11y, { type, subject, status })}
       below={
-        <View
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs }}
-        >
-          <ReportStatusBadge status={report.status} />
-          {report.content?.removedAt ? <Badge label={t.admin.removedBadge} tone="danger" /> : null}
+        <View style={{ marginTop: spacing.xs }}>
+          <BadgeLine
+            badges={[
+              reportStatusBadge(report.status),
+              ...(report.content?.removedAt
+                ? [{ label: t.admin.removedBadge, tone: 'danger' as const }]
+                : []),
+            ]}
+          />
         </View>
       }
       onPress={onPress}

@@ -1,5 +1,6 @@
 import type { OrganizationChangeRequestStatus, OrganizationKind } from '@/api/enums';
 import { ApiError, errorMessage } from '@/api/errors';
+import { wasApprovedOnce } from '@/api/organizations';
 import type {
   AdminChangeRequest,
   AdminOrganization,
@@ -7,20 +8,19 @@ import type {
   OrganizationChangeRequest,
 } from '@/api/types';
 import type { BadgeTone } from '@/components/Badge';
+import type { BadgeText } from '@/components/BadgeLine';
 import type { Fact } from '@/components/FactGrid';
 import { enumLabel, format, t } from '@/strings';
 
-import { REMOVAL_REASON_MAX, REMOVAL_REASON_MIN } from './admin';
+import { adminReasonLimits } from './admin';
 import { formatDate, formatFieldDate, formatShortWalkStart, formatSince, LOCALE } from './dates';
+import { askedChange, type OrganizationChange } from './organizationChange';
 
 /** What the administration of the organisations says about them (V2 §4.14, mock-ups A1 to A7). */
 
 const texts = t.adminOrganizations;
-
-export interface BadgeText {
-  label: string;
-  tone: BadgeTone;
-}
+/** A reason reads the same here and on the page of its owner. */
+const { answer } = t.organization;
 
 // ---- State
 
@@ -30,7 +30,7 @@ export type OrganizationState = 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn
 type Stated = Pick<AdminOrganization, 'status' | 'approvedAt'>;
 
 export function organizationState({ status, approvedAt }: Stated): OrganizationState {
-  return status === 'Rejected' && approvedAt !== null ? 'Withdrawn' : status;
+  return status === 'Rejected' && wasApprovedOnce({ approvedAt }) ? 'Withdrawn' : status;
 }
 
 const stateTone: Record<OrganizationState, BadgeTone> = {
@@ -143,7 +143,7 @@ export function refusalBanner(
   return {
     title: format(title, { when: onDate(rejectedAt) }),
     // The reason is shown exactly as it was typed.
-    message: rejectionReason ? format(texts.reason, { reason: rejectionReason }) : texts.noReason,
+    message: rejectionReason ? format(answer.reason, { reason: rejectionReason }) : answer.noReason,
   };
 }
 
@@ -189,28 +189,7 @@ export function refusedApprovalText(error: unknown, read: ReadValues, current: R
 
 // ---- Change requests
 
-type Change = Pick<
-  OrganizationChangeRequest,
-  'previousName' | 'previousKind' | 'requestedName' | 'requestedKind'
->;
-
-/** What a request asks to change: it picks the sentences about it. */
-export function askedChange(request: Change): 'name' | 'kind' | 'both' {
-  if (request.requestedKind === request.previousKind) return 'name';
-  return request.requestedName === request.previousName ? 'kind' : 'both';
-}
-
 const kindLabel = (kind: OrganizationKind) => enumLabel('OrganizationKind', kind);
-
-/** What is asked, one line each: « Nouveau nom : … », « Nouveau type : … ». */
-export function askedLines(request: Change): string[] {
-  const change = askedChange(request);
-  const { waitingName, waitingKind } = t.organization.change;
-  return [
-    ...(change === 'kind' ? [] : [format(waitingName, { name: request.requestedName })]),
-    ...(change === 'name' ? [] : [format(waitingKind, { kind: kindLabel(request.requestedKind) })]),
-  ];
-}
 
 /**
  * « Ce qui change » (charter 4.24): today's value at the left of the requested one, which is on sand
@@ -241,7 +220,7 @@ export function changeFacts(request: AdminChangeRequest): Fact[] {
 }
 
 /** Only what is asked, for the screen that refuses it (A6). */
-export function requestedFacts(request: Change): Fact[] {
+export function requestedFacts(request: OrganizationChange): Fact[] {
   const change = askedChange(request);
   return [
     ...(change === 'kind' ? [] : [{ label: texts.requestedName, value: request.requestedName }]),
@@ -270,7 +249,7 @@ export function earlierRequestTexts(request: OrganizationChangeRequest) {
       },
     ),
     reason: request.decisionReason
-      ? format(texts.reason, { reason: request.decisionReason })
+      ? format(answer.reason, { reason: request.decisionReason })
       : null,
   };
 }
@@ -291,6 +270,16 @@ export function notWaitingText(
   return answered && decidedBy !== null && decidedBy.id === me ? null : texts.notWaiting[status];
 }
 
+/**
+ * Whether a request was made under a name or a kind that are no longer the ones in force: it can
+ * only be refused (409 `organization.changed_since_review`). Names are compared as the API does,
+ * without the spaces around them.
+ */
+export function isOutdatedChange(request: AdminChangeRequest): boolean {
+  const { previousName, previousKind, organization } = request;
+  return organization.name.trim() !== previousName.trim() || organization.kind !== previousKind;
+}
+
 /** Why « Accepter » was refused. */
 export function refusedAcceptanceText(error: unknown): string {
   return isChangedSinceReview(error) ? texts.changeOutdated : errorMessage(error);
@@ -298,16 +287,5 @@ export function refusedAcceptanceText(error: unknown): string {
 
 // ---- The reason of a decision
 
-const reasonLimits = { min: REMOVAL_REASON_MIN, max: REMOVAL_REASON_MAX };
-
-export const DECISION_REASON_MAX = REMOVAL_REASON_MAX;
-export const decisionReasonHint = format(texts.reasonHint, reasonLimits);
-export const withdrawalReasonHint = format(texts.withdrawReasonHint, reasonLimits);
-
-/** The error to show under the reason, or `undefined` when it is acceptable (3 to 500, V2 §4.14). */
-export function validateDecisionReason(reason: string): string | undefined {
-  const length = reason.trim().length;
-  return length < reasonLimits.min || length > reasonLimits.max
-    ? format(texts.reasonLength, reasonLimits)
-    : undefined;
-}
+export const decisionReasonHint = format(texts.reasonHint, adminReasonLimits);
+export const withdrawalReasonHint = format(texts.withdrawReasonHint, adminReasonLimits);

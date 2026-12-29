@@ -151,10 +151,10 @@ describe('a received notification refreshes the families of its type', () => {
       ['walk', 'friends', 'myDogs'],
     ],
     [
-      'a report for the administrators: the moderation lists',
+      'a report for the administrators: the reports, not the organisations',
       { type: 'report_created', reportId: 'r-1', url: 'uzu://admin/reports/r-1' },
       ['admin'],
-      ['walk', 'care', 'friends'],
+      ['walk', 'care', 'friends', 'adminOrganizations', 'adminOrganization', 'adminChangeRequests'],
     ],
     ...(
       [

@@ -110,7 +110,7 @@ The sign-in screen then offers a « Connexion de test » (test sign-in): each id
 
 To see the app with walks, dogs and messages, the same card offers fictional demo data around Seppois-le-Haut, which you can generate and delete in one tap. It is only allowed in development; see [`mobile/README.md`](mobile/README.md#run-the-app-against-the-local-api-with-the-v2-demo-data) and [`api/README.md`](api/README.md#demo-data-development).
 
-Organisations are approved with a test administrator account; the steps are in the [API README](api/README.md#acting-as-an-administrator-locally).
+Organisations are approved in the app, signed in with a test administrator account (« Profil », section « Administration », « Organisations »): see « Becoming an administrator locally » in [`mobile/README.md`](mobile/README.md#run-the-app-against-the-local-api-with-the-v2-demo-data). The same with `curl`: [API README](api/README.md#acting-as-an-administrator-locally).
 
 Android emulator or phone: the API address changes (`10.0.2.2` for the emulator, the Mac's IP address for a phone); see [`mobile/README.md`](mobile/README.md) and the comments in `mobile/.env.example`.
 

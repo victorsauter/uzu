@@ -1518,7 +1518,6 @@ export const fr = {
       'Essaie un autre nom ou une autre ville. Seules les organisations validées par l’équipe Uzu apparaissent ici.',
     memberCount: '{count} membre|{count} membres',
     name: 'Nom',
-    nameHint: 'Entre 3 et 80 caractères.',
     nameLength: 'Entre {min} et {max} caractères.',
     description: 'Description',
     descriptionPlaceholder: 'Qui tu es, ce que tu proposes.',
@@ -1639,7 +1638,6 @@ export const fr = {
     addressTitle: 'Adresse',
     addressMapA11y: 'Carte : emplacement de {name}',
     openInMaps: 'Itinéraire',
-    openInMapsAndroid: 'Itinéraire',
     openInMapsFailed: 'Impossible d’ouvrir une application de cartes sur cet appareil.',
     call: 'Appeler',
     callA11y: 'Appeler le {phone}',
@@ -1797,7 +1795,6 @@ export const fr = {
     roleAuthor: 'Auteur du contenu',
     roleReported: 'Personne signalée',
     roleDogMember: '{role} de {dog}',
-    openProfile: 'Ouvrir le profil de {name}',
     noteTitle: 'Note de l’équipe',
     actionsTitle: 'Actions',
     statusTitle: 'Statut du signalement',
@@ -1812,7 +1809,6 @@ export const fr = {
     removeReason: 'Motif',
     removeReasonHint:
       'Ce motif est envoyé à l’auteur. Il ne saura jamais qui a signalé son contenu.',
-    removeReasonLength: 'Entre {min} et {max} caractères.',
     removeButton: 'Retirer le contenu',
     removeConfirmTitle: 'Retirer ce contenu ?',
     removeConfirmMessage:
@@ -1916,8 +1912,6 @@ export const fr = {
     approvedOn: 'Organisation validée {when}',
     refusedTitle: 'Refusée {when}',
     withdrawnTitle: 'Validation retirée {when}',
-    reason: 'Motif : {reason}',
-    noReason: 'Aucun motif n’a été enregistré.',
     closed: 'Cette organisation est fermée : il n’y a plus rien à décider.',
     missingTitle: 'Ce qui manque sur la page',
     /** Joined by commas into one sentence: « Aucune photo, aucune adresse, aucun contact. ». */

@@ -31,7 +31,7 @@ ADR 0078 decided that the name and the kind of an approved organization change t
 **Behaviour**
 
 12. **A refusal is sent from its own screen without a second confirmation.** Only the withdrawal of an approval asks again. « Valider » and « Accepter » act at once and answer with a toast.
-13. **Lists of the administrator:** « À traiter » shows the oldest first; the other filters show the most recent first. « Refusées » also holds the organizations whose approval was withdrawn. « Toutes » is ordered by the last thing that happened to each organization, and each row shows that date. Whether the answer to a change request is such an event was not asked: the owner decides before the list is built (V2 §4.14, "Still to settle").
+13. **Lists of the administrator:** « À traiter » shows the oldest first; the other filters show the most recent first. « Refusées » also holds the organizations whose approval was withdrawn. « Toutes » is ordered by the last thing that happened to each organization, and each row shows that date. Whether the answer to a change request is such an event was not asked. Decided on 29/12/2026 by delegation: it is not (V2 §4.14, "Still to settle"), to confirm with the owner.
 14. **« Valider » is an accepted label** for the button that validates an organization, although the charter gives the word as an example of a vague label: it names the act and the state that follows, « Validée ». This point is deduced from the validated drawings, which use the word; the owner was not asked about it separately.
 
 ## Consequences

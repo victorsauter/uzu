@@ -284,7 +284,7 @@ The numbers must match those of production, and `select postgis_version()` must 
   EOF
   ```
 
-  The user identifier is read from the database (`select id from users where email = '…'`). Reports no longer need this token, since the app has screens for them; organizations do until theirs are built (ADR 0080).
+  The user identifier is read from the database (`select id from users where email = '…'`). Neither the reports nor the organizations need this token any more, since the app has screens for both (ADR 0049, ADR 0080): it is a last resort.
 - **Notifications.** If no notification arrives, look in the logs for errors sending to Expo; they are logged without breaking requests (ADR 0019). Notifications queued at the time of a restart are lost.
 
 ## 6. Checklist before opening to testers (API side)
@@ -297,7 +297,7 @@ The numbers must match those of production, and `select postgis_version()` must 
 - [ ] `Proxy__Enabled=true` with the right proxy address: check in the logs or with a test that two different clients do not have the same address as seen by the API (otherwise the rate limit mixes them up).
 - [ ] `Notifications__Provider=Expo`; a real notification received on a physical device (join a walk with two accounts).
 - [ ] Real Apple and Google sign-in tried from the test app, with the right audiences.
-- [ ] `Admin__Emails` contains your address; the notification of a new test organisation was received, the organisation was validated through `POST /api/v1/admin/organizations/{id}/approve` with the name and kind read, a test report was read through `GET /api/v1/admin/reports`.
+- [ ] `Admin__Emails` contains your address; the notification of a new test organisation was received, the organisation was validated in the app (« Profil », section « Administration », « Organisations »), a change of its name was requested by its owner then answered there, and a test report was read in « Signalements ».
 - [ ] An uploaded photo survives `restart` and the recreation of the container; it no longer contains a GPS position (ADR 0032).
 - [ ] The database and photo backups run, are copied off the server, and a restore has been **tried**.
 - [ ] An external probe monitors `/api/v1/health` and sends an alert that reaches you.

@@ -163,6 +163,7 @@ const prefixes: readonly PinnedKey[] = [
   ['reviewKeys.all', reviewKeys.all, ['reviews']],
   ['reviewKeys.ofUsers', reviewKeys.ofUsers, ['reviews', 'user']],
   ['adminKeys.all', adminKeys.all, ['admin']],
+  ['adminKeys.reports', adminKeys.reports, ['admin', 'reports']],
   ['adminKeys.lists', adminKeys.lists, ['admin', 'reports', 'list']],
   ['adminKeys.organizations', adminKeys.organizations, ['admin', 'organizations']],
   ['adminKeys.changeRequests', adminKeys.changeRequests, ['admin', 'organization-change-requests']],

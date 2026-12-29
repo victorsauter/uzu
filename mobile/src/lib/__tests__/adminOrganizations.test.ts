@@ -12,11 +12,12 @@ import {
   testUser,
 } from '@/test/fixtures';
 
+import { validateAdminReason } from '../admin';
 import {
-  askedLines,
   besideStateBadges,
   changeFacts,
   earlierRequestTexts,
+  isOutdatedChange,
   lastEventText,
   missingFromPage,
   notWaitingText,
@@ -28,10 +29,10 @@ import {
   requestedFacts,
   sentMomentText,
   stateBadge,
-  validateDecisionReason,
   waitingSinceText,
 } from '../adminOrganizations';
 import { formatRequestedAt, formatSince } from '../dates';
+import { askedChange, askedLines } from '../organizationChange';
 
 const approvedAt = '2026-06-06T10:00:00+02:00';
 const now = new Date('2026-12-23T18:02:00+01:00');
@@ -260,9 +261,12 @@ describe('a change request', () => {
   const both = changeRequestFixture({ requestedKind: 'Kennel' });
 
   it('says what is asked, one line each', () => {
-    expect(askedLines(name)).toEqual([frenchSpaces('Nouveau nom : Amicale canine du lac')]);
-    expect(askedLines(kind)).toEqual([frenchSpaces('Nouveau type : Pension')]);
-    expect(askedLines(both)).toHaveLength(2);
+    const { waitingName, waitingKind } = t.organization.change;
+    const lines = { name: waitingName, kind: waitingKind };
+    expect([name, kind, both].map(askedChange)).toEqual(['name', 'kind', 'both']);
+    expect(askedLines(name, lines)).toEqual([frenchSpaces('Nouveau nom : Amicale canine du lac')]);
+    expect(askedLines(kind, lines)).toEqual([frenchSpaces('Nouveau type : Pension')]);
+    expect(askedLines(both, lines)).toHaveLength(2);
     expect(requestedFacts(name).map((fact) => fact.label)).toEqual(['Nom demandé']);
     expect(requestedFacts(kind).map((fact) => fact.label)).toEqual(['Type demandé']);
     expect(requestedFacts(both)).toHaveLength(2);
@@ -328,6 +332,19 @@ describe('a change request', () => {
     expect(text('Declined', { decidedBy: mine })).toBeNull();
   });
 
+  it('is outdated once the name or the type in force is no longer the one it recorded', () => {
+    const request = adminChangeRequest();
+    const now = (organization: Partial<typeof request.organization>) => ({
+      ...request,
+      organization: { ...request.organization, ...organization },
+    });
+    expect(isOutdatedChange(request)).toBe(false);
+    // As the API compares them.
+    expect(isOutdatedChange(now({ name: ` ${request.previousName} ` }))).toBe(false);
+    expect(isOutdatedChange(now({ name: 'Autre club' }))).toBe(true);
+    expect(isOutdatedChange(now({ kind: 'Kennel' }))).toBe(true);
+  });
+
   it('says that an outdated one can only be refused', () => {
     expect(refusedAcceptanceText(conflict('organization.changed_since_review'))).toBe(
       'Le nom ou le type a changé depuis cette demande. Tu ne peux plus l’accepter, seulement la refuser.',
@@ -340,9 +357,9 @@ describe('a change request', () => {
 
 it('asks for a reason of 3 to 500 characters, without the spaces around it', () => {
   const error = 'Écris un motif de 3 à 500 caractères.';
-  expect(validateDecisionReason('')).toBe(error);
-  expect(validateDecisionReason('  ab  ')).toBe(error);
-  expect(validateDecisionReason('abc')).toBeUndefined();
-  expect(validateDecisionReason('a'.repeat(500))).toBeUndefined();
-  expect(validateDecisionReason('a'.repeat(501))).toBe(error);
+  expect(validateAdminReason('')).toBe(error);
+  expect(validateAdminReason('  ab  ')).toBe(error);
+  expect(validateAdminReason('abc')).toBeUndefined();
+  expect(validateAdminReason('a'.repeat(500))).toBeUndefined();
+  expect(validateAdminReason('a'.repeat(501))).toBe(error);
 });

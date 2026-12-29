@@ -9,13 +9,13 @@ import {
   ActionMenu,
   AdminGate,
   AdminPersonRow,
-  BadgeLine,
   Banner,
   DetailScreen,
   ListGroup,
   OrganizationAddress,
   OrganizationContact,
   OrganizationGallery,
+  OrganizationHeader,
   SectionHeader,
   SkeletonList,
   Text,
@@ -36,7 +36,7 @@ import {
 import { adminRoutes } from '@/lib/adminRoutes';
 import { usePullToRefresh } from '@/lib/hooks';
 import { useGuardedRouter } from '@/lib/navigation';
-import { enumLabel, format, plural, t } from '@/strings';
+import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 /**
@@ -149,22 +149,14 @@ function OrganizationContent({
       header={
         <View style={{ gap: spacing.lg }}>
           {error ? <Banner live message={error} /> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <Text variant="title">{organization.name}</Text>
-              <Text color="textMuted">
-                {[organization.city, plural(t.organization.memberCount, organization.memberCount)]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-              <BadgeLine
-                badges={[
-                  { label: enumLabel('OrganizationKind', organization.kind), tone: 'primary' },
-                  stateBadge(organization),
-                  ...besideStateBadges(organization),
-                ]}
-              />
-            </View>
+          <OrganizationHeader
+            organization={organization}
+            badges={[
+              { label: enumLabel('OrganizationKind', organization.kind), tone: 'primary' },
+              stateBadge(organization),
+              ...besideStateBadges(organization),
+            ]}
+          >
             {state === 'Approved' ? (
               <ActionMenu
                 testID="admin-organization-menu"
@@ -182,7 +174,7 @@ function OrganizationContent({
                 }
               />
             ) : null}
-          </View>
+          </OrganizationHeader>
           {earlier ? <Banner tone="info" {...earlier} /> : null}
           {state === 'Closed' ? <Banner tone="info" message={texts.closed} /> : null}
           <Text>{organization.description || t.organization.noDescription}</Text>

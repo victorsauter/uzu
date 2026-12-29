@@ -1,12 +1,14 @@
-import { Alert, Platform, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Alert, View } from 'react-native';
 
-import type { AdminOrganizationDetail, Photo } from '@/api/types';
+import type { OrganizationDetail, Photo } from '@/api/types';
 import { regionAround } from '@/lib/geo';
 import { mailtoUrl, openExternal, openMapsAt, telUrl, websiteUrl } from '@/lib/linking';
 import { organizationStyle } from '@/lib/mapKinds';
-import { format, t } from '@/strings';
+import { format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
 
+import { BadgeLine, type BadgeText } from './BadgeLine';
 import { Button } from './Button';
 import { Card } from './Card';
 import { ListGroup } from './ListGroup';
@@ -18,25 +20,62 @@ import { StyledMapView } from './StyledMapView';
 import { Text } from './Text';
 
 /**
- * What a visitor sees on the page of an organisation, as the administration shows it before a decision
- * (V2 §4.14, mock-ups A4 and A7). The public page (`organizations/[id]/index.tsx`) still has its own
- * copy of the photos, the address and the contact: it is to move onto these.
+ * The blocks of the page of an organisation, for its public page (`organizations/[id]/index.tsx`) and
+ * for the administration (V2 §4.14, mock-ups A4 and A7): an administrator decides on exactly what a
+ * visitor sees.
  */
+
+export interface OrganizationHeaderProps {
+  organization: Pick<OrganizationDetail, 'name' | 'city' | 'memberCount'>;
+  badges: readonly BadgeText[];
+  /** The « … » menu, at the right of the name. */
+  children?: ReactNode;
+}
+
+/** The name, « commune · N membres », then the badges. */
+export function OrganizationHeader({ organization, badges, children }: OrganizationHeaderProps) {
+  const { spacing } = useTheme();
+  const { name, city, memberCount } = organization;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
+      <View style={{ flex: 1, gap: spacing.xs }}>
+        <Text variant="title">{name}</Text>
+        <Text color="textMuted">
+          {[city, plural(t.organization.memberCount, memberCount)].filter(Boolean).join(' · ')}
+        </Text>
+        <BadgeLine badges={badges} />
+      </View>
+      {children}
+    </View>
+  );
+}
 
 /** One photo large, two side by side, more in a grid of three. */
 const galleryColumns = (count: number) => (count === 1 ? 1 : count === 2 ? 2 : 3);
 
 /** The photos, edge to edge at the top of the page: the container clips the outer hairline of the grid. */
-export function OrganizationGallery({ photos }: { photos: readonly Photo[] }) {
+export function OrganizationGallery({
+  photos,
+  onReport,
+}: {
+  photos: readonly Photo[];
+  /** Reports a photo from the viewer; without it, the viewer does not offer it. */
+  onReport?: (photo: Photo) => void;
+}) {
   return (
     <View style={{ overflow: 'hidden' }}>
-      <PhotoGrid photos={photos} columns={galleryColumns(photos.length)} flush />
+      <PhotoGrid
+        photos={photos}
+        columns={galleryColumns(photos.length)}
+        flush
+        onReport={onReport}
+      />
     </View>
   );
 }
 
 export type OrganizationAddressProps = Pick<
-  AdminOrganizationDetail,
+  OrganizationDetail,
   'name' | 'kind' | 'latitude' | 'longitude' | 'addressLabel'
 >;
 
@@ -86,9 +125,7 @@ export function OrganizationAddress({
         {addressLabel ? <Text>{addressLabel}</Text> : null}
         {point ? (
           <Button
-            label={
-              Platform.OS === 'ios' ? t.organization.openInMaps : t.organization.openInMapsAndroid
-            }
+            label={t.organization.openInMaps}
             variant="tonal"
             onPress={() => {
               void openMapsAt(point, place).then((opened) => {
@@ -103,7 +140,7 @@ export function OrganizationAddress({
 }
 
 export type OrganizationContactProps = Pick<
-  AdminOrganizationDetail,
+  OrganizationDetail,
   'phone' | 'website' | 'publicEmail'
 >;
 

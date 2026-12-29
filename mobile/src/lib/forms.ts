@@ -389,6 +389,12 @@ export function isEmailAddress(value: string): boolean {
   return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(value);
 }
 
+/** « Entre 3 et 80 caractères. »: the hint under the field of the name, and its error. */
+export const organizationNameHint = format(t.organization.nameLength, {
+  min: limits.organizationNameMin,
+  max: limits.organizationName,
+});
+
 /** The rule of the name, on a page being created and in a change request alike. */
 function organizationNameError(value: string): string | undefined {
   const name = value.trim();
@@ -396,10 +402,7 @@ function organizationNameError(value: string): string | undefined {
   if (name.length >= limits.organizationNameMin && name.length <= limits.organizationName) {
     return undefined;
   }
-  return format(t.organization.nameLength, {
-    min: limits.organizationNameMin,
-    max: limits.organizationName,
-  });
+  return organizationNameHint;
 }
 
 export function validateOrganization(values: OrganizationFormValues) {

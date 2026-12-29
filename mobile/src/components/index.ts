@@ -9,12 +9,11 @@ export {
 } from './ActionBar';
 export { SuccessCapsule, type SuccessCapsuleProps } from './SuccessCapsule';
 export { AdminGate } from './AdminGate';
-export { AdminReportRow, ReportStatusBadge, type AdminReportRowProps } from './AdminReportRow';
+export { AdminReportRow, reportStatusBadge, type AdminReportRowProps } from './AdminReportRow';
 export {
   AdminChangeRequestRow,
   AdminOrganizationRow,
   AdminPersonRow,
-  BadgeLine,
   EarlierRequestRow,
   type AdminOrganizationRowProps,
 } from './AdminOrganizationRows';
@@ -24,6 +23,7 @@ export { AvatarStack, type AvatarStackProps } from './AvatarStack';
 export { Banner, type BannerProps, type BannerTone } from './Banner';
 export { BirthdayBadge, type BirthdayBadgeProps } from './BirthdayBadge';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
+export { BadgeLine, type BadgeText } from './BadgeLine';
 export { BulletList, type BulletListProps } from './BulletList';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card, type CardProps, type CardVariant } from './Card';
@@ -97,6 +97,7 @@ export {
   OrganizationAddress,
   OrganizationContact,
   OrganizationGallery,
+  OrganizationHeader,
   type OrganizationAddressProps,
   type OrganizationContactProps,
 } from './OrganizationPageParts';

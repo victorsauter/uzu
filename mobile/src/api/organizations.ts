@@ -73,7 +73,9 @@ export function useOrganization(id: string, { fromLists = false }: { fromLists?:
  * The change of name or kind that waits for the Uzu team; the API gives it to the owner and the
  * educators only. A page saved on the phone by an earlier version has no `changeRequest`: none.
  */
-export function waitingChangeRequest(page: OrganizationDetail): OrganizationChangeRequest | null {
+export function waitingChangeRequest(
+  page: Partial<Pick<OrganizationDetail, 'changeRequest'>>,
+): OrganizationChangeRequest | null {
   return page.changeRequest?.status === 'Pending' ? page.changeRequest : null;
 }
 
@@ -87,16 +89,25 @@ export function declinedChangeRequest(page: OrganizationDetail): OrganizationCha
 }
 
 /**
+ * Whether the organisation was approved at least once: `approvedAt`, which a withdrawal does not
+ * clear, tells a withdrawn approval from a refusal. A page saved by an earlier version has no
+ * `approvedAt`: a waiting request, which takes a first approval, says it too. A badge or a card
+ * passes the date alone.
+ */
+export function wasApprovedOnce(
+  page: Pick<OrganizationDetail, 'approvedAt'> & Partial<Pick<OrganizationDetail, 'changeRequest'>>,
+): boolean {
+  return Boolean(page.approvedAt) || waitingChangeRequest(page) !== null;
+}
+
+/**
  * Whether the name and the kind change through a request only (ADR 0078): the organisation was
- * approved once (`approvedAt`, which a withdrawal does not clear). A page saved by an earlier
- * version has no `approvedAt`: it is known to be locked when it is approved, or has a waiting
- * request, which takes a first approval. Otherwise the refusal of a save says so
- * (`organization.review_required`), and the edit form then locks them.
+ * approved once, or is approved (a page saved by an earlier version does not say since when).
+ * Otherwise the refusal of a save says so (`organization.review_required`), and the edit form then
+ * locks them.
  */
 export function hasLockedNameAndKind(page: OrganizationDetail): boolean {
-  return (
-    Boolean(page.approvedAt) || page.status === 'Approved' || waitingChangeRequest(page) !== null
-  );
+  return page.status === 'Approved' || wasApprovedOnce(page);
 }
 
 /**

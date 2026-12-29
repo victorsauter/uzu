@@ -152,7 +152,7 @@ function refreshForType(
       administrationOfOrganizationsChanged(queryClient);
       return true;
     case 'report_created':
-      void queryClient.invalidateQueries({ queryKey: adminKeys.all });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.reports });
       return true;
     case 'friend_request':
       friendshipChanged(queryClient, {

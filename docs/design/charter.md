@@ -12,9 +12,9 @@ mobile app (`mobile/`). A new screen picks one of the templates of section 5 and
 components of section 4, with the numbers of section 3. It should need no back-and-forth on sizes,
 weights or placement.
 
-**The charter is ahead of the code.** It was written on 04/12/2026 from a UI/UX review and from drawn
-mock-ups. The app does not implement it yet. Many tokens and components named here do not exist.
-Until the migration of [plan-ui-charter.md](../plan-ui-charter.md) adds them:
+**The charter is in code since 05/12/2026, except what section 13 lists.** It was written on 04/12/2026
+from a UI/UX review and from drawn mock-ups, and the migration of
+[plan-ui-charter.md](../plan-ui-charter.md) is done. For what is still marked « proposed »:
 
 - use the existing tokens of `mobile/src/theme/tokens.ts` and the existing components of
   `mobile/src/components/`;
@@ -458,8 +458,7 @@ on 04/12/2026) or « new ».
 ### 4.3 TextLink
 
 - **Maps to:** `TextLink.tsx` (before: a `Pressable` around a `Text`). Role `link` by default, `button` for an action on the screen.
-- **In code** (migration step B1), exported from the barrel; the hand-made text links of the screens
-  move to it in phase D.
+- **In code** (migration step B1), exported from the barrel and used by the screens.
 - `label` metrics, `primary` colour, target at least 44 high. Used for « Annuler l'invitation »,
   « Signaler », legal links. The review found several under 44.
 
@@ -534,7 +533,7 @@ have a label today (« En attente », « Validée », « Refusée », « Fermée
 A change request has its own states: « En attente » (warning), « Acceptée » (success), « Refusée » (danger soft),
 « Annulée » (neutral).
 
-**Sticker badge** (`StickerBadge.tsx`, **In code**, used nowhere yet but the gallery; tokens `badgeSizes.sticker`, `stickerBadge`): the one badge with B's character. At most two per screen, for a small status
+**Sticker badge** (`StickerBadge.tsx`, **In code**: walk cards, the feed, the map result and the walk page; tokens `badgeSizes.sticker`, `stickerBadge`): the one badge with B's character. At most two per screen, for a small status
 only (« Chaque semaine », « 8 places restantes »).
 
 - Sand (`infoSoft`) or off-white (`background`) fill, 1.5 px warm-black (`text`) outline, hard shadow
@@ -579,8 +578,8 @@ only (« Chaque semaine », « 8 places restantes »).
 
 ### 4.7 Coat block
 
-- **Maps to:** `CoatBlock.tsx` (**In code** since B7; shown in the development gallery only, the screens
-  adopt it in phase D). Props: `coat` (`fawn`, `warmBlack`, `sand`), `kicker`, `title`, `text`,
+- **Maps to:** `CoatBlock.tsx` (**In code** since B7: the feed, the walk cards, the walk page, the profile and
+  the care request form). Props: `coat` (`fawn`, `warmBlack`, `sand`), `kicker`, `title`, `text`,
   `button`, `action` (a link with a plus in the header row, see below), `sticker` (a `StickerBadge`), `strip` (the map strip slot), `caption` (a line under the
   strip, the place of a walk), `children` (content between the text and the strip: the dog cards of
   the profile's sand block), `onPress` and `onPressIn` (the whole block is the target; the inner button
@@ -624,9 +623,9 @@ only (« Chaque semaine », « 8 places restantes »).
 ### 4.8 ListGroup and ListRow
 
 - **Maps to:** `ListGroup.tsx` and `ListRow.tsx` (**In code**; they replaced `ListItem.tsx`,
-  removed in #112). `ParticipantRow.tsx` and `FriendRow.tsx` move onto them with their screens
-  (phase D; `ConversationRow.tsx` has its own row since issue 88, drawn from the mock-up: see 6.5, it
-  reads the `ListGroup` position for its hairline); until then they only take their row height from `rowHeights`.
+  removed in #112). `FriendRow.tsx` is a `ListRow`. `ParticipantRow.tsx` (6.2) and `ConversationRow.tsx`
+  (since issue 88: see 6.5, it reads the `ListGroup` position for its hairline) draw their own row from
+  their mock-ups.
 - **Rule:** a list is **one grouped card** (`list` card) with inset hairlines (`border`, inset 16 from
   the left, or past the leading icon or avatar). Not one card per row.
 
@@ -691,7 +690,7 @@ clear button under the field.
 **Stepper** (`Stepper.tsx`, **In code**): a 52 field holding the value, with « − » and « + » round
 buttons at the right: each is a 44 touch target holding a 36 disc (`walkForm.stepperDisc`, #89) with the minus or the plus drawn at 12 long (`minusField`, `plusField`), disabled at the bounds. Each button has a
 label built from the field label (« Diminuer nombre maximum de chiens »). The two buttons are built
-locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2) once it is in code.
+locally from `PressableScale` and `Icon` and should move to `IconButton` (4.2).
 
 **Segmented control** (`SegmentedControl.tsx`, **In code**, used by the walk form and the audience of a souvenir): for a choice between **two named options** (« Laisse obligatoire » /
 « Liberté possible », « Ouverte » / « Sur approbation »). Track 44, `surfaceMuted`, capsule, padding 4;
@@ -731,7 +730,7 @@ are `info`. The mascot keeps its own colours in dark.
 - **Maps to:** `DogSelector.tsx` (**In code**, B8: controlled `selected` and `onToggle`, an
   unavailable dog is a disabled toggle that reads its reason, names under the avatars or hidden in
   the action bar; the circle is `Avatar` `kind="dog"`, so the paw on sand is the shared fallback; ring and check from `avatarMarks`); the walk registration panel
-  (`WalkRegistrationPanel.tsx`) moves onto it in phase D.
+  (`WalkRegistrationPanel.tsx`) uses it.
 - The member's dogs as round avatars of 44, in one line.
 - Selected: a fawn ring and a check (18 since #86, `avatarMarks.check`). A dog without a photo: the
   paw on sand.
@@ -1017,7 +1016,7 @@ scroll (the system glass header on iOS, a small opaque bar with a hairline on An
 `stackScreenOptions` in `mobile/src/lib/stackHeader.tsx`, phase F1) is in the stack. The floating
 back and « … » of 5.1 are not in the templates. The
 end of a list draws the asleep mascot on its sand disc; the default empty and error slots are
-`EmptyState` and `ErrorState`. The screens adopt the templates in phase D.
+`EmptyState` and `ErrorState`. The screens use the templates.
 
 ### 5.1 Detail
 
@@ -1445,6 +1444,8 @@ behind the screens are in V2 §4.14.
 4. **A change to decide on** (template 5.1): the current name as the title, « Ce qui change » as a before /
    after grid (4.24), « Demandé par » (the person, then « Voir la page de l'organisation »), « Demandes
    précédentes » (rows of 4.8, or « Aucune demande précédente. »). Bar: « Refuser » and « Accepter ». When the
+   name or the type in force is no longer the one the request recorded, « Accepter » is disabled with its
+   reason just above it (4.17), and « Refuser » stays. When the
    request no longer waits: a danger banner at the top, no bar, no highlighted cell. The administrator who
    answered it sees the badge alone, without the banner (by delegation).
 5. **Refusing** (template 5.2): a sand banner that says who will read the reason, what is refused as a quiet
@@ -1468,8 +1469,8 @@ behind the screens are in V2 §4.14.
    **Two situations at once** (not drawn; decided on 29/12/2026 by delegation, to confirm with the owner):
    still one banner. The state of the organisation comes first, with its tone, its title and its button. A
    change that waits, or was refused, is its last paragraph: the title of its own banner, then its lines.
-   « Annuler la demande de changement » is then in the « … » menu (5.1), and another change is asked for in
-   « Modifier l'organisation ».
+   « Annuler la demande de changement » is then in the « … » menu (5.1): while it is sent, a spinner stands
+   under the banner and the entry leaves the menu. Another change is asked for in « Modifier l'organisation ».
 
 | Situation | Tone | Title | Button |
 |---|---|---|---|
@@ -1626,8 +1627,9 @@ inactive tabs `textMuted`; round create button `primary` with an `onPrimary` plu
 buttons, chips, reactions, spacing, radii, copy. Android gains width (412 vs 390 in the mock-ups):
 keep the 16 inset, let cards stretch, do not scale type.
 
-Nothing in this charter was run on an Android device or emulator: the Android rules come from the
-platform documentation and drawn mock-ups.
+The Android rules come from the platform documentation and drawn mock-ups. The screens of section 13
+matched to their mock-ups, and the navigation layer, were seen on an Android emulator; nothing was run
+on a real Android device.
 
 ## 10. Accessibility
 
@@ -1783,7 +1785,7 @@ Known differences between the mock-ups and this document (the document wins):
 - some mock-ups use 40 or 34 avatars, 20 section titles and 13 field labels; the scales of section 3
   apply;
 - the inbox mock-up shows « Ta prochaine balade », built in issue 88 (6.5); the feed mock-up a greeting
-  with a count, outside the specification (the owner wants it, see 6.1);
+  with a count, built and specified in V2 §4.8 (6.1);
 - the boards draw the form choice chip at 36 with a 16 check, and the mascot at 56 or 32; the scales
   of sections 4.4, 4.14 and 4.21 apply;
 - the moments board draws the weekly rhythm idea, which is set aside;
@@ -1814,7 +1816,6 @@ On 06/12/2026 the seven mock-up screens (Carte, Fil, Balade, Balade inscrit, Dis
 
 **Not done (design or code):**
 
-- **Administration of organisations, change of name or type, and what they bring to the components** ([ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)): all in code, that is the administration (6.4, 6.7, A1 to A7), what the owner, the educators and the members see (6.8, O1 to O5), and the components (4.1, 4.5, 4.8, 4.15, 4.17, 4.24). The new banner button also changed the banners that existed. Not done: none of this was looked at on a device.
 - **Zoom transition from a feed photo to the souvenir (7.1).** Not done: `Link.AppleZoom` is alpha and was evaluated on paper only (7.1); the photo opens the souvenir with the normal push.
 - **Other feed cards (new dog, birthday, care request)** keep their buttons; they are not moved to the one card pattern.
 - **Floating back and « … » of 5.1 on the detail screens other than the walk detail.** Not done: the dog, organisation, souvenir and care screens use the stack header, with the « … » at the right of the title or in the content header. The compact header after scroll is the system header (F1).
@@ -1826,6 +1827,7 @@ On 06/12/2026 the seven mock-up screens (Carte, Fil, Balade, Balade inscrit, Dis
 
 **Not verified (seen nowhere, or not on a real device):**
 
+- **Administration of organisations, change of name or type, and what they bring to the components** ([ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)): in code, that is the administration (6.4, 6.7, A1 to A7), what the owner, the educators and the members see (6.8, O1 to O5), and the components (4.1, 4.5, 4.8, 4.15, 4.17, 4.24). The new banner button also changed the banners that existed. None of this was looked at on a simulator, an emulator or a device.
 - **Android predictive back:** enabled in `app.config.ts` (`predictiveBackGestureEnabled`); Expo Go cannot show it.
 - **Haptics, Liquid Glass on a real iPhone, VoiceOver and TalkBack:** not checked on a real device (the simulator and the emulator draw no haptic and no real glass; no screen reader was run).
 - **Reduce Motion** is honoured in code and tested; its effect was not seen on a device.

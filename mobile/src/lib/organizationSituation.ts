@@ -1,17 +1,8 @@
-import {
-  declinedChangeRequest,
-  hasLockedNameAndKind,
-  waitingChangeRequest,
-} from '@/api/organizations';
+import { declinedChangeRequest, waitingChangeRequest, wasApprovedOnce } from '@/api/organizations';
 import type { OrganizationChangeRequest, OrganizationDetail } from '@/api/types';
 import { formatSentAt } from '@/lib/dates';
-import { enumLabel, format, t } from '@/strings';
-
-/** What a request asks to change: it picks the sentences about it. */
-export function askedChange(request: OrganizationChangeRequest): 'name' | 'kind' | 'both' {
-  if (request.requestedKind === request.previousKind) return 'name';
-  return request.requestedName === request.previousName ? 'kind' : 'both';
-}
+import { askedChange, askedLines } from '@/lib/organizationChange';
+import { format, t } from '@/strings';
 
 /** The banner under the name of an organisation: what is going on, why, and what can be done. */
 export interface OrganizationSituation {
@@ -22,17 +13,6 @@ export interface OrganizationSituation {
   action?: 'cancelChange' | 'askAnotherChange' | 'resubmit';
 }
 
-/** What was asked, one line for each value that would change. */
-function askedLines(request: OrganizationChangeRequest, texts: { name: string; kind: string }) {
-  const change = askedChange(request);
-  return [
-    ...(change === 'kind' ? [] : [format(texts.name, { name: request.requestedName })]),
-    ...(change === 'name'
-      ? []
-      : [format(texts.kind, { kind: enumLabel('OrganizationKind', request.requestedKind) })]),
-  ].join('\n');
-}
-
 /** The change that waits (O3) or was refused (O4): its title and its paragraphs. */
 function changeTexts(waiting: OrganizationChangeRequest | null, declined: typeof waiting) {
   const { change, answer } = t.organization;
@@ -40,7 +20,7 @@ function changeTexts(waiting: OrganizationChangeRequest | null, declined: typeof
     return {
       title: change.waitingTitle,
       paragraphs: [
-        askedLines(waiting, { name: change.waitingName, kind: change.waitingKind }),
+        askedLines(waiting, { name: change.waitingName, kind: change.waitingKind }).join('\n'),
         format(change.sent[askedChange(waiting)], { when: formatSentAt(waiting.createdAt) }),
       ],
     };
@@ -50,7 +30,7 @@ function changeTexts(waiting: OrganizationChangeRequest | null, declined: typeof
     return {
       title: answer.declinedTitle,
       paragraphs: [
-        askedLines(declined, { name: answer.declinedName, kind: answer.declinedKind }),
+        askedLines(declined, { name: answer.declinedName, kind: answer.declinedKind }).join('\n'),
         ...(reason ? [format(answer.reason, { reason })] : []),
       ],
     };
@@ -62,8 +42,8 @@ function changeTexts(waiting: OrganizationChangeRequest | null, declined: typeof
 function stateOf(page: OrganizationDetail, owner: boolean): OrganizationSituation {
   const { answer, statusBanner } = t.organization;
   if (page.status === 'Rejected') {
-    // `approvedAt` tells a withdrawn approval from a refusal.
-    const withdrawn = hasLockedNameAndKind(page);
+    // Approved once, it is a withdrawn approval; never approved, a refusal.
+    const withdrawn = wasApprovedOnce(page);
     const title = withdrawn ? answer.withdrawnTitle : answer.refusedTitle;
     if (!owner) {
       return {

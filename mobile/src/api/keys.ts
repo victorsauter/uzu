@@ -213,6 +213,8 @@ export const reviewKeys = {
 /** Everything read through `/admin`: never saved on the device (`persistence.ts`). */
 export const adminKeys = {
   all: ['admin'] as const,
+  /** Prefix of the reports: every list and every report. */
+  reports: ['admin', 'reports'] as const,
   list: (status: ReportStatus) => ['admin', 'reports', 'list', status] as const,
   /** Prefix of every list of reports. */
   lists: ['admin', 'reports', 'list'] as const,

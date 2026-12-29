@@ -22,7 +22,7 @@ Each file records one technical decision: its context, what is decided, what fol
 | [0017](0017-screens-stacked-above-tabs.md) | Screens stacked above the tabs | Accepted |
 | [0018](0018-lazy-loaded-native-sign-in.md) | Apple and Google sign-in: native modules loaded on demand | Accepted |
 | [0019](0019-notifications-and-scheduled-tasks.md) | Notifications and scheduled tasks: in-memory queue, periodic loop, at-most-once reminders | Accepted |
-| [0020](0020-admin-by-configured-emails.md) | Administration: accounts designated by their e-mail in the configuration, `/admin` endpoints without a screen | Accepted |
+| [0020](0020-admin-by-configured-emails.md) | Administration: accounts designated by their e-mail in the configuration, `/admin` endpoints without a screen (screens added by ADR 0049 and 0078) | Accepted |
 | [0021](0021-map-and-mobile-location.md) | Map and location in the mobile application | Accepted |
 | [0022](0022-mobile-push-notifications.md) | Mobile push notifications: module loaded only with an EAS project, silent unavailability | Accepted |
 | [0023](0023-account-deletion.md) | Account deletion: real deletion in one transaction, walks kept without an organizer | Accepted |

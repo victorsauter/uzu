@@ -530,6 +530,49 @@ describe('a change request while the organisation is not approved (not drawn)', 
     expect(screen.getByText('Validation retirée')).toBeTruthy();
   });
 
+  it.each([
+    ['withdrawn', withdrawn],
+    ['sent again', (o = {}) => sentAgain({ approvedAt: yesterday(), ...o })],
+  ])('%s: shows that it is being sent, and cannot be sent twice', async (_, pageOf) => {
+    let page = pageOf({ changeRequest: waitingRequest() });
+    let release: (response: Response) => void = () => {};
+    const path = `${orgPath}/change-requests/${waitingRequest().id}`;
+    const { calls } = await openPage(page, {
+      [`GET ${orgPath}`]: () => ok(page),
+      [`DELETE ${path}`]: () => new Promise((resolve) => (release = resolve)),
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await chooseFromMenu(menu, CANCEL);
+    expect(screen.queryByTestId('inline-loading')).toBeNull();
+    await act(async () =>
+      alert.mock.calls.at(-1)![2]!.find((b) => b.style === 'destructive')!.onPress!(),
+    );
+
+    expect(await screen.findByTestId('inline-loading')).toBeTruthy();
+    expect(await openMenu(menu)).toEqual(['Modifier l’organisation', 'Quitter']);
+
+    page = pageOf();
+    await act(async () => release(new Response(null, { status: 204 })));
+    await waitFor(() => expect(screen.queryByTestId('inline-loading')).toBeNull());
+    await waitFor(() => expect(screen.queryByText(WAITING)).toBeNull());
+    expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(1);
+  });
+
+  it('can be cancelled again after a refusal', async () => {
+    await openPage(withdrawn({ changeRequest: waitingRequest() }), {
+      [`DELETE ${orgPath}/change-requests/${waitingRequest().id}`]: () =>
+        problemResponse(429, 'rate_limit.exceeded'),
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await chooseFromMenu(menu, CANCEL);
+    await act(async () =>
+      alert.mock.calls.at(-1)![2]!.find((b) => b.style === 'destructive')!.onPress!(),
+    );
+    expect(await screen.findByText(t.errors.tooManyRequests)).toBeTruthy();
+    expect(screen.queryByTestId('inline-loading')).toBeNull();
+    expect(await openMenu(menu)).toContain(CANCEL);
+  });
+
   it('has no such entry when the banner has the button', async () => {
     await openPage(club({ changeRequest: waitingRequest() }));
     expect(button('Annuler la demande')).toBeEnabled();

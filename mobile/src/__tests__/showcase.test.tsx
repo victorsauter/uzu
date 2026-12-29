@@ -18,6 +18,7 @@ import {
 import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, type MockHandler } from '@/test/mockApi';
 import { pressHeaderItem, topHeader } from '@/test/nodes';
+import { comeBackAfter } from '@/test/reread';
 import { lightColors } from '@/theme/tokens';
 
 jest.mock('@/lib/photoPicker', () => ({
@@ -97,6 +98,15 @@ describe('a showcase page', () => {
     expect(screen.getByText(label)).toBeTruthy();
   });
 
+  it('shows an educator of an « Éducateur » page both badges, though they read the same', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await openPage(
+      organizationDetail({ kind: 'Educator', myMembership: myMembership('Educator') }),
+    );
+    expect(screen.getAllByText('Éducateur')).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it('shows the photos on top, the address with the exact pin, the description and the contacts', async () => {
     await openPage(kennel());
 
@@ -115,6 +125,27 @@ describe('a showcase page', () => {
     // The existing blocks follow: who runs it, the walks.
     expect(screen.getByText(t.organization.educators)).toBeTruthy();
     expect(screen.getByText(t.organization.upcomingWalks)).toBeTruthy();
+  });
+
+  it('draws the contacts as rows of two lines, 68 high', async () => {
+    await openPage(kennel());
+    for (const row of [callButton(), websiteButton(), emailButton()]) {
+      expect(StyleSheet.flatten(row!.props.style)).toMatchObject({ minHeight: 68 });
+    }
+  });
+
+  it('draws the map again around the point when it moves while the page is open', async () => {
+    let page = kennel();
+    await openPage(page, { [`GET ${orgPath}`]: () => ok(page) });
+    const centre = () =>
+      (screen.getByTestId('organization-map').props.initialRegion as { latitude: number }).latitude;
+    expect(centre()).toBe(47.6);
+    const before = screen.getByTestId('organization-map');
+    page = kennel({ latitude: 47.9 });
+    await comeBackAfter(10);
+    await waitFor(() => expect(centre()).toBe(47.9));
+    // A map only reads its region when it appears: it is another one, not the same one updated.
+    expect(screen.getByTestId('organization-map')).not.toBe(before);
   });
 
   it('shows no gallery, no address and no contact for a page that has none (an old club)', async () => {

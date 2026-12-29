@@ -21,10 +21,17 @@ import {
 } from '@/test/fixtures';
 import { mockApi, ok, type MockRequest } from '@/test/mockApi';
 
+import {
+  useRemoveReportContent,
+  useRestoreReportContent,
+  useSetUserSuspended,
+  useUpdateReportStatus,
+} from '../admin';
 import { useCreateDog, useMyDogs, useUpdateDog } from '../dogs';
 import { ApiError } from '../errors';
 import { useAcceptFriendRequest, useFriendRequests } from '../friends';
 import { useDeleteDraftPhoto } from '../photos';
+import { adminKeys } from '../keys';
 import { useOrganization } from '../organizations';
 import { createQueryClient } from '../queryClient';
 import { usePublicUser, useSaveCarerProfile } from '../profile';
@@ -462,5 +469,60 @@ describe('writes about one person or one dog mark only their profiles stale', ()
       expect(stale(['users', id]) && stale(['reviews', 'user', id])).toBe(true);
     }
     expect(stale(['users', third]) || stale(['reviews', 'user', third])).toBe(false);
+  });
+});
+
+describe('a refused write on a report marks the reports stale, not the organisations to handle', () => {
+  const report = '/api/v1/admin/reports/report-1';
+  const reports = [adminKeys.list('Open'), adminKeys.report('report-1')];
+  const organizations = [
+    adminKeys.organizationList('Pending'),
+    adminKeys.organization('org-1'),
+    adminKeys.changeRequestList('Pending'),
+    adminKeys.changeRequest('request-1'),
+  ];
+
+  it.each([
+    ['its status', () => useUpdateReportStatus('report-1'), 'Closed', `PATCH ${report}`],
+    [
+      'the removal of its content',
+      () => useRemoveReportContent('report-1'),
+      'Hors sujet',
+      `POST ${report}/remove-content`,
+    ],
+    [
+      'the restoration of its content',
+      () => useRestoreReportContent('report-1'),
+      undefined,
+      `POST ${report}/restore-content`,
+    ],
+    [
+      'the suspension of its author',
+      () => useSetUserSuspended(),
+      { userId: 'user-1', suspend: true },
+      'POST /api/v1/admin/users/user-1/suspend',
+    ],
+  ] as const)('%s', async (_name, use, variables, route) => {
+    const queryClient = createQueryClient();
+    for (const key of [...reports, ...organizations]) queryClient.setQueryData(key, []);
+    const { calls } = mockApi({ [route]: () => problemResponse(409, 'report.content_purged') });
+    const { result } = await renderHook(
+      use as () => { mutateAsync: (variables: unknown) => Promise<unknown> },
+      {
+        wrapper: ({ children }: PropsWithChildren) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+
+    await act(async () => {
+      await expect(result.current.mutateAsync(variables)).rejects.toBeInstanceOf(ApiError);
+    });
+
+    expect(calls).toHaveLength(1);
+    const stale = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
+    expect(reports.map(stale)).toEqual([true, true]);
+    expect(organizations.map(stale)).toEqual([false, false, false, false]);
+    queryClient.clear();
   });
 });

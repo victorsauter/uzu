@@ -8,6 +8,7 @@ import { requestUserLocation } from '@/lib/location';
 import { organizationStyle } from '@/lib/mapKinds';
 import {
   limits,
+  organizationNameHint,
   organizationServerErrors,
   validateOrganization,
   type OrganizationFormValues,
@@ -200,7 +201,7 @@ export function OrganizationForm({
               value={values.name}
               onChangeText={(text) => set('name', text)}
               error={errors.name}
-              hint={t.organization.nameHint}
+              hint={organizationNameHint}
               maxLength={limits.organizationName}
             />
             <FieldFrame

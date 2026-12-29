@@ -162,6 +162,7 @@ jest.mock('react-native-maps', () => {
           onRegionChangeComplete: props.onRegionChangeComplete,
           onPanDrag: props.onPanDrag,
           onPress: props.onPress,
+          initialRegion: props.initialRegion,
           mapPadding: props.mapPadding,
           userInterfaceStyle: props.userInterfaceStyle,
           showsUserLocation: props.showsUserLocation,

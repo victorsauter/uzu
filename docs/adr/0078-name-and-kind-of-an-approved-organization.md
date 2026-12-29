@@ -70,7 +70,7 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 
 ## Consequences
 
-- **Between the lock and the requests, an honest owner cannot change the name or the kind of their organization in the app.** The administrator corrects a name or a kind on request, and no endpoint does that: it is a change made directly in the database, described in the [deployment guide](../deployment.md#5-minimal-monitoring), section 5.
+- **Between the lock and the requests, an honest owner cannot change the name or the kind of their organization in the app.** The administrator corrected a name or a kind on request, directly in the database. Since 29/12/2026 the API answers the change requests (step 3), and that procedure is removed from the [deployment guide](../deployment.md#5-minimal-monitoring); the screens are still to come (step 4).
 - App versions already installed always send the name and the kind. A refused rename shows them a general error, and nothing else in that form is saved.
 - Organizations that exist before the lock are marked as approved once when they are `Approved`, or `Rejected` with a walk or a membership other than the owner's, whatever its status, since a walk and a join request both required an approval. An organization approved, then withdrawn, without a walk, another member or a join request is missed: its name and kind stay editable, but its name shows nowhere publicly. The real date of an earlier approval is not known. The demo data creates organizations already `Approved`, without going through `approve`: it sets `approved_at` too.
 - Past renames cannot be detected: there is no history. The approved organizations should be read again once, when the lock is live.
@@ -93,4 +93,4 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 ## Open questions for the project owner
 
 - Confirm or change the defaults, and accept the data model.
-- The points "Still to settle" of the [V2 specification](../specification-v2.md), §4.14. The first one matters as soon as the lock is live: until requests exist, the administrator corrects a name or a kind in the database, with the interim procedure of the [deployment guide](../deployment.md#5-minimal-monitoring), section 5. To decide: is that enough until the requests are built, or is an endpoint wanted before?
+- The points "Still to settle" of the [V2 specification](../specification-v2.md), §4.14. Those marked "by delegation" in §4.14 and §4.15 were decided on 29/12/2026 without the owner, who had delegated the choice: to confirm.

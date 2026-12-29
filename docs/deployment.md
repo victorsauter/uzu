@@ -141,7 +141,7 @@ WHERE o.approved_at IS NULL
 
 Like the migration, this statement misses an organization approved, then withdrawn, with no walk and no membership other than its owner's: its name and kind stay editable, but its name shows nowhere publicly (ADR 0078, Consequences).
 
-Then read again the name and kind of every organization approved once, since any of them may have changed during the rollback, and correct them if needed (section 5, "Organizations to validate"):
+Then read again the name and kind of every organization approved once, since any of them may have changed during the rollback. Withdraw the approval of one whose name or kind you do not accept, with the reason (section 5, "Organizations to validate"); its owner then asks for a change:
 
 ```sql
 SELECT id, name, kind, status FROM organizations
@@ -149,6 +149,17 @@ WHERE status = 'Approved' OR approved_at IS NOT NULL ORDER BY name;
 ```
 
 This last statement was not run while writing this guide.
+
+**Update that brings `AddOrganizationDecisionDates`** (ADR 0078): the migration only adds columns, so a code-only rollback stays possible. While the previous code runs, an administrator cannot answer the change requests, the refusals take no reason, and no decision is dated. After putting the new version back, complete what can be, once; a refusal or a closing of that period keeps an unknown date:
+
+```sql
+UPDATE organizations SET last_approved_at = approved_at
+WHERE last_approved_at IS NULL AND approved_at <> created_at;
+UPDATE organizations SET rejected_at = NULL, rejection_reason = NULL, resubmitted_at = NULL
+WHERE status = 'Approved';
+```
+
+The second statement was not run while writing this guide; the first is the one of the migration.
 
 At each upgrade of the .NET SDK or runtime, re-read the release notes and rebuild the image without cache (`dc build --no-cache --pull api`): the base tag (`10.0-noble`) receives security fixes at each rebuild.
 
@@ -230,27 +241,13 @@ The numbers must match those of production, and `select postgis_version()` must 
 - **Logs.** On standard output, in .NET console format: `dc logs -f api`. The useful levels: `warn` and `fail`. With Compose, limit their size (`logging: driver: local` or `max-size`) so as not to fill the disk. The logs contain neither device tokens nor message text (except at Debug level). A `Cannot load library libgssapi_krb5.so.2` message at startup is harmless (the PostgreSQL driver looks for Kerberos, which is unused).
 - **Disk.** Monitor the space (`df -h`, `docker system df`): photos, local backups and logs fill it. Alert at 80%.
 - **Reports** (specification §4.7): no email is sent; each report writes only its identifier and type to the log, and sends a push notification to the administrators, except its author. Handle them in the app, signed in with an account listed in `Admin__Emails`: « Profil », « Modération » ([ADR 0049](adr/0049-content-reports-and-moderation.md)). The API does the same with an administrator token: `GET /api/v1/admin/reports` (status `Open` by default), `PATCH /api/v1/admin/reports/{id}` to close one. Look at them at least daily during the pilot: a push notification can be missed.
-- **Organizations to validate.** No screen and no notification yet: list them through the API with an administrator token, `GET /api/v1/admin/organizations` (status `Pending` by default), at least daily during the pilot too. Read the page of each one (`GET /api/v1/organizations/{id}`, open to administrators), then approve it under the name and kind you read, `POST /api/v1/admin/organizations/{id}/approve` with the body `{ "name": "…", "kind": "…" }` (409 `organization.changed_since_review` if they changed meanwhile: read it again), or refuse it with `POST /api/v1/admin/organizations/{id}/reject`, without a body. Once approved, its owner can no longer change its name or kind. Screens and notifications are specified, not built ([ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md)).
+- **Organizations to validate and changes of name or kind** ([ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md)). The administrators, except the author, receive a push notification when an organization is sent, sent again, or asks for another name or kind. It names nobody, and it can be missed: look at the two lists at least daily during the pilot. Nothing is done in the database any more. The screens of the app (« Profil », section « Administration ») are drawn, not built yet ([ADR 0080](adr/0080-organization-screens-validated-on-28-december-2026.md)); until then, call the routes with an administrator token (below). Rules: [V2 specification](specification-v2.md#414-map-and-typed-organizations), §4.14; every field: [`api/README.md`](../api/README.md).
+  1. **What waits.** `GET /api/v1/admin/organizations` (the organizations, oldest sending first) and `GET /api/v1/admin/organization-change-requests` (the changes, oldest first).
+  2. **Read one.** `GET /api/v1/admin/organizations/{id}` or `GET /api/v1/admin/organization-change-requests/{id}`: the page, the owner, the earlier refusal, the earlier requests.
+  3. **Decide on an organization.** `POST …/organizations/{id}/approve` with the name and kind you read, `{ "name": "…", "kind": "…" }` (409 `organization.changed_since_review` if they changed meanwhile: read it again), or `POST …/organizations/{id}/reject` with `{ "reason": "…" }`, 3 to 500 characters. `reject` on an approved organization withdraws its approval: page hidden, no new registration, weekly walks stopped, walks already planned kept under its name.
+  4. **Decide on a change.** `POST …/organization-change-requests/{id}/accept` applies the name and kind together; `POST …/organization-change-requests/{id}/decline` takes a `{ "reason": "…" }`.
 
-  **Correcting a locked name or kind.** Until an administrator can answer change requests, you correct a name or a kind yourself when the owner asks: no route does it. Open the database prompt with `dc exec db psql -U dogo -d dogo`, then type the statement you need there:
-
-  ```sql
-  update organizations set name = $$L'École du chien$$ where id = '<organization-id>';
-  update organizations set kind = 'Educator' where id = '<organization-id>';
-  ```
-
-  - The answer must be `UPDATE 1`; `UPDATE 0` means that the identifier is wrong.
-  - Name: 3 to 80 characters, no space before or after. Keep the `$$` on both sides: between them, the name is written as it is, apostrophes included. Type it at the prompt, not in a `psql -c "…"` command, where the shell would replace `$$`.
-  - Kind: only `Club`, `Educator`, `Kennel` or `OtherProfessional`, in this exact case. No database constraint rejects another value.
-  - A change request that waits is not updated by these statements: it stays on the page of the owner and the educators, and blocks another request. No route lists the requests for you, so look for one before and after the correction, at the same prompt:
-
-    ```sql
-    select id, previous_name, previous_kind, requested_name, requested_kind, created_at
-    from organization_change_requests where organization_id = '<organization-id>' and status = 'Pending';
-    ```
-
-    If there is one, ask the owner to withdraw it: `DELETE /api/v1/organizations/{id}/change-requests/{requestId}`, with their own token (403 for anyone else). The app has no screen for it yet.
-  - These statements were not run while writing this guide.
+  The owner receives each answer, with the reason as you wrote it: it can be read on a locked phone. Only an owner can ask for another name or kind (`POST /api/v1/organizations/{id}/change-requests`); an administrator cannot do it for them, and the app has no screen for it yet.
 - **Administrator token.** The `/admin` routes require an access token for your account (listed in `Admin__Emails`). The app does not display it. As a last resort, sign it yourself with the signing key, for 15 minutes, reading the key from the environment (never as a command argument):
 
   ```bash
@@ -267,7 +264,7 @@ The numbers must match those of production, and `select postgis_version()` must 
   EOF
   ```
 
-  The user identifier is read from the database (`select id from users where email = '…'`). Reports no longer need this token, since the app has screens for them; organizations do until theirs are built (ADR 0078).
+  The user identifier is read from the database (`select id from users where email = '…'`). Reports no longer need this token, since the app has screens for them; organizations do until theirs are built (ADR 0080).
 - **Notifications.** If no notification arrives, look in the logs for errors sending to Expo; they are logged without breaking requests (ADR 0019). Notifications queued at the time of a restart are lost.
 
 ## 6. Checklist before opening to testers (API side)
@@ -280,7 +277,7 @@ The numbers must match those of production, and `select postgis_version()` must 
 - [ ] `Proxy__Enabled=true` with the right proxy address: check in the logs or with a test that two different clients do not have the same address as seen by the API (otherwise the rate limit mixes them up).
 - [ ] `Notifications__Provider=Expo`; a real notification received on a physical device (join a walk with two accounts).
 - [ ] Real Apple and Google sign-in tried from the test app, with the right audiences.
-- [ ] `Admin__Emails` contains your address; a test organisation was validated through `POST /api/v1/admin/organizations/{id}/approve` with the name and kind read, a test report was read through `GET /api/v1/admin/reports`.
+- [ ] `Admin__Emails` contains your address; the notification of a new test organisation was received, the organisation was validated through `POST /api/v1/admin/organizations/{id}/approve` with the name and kind read, a test report was read through `GET /api/v1/admin/reports`.
 - [ ] An uploaded photo survives `restart` and the recreation of the container; it no longer contains a GPS position (ADR 0032).
 - [ ] The database and photo backups run, are copied off the server, and a restore has been **tried**.
 - [ ] An external probe monitors `/api/v1/health` and sends an alert that reaches you.

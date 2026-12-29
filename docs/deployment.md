@@ -173,10 +173,11 @@ WHERE status = 'Rejected' AND rejected_at < GREATEST(approved_at, resubmitted_at
 COMMIT;
 ```
 
-The dates that are not known are then empty, and no refusal keeps the reason of another. Two cases leave no trace in the row and stay wrong, so write down the decisions you take during the rollback and clear these fields by hand:
+The dates that are not known are then empty. Three cases leave no trace in the row and stay wrong, so write down the decisions you take during the rollback and clear these fields by hand:
 
 - an approval withdrawn, then given again, both during the rollback: `last_approved_at` keeps the date of the earlier approval;
-- an organization approved before, already withdrawn when the rollback starts, then approved and withdrawn again during it: `rejected_at` and `rejection_reason` keep those of the first withdrawal.
+- an organization already approved once, then approved again and withdrawn, both during the rollback: `last_approved_at` too, and, if it was already `Rejected` when the rollback started, `rejected_at` and `rejection_reason`, which keep those of that earlier decision;
+- an organization decided on, then closed, both during the rollback: any of these fields may be that of an earlier decision.
 
 These statements were run on a test database, on rows left as the previous code leaves them; never on a deployed one.
 

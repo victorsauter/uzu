@@ -269,7 +269,7 @@ describe('new codes of the review', () => {
     ['review.duplicate', /déjà laissé/],
     ['review.window_closed', /14 jours/],
     ['organization.review_required', /nom et le type.*déjà validée.*directement/],
-    ['organization.changed_since_review', /a changé/],
+    ['organization.changed_since_review', /a changé.*Relis-la avant de décider\.$/],
     ['organization.not_rejected', /plus refusée/],
     ['organization_change.not_found', /n’existe pas/],
     ['organization_change.already_pending', /déjà en attente/],
@@ -289,6 +289,14 @@ describe('the locked name and kind of a validated organisation (ADR 0078)', () =
     const refusal = t.errors['organization.review_required'];
     expect(refusal).toContain(t.organization.change.ask);
     expect(refusal).not.toMatch(/contacte|bientôt|jour|heure|délai/i);
+  });
+});
+
+describe('an organisation that changed under the eyes of an administrator', () => {
+  it('says it as the mock-up A4 does, for the name as for the type', () => {
+    expect(t.errors['organization.changed_since_review']).toBe(
+      'Le nom ou le type a changé depuis que tu as ouvert cette page. Relis-la avant de décider.',
+    );
   });
 });
 

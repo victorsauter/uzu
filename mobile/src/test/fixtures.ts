@@ -1,4 +1,8 @@
 import type {
+  AdminChangeRequest,
+  AdminChangeRequestDetail,
+  AdminOrganization,
+  AdminOrganizationDetail,
   AuthResponse,
   Care,
   CareApplication,
@@ -396,6 +400,76 @@ export function changeRequestFixture(
     decidedAt: null,
     ...overrides,
   };
+}
+
+/** An organisation as the lists of the administration give it: new, it waits for its validation. */
+export function adminOrganization(overrides: Partial<AdminOrganization> = {}): AdminOrganization {
+  const { id, name, description, city, createdAt } = organizationSummary();
+  return {
+    id,
+    name,
+    description,
+    city,
+    status: 'Pending',
+    createdBy: otherUser,
+    memberCount: 1,
+    createdAt,
+    kind: 'Club',
+    owner: otherUser,
+    phone: null,
+    website: null,
+    publicEmail: null,
+    approvedAt: null,
+    resubmittedAt: null,
+    lastEvent: { kind: 'Submitted', at: createdAt },
+    changeRequested: false,
+    ...overrides,
+  };
+}
+
+/** The same organisation, read alone (`GET /admin/organizations/{id}`). */
+export function adminOrganizationDetail(
+  overrides: Partial<AdminOrganizationDetail> = {},
+): AdminOrganizationDetail {
+  return {
+    ...adminOrganization(),
+    addressLabel: null,
+    latitude: null,
+    longitude: null,
+    photos: [],
+    rejectedAt: null,
+    rejectionReason: null,
+    lastApprovedAt: null,
+    changeRequests: [],
+    ...overrides,
+  };
+}
+
+/** The change request above as an administrator reads it in the list. */
+export function adminChangeRequest(
+  overrides: Partial<AdminChangeRequest> = {},
+): AdminChangeRequest {
+  return {
+    ...changeRequestFixture(),
+    organization: {
+      id: orgId,
+      name: 'Club canin du lac',
+      kind: 'Club',
+      city: 'Annecy',
+      status: 'Approved',
+      approvedAt: '2026-11-02T10:00:00Z',
+    },
+    requestedBy: otherUser,
+    decidedBy: null,
+    ...overrides,
+  };
+}
+
+/** The same request, read alone, without an earlier one. */
+export function adminChangeRequestDetail(
+  overrides: Partial<AdminChangeRequestDetail> = {},
+): AdminChangeRequestDetail {
+  return { ...adminChangeRequest(), earlierRequests: [], ...overrides };
 }
 
 export function myMembership(

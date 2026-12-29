@@ -1726,6 +1726,12 @@ export const fr = {
     entryOpen: '{count} signalement ouvert|{count} signalements ouverts',
     entryOpenAtLeast: '{count} signalements ouverts ou plus',
     entryNone: 'Aucun signalement ouvert',
+    /** « 3 à valider · 2 changements demandés »: the two lists of « À traiter », joined by ` · `. */
+    entryToApprove: '{count} à valider',
+    entryToApproveAtLeast: '{count} à valider ou plus',
+    entryChanges: '{count} changement demandé|{count} changements demandés',
+    entryChangesAtLeast: '{count} changements demandés ou plus',
+    entryNothingToHandle: 'Rien à traiter',
     listTitle: 'Modération',
     detailTitle: 'Signalement',
     forbiddenTitle: 'Réservé à l’équipe Uzu',
@@ -2068,7 +2074,7 @@ export const fr = {
     'organization.review_required':
       'Le nom et le type d’une organisation déjà validée ne peuvent plus être modifiés directement. Pour en changer, passe par « Demander un changement ».',
     'organization.changed_since_review':
-      'Le nom ou le type de cette organisation a changé depuis que tu l’as ouverte. Relis-la avant de la valider.',
+      'Le nom ou le type a changé depuis que tu as ouvert cette page. Relis-la avant de décider.',
     'organization.not_rejected':
       'Cette organisation n’est plus refusée : tu n’as pas besoin de demander une nouvelle validation.',
     'organization.photo_limit':

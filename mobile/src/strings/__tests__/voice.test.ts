@@ -328,6 +328,7 @@ describe('plural forms for 0, 1 and many', () => {
       'care.dogsHint',
       'care.dogsTooMany',
       'admin.entryOpenAtLeast',
+      'admin.entryChangesAtLeast',
       'admin.listCapped',
       // « avis » and « mois » are invariable.
       'review.summaryA11y',

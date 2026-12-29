@@ -1,10 +1,12 @@
 import type { ThreadSource } from '@/lib/thread';
 
 import type {
+  AdminOrganizationFilter,
   FriendRequestDirection,
   MyCareRole,
   MyWalksPeriod,
   MyWalksRole,
+  OrganizationChangeRequestStatus,
   ReportStatus,
 } from './enums';
 import type { PlaceSearchParams } from './places';
@@ -206,12 +208,23 @@ export const reviewKeys = {
   duplicate: (requestId: string) => ['reviews', 'duplicate', requestId] as const,
 };
 
-// ---- Moderation
+// ---- Administration
 
+/** Everything read through `/admin`: never saved on the device (`persistence.ts`). */
 export const adminKeys = {
   all: ['admin'] as const,
   list: (status: ReportStatus) => ['admin', 'reports', 'list', status] as const,
   /** Prefix of every list of reports. */
   lists: ['admin', 'reports', 'list'] as const,
   report: (id: string) => ['admin', 'reports', 'detail', id] as const,
+  /** Prefix of the organisations as an administrator reads them: every list and every page. */
+  organizations: ['admin', 'organizations'] as const,
+  organizationList: (filter: AdminOrganizationFilter) =>
+    ['admin', 'organizations', 'list', filter] as const,
+  organization: (id: string) => ['admin', 'organizations', 'detail', id] as const,
+  /** Prefix of the change requests: every list and every request. */
+  changeRequests: ['admin', 'organization-change-requests'] as const,
+  changeRequestList: (status: OrganizationChangeRequestStatus) =>
+    ['admin', 'organization-change-requests', 'list', status] as const,
+  changeRequest: (id: string) => ['admin', 'organization-change-requests', 'detail', id] as const,
 };

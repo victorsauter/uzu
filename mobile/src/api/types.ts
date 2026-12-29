@@ -79,6 +79,16 @@ export type CreateReportRequest = Schemas['CreateReportRequest'];
 export type AdminReport = Schemas['AdminReportResponse'];
 /** The reported content as it is now (`exists`, `removedAt`, `purged`, `currentText`, `photos`). */
 export type AdminReportContent = Schemas['AdminReportContentResponse'];
+/** An organisation in a list of the administration: its state, its owner, its last event. */
+export type AdminOrganization = Schemas['AdminOrganizationResponse'];
+/** One organisation as an administrator reads it: its page, its dates, its refusal, its requests. */
+export type AdminOrganizationDetail = Schemas['AdminOrganizationDetailResponse'];
+/** The name and the kind an administrator read, sent back to approve the organisation. */
+export type ApproveOrganizationRequest = Schemas['ApproveOrganizationRequest'];
+/** A change request in the list of the administration, with its organisation as it is now. */
+export type AdminChangeRequest = Schemas['AdminOrganizationChangeRequestResponse'];
+/** The same with the requests this organisation sent before. */
+export type AdminChangeRequestDetail = Schemas['AdminOrganizationChangeRequestDetailResponse'];
 /** A photo with its thumbnail (`url` is the original): draft uploads and galleries. */
 export type Photo = Schemas['PhotoResponse'];
 /** A souvenir: text, photos, tagged dogs, linked walk, and the paws and comments counts. */

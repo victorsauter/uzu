@@ -448,23 +448,29 @@ describe('a decision', () => {
 
   it('does not bring back a page refused for good (ADR 0079)', async () => {
     fillCache();
+    let reads = 0;
     mockApi({
-      [`GET ${organizationPath}`]: () => problemResponse(404, 'organization.not_found'),
+      // Refused once, then without an answer: only the decision could bring the page back.
+      [`GET ${organizationPath}`]: () =>
+        ++reads === 1
+          ? problemResponse(404, 'organization.not_found')
+          : new Promise<never>(() => {}),
       [`POST ${organizationPath}/approve`]: () => ok(approved),
     });
-    await queryClient.refetchQueries({ queryKey: views.adminPage }).catch(() => undefined);
+    // Stale, so that the hook reads it again when it mounts, and is refused.
+    await queryClient.invalidateQueries({ queryKey: views.adminPage });
     const { result } = await renderHook(
       () => ({ page: useAdminOrganization(ORG), approve: useApproveOrganization(ORG) }),
       { wrapper },
     );
-    await waitFor(() => expect(result.current.page.isError).toBe(true));
-    const refusal = result.current.page.error;
+    const refusal = t.errors['organization.not_found'];
+    await waitFor(() => expect(errorMessage(result.current.page.error)).toBe(refusal));
 
     await act(async () => {
       await result.current.approve.mutateAsync({ name: 'Club canin du lac', kind: 'Club' });
     });
-    await waitFor(() => expect(result.current.page.isFetching).toBe(false));
-    expect(errorMessage(result.current.page.error)).toBe(errorMessage(refusal));
+    await waitFor(() => expect(reads).toBe(2));
+    expect(errorMessage(result.current.page.error)).toBe(refusal);
   });
 
   it('does not wait for the views to be read again', async () => {
@@ -480,7 +486,7 @@ describe('a decision', () => {
     await act(async () => {
       await result.current.approve.mutateAsync({ name: 'Club canin du lac', kind: 'Club' });
     });
-    expect(result.current.page.data?.status).toBe('Approved');
+    await waitFor(() => expect(result.current.page.data?.status).toBe('Approved'));
     expect(result.current.page.isFetching).toBe(true);
   });
 });

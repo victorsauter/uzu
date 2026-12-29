@@ -316,6 +316,7 @@ internal sealed partial class DemoDataBuilder
 
                 // Approved the same day, before anyone joined: only an approved organisation can be joined.
                 ApprovedAt = spec.Status == OrganizationStatus.Approved ? createdAt.AddHours(4) : null,
+                LastApprovedAt = spec.Status == OrganizationStatus.Approved ? createdAt.AddHours(4) : null,
                 CreatedById = owner.Id,
             };
             Created(organization, createdAt);

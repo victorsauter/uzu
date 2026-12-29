@@ -84,7 +84,7 @@ public sealed class FrozenOrganizationTests(ApiFixture fixture) : OrganizationTe
         var walk = await CreateWalkAsync(club.Owner, ("organizationId", club.OrganizationId), ("repeatWeekly", true));
         var (admin, _) = await AdminAsync();
 
-        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/v1/admin/organizations/{club.OrganizationId}/reject", null, Ct)).StatusCode);
+        await RejectAsync(admin, club.OrganizationId);
 
         await AssertProblemAsync(await RegisterAsync(club.Member, walk.Id, club.MemberDogId), HttpStatusCode.Conflict, "walk.not_open");
         Assert.Equal(0, await RunSeriesJobAsync(walk.StartsAt.AddMinutes(1)));
@@ -98,7 +98,7 @@ public sealed class FrozenOrganizationTests(ApiFixture fixture) : OrganizationTe
         var walk = await CreateWalkAsync(club.Owner, ("organizationId", club.OrganizationId), ("access", "Approval"));
         var request = Assert.Single(await RegisterOkAsync(club.Member, walk.Id, club.MemberDogId));
         var (admin, _) = await AdminAsync();
-        await admin.PostAsync($"/api/v1/admin/organizations/{club.OrganizationId}/reject", null, Ct);
+        await RejectAsync(admin, club.OrganizationId);
 
         await AssertProblemAsync(await AcceptAsync(club.Owner, walk.Id, request.Id), HttpStatusCode.Conflict, "walk.not_open");
         Assert.Equal(RegistrationStatus.Pending, await RegistrationStatusAsync(request.Id));

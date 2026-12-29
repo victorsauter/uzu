@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
 using Uzu.Api.Features.Notifications;
-using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Reports;
 using Uzu.Api.Features.Users;
 using Uzu.Api.Infrastructure.Persistence;
@@ -12,9 +11,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Uzu.Api.Features.Admin;
 
 /// <summary>
-/// Administration (spec §4.7, ADR 0020): approving organisations, handling reports and removing reported content
-/// (V2 spec §4.3, ADR 0049), suspending accounts. Every endpoint answers 403 <c>admin.forbidden</c> to
-/// non-administrators.
+/// Administration (spec §4.7, ADR 0020): deciding on organisations (<see cref="AdminOrganizationEndpoints"/>), handling
+/// reports and removing reported content (V2 spec §4.3, ADR 0049), suspending accounts. Every endpoint answers 403
+/// <c>admin.forbidden</c> to non-administrators.
 /// </summary>
 public static class AdminEndpoints
 {
@@ -25,23 +24,7 @@ public static class AdminEndpoints
             .RequireAdmin()
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
-        group.MapGet("/organizations", ListOrganizations)
-            .WithName("adminListOrganizations")
-            .WithSummary("List organisations in one status (Pending by default), oldest first.")
-            .ProducesValidationProblem();
-
-        group.MapPost("/organizations/{id:guid}/approve", ApproveOrganization)
-            .WithName("adminApproveOrganization")
-            .WithSummary("Approve an organisation under the name and kind that were read, refused if they changed since; its owner is notified. Idempotent.")
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
-
-        group.MapPost("/organizations/{id:guid}/reject", RejectOrganization)
-            .WithName("adminRejectOrganization")
-            .WithSummary("Reject an organisation (pending, or approved to withdraw it). Idempotent.")
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
+        group.MapAdminOrganizationEndpoints();
 
         group.MapGet("/reports", ListReports)
             .WithName("adminListReports")
@@ -84,88 +67,6 @@ public static class AdminEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         return routes;
-    }
-
-    private static async Task<Ok<List<AdminOrganizationResponse>>> ListOrganizations(
-        UzuDbContext db,
-        CancellationToken cancellationToken,
-        OrganizationStatus status = OrganizationStatus.Pending,
-        [Range(1, Paging.MaxLimit)] int limit = Paging.DefaultLimit)
-    {
-        var organizations = await db.Organizations.AsNoTracking()
-            .Where(o => o.Status == status)
-            .OrderBy(o => o.CreatedAt).ThenBy(o => o.Id)
-            .Take(limit)
-            .Select(o => new { Organization = o, o.CreatedBy, MemberCount = o.Memberships.Count(m => m.Status == MembershipStatus.Accepted) })
-            .ToListAsync(cancellationToken);
-        return TypedResults.Ok(organizations.Select(o => ToResponse(o.Organization, o.CreatedBy, o.MemberCount)).ToList());
-    }
-
-    /// <summary>
-    /// V2 spec §4.14 (ADR 0078): approves what the administrator read. The lock alone is not enough, since a rename may
-    /// commit just before it: the name and kind of the request are compared with the current ones after the lock.
-    /// </summary>
-    private static async Task<Results<Ok<AdminOrganizationResponse>, ProblemHttpResult>> ApproveOrganization(
-        Guid id,
-        ApproveOrganizationRequest request,
-        ClaimsPrincipal principal,
-        UzuDbContext db,
-        NotificationQueue notifications,
-        TimeProvider timeProvider,
-        CancellationToken cancellationToken)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var (organization, problem) = await LockOpenOrganizationAsync(db, id, cancellationToken);
-        if (organization is null)
-        {
-            return problem!;
-        }
-
-        if (!organization.HasNameAndKind(request.Name, request.Kind))
-        {
-            return Problems.Conflict(
-                ErrorCodes.OrganizationChangedSinceReview,
-                "The name or kind of the organisation changed since it was read.");
-        }
-
-        var alreadyApproved = organization.Status == OrganizationStatus.Approved;
-        organization.DateUndatedApproval();
-        organization.Status = OrganizationStatus.Approved;
-        organization.ApprovedAt ??= timeProvider.GetUtcNowMicroseconds();
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-
-        if (!alreadyApproved)
-        {
-            // Spec §4.4: the owner is told, once the approval is committed.
-            notifications.Enqueue(new NotificationRequest(
-                NotificationType.OrganizationApproved,
-                NotificationSubject.ForOrganization(organization),
-                principal.GetUserId(),
-                await db.OwnerIdsAsync(organization.Id, cancellationToken)));
-        }
-
-        return TypedResults.Ok(await LoadResponseAsync(db, organization, cancellationToken));
-    }
-
-    private static async Task<Results<Ok<AdminOrganizationResponse>, ProblemHttpResult>> RejectOrganization(
-        Guid id, UzuDbContext db, CancellationToken cancellationToken)
-    {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var (organization, problem) = await LockOpenOrganizationAsync(db, id, cancellationToken);
-        if (organization is null)
-        {
-            return problem!;
-        }
-
-        // The organisation disappears from other users' view; its walks and members are kept, and so is the date of its
-        // first approval, which keeps its name and kind locked. No walk is locked here: walks come before organisations in
-        // the lock order (ADR 0078).
-        organization.DateUndatedApproval();
-        organization.Status = OrganizationStatus.Rejected;
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return TypedResults.Ok(await LoadResponseAsync(db, organization, cancellationToken));
     }
 
     private static async Task<Ok<List<AdminReportResponse>>> ListReports(
@@ -310,45 +211,6 @@ public static class AdminEndpoints
         var user = await suspension.UnsuspendAsync(id, cancellationToken);
         return user is null ? Problems.UserNotFound() : TypedResults.Ok(new AdminUserResponse(user.Id, user.DisplayName, user.Status));
     }
-
-    /// <summary>
-    /// Locks the organisation row (inside the caller's transaction), then loads an organisation an administrator can still
-    /// decide on: 404, or 409 <c>organization.closed</c>.
-    /// </summary>
-    private static async Task<(Organization? Organization, ProblemHttpResult? Problem)> LockOpenOrganizationAsync(
-        UzuDbContext db, Guid id, CancellationToken cancellationToken)
-    {
-        await db.LockOrganizationAsync(id, RowLock.Update, cancellationToken);
-        var organization = await db.Organizations.SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
-        if (organization is null)
-        {
-            return (null, OrganizationQueries.NotFound());
-        }
-
-        return organization.Status == OrganizationStatus.Closed
-            ? (null, OrganizationQueries.Closed())
-            : (organization, null);
-    }
-
-    private static async Task<AdminOrganizationResponse> LoadResponseAsync(UzuDbContext db, Organization organization, CancellationToken cancellationToken)
-    {
-        var createdBy = organization.CreatedById is { } createdById
-            ? await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == createdById, cancellationToken)
-            : null;
-        var memberCount = await db.Memberships.CountAsync(
-            m => m.OrganizationId == organization.Id && m.Status == MembershipStatus.Accepted, cancellationToken);
-        return ToResponse(organization, createdBy, memberCount);
-    }
-
-    private static AdminOrganizationResponse ToResponse(Organization organization, User? createdBy, int memberCount) => new(
-        organization.Id,
-        organization.Name,
-        organization.Description,
-        organization.City,
-        organization.Status,
-        createdBy is null ? null : UserSummaryResponse.From(createdBy),
-        memberCount,
-        organization.CreatedAt);
 
     private static IQueryable<Report> WithReferences(IQueryable<Report> reports) =>
         reports.Include(r => r.Reporter).Include(r => r.TargetUser).Include(r => r.TargetDog).ThenInclude(d => d!.Members).ThenInclude(m => m.User).Include(r => r.Walk);

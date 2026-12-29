@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Admin;
+using Uzu.Api.Features.Notifications;
 using Uzu.Api.Infrastructure.Auth;
 using Uzu.Api.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -10,7 +12,8 @@ namespace Uzu.Api.Features.Organizations;
 
 /// <summary>
 /// How the owner of an organisation approved once asks for another name or kind (V2 spec §4.14, ADR 0078): file a request,
-/// or withdraw it. The current values stay in force; a requested one shows nowhere but to the owner and the educators.
+/// or withdraw it. The current values stay in force; a requested one shows nowhere but to the owner, the educators and
+/// the administrators, who answer it (<see cref="AdminOrganizationEndpoints"/>).
 /// </summary>
 public static class OrganizationChangeRequestEndpoints
 {
@@ -48,6 +51,7 @@ public static class OrganizationChangeRequestEndpoints
         ClaimsPrincipal principal,
         UzuDbContext db,
         IOptions<AdminOptions> admin,
+        NotificationQueue notifications,
         CancellationToken cancellationToken)
     {
         var userId = principal.GetUserId();
@@ -96,6 +100,11 @@ public static class OrganizationChangeRequestEndpoints
         db.OrganizationChangeRequests.Add(changeRequest);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        notifications.Enqueue(new NotificationRequest(
+            NotificationType.OrganizationChangeRequested,
+            NotificationSubject.ForOrganizationChangeReview(changeRequest.Id),
+            userId,
+            await db.AdminIdsAsync(admin.Value, cancellationToken)));
         return TypedResults.Created((string?)null, OrganizationChangeRequestResponse.From(changeRequest));
     }
 
@@ -123,7 +132,7 @@ public static class OrganizationChangeRequestEndpoints
         switch (changeRequest?.Status)
         {
             case null:
-                return Problems.NotFound(ErrorCodes.OrganizationChangeNotFound, "The change request does not exist.");
+                return OrganizationQueries.ChangeRequestNotFound();
             case OrganizationChangeRequestStatus.Withdrawn:
                 return TypedResults.NoContent();
             case OrganizationChangeRequestStatus.Pending:
@@ -132,7 +141,7 @@ public static class OrganizationChangeRequestEndpoints
                 await transaction.CommitAsync(cancellationToken);
                 return TypedResults.NoContent();
             default:
-                return Problems.Conflict(ErrorCodes.OrganizationChangeNotPending, "The change request is no longer waiting.");
+                return OrganizationQueries.ChangeRequestNotPending();
         }
     }
 }

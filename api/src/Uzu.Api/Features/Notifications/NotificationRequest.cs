@@ -156,6 +156,27 @@ public enum NotificationType
     /// (V2 spec §4.12, §4.15). Opens their reviews (<c>uzu://reviews/{userId}</c>); never names the author.
     /// </summary>
     ReviewPublished,
+
+    /// <summary>
+    /// To the administrators except the author: a new organisation, or a new validation asked for (V2 spec §4.14, §4.15). Says
+    /// only that something waits, never a name. Opens its administration page.
+    /// </summary>
+    OrganizationSubmitted,
+
+    /// <summary>To the administrators except the author: a change request was filed, without a name. Opens the request.</summary>
+    OrganizationChangeRequested,
+
+    /// <summary>To the owner: the new name, kind or both apply (<see cref="NotificationRequest.Change"/>). Opens the organisation.</summary>
+    OrganizationChangeAccepted,
+
+    /// <summary>To the owner: a change request was declined; the detail is the administrator's reason. Opens the organisation.</summary>
+    OrganizationChangeDeclined,
+
+    /// <summary>
+    /// To the owner: the organisation was refused, or its approval withdrawn
+    /// (<see cref="NotificationRequest.ApprovalWithdrawn"/>); the detail is the administrator's reason. Opens the organisation.
+    /// </summary>
+    OrganizationRejected,
 }
 
 /// <summary>What a notification is about; becomes <c>data</c> and the deep link opened by the app.</summary>
@@ -169,6 +190,14 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
 
     public static NotificationSubject ForOrganization(Organization organization) =>
         new("organizationId", organization.Id, $"organizations/{organization.Id}", organization.Name);
+
+    /// <summary>An organisation to decide on: opens its administration page; no name, as for a report (V2 spec §4.15).</summary>
+    public static NotificationSubject ForOrganizationReview(Guid organizationId) =>
+        new("organizationId", organizationId, $"admin/organizations/{organizationId}", "");
+
+    /// <summary>A change request to decide on: opens it in the administration; no name, as for a report (V2 spec §4.15).</summary>
+    public static NotificationSubject ForOrganizationChangeReview(Guid changeRequestId) =>
+        new("changeRequestId", changeRequestId, $"admin/organization-change-requests/{changeRequestId}", "");
 
     /// <summary>A report: a link to its moderation screen, and only its category in the texts (shown on the lock screen).</summary>
     public static NotificationSubject ForReport(Report report) =>
@@ -212,18 +241,33 @@ public sealed record NotificationSubject(string IdKey, Guid Id, string? Path, st
         new("contentId", contentId, null, kind.ToString());
 }
 
+/// <summary>What a change request asked for, for the texts that answer it (V2 spec §4.15); at least one of the two differs.</summary>
+public sealed record OrganizationChange(string PreviousName, OrganizationKind PreviousKind, string RequestedName, OrganizationKind RequestedKind)
+{
+    public bool ChangesName => PreviousName.Trim() != RequestedName.Trim();
+
+    public bool ChangesKind => PreviousKind != RequestedKind;
+
+    public static OrganizationChange Of(OrganizationChangeRequest request) =>
+        new(request.PreviousName, request.PreviousKind, request.RequestedName, request.RequestedKind);
+}
+
 /// <summary>
 /// An event to notify: <see cref="NotificationService"/> drops the actor, duplicates and users
 /// whose preferences refuse this type, then sends to every device of the others.
 /// </summary>
 /// <param name="ActorId">Who performed the action (never notified); null for scheduled events.</param>
 /// <param name="Detail">Extra text for some types, e.g. the message for <see cref="NotificationType.MessagePosted"/>.</param>
+/// <param name="Change">The change answered, for the two types that answer a change request.</param>
+/// <param name="ApprovalWithdrawn">For <see cref="NotificationType.OrganizationRejected"/>: approved once, so withdrawn rather than refused.</param>
 public sealed record NotificationRequest(
     NotificationType Type,
     NotificationSubject Subject,
     Guid? ActorId,
     IReadOnlyCollection<Guid> RecipientIds,
-    string? Detail = null);
+    string? Detail = null,
+    OrganizationChange? Change = null,
+    bool ApprovalWithdrawn = false);
 
 public static class NotificationTypes
 {

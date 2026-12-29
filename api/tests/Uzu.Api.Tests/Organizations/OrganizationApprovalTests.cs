@@ -178,12 +178,13 @@ public sealed class OrganizationApprovalTests(ApiFixture fixture) : Organization
             await ApproveAsync(organization.Id);
         }
 
-        // The real date is not known: the creation date stands for it. Repeating an approval still notifies nobody.
+        // The real date is not known: the creation date stands for it. Repeating an approval still notifies nobody, while a
+        // withdrawal tells the owner.
         var stored = await StoredAsync(organization.Id);
         Assert.Equal(
             (withdrawn ? OrganizationStatus.Rejected : OrganizationStatus.Approved, (DateTimeOffset?)stored.CreatedAt),
             (stored.Status, stored.ApprovedAt));
-        Assert.Empty(await SentPushesAsync());
+        Assert.Equal(withdrawn ? ["organization_rejected"] : [], (await SentPushesAsync()).Select(p => p.Data["type"]));
         await AssertProblemAsync(
             await UpdateOrganizationAsync(owner, organization.Id, new { name = "Grande pension connue" }), HttpStatusCode.Conflict, "organization.review_required");
     }
@@ -270,7 +271,7 @@ public sealed class OrganizationApprovalTests(ApiFixture fixture) : Organization
         var response = await WhileTheRowIsHeldAsync(
             organization.Id,
             o => o.Status = OrganizationStatus.Closed,
-            () => admin.PostAsync($"/api/v1/admin/organizations/{organization.Id}/reject", null, Ct));
+            () => RejectOrganizationAsync(admin, organization.Id));
 
         await AssertProblemAsync(response, HttpStatusCode.Conflict, "organization.closed");
         Assert.Equal(OrganizationStatus.Closed, (await StoredAsync(organization.Id)).Status);

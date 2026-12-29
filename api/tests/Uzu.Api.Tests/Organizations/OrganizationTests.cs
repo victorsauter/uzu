@@ -23,6 +23,7 @@ public sealed class OrganizationTests(ApiFixture fixture) : OrganizationTestBase
             [
                 "id", "name", "description", "city", "status", "createdAt", "memberCount", "educators", "myMembership", "upcomingWalks",
                 "kind", "latitude", "longitude", "addressLabel", "phone", "website", "publicEmail", "photos", "changeRequest",
+                "approvedAt", "resubmittedAt", "rejectionReason",
             ],
             body.EnumerateObject().Select(p => p.Name));
         var organization = body.Deserialize<OrganizationDetailResponse>(Json)!;

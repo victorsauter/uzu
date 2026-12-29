@@ -1,3 +1,4 @@
+using Uzu.Api.Features.Organizations;
 using Uzu.Api.Features.Reports;
 using Uzu.Api.Features.Users;
 
@@ -20,13 +21,19 @@ public enum NotificationCategory
     /// <summary>Changes to the person's rights on a dog (new primary owner, dog deleted; V2 spec §4.15): not a user preference, always sent.</summary>
     DogRights,
 
-    /// <summary>Notifications of the administration (to administrators, or about a removal); not a user preference, always sent.</summary>
+    /// <summary>
+    /// Notifications of the administration (to administrators, or what they decided about a content or an organisation); not a
+    /// user preference, always sent.
+    /// </summary>
     Administration,
 }
 
 /// <summary>What the texts of a notification can use.</summary>
 /// <param name="ActorName">Display name of who performed the action, or a neutral word if unknown.</param>
-internal sealed record NotificationTextContext(NotificationSubject Subject, string ActorName, string? Detail)
+/// <param name="Change">See <see cref="NotificationRequest.Change"/>.</param>
+/// <param name="ApprovalWithdrawn">See <see cref="NotificationRequest.ApprovalWithdrawn"/>.</param>
+internal sealed record NotificationTextContext(
+    NotificationSubject Subject, string ActorName, string? Detail, OrganizationChange? Change = null, bool ApprovalWithdrawn = false)
 {
     public string When => Subject.StartsAt is { } startsAt ? ParisTime.DayAndTime(startsAt) : "";
 
@@ -57,7 +64,8 @@ internal static class NotificationTexts
         [NotificationType.SeriesWalkCreated] = (NotificationCategory.WalkChanges, c => new("Nouvelle date", $"« {c.Subject.Name} » revient le {c.When}. Inscris-toi à nouveau pour y participer.")),
         [NotificationType.MembershipRequested] = (NotificationCategory.Registrations, c => new("Nouvelle demande d'adhésion", $"{c.ActorName} demande à rejoindre « {c.Subject.Name} ».")),
         [NotificationType.MembershipAccepted] = (NotificationCategory.Registrations, c => new("Adhésion acceptée", $"Tu fais maintenant partie de « {c.Subject.Name} ».")),
-        [NotificationType.OrganizationApproved] = (NotificationCategory.Registrations, c => new("Organisation validée", $"« {c.Subject.Name} » est validée : tu peux y proposer des balades.")),
+        // Always sent, like the other answers of an administrator (V2 spec §4.15).
+        [NotificationType.OrganizationApproved] = (NotificationCategory.Administration, c => new("Organisation validée", $"« {c.Subject.Name} » est validée : tu peux y proposer des balades.")),
         // Shown on the lock screen: the category only, never the facts nor who is involved.
         [NotificationType.ReportCreated] = (NotificationCategory.Administration, c => new("Nouveau signalement", $"Un signalement « {c.Subject.Name} » attend d'être examiné.")),
         // The administrator's reason, never the reporter (V2 spec §4.3); its final full stop is the text's.
@@ -83,6 +91,24 @@ internal static class NotificationTexts
         [NotificationType.CareStarting] = (NotificationCategory.Reminders, c => new("Garde bientôt", $"{Capitalize(c.Subject.Name)} commence à {c.Time}.")),
         [NotificationType.CareCompleted] = (NotificationCategory.Care, c => new("Garde terminée", $"{Capitalize(c.Subject.Name)} est terminé. Tu peux laisser un avis pendant 14 jours.")),
         [NotificationType.ReviewPublished] = (NotificationCategory.Care, c => new("Nouvel avis", "Un avis sur toi vient d'être publié.")),
+        // Organisations (V2 spec §4.14, §4.15). To the administrators: only that something waits, never a name.
+        [NotificationType.OrganizationSubmitted] = (NotificationCategory.Administration, c => new("Nouvelle organisation", "Une organisation attend ta validation.")),
+        [NotificationType.OrganizationChangeRequested] = (NotificationCategory.Administration, c => new("Changement demandé", "Une organisation demande à changer de nom ou de type.")),
+        // To the owner: the reason is the administrator's, sent as is.
+        [NotificationType.OrganizationChangeAccepted] = (NotificationCategory.Administration, c => new("Changement accepté", ChangeAcceptedBody(c))),
+        [NotificationType.OrganizationChangeDeclined] = (NotificationCategory.Administration, c => new("Changement refusé", $"{ChangeDeclinedBody(c)} Motif : {c.Detail}")),
+        [NotificationType.OrganizationRejected] = (NotificationCategory.Administration, c => c.ApprovalWithdrawn
+            ? new("Validation retirée", $"« {c.Subject.Name} » n'est plus validée. Motif : {c.Detail}")
+            : new("Organisation refusée", $"« {c.Subject.Name} » n'est pas validée. Motif : {c.Detail}")),
+    };
+
+    /// <summary>French labels of the organisation kinds (V2 spec §2).</summary>
+    private static readonly Dictionary<OrganizationKind, string> OrganizationKindLabels = new()
+    {
+        [OrganizationKind.Club] = "Club",
+        [OrganizationKind.Educator] = "Éducateur",
+        [OrganizationKind.Kennel] = "Pension",
+        [OrganizationKind.OtherProfessional] = "Autre professionnel",
     };
 
     /// <summary>Lower-case French labels of the care kinds, the <c>{type}</c> of the care texts (V2 spec §4.15).</summary>
@@ -140,6 +166,25 @@ internal static class NotificationTexts
         int.TryParse(c.Detail, out var others) && others > 0
             ? $"{c.ActorName} et {others} {(others == 1 ? "autre" : "autres")} ont mis une patte à ton souvenir."
             : $"{c.ActorName} a mis une patte à ton souvenir.";
+
+    /// <summary>The change that applies now: a name, a kind or both.</summary>
+    private static string ChangeAcceptedBody(NotificationTextContext c) => c.Change switch
+    {
+        { ChangesName: true, ChangesKind: true } both =>
+            $"« {both.PreviousName} » s'appelle maintenant « {both.RequestedName} ». Son type est maintenant « {OrganizationKindLabels[both.RequestedKind]} ».",
+        { ChangesKind: true } kind => $"Le type de « {kind.PreviousName} » est maintenant « {OrganizationKindLabels[kind.RequestedKind]} ».",
+        { } name => $"« {name.PreviousName} » s'appelle maintenant « {name.RequestedName} ».",
+        null => throw new ArgumentException("The change is required.", nameof(c)),
+    };
+
+    /// <summary>What the organisation keeps: its name, its kind or both.</summary>
+    private static string ChangeDeclinedBody(NotificationTextContext c) => c.Change switch
+    {
+        { ChangesName: true, ChangesKind: true } => $"« {c.Subject.Name} » garde son nom et son type.",
+        { ChangesKind: true } => $"« {c.Subject.Name} » garde son type.",
+        { } => $"« {c.Subject.Name} » garde son nom.",
+        null => throw new ArgumentException("The change is required.", nameof(c)),
+    };
 
     private static string Capitalize(string text) => text.Length == 0 ? text : string.Concat(char.ToUpperInvariant(text[0]).ToString(), text.AsSpan(1));
 

@@ -137,6 +137,7 @@ public sealed partial class AccountDeletion(
                 && !o.Memberships.Any(m => m.UserId != userId && m.Role == MembershipRole.Owner && m.Status == MembershipStatus.Accepted))
             .ExecuteUpdateAsync(
                 s => s.SetProperty(o => o.Status, OrganizationStatus.Closed)
+                    .SetProperty(o => o.ClosedAt, now)
                     .SetProperty(o => o.Phone, (string?)null)
                     .SetProperty(o => o.PublicEmail, (string?)null)
                     .SetProperty(o => o.Website, (string?)null)

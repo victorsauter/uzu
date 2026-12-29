@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Uzu.Api.Common;
+using Uzu.Api.Features.Admin;
+using Uzu.Api.Features.Notifications;
 using Uzu.Api.Features.Photos;
 using Uzu.Api.Features.Walks;
 using Uzu.Api.Infrastructure.Auth;
@@ -45,6 +47,14 @@ public static class OrganizationEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        group.MapPost("/organizations/{id:guid}/resubmit", ResubmitOrganization)
+            .WithName("resubmitOrganization")
+            .WithSummary("Ask for a new validation of an organisation that was refused or whose approval was withdrawn (owner only): it is Pending again, and counts toward the three that may wait.")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         group.MapPost("/organizations/{id:guid}/photos", AddOrganizationPhoto)
             .WithName("addOrganizationPhoto")
             .WithSummary("Attach one of the signed-in user's photo drafts to the page (owner only, 10 photos at most, in order of addition).")
@@ -73,6 +83,8 @@ public static class OrganizationEndpoints
         CreateOrganizationRequest request,
         ClaimsPrincipal principal,
         UzuDbContext db,
+        IOptions<AdminOptions> admin,
+        NotificationQueue notifications,
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
@@ -85,13 +97,9 @@ public static class OrganizationEndpoints
         // The user row lock serialises concurrent requests of one user, so the limit holds.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.LockUserAsync(userId, RowLock.Update, cancellationToken);
-        var pending = await db.Organizations.CountAsync(
-            o => o.CreatedById == userId && o.Status == OrganizationStatus.Pending, cancellationToken);
-        if (pending >= Organization.MaxPendingPerUser)
+        if (await db.CheckPendingLimitAsync(userId, cancellationToken) is { } tooMany)
         {
-            return Problems.Conflict(
-                ErrorCodes.OrganizationTooManyPending,
-                $"At most {Organization.MaxPendingPerUser} organisations can await approval at a time.");
+            return tooMany;
         }
 
         var organization = new Organization
@@ -118,10 +126,71 @@ public static class OrganizationEndpoints
         db.Memberships.Add(owner);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await NotifySubmittedAsync(db, notifications, admin.Value, organization.Id, userId, cancellationToken);
 
         var detail = await db.LoadDetailAsync(new OrganizationAccess(organization, owner), userId, timeProvider.GetUtcNow(), cancellationToken);
         return TypedResults.Created($"/api/v1/organizations/{organization.Id}", detail);
     }
+
+    /// <summary>
+    /// Sends a refused organisation, or one whose approval was withdrawn, to the administrators again (V2 spec §4.14). The
+    /// earlier refusal and its reason stay until an approval; so do the lock of the name and kind and a waiting change
+    /// request. Locks the account, for the limit of <c>Pending</c> organisations, then the organisation row.
+    /// </summary>
+    private static async Task<Results<Ok<OrganizationDetailResponse>, ProblemHttpResult>> ResubmitOrganization(
+        Guid id,
+        ClaimsPrincipal principal,
+        UzuDbContext db,
+        IOptions<AdminOptions> admin,
+        NotificationQueue notifications,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        var userId = principal.GetUserId();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Not RowLock.Update: inserting rows that reference the account (KEY SHARE) stays possible. A creation takes Update, so
+        // the two still wait for each other.
+        if (!await db.LockUserAsync(userId, RowLock.NoKeyUpdate, cancellationToken))
+        {
+            return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
+        }
+
+        var (access, problem) = await db.LockManagedAsync(admin.Value, id, userId, cancellationToken);
+        if (access is null)
+        {
+            return problem!;
+        }
+
+        var organization = access.Organization;
+        if (organization.Status != OrganizationStatus.Rejected)
+        {
+            return Problems.Conflict(
+                ErrorCodes.OrganizationNotRejected,
+                "Only an organisation that was refused, or whose approval was withdrawn, can ask for a new validation.");
+        }
+
+        if (await db.CheckPendingLimitAsync(userId, cancellationToken) is { } tooMany)
+        {
+            return tooMany;
+        }
+
+        organization.Status = OrganizationStatus.Pending;
+        organization.ResubmittedAt = timeProvider.GetUtcNowMicroseconds();
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        await NotifySubmittedAsync(db, notifications, admin.Value, id, userId, cancellationToken);
+        return TypedResults.Ok(await db.LoadDetailAsync(access, userId, timeProvider.GetUtcNow(), cancellationToken));
+    }
+
+    /// <summary>Tells the administrators, except the author, that an organisation waits for them, once it is committed (V2 spec §4.15).</summary>
+    private static async Task NotifySubmittedAsync(
+        UzuDbContext db, NotificationQueue notifications, AdminOptions admin, Guid organizationId, Guid authorId, CancellationToken cancellationToken) =>
+        notifications.Enqueue(new NotificationRequest(
+            NotificationType.OrganizationSubmitted,
+            NotificationSubject.ForOrganizationReview(organizationId),
+            authorId,
+            await db.AdminIdsAsync(admin, cancellationToken)));
 
     private static async Task<Ok<List<OrganizationSummaryResponse>>> SearchOrganizations(
         UzuDbContext db,

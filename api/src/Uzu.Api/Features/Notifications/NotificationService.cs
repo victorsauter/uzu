@@ -42,7 +42,7 @@ public sealed partial class NotificationService(UzuDbContext db, IPushSender sen
         var actorName = request.ActorId is { } actorId
             ? await db.Users.Where(u => u.Id == actorId).Select(u => u.DisplayName).SingleOrDefaultAsync(cancellationToken)
             : null;
-        var text = NotificationTexts.For(request.Type, new NotificationTextContext(request.Subject, actorName ?? NotificationTexts.UnknownActor, request.Detail));
+        var text = NotificationTexts.For(request.Type, new NotificationTextContext(request.Subject, actorName ?? NotificationTexts.UnknownActor, request.Detail, request.Change, request.ApprovalWithdrawn));
         var data = new Dictionary<string, string>
         {
             ["type"] = request.Type.WireName(),

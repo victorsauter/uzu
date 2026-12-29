@@ -2033,7 +2033,7 @@ export const fr = {
     'organization.review_required':
       'Le nom et le type d’une organisation déjà validée ne peuvent plus être modifiés directement. Pour corriger une erreur, contacte l’équipe Uzu.',
     'organization.changed_since_review':
-      'Le nom ou le type de cette organisation a changé depuis que tu l’as ouverte. Relis-la avant de la valider.',
+      'Le nom ou le type de cette organisation a changé depuis que tu l’as ouverte. Relis-la avant de décider.',
     'organization.not_rejected':
       'Cette organisation n’est plus refusée : tu n’as pas besoin de demander une nouvelle validation.',
     'organization.photo_limit':

@@ -12,6 +12,7 @@ import {
   testUser,
 } from '@/test/fixtures';
 
+import { validateAdminReason } from '../admin';
 import {
   besideStateBadges,
   changeFacts,
@@ -28,7 +29,6 @@ import {
   requestedFacts,
   sentMomentText,
   stateBadge,
-  validateDecisionReason,
   waitingSinceText,
 } from '../adminOrganizations';
 import { formatRequestedAt, formatSince } from '../dates';
@@ -357,9 +357,9 @@ describe('a change request', () => {
 
 it('asks for a reason of 3 to 500 characters, without the spaces around it', () => {
   const error = 'Écris un motif de 3 à 500 caractères.';
-  expect(validateDecisionReason('')).toBe(error);
-  expect(validateDecisionReason('  ab  ')).toBe(error);
-  expect(validateDecisionReason('abc')).toBeUndefined();
-  expect(validateDecisionReason('a'.repeat(500))).toBeUndefined();
-  expect(validateDecisionReason('a'.repeat(501))).toBe(error);
+  expect(validateAdminReason('')).toBe(error);
+  expect(validateAdminReason('  ab  ')).toBe(error);
+  expect(validateAdminReason('abc')).toBeUndefined();
+  expect(validateAdminReason('a'.repeat(500))).toBeUndefined();
+  expect(validateAdminReason('a'.repeat(501))).toBe(error);
 });

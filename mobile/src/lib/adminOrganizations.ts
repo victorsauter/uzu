@@ -11,7 +11,7 @@ import type { BadgeText } from '@/components/BadgeLine';
 import type { Fact } from '@/components/FactGrid';
 import { enumLabel, format, t } from '@/strings';
 
-import { ADMIN_REASON_MAX, adminReasonLimits, validateAdminReason } from './admin';
+import { adminReasonLimits } from './admin';
 import { formatDate, formatFieldDate, formatShortWalkStart, formatSince, LOCALE } from './dates';
 import { askedChange, type OrganizationChange } from './organizationChange';
 
@@ -286,9 +286,5 @@ export function refusedAcceptanceText(error: unknown): string {
 
 // ---- The reason of a decision
 
-export const DECISION_REASON_MAX = ADMIN_REASON_MAX;
 export const decisionReasonHint = format(texts.reasonHint, adminReasonLimits);
 export const withdrawalReasonHint = format(texts.withdrawReasonHint, adminReasonLimits);
-
-/** The same rule as the reason of a removed content (`admin.ts`). */
-export const validateDecisionReason = validateAdminReason;

@@ -1,10 +1,7 @@
 import { useState, type PropsWithChildren } from 'react';
 
-import {
-  DECISION_REASON_MAX,
-  decisionReasonHint,
-  validateDecisionReason,
-} from '@/lib/adminOrganizations';
+import { ADMIN_REASON_MAX, validateAdminReason } from '@/lib/admin';
+import { decisionReasonHint } from '@/lib/adminOrganizations';
 import { serverFieldErrors } from '@/lib/forms';
 import { useFocusedRouter } from '@/lib/hooks';
 import { useFormSubmit } from '@/lib/useFormSubmit';
@@ -64,7 +61,7 @@ export function DecisionForm({
     { reason: string },
     'reason'
   >({
-    validate: (values) => ({ reason: validateDecisionReason(values.reason) }),
+    validate: (values) => ({ reason: validateAdminReason(values.reason) }),
     fieldErrors: (error) => serverFieldErrors(error, ['reason']),
     submit: async (values, refuse) => {
       const refusal = await checkFirst?.();
@@ -82,7 +79,7 @@ export function DecisionForm({
 
   function press() {
     const send = () => void handleSubmit({ reason });
-    if (confirm && validateDecisionReason(reason) === undefined) confirm(send);
+    if (confirm && validateAdminReason(reason) === undefined) confirm(send);
     else send();
   }
 
@@ -115,7 +112,7 @@ export function DecisionForm({
         placeholder={placeholder}
         hint={hint}
         error={errors.reason}
-        maxLength={DECISION_REASON_MAX}
+        maxLength={ADMIN_REASON_MAX}
         multiline
         lines={lines}
       />

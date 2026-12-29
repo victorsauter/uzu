@@ -46,7 +46,7 @@ export const fr = {
     devDisplayName: 'Nom affiché',
     devEmail: 'E-mail',
     devEmailHint:
-      'Utile seulement pour tester « Modération » : indique l’adresse d’un administrateur de l’API.',
+      'Utile seulement pour tester « Administration » : indique l’adresse d’un administrateur de l’API.',
     devDefaultIdentifier: 'dev-user-1',
     devDefaultDisplayName: 'Camille Test',
     signOut: 'Se déconnecter',
@@ -1751,9 +1751,9 @@ export const fr = {
       'Merci. L’équipe Uzu va lire ton signalement. Il reste privé et aucune sanction n’est décidée automatiquement.',
     done: 'Terminer',
   },
-  /** Moderation screen, reserved to administrators (spec V2 §4.3, ADR 0049). */
+  /** The reports, reserved to administrators (spec V2 §4.3, ADR 0049). */
   admin: {
-    entry: 'Modération',
+    entry: 'Signalements',
     entryOpen: '{count} signalement ouvert|{count} signalements ouverts',
     entryOpenAtLeast: '{count} signalements ouverts ou plus',
     entryNone: 'Aucun signalement ouvert',
@@ -1763,7 +1763,7 @@ export const fr = {
     entryChanges: '{count} changement demandé|{count} changements demandés',
     entryChangesAtLeast: '{count} changements demandés ou plus',
     entryNothingToHandle: 'Rien à traiter',
-    listTitle: 'Modération',
+    listTitle: 'Signalements',
     detailTitle: 'Signalement',
     forbiddenTitle: 'Réservé à l’équipe Uzu',
     statusFilter: 'Statut des signalements',
@@ -1835,6 +1835,188 @@ export const fr = {
     unsuspendConfirmMessage:
       'Le compte pourra de nouveau être utilisé. Les balades annulées, les séries arrêtées et les appareils retirés ne reviennent pas.',
     unsuspendConfirm: 'Rétablir',
+  },
+  /** Administration of the organisations, reserved to administrators (spec V2 §4.14, mock-ups A1 to A7). */
+  adminOrganizations: {
+    /** The section of the Profile tab, and its second row (the first one is `admin.entry`). */
+    sectionTitle: 'Administration',
+    entry: 'Organisations',
+    // The list
+    listTitle: 'Organisations',
+    filterLabel: 'État des organisations',
+    filters: {
+      Pending: 'À traiter',
+      All: 'Toutes',
+      Approved: 'Validées',
+      Rejected: 'Refusées',
+    },
+    filterA11y: '{filter}, {count}',
+    oldestFirst: 'Les demandes les plus anciennes sont en haut.',
+    latestFirst: 'Ce qui a bougé en dernier est en haut.',
+    toApprove: 'À valider',
+    changes: 'Changements demandés',
+    /** The figure of a section whose list came back full. */
+    atLeast: '{count} ou plus',
+    cappedToApprove: 'Seules les {count} premières organisations à valider sont affichées.',
+    cappedChanges: 'Seuls les {count} premiers changements demandés sont affichés.',
+    capped: 'Seules les {count} premières organisations sont affichées.',
+    empty: {
+      Pending: {
+        title: 'Rien à traiter',
+        message: 'Les nouvelles organisations et les demandes de changement apparaîtront ici.',
+      },
+      All: {
+        title: 'Aucune organisation',
+        message: 'Les organisations créées par les membres apparaîtront ici.',
+      },
+      Approved: {
+        title: 'Aucune organisation validée',
+        message: 'Les organisations validées apparaîtront ici.',
+      },
+      Rejected: {
+        title: 'Aucune organisation refusée',
+        message:
+          'Les organisations refusées et celles dont la validation a été retirée apparaîtront ici.',
+      },
+    },
+    // States
+    withdrawnBadge: 'Validation retirée',
+    changeBadge: 'Changement demandé',
+    sentAgainBadge: 'Renvoyée après un refus',
+    sentAgainAfterWithdrawalBadge: 'Renvoyée après un retrait',
+    /**
+     * What happened to an organisation, and when. `{when}` is a fragment of `since`: « il y a 2 jours »,
+     * « hier à 19:05 », « le 9 décembre », « à une date inconnue ».
+     */
+    events: {
+      Submitted: 'Envoyée {when}',
+      Resubmitted: 'Renvoyée {when}',
+      ChangeRequested: 'Demande envoyée {when}',
+      Rejected: 'Refusée {when}',
+      ApprovalWithdrawn: 'Retirée {when}',
+      Approved: 'Validée {when}',
+      Closed: 'Fermée {when}',
+    },
+    since: {
+      now: 'à l’instant',
+      minutes: 'il y a {count} minute|il y a {count} minutes',
+      hours: 'il y a {count} heure|il y a {count} heures',
+      yesterday: 'hier',
+      yesterdayAt: 'hier à {time}',
+      days: 'il y a {count} jour|il y a {count} jours',
+      thisMorning: 'ce matin',
+      date: 'le {date}',
+      unknown: 'à une date inconnue',
+    },
+    // One organisation
+    detailTitle: 'Organisation',
+    newTitle: 'Nouvelle organisation',
+    createdBy: 'Créée par',
+    owner: 'Responsable',
+    approvedOn: 'Organisation validée {when}',
+    refusedTitle: 'Refusée {when}',
+    withdrawnTitle: 'Validation retirée {when}',
+    reason: 'Motif : {reason}',
+    noReason: 'Aucun motif n’a été enregistré.',
+    closed: 'Cette organisation est fermée : il n’y a plus rien à décider.',
+    missingTitle: 'Ce qui manque sur la page',
+    /** Joined by commas into one sentence: « Aucune photo, aucune adresse, aucun contact. ». */
+    missing: {
+      photo: 'aucune photo',
+      description: 'aucune description',
+      city: 'aucune ville',
+      address: 'aucune adresse',
+      point: 'aucun emplacement sur la carte',
+      contact: 'aucun contact',
+    },
+    refuse: 'Refuser',
+    approve: 'Valider',
+    approveAgain: 'Valider à nouveau',
+    approvedToast: 'Organisation validée',
+    /** What is no longer as the administrator read it, by what changed. */
+    changedMeanwhile: {
+      name: 'Le nom a changé depuis que tu as ouvert cette page. Relis-la avant de décider.',
+      kind: 'Le type a changé depuis que tu as ouvert cette page. Relis-la avant de décider.',
+      both: 'Le nom et le type ont changé depuis que tu as ouvert cette page. Relis-la avant de décider.',
+    },
+    openPublicPage: 'Voir la page publique',
+    withdraw: 'Retirer la validation',
+    // One change request
+    changeTitle: 'Demande de changement',
+    changeSent: 'Demande envoyée {when}',
+    whatChanges: 'Ce qui change',
+    currentName: 'Nom actuel',
+    formerName: 'Ancien nom',
+    requestedName: 'Nom demandé',
+    sameName: 'Nom (ne change pas)',
+    currentKind: 'Type actuel',
+    formerKind: 'Ancien type',
+    requestedKind: 'Type demandé',
+    sameKind: 'Type (ne change pas)',
+    requestedBy: 'Demandé par',
+    openOrganization: 'Voir la page de l’organisation',
+    earlierRequests: 'Demandes précédentes',
+    noEarlierRequest: 'Aucune demande précédente.',
+    earlier: {
+      name: 'Nom demandé le {date}',
+      kind: 'Type demandé le {date}',
+      both: 'Nom et type demandés le {date}',
+    },
+    /** The same once accepted: what the request replaced. */
+    earlierAccepted: {
+      name: 'Nom demandé le {date}, à la place de « {name} »',
+      kind: 'Type demandé le {date}, à la place de « {kind} »',
+      both: 'Nom et type demandés le {date}, à la place de « {name} » et « {kind} »',
+    },
+    accept: 'Accepter',
+    acceptedToast: 'Changement accepté',
+    /** Why a request no longer waits, when someone else answered it. */
+    notWaiting: {
+      justWithdrawn: 'Cette demande n’attend plus ta réponse : le responsable vient de l’annuler.',
+      Withdrawn: 'Cette demande n’attend plus ta réponse : le responsable l’a annulée.',
+      Accepted: 'Cette demande n’attend plus ta réponse : un autre administrateur l’a acceptée.',
+      Declined: 'Cette demande n’attend plus ta réponse : un autre administrateur l’a refusée.',
+      Cancelled: 'Cette demande n’attend plus ta réponse : l’organisation a fermé.',
+    },
+    /** `organization.changed_since_review` on a request: reading it again would not make it acceptable. */
+    changeOutdated:
+      'Le nom ou le type a changé depuis cette demande. Tu ne peux plus l’accepter, seulement la refuser.',
+    // Refusing, withdrawing
+    refuseTitle: 'Refuser l’organisation',
+    refuseExplanation:
+      'Le responsable reçoit une notification avec ton motif, et le retrouve sur la page. Il pourra la corriger et demander une nouvelle validation.',
+    refusedSection: 'L’organisation',
+    refusedName: 'Nom',
+    refusedKind: 'Type',
+    notToRefuse: 'Cette organisation n’attend plus ta réponse.',
+    declineTitle: 'Refuser le changement',
+    declineExplanation:
+      'Le responsable reçoit une notification avec ton motif, et le retrouve sur la page. Les autres membres ne le voient pas.',
+    declinedSection: 'Le changement demandé',
+    why: 'Pourquoi ?',
+    reasonLabel: 'Motif',
+    reasonHint: 'Entre {min} et {max} caractères.',
+    reasonLength: 'Écris un motif de {min} à {max} caractères.',
+    refusePlaceholder: 'Par exemple : ajoute une adresse et un téléphone.',
+    declinePlaceholder: 'Par exemple : complète la description, puis refais la demande.',
+    sendRefusal: 'Envoyer le refus',
+    withdrawEffectsTitle: 'Ce qui va se passer',
+    withdrawEffects: [
+      'La page disparaît pour tout le monde, sauf ses membres et l’équipe Uzu.',
+      'Personne ne peut plus s’inscrire à ses balades.',
+      'Ses balades déjà prévues restent visibles sous son nom, avec leurs inscrits, tant que l’organisateur ne les annule pas.',
+      'Ses balades de chaque semaine s’arrêtent. Une nouvelle validation ne relance pas celles déjà arrêtées.',
+      'Le responsable reçoit ton motif et peut demander une nouvelle validation.',
+    ],
+    withdrawReasonHint: 'Entre {min} et {max} caractères. Seul le responsable le lit.',
+    withdrawPlaceholder: 'Par exemple : les photos montrent un autre club.',
+    notToWithdraw: 'Cette organisation n’est plus validée.',
+    withdrawConfirmTitle: 'Retirer cette validation ?',
+    withdrawConfirmMessage:
+      'La page de « {name} » disparaît tout de suite pour les visiteurs. Tu pourras la valider à nouveau.',
+    withdrawConfirm: 'Retirer',
+    openProfile: 'Ouvrir le profil de {name}',
+    deletedAccount: 'Compte supprimé',
   },
   homeArea: {
     entry: 'Ma zone',
@@ -1937,6 +2119,14 @@ export const fr = {
       Approved: 'Validée',
       Rejected: 'Refusée',
       Closed: 'Fermée',
+    },
+    /** `Withdrawn`: taken back by the owner. `Cancelled`: the organisation closed. */
+    OrganizationChangeRequestStatus: {
+      Pending: 'En attente',
+      Accepted: 'Acceptée',
+      Declined: 'Refusée',
+      Withdrawn: 'Annulée',
+      Cancelled: 'Annulée',
     },
     DogMemberRole: { Owner: 'Propriétaire', Carer: 'Gardien régulier' },
     DogMyRole: {

@@ -4,6 +4,8 @@ import type { AdminReport, Conversation } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
 import { t } from '@/strings';
 import {
+  adminChangeRequestDetail,
+  adminOrganizationDetail,
   authResponse,
   careFixture,
   careId,
@@ -74,6 +76,8 @@ const messages = {
     },
   ],
 };
+
+const changeRequest = adminChangeRequestDetail();
 
 const walkPath = `/api/v1/walks/${walk.id}`;
 const conversationPath = `/api/v1/conversations/${conversationId}`;
@@ -176,6 +180,24 @@ const pages: [string, Page][] = [
       path: `/api/v1/admin/reports/${reportId}`,
       body: report,
       shown: report.facts,
+    },
+  ],
+  [
+    'an organisation to decide on',
+    {
+      url: `/admin/organizations/${orgId}`,
+      path: `/api/v1/admin/organizations/${orgId}`,
+      body: adminOrganizationDetail({ description: 'Quarante bénévoles.' }),
+      shown: 'Quarante bénévoles.',
+    },
+  ],
+  [
+    'a change request to decide on',
+    {
+      url: `/admin/organization-change-requests/${changeRequest.id}`,
+      path: `/api/v1/admin/organization-change-requests/${changeRequest.id}`,
+      body: changeRequest,
+      shown: changeRequest.requestedName,
     },
   ],
 ];

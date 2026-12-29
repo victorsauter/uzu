@@ -24,6 +24,7 @@ const specLabels: Record<EnumName, string[]> = {
   WalkStatus: ['Prévue', 'Annulée'],
   RegistrationStatus: ['En attente', 'Acceptée', 'Refusée', 'Annulée'],
   OrganizationKind: ['Club', 'Éducateur', 'Pension', 'Autre professionnel'],
+  OrganizationChangeRequestStatus: ['En attente', 'Acceptée', 'Refusée', 'Annulée', 'Annulée'],
   OrganizationStatus: ['En attente', 'Validée', 'Refusée', 'Fermée'],
   DogMemberRole: ['Propriétaire', 'Gardien régulier'],
   DogMyRole: ['Propriétaire', 'Copropriétaire', 'Gardien régulier'],

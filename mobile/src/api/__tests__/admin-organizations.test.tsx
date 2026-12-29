@@ -449,12 +449,13 @@ describe('a decision', () => {
   it('does not bring back a page refused for good (ADR 0079)', async () => {
     fillCache();
     let reads = 0;
+    let answer!: (response: Response) => void;
     mockApi({
-      // Refused once, then without an answer: only the decision could bring the page back.
+      // Refused once, then without an answer yet: only the decision could bring the page back.
       [`GET ${organizationPath}`]: () =>
         ++reads === 1
           ? problemResponse(404, 'organization.not_found')
-          : new Promise<never>(() => {}),
+          : new Promise<Response>((resolve) => (answer = resolve)),
       [`POST ${organizationPath}/approve`]: () => ok(approved),
     });
     // Stale, so that the hook reads it again when it mounts, and is refused.
@@ -471,12 +472,17 @@ describe('a decision', () => {
     });
     await waitFor(() => expect(reads).toBe(2));
     expect(errorMessage(result.current.page.error)).toBe(refusal);
+
+    // Left without an answer, the read would time out once the tests are over.
+    await act(async () => answer(problemResponse(404, 'organization.not_found')));
+    await waitFor(() => expect(result.current.page.isFetching).toBe(false));
   });
 
   it('does not wait for the views to be read again', async () => {
     fillCache();
+    let answer!: (response: Response) => void;
     mockApi({
-      [`GET ${organizationPath}`]: () => new Promise<never>(() => {}),
+      [`GET ${organizationPath}`]: () => new Promise((resolve) => (answer = resolve)),
       [`POST ${organizationPath}/approve`]: () => ok(approved),
     });
     const { result } = await renderHook(
@@ -486,8 +492,13 @@ describe('a decision', () => {
     await act(async () => {
       await result.current.approve.mutateAsync({ name: 'Club canin du lac', kind: 'Club' });
     });
+    // The read has no answer yet: the decision is on the page all the same.
     await waitFor(() => expect(result.current.page.data?.status).toBe('Approved'));
-    expect(result.current.page.isFetching).toBe(true);
+    await waitFor(() => expect(result.current.page.isFetching).toBe(true));
+
+    // Left without an answer, the read would time out once the tests are over.
+    await act(async () => answer(ok(adminOrganizationDetail({ id: ORG, status: 'Approved' }))));
+    await waitFor(() => expect(result.current.page.isFetching).toBe(false));
   });
 });
 

@@ -10,6 +10,14 @@ export {
 export { SuccessCapsule, type SuccessCapsuleProps } from './SuccessCapsule';
 export { AdminGate } from './AdminGate';
 export { AdminReportRow, ReportStatusBadge, type AdminReportRowProps } from './AdminReportRow';
+export {
+  AdminChangeRequestRow,
+  AdminOrganizationRow,
+  AdminPersonRow,
+  BadgeLine,
+  EarlierRequestRow,
+  type AdminOrganizationRowProps,
+} from './AdminOrganizationRows';
 export { AudiencePicker, type AudiencePickerProps } from './AudiencePicker';
 export { Avatar, initials, type AvatarProps } from './Avatar';
 export { AvatarStack, type AvatarStackProps } from './AvatarStack';
@@ -85,6 +93,14 @@ export {
   type LockedNameAndKind,
   type OrganizationFormProps,
 } from './OrganizationForm';
+export {
+  OrganizationAddress,
+  OrganizationContact,
+  OrganizationGallery,
+  type OrganizationAddressProps,
+  type OrganizationContactProps,
+} from './OrganizationPageParts';
+export { DecisionForm, type DecisionFormProps } from './DecisionForm';
 export { OrganizationCard, type OrganizationCardProps } from './OrganizationCard';
 export { HomeAreaMap, type HomeAreaMapProps } from './HomeAreaMap';
 export { Icon, nearestIconSize, type IconName, type IconProps } from './Icon';

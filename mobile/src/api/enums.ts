@@ -19,6 +19,7 @@ export const enumValues = {
   RegistrationStatus: ['Pending', 'Accepted', 'Declined', 'Cancelled'],
   OrganizationStatus: ['Pending', 'Approved', 'Rejected', 'Closed'],
   OrganizationKind: ['Club', 'Educator', 'Kennel', 'OtherProfessional'],
+  OrganizationChangeRequestStatus: ['Pending', 'Accepted', 'Declined', 'Withdrawn', 'Cancelled'],
   DogMemberRole: ['Owner', 'Carer'],
   DogMyRole: ['PrimaryOwner', 'CoOwner', 'Carer'],
   BroughtAs: ['Owner', 'RegularCarer', 'OneOffCarer'],

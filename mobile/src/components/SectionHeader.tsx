@@ -26,6 +26,11 @@ export interface SectionHeaderProps {
    * `label` (15/600) on the title's baseline.
    */
   compact?: boolean;
+  /**
+   * `label`: the figure in 15/600 on the title's baseline, beside a title of 22 (the lists of the
+   * administration, mock-up A2). `compact` always draws it so.
+   */
+  figureVariant?: 'caption' | 'label';
   /** Colour of the figure (`textMuted` by default): `participantsCount` on the sand participants block. */
   figureColor?: keyof ColorTokens;
   testID?: string;
@@ -42,6 +47,7 @@ export function SectionHeader({
   figure,
   first = false,
   compact = false,
+  figureVariant = compact ? 'label' : 'caption',
   figureColor = 'textMuted',
   testID,
 }: SectionHeaderProps) {
@@ -55,7 +61,7 @@ export function SectionHeader({
       testID={testID}
       style={{
         flexDirection: 'row',
-        alignItems: compact && !action ? 'baseline' : 'center',
+        alignItems: figureVariant === 'label' && !action ? 'baseline' : 'center',
         justifyContent: 'space-between',
         gap: spacing.md,
         marginTop: first ? 0 : spacing.xl,
@@ -84,7 +90,7 @@ export function SectionHeader({
           />
         </View>
       ) : figure ? (
-        <Text variant={compact ? 'label' : 'caption'} color={figureColor}>
+        <Text variant={figureVariant} color={figureColor}>
           {figure}
         </Text>
       ) : null}

@@ -150,16 +150,36 @@ WHERE status = 'Approved' OR approved_at IS NOT NULL ORDER BY name;
 
 This last statement was not run while writing this guide.
 
-**Update that brings `AddOrganizationDecisionDates`** (ADR 0078): the migration only adds columns, so a code-only rollback stays possible. While the previous code runs, an administrator cannot answer the change requests, the refusals take no reason, and no decision is dated. After putting the new version back, complete what can be, once; a refusal or a closing of that period keeps an unknown date:
+**Update that brings `AddOrganizationChangeRequests` and `AddOrganizationDecisionDates`** (ADR 0078):
+
+- **Ship both in the same release.** With the first alone, owners can file requests that nobody can answer, and an approval withdrawn in the meantime has no date: the administrator's lists then show the request as the last event, although the withdrawal came later.
+- **Ship them with the owner's screens of the app** (ADR 0080). Until those are installed, an owner has no way in the app to ask for another name or kind, and the correction by hand in the database is no longer part of this guide.
+
+The second migration only adds columns, so a code-only rollback stays possible. While the previous code runs, an administrator cannot answer the change requests, the refusals take no reason, and no date is recorded except that of a first approval. The dates and the reason of an earlier decision stay on the row, where they would pass for those of the new one. After putting the new version back, run these statements **once, together and in this order**:
 
 ```sql
+BEGIN;
+-- A first approval given during the rollback: its date is known.
 UPDATE organizations SET last_approved_at = approved_at
 WHERE last_approved_at IS NULL AND approved_at <> created_at;
+-- Approved again during the rollback: the date kept is the one of an earlier approval.
+UPDATE organizations SET last_approved_at = NULL
+WHERE status = 'Approved' AND last_approved_at < GREATEST(rejected_at, resubmitted_at);
 UPDATE organizations SET rejected_at = NULL, rejection_reason = NULL, resubmitted_at = NULL
 WHERE status = 'Approved';
+-- Refused during the rollback: the date and the reason kept are those of an earlier refusal.
+UPDATE organizations SET rejected_at = NULL, rejection_reason = NULL
+WHERE status = 'Rejected' AND rejected_at < GREATEST(approved_at, resubmitted_at);
+COMMIT;
 ```
 
-The second statement was not run while writing this guide; the first is the one of the migration.
+The dates that are not known are then empty. Three cases leave no trace in the row and stay wrong, so write down the decisions you take during the rollback and clear these fields by hand:
+
+- an approval withdrawn, then given again, both during the rollback: `last_approved_at` keeps the date of the earlier approval;
+- an organization already approved once, then approved again and withdrawn, both during the rollback: `last_approved_at` too, and, if it was already `Rejected` when the rollback started, `rejected_at` and `rejection_reason`, which keep those of that earlier decision;
+- an organization decided on, then closed, both during the rollback: any of these fields may be that of an earlier decision.
+
+These statements were run on a test database, on rows left as the previous code leaves them; never on a deployed one.
 
 At each upgrade of the .NET SDK or runtime, re-read the release notes and rebuild the image without cache (`dc build --no-cache --pull api`): the base tag (`10.0-noble`) receives security fixes at each rebuild.
 
@@ -240,8 +260,8 @@ The numbers must match those of production, and `select postgis_version()` must 
 - **Health.** `GET /api/v1/health` (200 if the database answers, 503 otherwise). Connect a free probe service (UptimeRobot, Better Stack, Healthchecks.io…) to this URL with an email alert; not verified here: choose from their official sites. The image carries its own check (`docker ps` shows `healthy`).
 - **Logs.** On standard output, in .NET console format: `dc logs -f api`. The useful levels: `warn` and `fail`. With Compose, limit their size (`logging: driver: local` or `max-size`) so as not to fill the disk. The logs contain neither device tokens nor message text (except at Debug level). A `Cannot load library libgssapi_krb5.so.2` message at startup is harmless (the PostgreSQL driver looks for Kerberos, which is unused).
 - **Disk.** Monitor the space (`df -h`, `docker system df`): photos, local backups and logs fill it. Alert at 80%.
-- **Reports** (specification §4.7): no email is sent; each report writes only its identifier and type to the log, and sends a push notification to the administrators, except its author. Handle them in the app, signed in with an account listed in `Admin__Emails`: « Profil », « Modération » ([ADR 0049](adr/0049-content-reports-and-moderation.md)). The API does the same with an administrator token: `GET /api/v1/admin/reports` (status `Open` by default), `PATCH /api/v1/admin/reports/{id}` to close one. Look at them at least daily during the pilot: a push notification can be missed.
-- **Organizations to validate and changes of name or kind** ([ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md)). The administrators, except the author, receive a push notification when an organization is sent, sent again, or asks for another name or kind. It names nobody, and it can be missed: look at the two lists at least daily during the pilot. Nothing is done in the database any more. The screens of the app (« Profil », section « Administration ») are drawn, not built yet ([ADR 0080](adr/0080-organization-screens-validated-on-28-december-2026.md)); until then, call the routes with an administrator token (below). Rules: [V2 specification](specification-v2.md#414-map-and-typed-organizations), §4.14; every field: [`api/README.md`](../api/README.md).
+- **Reports** (specification §4.7): no email is sent; each report writes only its identifier and type to the log, and sends a push notification to the administrators, except its author. Handle them in the app, signed in with an account listed in `Admin__Emails`: « Profil », section « Administration », « Signalements » ([ADR 0049](adr/0049-content-reports-and-moderation.md)). The API does the same with an administrator token: `GET /api/v1/admin/reports` (status `Open` by default), `PATCH /api/v1/admin/reports/{id}` to close one. Look at them at least daily during the pilot: a push notification can be missed.
+- **Organizations to validate and changes of name or kind** ([ADR 0078](adr/0078-name-and-kind-of-an-approved-organization.md)). The administrators, except the author, receive a push notification when an organization is sent, sent again, or asks for another name or kind. It names nobody, and it can be missed: look at the two lists at least daily during the pilot. Nothing is done in the database any more. Handle them in the app, signed in with an account listed in `Admin__Emails`: « Profil », section « Administration », « Organisations » ([ADR 0080](adr/0080-organization-screens-validated-on-28-december-2026.md)). The API does the same with an administrator token (below). Rules: [V2 specification](specification-v2.md#414-map-and-typed-organizations), §4.14; every field: [`api/README.md`](../api/README.md).
   1. **What waits.** `GET /api/v1/admin/organizations` (the organizations, oldest sending first) and `GET /api/v1/admin/organization-change-requests` (the changes, oldest first).
   2. **Read one.** `GET /api/v1/admin/organizations/{id}` or `GET /api/v1/admin/organization-change-requests/{id}`: the page, the owner, the earlier refusal, the earlier requests.
   3. **Decide on an organization.** `POST …/organizations/{id}/approve` with the name and kind you read, `{ "name": "…", "kind": "…" }` (409 `organization.changed_since_review` if they changed meanwhile: read it again), or `POST …/organizations/{id}/reject` with `{ "reason": "…" }`, 3 to 500 characters. `reject` on an approved organization withdraws its approval: page hidden, no new registration, weekly walks stopped, walks already planned kept under its name.

@@ -12,7 +12,6 @@ import {
   walkDetail,
 } from '@/test/fixtures';
 import { mockApi, ok, type MockHandler } from '@/test/mockApi';
-import { readableUntilFail } from '@/test/reread';
 import { t } from '@/strings';
 
 import {
@@ -471,12 +470,17 @@ describe('a decision', () => {
 
   it('does not bring back a page refused for good (ADR 0079)', async () => {
     fillCache();
-    const page = readableUntilFail(() => adminOrganizationDetail({ id: ORG }));
-    page.fail(404, 'organization.not_found');
+    let reads = 0;
+    let answer!: (response: Response) => void;
     mockApi({
-      [`GET ${organizationPath}`]: page.handler,
+      // Refused once, then without an answer yet: only the decision could bring the page back.
+      [`GET ${organizationPath}`]: () =>
+        ++reads === 1
+          ? problemResponse(404, 'organization.not_found')
+          : new Promise<Response>((resolve) => (answer = resolve)),
       [`POST ${organizationPath}/approve`]: () => ok(approved),
     });
+    // Stale, so that the hook reads it again when it mounts, and is refused.
     await queryClient.invalidateQueries({ queryKey: views.adminPage });
     const { result } = await renderHook(
       () => ({ page: useAdminOrganization(ORG), approve: useApproveOrganization(ORG) }),
@@ -485,19 +489,22 @@ describe('a decision', () => {
     const refusal = t.errors['organization.not_found'];
     await waitFor(() => expect(errorMessage(result.current.page.error)).toBe(refusal));
 
-    // The read that follows the decision fails for a passing reason: it says nothing about access.
-    page.fail();
     await act(async () => {
       await result.current.approve.mutateAsync({ name: 'Club canin du lac', kind: 'Club' });
     });
-    await waitFor(() => expect(result.current.page.isFetching).toBe(false));
+    await waitFor(() => expect(reads).toBe(2));
     expect(errorMessage(result.current.page.error)).toBe(refusal);
+
+    // Left without an answer, the read would time out once the tests are over.
+    await act(async () => answer(problemResponse(404, 'organization.not_found')));
+    await waitFor(() => expect(result.current.page.isFetching).toBe(false));
   });
 
   it('does not wait for the views to be read again', async () => {
     fillCache();
+    let answer!: (response: Response) => void;
     mockApi({
-      [`GET ${organizationPath}`]: () => new Promise<never>(() => {}),
+      [`GET ${organizationPath}`]: () => new Promise((resolve) => (answer = resolve)),
       [`POST ${organizationPath}/approve`]: () => ok(approved),
     });
     const { result } = await renderHook(
@@ -507,9 +514,13 @@ describe('a decision', () => {
     await act(async () => {
       await result.current.approve.mutateAsync({ name: 'Club canin du lac', kind: 'Club' });
     });
-    // The read never ends: the answer is on the page all the same.
+    // The read has no answer yet: the decision is on the page all the same.
     await waitFor(() => expect(result.current.page.data?.status).toBe('Approved'));
     await waitFor(() => expect(result.current.page.isFetching).toBe(true));
+
+    // Left without an answer, the read would time out once the tests are over.
+    await act(async () => answer(ok(adminOrganizationDetail({ id: ORG, status: 'Approved' }))));
+    await waitFor(() => expect(result.current.page.isFetching).toBe(false));
   });
 });
 

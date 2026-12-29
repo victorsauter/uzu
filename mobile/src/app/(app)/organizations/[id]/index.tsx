@@ -9,6 +9,7 @@ import {
   useOrganization,
   useRemoveMembership,
   useRequestMembership,
+  useResubmitOrganization,
   useWithdrawChangeRequest,
   waitingChangeRequest,
 } from '@/api/organizations';
@@ -34,11 +35,11 @@ import {
   WalkCard,
   type ActionMenuAction,
 } from '@/components';
-import { formatSentAt } from '@/lib/dates';
 import { regionAround } from '@/lib/geo';
 import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { organizationStyle } from '@/lib/mapKinds';
 import { mailtoUrl, openExternal, openMapsAt, telUrl, websiteUrl } from '@/lib/linking';
+import { askedChange, organizationSituation } from '@/lib/organizationSituation';
 import { reportHref } from '@/lib/report';
 import { enumLabel, format, plural, t } from '@/strings';
 import { useTheme } from '@/theme';
@@ -205,59 +206,19 @@ function ContactSection({ organization }: { organization: OrganizationDetail }) 
   );
 }
 
-/** What a request asks to change: it picks the sentences about it. */
-function askedChange(request: OrganizationChangeRequest): 'name' | 'kind' | 'both' {
-  if (request.requestedKind === request.previousKind) return 'name';
-  return request.requestedName === request.previousName ? 'kind' : 'both';
-}
-
-/**
- * The change that waits for the Uzu team (charter 6.8, mock-ups O3): what is asked, since when, and
- * that today's name and kind stay meanwhile. The owner may take it back; an educator only reads it.
- */
-function WaitingChangeBanner({
-  request,
-  cancelling,
-  onCancel,
-}: {
-  request: OrganizationChangeRequest;
-  cancelling: boolean;
-  /** Absent for an educator. */
-  onCancel?: () => void;
-}) {
-  const texts = t.organization.change;
-  const change = askedChange(request);
-  const asked = [
-    change === 'kind' ? null : format(texts.waitingName, { name: request.requestedName }),
-    change === 'name'
-      ? null
-      : format(texts.waitingKind, { kind: enumLabel('OrganizationKind', request.requestedKind) }),
-  ];
-  return (
-    <Banner
-      tone="warning"
-      title={texts.waitingTitle}
-      message={[
-        asked.filter(Boolean).join('\n'),
-        format(texts.sent[change], { when: formatSentAt(request.createdAt) }),
-      ]}
-      action={
-        onCancel ? { label: texts.cancel, loading: cancelling, onPress: onCancel } : undefined
-      }
-    />
-  );
-}
-
 /**
  * The organisation on the detail template (charter 5.1): the photos edge to edge at the top, the
  * header (name, kind, city and members, description), then the sections. The docked primary action
  * depends on my membership: « Demander à rejoindre » for a visitor, « Membres » for the owner and
- * the educators; leaving, withdrawing a request and editing are in the « … » menu.
+ * the educators; leaving, withdrawing a request and editing are in the « … » menu. One banner under
+ * the name explains the situation of the organisation (`organizationSituation`, charter 6.8).
  *
  * `partial`: the organisation is only what a list knew (`isPlaceholderData`): name, city,
  * description, status and member count. The kind, the photos, the address, the contact, the
  * educators, my membership (join, leave, edit…) and the walks wait for the page: a spinner stands
- * in for them. The refusal of an action is a banner at the top.
+ * in for them. The banner of the situation waits too, unless the organisation is closed: what is
+ * taken from a list does not tell a refusal from a withdrawn approval, nor a first request from one
+ * sent again. The refusal of an action is a banner at the top.
  */
 function OrganizationContent({
   organization,
@@ -273,6 +234,7 @@ function OrganizationContent({
   const request = useRequestMembership(organization.id);
   const remove = useRemoveMembership(organization.id);
   const withdrawChange = useWithdrawChangeRequest(organization.id);
+  const resubmit = useResubmitOrganization(organization.id);
   const [error, setError] = useState<string | null>(null);
 
   const membership = organization.myMembership;
@@ -282,7 +244,11 @@ function OrganizationContent({
   const requestDeclined = membership?.status === 'Declined';
   const staff = isMember && (membership.role === 'Owner' || membership.role === 'Educator');
   const owner = isMember && membership.role === 'Owner';
-  const changeRequest = staff ? waitingChangeRequest(organization) : null;
+  const changeRequest = owner ? waitingChangeRequest(organization) : null;
+  const situation =
+    partial && organization.status !== 'Closed'
+      ? null
+      : organizationSituation(organization, { owner, staff });
   const onError = (e: unknown) => setError(errorMessage(e));
 
   function confirmWithdraw() {
@@ -322,6 +288,31 @@ function OrganizationContent({
     });
   }
 
+  /** The button of the banner under the name: only the owner has one. */
+  const situationActions = {
+    cancelChange: {
+      label: t.organization.change.cancel,
+      loading: withdrawChange.isPending,
+      onPress: () => (changeRequest ? confirmCancelChange(changeRequest) : undefined),
+    },
+    askAnotherChange: {
+      label: t.organization.answer.askAnotherChange,
+      onPress: () =>
+        router.push({
+          pathname: '/organizations/[id]/change-request',
+          params: { id: organization.id },
+        }),
+    },
+    resubmit: {
+      label: t.organization.answer.resubmit,
+      loading: resubmit.isPending,
+      onPress: () => {
+        setError(null);
+        resubmit.mutate(undefined, { onError });
+      },
+    },
+  };
+
   // The primary action: join, or open the members; nothing while the page is only what a list knew.
   const canJoin = !partial && !isMember && !requestPending && approved;
   const actionBar = partial
@@ -355,6 +346,16 @@ function OrganizationContent({
     ? []
     : [
         ...(owner ? [{ id: 'edit', label: t.organization.edit }] : []),
+        // The banner explains the state of the organisation first: its button is not this one.
+        ...(changeRequest && !approved
+          ? [
+              {
+                id: 'cancel-change',
+                label: t.organization.answer.cancelChange,
+                destructive: true,
+              },
+            ]
+          : []),
         ...(isMember ? [{ id: 'leave', label: t.organization.leave, destructive: true }] : []),
         ...(requestPending
           ? [{ id: 'withdraw', label: t.organization.withdraw, destructive: true }]
@@ -363,6 +364,7 @@ function OrganizationContent({
   function onMenuAction(action: string) {
     if (action === 'edit')
       router.push({ pathname: '/organizations/[id]/edit', params: { id: organization.id } });
+    else if (action === 'cancel-change' && changeRequest) confirmCancelChange(changeRequest);
     else if (action === 'leave') confirmLeave();
     else if (action === 'withdraw') confirmWithdraw();
   }
@@ -424,17 +426,12 @@ function OrganizationContent({
             ) : null}
           </View>
 
-          {organization.status !== 'Approved' ? (
+          {situation ? (
             <Banner
-              tone={organization.status === 'Pending' ? 'warning' : 'danger'}
-              message={t.organization.statusBanner[organization.status]}
-            />
-          ) : null}
-          {changeRequest ? (
-            <WaitingChangeBanner
-              request={changeRequest}
-              cancelling={withdrawChange.isPending}
-              onCancel={owner ? () => confirmCancelChange(changeRequest) : undefined}
+              tone={situation.tone}
+              title={situation.title}
+              message={situation.message}
+              action={situation.action ? situationActions[situation.action] : undefined}
             />
           ) : null}
 

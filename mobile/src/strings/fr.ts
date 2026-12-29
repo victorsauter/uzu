@@ -1556,10 +1556,10 @@ export const fr = {
     createExplanation:
       'L’équipe Uzu valide chaque organisation avant qu’elle devienne visible des autres membres. Tant qu’elle n’est pas validée, tu es la seule personne à la voir et elle ne peut pas proposer de balades. Tu es prévenu dès qu’elle l’est.',
     createSubmit: 'Envoyer la demande',
+    /** Without a title. A refusal, a withdrawn approval and a page sent again are in `answer`. */
     statusBanner: {
       Pending:
         'En attente de validation : l’équipe Uzu examine ta demande. Pour l’instant, seuls ses membres la voient et elle ne peut pas encore proposer de balades.',
-      Rejected: 'Cette organisation n’a pas été validée par l’équipe Uzu.',
       Closed: 'Cette organisation est fermée.',
     },
     pendingBadge: 'En attente de validation',
@@ -1578,7 +1578,7 @@ export const fr = {
       ask: 'Demander un changement',
       locked:
         'Ton organisation est validée : l’équipe Uzu vérifie tout changement de nom ou de type.',
-      /** The same while the approval is withdrawn and a request waits. */
+      /** The same while the organisation, approved once, no longer is. */
       lockedNotApproved: 'L’équipe Uzu vérifie tout changement de nom ou de type.',
       explanation: 'Le nom et le type actuels restent affichés jusqu’à la réponse de l’équipe Uzu.',
       section: 'Ce que tu veux changer',
@@ -1603,6 +1603,37 @@ export const fr = {
         both: 'Le nom reste « {name} » et le type reste « {kind} ». Tu pourras envoyer une autre demande.',
       },
       cancelKeep: 'Ne pas annuler',
+    },
+    /**
+     * The answer of the Uzu team, on the page (mock-ups O4 and O5). `…ForMembers`: for the educators
+     * and the members, who read the state without the reason.
+     */
+    answer: {
+      /** A reason is shown as the administrator typed it. */
+      reason: 'Motif : {reason}',
+      declinedTitle: 'Changement refusé',
+      declinedName: 'Nom demandé : {name}',
+      declinedKind: 'Type demandé : {kind}',
+      askAnotherChange: 'Faire une autre demande',
+      refusedTitle: 'Organisation refusée',
+      refusedForMembers:
+        'Seuls les membres voient la page, et elle ne peut pas proposer de balades.',
+      withdrawnTitle: 'Validation retirée',
+      withdrawnForMembers:
+        'Seuls les membres voient la page, et personne ne peut s’inscrire à ses balades.',
+      /** Refused before the reasons were recorded. */
+      noReason: 'Aucun motif n’a été enregistré.',
+      fix: 'Corrige ta page dans « Modifier l’organisation », puis demande une nouvelle validation.',
+      withdrawnEffects:
+        'D’ici là, seuls tes membres voient la page et personne ne peut s’inscrire. Tes balades déjà prévues restent visibles, celles de chaque semaine s’arrêtent.',
+      resubmit: 'Demander une nouvelle validation',
+      sentAgainTitle: 'En attente de validation',
+      sentAgain:
+        'L’équipe Uzu examine de nouveau ta page. Pour l’instant, seuls ses membres la voient et elle ne peut pas encore proposer de balades.',
+      sentAgainForMembers:
+        'L’équipe Uzu examine de nouveau la page. Pour l’instant, seuls ses membres la voient et elle ne peut pas encore proposer de balades.',
+      /** In the « … » menu, when the banner first explains the state of the organisation. */
+      cancelChange: 'Annuler la demande de changement',
     },
     // Showcase page
     addressTitle: 'Adresse',

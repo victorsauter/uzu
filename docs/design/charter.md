@@ -1460,15 +1460,16 @@ behind the screens are in V2 §4.14.
 
 ### 6.8 Name, type and validation on the organisation's side
 
-**Decided** (28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)), drawn in the mock-ups O1 to O5 of section 12. **In code:** asking,
-waiting and cancelling (O1, O2, O3), that is the first row of the table, what point 2 says of a waiting
-change, and points 3 to 5. **Not in code yet:** the other rows of the table (O4, O5) and point 6;
-a refused organisation, or one whose approval was withdrawn, still shows the former banner of its status.
+**Decided** (28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)), drawn in the mock-ups O1 to O5 of section 12. **In code**
+(`organizationSituation`). Not looked at on a device.
 
 1. **One place explains the situation:** a single banner under the name and its badges says what is going on,
-   why, and what can be done about it. The docked « Membres » button never moves. Until O5 is built, a
-   change that waits while the approval is withdrawn shows under the banner of the status: two banners
-   (that case is not drawn).
+   why, and what can be done about it. The docked « Membres » button never moves.
+   **Two situations at once** (not drawn; decided on 29/12/2026 by delegation, to confirm with the owner):
+   still one banner. The state of the organisation comes first, with its tone, its title and its button. A
+   change that waits, or was refused, is its last paragraph: the title of its own banner, then its lines.
+   « Annuler la demande de changement » is then in the « … » menu (5.1), and another change is asked for in
+   « Modifier l'organisation ».
 
 | Situation | Tone | Title | Button |
 |---|---|---|---|
@@ -1479,7 +1480,9 @@ a refused organisation, or one whose approval was withdrawn, still shows the for
 | A new validation was asked for | Warning | « En attente de validation » | None |
 
 2. An educator sees the waiting change and the state, **without the button and without the reason**. An
-   ordinary member sees the state only. An accepted change has no banner: the new name is in place.
+   ordinary member sees the state only. When the page opens from a list, the banner waits for the page,
+   unless the organisation is closed: the list does not tell a refusal from a withdrawal, nor a first request
+   from one sent again. An accepted change has no banner: the new name is in place.
 3. **Asking for a change** starts in « Modifier l'organisation »: the name and the type are two quiet cells
    (4.24), then a sentence that says why they are locked, then « Demander un changement » (`tonal`, 44). While
    a request waits, the button is disabled and its reason sits just above it (« Une demande est déjà en
@@ -1708,7 +1711,7 @@ The same screens in the dark theme, drawn with the dark values of the charter (s
 | Screen templates | [charter-templates.png](mockups/charter-templates.png) |
 | Moments and mascot | [charter-moments.png](mockups/charter-moments.png) |
 
-**Organisations** (validated by the owner on 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); only O1, O2 and O3 are in code). Light iOS screens, with a dark
+**Organisations** (validated by the owner on 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); all in code). Light iOS screens, with a dark
 or an Android version where the file name says so. The scripts that draw them are in
 [mockups/src/organisation-changes](mockups/src/organisation-changes/README.md). A code is the name of the
 screen in the specification and in the tickets.
@@ -1810,7 +1813,7 @@ On 06/12/2026 the seven mock-up screens (Carte, Fil, Balade, Balade inscrit, Dis
 
 **Not done (design or code):**
 
-- **Administration of organisations, change of name or type, and what they bring to the components** ([ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)): what follows the answer in 6.8 (O4 and O5). Drawn and validated on 28/12/2026, no code yet. In code: the owner's request up to its wait (6.8, O1 to O3), the administration (6.4, 6.7, A1 to A7), and the components (4.1, 4.5, 4.8, 4.15, 4.17, 4.24). The new banner button also changed the banners that existed; none of this was looked at on a device.
+- **Administration of organisations, change of name or type, and what they bring to the components** ([ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)): all in code, that is the administration (6.4, 6.7, A1 to A7), what the owner, the educators and the members see (6.8, O1 to O5), and the components (4.1, 4.5, 4.8, 4.15, 4.17, 4.24). The new banner button also changed the banners that existed. Not done: none of this was looked at on a device.
 - **Zoom transition from a feed photo to the souvenir (7.1).** Not done: `Link.AppleZoom` is alpha and was evaluated on paper only (7.1); the photo opens the souvenir with the normal push.
 - **Other feed cards (new dog, birthday, care request)** keep their buttons; they are not moved to the one card pattern.
 - **Floating back and « … » of 5.1 on the detail screens other than the walk detail.** Not done: the dog, organisation, souvenir and care screens use the stack header, with the « … » at the right of the title or in the content header. The compact header after scroll is the system header (F1).

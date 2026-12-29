@@ -1117,10 +1117,13 @@ export const sheet = {
 /**
  * Native header metrics (charter 5.2). `sideReserve`: the width kept free at each side of the
  * centred title of an iOS form header, the size of the « Annuler » capsule plus its margin, so the
- * title stays centred and is cut with an ellipsis instead of being pushed aside.
+ * title stays centred instead of being pushed aside. A title that does not fit between the two
+ * shrinks down to `titleMinimumScale`, and is cut with an ellipsis beyond that.
  */
 export const headerMetrics = {
   sideReserve: 112,
+  /** The smallest scale of a form title that does not fit, before it is cut: 85 % of its size. */
+  titleMinimumScale: 0.85,
 } as const;
 
 /** Border widths (charter 3.5). */

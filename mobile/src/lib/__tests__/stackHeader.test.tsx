@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import { HeaderHeightContext } from 'expo-router/build/react-navigation/elements/index';
-import { Text as NativeText } from 'react-native';
+import { Dimensions, StyleSheet, Text as NativeText } from 'react-native';
 
 import { darkTheme, headerMetrics, lightTheme } from '@/theme';
 
@@ -66,6 +66,18 @@ describe('FormHeaderTitle', () => {
     const title = screen.getByText('Je peux garder des chiens');
     expect(title.props.numberOfLines).toBe(1);
     expect(headerMetrics.sideReserve).toBeGreaterThan(0);
+    expect(StyleSheet.flatten(title.props.style).maxWidth).toBe(
+      Dimensions.get('window').width - 2 * headerMetrics.sideReserve,
+    );
+  });
+
+  it('shrinks a title that does not fit before it is cut', async () => {
+    await renderWithTheme(<FormHeaderTitle>Demander un changement</FormHeaderTitle>);
+    const title = screen.getByText('Demander un changement');
+    expect(title.props.adjustsFontSizeToFit).toBe(true);
+    expect(title.props.minimumFontScale).toBe(headerMetrics.titleMinimumScale);
+    expect(headerMetrics.titleMinimumScale).toBe(0.85);
+    expect(title.props.numberOfLines).toBe(1);
   });
 });
 

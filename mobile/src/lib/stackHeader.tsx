@@ -10,8 +10,9 @@ import { borderWidths, detailTopBar, headerMetrics, type Theme } from '@/theme';
 
 /**
  * Centred title of an iOS form header: one line, kept clear of « Annuler » on both sides so the
- * system never shifts it off-centre (it moves a title that would touch the left item). A longer
- * title is cut with an ellipsis in the centre slot.
+ * system never shifts it off-centre (it moves a title that would touch the left item). A title
+ * that does not fit shrinks down to 85 % (`headerMetrics.titleMinimumScale`), and is cut with an
+ * ellipsis beyond that.
  */
 export function FormHeaderTitle({ children }: { children: string }) {
   const { width } = useWindowDimensions();
@@ -19,6 +20,8 @@ export function FormHeaderTitle({ children }: { children: string }) {
     <Text
       variant="subheading"
       numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={headerMetrics.titleMinimumScale}
       style={[detailTopBar.iosTitle, { maxWidth: width - 2 * headerMetrics.sideReserve }]}
     >
       {children}

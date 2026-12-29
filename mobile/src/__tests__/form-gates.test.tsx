@@ -4,6 +4,8 @@ import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library'
 import { sessionStore } from '@/auth/sessionStore';
 import { t } from '@/strings';
 import {
+  adminChangeRequestDetail,
+  adminOrganizationDetail,
   authResponse,
   careInDays,
   careRequestFixture,
@@ -32,6 +34,7 @@ const me = {
   photoThumbnailUrl: null,
   photoPlaceholder: null,
 };
+const changeRequest = adminChangeRequestDetail();
 const walk = walkDetail({ isOrganizer: true, organizer: me, startsAt: careInDays(10) });
 
 interface Form {
@@ -118,17 +121,50 @@ const forms: [string, Form][] = [
       notFoundTitle: t.organization.notFoundTitle,
     },
   ],
+  [
+    'a refusal of an organisation',
+    {
+      from: `/admin/organizations/${orgId}`,
+      url: `/admin/organizations/${orgId}/reject`,
+      path: `/api/v1/admin/organizations/${orgId}`,
+      body: adminOrganizationDetail(),
+      submit: t.adminOrganizations.sendRefusal,
+      notFoundTitle: t.organization.notFoundTitle,
+    },
+  ],
+  [
+    'a withdrawal of an approval',
+    {
+      from: `/admin/organizations/${orgId}`,
+      url: `/admin/organizations/${orgId}/withdraw`,
+      path: `/api/v1/admin/organizations/${orgId}`,
+      body: adminOrganizationDetail({ status: 'Approved', approvedAt: '2026-11-02T10:00:00Z' }),
+      submit: t.adminOrganizations.withdraw,
+      notFoundTitle: t.organization.notFoundTitle,
+    },
+  ],
+  [
+    'a refusal of a change request',
+    {
+      from: `/admin/organization-change-requests/${changeRequest.id}`,
+      url: `/admin/organization-change-requests/${changeRequest.id}/decline`,
+      path: `/api/v1/admin/organization-change-requests/${changeRequest.id}`,
+      body: changeRequest,
+      submit: t.adminOrganizations.sendRefusal,
+      notFoundTitle: t.states.missingTitle,
+    },
+  ],
 ];
 
 async function open(url: string, path: string, handler: MockHandler) {
   mockApi({
-    'GET /api/v1/me': () => ok(testUser),
+    'GET /api/v1/me': () => ok({ ...testUser, isAdmin: true }),
     'GET /api/v1/me/dogs': () => ok([testDog]),
     'GET /api/v1/me/blocks': () => ok([]),
     [`GET ${path}`]: handler,
   });
   // The tests move the clock by more than the life of an access token.
-  await sessionStore.set(authResponse({ expiresInMs: 24 * 3_600_000 }));
+  await sessionStore.set(authResponse({ expiresInMs: 24 * 3_600_000, user: { isAdmin: true } }));
   await renderRouter(APP_DIR, { initialUrl: url });
 }
 

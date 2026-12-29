@@ -1056,7 +1056,9 @@ Order, top to bottom:
 ### 5.2 Form
 
 1. Header: « Annuler » at the left and a centred title on iOS; a close icon at the left and a
-   left-aligned title on Android. Nothing at the right. **« Annuler » (#81, #89)** is plain `primary`
+   left-aligned title on Android. Nothing at the right. The iOS title is one line and stays centred: it
+   shrinks down to 85 % when it does not fit beside « Annuler » (`headerMetrics`), and is cut with an
+   ellipsis beyond that. **« Annuler » (#81, #89)** is plain `primary`
    text with no pill (a native header item with `variant: 'plain'` and `hidesSharedBackground`, label
    and tint `primary`); it was checked over the iOS 26 glass header in light and dark, at rest and over
    scrolled content, and is legible. The glass header itself is the system's (the mock-up draws a flat tinted bar), but its

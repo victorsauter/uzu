@@ -1,5 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Platform, StyleSheet, useColorScheme } from 'react-native';
 
 import type { OrganizationDetail } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
@@ -18,7 +18,7 @@ import { chooseFromMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, screenCalls, type MockHandler } from '@/test/mockApi';
 import { pressHeaderItem, spinnerNodes, topHeader } from '@/test/nodes';
 import { comeBackAfter, readableUntilFail } from '@/test/reread';
-import { lightColors } from '@/theme/tokens';
+import { darkColors, lightColors } from '@/theme/tokens';
 
 /**
  * The owner asks for another name or type, waits and may cancel (V2 §4.14, charter 6.8). One test per
@@ -77,6 +77,7 @@ function savedByAnEarlierVersion(): OrganizationDetail {
 afterEach(async () => {
   await act(() => sessionStore.clear());
   jest.restoreAllMocks();
+  jest.mocked(useColorScheme).mockReturnValue('light');
 });
 
 async function openAt(url: string, routes: Record<string, MockHandler>) {
@@ -344,6 +345,28 @@ describe('the request (O2)', () => {
     expect(note()).toBeNull();
   });
 
+  it('does not say « already waiting » of the request just sent, while the screen leaves', async () => {
+    let page = club();
+    // Opened by its address: nothing under it to go back to, so it stays on screen.
+    const { calls } = await openAt(requestUrl, {
+      [`GET ${orgPath}`]: () => ok(page),
+      [`POST ${requestsPath}`]: () => {
+        page = club({ changeRequest: nameRequest() });
+        return jsonResponse(page.changeRequest, 201);
+      },
+    });
+    await fireEvent.changeText(await screen.findByLabelText('Nouveau nom'), NEW_NAME);
+    const reads = () => calls.filter((c) => c.method === 'GET' && c.path === orgPath).length;
+    const before = reads();
+    await fireEvent.press(send());
+
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    await act(() => jest.advanceTimersByTimeAsync(100));
+    expect(screen).toHavePathname(requestUrl);
+    expect(note()).toBeNull();
+    expect(screen.queryByText(ALREADY)).toBeNull();
+  });
+
   it('is disabled when a request already waits', async () => {
     await openRequest(undefined, club({ changeRequest: nameRequest() }));
     await fireEvent.changeText(field(), 'Encore un autre nom');
@@ -465,6 +488,37 @@ describe('the request that waits, on the page (O3)', () => {
       minHeight: 44,
     });
     // The docked button does not move.
+    expect(button('Membres')).toBeEnabled();
+  });
+
+  it('keeps the outline of the button on the banner in the dark theme', async () => {
+    jest.mocked(useColorScheme).mockReturnValue('dark');
+    await openPage(club({ changeRequest: nameRequest() }));
+
+    expect(styleOf(bannerOf('Changement en attente')).backgroundColor).toBe(darkColors.warningSoft);
+    expect(styleOf(screen.getByText(SENT_NAME)).color).toBe(darkColors.warning);
+    expect(styleOf(cancelButton()!)).toMatchObject({
+      backgroundColor: darkColors.surface,
+      borderColor: darkColors.warning,
+    });
+  });
+
+  it('is the same banner on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await openPage(club({ changeRequest: nameRequest() }));
+
+    const all = texts();
+    const title = all.indexOf('Changement en attente');
+    expect(all.slice(title, title + 4)).toEqual([
+      'Changement en attente',
+      drawn(`Nouveau nom : ${NEW_NAME}`),
+      SENT_NAME,
+      'Annuler la demande',
+    ]);
+    expect(styleOf(cancelButton()!)).toMatchObject({
+      borderColor: lightColors.warning,
+      minHeight: 44,
+    });
     expect(button('Membres')).toBeEnabled();
   });
 

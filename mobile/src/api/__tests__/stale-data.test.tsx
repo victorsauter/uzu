@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
 
 import { useUpdateDog, useUploadDogPhoto } from '@/api/dogs';
+import { ApiError } from '@/api/errors';
 import {
   useCreateChangeRequest,
   useRequestMembership,
@@ -10,7 +11,7 @@ import {
   useWithdrawChangeRequest,
 } from '@/api/organizations';
 import { useUpdateProfile } from '@/api/profile';
-import type { UpdateDogRequest } from '@/api/types';
+import type { ProblemDetails, UpdateDogRequest } from '@/api/types';
 import { useRegisterDogs } from '@/api/walks';
 import { SessionProvider } from '@/auth';
 import { sessionStore } from '@/auth/sessionStore';
@@ -181,5 +182,29 @@ describe('mutations mark the views that show their data as stale', () => {
     await act(() => result.current.cancel.mutateAsync(request.id));
     expect(staleViews()).toEqual(['organization']);
     expect(page()).toEqual({ cached: true, changeRequest: null });
+  });
+
+  it('cancelling a request does not bring back a page refused for good (ADR 0079)', async () => {
+    const request = changeRequestFixture();
+    mockApi({
+      [`DELETE /api/v1/organizations/org-1/change-requests/${request.id}`]: () =>
+        new Response(null, { status: 204 }),
+    });
+    const { queryClient, wrapper } = setup();
+    const queryKey = ['organizations', 'org-1'];
+    const refusal = new ApiError({
+      kind: 'http',
+      status: 404,
+      problem: { code: 'organization.not_found' } as ProblemDetails,
+    });
+    queryClient.setQueryData(queryKey, { cached: true, changeRequest: request });
+    queryClient.getQueryCache().find({ queryKey })!.setState({ status: 'error', error: refusal });
+    const { result } = await renderHook(() => useWithdrawChangeRequest('org-1'), { wrapper });
+
+    await act(() => result.current.mutateAsync(request.id));
+
+    expect(queryClient.getQueryData(queryKey)).toEqual({ cached: true, changeRequest: null });
+    // The answer (204) does not prove that the page can be read: it keeps saying why it is closed.
+    expect(queryClient.getQueryState(queryKey)?.error).toBe(refusal);
   });
 });

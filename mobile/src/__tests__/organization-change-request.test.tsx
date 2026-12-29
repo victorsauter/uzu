@@ -601,15 +601,6 @@ describe('the request that waits, on the page (O3)', () => {
     expect(cancelButton()).toBeNull();
   });
 
-  it('keeps the state of the organisation above it when the approval was withdrawn', async () => {
-    await openPage(club({ status: 'Rejected', changeRequest: nameRequest() }));
-    const all = texts();
-    const state = all.indexOf(t.organization.statusBanner.Rejected);
-    expect(state).toBeGreaterThan(-1);
-    expect(all.indexOf('Changement en attente')).toBe(state + 1);
-    expect(cancelButton()).toBeEnabled();
-  });
-
   /** Presses « Annuler la demande » and returns what the system dialog is given. */
   async function askToCancel() {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});

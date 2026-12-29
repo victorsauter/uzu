@@ -17,6 +17,8 @@ public sealed class OrganizationDecisionTests(ApiFixture fixture) : Organization
 
     public static TheoryData<string> InvalidReasons => ["", "ab", "  ab  ", new string('a', 501)];
 
+    public static TheoryData<string> ShortestAndLongestReasons => ["abc", new string('é', 500)];
+
     private Task<Organization> StoredAsync(Guid id) =>
         WithDbAsync(db => db.Organizations.AsNoTracking().SingleAsync(o => o.Id == id, Ct));
 
@@ -96,17 +98,20 @@ public sealed class OrganizationDecisionTests(ApiFixture fixture) : Organization
         }
     }
 
-    [Fact]
-    public async Task The_longest_reason_is_kept_whole()
+    [Theory]
+    [MemberData(nameof(ShortestAndLongestReasons))]
+    public async Task The_shortest_and_the_longest_reasons_are_kept_whole(string reason)
     {
         var (owner, _) = await SignedInAsync("owner", "Owner");
-        var organization = await CreateOrganizationOkAsync(owner);
+        var organization = await ApprovedOrganizationAsync(owner);
+        var filed = await FileChangeOkAsync(owner, organization.Id, new { name = NewName });
         var (admin, _) = await AdminAsync();
-        var reason = new string('é', 500);
 
+        await DecidedAsync(await DeclineChangeAsync(admin, filed.Id, reason));
         await RejectAsync(admin, organization.Id, reason);
 
-        Assert.Equal(reason, (await GetOrganizationAsync(owner, organization.Id)).RejectionReason);
+        Assert.Equal(reason, (await StoredRequestAsync(filed.Id)).DecisionReason);
+        Assert.Equal(reason, (await StoredAsync(organization.Id)).RejectionReason);
     }
 
     [Fact]

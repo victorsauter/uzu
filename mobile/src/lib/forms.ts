@@ -1,6 +1,7 @@
 import { ApiError } from '@/api/errors';
 import type {
   CreateDogRequest,
+  CreateOrganizationChangeRequest,
   CreateOrganizationRequest,
   CreateWalkRequest,
   Dog,
@@ -388,16 +389,23 @@ export function isEmailAddress(value: string): boolean {
   return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(value);
 }
 
+/** The rule of the name, on a page being created and in a change request alike. */
+function organizationNameError(value: string): string | undefined {
+  const name = value.trim();
+  if (!name) return t.common.required;
+  if (name.length >= limits.organizationNameMin && name.length <= limits.organizationName) {
+    return undefined;
+  }
+  return format(t.organization.nameLength, {
+    min: limits.organizationNameMin,
+    max: limits.organizationName,
+  });
+}
+
 export function validateOrganization(values: OrganizationFormValues) {
   const errors: FieldErrors<keyof OrganizationFormValues> = {};
-  const name = values.name.trim();
-  if (!name) errors.name = t.common.required;
-  else if (name.length < limits.organizationNameMin || name.length > limits.organizationName) {
-    errors.name = format(t.organization.nameLength, {
-      min: limits.organizationNameMin,
-      max: limits.organizationName,
-    });
-  }
+  const nameError = organizationNameError(values.name);
+  if (nameError) errors.name = nameError;
   if (values.kind === null) errors.kind = t.common.required;
   if (values.description.trim().length > limits.organizationDescription) {
     errors.description = tooLong(limits.organizationDescription);
@@ -484,6 +492,38 @@ export function toUpdateOrganizationRequest(
     website: values.website.trim(),
     publicEmail: values.publicEmail.trim(),
   };
+}
+
+// ---- Change request of an approved organisation (ADR 0078)
+
+export interface ChangeRequestFormValues {
+  name: string;
+  kind: OrganizationKind;
+}
+
+export const changeRequestFields = ['name', 'kind'] as const;
+
+export function validateChangeRequest(values: ChangeRequestFormValues) {
+  const errors: FieldErrors<keyof ChangeRequestFormValues> = {};
+  const nameError = organizationNameError(values.name);
+  if (nameError) errors.name = nameError;
+  return errors;
+}
+
+/**
+ * The body of `POST /organizations/{id}/change-requests`: only what differs from `today`, names
+ * compared without the spaces around them, as the API does. `null` when nothing does.
+ */
+export function toChangeRequest(
+  values: ChangeRequestFormValues,
+  today: Pick<OrganizationDetail, 'name' | 'kind'>,
+): CreateOrganizationChangeRequest | null {
+  const name = values.name.trim();
+  const body: CreateOrganizationChangeRequest = {
+    ...(name !== today.name.trim() ? { name } : {}),
+    ...(values.kind !== today.kind ? { kind: values.kind } : {}),
+  };
+  return Object.keys(body).length > 0 ? body : null;
 }
 
 // ---- Report

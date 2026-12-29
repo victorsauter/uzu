@@ -12,6 +12,7 @@ import type {
   DogMyRole,
   Membership,
   MyMembership,
+  OrganizationChangeRequest,
   OrganizationDetail,
   OrganizationSummary,
   Participant,
@@ -375,6 +376,24 @@ export function organizationDetail(
     approvedAt: '2026-11-02T10:00:00Z',
     resubmittedAt: null,
     rejectionReason: null,
+    ...overrides,
+  };
+}
+
+/** A change request that waits: a new name for the organisation above, the kind unchanged. */
+export function changeRequestFixture(
+  overrides: Partial<OrganizationChangeRequest> = {},
+): OrganizationChangeRequest {
+  return {
+    id: 'c4a4c4a4-0000-4000-8000-000000000001',
+    previousName: 'Club canin du lac',
+    previousKind: 'Club',
+    requestedName: 'Amicale canine du lac',
+    requestedKind: 'Club',
+    status: 'Pending',
+    decisionReason: null,
+    createdAt: '2026-11-17T17:42:00Z',
+    decidedAt: null,
     ...overrides,
   };
 }

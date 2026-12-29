@@ -816,7 +816,7 @@ Complements V1 §4.6 (ADR 0054).
 | `Closed` organization | 409 `organization.closed`, as in V1 |
 
 - An administrator can open the page of an organization whatever its status (`GET /organizations/{id}`): it gives the name and kind to send back.
-- The name and kind of an approved organization now change only through an accepted change request (below). The administrator no longer corrects them in the database. The app has no screen for a request yet.
+- The name and kind of an approved organization now change only through an accepted change request (below). The administrator no longer corrects them in the database. The owner sends the request in the app; the administrators have no screen to answer it yet, only the API.
 
 **Change requests and administration of the organizations** (ADR 0078, DEV-226). Built in steps. What follows, up to the end of §4.14, exists only where this list says so. The screens are drawn, and the project owner validated the drawings on 28/12/2026 ([ADR 0080](adr/0080-organization-screens-validated-on-28-december-2026.md)); they are listed in the [UI charter](design/charter.md#12-mock-ups), section 12, by the codes used below (A1 to A7 for the administrator, O1 to O5 for the organization).
 
@@ -827,7 +827,8 @@ Complements V1 §4.6 (ADR 0054).
 | Cancellation of the waiting request when the organization closes | Built (API) |
 | Accepting and declining; the administrator's lists and the new `/admin` routes; the reason of a refusal or of a withdrawal (`rejectionReason`); asking for a new validation; `approvedAt` and `resubmittedAt` in a response; the other dates and the events; notifications (§4.15) | Built (API) |
 | Declined request in `changeRequest` | Built (API) |
-| Screens | Built later |
+| Screens of the owner and the educators: asking, waiting and cancelling (O1 to O3) | Built (app) |
+| The other screens (O4, O5, A1 to A7) | Built later |
 
 "By delegation" below marks a point the specification left open and that was decided on 29/12/2026 without the owner, who had delegated the choice: to confirm with them.
 
@@ -902,7 +903,7 @@ An ordinary member can open the page of their organization when it is not approv
 - **Dates before the feature.** An existing organization whose `rejectedAt`, `closedAt` or `lastApprovedAt` is not known (§3.1) returns the event of its status (`Rejected` or `ApprovalWithdrawn`, `Closed`, `Approved`) with `at` null, never `Submitted`, unless something dated happened to it since: that event then is the last one. With `at` null, its creation date gives its place in the list (default) and is not sent as the date of the event.
 - **The other dates of the screens** do not come from the last event. A row of « À valider », and « Créée par » (A4), show `resubmittedAt`, or `createdAt` when it is null: the last event may be a change request filed since. « Refusée le … » and « Validation retirée le … » in a banner (A4, A7) show `rejectedAt`. « Organisation validée le … » (A7) shows `lastApprovedAt`: `approvedAt` is only the first approval.
 - Nothing else counts: neither an edit of the page or its photos, nor a member who joins or leaves, nor a decision repeated without effect.
-- Asking for a change stays an event once the request is answered, withdrawn or cancelled, at the date it was sent: the organization does not go back to an older event. Neither the answer nor the withdrawal is an event (decided on 29/12/2026 by delegation, to confirm with the owner): an organization renamed a minute ago stands at the date its change was asked for.
+- Asking for a change stays an event once the request is answered, withdrawn or cancelled, at the date it was sent: the organization does not go back to an older event. Neither the answer, nor the withdrawal, nor the cancellation is an event (decided on 29/12/2026 by delegation, to confirm with the owner: "Still to settle"): an organization renamed a minute ago stands at the date its change was asked for.
 - A closed organization has no other last event than its closing, whatever was asked before (by delegation).
 - **State on the row:** « En attente », « Validée », « Refusée », « Validation retirée » (instead of « Refusée » when `approvedAt` is set) or « Fermée ». Added to it: « Changement demandé » while a change request waits, and « Renvoyée après un refus » on a `Pending` organization sent again.
 - A row also shows the name, the kind and the city; in « À valider », the owner's name; in « Changements demandés », what is asked, who asked and when.
@@ -931,7 +932,7 @@ An ordinary member can open the page of their organization when it is not approv
 - **Long lists.** `limit` is 100 at most and the lists of the administration have no cursor: beyond 100 organizations in a filter, the others cannot be reached, and « Toutes » gets there first. How a list or a count cut at 100 says so is not drawn. A search by name would help; it is not decided.
 - **Organization sent again without a recorded reason** (refused before the reasons existed). The badge « Renvoyée après un refus » tells it from a new one, since it depends on the new validation asked for, not on the reason. What the administrator reads in place of the date and the reason of the earlier refusal is not drawn.
 - **Text of an unknown date.** What a row, or the page of the organization, shows when the date of the refusal, of the withdrawal, of the approval or of the closing is not known (`at`, `rejectedAt` or `lastApprovedAt` null). It must not present the creation date as that date.
-- **An answered change request in « Toutes »: to confirm.** The validated rule is the last thing that happened, and its list names the request, not its answer. Built with the sending alone (decided on 29/12/2026 by delegation, to confirm with the owner). If the answer should move the organization to the top, its text is to be drawn.
+- **An answered or cancelled change request in « Toutes »: decided on 29/12/2026 by delegation, to confirm with the owner.** The validated rule is the last thing that happened, and its list names the request, not its answer. Only the sending is an event: an accepted, refused, withdrawn or cancelled request does not move the organization to the top. So an organization renamed a minute ago stands at the date its change was asked for, unless something else happened to it since. To confirm: is that enough, or should the answer count too, at its own date, and with which text?
 - **French texts written by analogy.** Those of the notifications for a kind alone, or a name and a kind (§4.15), were written on 29/12/2026 by delegation from the drawn ones: to confirm with the owner.
 - **Two situations at once.** What the owner's page says when a change request waits while the approval is withdrawn: only one banner is planned, and this case is not drawn.
 - **Cards of « Mes organisations ».** What the card shows for an organization refused, whose approval was withdrawn, or sent again. Not drawn: today it says « Refusée » for the first two.

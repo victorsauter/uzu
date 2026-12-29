@@ -16,9 +16,9 @@ export interface BannerProps {
   tone?: BannerTone;
   /**
    * A button under the message (« Ouvrir les réglages »): `surface` fill, `primary` label and an
-   * outline in the text colour of the banner, on every tone.
+   * outline in the text colour of the banner, on every tone. `loading`: what it does is under way.
    */
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; onPress: () => void; loading?: boolean };
   /** Announced when it appears (Android): the refusal of an action the person just made. */
   live?: boolean;
 }
@@ -78,6 +78,7 @@ export function Banner({ message, title, tone = 'danger', action, live }: Banner
               variant="onBanner"
               outline={text}
               label={action.label}
+              loading={action.loading}
               onPress={action.onPress}
             />
           </View>

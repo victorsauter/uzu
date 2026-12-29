@@ -399,18 +399,18 @@ on 04/12/2026) or « new ».
 
 - **Purpose:** an action. Capsule, label in sentence case, verb first.
 - **Maps to:** `Button.tsx`. **In code** (migration step B1): variants `primary`, `tonal`, `plain`,
-  `dangerSoft`, `danger`; sizes `sm`, `md` (default), `lg`; capsule; `icon`; the former `secondary` is
-  now `tonal`, with no alias.
+  `dangerSoft`, `danger`, and `onBanner` (only `Banner` uses it); sizes `sm`, `md` (default), `lg`;
+  capsule; `icon`; the former `secondary` is now `tonal`, with no alias.
 
 | Variant | Fill | Label | Use |
 |---|---|---|---|
 | `primary` | `primary` | `onPrimary` | The one primary action of the screen |
-| `tonal` | `primarySoft` | `primary` | Secondary action; replaces the outlined button |
+| `tonal` | `primarySoft` | `primary` | Secondary action; replaces the former outlined button. Two buttons keep an outline, below: on a banner and, in dark, on a warm-black coat block |
 | `plain` | none | `primary` | Low-emphasis action, text link in a row; target 44 |
 | `dangerSoft` | `dangerSoft` | `danger` | Reversible destructive action (« Retirer ma zone ») |
 | `danger` | `danger` | `onDanger` | Irreversible action, in its confirmation only (« Supprimer mon compte ») |
 | On a coat block | Light: `background` on fawn; on warm black a dark tonal `#3A291B` (the `coatButton` token, in code). Dark: `primary` on fawn; `tonal` with a 1 px `primary` outline at 40 % on warm black | Light: `text` on fawn; sand on warm black. Dark: as the `primary` and `tonal` variants | The button inside a coat block (section 4.7) |
-| On a banner (**Decided**, 28/12/2026, **not in code yet**) | `surface`, 1.5 outline (`borderWidths.control`) in the text colour of the banner | `primary` | The button inside a banner (section 4.15) |
+| `onBanner`, on a banner (**Decided**, 28/12/2026, **In code**) | `surface`, 1.5 outline (`borderWidths.control`) in the text colour of the banner | `primary` | The button inside a banner (section 4.15) |
 
 | Size | Height | Label | Horizontal padding |
 |---|---|---|---|
@@ -646,10 +646,10 @@ only (« Chaque semaine », « 8 places restantes »).
   large text). The hairline sits above each row but the first, drawn by the row, inset 16 plus
   the width of its icon (24) or avatar (44) plus 12; `ListGroup` only tells the row whether it is
   the first.
-- **Title on two lines (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet):** in the administrator's lists of
+- **Title on two lines (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); In code, `titleLines={2}`, no screen uses it yet):** in the administrator's lists of
   organisations the title takes up to two lines, then an ellipsis, because a name holds up to 80
-  characters and its end can tell two organisations apart. `ListRow` cuts every title after one line
-  today, and this stays the default. Under the title, one line of `caption` per fact, then the badges (4.5).
+  characters and its end can tell two organisations apart. One line stays the default of
+  `ListRow`. Under the title, one line of `caption` per fact, then the badges (4.5).
 - **Row of an earlier request (Decided, 28/12/2026; not in code yet):** what was asked (`label`), its date
   (`caption`, `textMuted`), the reason when there is one (`detail`, « Motif : … »), then the badge of the
   answer. Padding 12 and 16, no icon, no chevron: the row is not pressable, all it knows is on it.
@@ -783,23 +783,25 @@ are `info`. The mascot keeps its own colours in dark.
   follows 4.17. The places that do not follow the rule yet are listed in the ADR (known gaps): do not
   copy them.
   On the page of an organisation this banner sits just under the photos, above the name.
-- **Button of a banner (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet):** `surface` fill, `primary` label, 1.5
+- **Button of a banner (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); In code, `Button` `onBanner`):** `surface` fill, `primary` label, 1.5
   outline in the text colour of the banner (`danger`, `warning` or `info`); 44 high, as wide as the
-  text column of the banner, whatever its label. It applies to **every** banner that has a button,
-  « Réessayer » included. `Banner.tsx` still draws the `tonal` button, which nearly vanishes: its fill is
-  too close to the banner's. Ratios (WCAG formula), to be asserted in `theme.test.ts` with the change:
+  text column of the banner, whatever its label, and 12 under the text. It applies to **every** banner that
+  has a button, « Réessayer » included. The `tonal` button it replaced nearly vanished: its fill is too
+  close to the banner's. While what it does is under way it shows the spinner of 4.1 (`action.loading`).
+  Ratios (WCAG formula); `badges.test.tsx` asserts the outline and the label:
 
 | Pair | On `dangerSoft`, light / dark | On `warningSoft`, light / dark | On `infoSoft`, light / dark |
 |---|---|---|---|
-| `primarySoft` fill (today) | 1.05 / 1.01 | 1.05 / 1.10 | 1.31 / 1.07 |
+| `primarySoft` fill (before) | 1.05 / 1.01 | 1.05 / 1.10 | 1.31 / 1.07 |
 | `surface` fill alone | 1.24 / 1.25 | 1.25 / 1.39 | 1.55 / 1.36 |
 | Outline on the banner | 5.28 / 6.87 | 5.63 / 6.64 | 6.42 / 7.16 |
 
   The label (`primary` on `surface`) reaches 5.48 in light and 6.86 in dark. The outline is what makes the
   button readable as a button: the fill alone is not enough.
-- **Several paragraphs (Decided, 28/12/2026; not in code yet):** a banner may hold more than one paragraph,
+- **Several paragraphs (Decided, 28/12/2026; In code, `message` as a list):** a banner may hold more than one paragraph,
   8 apart (`spacing.sm`), under one title: the fact or the reason first, then what to do about it, then
-  what goes on meanwhile. The button closes it. Today a banner holds one text.
+  what goes on meanwhile. The button closes it. The text of a banner is in `body` under a title, in
+  `label` without one.
 - **A reason written by an administrator** is shown exactly as it was typed, after « Motif : », without
   added quotation marks.
 
@@ -831,9 +833,9 @@ are `info`. The mascot keeps its own colours in dark.
   shadow `0 -8 24`. Android: opaque `surface`, square, 1 px top `border` and a soft upward shadow
   (`0 -2 12`; dark `0 -6 18`). The mock-up wins over the former « glass » and « hairline » (#81, #82).
 - The last section title of the content must stay visible above it.
-- **Soft red main button (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet):** the main action of a form that only
+- **Soft red main button (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); In code, `variant: 'dangerSoft'`, no screen uses it yet):** the main action of a form that only
   takes something away, and that can be undone, is `dangerSoft` in the bar: « Retirer la validation ».
-  It is the only button of the bar. Today the bar knows `primary` and `tonal` only. Filled red stays for
+  It is the only button of the bar. Filled red stays for
   the irreversible (3.1).
 
 ### 4.18 Tab bar and create button
@@ -993,7 +995,7 @@ are `info`. The mascot keeps its own colours in dark.
   the label (`caption`, `textMuted`) over the value (`label`). `quiet` (default): `surfaceMuted` cells,
   radius 12, padding 12, 8 apart, two by two; a lone last cell takes the whole line. `tile`: the walk
   page (6.2).
-- **Highlighted cell (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet):** in a before / after grid, the
+- **Highlighted cell (Decided, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); In code, `highlighted`, no screen uses it yet):** in a before / after grid, the
   requested value is on `infoSoft` (sand), its label in `info`, its value in `text`; the current value
   stays quiet at its left. The label says which is which (« Nom actuel », « Nom demandé »), so that the
   colour is not the only cue.
@@ -1455,10 +1457,15 @@ behind the screens are in V2 §4.14.
 
 ### 6.8 Name, type and validation on the organisation's side
 
-**Decided** (28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)), drawn in the mock-ups O1 to O5 of section 12, **not in code yet**.
+**Decided** (28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)), drawn in the mock-ups O1 to O5 of section 12. **In code:** asking,
+waiting and cancelling (O1, O2, O3), that is the first row of the table, what point 2 says of a waiting
+change, and points 3 to 5. **Not in code yet:** the other rows of the table (O4, O5) and point 6;
+a refused organisation, or one whose approval was withdrawn, still shows the former banner of its status.
 
 1. **One place explains the situation:** a single banner under the name and its badges says what is going on,
-   why, and what can be done about it. The docked « Membres » button never moves.
+   why, and what can be done about it. The docked « Membres » button never moves. Until O5 is built, a
+   change that waits while the approval is withdrawn shows under the banner of the status: two banners
+   (that case is not drawn).
 
 | Situation | Tone | Title | Button |
 |---|---|---|---|
@@ -1698,7 +1705,7 @@ The same screens in the dark theme, drawn with the dark values of the charter (s
 | Screen templates | [charter-templates.png](mockups/charter-templates.png) |
 | Moments and mascot | [charter-moments.png](mockups/charter-moments.png) |
 
-**Organisations** (validated by the owner on 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); not in code yet). Light iOS screens, with a dark
+**Organisations** (validated by the owner on 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); only O1, O2 and O3 are in code). Light iOS screens, with a dark
 or an Android version where the file name says so. The scripts that draw them are in
 [mockups/src/organisation-changes](mockups/src/organisation-changes/README.md). A code is the name of the
 screen in the specification and in the tickets.
@@ -1800,7 +1807,7 @@ On 06/12/2026 the seven mock-up screens (Carte, Fil, Balade, Balade inscrit, Dis
 
 **Not done (design or code):**
 
-- **Administration of organisations, change of name or type, and what they bring to the components** ([ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)): sections 6.7 and 6.8, the section « Administration » (6.4), the button and the paragraphs of a banner (4.1, 4.15), the highlighted cell (4.24), the title on two lines and the row of an earlier request (4.8), the soft red button of the bar (4.17), the badges (4.5). Drawn and validated on 28/12/2026, no code yet. The new banner button also changes the banners of today.
+- **Administration of organisations, change of name or type, and what they bring to the components** ([ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md)): section 6.7, what follows the answer in 6.8 (O4 and O5), the section « Administration » (6.4), the row of an earlier request (4.8), the badges (4.5). Drawn and validated on 28/12/2026, no code yet. In code: the owner's request up to its wait (6.8, O1 to O3), and the components (4.1, 4.8, 4.15, 4.17, 4.24). The new banner button also changed the banners that existed; none of this was looked at on a device.
 - **Zoom transition from a feed photo to the souvenir (7.1).** Not done: `Link.AppleZoom` is alpha and was evaluated on paper only (7.1); the photo opens the souvenir with the normal push.
 - **Other feed cards (new dog, birthday, care request)** keep their buttons; they are not moved to the one card pattern.
 - **Floating back and « … » of 5.1 on the detail screens other than the walk detail.** Not done: the dog, organisation, souvenir and care screens use the stack header, with the « … » at the right of the title or in the content header. The compact header after scroll is the system header (F1).

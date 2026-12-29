@@ -247,7 +247,7 @@ The numbers must match those of production, and `select postgis_version()` must 
   3. **Decide on an organization.** `POST …/organizations/{id}/approve` with the name and kind you read, `{ "name": "…", "kind": "…" }` (409 `organization.changed_since_review` if they changed meanwhile: read it again), or `POST …/organizations/{id}/reject` with `{ "reason": "…" }`, 3 to 500 characters. `reject` on an approved organization withdraws its approval: page hidden, no new registration, weekly walks stopped, walks already planned kept under its name.
   4. **Decide on a change.** `POST …/organization-change-requests/{id}/accept` applies the name and kind together; `POST …/organization-change-requests/{id}/decline` takes a `{ "reason": "…" }`.
 
-  The owner receives each answer, with the reason as you wrote it: it can be read on a locked phone. Only an owner can ask for another name or kind (`POST /api/v1/organizations/{id}/change-requests`); an administrator cannot do it for them, and the app has no screen for it yet.
+  The owner receives each answer, with the reason as you wrote it: it can be read on a locked phone. Only an owner can ask for another name or kind, in the app (« Modifier l'organisation », then « Demander un changement »); an administrator cannot do it for them.
 - **Administrator token.** The `/admin` routes require an access token for your account (listed in `Admin__Emails`). The app does not display it. As a last resort, sign it yourself with the signing key, for 15 minutes, reading the key from the environment (never as a command argument):
 
   ```bash

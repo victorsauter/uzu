@@ -109,6 +109,15 @@ describe('SectionHeader compact', () => {
     expect(flat(screen.getByText('Participants'))).toMatchObject({ fontSize: 22 });
     expect(flat(screen.getByText('0 / 8'))).toMatchObject({ fontSize: 13 });
   });
+
+  it('draws the figure in label beside a title of 22 when asked (mock-up A2)', async () => {
+    await renderPart(
+      <SectionHeader title="À valider" figure="3" figureVariant="label" testID="h" />,
+    );
+    expect(flat(screen.getByText('À valider'))).toMatchObject({ fontSize: 22 });
+    expect(flat(screen.getByText('3'))).toMatchObject({ fontSize: 15, fontWeight: '600' });
+    expect(flat(screen.getByTestId('h'))).toMatchObject({ alignItems: 'baseline' });
+  });
 });
 
 describe('DetailScreen sheet', () => {

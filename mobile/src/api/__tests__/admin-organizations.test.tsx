@@ -12,6 +12,7 @@ import {
   walkDetail,
 } from '@/test/fixtures';
 import { mockApi, ok, type MockHandler } from '@/test/mockApi';
+import { readableUntilFail } from '@/test/reread';
 import { t } from '@/strings';
 
 import {
@@ -448,23 +449,27 @@ describe('a decision', () => {
 
   it('does not bring back a page refused for good (ADR 0079)', async () => {
     fillCache();
+    const page = readableUntilFail(() => adminOrganizationDetail({ id: ORG }));
+    page.fail(404, 'organization.not_found');
     mockApi({
-      [`GET ${organizationPath}`]: () => problemResponse(404, 'organization.not_found'),
+      [`GET ${organizationPath}`]: page.handler,
       [`POST ${organizationPath}/approve`]: () => ok(approved),
     });
-    await queryClient.refetchQueries({ queryKey: views.adminPage }).catch(() => undefined);
+    await queryClient.invalidateQueries({ queryKey: views.adminPage });
     const { result } = await renderHook(
       () => ({ page: useAdminOrganization(ORG), approve: useApproveOrganization(ORG) }),
       { wrapper },
     );
-    await waitFor(() => expect(result.current.page.isError).toBe(true));
-    const refusal = result.current.page.error;
+    const refusal = t.errors['organization.not_found'];
+    await waitFor(() => expect(errorMessage(result.current.page.error)).toBe(refusal));
 
+    // The read that follows the decision fails for a passing reason: it says nothing about access.
+    page.fail();
     await act(async () => {
       await result.current.approve.mutateAsync({ name: 'Club canin du lac', kind: 'Club' });
     });
     await waitFor(() => expect(result.current.page.isFetching).toBe(false));
-    expect(errorMessage(result.current.page.error)).toBe(errorMessage(refusal));
+    expect(errorMessage(result.current.page.error)).toBe(refusal);
   });
 
   it('does not wait for the views to be read again', async () => {
@@ -480,8 +485,9 @@ describe('a decision', () => {
     await act(async () => {
       await result.current.approve.mutateAsync({ name: 'Club canin du lac', kind: 'Club' });
     });
-    expect(result.current.page.data?.status).toBe('Approved');
-    expect(result.current.page.isFetching).toBe(true);
+    // The read never ends: the answer is on the page all the same.
+    await waitFor(() => expect(result.current.page.data?.status).toBe('Approved'));
+    await waitFor(() => expect(result.current.page.isFetching).toBe(true));
   });
 });
 

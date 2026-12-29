@@ -4,7 +4,7 @@ import { Alert, ScrollView } from 'react-native';
 import type { ReportStatus } from '@/api/enums';
 import type { AdminReport, AdminReportContent } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
-import { canRemoveContent, canRestoreContent, validateRemovalReason } from '@/lib/admin';
+import { canRemoveContent, canRestoreContent, validateAdminReason } from '@/lib/admin';
 import { enumLabel, format, t } from '@/strings';
 import {
   authResponse,
@@ -345,7 +345,7 @@ describe('a report about a person, a dog or a walk (V1)', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: `${format(t.admin.openProfile, { name: author.displayName })}, ${format(t.admin.roleDogMember, { role: enumLabel('DogMemberRole', 'Owner'), dog: 'Biscotte' })}`,
+        name: `${format(t.adminOrganizations.openProfile, { name: author.displayName })}, ${format(t.admin.roleDogMember, { role: enumLabel('DogMemberRole', 'Owner'), dog: 'Biscotte' })}`,
       }),
     );
     await waitFor(() => expect(screen).toHavePathname(`/users/${author.id}`));
@@ -416,7 +416,7 @@ describe('a report about a content', () => {
       const remove = await screen.findByRole('button', { name: t.admin.removeButton });
 
       await fireEvent.press(remove);
-      const tooShort = format(t.admin.removeReasonLength, { min: 3, max: 500 });
+      const tooShort = format(t.adminOrganizations.reasonLength, { min: 3, max: 500 });
       expect(await screen.findByText(tooShort)).toBeTruthy();
 
       await fireEvent.changeText(screen.getByLabelText(t.admin.removeReason), '  ab ');
@@ -703,10 +703,10 @@ describe('moderation helpers', () => {
   });
 
   it('accepts a reason of 3 to 500 characters once trimmed', () => {
-    expect(validateRemovalReason('')).toBeDefined();
-    expect(validateRemovalReason('  ab  ')).toBeDefined();
-    expect(validateRemovalReason(' abc ')).toBeUndefined();
-    expect(validateRemovalReason('a'.repeat(500))).toBeUndefined();
-    expect(validateRemovalReason('a'.repeat(501))).toBeDefined();
+    expect(validateAdminReason('')).toBeDefined();
+    expect(validateAdminReason('  ab  ')).toBeDefined();
+    expect(validateAdminReason(' abc ')).toBeUndefined();
+    expect(validateAdminReason('a'.repeat(500))).toBeUndefined();
+    expect(validateAdminReason('a'.repeat(501))).toBeDefined();
   });
 });

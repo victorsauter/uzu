@@ -7,39 +7,25 @@ import type {
   UserSummary,
 } from '@/api/types';
 import {
-  askedLines,
   besideStateBadges,
   earlierRequestTexts,
   lastEventText,
   requestBadge,
   stateBadge,
   waitingSinceText,
-  type BadgeText,
 } from '@/lib/adminOrganizations';
 import { formatSince } from '@/lib/dates';
 import { organizationStyle } from '@/lib/mapKinds';
 import { useGuardedRouter } from '@/lib/navigation';
+import { askedLines } from '@/lib/organizationChange';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
 import { Avatar } from './Avatar';
-import { Badge } from './Badge';
+import { BadgeLine, type BadgeText } from './BadgeLine';
 import { useListGroupPosition } from './ListGroup';
 import { ListRow } from './ListRow';
 import { Text } from './Text';
-
-/** Badges side by side, 4 apart, on as many lines as they need (charter 4.5). */
-export function BadgeLine({ badges }: { badges: readonly BadgeText[] }) {
-  const { spacing } = useTheme();
-  if (badges.length === 0) return null;
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-      {badges.map((badge) => (
-        <Badge key={badge.label} {...badge} />
-      ))}
-    </View>
-  );
-}
 
 /** One line of `caption` per fact, then the badges (charter 4.8), and the same read as one label. */
 function OrganizationRow({
@@ -128,18 +114,22 @@ export function AdminChangeRequestRow({
   request: AdminChangeRequest;
   onPress: () => void;
 }) {
+  const { waitingName, waitingKind } = t.organization.change;
   const who = request.requestedBy?.displayName ?? t.adminOrganizations.deletedAccount;
   return (
     <OrganizationRow
       name={request.organization.name}
       kind={request.organization.kind}
-      lines={[...askedLines(request), `${who} · ${formatSince(request.createdAt)}`]}
+      lines={[
+        ...askedLines(request, { name: waitingName, kind: waitingKind }),
+        `${who} · ${formatSince(request.createdAt)}`,
+      ]}
       onPress={onPress}
     />
   );
 }
 
-/** Who created, runs or asked: opens their profile. A deleted account has none, and says so. */
+/** Who created, runs, asked or is named by a report: opens their profile. A deleted account has none, and says so. */
 export function AdminPersonRow({ user, subtitle }: { user: UserSummary | null; subtitle: string }) {
   const router = useGuardedRouter();
   const avatar = (

@@ -7,6 +7,7 @@ import {
   adminChangeRequestDetail,
   adminOrganization,
   adminOrganizationDetail,
+  changeRequestFixture,
   organizationDetail,
   problemResponse,
   walkDetail,
@@ -33,6 +34,7 @@ import { adminKeys } from '../keys';
 import {
   declinedChangeRequest,
   hasLockedNameAndKind,
+  wasApprovedOnce,
   useResubmitOrganization,
   waitingChangeRequest,
 } from '../organizations';
@@ -564,8 +566,11 @@ describe('what the page of an organisation says of a change request', () => {
     const saved = rest as OrganizationDetail;
     expect(waitingChangeRequest(saved)).toBeNull();
     expect(declinedChangeRequest(saved)).toBeNull();
+    expect(wasApprovedOnce(saved)).toBe(false);
     expect(hasLockedNameAndKind(saved)).toBe(false);
     expect(hasLockedNameAndKind({ ...saved, status: 'Approved' })).toBe(true);
+    // A request that waits takes a first approval: the page then reads « Validation retirée ».
+    expect(wasApprovedOnce({ ...saved, changeRequest: changeRequestFixture() })).toBe(true);
   });
 
   it('locks the name and the kind of an organisation approved once, whatever its status', () => {

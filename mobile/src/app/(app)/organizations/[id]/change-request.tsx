@@ -17,6 +17,7 @@ import {
 import {
   changeRequestFields,
   limits,
+  organizationNameHint,
   serverFieldErrors,
   toChangeRequest,
   validateChangeRequest,
@@ -128,7 +129,7 @@ function ChangeRequestForm({
           value={values.name}
           onChangeText={(name) => set('name', name)}
           error={errors.name}
-          hint={`${today(organization.name)}\n${t.organization.nameHint}`}
+          hint={`${today(organization.name)}\n${organizationNameHint}`}
           maxLength={limits.organizationName}
         />
         <FieldFrame

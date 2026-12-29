@@ -23,6 +23,7 @@ import {
 } from '@/components';
 import {
   changeFacts,
+  isOutdatedChange,
   notWaitingText,
   refusedAcceptanceText,
   requestBadge,
@@ -85,6 +86,8 @@ function ChangeRequestContent({
 
   const texts = t.adminOrganizations;
   const params = { id: request.id };
+  // The page may not have been read again yet when the API says so.
+  const outdated = isOutdatedChange(request) || refusal === texts.changeOutdated;
   // Why it no longer waits says more than the refusal that made the page read it again.
   const banner = waiting ? refusal : notWaitingText(request, { me: me?.id, sawItWait });
 
@@ -108,6 +111,7 @@ function ChangeRequestContent({
               primary: {
                 label: texts.accept,
                 loading: accept.isPending,
+                disabled: outdated,
                 onPress: acceptChange,
               },
               secondary: {
@@ -115,6 +119,7 @@ function ChangeRequestContent({
                 disabled: accept.isPending,
                 onPress: () => router.push({ pathname: adminRoutes.declineChangeRequest, params }),
               },
+              reason: texts.changeOutdated,
             }
           : undefined
       }

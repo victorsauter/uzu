@@ -179,7 +179,12 @@ const undeclared: [string, () => Schema][] = [
   ['limits.homeAreaLabel', () => bodyField('HomeAreaRequest.label')],
   ['limits.reportFacts', () => bodyField('CreateReportRequest.facts')],
   ['reviewLimits.textMax', () => bodyField('CreateCareReviewRequest.text')],
-  ['REMOVAL_REASON_MAX', () => bodyField('RemoveContentRequest.reason')],
+  ['ADMIN_REASON_MAX', () => bodyField('RemoveContentRequest.reason')],
+  ['ADMIN_REASON_MAX (organization)', () => bodyField('RejectOrganizationRequest.reason')],
+  [
+    'ADMIN_REASON_MAX (change request)',
+    () => bodyField('DeclineOrganizationChangeRequestRequest.reason'),
+  ],
   ['COMMENT_MAX_LENGTH', () => bodyField('CreateCommentRequest.text')],
   ['MESSAGE_MAX_LENGTH', () => bodyField('CreateMessageRequest.text')],
   ['SEARCH_MAX_LENGTH', () => queryParameter('/search', 'q')],

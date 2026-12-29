@@ -2,15 +2,19 @@ import type { ReportStatus } from '@/api/enums';
 import type { AdminReport } from '@/api/types';
 import { enumLabel, format, plural, t } from '@/strings';
 
-/** Length of the reason sent to the author of a removed content (spec V2 §4.3), after trimming. */
-export const REMOVAL_REASON_MIN = 3;
-export const REMOVAL_REASON_MAX = 500;
+/**
+ * Length of the reason an administrator writes, after trimming: sent to the author of a removed
+ * content (spec V2 §4.3), or to the owner of an organisation (§4.14).
+ */
+export const ADMIN_REASON_MIN = 3;
+export const ADMIN_REASON_MAX = 500;
+export const adminReasonLimits = { min: ADMIN_REASON_MIN, max: ADMIN_REASON_MAX };
 
 /** The error to show under the reason field, or `undefined` when it is acceptable. */
-export function validateRemovalReason(reason: string): string | undefined {
+export function validateAdminReason(reason: string): string | undefined {
   const length = reason.trim().length;
-  return length < REMOVAL_REASON_MIN || length > REMOVAL_REASON_MAX
-    ? format(t.admin.removeReasonLength, { min: REMOVAL_REASON_MIN, max: REMOVAL_REASON_MAX })
+  return length < ADMIN_REASON_MIN || length > ADMIN_REASON_MAX
+    ? format(t.adminOrganizations.reasonLength, adminReasonLimits)
     : undefined;
 }
 

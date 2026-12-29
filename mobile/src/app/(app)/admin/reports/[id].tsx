@@ -16,33 +16,32 @@ import type { AdminReport, UserSummary } from '@/api/types';
 import { useSession } from '@/auth';
 import {
   AdminGate,
-  Avatar,
-  Badge,
+  AdminPersonRow,
+  BadgeLine,
   Banner,
   Button,
   Card,
   DetailScreen,
   ListGroup,
-  ListRow,
   PhotoGrid,
-  ReportStatusBadge,
   SectionHeader,
   SkeletonList,
   Text,
   TextField,
+  reportStatusBadge,
+  type BadgeText,
 } from '@/components';
 import {
-  REMOVAL_REASON_MAX,
+  ADMIN_REASON_MAX,
   canRemoveContent,
   canRestoreContent,
   closingMayErase,
   nextStatuses,
   reportSubject,
-  validateRemovalReason,
+  validateAdminReason,
 } from '@/lib/admin';
 import { confirmDestructive } from '@/lib/confirm';
 import { formatWalkStart } from '@/lib/dates';
-import { useGuardedRouter } from '@/lib/navigation';
 import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
 
@@ -84,10 +83,12 @@ function ReportDetail({ id }: { id: string }) {
             {actionError ? <Banner live message={actionError} /> : null}
             <Text variant="title">{enumLabel('ReportType', data.type)}</Text>
             <Text color="textMuted">{reportSubject(data)}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-              <ReportStatusBadge status={data.status} />
-              <Badge label={formatWalkStart(data.createdAt)} icon="clock" />
-            </View>
+            <BadgeLine
+              badges={[
+                reportStatusBadge(data.status),
+                { label: formatWalkStart(data.createdAt), icon: 'clock' },
+              ]}
+            />
           </View>
         ) : undefined
       }
@@ -121,29 +122,31 @@ function FactsCard({ report }: { report: AdminReport }) {
   );
 }
 
+/** « Contenu supprimé », « Retiré le … » or « Visible ». */
+function contentState(content: NonNullable<AdminReport['content']>): BadgeText {
+  if (!content.exists) return { label: t.admin.stateDeleted, tone: 'danger' };
+  if (!content.removedAt) return { label: t.admin.stateVisible };
+  return {
+    label: format(t.admin.stateRemoved, { date: formatWalkStart(content.removedAt) }),
+    tone: 'danger',
+  };
+}
+
 /** The reported content as it was (the copy kept with the report) and as it is now. */
 function ContentCard({ report }: { report: AdminReport }) {
-  const { spacing } = useTheme();
   const { content, contentKind } = report;
   if (!contentKind || !content) return null;
   return (
     <>
       <SectionHeader title={t.admin.contentTitle} />
       <Card>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          <Badge label={enumLabel('ReportContentKind', contentKind)} tone="primary" />
-          {!content.exists ? (
-            <Badge label={t.admin.stateDeleted} tone="danger" />
-          ) : content.removedAt ? (
-            <Badge
-              label={format(t.admin.stateRemoved, { date: formatWalkStart(content.removedAt) })}
-              tone="danger"
-            />
-          ) : (
-            <Badge label={t.admin.stateVisible} />
-          )}
-          {content.purged ? <Badge label={t.admin.statePurged} tone="warning" /> : null}
-        </View>
+        <BadgeLine
+          badges={[
+            { label: enumLabel('ReportContentKind', contentKind), tone: 'primary' },
+            contentState(content),
+            ...(content.purged ? [{ label: t.admin.statePurged, tone: 'warning' as const }] : []),
+          ]}
+        />
         {contentKind === 'Message' ? <Banner tone="info" message={t.admin.messagePrivacy} /> : null}
         <Text variant="label">{t.admin.snapshotTitle}</Text>
         <Text selectable color={report.contentSnapshot ? 'text' : 'textMuted'}>
@@ -163,41 +166,30 @@ function ContentCard({ report }: { report: AdminReport }) {
   );
 }
 
-function PersonRow({ user, role }: { user: UserSummary; role: string }) {
-  const router = useGuardedRouter();
-  return (
-    <ListRow
-      title={user.displayName}
-      subtitle={role}
-      accessibilityLabel={`${format(t.admin.openProfile, { name: user.displayName })}, ${role}`}
-      avatar={<Avatar name={user.displayName} photo={user} size="md" />}
-      onPress={() => router.push({ pathname: '/users/[id]', params: { id: user.id } })}
-    />
-  );
-}
-
 /** Everyone the report names, each with a link to their profile. */
 function PeopleCard({ report }: { report: AdminReport }) {
   const { spacing } = useTheme();
   const rows: ReactNode[] = [];
   if (report.reporter) {
-    rows.push(<PersonRow key="reporter" user={report.reporter} role={t.admin.roleReporter} />);
+    rows.push(
+      <AdminPersonRow key="reporter" user={report.reporter} subtitle={t.admin.roleReporter} />,
+    );
   }
   if (report.targetUser) {
     rows.push(
-      <PersonRow
+      <AdminPersonRow
         key="target"
         user={report.targetUser}
-        role={report.contentKind ? t.admin.roleAuthor : t.admin.roleReported}
+        subtitle={report.contentKind ? t.admin.roleAuthor : t.admin.roleReported}
       />,
     );
   }
   for (const member of report.targetDog?.members ?? []) {
     rows.push(
-      <PersonRow
+      <AdminPersonRow
         key={`dog-${member.user.id}`}
         user={member.user}
-        role={format(t.admin.roleDogMember, {
+        subtitle={format(t.admin.roleDogMember, {
           role: enumLabel('DogMemberRole', member.role),
           dog: report.targetDog?.name ?? '',
         })}
@@ -321,7 +313,7 @@ function RemoveContent({
 
   function ask() {
     onStart();
-    const found = validateRemovalReason(reason);
+    const found = validateAdminReason(reason);
     setReasonError(found);
     if (found) return;
     confirmDestructive({
@@ -345,7 +337,7 @@ function RemoveContent({
         }}
         error={reasonError}
         hint={t.admin.removeReasonHint}
-        maxLength={REMOVAL_REASON_MAX}
+        maxLength={ADMIN_REASON_MAX}
         multiline
       />
       <Button

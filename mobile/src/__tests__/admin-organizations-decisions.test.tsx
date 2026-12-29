@@ -69,8 +69,8 @@ const adminCalls = (calls: MockRequest[]) =>
     .map((call) => `${call.method} ${call.path}`);
 
 /** The danger banner that holds `text`: announced, on soft red. */
-function refusalBannerOf(text: string) {
-  let node = screen.getByText(text).parent;
+function refusalBannerOf(text: string | ReturnType<typeof screen.getByText>) {
+  let node = (typeof text === 'string' ? screen.getByText(text) : text).parent;
   while (node && node.props.accessibilityRole !== 'alert') node = node.parent;
   expect(node!.props.accessibilityLiveRegion).toBe('polite');
   expect(styleOf(node!).backgroundColor).toBe(lightColors.dangerSoft);
@@ -201,6 +201,7 @@ describe('a new organisation (A4)', () => {
     expect(button('Itinéraire')).toBeEnabled();
     expect(button('Appeler le 03 89 40 12 68')).toBeTruthy();
     expect(button('Ouvrir le site web https://troischenes-pension.fr')).toBeTruthy();
+    expect(styleOf(button('Appeler le 03 89 40 12 68')).minHeight).toBe(68);
     expect(screen.getAllByTestId('photo-thumbnail')).toHaveLength(3);
     // Nothing is missing, nothing was refused, and there is no menu.
     expect(screen.queryByText('Ce qui manque sur la page')).toBeNull();
@@ -1008,19 +1009,56 @@ describe('« Accepter » (A5)', () => {
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
+  const OUTDATED =
+    'Le nom ou le type a changé depuis cette demande. Tu ne peux plus l’accepter, seulement la refuser.';
+  /** The organisation was renamed since the request was sent. */
+  const outdated = () => {
+    const request = change();
+    return {
+      ...request,
+      organization: { ...request.organization, name: 'Keller et associés' },
+    };
+  };
+
   it('says that a request made under other values can only be refused', async () => {
-    const outdated = change();
-    outdated.organization = { ...outdated.organization, name: 'Keller et associés' };
-    await openChange(outdated, {
-      [`POST ${changePath}/accept`]: () =>
-        problemResponse(409, 'organization.changed_since_review'),
-    });
+    const { calls } = await openChange(outdated());
     expect(cell('Nom actuel', 'Keller et associés')).toBeTruthy();
+    // Known before pressing: the button is disabled, and its reason sits just above it.
+    expect(button('Accepter')).toBeDisabled();
+    expect(note()).toHaveTextContent(OUTDATED);
+    expect(button('Refuser')).toBeEnabled();
     await fireEvent.press(button('Accepter'));
-    const message =
-      'Le nom ou le type a changé depuis cette demande. Tu ne peux plus l’accepter, seulement la refuser.';
-    await screen.findByText(message);
-    refusalBannerOf(message);
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
+  it.each([
+    ['the page shows the new values', true],
+    ['the page cannot be read again', false],
+  ])('learns it from the refusal: %s', async (_, readable) => {
+    let request = change();
+    let failing = false;
+    await openChange(request, {
+      [`GET ${changePath}`]: () =>
+        failing ? problemResponse(429, 'rate_limit.exceeded') : ok(request),
+      [`POST ${changePath}/accept`]: () => {
+        request = outdated();
+        failing = !readable;
+        return problemResponse(409, 'organization.changed_since_review');
+      },
+    });
+    expect(button('Accepter')).toBeEnabled();
+    expect(note()).toBeNull();
+    await fireEvent.press(button('Accepter'));
+    await waitFor(() => expect(button('Accepter')).toBeDisabled());
+    await settle();
+    // The refusal of the press stays in the banner; the button says why it is disabled.
+    refusalBannerOf(screen.getAllByText(OUTDATED)[0]!);
+    expect(screen.getAllByText(OUTDATED)).toHaveLength(2);
+    expect(Boolean(screen.queryByLabelText(drawn('Nom actuel : Keller et associés')))).toBe(
+      readable,
+    );
+    expect(note()).toHaveTextContent(OUTDATED);
+    expect(button('Accepter')).toBeDisabled();
     expect(button('Refuser')).toBeEnabled();
   });
 

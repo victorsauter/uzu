@@ -29,8 +29,8 @@ export const notificationTypes = [
   // (`uzu://admin/organization-change-requests/<id>`).
   'organization_submitted',
   'organization_change_requested',
-  // Administrators only (ADR 0036): carries `uzu://admin/reports/<id>`, which opens the report in the
-  // moderation screen (spec V2 §4.3).
+  // Administrators only (ADR 0036): carries `uzu://admin/reports/<id>`, which opens the report in
+  // « Signalements » (spec V2 §4.3).
   'report_created',
   // Sent to the author of a removed content (ADR 0049): shown by the system, the content no longer opens.
   'content_removed',
@@ -122,8 +122,11 @@ const careTypes: readonly NotificationType[] = [
 const reviewTypes: readonly NotificationType[] = ['review_published'];
 
 /**
- * The only links a notification may carry: `uzu://walks/<id>`, `uzu://organizations/<id>`,
- * `uzu://users/<id>`, `uzu://souvenirs/<id>` and `uzu://friends` (the scheme is `APP_URL_SCHEME`).
+ * The only links a notification may carry (the scheme is `APP_URL_SCHEME`): `uzu://walks/<id>`,
+ * `uzu://organizations/<id>`, `uzu://souvenirs/<id>`, `uzu://dogs/<id>`, `uzu://users/<id>`,
+ * `uzu://friends`, `uzu://care-requests/<id>`, `uzu://cares/<id>`, `uzu://reviews/<userId>`,
+ * `uzu://conversations/<id>` and, for administrators only, `uzu://admin/reports/<id>`,
+ * `uzu://admin/organizations/<id>` and `uzu://admin/organization-change-requests/<id>`.
  */
 const WALK_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/walks\\/([A-Za-z0-9-]{1,64})\\/?$`);
 const ORGANIZATION_URL = new RegExp(

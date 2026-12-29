@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
@@ -14,38 +14,32 @@ import {
   waitingChangeRequest,
 } from '@/api/organizations';
 import { isRefusedForGood } from '@/api/refusals';
-import type { OrganizationChangeRequest, OrganizationDetail, Photo } from '@/api/types';
+import type { OrganizationChangeRequest, OrganizationDetail } from '@/api/types';
 import {
   ActionMenu,
   Avatar,
-  Badge,
   Banner,
-  Button,
-  Card,
   DetailScreen,
   InlineLoading,
   ListGroup,
   ListRow,
-  PhotoGrid,
-  PinMarker,
+  OrganizationAddress,
+  OrganizationContact,
+  OrganizationGallery,
+  OrganizationHeader,
   SectionHeader,
   SkeletonList,
-  StyledMapView,
   Text,
   WalkCard,
   type ActionMenuAction,
+  type BadgeText,
 } from '@/components';
-import { regionAround } from '@/lib/geo';
 import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
-import { organizationStyle } from '@/lib/mapKinds';
-import { mailtoUrl, openExternal, openMapsAt, telUrl, websiteUrl } from '@/lib/linking';
-import { askedChange, organizationSituation } from '@/lib/organizationSituation';
+import { askedChange } from '@/lib/organizationChange';
+import { organizationSituation } from '@/lib/organizationSituation';
 import { reportHref } from '@/lib/report';
-import { enumLabel, format, plural, t } from '@/strings';
+import { enumLabel, format, t } from '@/strings';
 import { useTheme } from '@/theme';
-
-/** The columns of the gallery: one photo large, two side by side, more in a grid of three. */
-const galleryColumns = (count: number) => (count === 1 ? 1 : count === 2 ? 2 : 3);
 
 /** An organisation: who runs it, its next walks, and my membership. */
 export default function OrganizationDetailScreen() {
@@ -82,127 +76,6 @@ export default function OrganizationDetailScreen() {
       partial={organization.isPlaceholderData}
       pull={pull}
     />
-  );
-}
-
-/**
- * The address: the exact pin on a small fixed map, the label the owner wrote, and « Ouvrir dans
- * Plans » (the phone's maps app). Nothing at all when the owner gave neither point nor label.
- */
-function AddressSection({ organization }: { organization: OrganizationDetail }) {
-  const { radii, spacing, mapPicker } = useTheme();
-  const { latitude, longitude, addressLabel } = organization;
-  const point = latitude !== null && longitude !== null ? { latitude, longitude } : null;
-  if (!point && !addressLabel) return null;
-  const place = addressLabel ?? organization.name;
-
-  return (
-    <View>
-      <SectionHeader first title={t.organization.addressTitle} />
-      <Card style={{ gap: spacing.md }}>
-        {point ? (
-          <View style={{ height: mapPicker.height, borderRadius: radii.md, overflow: 'hidden' }}>
-            <StyledMapView
-              testID="organization-map"
-              accessibilityLabel={format(t.organization.addressMapA11y, {
-                name: organization.name,
-              })}
-              style={{ flex: 1 }}
-              initialRegion={regionAround(point, 0.01)}
-              scrollEnabled={false}
-              zoomEnabled={false}
-              rotateEnabled={false}
-              pitchEnabled={false}
-            >
-              <PinMarker
-                kind={organizationStyle(organization.kind)}
-                pinTestID="organization-pin"
-                coordinate={point}
-                title={place}
-              />
-            </StyledMapView>
-          </View>
-        ) : null}
-        {addressLabel ? <Text>{addressLabel}</Text> : null}
-        {point ? (
-          <Button
-            label={
-              Platform.OS === 'ios' ? t.organization.openInMaps : t.organization.openInMapsAndroid
-            }
-            variant="tonal"
-            onPress={() => {
-              void openMapsAt(point, place).then((opened) => {
-                if (!opened) Alert.alert(t.organization.openInMapsFailed);
-              });
-            }}
-          />
-        ) : null}
-      </Card>
-    </View>
-  );
-}
-
-/**
- * The contact actions: call, open the website, write an e-mail, as the rows of one grouped list.
- * Each one appears only when the owner filled the field, and hands over to the system (phone,
- * browser, mail app).
- */
-function ContactSection({ organization }: { organization: OrganizationDetail }) {
-  const phone = organization.phone?.trim();
-  const website = organization.website?.trim();
-  const email = organization.publicEmail?.trim();
-  const phoneUrl = phone ? telUrl(phone) : null;
-  const siteUrl = website ? websiteUrl(website) : null;
-
-  const actions: { key: string; title: string; value: string; a11y: string; url: string }[] = [];
-  if (phone && phoneUrl) {
-    actions.push({
-      key: 'phone',
-      title: t.organization.call,
-      value: phone,
-      a11y: format(t.organization.callA11y, { phone }),
-      url: phoneUrl,
-    });
-  }
-  if (website && siteUrl) {
-    actions.push({
-      key: 'website',
-      title: t.organization.openWebsite,
-      value: website,
-      a11y: format(t.organization.openWebsiteA11y, { website }),
-      url: siteUrl,
-    });
-  }
-  if (email) {
-    actions.push({
-      key: 'email',
-      title: t.organization.writeEmail,
-      value: email,
-      a11y: format(t.organization.writeEmailA11y, { email }),
-      url: mailtoUrl(email),
-    });
-  }
-  if (actions.length === 0) return null;
-
-  return (
-    <View>
-      <SectionHeader first title={t.organization.contactTitle} />
-      <ListGroup>
-        {actions.map((action) => (
-          <ListRow
-            key={action.key}
-            title={action.title}
-            subtitle={action.value}
-            accessibilityLabel={action.a11y}
-            onPress={() => {
-              void openExternal(action.url).then((opened) => {
-                if (!opened) Alert.alert(t.organization.contactOpenFailed);
-              });
-            }}
-          />
-        ))}
-      </ListGroup>
-    </View>
   );
 }
 
@@ -249,6 +122,8 @@ function OrganizationContent({
     partial && organization.status !== 'Closed'
       ? null
       : organizationSituation(organization, { owner, staff });
+  // Asked for in the « … » menu: the banner first explains the state of the organisation.
+  const cancellingFromMenu = withdrawChange.isPending && !approved;
   const onError = (e: unknown) => setError(errorMessage(e));
 
   function confirmWithdraw() {
@@ -274,6 +149,8 @@ function OrganizationContent({
   }
 
   function confirmCancelChange(waiting: OrganizationChangeRequest) {
+    // Already being sent: the menu may have been open since before.
+    if (withdrawChange.isPending) return;
     const texts = t.organization.change;
     setError(null);
     confirmDestructive({
@@ -287,6 +164,18 @@ function OrganizationContent({
       onConfirm: () => withdrawChange.mutate(waiting.id, { onError }),
     });
   }
+
+  const badges: BadgeText[] = [
+    ...(partial
+      ? []
+      : [{ tone: 'primary' as const, label: enumLabel('OrganizationKind', organization.kind) }]),
+    ...(isMember
+      ? [{ tone: 'info' as const, label: enumLabel('MembershipRole', membership.role) }]
+      : []),
+    ...(requestPending
+      ? [{ tone: 'info' as const, icon: 'clock' as const, label: t.organization.requested }]
+      : []),
+  ];
 
   /** The button of the banner under the name: only the owner has one. */
   const situationActions = {
@@ -347,7 +236,7 @@ function OrganizationContent({
     : [
         ...(owner ? [{ id: 'edit', label: t.organization.edit }] : []),
         // The banner explains the state of the organisation first: its button is not this one.
-        ...(changeRequest && !approved
+        ...(changeRequest && !approved && !withdrawChange.isPending
           ? [
               {
                 id: 'cancel-change',
@@ -377,45 +266,21 @@ function OrganizationContent({
       actionBar={actionBar}
       media={
         !partial && organization.photos.length > 0 ? (
-          // Edge to edge: the container clips the outer hairline of the grid.
-          <View style={{ overflow: 'hidden' }}>
-            <PhotoGrid
-              photos={organization.photos}
-              columns={galleryColumns(organization.photos.length)}
-              flush
-              // The owner manages the photos in the edit form; anyone else may report one.
-              onReport={
-                owner
-                  ? undefined
-                  : (photo: Photo) => router.push(reportHref('photo', photo.id, organization.name))
-              }
-            />
-          </View>
+          <OrganizationGallery
+            photos={organization.photos}
+            // The owner manages the photos in the edit form; anyone else may report one.
+            onReport={
+              owner
+                ? undefined
+                : (photo) => router.push(reportHref('photo', photo.id, organization.name))
+            }
+          />
         ) : undefined
       }
       header={
         <View style={{ gap: spacing.lg }}>
           {error ? <Banner live message={error} /> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
-            <View style={{ flex: 1, gap: spacing.xs }}>
-              <Text variant="title">{organization.name}</Text>
-              <Text color="textMuted">
-                {[organization.city, plural(t.organization.memberCount, organization.memberCount)]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-                {partial ? null : (
-                  <Badge tone="primary" label={enumLabel('OrganizationKind', organization.kind)} />
-                )}
-                {isMember ? (
-                  <Badge tone="info" label={enumLabel('MembershipRole', membership.role)} />
-                ) : null}
-                {requestPending ? (
-                  <Badge tone="info" icon="clock" label={t.organization.requested} />
-                ) : null}
-              </View>
-            </View>
+          <OrganizationHeader organization={organization} badges={badges}>
             {menuActions.length > 0 ? (
               <ActionMenu
                 testID="organization-menu"
@@ -424,7 +289,7 @@ function OrganizationContent({
                 onAction={onMenuAction}
               />
             ) : null}
-          </View>
+          </OrganizationHeader>
 
           {situation ? (
             <Banner
@@ -434,6 +299,8 @@ function OrganizationContent({
               action={situation.action ? situationActions[situation.action] : undefined}
             />
           ) : null}
+          {/* The banner has no button for this one: nothing else would say that it is being sent. */}
+          {cancellingFromMenu ? <InlineLoading /> : null}
 
           <Text>{organization.description || t.organization.noDescription}</Text>
 
@@ -452,8 +319,8 @@ function OrganizationContent({
         </View>
       ) : (
         <View style={{ gap: spacing.xl, marginTop: spacing.xl }}>
-          <AddressSection organization={organization} />
-          <ContactSection organization={organization} />
+          <OrganizationAddress {...organization} />
+          <OrganizationContact {...organization} />
 
           <View>
             <SectionHeader first title={t.organization.educators} />

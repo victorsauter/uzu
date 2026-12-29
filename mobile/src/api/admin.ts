@@ -16,7 +16,7 @@ export const REPORTS_LIMIT = 100;
 /**
  * True when the signed-in account is an administrator (`MeResponse.isAdmin`, ADR 0020). The fresh
  * `GET /me` wins over the user kept in the session: an account can lose the role between two
- * launches. Screens of the moderation area show nothing and ask nothing when it is false.
+ * launches. Screens of the administration show nothing and ask nothing when it is false.
  */
 export function useIsAdmin(): boolean {
   const { user } = useSession();
@@ -69,7 +69,7 @@ export function useUpdateReportStatus(id: string) {
       unwrap(
         api.PATCH('/api/v1/admin/reports/{id}', { params: { path: { id } }, body: { status } }),
       ),
-    meta: { invalidates: [adminKeys.all] },
+    meta: { invalidates: [adminKeys.reports] },
     onSuccess: saved,
   });
 }
@@ -88,7 +88,7 @@ export function useRemoveReportContent(id: string) {
           body: { reason },
         }),
       ),
-    meta: { invalidates: [adminKeys.all] },
+    meta: { invalidates: [adminKeys.reports] },
     onSuccess: saved,
   });
 }
@@ -99,7 +99,7 @@ export function useRestoreReportContent(id: string) {
   return useMutation({
     mutationFn: () =>
       unwrap(api.POST('/api/v1/admin/reports/{id}/restore-content', { params: { path: { id } } })),
-    meta: { invalidates: [adminKeys.all] },
+    meta: { invalidates: [adminKeys.reports] },
     onSuccess: saved,
   });
 }
@@ -114,6 +114,6 @@ export function useSetUserSuspended() {
           { params: { path: { id: userId } } },
         ),
       ),
-    meta: { invalidates: [adminKeys.all] },
+    meta: { invalidates: [adminKeys.reports] },
   });
 }

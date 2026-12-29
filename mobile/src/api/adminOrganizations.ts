@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { api, unwrap } from './client';
-import type { AdminOrganizationFilter } from './enums';
+import type { AdminOrganizationFilter, RejectableOrganizationStatus } from './enums';
 import { adminKeys, organizationKeys } from './keys';
 import { organizationDecided } from './organizations';
 import { setDataKeepingRefusal } from './refusals';
@@ -189,16 +189,18 @@ export function useApproveOrganization(id: string) {
 
 /**
  * « Refuser » and « Retirer la validation »: the same call, with a reason of 3 to 500 characters that
- * the owner receives. An organisation already refused keeps its first reason.
+ * the owner receives. `expectedStatus` tells them apart: refused when it is no longer the status of the
+ * organisation (409 `organization.decided_meanwhile`), and the page is then read again. An
+ * organisation already refused keeps its first reason.
  */
-export function useRejectOrganization(id: string) {
+export function useRejectOrganization(id: string, expectedStatus: RejectableOrganizationStatus) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (reason: string) =>
       unwrap(
         api.POST('/api/v1/admin/organizations/{id}/reject', {
           params: { path: { id } },
-          body: { reason },
+          body: { reason, expectedStatus },
         }),
       ),
     meta: { invalidates: [...refusedDecisionKeys, organizationKeys.detail(id)] },

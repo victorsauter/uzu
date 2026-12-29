@@ -84,6 +84,7 @@ public static class ErrorCodes
     // Name and kind of an organisation approved once (V2 spec §4.14, ADR 0078).
     public const string OrganizationReviewRequired = "organization.review_required";
     public const string OrganizationChangedSinceReview = "organization.changed_since_review";
+    public const string OrganizationDecidedMeanwhile = "organization.decided_meanwhile";
     public const string OrganizationNotRejected = "organization.not_rejected";
 
     // Requests to change that name or kind (V2 spec §4.14, ADR 0078).

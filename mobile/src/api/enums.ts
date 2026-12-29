@@ -105,6 +105,8 @@ export type OrganizationChangeRequestStatus =
 export type OrganizationEventKind = components['schemas']['OrganizationEventKind'];
 /** `status` of `GET /admin/organizations`: a status, or `All`. */
 export type AdminOrganizationFilter = components['schemas']['AdminOrganizationFilter'];
+/** The status an administrator read: `Pending` to refuse, `Approved` to withdraw the approval. */
+export type RejectableOrganizationStatus = components['schemas']['RejectableOrganizationStatus'];
 export type PlaceKind = components['schemas']['PlaceKind'];
 export type MembershipRole = EnumValue<'MembershipRole'>;
 export type MembershipStatus = EnumValue<'MembershipStatus'>;

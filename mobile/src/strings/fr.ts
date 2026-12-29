@@ -2290,6 +2290,9 @@ export const fr = {
       'Le nom et le type d’une organisation déjà validée ne peuvent plus être modifiés directement. Pour en changer, passe par « Demander un changement ».',
     'organization.changed_since_review':
       'Le nom ou le type a changé depuis que tu as ouvert cette page. Relis-la avant de décider.',
+    // The forms that send it say it for their own decision (`notToRefuse`, `notToWithdraw`).
+    'organization.decided_meanwhile':
+      'L’état de cette organisation a changé depuis que tu as ouvert cette page. Relis-la avant de décider.',
     'organization.not_rejected':
       'Cette organisation n’est plus refusée : tu n’as pas besoin de demander une nouvelle validation.',
     'organization.photo_limit':

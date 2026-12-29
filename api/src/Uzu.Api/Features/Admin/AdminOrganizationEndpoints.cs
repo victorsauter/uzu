@@ -42,7 +42,7 @@ internal static class AdminOrganizationEndpoints
 
         group.MapPost("/organizations/{id:guid}/reject", RejectOrganization)
             .WithName("adminRejectOrganization")
-            .WithSummary("Refuse an organisation, or withdraw its approval, with a reason sent to its owner. Idempotent: the first reason stays.")
+            .WithSummary("Refuse an organisation, or withdraw its approval, with a reason sent to its owner; refused if its status is no longer the one that was read. Idempotent: the first reason stays.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -102,6 +102,13 @@ internal static class AdminOrganizationEndpoints
         AdminOrganizationFilter.Closed => OrganizationStatus.Closed,
         AdminOrganizationFilter.All => null,
         _ => throw new ArgumentOutOfRangeException(nameof(filter), filter, null),
+    };
+
+    private static OrganizationStatus StatusOf(RejectableOrganizationStatus status) => status switch
+    {
+        RejectableOrganizationStatus.Pending => OrganizationStatus.Pending,
+        RejectableOrganizationStatus.Approved => OrganizationStatus.Approved,
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
     };
 
     private static async Task<Results<Ok<AdminOrganizationDetailResponse>, ProblemHttpResult>> GetOrganization(
@@ -208,6 +215,9 @@ internal static class AdminOrganizationEndpoints
     /// Refuses an organisation, or withdraws its approval. It disappears from other users' view; its walks and members are
     /// kept, its waiting change request too, and so is the date of its first approval, which keeps its name and kind locked.
     /// No walk is locked here: walks come before organisations in the lock order (ADR 0078).
+    /// The status the administrator read is compared with the current one after the lock: a refusal never withdraws an
+    /// approval given meanwhile, and a withdrawal never refuses an organisation sent again meanwhile. An organisation already
+    /// rejected is what both ask for: a repeat, or the slower of two administrators, changes nothing.
     /// </summary>
     private static async Task<Results<Ok<AdminOrganizationResponse>, ProblemHttpResult>> RejectOrganization(
         Guid id,
@@ -227,6 +237,13 @@ internal static class AdminOrganizationEndpoints
         }
 
         var alreadyRejected = organization.Status == OrganizationStatus.Rejected;
+        if (!alreadyRejected && organization.Status != StatusOf(request.ExpectedStatus))
+        {
+            return Problems.Conflict(
+                ErrorCodes.OrganizationDecidedMeanwhile,
+                "The status of the organisation changed since it was read.");
+        }
+
         if (!alreadyRejected)
         {
             organization.Reject(request.Reason.Trim(), timeProvider.GetUtcNowMicroseconds());

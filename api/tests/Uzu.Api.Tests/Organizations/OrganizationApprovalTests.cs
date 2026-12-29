@@ -271,7 +271,7 @@ public sealed class OrganizationApprovalTests(ApiFixture fixture) : Organization
         var response = await WhileTheRowIsHeldAsync(
             organization.Id,
             o => o.Status = OrganizationStatus.Closed,
-            () => RejectOrganizationAsync(admin, organization.Id));
+            () => RejectOrganizationAsync(admin, organization.Id, "Pending"));
 
         await AssertProblemAsync(response, HttpStatusCode.Conflict, "organization.closed");
         Assert.Equal(OrganizationStatus.Closed, (await StoredAsync(organization.Id)).Status);

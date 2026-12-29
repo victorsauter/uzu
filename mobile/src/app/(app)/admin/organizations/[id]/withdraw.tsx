@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { useAdminOrganization, useRejectOrganization } from '@/api/adminOrganizations';
+import { useAdminOrganization } from '@/api/adminOrganizations';
 import { useRefusedAtOpening } from '@/api/refusals';
 import type { AdminOrganizationDetail } from '@/api/types';
 import { AdminGate, BulletList, Card, DecisionForm, FormScreen, SectionHeader } from '@/components';
 import { withdrawalReasonHint } from '@/lib/adminOrganizations';
 import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
+import { useRejection } from '@/lib/useRejection';
 import { format, t } from '@/strings';
 
 /**
@@ -43,33 +44,23 @@ function WithdrawApproval({ id }: { id: string }) {
       />
     );
   }
-  return (
-    <WithdrawForm
-      organization={organization.data}
-      readAgain={() => organization.refetch({ throwOnError: true })}
-      {...header}
-    />
-  );
+  return <WithdrawForm organization={organization.data} page={organization} {...header} />;
 }
 
 function WithdrawForm({
   organization,
-  readAgain,
+  page,
   title,
   onCancel,
 }: {
   organization: AdminOrganizationDetail;
-  readAgain: () => Promise<{ data?: AdminOrganizationDetail }>;
+  page: ReturnType<typeof useAdminOrganization>;
   title: string;
   onCancel: () => void;
 }) {
   const texts = t.adminOrganizations;
-  const reject = useRejectOrganization(organization.id);
-  // Not the withdrawal just sent, which the page already shows while this screen leaves.
-  const mine = reject.isPending || reject.isSuccess;
-  // Withdrawn by someone else and sent again meanwhile, the same call would refuse the new sending.
-  const whyNot = (page?: AdminOrganizationDetail) =>
-    page?.status === 'Approved' ? undefined : texts.notToWithdraw;
+  // Withdrawn by someone else meanwhile, the API would refuse the call: the form says so earlier.
+  const rejection = useRejection(page, organization, 'Approved', texts.notToWithdraw);
   return (
     <DecisionForm
       title={title}
@@ -78,8 +69,7 @@ function WithdrawForm({
       hint={withdrawalReasonHint}
       lines={3}
       submit={{ label: texts.withdraw, variant: 'dangerSoft' }}
-      blocked={mine ? undefined : whyNot(organization)}
-      checkFirst={async () => whyNot((await readAgain()).data)}
+      {...rejection}
       confirm={(send) =>
         confirmDestructive({
           title: texts.withdrawConfirmTitle,
@@ -88,7 +78,6 @@ function WithdrawForm({
           onConfirm: send,
         })
       }
-      onSend={reject.mutateAsync}
     >
       <SectionHeader first title={texts.withdrawEffectsTitle} />
       <Card>

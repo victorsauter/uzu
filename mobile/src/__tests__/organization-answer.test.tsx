@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert, Platform, ScrollView, StyleSheet, useColorScheme } from 'react-native';
 
 import type { MyOrganization, OrganizationDetail } from '@/api/types';
@@ -91,10 +91,14 @@ const sentAgain = (overrides: Partial<OrganizationDetail> = {}) =>
   refused({ status: 'Pending', resubmittedAt: yesterday(), ...overrides });
 
 /** « Mes organisations » with one organisation of mine. */
-const mine = (status: MyOrganization['organization']['status']): MyOrganization[] => [
+const mine = (
+  status: MyOrganization['organization']['status'],
+  approvedAt: string | null = null,
+): MyOrganization[] => [
   {
     organization: organizationSummary({ name: 'Les Pattes du Rhin', status }),
     membership: myMembership('Owner'),
+    approvedAt,
   },
 ];
 
@@ -577,10 +581,18 @@ describe('a change request while the organisation is not approved (not drawn)', 
 });
 
 describe('opened from « Mes organisations »', () => {
-  it('keeps the badge of today: « Refusée », since the list does not tell a withdrawal', async () => {
-    await openAt('/profile', { 'GET /api/v1/me/organizations': () => ok(mine('Rejected')) });
-    expect(await screen.findByText('Les Pattes du Rhin')).toBeTruthy();
-    expect(screen.getByText('Refusée')).toBeTruthy();
+  it.each([
+    ['refused', refused(), 'Refusée', 'Organisation refusée'],
+    ['withdrawn', withdrawn(), 'Validation retirée', 'Validation retirée'],
+  ])('the card and the page agree: %s', async (_, page, badge, title) => {
+    await openAt('/profile', {
+      'GET /api/v1/me/organizations': () => ok(mine('Rejected', page.approvedAt)),
+      [`GET ${orgPath}`]: () => ok(page),
+    });
+    expect(await screen.findByText(badge)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Les Pattes du Rhin'));
+    await waitFor(() => expect(banners()).toHaveLength(1));
+    expect(within(screen.getByTestId('organization-detail')).getByText(title)).toBeTruthy();
   });
 
   it('waits for the page before saying whether it was refused or its approval withdrawn', async () => {

@@ -1,4 +1,4 @@
-import { format, t } from '@/strings';
+import { format, plural, t } from '@/strings';
 
 /**
  * Dates and times of walks, in French and in the device's time zone (the API
@@ -250,23 +250,78 @@ const startOfDay = (date: Date) =>
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 
+type Age =
+  { unit: 'now' | 'yesterday' | 'date' } | { unit: 'minutes' | 'hours' | 'days'; count: number };
+
+/**
+ * The age of an instant, in the unit it is told in: hours within the day, « yesterday », days within
+ * the week, then its date. An instant in the future counts as now.
+ */
+function ageOf(value: Date, now: Date): Age {
+  const elapsed = Math.max(0, now.getTime() - value.getTime());
+  if (elapsed < MINUTE_MS) return { unit: 'now' };
+  if (elapsed < HOUR_MS) return { unit: 'minutes', count: Math.floor(elapsed / MINUTE_MS) };
+  if (sameDay(value, now) || elapsed < 12 * HOUR_MS) {
+    return { unit: 'hours', count: Math.floor(elapsed / HOUR_MS) };
+  }
+  if (sameDay(value, addDays(now, -1))) return { unit: 'yesterday' };
+  const days = Math.round((startOfDay(now) - startOfDay(value)) / (24 * HOUR_MS));
+  return days < 7 ? { unit: 'days', count: days } : { unit: 'date' };
+}
+
 /**
  * How long ago something was published, for a souvenir or a comment: « À l’instant », « Il y a 5 min »,
  * « Il y a 3 h » within the day, « Hier », « Il y a 4 jours » within the week, then the date
  * (« 27 novembre », with the year when it is not the current one). An instant in the future counts as now.
  */
 export function formatRelative(date: Date | string, now: Date = new Date()): string {
+  const age = ageOf(new Date(date), now);
+  switch (age.unit) {
+    case 'now':
+      return t.dates.justNow;
+    case 'minutes':
+      return format(t.dates.minutesAgo, { minutes: age.count });
+    case 'hours':
+      return format(t.dates.hoursAgo, { hours: age.count });
+    case 'yesterday':
+      return t.dates.yesterday;
+    case 'days':
+      return format(t.dates.daysAgo, { days: age.count });
+    case 'date':
+      return formatDate(date, now);
+  }
+}
+
+/**
+ * The same age inside a sentence, in full words, as the administration writes it: « il y a 3 heures »,
+ * « hier » (« hier à 19:05 » with `time`), « il y a 4 jours », « le 9 décembre ».
+ */
+export function formatSince(
+  date: Date | string,
+  { time = false, now = new Date() }: { time?: boolean; now?: Date } = {},
+): string {
+  const texts = t.adminOrganizations.since;
+  const age = ageOf(new Date(date), now);
+  switch (age.unit) {
+    case 'now':
+      return texts.now;
+    case 'minutes':
+      return plural(texts.minutes, age.count);
+    case 'hours':
+      return plural(texts.hours, age.count);
+    case 'yesterday':
+      return time ? format(texts.yesterdayAt, { time: formatTime(date) }) : texts.yesterday;
+    case 'days':
+      return plural(texts.days, age.count);
+    case 'date':
+      return format(texts.date, { date: formatDate(date, now) });
+  }
+}
+
+/** « ce matin à 08:15 », then as `formatSentAt`: « aujourd’hui à 14:20 », « hier à 18:42 ». */
+export function formatRequestedAt(date: Date | string, now: Date = new Date()): string {
   const value = new Date(date);
-  const elapsed = Math.max(0, now.getTime() - value.getTime());
-  if (elapsed < MINUTE_MS) return t.dates.justNow;
-  if (elapsed < HOUR_MS) {
-    return format(t.dates.minutesAgo, { minutes: Math.floor(elapsed / MINUTE_MS) });
-  }
-  if (sameDay(value, now) || elapsed < 12 * HOUR_MS) {
-    return format(t.dates.hoursAgo, { hours: Math.floor(elapsed / HOUR_MS) });
-  }
-  if (sameDay(value, addDays(now, -1))) return t.dates.yesterday;
-  const days = Math.round((startOfDay(now) - startOfDay(value)) / (24 * HOUR_MS));
-  if (days < 7) return format(t.dates.daysAgo, { days });
-  return formatDate(value, now);
+  return sameDay(value, now) && value.getHours() < 12
+    ? format(t.walk.when, { day: t.adminOrganizations.since.thisMorning, time: formatTime(value) })
+    : formatSentAt(value, now);
 }

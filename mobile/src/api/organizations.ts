@@ -9,9 +9,10 @@ import {
 
 import { api, unwrap } from './client';
 import type { MembershipRole } from './enums';
-import { organizationKeys } from './keys';
+import { organizationKeys, searchKeys } from './keys';
 import { SEARCH_GC_TIME_MS } from './persistence';
 import { organizationPlaceholder } from './placeholders';
+import { placesChanged } from './places';
 import { setDataKeepingRefusal } from './refusals';
 import type {
   CreateOrganizationChangeRequest,
@@ -77,13 +78,25 @@ export function waitingChangeRequest(page: OrganizationDetail): OrganizationChan
 }
 
 /**
- * Whether the name and the kind are known to change through a request only (ADR 0078): the
- * organisation is approved, or it has a waiting request, which takes a first approval. The page
- * does not say that an approval was withdrawn: the refusal of a save does
+ * The latest change of name or kind when it was refused, with its reason (`decisionReason`): the API
+ * gives it to the owner only, for 30 days or until they send another request. None on a page saved
+ * by an earlier version.
+ */
+export function declinedChangeRequest(page: OrganizationDetail): OrganizationChangeRequest | null {
+  return page.changeRequest?.status === 'Declined' ? page.changeRequest : null;
+}
+
+/**
+ * Whether the name and the kind change through a request only (ADR 0078): the organisation was
+ * approved once (`approvedAt`, which a withdrawal does not clear). A page saved by an earlier
+ * version has no `approvedAt`: it is known to be locked when it is approved, or has a waiting
+ * request, which takes a first approval. Otherwise the refusal of a save says so
  * (`organization.review_required`), and the edit form then locks them.
  */
 export function hasLockedNameAndKind(page: OrganizationDetail): boolean {
-  return page.status === 'Approved' || waitingChangeRequest(page) !== null;
+  return (
+    Boolean(page.approvedAt) || page.status === 'Approved' || waitingChangeRequest(page) !== null
+  );
 }
 
 /**
@@ -152,6 +165,18 @@ export function organizationChanged(
   if (walks) organizationWalksChanged(queryClient, organizationId);
 }
 
+/**
+ * After a decision of the administrators on the organisation or on its change request, taken on this
+ * phone or learnt from a notification: its name, its kind or its place among the approved ones may
+ * have changed, so its page, the search of the organisations, my list, its walks, the pins of the
+ * map and the search as you type are read again (V2 §4.14, « In the app »).
+ */
+export function organizationDecided(queryClient: QueryClient, organizationId: string): void {
+  organizationChanged(queryClient, organizationId, { walks: true });
+  placesChanged(queryClient);
+  void queryClient.invalidateQueries({ queryKey: searchKeys.all });
+}
+
 /** What a 404 or 409 refusal of a write on the organisation `id` makes stale (`meta.invalidates`). */
 const organizationRecoveryKeys = (id: string) =>
   [organizationKeys.detail(id), organizationKeys.mine] as const;
@@ -183,7 +208,7 @@ export function useUpdateOrganization(id: string) {
 
 /**
  * After a change request was sent or taken back: the page says so at once, then is read again.
- * Nothing else shows a waiting request (V2 §4.14), so nothing else is refreshed.
+ * No other screen of the owner shows a waiting request (V2 §4.14), so nothing else is refreshed.
  */
 function changeRequestChanged(
   queryClient: QueryClient,
@@ -225,6 +250,24 @@ export function useWithdrawChangeRequest(organizationId: string) {
     },
     meta: { invalidates: organizationRecoveryKeys(organizationId) },
     onSuccess: () => changeRequestChanged(queryClient, organizationId, null),
+  });
+}
+
+/**
+ * « Demander une nouvelle validation » (owner only), after a refusal or a withdrawn approval: the
+ * organisation waits again. The answer is the page, shown at once; my list shows its state too.
+ * Nothing public changes: only its members saw it, and still do.
+ */
+export function useResubmitOrganization(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST('/api/v1/organizations/{id}/resubmit', { params: { path: { id } } })),
+    meta: { invalidates: organizationRecoveryKeys(id) },
+    onSuccess: (page) => {
+      queryClient.setQueryData<OrganizationDetail>(organizationKeys.detail(id), page);
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.mine });
+    },
   });
 }
 

@@ -130,7 +130,13 @@ describe('notification links', () => {
       type: 'membership_requested',
       href: { pathname: '/organizations/[id]/members', params: { id: organizationId } },
     });
-    for (const type of ['membership_accepted', 'organization_approved']) {
+    for (const type of [
+      'membership_accepted',
+      'organization_approved',
+      'organization_change_accepted',
+      'organization_change_declined',
+      'organization_rejected',
+    ]) {
       expect(targetForNotification({ type, organizationId, url: organizationUrl })?.href).toEqual({
         pathname: '/organizations/[id]',
         params: { id: organizationId },
@@ -425,6 +431,66 @@ describe('notification links', () => {
       for (const type of ['walk_updated', 'message_posted', 'content_removed', 'friend_request']) {
         expect(targetForNotification({ type, url: reportUrl })).toBeNull();
       }
+    });
+  });
+
+  describe('the administration of the organisations (spec V2 §4.15)', () => {
+    const id = '6f1d3c1e-0000-4000-8000-00000000000a';
+    const organizationUrl = `uzu://admin/organizations/${id}`;
+    const requestUrl = `uzu://admin/organization-change-requests/${id}`;
+
+    it('opens the organisation to validate, and the request to answer', () => {
+      expect(
+        targetForNotification({
+          type: 'organization_submitted',
+          organizationId: id,
+          url: organizationUrl,
+        }),
+      ).toEqual({
+        organizationId: id,
+        type: 'organization_submitted',
+        href: { pathname: '/admin/organizations/[id]', params: { id } },
+      });
+      expect(
+        targetForNotification({
+          type: 'organization_change_requested',
+          changeRequestId: id,
+          url: requestUrl,
+        }),
+      ).toEqual({
+        changeRequestId: id,
+        type: 'organization_change_requested',
+        href: { pathname: '/admin/organization-change-requests/[id]', params: { id } },
+      });
+    });
+
+    it('follows each link with its own type only, and each type with its own link only', () => {
+      const bad = [
+        { url: organizationUrl },
+        { url: requestUrl },
+        { type: 'organization_approved', url: organizationUrl },
+        { type: 'organization_rejected', url: organizationUrl },
+        { type: 'report_created', url: organizationUrl },
+        { type: 'organization_change_requested', url: organizationUrl },
+        { type: 'organization_submitted', url: requestUrl },
+        { type: 'organization_change_accepted', url: requestUrl },
+        { type: 'organization_submitted' },
+        { type: 'organization_submitted', url: `uzu://organizations/${id}` },
+        { type: 'organization_submitted', url: `uzu://walks/${id}` },
+        { type: 'organization_change_requested', url: `uzu://organizations/${id}` },
+        { type: 'organization_change_requested', url: `uzu://admin/reports/${id}` },
+        { type: 'organization_change_declined', url: `uzu://walks/${id}` },
+        // Another id in the payload than in the link.
+        { type: 'organization_submitted', organizationId: 'other', url: organizationUrl },
+        { type: 'organization_change_requested', changeRequestId: 'other', url: requestUrl },
+        // Foreign schemes, hosts and paths.
+        { type: 'organization_submitted', url: `https://evil.example/admin/organizations/${id}` },
+        { type: 'organization_submitted', url: `uzu://evil/admin/organizations/${id}` },
+        { type: 'organization_submitted', url: 'uzu://admin/organizations/' },
+        { type: 'organization_submitted', url: `${organizationUrl}/reject` },
+        { type: 'organization_change_requested', url: `${requestUrl}?x=1` },
+      ];
+      for (const data of bad) expect(targetForNotification(data)).toBeNull();
     });
   });
 
@@ -1042,6 +1108,45 @@ describe('receiving and tapping notifications', () => {
       expect(screen.queryByText(t.states.crashTitle)).toBeNull();
       expect(notifications.clearLastNotificationResponse).toHaveBeenCalled();
       consoleSpy.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+    });
+  });
+
+  // The two screens do not exist yet: the path followed is what is checked.
+  describe.each([
+    ['organization_submitted', 'organizations'],
+    ['organization_change_requested', 'organization-change-requests'],
+  ])('%s', (type, path) => {
+    const id = '6f1d3c1e-0000-4000-8000-00000000000a';
+    const data = { type, url: `uzu://admin/${path}/${id}` };
+    const startAs = async (isAdmin: boolean) => {
+      const mocked = mockApi({
+        ...routes,
+        'GET /api/v1/me/organizations': () => ok([]),
+        'GET /api/v1/me': () => ok({ ...testUser, isAdmin }),
+      });
+      await sessionStore.set(authResponse({ user: { isAdmin } }));
+      await renderRouter(APP_DIR, { initialUrl: '/profile' });
+      await screen.findByText(t.dog.myDogsEmptyTitle);
+      return mocked;
+    };
+
+    it('opens its screen when an administrator taps it', async () => {
+      await startAs(true);
+      await act(async () => notifications.__tap(data));
+      await waitFor(() => expect(screen).toHavePathname(`/admin/${path}/${id}`));
+    });
+
+    it('does nothing for an account that is not an administrator', async () => {
+      const { calls } = await startAs(false);
+      await act(async () => {
+        notifications.__receive(data);
+        notifications.__tap(data);
+      });
+      await expect(
+        waitFor(() => expect(screen).toHavePathname(`/admin/${path}/${id}`), { timeout: 400 }),
+      ).rejects.toBeDefined();
+      expect(screen).toHavePathname('/profile');
+      expect(calls.some((call) => call.path.startsWith('/api/v1/admin/'))).toBe(false);
     });
   });
 

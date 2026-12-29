@@ -37,6 +37,13 @@ const views = {
   care: ['care', 'me', 'cares', 'Owner', 'Upcoming'],
   reviews: ['reviews', 'user', U],
   admin: ['admin', 'reports', 'list', 'Open'],
+  adminOrganizations: ['admin', 'organizations', 'list', 'Pending'],
+  adminOrganization: ['admin', 'organizations', 'detail', 'org-1'],
+  adminChangeRequests: ['admin', 'organization-change-requests', 'list', 'Pending'],
+  organizationSearch: ['organizations', 'search', 'club'],
+  organizationWalk: ['walks', 'walk-3'],
+  places: ['places', 'search', { lat: 47.5 }],
+  typedSearch: ['search', 'club', null, null],
 } as const;
 type View = keyof typeof views;
 
@@ -49,6 +56,7 @@ function setup() {
   queryClient.setQueryData(views.search, [{ id: W }]);
   queryClient.setQueryData(views.myParticipant, [{ id: W }]);
   queryClient.setQueryData(views.myOrganizer, []);
+  queryClient.setQueryData(views.organizationWalk, { id: 'walk-3', organization: { id: 'org-1' } });
   const stale = (name: View) => queryClient.getQueryState(views[name])?.isInvalidated === true;
   return { queryClient, stale };
 }
@@ -148,6 +156,46 @@ describe('a received notification refreshes the families of its type', () => {
       ['admin'],
       ['walk', 'care', 'friends'],
     ],
+    ...(
+      [
+        ['approved', 'organization_approved'],
+        ['refused, or its approval withdrawn', 'organization_rejected'],
+        ['given its new name or kind', 'organization_change_accepted'],
+        ['refused its new name or kind', 'organization_change_declined'],
+      ] as const
+    ).map(([what, type]): [string, Record<string, unknown>, View[], View[]] => [
+      `my organisation ${what}: its page, my list, its walks, the map pins and the searches`,
+      { type, organizationId: 'org-1', url: 'uzu://organizations/org-1' },
+      [
+        'organization',
+        'myOrganizations',
+        'organizationSearch',
+        'organizationWalk',
+        'places',
+        'typedSearch',
+      ],
+      ['otherOrganization', 'walk', 'care', 'friends', 'admin', 'adminOrganizations'],
+    ]),
+    [
+      'an organisation to validate: what the administrators read, not the reports',
+      {
+        type: 'organization_submitted',
+        organizationId: 'org-1',
+        url: 'uzu://admin/organizations/org-1',
+      },
+      ['adminOrganizations', 'adminOrganization', 'adminChangeRequests'],
+      ['admin', 'organization', 'walk', 'places', 'myOrganizations'],
+    ],
+    [
+      'a change asked for: what the administrators read, not the reports',
+      {
+        type: 'organization_change_requested',
+        changeRequestId: 'request-1',
+        url: 'uzu://admin/organization-change-requests/request-1',
+      },
+      ['adminOrganizations', 'adminOrganization', 'adminChangeRequests'],
+      ['admin', 'organization', 'walk', 'places', 'myOrganizations'],
+    ],
   ])('%s', (_name, data, staleViews, freshViews) => {
     const { queryClient, stale } = setup();
 
@@ -162,6 +210,7 @@ describe('a received notification refreshes the families of its type', () => {
     ['a type this version does not know', { type: 'something_new', url: 'uzu://x' }],
     ['removed content (could be anything)', { type: 'content_removed' }],
     ['a walk type without its walk', { type: 'walk_updated', url: 'uzu://x' }],
+    ['a decision without its organisation', { type: 'organization_rejected', url: 'uzu://x' }],
   ])('%s refreshes everything, as before', (_name, data) => {
     const { queryClient, stale } = setup();
 

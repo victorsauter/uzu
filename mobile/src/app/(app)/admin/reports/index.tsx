@@ -16,8 +16,8 @@ import { useGuardedRouter } from '@/lib/navigation';
 import { enumLabel, format, t } from '@/strings';
 import { useLargeText } from '@/theme';
 
-/** « Modération »: the reports, one status at a time (open first), oldest first. Administrators only. */
-export default function ModerationScreen() {
+/** « Signalements »: the reports, one status at a time (open first), oldest first. Administrators only. */
+export default function ReportsScreen() {
   return (
     <AdminGate>
       <ReportList />

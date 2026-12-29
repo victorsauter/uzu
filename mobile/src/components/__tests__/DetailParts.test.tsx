@@ -67,6 +67,23 @@ describe('FactGrid', () => {
     expect(colorOf('Type actuel')).toBe(colors.textMuted);
   });
 
+  it('gives the whole line to a wide fact, before a pair', async () => {
+    await renderPart(
+      <FactGrid
+        facts={[
+          { label: 'Nom (ne change pas)', value: 'Les Museaux de la Largue', wide: true },
+          { label: 'Type actuel', value: 'Éducateur' },
+          { label: 'Type demandé', value: 'Pension' },
+        ]}
+      />,
+    );
+    const basisOf = (name: string) =>
+      StyleSheet.flatten(screen.getByLabelText(name).props.style).flexBasis;
+    expect(basisOf('Nom (ne change pas) : Les Museaux de la Largue')).toBe('100%');
+    expect(basisOf('Type actuel : Éducateur')).toBe('48%');
+    expect(basisOf('Type demandé : Pension')).toBe('48%');
+  });
+
   it('draws nothing without a fact', async () => {
     await renderPart(<FactGrid facts={[]} testID="facts" />);
     expect(screen.queryByTestId('facts')).toBeNull();

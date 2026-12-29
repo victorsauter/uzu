@@ -19,6 +19,7 @@ export const enumValues = {
   RegistrationStatus: ['Pending', 'Accepted', 'Declined', 'Cancelled'],
   OrganizationStatus: ['Pending', 'Approved', 'Rejected', 'Closed'],
   OrganizationKind: ['Club', 'Educator', 'Kennel', 'OtherProfessional'],
+  OrganizationChangeRequestStatus: ['Pending', 'Accepted', 'Declined', 'Withdrawn', 'Cancelled'],
   DogMemberRole: ['Owner', 'Carer'],
   DogMyRole: ['PrimaryOwner', 'CoOwner', 'Carer'],
   BroughtAs: ['Owner', 'RegularCarer', 'OneOffCarer'],
@@ -98,6 +99,12 @@ export type MyWalksRole = components['schemas']['MyWalksRole'];
 export type MyWalksPeriod = components['schemas']['MyWalksPeriod'];
 export type OrganizationStatus = EnumValue<'OrganizationStatus'>;
 export type OrganizationKind = components['schemas']['OrganizationKind'];
+export type OrganizationChangeRequestStatus =
+  components['schemas']['OrganizationChangeRequestStatus'];
+/** What the last thing that happened to an organisation was (V2 §4.14, administration). */
+export type OrganizationEventKind = components['schemas']['OrganizationEventKind'];
+/** `status` of `GET /admin/organizations`: a status, or `All`. */
+export type AdminOrganizationFilter = components['schemas']['AdminOrganizationFilter'];
 export type PlaceKind = components['schemas']['PlaceKind'];
 export type MembershipRole = EnumValue<'MembershipRole'>;
 export type MembershipStatus = EnumValue<'MembershipStatus'>;

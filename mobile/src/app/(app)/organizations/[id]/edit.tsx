@@ -22,7 +22,7 @@ import { t } from '@/strings';
 
 /**
  * The owner edits the showcase page: name, kind, description, city, point, contacts and photos. Once
- * the organisation is approved, the name and the kind are shown and change through a request, which
+ * the organisation was approved, the name and the kind are shown and change through a request, which
  * opens over the form (V2 §4.14): the two are independent.
  */
 export default function EditOrganizationScreen() {
@@ -69,7 +69,8 @@ function EditOrganizationForm({ organization }: { organization: OrganizationDeta
   const saved = useRef<SavedNameAndKind>({ name: organization.name, kind: organization.kind });
 
   // Nothing unlocks them (ADR 0078): an approval withdrawn while the form is open does not either.
-  // The page does not say that an approval was withdrawn before: the refusal of a save does.
+  // A page saved without `approvedAt` does not say that an approval was withdrawn before: the refusal
+  // of a save does.
   const [locked, setLocked] = useState(false);
   const lockedNow = locked || hasLockedNameAndKind(organization);
   if (lockedNow && !locked) setLocked(true);

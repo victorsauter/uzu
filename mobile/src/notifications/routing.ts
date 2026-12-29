@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 
+import { adminRoutes } from '@/lib/adminRoutes';
 import { APP_URL_SCHEME } from '@/lib/appLinks';
 
 /** Types of notification the API sends (api/README.md, « Notifications »). */
@@ -18,6 +19,16 @@ export const notificationTypes = [
   'membership_requested',
   'membership_accepted',
   'organization_approved',
+  // The owner of an organisation (spec V2 §4.15): their change of name or kind was accepted or
+  // declined, the organisation was refused or its approval withdrawn: all open its page.
+  'organization_change_accepted',
+  'organization_change_declined',
+  'organization_rejected',
+  // Administrators only (spec V2 §4.15): an organisation waits for its validation
+  // (`uzu://admin/organizations/<id>`), or asks for another name or kind
+  // (`uzu://admin/organization-change-requests/<id>`).
+  'organization_submitted',
+  'organization_change_requested',
   // Administrators only (ADR 0036): carries `uzu://admin/reports/<id>`, which opens the report in the
   // moderation screen (spec V2 §4.3).
   'report_created',
@@ -64,7 +75,22 @@ const organizationTypes: readonly NotificationType[] = [
   'membership_requested',
   'membership_accepted',
   'organization_approved',
+  'organization_change_accepted',
+  'organization_change_declined',
+  'organization_rejected',
 ];
+
+/** Types sent to administrators only, whose link opens a screen of the administration. */
+const administratorTypes: readonly NotificationType[] = [
+  'report_created',
+  'organization_submitted',
+  'organization_change_requested',
+];
+
+/** True when a target is for administrators only: the app ignores it for anyone else. */
+export function isForAdministrators({ type }: NotificationTarget): boolean {
+  return type !== null && administratorTypes.includes(type);
+}
 
 /** Types whose link points to a member (`uzu://users/<id>`) or to the friends screen (`uzu://friends`): never a walk or an organisation. */
 const friendTypes: readonly NotificationType[] = ['friend_request', 'friend_accepted'];
@@ -118,6 +144,12 @@ const REVIEWS_URL = new RegExp(`^${APP_URL_SCHEME}:\\/\\/reviews\\/([A-Za-z0-9-]
 const ADMIN_REPORT_URL = new RegExp(
   `^${APP_URL_SCHEME}:\\/\\/admin\\/reports\\/([A-Za-z0-9-]{1,64})\\/?$`,
 );
+const ADMIN_ORGANIZATION_URL = new RegExp(
+  `^${APP_URL_SCHEME}:\\/\\/admin\\/organizations\\/([A-Za-z0-9-]{1,64})\\/?$`,
+);
+const ADMIN_CHANGE_REQUEST_URL = new RegExp(
+  `^${APP_URL_SCHEME}:\\/\\/admin\\/organization-change-requests\\/([A-Za-z0-9-]{1,64})\\/?$`,
+);
 const CONVERSATION_URL = new RegExp(
   `^${APP_URL_SCHEME}:\\/\\/conversations\\/([A-Za-z0-9-]{1,64})\\/?$`,
 );
@@ -125,7 +157,7 @@ const CONVERSATION_URL = new RegExp(
 export interface NotificationTarget {
   /** Set for a walk link. */
   walkId?: string;
-  /** Set for an organisation link. */
+  /** Set for an organisation link, its page (`uzu://organizations/<id>`) or the administrators' one. */
   organizationId?: string;
   /** Set for a member link (`uzu://users/<id>`) and for the reviews of a member (`uzu://reviews/<id>`). */
   userId?: string;
@@ -141,6 +173,8 @@ export interface NotificationTarget {
   conversationId?: string;
   /** Set for a report link (`uzu://admin/reports/<id>`, administrators only). */
   reportId?: string;
+  /** Set for a change request link (`uzu://admin/organization-change-requests/<id>`, administrators only). */
+  changeRequestId?: string;
   type: NotificationType | null;
   href: Href;
 }
@@ -166,6 +200,10 @@ export interface NotificationTarget {
  * Moderation (spec V2 §4.3): `report_created` opens the report (`uzu://admin/reports/<id>`, payload
  * `reportId`); the link only goes with that type, and the type needs its link. Only administrators
  * receive it: the app also ignores it for anyone else (`NotificationsEffects`).
+ * Administration of the organisations (spec V2 §4.15): `organization_submitted` opens the organisation
+ * to validate (`uzu://admin/organizations/<id>`, payload `organizationId`) and
+ * `organization_change_requested` the request (`uzu://admin/organization-change-requests/<id>`, payload
+ * `changeRequestId`), under the same rules as `report_created`.
  * Conversations (spec V2 §4.15): `message_posted` carries `uzu://conversations/<id>` (payload
  * `conversationId`) for every conversation; the route sends a walk conversation on to the walk's
  * discussion. A `message_posted` of an older API (`uzu://walks/<id>`, payload `walkId`) still opens
@@ -185,6 +223,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
     careId,
     conversationId,
     reportId,
+    changeRequestId,
   } = data as Record<string, unknown>;
   if (typeof url !== 'string') return null;
   const link = url.trim();
@@ -197,7 +236,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
   const isCareRequestType = known !== null && careRequestTypes.includes(known);
   const isCareType = known !== null && careTypes.includes(known);
   const isReviewType = known !== null && reviewTypes.includes(known);
-  const isReportType = known === 'report_created';
+  const isAdministratorType = known !== null && administratorTypes.includes(known);
 
   const walk = WALK_URL.exec(link)?.[1];
   if (walk) {
@@ -209,7 +248,7 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
       isCareRequestType ||
       isCareType ||
       isReviewType ||
-      isReportType ||
+      isAdministratorType ||
       (walkId !== undefined && walkId !== walk)
     ) {
       return null;
@@ -295,11 +334,42 @@ export function targetForNotification(data: unknown): NotificationTarget | null 
   // The report link only goes with `report_created`, which only goes with this link.
   const report = ADMIN_REPORT_URL.exec(link)?.[1];
   if (report) {
-    if (!isReportType || (reportId !== undefined && reportId !== report)) return null;
+    if (known !== 'report_created' || (reportId !== undefined && reportId !== report)) return null;
     return {
       reportId: report,
       type: known,
       href: { pathname: '/admin/reports/[id]', params: { id: report } },
+    };
+  }
+
+  // The same for the two links to the administration of the organisations.
+  const submitted = ADMIN_ORGANIZATION_URL.exec(link)?.[1];
+  if (submitted) {
+    if (
+      known !== 'organization_submitted' ||
+      (organizationId !== undefined && organizationId !== submitted)
+    ) {
+      return null;
+    }
+    return {
+      organizationId: submitted,
+      type: known,
+      href: { pathname: adminRoutes.organization, params: { id: submitted } },
+    };
+  }
+
+  const changeRequest = ADMIN_CHANGE_REQUEST_URL.exec(link)?.[1];
+  if (changeRequest) {
+    if (
+      known !== 'organization_change_requested' ||
+      (changeRequestId !== undefined && changeRequestId !== changeRequest)
+    ) {
+      return null;
+    }
+    return {
+      changeRequestId: changeRequest,
+      type: known,
+      href: { pathname: adminRoutes.changeRequest, params: { id: changeRequest } },
     };
   }
 

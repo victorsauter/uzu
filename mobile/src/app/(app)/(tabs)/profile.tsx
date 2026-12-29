@@ -4,6 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { REPORTS_LIMIT, useAdminReports } from '@/api/admin';
+import { ADMIN_ORGANIZATIONS_LIMIT, useOrganizationsToHandle } from '@/api/adminOrganizations';
 import { useMyDogs } from '@/api/dogs';
 import { useFriendRequests } from '@/api/friends';
 import { useMyOrganizations } from '@/api/organizations';
@@ -30,7 +31,8 @@ import {
   Text,
 } from '@/components';
 import { LayoutRow } from '@/discover/LayoutSetting';
-import { openReportsSummary } from '@/lib/admin';
+import { openReportsSummary, organizationsToHandleSummary } from '@/lib/admin';
+import { adminRoutes } from '@/lib/adminRoutes';
 import { ownedDogsCount } from '@/lib/dogMembers';
 import { limits } from '@/lib/forms';
 import { useRefetchOnFocus } from '@/lib/hooks';
@@ -82,18 +84,36 @@ function pairs<T>(items: readonly T[], size: number): T[][] {
 }
 
 /**
- * « Modération », for administrators only: the open reports are the list the screen itself reads
- * (`GET /admin/reports`, oldest first), counted here, so no request exists just for the figure.
+ * « Signalements », in the section « Administration » (administrators only): the open reports are the
+ * list the screen itself reads (`GET /admin/reports`, oldest first), counted here, so no request exists
+ * just for the figure.
  */
-function ModerationRow() {
+function ReportsRow() {
   const router = useGuardedRouter();
   const open = useAdminReports('Open');
   useRefetchOnFocus(open.refetch);
   return (
     <ListRow
+      size="lg"
       title={t.admin.entry}
       subtitle={open.data ? openReportsSummary(open.data.length, REPORTS_LIMIT) : undefined}
       onPress={() => router.push('/admin/reports')}
+    />
+  );
+}
+
+/** « Organisations », under it: what waits, counted on the two lists of « À traiter » in the same way. */
+function OrganizationsRow() {
+  const router = useGuardedRouter();
+  const { organizations, changeRequests, counts } = useOrganizationsToHandle();
+  useRefetchOnFocus(organizations.refetch);
+  useRefetchOnFocus(changeRequests.refetch);
+  return (
+    <ListRow
+      size="lg"
+      title={t.adminOrganizations.entry}
+      subtitle={counts && organizationsToHandleSummary(counts, ADMIN_ORGANIZATIONS_LIMIT)}
+      onPress={() => router.push(adminRoutes.organizations)}
     />
   );
 }
@@ -349,11 +369,20 @@ export default function ProfileScreen() {
         </View>
       </View>
 
+      {profile?.isAdmin ? (
+        <View>
+          <SectionHeader first title={t.adminOrganizations.sectionTitle} />
+          <ListGroup>
+            <ReportsRow />
+            <OrganizationsRow />
+          </ListGroup>
+        </View>
+      ) : null}
+
       <View>
         <SectionHeader first title={t.settings.title} />
         <View style={{ gap: spacing.md }}>
           <ListGroup>
-            {profile?.isAdmin ? <ModerationRow key="moderation" /> : null}
             <LayoutRow key="layout" />
             <ListRow
               key="area"

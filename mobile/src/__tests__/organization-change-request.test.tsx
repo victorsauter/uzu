@@ -69,8 +69,14 @@ const club = (overrides: Partial<OrganizationDetail> = {}) =>
   });
 
 /** The page as a version of the app from before the change requests saved it on the phone. */
-function savedByAnEarlierVersion(): OrganizationDetail {
-  const { changeRequest: _, ...page } = club();
+function savedByAnEarlierVersion(overrides: Partial<OrganizationDetail> = {}): OrganizationDetail {
+  const {
+    changeRequest: _request,
+    approvedAt: _approved,
+    resubmittedAt: _resubmitted,
+    rejectionReason: _reason,
+    ...page
+  } = club(overrides);
   return page as OrganizationDetail;
 }
 
@@ -147,14 +153,36 @@ describe('« Modifier l’organisation » (O1)', () => {
   });
 
   it.each(['Pending', 'Rejected'] as const)(
-    'keeps the name and the type editable when the page is %s',
+    'keeps the name and the type editable when the page is %s and was never approved',
     async (status) => {
-      await openEdit(club({ status }));
+      await openEdit(club({ status, approvedAt: null }));
       expect(screen.getByDisplayValue(NAME)).toBeTruthy();
       expect(kind('Club')).toBeChecked();
       expect(screen.queryByRole('button', { name: 'Demander un changement' })).toBeNull();
     },
   );
+
+  it.each(['Pending', 'Rejected'] as const)(
+    'keeps them locked once the approval was withdrawn, without a request (now %s)',
+    async (status) => {
+      await openEdit(club({ status }));
+
+      expect(screen.getByLabelText(`Nom : ${NAME}`)).toBeTruthy();
+      expect(screen.queryByRole('radio')).toBeNull();
+      // Not « Ton organisation est validée ».
+      expect(screen.queryByText(drawn(LOCKED))).toBeNull();
+      expect(
+        screen.getByText('L’équipe Uzu vérifie tout changement de nom ou de type.'),
+      ).toBeTruthy();
+      expect(button('Demander un changement')).toBeEnabled();
+    },
+  );
+
+  it('leaves them editable on a withdrawn page saved without the date of its approval', async () => {
+    await openEdit(savedByAnEarlierVersion({ status: 'Rejected' }));
+    expect(screen.getByDisplayValue(NAME)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Demander un changement' })).toBeNull();
+  });
 
   it('does not call an organisation approved when its approval was withdrawn under a request', async () => {
     await openEdit(club({ status: 'Rejected', changeRequest: nameRequest() }));
@@ -173,7 +201,7 @@ describe('« Modifier l’organisation » (O1)', () => {
   });
 
   it('locks them as soon as the page read again is approved, for good, and never sends them', async () => {
-    let page = club({ status: 'Pending' });
+    let page = club({ status: 'Pending', approvedAt: null });
     const { calls } = await openEdit(page, { [`GET ${orgPath}`]: () => ok(page) });
     await fireEvent.changeText(screen.getByDisplayValue(NAME), 'Cl');
     await fireEvent.changeText(screen.getByDisplayValue('Altkirch'), 'Ferrette');

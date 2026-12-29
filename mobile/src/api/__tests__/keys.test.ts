@@ -109,6 +109,26 @@ const queryKeys: readonly PinnedKey[] = [
   ['reviewKeys.duplicate', reviewKeys.duplicate('r1'), ['reviews', 'duplicate', 'r1']],
   ['adminKeys.list', adminKeys.list('Open'), ['admin', 'reports', 'list', 'Open']],
   ['adminKeys.report', adminKeys.report('p1'), ['admin', 'reports', 'detail', 'p1']],
+  [
+    'adminKeys.organizationList',
+    adminKeys.organizationList('All'),
+    ['admin', 'organizations', 'list', 'All'],
+  ],
+  [
+    'adminKeys.organization',
+    adminKeys.organization('o1'),
+    ['admin', 'organizations', 'detail', 'o1'],
+  ],
+  [
+    'adminKeys.changeRequestList',
+    adminKeys.changeRequestList('Pending'),
+    ['admin', 'organization-change-requests', 'list', 'Pending'],
+  ],
+  [
+    'adminKeys.changeRequest',
+    adminKeys.changeRequest('q1'),
+    ['admin', 'organization-change-requests', 'detail', 'q1'],
+  ],
 ];
 
 /** The members that only serve to match other keys by prefix. */
@@ -144,6 +164,8 @@ const prefixes: readonly PinnedKey[] = [
   ['reviewKeys.ofUsers', reviewKeys.ofUsers, ['reviews', 'user']],
   ['adminKeys.all', adminKeys.all, ['admin']],
   ['adminKeys.lists', adminKeys.lists, ['admin', 'reports', 'list']],
+  ['adminKeys.organizations', adminKeys.organizations, ['admin', 'organizations']],
+  ['adminKeys.changeRequests', adminKeys.changeRequests, ['admin', 'organization-change-requests']],
 ];
 
 /** Whether `key` starts with `prefix`; a symbol in a stale-time pattern stands for any id. */
@@ -212,6 +234,10 @@ describe('the prefixes that keys are matched with', () => {
       'feedVisitKeys.last',
       'adminKeys.list',
       'adminKeys.report',
+      'adminKeys.organizationList',
+      'adminKeys.organization',
+      'adminKeys.changeRequestList',
+      'adminKeys.changeRequest',
     ]);
   });
 });

@@ -12,7 +12,7 @@ import { useTheme } from '@/theme';
 
 /**
  * Signed-in area: the tabs, and the screens pushed on top of them (edit
- * profile, public profile, dogs, walks, organisations, reports, moderation for administrators, account). The
+ * profile, public profile, dogs, walks, organisations, reports, administration, account). The
  * screens are declared in the order Expo Router sorts the route files (groups,
  * then static routes by name length, then dynamic ones): any other order makes
  * the navigator report a « not handled » ROUTE_NAMES_CHANGED action (ADR 0026).
@@ -76,6 +76,30 @@ export default function AppLayout() {
       <Stack.Screen name="organizations/new" options={{ title: t.organization.createTitle }} />
       <Stack.Screen name="admin/reports/index" options={{ title: t.admin.listTitle }} />
       <Stack.Screen name="organizations/index" options={{ title: t.organization.findTitle }} />
+      <Stack.Screen
+        name="admin/organizations/index"
+        options={{ title: t.adminOrganizations.listTitle }}
+      />
+      <Stack.Screen
+        name="admin/organization-change-requests/[id]/decline"
+        options={{ title: t.adminOrganizations.declineTitle }}
+      />
+      <Stack.Screen
+        name="admin/organization-change-requests/[id]/index"
+        options={{ title: t.adminOrganizations.changeTitle }}
+      />
+      <Stack.Screen
+        name="admin/organizations/[id]/index"
+        options={{ title: t.adminOrganizations.detailTitle }}
+      />
+      <Stack.Screen
+        name="admin/organizations/[id]/reject"
+        options={{ title: t.adminOrganizations.refuseTitle }}
+      />
+      <Stack.Screen
+        name="admin/organizations/[id]/withdraw"
+        options={{ title: t.adminOrganizations.withdraw }}
+      />
       <Stack.Screen name="admin/reports/[id]" options={{ title: t.admin.detailTitle }} />
       <Stack.Screen name="care-requests/[id]/index" options={{ title: t.care.newTitle }} />
       <Stack.Screen name="care-requests/[id]/review" options={{ title: t.review.promptTitle }} />

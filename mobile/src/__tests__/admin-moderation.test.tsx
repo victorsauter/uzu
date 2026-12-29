@@ -16,6 +16,7 @@ import {
   testUser,
 } from '@/test/fixtures';
 import { mockApi, ok, problemResponse, screenCalls, type MockHandler } from '@/test/mockApi';
+import { topHeader } from '@/test/nodes';
 import { readableUntilFail } from '@/test/reread';
 
 const APP_DIR = './src/app';
@@ -161,7 +162,7 @@ async function pressAlert(alert: jest.SpyInstance, label: string) {
 const lastAlert = (alert: jest.SpyInstance) => alert.mock.calls.at(-1)! as [string, string];
 
 describe('entry on the Profile tab', () => {
-  it('shows « Modération » to an administrator, with the number of open reports', async () => {
+  it('shows « Signalements » to an administrator, with the number of open reports', async () => {
     const { calls } = mockApi({
       ...baseRoutes('admin'),
       'GET /api/v1/admin/reports': () => ok([personReport(), personReport({ id: otherReportId })]),
@@ -173,10 +174,14 @@ describe('entry on the Profile tab', () => {
     });
     // The figure comes from the list itself: no other request for it.
     const asked = adminCalls(calls).map((call) => call.path);
-    expect(asked).toEqual(['/api/v1/admin/reports?status=Open&limit=100']);
+    expect(asked.filter((path) => path.includes('/reports'))).toEqual([
+      '/api/v1/admin/reports?status=Open&limit=100',
+    ]);
 
     await fireEvent.press(entry);
     await waitFor(() => expect(screen).toHavePathname('/admin/reports'));
+    // The list is titled like its row (charter 6.4).
+    expect(topHeader().title).toBe('Signalements');
   });
 
   it('says so when there is no open report', async () => {

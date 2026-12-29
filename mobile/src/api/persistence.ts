@@ -114,7 +114,8 @@ function currentAppVersion(): string {
 
 /** Queries whose key starts with one of these are never saved. */
 export const EXCLUDED_KEY_PREFIXES: readonly (readonly string[])[] = [
-  // Moderation screens (`src/api/admin.ts`): reports of other people.
+  // Administration (`src/api/admin.ts`, `src/api/adminOrganizations.ts`): reports of other people,
+  // organisations with their owner, change requests and the reasons of the refusals.
   adminKeys.all,
   // Search as you type (`src/api/search.ts`): results change with every letter, and are worthless once the screen is closed.
   searchKeys.all,

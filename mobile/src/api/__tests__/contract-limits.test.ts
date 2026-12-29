@@ -5,6 +5,7 @@ import { MAX_SEARCH_RADIUS_KM } from '@/lib/geo';
 import { reviewLimits } from '@/lib/reviews';
 
 import { REPORTS_LIMIT } from '../admin';
+import { ADMIN_ORGANIZATIONS_LIMIT } from '../adminOrganizations';
 import { BLOCKS_LIMIT } from '../blocks';
 import { AGENDA_CARE_LIMIT, JOURNAL_PAGE_SIZE } from '../care';
 import { DIRECT_LOOKUP_SIZE, INBOX_PAGE_SIZE } from '../conversations';
@@ -191,6 +192,11 @@ const largestPages: [string, number, string[]][] = [
   ['MEMBERS_LIMIT', MEMBERS_LIMIT, ['/organizations/{id}/memberships']],
   ['BLOCKS_LIMIT', BLOCKS_LIMIT, ['/me/blocks']],
   ['REPORTS_LIMIT', REPORTS_LIMIT, ['/admin/reports']],
+  [
+    'ADMIN_ORGANIZATIONS_LIMIT',
+    ADMIN_ORGANIZATIONS_LIMIT,
+    ['/admin/organizations', '/admin/organization-change-requests'],
+  ],
 ];
 
 /** Lists read by smaller pages: the API refuses a size above its maximum. */

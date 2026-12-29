@@ -13,6 +13,11 @@ export interface Fact {
    * `quiet` variant only.
    */
   highlighted?: boolean;
+  /**
+   * The cell takes the whole line wherever it stands (« Nom (ne change pas) », before a pair). `quiet`
+   * variant only; a lone last cell does it without being asked.
+   */
+  wide?: boolean;
 }
 
 /**
@@ -87,13 +92,13 @@ export function FactGrid({ facts, columns = 2, variant = 'quiet', testID }: Fact
 
   return (
     <View testID={testID} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      {facts.map(({ label, value, highlighted }) => (
+      {facts.map(({ label, value, highlighted, wide }) => (
         <View
           key={label}
           accessible
           accessibilityLabel={`${label} : ${value}`}
           style={{
-            flexBasis: columns === 2 ? '48%' : '100%',
+            flexBasis: columns === 2 && !wide ? '48%' : '100%',
             flexGrow: 1,
             backgroundColor: highlighted ? colors.infoSoft : colors.surfaceMuted,
             borderRadius: radii.md,

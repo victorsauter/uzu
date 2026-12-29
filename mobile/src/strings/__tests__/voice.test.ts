@@ -143,6 +143,23 @@ describe('typography', () => {
       'dog.withHumans',
       'dog.alsoWithHumans',
       'dog.youInline',
+      // « Envoyée il y a 2 jours », « Refusée le 9 décembre »: they end a sentence of `events`.
+      'adminOrganizations.since.now',
+      'adminOrganizations.since.minutes',
+      'adminOrganizations.since.hours',
+      'adminOrganizations.since.yesterday',
+      'adminOrganizations.since.yesterdayAt',
+      'adminOrganizations.since.days',
+      'adminOrganizations.since.thisMorning',
+      'adminOrganizations.since.date',
+      'adminOrganizations.since.unknown',
+      // Joined into « Aucune photo, aucune adresse, aucun contact. ».
+      'adminOrganizations.missing.photo',
+      'adminOrganizations.missing.description',
+      'adminOrganizations.missing.city',
+      'adminOrganizations.missing.address',
+      'adminOrganizations.missing.point',
+      'adminOrganizations.missing.contact',
     ]);
     const bad = interfaceEntries.filter(
       (entry) => !fragments.has(entry.path) && !/^[\p{Lu}\d«{“(]/u.test(entry.value),
@@ -328,6 +345,10 @@ describe('plural forms for 0, 1 and many', () => {
       'care.dogsHint',
       'care.dogsTooMany',
       'admin.entryOpenAtLeast',
+      'admin.entryChangesAtLeast',
+      'adminOrganizations.cappedToApprove',
+      'adminOrganizations.cappedChanges',
+      'adminOrganizations.capped',
       'admin.listCapped',
       // « avis » and « mois » are invariable.
       'review.summaryA11y',

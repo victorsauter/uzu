@@ -60,3 +60,23 @@ export function openReportsSummary(count: number, limit: number): string {
     ? format(t.admin.entryOpenAtLeast, { count })
     : plural(t.admin.entryOpen, count);
 }
+
+/**
+ * « 3 à valider · 2 changements demandés », under « Organisations » in the section « Administration »
+ * of the Profile tab: the lengths of the two lists of « À traiter ». A list with nothing is left out;
+ * one that came back full may hold more (« 100 à valider ou plus »).
+ */
+export function organizationsToHandleSummary(
+  { toApprove, changes }: { toApprove: number; changes: number },
+  limit: number,
+): string {
+  const parts = [
+    toApprove >= limit
+      ? format(t.admin.entryToApproveAtLeast, { count: toApprove })
+      : toApprove > 0 && format(t.admin.entryToApprove, { count: toApprove }),
+    changes >= limit
+      ? format(t.admin.entryChangesAtLeast, { count: changes })
+      : changes > 0 && plural(t.admin.entryChanges, changes),
+  ].filter((part) => part !== false);
+  return parts.length > 0 ? parts.join(' · ') : t.admin.entryNothingToHandle;
+}

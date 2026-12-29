@@ -147,6 +147,10 @@ describe('saved query cache', () => {
     const excluded: [string, readonly unknown[]][] = [
       ['administration list', adminKeys.list('Open')],
       ['administration report', adminKeys.report('report-1')],
+      ['organisations of the administration', adminKeys.organizationList('Pending')],
+      ['an organisation of the administration', adminKeys.organization('org-1')],
+      ['change requests of the administration', adminKeys.changeRequestList('Pending')],
+      ['a change request of the administration', adminKeys.changeRequest('request-1')],
       ['search as you type', searchKeys.query('rex', 47.5, 7.2)],
       ['search without a position', searchKeys.query('rex', null, null)],
       ['organisation search typed by the user', organizationKeys.search('club')],

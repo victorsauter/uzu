@@ -87,8 +87,8 @@ public static class RateLimiting
 {
     /// <summary>
     /// Endpoint names (operation ids) of the sensitive requests: registrations, messages, membership
-    /// requests, friend requests and acceptances, and reports notify other people; change requests of organisations wait for
-    /// an administrator; photos fill the disk; devices are stored per user; dog invitations hand out a token, and the
+    /// requests, friend requests and acceptances, reports, and what an organisation asks of the administrators or they answer
+    /// (creation, new validation, change request) notify other people; photos fill the disk; devices are stored per user; dog invitations hand out a token, and the
     /// routes taking a token (reading included) are limited so that tokens cannot be tried in bulk (ADR 0042). Matched by
     /// name so that feature files stay free of rate limiting concerns.
     /// </summary>
@@ -118,7 +118,13 @@ public static class RateLimiting
         "startDirectConversation",
         "postConversationMessage",
         "addOrganizationPhoto",
+        "createOrganization",
+        "resubmitOrganization",
         "createOrganizationChangeRequest",
+        "adminApproveOrganization",
+        "adminRejectOrganization",
+        "adminAcceptOrganizationChangeRequest",
+        "adminDeclineOrganizationChangeRequest",
         "enableCalendarFeed",
         "resetCalendarFeed",
         "disableCalendarFeed",

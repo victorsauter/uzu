@@ -2068,7 +2068,9 @@ export const fr = {
     'organization.review_required':
       'Le nom et le type d’une organisation déjà validée ne peuvent plus être modifiés directement. Pour en changer, passe par « Demander un changement ».',
     'organization.changed_since_review':
-      'Le nom ou le type de cette organisation a changé depuis que tu l’as ouverte. Relis-la avant de la valider.',
+      'Le nom ou le type de cette organisation a changé depuis que tu l’as ouverte. Relis-la avant de décider.',
+    'organization.not_rejected':
+      'Cette organisation n’est plus refusée : tu n’as pas besoin de demander une nouvelle validation.',
     'organization.photo_limit':
       'Une organisation peut avoir 10 photos au maximum. Supprime-en une avant d’en ajouter une autre.',
     'organization.not_approved': 'Cette organisation n’est pas encore validée.',

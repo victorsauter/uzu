@@ -168,8 +168,12 @@ public sealed record OrganizationChangeRequestResponse(
 /// request, else null. <c>upcomingWalks</c>: its next 20 scheduled walks, soonest first. The showcase (V2 spec §3.3,
 /// §4.14): <c>kind</c>; the exact point (<c>latitude</c> and <c>longitude</c>, both null without one) and the contacts,
 /// null when not given; <c>photos</c> in order, 10 at most, those removed by an administrator left out.
-/// <c>changeRequest</c> is the waiting request to change its name or kind, for its owner and educators; null without one and
-/// for anyone else, administrators included.
+/// <c>changeRequest</c> is the waiting request to change its name or kind, for its owner and educators; for its owner alone,
+/// also their latest request once declined, with its reason, for 30 days; null without one and for anyone else,
+/// administrators included. <c>approvedAt</c> is the first approval, kept after a withdrawal: a <c>Rejected</c> organisation
+/// that has it had its approval withdrawn. <c>resubmittedAt</c>: when a new validation was last asked for, until an
+/// approval. <c>rejectionReason</c>: why it was refused or its approval withdrawn, until an approval, for its owner only;
+/// null when none was recorded.
 /// </summary>
 public sealed record OrganizationDetailResponse(
     Guid Id,
@@ -190,7 +194,10 @@ public sealed record OrganizationDetailResponse(
     string? Website,
     string? PublicEmail,
     IReadOnlyList<PhotoResponse> Photos,
-    OrganizationChangeRequestResponse? ChangeRequest);
+    OrganizationChangeRequestResponse? ChangeRequest,
+    DateTimeOffset? ApprovedAt,
+    DateTimeOffset? ResubmittedAt,
+    string? RejectionReason);
 
 /// <summary>One of the signed-in user's memberships (any status) with its organisation (any status).</summary>
 public sealed record MyOrganizationResponse(OrganizationSummaryResponse Organization, MyMembershipResponse Membership);

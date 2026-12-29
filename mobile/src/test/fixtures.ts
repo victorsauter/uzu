@@ -373,6 +373,9 @@ export function organizationDetail(
     publicEmail: null,
     photos: [],
     changeRequest: null,
+    approvedAt: '2026-11-02T10:00:00Z',
+    resubmittedAt: null,
+    rejectionReason: null,
     ...overrides,
   };
 }

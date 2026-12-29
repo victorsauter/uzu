@@ -394,6 +394,7 @@ public sealed class DemoDataTests(ApiFixture fixture) : DemoDataTestBase(fixture
         {
             var organization = await db.Organizations.SingleAsync(Ct);
             Assert.Equal((kept.Id, OrganizationStatus.Closed), (organization.Id, organization.Status));
+            Assert.NotNull(organization.ClosedAt);
             var request = await db.OrganizationChangeRequests.SingleAsync(Ct);
             Assert.Equal((requests[0], OrganizationChangeRequestStatus.Cancelled, null), (request.Id, request.Status, request.RequestedById));
             Assert.Equal(session.User.Id, (await db.Memberships.SingleAsync(Ct)).UserId);

@@ -43,6 +43,8 @@ public sealed class Organization : IHasCreatedAt
     public const int PhoneMaxLength = 30;
     public const int WebsiteMaxLength = 200;
     public const int PublicEmailMaxLength = 320;
+    public const int RejectionReasonMinLength = 3;
+    public const int RejectionReasonMaxLength = 500;
 
     /// <summary>How many photos a showcase page holds (V2 spec §4.1, §4.14).</summary>
     public const int MaxPhotos = 10;
@@ -67,6 +69,30 @@ public sealed class Organization : IHasCreatedAt
     /// organisation approved before this field existed, its creation date: the real one is not known.
     /// </summary>
     public DateTimeOffset? ApprovedAt { get; set; }
+
+    /// <summary>
+    /// When it was approved for the last time, while <see cref="ApprovedAt"/> keeps the first. Null if it never was, or if the
+    /// date is not known (V2 spec §3.1): a creation date never stands for it.
+    /// </summary>
+    public DateTimeOffset? LastApprovedAt { get; set; }
+
+    /// <summary>When its owner last asked for a new validation; cleared by an approval.</summary>
+    public DateTimeOffset? ResubmittedAt { get; set; }
+
+    /// <summary>
+    /// When it was last refused, or its approval withdrawn; kept while a new validation is asked for, cleared by an approval.
+    /// Null for a rejection older than this field.
+    /// </summary>
+    public DateTimeOffset? RejectedAt { get; set; }
+
+    /// <summary>
+    /// Why an administrator refused it or withdrew its approval; lives as long as <see cref="RejectedAt"/>. Only the owner and
+    /// the administrators read it (V2 spec §4.14). Null for a rejection older than this field.
+    /// </summary>
+    public string? RejectionReason { get; set; }
+
+    /// <summary>When it closed; null while open, and for an organisation closed before this field existed.</summary>
+    public DateTimeOffset? ClosedAt { get; set; }
 
     /// <summary>Required at creation; <see cref="OrganizationKind.Club"/> for the organisations that existed before V2.</summary>
     public required OrganizationKind Kind { get; set; }
@@ -113,6 +139,32 @@ public sealed class Organization : IHasCreatedAt
     public bool IsNameAndKindLocked => ApprovedAt is not null || Status == OrganizationStatus.Approved;
 
     /// <summary>
+    /// Approves it, for the first time or again: the earlier refusal and the request for a new validation are over. The caller
+    /// holds the row and has checked that it is neither <c>Approved</c> nor <c>Closed</c>.
+    /// </summary>
+    public void Approve(DateTimeOffset now)
+    {
+        Status = OrganizationStatus.Approved;
+        ApprovedAt ??= now;
+        LastApprovedAt = now;
+        ResubmittedAt = null;
+        RejectedAt = null;
+        RejectionReason = null;
+    }
+
+    /// <summary>
+    /// Refuses it, or withdraws its approval: <see cref="ApprovedAt"/> tells which. The caller holds the row and has checked
+    /// that it is neither <c>Rejected</c> nor <c>Closed</c>.
+    /// </summary>
+    public void Reject(string reason, DateTimeOffset now)
+    {
+        DateUndatedApproval();
+        Status = OrganizationStatus.Rejected;
+        RejectedAt = now;
+        RejectionReason = reason;
+    }
+
+    /// <summary>
     /// Dates an <c>Approved</c> organisation that has no <see cref="ApprovedAt"/>, so that the lock survives a withdrawal.
     /// Its creation date stands for the real one, which is not known.
     /// </summary>
@@ -137,6 +189,7 @@ internal sealed class OrganizationConfiguration : IEntityTypeConfiguration<Organ
         builder.Property(o => o.Phone).HasMaxLength(Organization.PhoneMaxLength);
         builder.Property(o => o.Website).HasMaxLength(Organization.WebsiteMaxLength);
         builder.Property(o => o.PublicEmail).HasMaxLength(Organization.PublicEmailMaxLength);
+        builder.Property(o => o.RejectionReason).HasMaxLength(Organization.RejectionReasonMaxLength);
         builder.Property(o => o.Location).HasColumnType("geography(Point, 4326)");
 
         // The map searches the organisations that have a point around a position.

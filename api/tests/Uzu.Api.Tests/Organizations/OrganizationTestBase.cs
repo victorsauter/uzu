@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Uzu.Api.Features.Admin;
 using Uzu.Api.Features.Organizations;
 using Uzu.Api.Infrastructure.Persistence;
 using Uzu.Api.Tests.Infrastructure;
@@ -48,12 +49,44 @@ public abstract class OrganizationTestBase(ApiFixture fixture) : WalkTestBase(fi
     protected static Task<HttpResponseMessage> UpdateOrganizationAsync(HttpClient client, Guid organizationId, object body) =>
         client.PatchAsJsonAsync($"/api/v1/organizations/{organizationId}", body, Ct);
 
+    protected const string Reason = "Ajoute une adresse et un numéro de téléphone.";
+
+    protected static Task<HttpResponseMessage> RejectOrganizationAsync(HttpClient admin, Guid organizationId, string reason = Reason) =>
+        admin.PostAsJsonAsync($"/api/v1/admin/organizations/{organizationId}/reject", new { reason }, Ct);
+
     /// <summary>Rejects an organisation, or withdraws its approval.</summary>
-    protected static async Task RejectAsync(HttpClient admin, Guid organizationId)
+    protected static async Task RejectAsync(HttpClient admin, Guid organizationId, string reason = Reason)
     {
-        var response = await admin.PostAsync($"/api/v1/admin/organizations/{organizationId}/reject", null, Ct);
+        var response = await RejectOrganizationAsync(admin, organizationId, reason);
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
+
+    protected static Task<HttpResponseMessage> ResubmitAsync(HttpClient client, Guid organizationId) =>
+        client.PostAsync($"/api/v1/organizations/{organizationId}/resubmit", null, Ct);
+
+    /// <summary>The owner asks for a new validation of a rejected organisation.</summary>
+    protected static async Task<OrganizationDetailResponse> ResubmitOkAsync(HttpClient client, Guid organizationId)
+    {
+        var response = await ResubmitAsync(client, organizationId);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return (await response.Content.ReadFromJsonAsync<OrganizationDetailResponse>(Json, Ct))!;
+    }
+
+    protected static Task<HttpResponseMessage> AcceptChangeAsync(HttpClient admin, Guid requestId) =>
+        admin.PostAsync($"/api/v1/admin/organization-change-requests/{requestId}/accept", null, Ct);
+
+    protected static Task<HttpResponseMessage> DeclineChangeAsync(HttpClient admin, Guid requestId, string reason = Reason) =>
+        admin.PostAsJsonAsync($"/api/v1/admin/organization-change-requests/{requestId}/decline", new { reason }, Ct);
+
+    /// <summary>The body of a decision on a change request, which must have succeeded.</summary>
+    protected static async Task<AdminOrganizationChangeRequestResponse> DecidedAsync(HttpResponseMessage response)
+    {
+        Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+        return (await response.Content.ReadFromJsonAsync<AdminOrganizationChangeRequestResponse>(Json, Ct))!;
+    }
+
+    protected static async Task<AdminOrganizationDetailResponse> AdminReadAsync(HttpClient admin, Guid organizationId) =>
+        (await admin.GetFromJsonAsync<AdminOrganizationDetailResponse>($"/api/v1/admin/organizations/{organizationId}", Json, Ct))!;
 
     protected static Task<HttpResponseMessage> RequestMembershipAsync(HttpClient client, Guid organizationId) =>
         client.PostAsync($"/api/v1/organizations/{organizationId}/memberships", null, Ct);

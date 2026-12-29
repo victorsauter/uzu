@@ -29,7 +29,11 @@ public enum OrganizationChangeRequestStatus
 /// </summary>
 public sealed class OrganizationChangeRequest : IHasCreatedAt
 {
+    public const int DecisionReasonMinLength = 3;
     public const int DecisionReasonMaxLength = 500;
+
+    /// <summary>How long a declined request stays shown to the owner, unless they send another one (V2 spec §4.14).</summary>
+    public static readonly TimeSpan DeclinedShownFor = TimeSpan.FromDays(30);
 
     /// <summary>Name of the partial unique index allowing one waiting request per organisation.</summary>
     public const string PendingIndexName = "ix_organization_change_requests_organization_id_pending";

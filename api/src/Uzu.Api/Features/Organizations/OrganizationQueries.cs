@@ -132,11 +132,7 @@ internal static class OrganizationQueries
             .ToRows(db, viewerId)
             .ToListAsync(cancellationToken);
 
-        // Not the photos an administrator removed: they leave the page at once (V2 spec §4.3).
-        var photos = await db.Photos.AsNoTracking()
-            .Where(p => p.OrganizationId == organization.Id && p.RemovedAt == null)
-            .OrderBy(p => p.Position).ThenBy(p => p.Id)
-            .ToListAsync(cancellationToken);
+        var photos = await db.LoadPagePhotosAsync(organization.Id, cancellationToken);
 
         return new OrganizationDetailResponse(
             organization.Id,
@@ -157,24 +153,46 @@ internal static class OrganizationQueries
             organization.Website,
             organization.PublicEmail,
             photos.Select(PhotoResponse.From).ToList(),
-            await db.LoadShownChangeRequestAsync(access, cancellationToken));
+            await db.LoadShownChangeRequestAsync(access, now, cancellationToken),
+            organization.ApprovedAt,
+            organization.ResubmittedAt,
+            access.IsOwner ? organization.RejectionReason : null);
     }
 
+    /// <summary>The photos of a page in order, without those an administrator removed: they leave it at once (V2 spec §4.3).</summary>
+    public static Task<List<Photo>> LoadPagePhotosAsync(this UzuDbContext db, Guid organizationId, CancellationToken cancellationToken) =>
+        db.Photos.AsNoTracking()
+            .Where(p => p.OrganizationId == organizationId && p.RemovedAt == null)
+            .OrderBy(p => p.Position).ThenBy(p => p.Id)
+            .ToListAsync(cancellationToken);
+
     /// <summary>
-    /// The change request this reader sees on the page (V2 spec §4.14): the waiting one, for the owner and the educators.
-    /// Null for anyone else, an administrator included, who reads the requests through <c>/admin</c>.
+    /// The change request this reader sees on the page (V2 spec §4.14). The waiting one, for the owner and the educators. For
+    /// the owner alone, their latest request when it was declined, with its reason, for
+    /// <see cref="OrganizationChangeRequest.DeclinedShownFor"/>: another one sent since, even withdrawn, replaces it. Null
+    /// for anyone else, an administrator included, who reads the requests through <c>/admin</c>.
     /// </summary>
     private static async Task<OrganizationChangeRequestResponse?> LoadShownChangeRequestAsync(
-        this UzuDbContext db, OrganizationAccess access, CancellationToken cancellationToken)
+        this UzuDbContext db, OrganizationAccess access, DateTimeOffset now, CancellationToken cancellationToken)
     {
         if (!access.IsManager)
         {
             return null;
         }
 
-        var waiting = await db.OrganizationChangeRequests.AsNoTracking().SingleOrDefaultAsync(
-            r => r.OrganizationId == access.Organization.Id && r.Status == OrganizationChangeRequestStatus.Pending, cancellationToken);
-        return waiting is null ? null : OrganizationChangeRequestResponse.From(waiting);
+        // The waiting one is always the latest: none can be filed meanwhile.
+        var latest = await db.OrganizationChangeRequests.AsNoTracking()
+            .Where(r => r.OrganizationId == access.Organization.Id)
+            .OrderByDescending(r => r.Status == OrganizationChangeRequestStatus.Pending)
+            .ThenByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        var shown = latest?.Status switch
+        {
+            OrganizationChangeRequestStatus.Pending => true,
+            OrganizationChangeRequestStatus.Declined => access.IsOwner && latest.DecidedAt > now - OrganizationChangeRequest.DeclinedShownFor,
+            _ => false,
+        };
+        return shown ? OrganizationChangeRequestResponse.From(latest!) : null;
     }
 
     /// <summary>Accepted owners and educators: told about join requests.</summary>
@@ -186,7 +204,23 @@ internal static class OrganizationQueries
             .Select(m => m.UserId)
             .ToListAsync(cancellationToken);
 
-    /// <summary>Accepted owners: told when the organisation is approved.</summary>
+    /// <summary>
+    /// 409 <c>organization.too_many_pending</c> when this person already has <see cref="Organization.MaxPendingPerUser"/>
+    /// organisations waiting for an approval, those sent again included. The caller holds the lock of the account, so that
+    /// the limit holds under concurrency.
+    /// </summary>
+    public static async Task<ProblemHttpResult?> CheckPendingLimitAsync(this UzuDbContext db, Guid userId, CancellationToken cancellationToken)
+    {
+        var pending = await db.Organizations.CountAsync(
+            o => o.CreatedById == userId && o.Status == OrganizationStatus.Pending, cancellationToken);
+        return pending < Organization.MaxPendingPerUser
+            ? null
+            : Problems.Conflict(
+                ErrorCodes.OrganizationTooManyPending,
+                $"At most {Organization.MaxPendingPerUser} organisations can await approval at a time.");
+    }
+
+    /// <summary>Accepted owners: told of what an administrator decided about the organisation.</summary>
     public static Task<List<Guid>> OwnerIdsAsync(this UzuDbContext db, Guid organizationId, CancellationToken cancellationToken) =>
         db.Memberships
             .Where(m => m.OrganizationId == organizationId && m.Status == MembershipStatus.Accepted && m.Role == MembershipRole.Owner)
@@ -198,6 +232,12 @@ internal static class OrganizationQueries
 
     public static ProblemHttpResult Forbidden(string title) =>
         Problems.Forbidden(ErrorCodes.OrganizationForbidden, title);
+
+    public static ProblemHttpResult ChangeRequestNotFound() =>
+        Problems.NotFound(ErrorCodes.OrganizationChangeNotFound, "The change request does not exist.");
+
+    public static ProblemHttpResult ChangeRequestNotPending() =>
+        Problems.Conflict(ErrorCodes.OrganizationChangeNotPending, "The change request is no longer waiting.");
 
     public static ProblemHttpResult Closed() =>
         Problems.Conflict(ErrorCodes.OrganizationClosed, "The organisation is closed.");

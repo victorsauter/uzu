@@ -162,6 +162,28 @@ public sealed class RateLimitingTests(ApiFixture fixture) : ApiTestBase(fixture)
             await alice.DeleteAsync($"{requests}/{Guid.NewGuid()}", Ct), HttpStatusCode.NotFound, "organization.not_found");
     }
 
+    /// <summary>V2 spec §1: each of them notifies someone. The limit is checked before anything else, the administrator included.</summary>
+    [Theory]
+    [InlineData("organizations")]
+    [InlineData("organizations/{id}/resubmit")]
+    [InlineData("admin/organizations/{id}/approve")]
+    [InlineData("admin/organizations/{id}/reject")]
+    [InlineData("admin/organization-change-requests/{id}/accept")]
+    [InlineData("admin/organization-change-requests/{id}/decline")]
+    public async Task What_an_organisation_asks_and_what_the_administrators_answer_are_sensitive_writes(string path)
+    {
+        await using var factory = Limited(("RateLimiting:SensitiveWrites:PermitLimit", "1"));
+        var alice = await SignedInAsync(factory, "alice");
+        Task<HttpResponseMessage> SendAsync() => alice.PostAsJsonAsync(
+            $"/api/v1/{path.Replace("{id}", Guid.NewGuid().ToString(), StringComparison.Ordinal)}",
+            new { name = "Club canin du lac", kind = "Club", reason = "Ajoute une adresse." },
+            Ct);
+
+        Assert.NotEqual(HttpStatusCode.TooManyRequests, (await SendAsync()).StatusCode);
+
+        await AssertRateLimitedAsync(await SendAsync());
+    }
+
     [Fact]
     public async Task Dog_invitation_tokens_cannot_be_tried_in_bulk()
     {

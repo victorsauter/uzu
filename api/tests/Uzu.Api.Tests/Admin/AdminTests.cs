@@ -20,6 +20,11 @@ public sealed class AdminTests(ApiFixture fixture) : OrganizationTestBase(fixtur
         { "GET", "/api/v1/admin/organizations" },
         { "POST", $"/api/v1/admin/organizations/{Guid.NewGuid()}/approve" },
         { "POST", $"/api/v1/admin/organizations/{Guid.NewGuid()}/reject" },
+        { "GET", $"/api/v1/admin/organizations/{Guid.NewGuid()}" },
+        { "GET", "/api/v1/admin/organization-change-requests" },
+        { "GET", $"/api/v1/admin/organization-change-requests/{Guid.NewGuid()}" },
+        { "POST", $"/api/v1/admin/organization-change-requests/{Guid.NewGuid()}/accept" },
+        { "POST", $"/api/v1/admin/organization-change-requests/{Guid.NewGuid()}/decline" },
         { "GET", "/api/v1/admin/reports" },
         { "PATCH", $"/api/v1/admin/reports/{Guid.NewGuid()}" },
         { "GET", $"/api/v1/admin/reports/{Guid.NewGuid()}" },
@@ -44,7 +49,7 @@ public sealed class AdminTests(ApiFixture fixture) : OrganizationTestBase(fixtur
                 // A body the endpoint can read: an unreadable one is refused before the administrator check.
                 request.Content = url[(url.LastIndexOf('/') + 1)..] switch
                 {
-                    "remove-content" => JsonContent.Create(new { reason = "Propos injurieux" }),
+                    "remove-content" or "reject" or "decline" => JsonContent.Create(new { reason = "Propos injurieux" }),
                     "approve" => JsonContent.Create(new { name = "Club canin du lac", kind = "Club" }),
                     _ => JsonContent.Create(new { status = "Closed" }),
                 };
@@ -118,10 +123,10 @@ public sealed class AdminTests(ApiFixture fixture) : OrganizationTestBase(fixtur
         Assert.Equal(OrganizationStatus.Approved, (await GetOrganizationAsync(stranger, organization.Id)).Status);
         Assert.Equal(HttpStatusCode.OK, (await ApproveOrganizationAsync(admin, organization.Id, organization.Name, "Club")).StatusCode);
 
-        var rejected = await admin.PostAsync($"/api/v1/admin/organizations/{organization.Id}/reject", null, Ct);
+        var rejected = await RejectOrganizationAsync(admin, organization.Id);
         Assert.Equal(OrganizationStatus.Rejected, (await rejected.Content.ReadFromJsonAsync<AdminOrganizationResponse>(Json, Ct))!.Status);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/api/v1/organizations/{organization.Id}", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"/api/v1/admin/organizations/{organization.Id}/reject", null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await RejectOrganizationAsync(admin, organization.Id)).StatusCode);
     }
 
     [Fact]
@@ -133,8 +138,9 @@ public sealed class AdminTests(ApiFixture fixture) : OrganizationTestBase(fixtur
         var (admin, _) = await AdminAsync();
 
         await AssertProblemAsync(await ApproveOrganizationAsync(admin, organization.Id, organization.Name, "Club"), HttpStatusCode.Conflict, "organization.closed");
-        await AssertProblemAsync(await admin.PostAsync($"/api/v1/admin/organizations/{organization.Id}/reject", null, Ct), HttpStatusCode.Conflict, "organization.closed");
+        await AssertProblemAsync(await RejectOrganizationAsync(admin, organization.Id), HttpStatusCode.Conflict, "organization.closed");
         await AssertProblemAsync(await ApproveOrganizationAsync(admin, Guid.NewGuid(), organization.Name, "Club"), HttpStatusCode.NotFound, "organization.not_found");
+        await AssertProblemAsync(await RejectOrganizationAsync(admin, Guid.NewGuid()), HttpStatusCode.NotFound, "organization.not_found");
     }
 
     [Fact]

@@ -131,6 +131,7 @@ public sealed class AccountDeletionTests(ApiFixture fixture) : OrganizationTestB
             var organizations = await db.Organizations.AsNoTracking().ToDictionaryAsync(o => o.Id, Ct);
             Assert.Equal(OrganizationStatus.Closed, organizations[aliceClub.Id].Status);
             Assert.Equal(OrganizationStatus.Closed, organizations[alicePending.Id].Status);
+            Assert.NotNull(organizations[aliceClub.Id].ClosedAt);
             Assert.Equal(OrganizationStatus.Approved, organizations[bobClub.Id].Status);
             Assert.Equal(OrganizationStatus.Approved, organizations[carolClub.Id].Status);
             Assert.Null(organizations[aliceClub.Id].CreatedById);

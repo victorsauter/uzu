@@ -11,7 +11,7 @@ namespace Uzu.Api.Tests.Walks;
 /// <summary>
 /// Writes that do not take the walk lock (cancelling a registration, deleting a dog, leaving an
 /// organisation) racing the organizer's decisions and capacity changes (ADR 0037), and an organisation's update
-/// racing its approval, its change requests racing one another and its closing (ADR 0078). Each test starts
+/// racing its approval, its change requests and the administrators' decisions racing one another and its closing (ADR 0078). Each test starts
 /// many pairs of requests together and checks an invariant that a blind overwrite would break.
 /// </summary>
 public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fixture)
@@ -372,6 +372,215 @@ public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fi
 
         Assert.Equal(Pairs, await WithDbAsync(db => db.Organizations.CountAsync(o => o.Status == OrganizationStatus.Closed, Ct)));
     }
+
+    /// <summary>
+    /// V2 spec §4.14 (ADR 0078): an acceptance and a withdrawal of the approval both go through, in either order: the name
+    /// applies and the organisation is not approved again.
+    /// </summary>
+    [Fact]
+    public async Task An_acceptance_racing_a_withdrawal_of_the_approval_never_approves_again()
+    {
+        var organizations = await WithRequestsAsync();
+        var (admin, _) = await AdminAsync();
+        var (other, _) = await AdminAsync("second-admin");
+
+        var results = await RaceAsync(organizations, o => AcceptChangeAsync(admin, o.RequestId), o => RejectOrganizationAsync(other, o.Id));
+
+        Assert.All(results, r => Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (r.First.StatusCode, r.Second.StatusCode)));
+        Assert.All(await WithDbAsync(db => db.Organizations.AsNoTracking().ToListAsync(Ct)), o =>
+        {
+            Assert.Equal((OrganizationStatus.Rejected, "Amicale canine du lac", Reason), (o.Status, o.Name, o.RejectionReason));
+            Assert.NotNull(o.ApprovedAt);
+        });
+        Assert.All(
+            await WithDbAsync(db => db.OrganizationChangeRequests.AsNoTracking().ToListAsync(Ct)),
+            r => Assert.Equal(OrganizationChangeRequestStatus.Accepted, r.Status));
+    }
+
+    /// <summary>
+    /// V2 spec §4.14 (ADR 0078): same rule for an organisation sent again after a withdrawal, whose request still waits: the
+    /// name applies, and the new refusal stays with its own reason.
+    /// </summary>
+    [Fact]
+    public async Task An_acceptance_racing_a_refusal_of_an_organisation_sent_again_never_undoes_it()
+    {
+        var organizations = await WithRequestsAsync();
+        var (admin, _) = await AdminAsync();
+        var (other, _) = await AdminAsync("second-admin");
+        foreach (var (owner, id, _) in organizations)
+        {
+            await RejectAsync(admin, id);
+            await ResubmitOkAsync(owner, id);
+        }
+
+        var results = await RaceAsync(
+            organizations, o => AcceptChangeAsync(admin, o.RequestId), o => RejectOrganizationAsync(other, o.Id, "Second motif."));
+
+        Assert.All(results, r => Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (r.First.StatusCode, r.Second.StatusCode)));
+        Assert.All(await WithDbAsync(db => db.Organizations.AsNoTracking().ToListAsync(Ct)), o =>
+        {
+            Assert.Equal((OrganizationStatus.Rejected, "Amicale canine du lac", "Second motif."), (o.Status, o.Name, o.RejectionReason));
+            Assert.True(o.RejectedAt > o.ResubmittedAt);
+        });
+        Assert.All(
+            await WithDbAsync(db => db.OrganizationChangeRequests.AsNoTracking().ToListAsync(Ct)),
+            r => Assert.Equal(OrganizationChangeRequestStatus.Accepted, r.Status));
+    }
+
+    /// <summary>V2 spec §4.14 (ADR 0078): the owner took the request back, or its name applies; never both.</summary>
+    [Fact]
+    public async Task An_acceptance_racing_the_withdrawal_of_the_request_has_one_winner()
+    {
+        var organizations = await WithRequestsAsync();
+        var (admin, _) = await AdminAsync();
+
+        var results = await RaceAsync(organizations, o => AcceptChangeAsync(admin, o.RequestId), o => WithdrawChangeAsync(o.Owner, o.Id, o.RequestId));
+
+        foreach (var ((accept, withdraw), (_, id, requestId)) in results.Zip(organizations))
+        {
+            var (name, status) = await StoredChangeAsync(id, requestId);
+            if (accept.StatusCode == HttpStatusCode.OK)
+            {
+                await AssertOneOfAsync(withdraw, (HttpStatusCode.Conflict, "organization_change.not_pending"));
+                Assert.Equal(("Amicale canine du lac", OrganizationChangeRequestStatus.Accepted), (name, status));
+            }
+            else
+            {
+                await AssertOneOfAsync(accept, (HttpStatusCode.Conflict, "organization_change.not_pending"));
+                Assert.Equal(HttpStatusCode.NoContent, withdraw.StatusCode);
+                Assert.NotEqual("Amicale canine du lac", name);
+                Assert.Equal(OrganizationChangeRequestStatus.Withdrawn, status);
+            }
+        }
+    }
+
+    /// <summary>
+    /// V2 spec §4.14, §4.16 (ADR 0078): the acceptance ran first and the organisation closes under its new name, or the closing
+    /// cancelled the request and nothing applies. Neither deadlocks.
+    /// </summary>
+    [Fact]
+    public async Task An_acceptance_racing_the_deletion_of_the_owners_account_answers_cleanly()
+    {
+        var organizations = await WithRequestsAsync();
+        var (admin, _) = await AdminAsync();
+
+        var results = await RaceAsync(organizations, o => AcceptChangeAsync(admin, o.RequestId), o => o.Owner.DeleteAsync("/api/v1/me", Ct));
+
+        foreach (var ((accept, delete), (_, id, requestId)) in results.Zip(organizations))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+            await AssertOneOfAsync(accept, (HttpStatusCode.OK, null), (HttpStatusCode.Conflict, "organization_change.not_pending"));
+            var (name, status) = await StoredChangeAsync(id, requestId);
+            var accepted = accept.StatusCode == HttpStatusCode.OK;
+            Assert.Equal(accepted ? OrganizationChangeRequestStatus.Accepted : OrganizationChangeRequestStatus.Cancelled, status);
+            Assert.Equal(accepted, name == "Amicale canine du lac");
+        }
+
+        Assert.Equal(Pairs, await WithDbAsync(db => db.Organizations.CountAsync(o => o.Status == OrganizationStatus.Closed && o.ClosedAt != null, Ct)));
+    }
+
+    /// <summary>V2 spec §4.14 (ADR 0078): of two administrators who answer at once, one decides and the owner is told once.</summary>
+    [Fact]
+    public async Task Of_two_administrators_who_answer_at_once_one_decides()
+    {
+        var organizations = await WithRequestsAsync();
+        foreach (var (owner, id, _) in organizations)
+        {
+            await RegisterDeviceAsync(owner, id.ToString("N"));
+        }
+
+        var (admin, adminSession) = await AdminAsync();
+        var (other, otherSession) = await AdminAsync("second-admin");
+        await WaitForNotificationsAsync();
+        Factory.PushSender.Clear();
+
+        var results = await RaceAsync(organizations, o => AcceptChangeAsync(admin, o.RequestId), o => DeclineChangeAsync(other, o.RequestId));
+
+        foreach (var ((accept, decline), (_, id, requestId)) in results.Zip(organizations))
+        {
+            var accepted = accept.StatusCode == HttpStatusCode.OK;
+            Assert.Equal(HttpStatusCode.OK, (accepted ? accept : decline).StatusCode);
+            await AssertOneOfAsync(accepted ? decline : accept, (HttpStatusCode.Conflict, "organization_change.not_pending"));
+            var stored = await WithDbAsync(db => db.OrganizationChangeRequests.AsNoTracking().SingleAsync(r => r.Id == requestId, Ct));
+            Assert.Equal(
+                accepted
+                    ? (OrganizationChangeRequestStatus.Accepted, adminSession.User.Id, null)
+                    : (OrganizationChangeRequestStatus.Declined, (Guid?)otherSession.User.Id, Reason),
+                (stored.Status, stored.DecidedById, stored.DecisionReason));
+            Assert.Equal(accepted, (await StoredChangeAsync(id, requestId)).Name == "Amicale canine du lac");
+        }
+
+        Assert.Equal(Pairs, (await SentPushesAsync()).Count);
+    }
+
+    /// <summary>V2 spec §4.14: the first reason stays, and the owner is told once, with that one.</summary>
+    [Fact]
+    public async Task Of_two_refusals_sent_at_once_the_first_reason_stays_and_is_the_one_sent()
+    {
+        var organizations = await ApprovedOrganizationsAsync();
+        foreach (var (owner, id) in organizations)
+        {
+            await RegisterDeviceAsync(owner, id.ToString("N"));
+        }
+
+        var (admin, _) = await AdminAsync();
+        var (other, _) = await AdminAsync("second-admin");
+        await WaitForNotificationsAsync();
+        Factory.PushSender.Clear();
+
+        var results = await RaceAsync(
+            organizations, o => RejectOrganizationAsync(admin, o.Id, "Premier motif."), o => RejectOrganizationAsync(other, o.Id, "Second motif."));
+
+        Assert.All(results, r => Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (r.First.StatusCode, r.Second.StatusCode)));
+        var reasons = await WithDbAsync(db => db.Organizations.AsNoTracking().ToDictionaryAsync(o => o.Id.ToString(), o => o.RejectionReason!, Ct));
+        var pushes = await SentPushesAsync();
+        Assert.Equal(reasons.Keys.Order(), pushes.Select(p => p.Data["organizationId"]).Order());
+        Assert.All(pushes, p => Assert.EndsWith($"Motif : {reasons[p.Data["organizationId"]]}", p.Body, StringComparison.Ordinal));
+    }
+
+    /// <summary>V2 spec §4.14: asking again and creating share the limit of three organisations that wait.</summary>
+    [Fact]
+    public async Task Asking_again_while_creating_never_exceeds_the_organisations_that_may_wait()
+    {
+        var (admin, _) = await AdminAsync();
+        var organizations = new List<(HttpClient Owner, Guid Refused)>();
+        for (var i = 0; i < Pairs; i++)
+        {
+            var (owner, _) = await SignedInAsync($"owner{i}", $"Owner {i}");
+            var refused = await CreateOrganizationOkAsync(owner, "Refusée");
+            await RejectAsync(admin, refused.Id);
+            await CreateOrganizationOkAsync(owner, "Club 1");
+            await CreateOrganizationOkAsync(owner, "Club 2");
+            organizations.Add((owner, refused.Id));
+        }
+
+        var results = await RaceAsync(
+            organizations, o => ResubmitAsync(o.Owner, o.Refused), o => CreateOrganizationAsync(o.Owner, new { name = "Club 3", kind = "Club" }));
+
+        foreach (var (resubmit, create) in results)
+        {
+            Assert.Single([resubmit, create], r => r.IsSuccessStatusCode);
+            await AssertOneOfAsync(resubmit.IsSuccessStatusCode ? create : resubmit, (HttpStatusCode.Conflict, "organization.too_many_pending"));
+        }
+
+        Assert.Equal(3 * Pairs, await WithDbAsync(db => db.Organizations.CountAsync(o => o.Status == OrganizationStatus.Pending, Ct)));
+    }
+
+    /// <summary>Approved organisations, each with its own owner and a waiting request for the name « Amicale canine du lac ».</summary>
+    private async Task<List<(HttpClient Owner, Guid Id, Guid RequestId)>> WithRequestsAsync()
+    {
+        var organizations = new List<(HttpClient, Guid, Guid)>();
+        foreach (var (owner, id) in await ApprovedOrganizationsAsync())
+        {
+            organizations.Add((owner, id, (await FileChangeOkAsync(owner, id, new { name = "Amicale canine du lac" })).Id));
+        }
+
+        return organizations;
+    }
+
+    private Task<(string Name, OrganizationChangeRequestStatus Status)> StoredChangeAsync(Guid id, Guid requestId) => WithDbAsync(async db => (
+        await db.Organizations.Where(o => o.Id == id).Select(o => o.Name).SingleAsync(Ct),
+        await db.OrganizationChangeRequests.Where(r => r.Id == requestId).Select(r => r.Status).SingleAsync(Ct)));
 
     /// <summary>Approved organisations, each with its own owner.</summary>
     private async Task<List<(HttpClient Owner, Guid Id)>> ApprovedOrganizationsAsync()

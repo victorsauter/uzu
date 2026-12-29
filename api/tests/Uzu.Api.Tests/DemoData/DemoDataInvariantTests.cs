@@ -110,6 +110,7 @@ public sealed class DemoDataInvariantTests(ApiFixture fixture) : DemoDataTestBas
 
             // An approved one carries the date of its approval, which locks its name and kind (V2 spec §4.14).
             Assert.Equal(organization.Status == OrganizationStatus.Approved, organization.ApprovedAt is not null);
+            Assert.Equal(organization.ApprovedAt, organization.LastApprovedAt);
             if (organization.Status == OrganizationStatus.Approved && walks.Any(w => w.OrganizationId == organization.Id))
             {
                 Assert.InRange(members.Count(m => m.Status == MembershipStatus.Accepted && m.Role == MembershipRole.Member), 5, 20);

@@ -305,7 +305,7 @@ public sealed class OrganizationChangeRequestTests(ApiFixture fixture) : Organiz
     [InlineData(OrganizationChangeRequestStatus.Accepted)]
     [InlineData(OrganizationChangeRequestStatus.Declined)]
     [InlineData(OrganizationChangeRequestStatus.Cancelled)]
-    public async Task A_request_that_no_longer_waits_is_neither_withdrawn_nor_shown(OrganizationChangeRequestStatus status)
+    public async Task A_request_that_no_longer_waits_is_not_withdrawn(OrganizationChangeRequestStatus status)
     {
         var (owner, _) = await SignedInAsync("owner", "Owner");
         var organization = await ApprovedOrganizationAsync(owner);
@@ -316,7 +316,6 @@ public sealed class OrganizationChangeRequestTests(ApiFixture fixture) : Organiz
             await WithdrawChangeAsync(owner, organization.Id, filed.Id), HttpStatusCode.Conflict, "organization_change.not_pending");
 
         Assert.Equal(status, (await StoredAsync(filed.Id)).Status);
-        Assert.Null((await GetOrganizationAsync(owner, organization.Id)).ChangeRequest);
     }
 
     [Fact]
@@ -465,7 +464,7 @@ public sealed class OrganizationChangeRequestTests(ApiFixture fixture) : Organiz
         Assert.Equal(0, await CountAsync());
     }
 
-    /// <summary>What an acceptance will do: the request is compared with the values in force once it is this request's turn.</summary>
+    /// <summary>What an acceptance does: the request is compared with the values in force once it is this request's turn.</summary>
     [Fact]
     public async Task A_filing_that_waited_for_a_rename_is_compared_with_the_new_name()
     {

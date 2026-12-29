@@ -32,6 +32,26 @@ const destinations: Record<NotificationType, { data: object; pathname: string | 
     data: { url: `uzu://organizations/${id}` },
     pathname: '/organizations/[id]',
   },
+  organization_change_accepted: {
+    data: { url: `uzu://organizations/${id}` },
+    pathname: '/organizations/[id]',
+  },
+  organization_change_declined: {
+    data: { url: `uzu://organizations/${id}` },
+    pathname: '/organizations/[id]',
+  },
+  organization_rejected: {
+    data: { url: `uzu://organizations/${id}` },
+    pathname: '/organizations/[id]',
+  },
+  organization_submitted: {
+    data: { url: `uzu://admin/organizations/${id}`, organizationId: id },
+    pathname: '/admin/organizations/[id]',
+  },
+  organization_change_requested: {
+    data: { url: `uzu://admin/organization-change-requests/${id}`, changeRequestId: id },
+    pathname: '/admin/organization-change-requests/[id]',
+  },
   report_created: {
     data: { url: `uzu://admin/reports/${id}` },
     pathname: '/admin/reports/[id]',

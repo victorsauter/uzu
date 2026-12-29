@@ -12,7 +12,12 @@ import {
   reviewKeys,
 } from '@/api/keys';
 import { friendsChanged, friendshipChanged } from '@/api/friends';
-import { organizationChanged, organizationsChanged } from '@/api/organizations';
+import { administrationOfOrganizationsChanged } from '@/api/adminOrganizations';
+import {
+  organizationChanged,
+  organizationDecided,
+  organizationsChanged,
+} from '@/api/organizations';
 import { careChanged } from '@/api/care';
 import { conversationsChanged } from '@/api/conversations';
 import { invalidateDogs, usersChanged } from '@/api/profile';
@@ -22,7 +27,12 @@ import { useSession } from '@/auth';
 
 import { devLog, loadNotifications } from './native';
 import { registerDevice } from './registration';
-import { notificationTypes, targetForNotification, type NotificationType } from './routing';
+import {
+  isForAdministrators,
+  notificationTypes,
+  targetForNotification,
+  type NotificationType,
+} from './routing';
 
 /** Everything a notification may be about: what every type did refresh before the mapping. */
 function refreshEverything(queryClient: QueryClient): void {
@@ -123,11 +133,23 @@ function refreshForType(
       if (!organizationId) return false;
       organizationChanged(queryClient, organizationId, { walks: false });
       return true;
-    // I joined, or my organisation was approved: its page, my list, its walks.
+    // I joined: its page, my list, its walks.
     case 'membership_accepted':
-    case 'organization_approved':
       if (!organizationId) return false;
       organizationChanged(queryClient, organizationId, { walks: true });
+      return true;
+    // The administrators decided on my organisation, or on its change of name or kind.
+    case 'organization_approved':
+    case 'organization_change_accepted':
+    case 'organization_change_declined':
+    case 'organization_rejected':
+      if (!organizationId) return false;
+      organizationDecided(queryClient, organizationId);
+      return true;
+    // Administrators: something waits for them.
+    case 'organization_submitted':
+    case 'organization_change_requested':
+      administrationOfOrganizationsChanged(queryClient);
       return true;
     case 'report_created':
       void queryClient.invalidateQueries({ queryKey: adminKeys.all });
@@ -213,7 +235,7 @@ export function NotificationsEffects() {
   const signedIn = status === 'signedIn';
   const signedInRef = useRef(signedIn);
   const statusRef = useRef(status);
-  // The moderation screen is for administrators: a report link is not followed for anyone else.
+  // The administration is for administrators: a link to it is not followed for anyone else.
   const isAdminRef = useRef(user?.isAdmin === true);
   const waiting = useRef<Href | null>(null);
 
@@ -255,7 +277,8 @@ export function NotificationsEffects() {
         const target = targetForNotification(data);
         if (!target) return;
         // While the session is still being read the role is not known yet: the screen checks it too.
-        if (target.reportId && statusRef.current !== 'loading' && !isAdminRef.current) return;
+        if (isForAdministrators(target) && statusRef.current !== 'loading' && !isAdminRef.current)
+          return;
         if (signedInRef.current) router.push(target.href);
         else if (statusRef.current === 'loading') waiting.current = target.href;
       };

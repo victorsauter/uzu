@@ -98,6 +98,15 @@ describe('a showcase page', () => {
     expect(screen.getByText(label)).toBeTruthy();
   });
 
+  it('shows an educator of an « Éducateur » page both badges, though they read the same', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await openPage(
+      organizationDetail({ kind: 'Educator', myMembership: myMembership('Educator') }),
+    );
+    expect(screen.getAllByText('Éducateur')).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it('shows the photos on top, the address with the exact pin, the description and the contacts', async () => {
     await openPage(kennel());
 

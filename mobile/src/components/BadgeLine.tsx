@@ -13,8 +13,9 @@ export function BadgeLine({ badges }: { badges: readonly BadgeText[] }) {
   if (badges.length === 0) return null;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-      {badges.map((badge) => (
-        <Badge key={badge.label} {...badge} />
+      {badges.map((badge, index) => (
+        // Two badges may read the same: « Éducateur » is a kind of organisation and a role.
+        <Badge key={`${index}-${badge.label}`} {...badge} />
       ))}
     </View>
   );

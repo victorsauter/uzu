@@ -1,5 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Alert, Platform, StyleSheet, useColorScheme } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, useColorScheme } from 'react-native';
 
 import type { MyOrganization, OrganizationDetail } from '@/api/types';
 import { sessionStore } from '@/auth/sessionStore';
@@ -89,6 +89,14 @@ const withdrawn = (overrides: Partial<OrganizationDetail> = {}) =>
   club({ name: 'Les Pattes du Rhin', status: 'Rejected', rejectionReason: R3, ...overrides });
 const sentAgain = (overrides: Partial<OrganizationDetail> = {}) =>
   refused({ status: 'Pending', resubmittedAt: yesterday(), ...overrides });
+
+/** « Mes organisations » with one organisation of mine. */
+const mine = (status: MyOrganization['organization']['status']): MyOrganization[] => [
+  {
+    organization: organizationSummary({ name: 'Les Pattes du Rhin', status }),
+    membership: myMembership('Owner'),
+  },
+];
 
 afterEach(async () => {
   await act(() => sessionStore.clear());
@@ -330,12 +338,16 @@ describe('an organisation refused, or whose approval was withdrawn (O5)', () => 
 describe('« Demander une nouvelle validation »', () => {
   it('waits on the button, then shows the page that waits and reads my organisations again', async () => {
     let release: (response: Response) => void = () => {};
-    const { calls } = await openPage(refused(), {
+    // Opened from « Mes organisations », which stays mounted under the page.
+    const { calls } = await openAt('/profile', {
+      'GET /api/v1/me/organizations': () => ok(mine('Rejected')),
+      [`GET ${orgPath}`]: () => ok(refused()),
       [`POST ${resubmitPath}`]: () => new Promise((resolve) => (release = resolve)),
-      'GET /api/v1/me/organizations': () => ok([]),
     });
-    const mine = () => calls.filter((c) => c.path === '/api/v1/me/organizations').length;
-    await waitFor(() => expect(mine()).toBe(1));
+    await fireEvent.press(await screen.findByText('Les Pattes du Rhin'));
+    await screen.findByText(t.organization.educators);
+    const mineReads = () => calls.filter((c) => c.path === '/api/v1/me/organizations').length;
+    const readBefore = mineReads();
     const before = screenCalls(calls).length;
     expect(spinnerNodes()).toHaveLength(0);
 
@@ -348,6 +360,7 @@ describe('« Demander une nouvelle validation »', () => {
     expect(await screen.findByText(SENT_AGAIN)).toBeTruthy();
     expect(button(AGAIN)).toBeNull();
     expect(banners()).toHaveLength(1);
+    await waitFor(() => expect(mineReads()).toBe(readBefore + 1));
     // The answer is the page: it is not read again.
     expect(
       screenCalls(calls)
@@ -356,11 +369,13 @@ describe('« Demander une nouvelle validation »', () => {
     ).toEqual([`POST ${resubmitPath}`]);
   });
 
-  it('three already waiting: the refusal above the name, and the banner of the situation stays', async () => {
+  it('three already waiting: the refusal above the name, scrolled to, and the banner of the situation stays', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
     const page = refused();
     await openPage(page, {
       [`POST ${resubmitPath}`]: () => problemResponse(409, 'organization.too_many_pending'),
     });
+    scrollTo.mockClear();
     await fireEvent.press(button(AGAIN)!);
 
     const text =
@@ -372,6 +387,7 @@ describe('« Demander une nouvelle validation »', () => {
     // Above the name of the page (the header holds the name too).
     expect(all.indexOf(text)).toBeLessThan(all.lastIndexOf(page.name));
     expect(all.indexOf('Organisation refusée')).toBeGreaterThan(all.lastIndexOf(page.name));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(button(AGAIN)).toBeEnabled();
   });
 
@@ -518,13 +534,6 @@ describe('a change request while the organisation is not approved (not drawn)', 
 });
 
 describe('opened from « Mes organisations »', () => {
-  const mine = (status: MyOrganization['organization']['status']): MyOrganization[] => [
-    {
-      organization: organizationSummary({ name: 'Les Pattes du Rhin', status }),
-      membership: myMembership('Owner'),
-    },
-  ];
-
   it('keeps the badge of today: « Refusée », since the list does not tell a withdrawal', async () => {
     await openAt('/profile', { 'GET /api/v1/me/organizations': () => ok(mine('Rejected')) });
     expect(await screen.findByText('Les Pattes du Rhin')).toBeTruthy();
@@ -544,5 +553,37 @@ describe('opened from « Mes organisations »', () => {
     await act(async () => release(ok(withdrawn())));
     expect(await screen.findByText('Validation retirée')).toBeTruthy();
     expect(screen.queryByText('Organisation refusée')).toBeNull();
+  });
+
+  it.each([
+    ['sent again', sentAgain(), SENT_AGAIN],
+    [
+      'a first request',
+      club({ status: 'Pending', approvedAt: null }),
+      t.organization.statusBanner.Pending,
+    ],
+  ])('waits for the page before saying what a pending one waits for: %s', async (_, page, text) => {
+    let release: (response: Response) => void = () => {};
+    await openAt('/profile', {
+      'GET /api/v1/me/organizations': () => ok(mine('Pending')),
+      [`GET ${orgPath}`]: () => new Promise((resolve) => (release = resolve)),
+    });
+    await fireEvent.press(await screen.findByText('Les Pattes du Rhin'));
+    await screen.findByTestId('organization-detail');
+    expect(banners()).toHaveLength(0);
+
+    await act(async () => release(ok(page)));
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(banners()).toHaveLength(1);
+  });
+
+  it('says at once that a closed one is closed', async () => {
+    await openAt('/profile', {
+      'GET /api/v1/me/organizations': () => ok(mine('Closed')),
+      [`GET ${orgPath}`]: () => new Promise<never>(() => {}),
+    });
+    await fireEvent.press(await screen.findByText('Les Pattes du Rhin'));
+    await screen.findByTestId('organization-detail');
+    expect(screen.getByText('Cette organisation est fermée.')).toBeTruthy();
   });
 });

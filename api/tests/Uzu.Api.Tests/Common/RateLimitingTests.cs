@@ -176,7 +176,7 @@ public sealed class RateLimitingTests(ApiFixture fixture) : ApiTestBase(fixture)
         var alice = await SignedInAsync(factory, "alice");
         Task<HttpResponseMessage> SendAsync() => alice.PostAsJsonAsync(
             $"/api/v1/{path.Replace("{id}", Guid.NewGuid().ToString(), StringComparison.Ordinal)}",
-            new { name = "Club canin du lac", kind = "Club", reason = "Ajoute une adresse." },
+            new { name = "Club canin du lac", kind = "Club", reason = "Ajoute une adresse.", expectedStatus = "Pending" },
             Ct);
 
         Assert.NotEqual(HttpStatusCode.TooManyRequests, (await SendAsync()).StatusCode);

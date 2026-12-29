@@ -384,7 +384,7 @@ public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fi
         var (admin, _) = await AdminAsync();
         var (other, _) = await AdminAsync("second-admin");
 
-        var results = await RaceAsync(organizations, o => AcceptChangeAsync(admin, o.RequestId), o => RejectOrganizationAsync(other, o.Id));
+        var results = await RaceAsync(organizations, o => AcceptChangeAsync(admin, o.RequestId), o => RejectOrganizationAsync(other, o.Id, "Approved"));
 
         Assert.All(results, r => Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (r.First.StatusCode, r.Second.StatusCode)));
         Assert.All(await WithDbAsync(db => db.Organizations.AsNoTracking().ToListAsync(Ct)), o =>
@@ -414,7 +414,7 @@ public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fi
         }
 
         var results = await RaceAsync(
-            organizations, o => AcceptChangeAsync(admin, o.RequestId), o => RejectOrganizationAsync(other, o.Id, "Second motif."));
+            organizations, o => AcceptChangeAsync(admin, o.RequestId), o => RejectOrganizationAsync(other, o.Id, "Pending", "Second motif."));
 
         Assert.All(results, r => Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (r.First.StatusCode, r.Second.StatusCode)));
         Assert.All(await WithDbAsync(db => db.Organizations.AsNoTracking().ToListAsync(Ct)), o =>
@@ -529,13 +529,56 @@ public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fi
         Factory.PushSender.Clear();
 
         var results = await RaceAsync(
-            organizations, o => RejectOrganizationAsync(admin, o.Id, "Premier motif."), o => RejectOrganizationAsync(other, o.Id, "Second motif."));
+            organizations,
+            o => RejectOrganizationAsync(admin, o.Id, "Approved", "Premier motif."),
+            o => RejectOrganizationAsync(other, o.Id, "Approved", "Second motif."));
 
         Assert.All(results, r => Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (r.First.StatusCode, r.Second.StatusCode)));
         var reasons = await WithDbAsync(db => db.Organizations.AsNoTracking().ToDictionaryAsync(o => o.Id.ToString(), o => o.RejectionReason!, Ct));
         var pushes = await SentPushesAsync();
         Assert.Equal(reasons.Keys.Order(), pushes.Select(p => p.Data["organizationId"]).Order());
         Assert.All(pushes, p => Assert.EndsWith($"Motif : {reasons[p.Data["organizationId"]]}", p.Body, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// V2 spec §4.14 (ADR 0078): a refusal sent for a waiting organisation never withdraws the approval given at the same
+    /// time. The approval first: the refusal gets 409. The refusal first: a refused organisation can be approved, so the
+    /// approval applies after it. Either way it ends approved, and nobody reads that an approval was withdrawn.
+    /// </summary>
+    [Fact]
+    public async Task A_refusal_racing_an_approval_never_withdraws_it()
+    {
+        var organizations = new List<(HttpClient Owner, OrganizationDetailResponse Read)>();
+        for (var i = 0; i < Pairs; i++)
+        {
+            var (owner, _) = await SignedInAsync($"owner{i}", $"Owner {i}");
+            var read = await CreateOrganizationOkAsync(owner, $"Club {i}");
+            await RegisterDeviceAsync(owner, read.Id.ToString("N"));
+            organizations.Add((owner, read));
+        }
+
+        var (admin, _) = await AdminAsync();
+        var (other, _) = await AdminAsync("second-admin");
+        await WaitForNotificationsAsync();
+        Factory.PushSender.Clear();
+
+        var results = await RaceAsync(
+            organizations,
+            o => ApproveOrganizationAsync(admin, o.Read.Id, o.Read.Name, o.Read.Kind.ToString()),
+            o => RejectOrganizationAsync(other, o.Read.Id, "Pending"));
+
+        var stored = await WithDbAsync(db => db.Organizations.AsNoTracking().ToDictionaryAsync(o => o.Id, Ct));
+        var pushes = await SentPushesAsync();
+        foreach (var ((approve, reject), (_, read)) in results.Zip(organizations))
+        {
+            Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+            await AssertOneOfAsync(reject, (HttpStatusCode.OK, null), (HttpStatusCode.Conflict, "organization.decided_meanwhile"));
+            var organization = stored[read.Id];
+            Assert.Equal((OrganizationStatus.Approved, null, null), (organization.Status, organization.RejectedAt, organization.RejectionReason));
+            Assert.NotNull(organization.ApprovedAt);
+            string[] told = reject.StatusCode == HttpStatusCode.OK ? ["Organisation refusée", "Organisation validée"] : ["Organisation validée"];
+            Assert.Equal(told, pushes.Where(p => p.Data["organizationId"] == read.Id.ToString()).Select(p => p.Title).Order(StringComparer.Ordinal));
+        }
     }
 
     /// <summary>V2 spec §4.14: asking again and creating share the limit of three organisations that wait.</summary>

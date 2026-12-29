@@ -199,8 +199,12 @@ public sealed record OrganizationDetailResponse(
     DateTimeOffset? ResubmittedAt,
     string? RejectionReason);
 
-/// <summary>One of the signed-in user's memberships (any status) with its organisation (any status).</summary>
-public sealed record MyOrganizationResponse(OrganizationSummaryResponse Organization, MyMembershipResponse Membership);
+/// <summary>
+/// One of the signed-in user's memberships (any status) with its organisation (any status). <c>approvedAt</c> is the first
+/// approval of the organisation, as on its page: a <c>Rejected</c> one that has it had its approval withdrawn. Null too when
+/// the organisation is not <c>Approved</c> and the user is not an accepted member of it: its page is closed to them.
+/// </summary>
+public sealed record MyOrganizationResponse(OrganizationSummaryResponse Organization, MyMembershipResponse Membership, DateTimeOffset? ApprovedAt);
 
 /// <summary>A member or a join request, as seen by the owner and educators.</summary>
 public sealed record MembershipResponse(

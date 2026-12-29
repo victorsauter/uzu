@@ -51,13 +51,20 @@ public abstract class OrganizationTestBase(ApiFixture fixture) : WalkTestBase(fi
 
     protected const string Reason = "Ajoute une adresse et un numéro de téléphone.";
 
-    protected static Task<HttpResponseMessage> RejectOrganizationAsync(HttpClient admin, Guid organizationId, string reason = Reason) =>
-        admin.PostAsJsonAsync($"/api/v1/admin/organizations/{organizationId}/reject", new { reason }, Ct);
+    /// <param name="expectedStatus">What the administrator read: <c>Pending</c> to refuse, <c>Approved</c> to withdraw the approval.</param>
+    protected static Task<HttpResponseMessage> RejectOrganizationAsync(
+        HttpClient admin, Guid organizationId, string expectedStatus, string reason = Reason) =>
+        admin.PostAsJsonAsync($"/api/v1/admin/organizations/{organizationId}/reject", new { reason, expectedStatus }, Ct);
 
-    /// <summary>Rejects an organisation, or withdraws its approval.</summary>
+    /// <summary>
+    /// An administrator reads an organisation, then refuses it or withdraws its approval. One already rejected: the refusal
+    /// is repeated.
+    /// </summary>
     protected static async Task RejectAsync(HttpClient admin, Guid organizationId, string reason = Reason)
     {
-        var response = await RejectOrganizationAsync(admin, organizationId, reason);
+        var read = await AdminReadAsync(admin, organizationId);
+        var expectedStatus = read.Status == OrganizationStatus.Approved ? "Approved" : "Pending";
+        var response = await RejectOrganizationAsync(admin, organizationId, expectedStatus, reason);
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
     }
 

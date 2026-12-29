@@ -677,6 +677,11 @@ describe('« Refuser l’organisation » (A6)', () => {
     await waitFor(() =>
       expect(note()).toHaveTextContent('Cette organisation n’attend plus ta réponse.'),
     );
+    // Until the refusal reaches the form, the button is enabled whatever happens next.
+    await settle();
+    // On opening, just before sending, and after the refusal.
+    const reads = calls.filter((call) => call.method === 'GET' && call.path === organizationPath);
+    expect(reads).toHaveLength(3);
     await waitFor(() => expect(button('Envoyer le refus')).toBeEnabled());
 
     await fireEvent.press(button('Envoyer le refus'));

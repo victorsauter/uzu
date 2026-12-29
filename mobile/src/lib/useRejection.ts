@@ -11,10 +11,10 @@ const isDecidedMeanwhile = (error: unknown) =>
 
 /**
  * « Refuser l’organisation » and « Retirer la validation » are one call, and each is for one status
- * (V2 §4.14): `expectedStatus`. Someone else may decide while the reason is written, and the same
- * call would then do the other thing. So the page is read again just before sending, and the API
- * compares the status once more, for a decision taken after that read. Either way `changed` says
- * why nothing can be sent.
+ * (V2 §4.14): `expectedStatus`. Someone else may decide while the reason is written: the API then
+ * refuses the call (409 `organization.decided_meanwhile`) and writes nothing. The page is also read
+ * again just before sending, only to say so earlier. Either way `changed` says why nothing can be
+ * sent.
  */
 export function useRejection(
   page: Pick<UseQueryResult<AdminOrganizationDetail>, 'dataUpdatedAt' | 'refetch'>,

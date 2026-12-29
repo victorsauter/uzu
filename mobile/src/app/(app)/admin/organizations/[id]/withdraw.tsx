@@ -59,7 +59,7 @@ function WithdrawForm({
   onCancel: () => void;
 }) {
   const texts = t.adminOrganizations;
-  // Withdrawn by someone else and sent again meanwhile, the same call would refuse the new sending.
+  // Withdrawn by someone else meanwhile, the API would refuse the call: the form says so earlier.
   const rejection = useRejection(page, organization, 'Approved', texts.notToWithdraw);
   return (
     <DecisionForm

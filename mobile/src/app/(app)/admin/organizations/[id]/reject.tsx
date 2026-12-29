@@ -54,7 +54,7 @@ function RejectForm({
   onCancel: () => void;
 }) {
   const texts = t.adminOrganizations;
-  // Validated by someone else meanwhile, the same call would withdraw that approval, unasked.
+  // Validated by someone else meanwhile, the API would refuse the call: the form says so earlier.
   const rejection = useRejection(page, organization, 'Pending', texts.notToRefuse);
   return (
     <DecisionForm

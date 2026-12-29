@@ -397,6 +397,36 @@ public sealed class WriteRaceTests(ApiFixture fixture) : OrganizationTestBase(fi
             r => Assert.Equal(OrganizationChangeRequestStatus.Accepted, r.Status));
     }
 
+    /// <summary>
+    /// V2 spec §4.14 (ADR 0078): same rule for an organisation sent again after a withdrawal, whose request still waits: the
+    /// name applies, and the new refusal stays with its own reason.
+    /// </summary>
+    [Fact]
+    public async Task An_acceptance_racing_a_refusal_of_an_organisation_sent_again_never_undoes_it()
+    {
+        var organizations = await WithRequestsAsync();
+        var (admin, _) = await AdminAsync();
+        var (other, _) = await AdminAsync("second-admin");
+        foreach (var (owner, id, _) in organizations)
+        {
+            await RejectAsync(admin, id);
+            await ResubmitOkAsync(owner, id);
+        }
+
+        var results = await RaceAsync(
+            organizations, o => AcceptChangeAsync(admin, o.RequestId), o => RejectOrganizationAsync(other, o.Id, "Second motif."));
+
+        Assert.All(results, r => Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (r.First.StatusCode, r.Second.StatusCode)));
+        Assert.All(await WithDbAsync(db => db.Organizations.AsNoTracking().ToListAsync(Ct)), o =>
+        {
+            Assert.Equal((OrganizationStatus.Rejected, "Amicale canine du lac", "Second motif."), (o.Status, o.Name, o.RejectionReason));
+            Assert.True(o.RejectedAt > o.ResubmittedAt);
+        });
+        Assert.All(
+            await WithDbAsync(db => db.OrganizationChangeRequests.AsNoTracking().ToListAsync(Ct)),
+            r => Assert.Equal(OrganizationChangeRequestStatus.Accepted, r.Status));
+    }
+
     /// <summary>V2 spec §4.14 (ADR 0078): the owner took the request back, or its name applies; never both.</summary>
     [Fact]
     public async Task An_acceptance_racing_the_withdrawal_of_the_request_has_one_winner()

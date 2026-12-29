@@ -468,7 +468,11 @@ describe('detail', () => {
 
   it('edits the organisation (owner), clearing the city with an empty string', async () => {
     // Not approved yet: its name still changes in the form (ADR 0078).
-    const detail = organizationDetail({ myMembership: myMembership('Owner'), status: 'Pending' });
+    const detail = organizationDetail({
+      myMembership: myMembership('Owner'),
+      status: 'Pending',
+      approvedAt: null,
+    });
     const { calls } = mockApi({
       [`GET ${orgPath}`]: () => ok(detail),
       [`PATCH ${orgPath}`]: () => ok(organizationSummary()),

@@ -456,9 +456,10 @@ describe('editing a showcase page', () => {
   }
   /**
    * A page whose name and kind are still fields: never approved as far as the page tells. The API
-   * refuses to change them when its approval was withdrawn, which the page does not say (ADR 0078).
+   * refuses to change them when it was approved since it was read, or when the page was saved by an
+   * earlier version, which does not say that it was (ADR 0078).
    */
-  const editable = () => kennel({ myMembership: owner, status: 'Rejected' });
+  const editable = () => kennel({ myMembership: owner, status: 'Rejected', approvedAt: null });
 
   const save = () => fireEvent.press(screen.getByRole('button', { name: t.common.save }));
 

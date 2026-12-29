@@ -71,6 +71,9 @@ export type MyMembership = Schemas['MyMembershipResponse'];
 export type Membership = Schemas['MembershipResponse'];
 export type CreateOrganizationRequest = Schemas['CreateOrganizationRequest'];
 export type UpdateOrganizationRequest = Schemas['UpdateOrganizationRequest'];
+/** What an owner asks: a new name, a new kind or both (V2 §4.14); a missing one means today's. */
+export type CreateOrganizationChangeRequest = Schemas['CreateOrganizationChangeRequestRequest'];
+export type OrganizationChangeRequest = Schemas['OrganizationChangeRequestResponse'];
 export type CreateReportRequest = Schemas['CreateReportRequest'];
 /** A report as an administrator reads it: reporter, target, and for content its copy and current state. */
 export type AdminReport = Schemas['AdminReportResponse'];

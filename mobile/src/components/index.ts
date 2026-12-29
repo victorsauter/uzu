@@ -79,7 +79,12 @@ export {
 export { FriendButton, FRIEND_MESSAGE_MAX, type FriendButtonProps } from './FriendButton';
 export { FriendRow, type FriendRowProps } from './FriendRow';
 export { SocialProof, type SocialProofProps } from './SocialProof';
-export { OrganizationForm, type OrganizationFormProps } from './OrganizationForm';
+export {
+  OrganizationForm,
+  organizationKindOptions,
+  type LockedNameAndKind,
+  type OrganizationFormProps,
+} from './OrganizationForm';
 export { OrganizationCard, type OrganizationCardProps } from './OrganizationCard';
 export { HomeAreaMap, type HomeAreaMapProps } from './HomeAreaMap';
 export { Icon, nearestIconSize, type IconName, type IconProps } from './Icon';

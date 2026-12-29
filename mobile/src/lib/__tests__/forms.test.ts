@@ -16,9 +16,11 @@ import {
   toCreateWalkRequest,
   toNewDogExtras,
   toUpdateDogRequest,
+  toChangeRequest,
   toUpdateOrganizationRequest,
   toUpdateWalkRequest,
   validateCarerProfile,
+  validateChangeRequest,
   validateDog,
   validateHomeArea,
   validateOrganization,
@@ -268,6 +270,30 @@ describe('serverFieldErrors', () => {
 
   it('ignores other errors', () => {
     expect(serverFieldErrors(new Error('x'), dogFields)).toEqual({});
+  });
+});
+
+describe('the change request of an organisation', () => {
+  const today = { name: 'Club canin', kind: 'Club' } as const;
+
+  it('sends only what changes, and nothing when nothing does', () => {
+    expect(toChangeRequest(today, today)).toBeNull();
+    expect(toChangeRequest({ ...today, name: ' Club canin ' }, today)).toBeNull();
+    expect(toChangeRequest({ ...today, name: ' Amicale ' }, today)).toEqual({ name: 'Amicale' });
+    expect(toChangeRequest({ ...today, kind: 'Kennel' }, today)).toEqual({ kind: 'Kennel' });
+    expect(toChangeRequest({ name: 'Amicale', kind: 'Kennel' }, today)).toEqual({
+      name: 'Amicale',
+      kind: 'Kennel',
+    });
+  });
+
+  it('follows the rule of the creation for the name (3 to 80)', () => {
+    const errorOf = (name: string) => validateChangeRequest({ ...today, name }).name;
+    expect(errorOf('abc')).toBeUndefined();
+    expect(errorOf('a'.repeat(80))).toBeUndefined();
+    expect(errorOf('ab')).toMatch(/3 et 80/);
+    expect(errorOf('a'.repeat(81))).toMatch(/3 et 80/);
+    expect(errorOf(' ')).toBe(t.common.required);
   });
 });
 

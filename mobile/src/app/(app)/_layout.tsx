@@ -89,6 +89,10 @@ export default function AppLayout() {
         options={{ title: t.dogInvitation.screenTitle, presentation: 'modal' }}
       />
       <Stack.Screen name="invitation/[token]" options={{ title: t.dogInvitation.screenTitle }} />
+      <Stack.Screen
+        name="organizations/[id]/change-request"
+        options={{ title: t.organization.change.ask }}
+      />
       <Stack.Screen name="organizations/[id]/edit" options={{ title: t.organization.editTitle }} />
       <Stack.Screen
         name="organizations/[id]/index"

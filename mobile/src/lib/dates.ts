@@ -65,6 +65,11 @@ export function formatWalkStart(date: Date | string, now: Date = new Date()): st
   return format(t.walk.when, { day: formatDay(date, now), time: formatTime(date) });
 }
 
+/** « hier à 18:42 », « mardi 22 décembre à 18:42 »: when something was sent, inside a sentence. */
+export function formatSentAt(date: Date | string, now: Date = new Date()): string {
+  return formatWalkStart(date, now).toLocaleLowerCase(LOCALE);
+}
+
 /**
  * « jeudi 10 décembre à 18:30 »: the start of the walk in the preview block of the walk form, which
  * always says the day (never « Demain »), as the mock-ups do.

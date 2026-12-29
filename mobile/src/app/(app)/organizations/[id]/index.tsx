@@ -5,9 +5,15 @@ import { Alert, Platform, View } from 'react-native';
 import { confirmDestructive } from '@/lib/confirm';
 import { useGuardedRouter } from '@/lib/navigation';
 import { errorMessage } from '@/api/errors';
-import { useOrganization, useRemoveMembership, useRequestMembership } from '@/api/organizations';
+import {
+  useOrganization,
+  useRemoveMembership,
+  useRequestMembership,
+  useWithdrawChangeRequest,
+  waitingChangeRequest,
+} from '@/api/organizations';
 import { isRefusedForGood } from '@/api/refusals';
-import type { OrganizationDetail, Photo } from '@/api/types';
+import type { OrganizationChangeRequest, OrganizationDetail, Photo } from '@/api/types';
 import {
   ActionMenu,
   Avatar,
@@ -28,6 +34,7 @@ import {
   WalkCard,
   type ActionMenuAction,
 } from '@/components';
+import { formatSentAt } from '@/lib/dates';
 import { regionAround } from '@/lib/geo';
 import { usePullToRefresh, useRefetchOnFocus } from '@/lib/hooks';
 import { organizationStyle } from '@/lib/mapKinds';
@@ -198,6 +205,49 @@ function ContactSection({ organization }: { organization: OrganizationDetail }) 
   );
 }
 
+/** What a request asks to change: it picks the sentences about it. */
+function askedChange(request: OrganizationChangeRequest): 'name' | 'kind' | 'both' {
+  if (request.requestedKind === request.previousKind) return 'name';
+  return request.requestedName === request.previousName ? 'kind' : 'both';
+}
+
+/**
+ * The change that waits for the Uzu team (charter 6.8, mock-ups O3): what is asked, since when, and
+ * that today's name and kind stay meanwhile. The owner may take it back; an educator only reads it.
+ */
+function WaitingChangeBanner({
+  request,
+  cancelling,
+  onCancel,
+}: {
+  request: OrganizationChangeRequest;
+  cancelling: boolean;
+  /** Absent for an educator. */
+  onCancel?: () => void;
+}) {
+  const texts = t.organization.change;
+  const change = askedChange(request);
+  const asked = [
+    change === 'kind' ? null : format(texts.waitingName, { name: request.requestedName }),
+    change === 'name'
+      ? null
+      : format(texts.waitingKind, { kind: enumLabel('OrganizationKind', request.requestedKind) }),
+  ];
+  return (
+    <Banner
+      tone="warning"
+      title={texts.waitingTitle}
+      message={[
+        asked.filter(Boolean).join('\n'),
+        format(texts.sent[change], { when: formatSentAt(request.createdAt) }),
+      ]}
+      action={
+        onCancel ? { label: texts.cancel, loading: cancelling, onPress: onCancel } : undefined
+      }
+    />
+  );
+}
+
 /**
  * The organisation on the detail template (charter 5.1): the photos edge to edge at the top, the
  * header (name, kind, city and members, description), then the sections. The docked primary action
@@ -222,6 +272,7 @@ function OrganizationContent({
   const { spacing } = useTheme();
   const request = useRequestMembership(organization.id);
   const remove = useRemoveMembership(organization.id);
+  const withdrawChange = useWithdrawChangeRequest(organization.id);
   const [error, setError] = useState<string | null>(null);
 
   const membership = organization.myMembership;
@@ -231,6 +282,7 @@ function OrganizationContent({
   const requestDeclined = membership?.status === 'Declined';
   const staff = isMember && (membership.role === 'Owner' || membership.role === 'Educator');
   const owner = isMember && membership.role === 'Owner';
+  const changeRequest = staff ? waitingChangeRequest(organization) : null;
   const onError = (e: unknown) => setError(errorMessage(e));
 
   function confirmWithdraw() {
@@ -252,6 +304,21 @@ function OrganizationContent({
       confirmLabel: t.organization.leaveConfirm,
       cancelLabel: t.organization.keep,
       onConfirm: () => remove.mutate(membership!.id, { onError }),
+    });
+  }
+
+  function confirmCancelChange(waiting: OrganizationChangeRequest) {
+    const texts = t.organization.change;
+    setError(null);
+    confirmDestructive({
+      title: texts.cancelTitle,
+      message: format(texts.cancelMessage[askedChange(waiting)], {
+        name: organization.name,
+        kind: enumLabel('OrganizationKind', organization.kind),
+      }),
+      confirmLabel: texts.cancel,
+      cancelLabel: texts.cancelKeep,
+      onConfirm: () => withdrawChange.mutate(waiting.id, { onError }),
     });
   }
 
@@ -361,6 +428,13 @@ function OrganizationContent({
             <Banner
               tone={organization.status === 'Pending' ? 'warning' : 'danger'}
               message={t.organization.statusBanner[organization.status]}
+            />
+          ) : null}
+          {changeRequest ? (
+            <WaitingChangeBanner
+              request={changeRequest}
+              cancelling={withdrawChange.isPending}
+              onCancel={owner ? () => confirmCancelChange(changeRequest) : undefined}
             />
           ) : null}
 

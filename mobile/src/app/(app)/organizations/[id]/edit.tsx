@@ -1,9 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 import { useGuardedRouter } from '@/lib/navigation';
 import { ApiError } from '@/api/errors';
-import { useOrganization, useUpdateOrganization } from '@/api/organizations';
+import {
+  hasLockedNameAndKind,
+  useOrganization,
+  useUpdateOrganization,
+  waitingChangeRequest,
+} from '@/api/organizations';
 import { useRefusedAtOpening } from '@/api/refusals';
 import type { OrganizationDetail } from '@/api/types';
 import { FormScreen, OrganizationForm } from '@/components';
@@ -15,7 +20,11 @@ import {
 import { useFocusedRouter } from '@/lib/hooks';
 import { t } from '@/strings';
 
-/** The owner edits the showcase page: name, kind, description, city, point, contacts and photos. */
+/**
+ * The owner edits the showcase page: name, kind, description, city, point, contacts and photos. Once
+ * the organisation is approved, the name and the kind are shown and change through a request, which
+ * opens over the form (V2 §4.14): the two are independent.
+ */
 export default function EditOrganizationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useGuardedRouter();
@@ -59,16 +68,37 @@ function EditOrganizationForm({ organization }: { organization: OrganizationDeta
   // was sent since is unknown (null): an attempt that got no answer may have been saved.
   const saved = useRef<SavedNameAndKind>({ name: organization.name, kind: organization.kind });
 
+  // Nothing unlocks them (ADR 0078): an approval withdrawn while the form is open does not either.
+  const [locked, setLocked] = useState(false);
+  const lockedNow = locked || hasLockedNameAndKind(organization);
+  if (lockedNow && !locked) setLocked(true);
+
   return (
     <OrganizationForm
       title={t.organization.editTitle}
       onCancel={() => router.back()}
       initial={organizationFormValues(organization)}
       page={{ id: organization.id, photos: organization.photos }}
+      locked={
+        lockedNow
+          ? {
+              name: organization.name,
+              kind: organization.kind,
+              approved: organization.status === 'Approved',
+              waiting: waitingChangeRequest(organization) !== null,
+              onAsk: () =>
+                router.push({
+                  pathname: '/organizations/[id]/change-request',
+                  params: { id: organization.id },
+                }),
+            }
+          : undefined
+      }
       submitLabel={t.common.save}
       onSubmit={async (values) => {
         const before = saved.current;
-        const body = toUpdateOrganizationRequest(values, before);
+        // Locked, they are never sent: `values` holds what the page has.
+        const body = toUpdateOrganizationRequest(values, lockedNow ? values : before);
         saved.current = {
           name: body.name === undefined ? before.name : null,
           kind: body.kind === undefined ? before.kind : null,

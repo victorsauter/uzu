@@ -12,9 +12,12 @@ import type { MembershipRole } from './enums';
 import { organizationKeys } from './keys';
 import { SEARCH_GC_TIME_MS } from './persistence';
 import { organizationPlaceholder } from './placeholders';
+import { setDataKeepingRefusal } from './refusals';
 import type {
+  CreateOrganizationChangeRequest,
   CreateOrganizationRequest,
   MyOrganization,
+  OrganizationChangeRequest,
   OrganizationDetail,
   UpdateOrganizationRequest,
 } from './types';
@@ -63,6 +66,23 @@ export function useOrganization(id: string, { fromLists = false }: { fromLists?:
     ...organizationOptions(id),
     placeholderData: fromLists ? () => organizationPlaceholder(queryClient, id) : undefined,
   });
+}
+
+/**
+ * The change of name or kind that waits for the Uzu team; the API gives it to the owner and the
+ * educators only. A page saved on the phone by an earlier version has no `changeRequest`: none.
+ */
+export function waitingChangeRequest(page: OrganizationDetail): OrganizationChangeRequest | null {
+  return page.changeRequest?.status === 'Pending' ? page.changeRequest : null;
+}
+
+/**
+ * Whether the name and the kind are known to change through a request only (ADR 0078): the
+ * organisation is approved, or it has a waiting request, which takes a first approval. The page
+ * does not say that an approval was withdrawn: the API then refuses (`organization.review_required`).
+ */
+export function hasLockedNameAndKind(page: OrganizationDetail): boolean {
+  return page.status === 'Approved' || waitingChangeRequest(page) !== null;
 }
 
 /**
@@ -157,6 +177,53 @@ export function useUpdateOrganization(id: string) {
     meta: { invalidates: organizationRecoveryKeys(id) },
     // Its walks show its name.
     onSuccess: () => organizationChanged(queryClient, id, { walks: true }),
+  });
+}
+
+/**
+ * After a change request was sent or taken back: the page says so at once, then is read again.
+ * Nothing else shows a waiting request (V2 §4.14), so nothing else is refreshed.
+ */
+function changeRequestChanged(
+  queryClient: QueryClient,
+  organizationId: string,
+  changeRequest: OrganizationChangeRequest | null,
+): void {
+  const queryKey = organizationKeys.detail(organizationId);
+  const page = queryClient.getQueryData<OrganizationDetail>(queryKey);
+  if (page) setDataKeepingRefusal(queryClient, queryKey, { ...page, changeRequest });
+  void queryClient.invalidateQueries({ queryKey, exact: true });
+}
+
+/** « Envoyer la demande »: asks for another name, another kind or both (owner only). */
+export function useCreateChangeRequest(organizationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateOrganizationChangeRequest) =>
+      unwrap(
+        api.POST('/api/v1/organizations/{id}/change-requests', {
+          params: { path: { id: organizationId } },
+          body,
+        }),
+      ),
+    meta: { invalidates: organizationRecoveryKeys(organizationId) },
+    onSuccess: (created) => changeRequestChanged(queryClient, organizationId, created),
+  });
+}
+
+/** « Annuler la demande »: takes back the request that waits (owner only, 204). */
+export function useWithdrawChangeRequest(organizationId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (requestId: string) => {
+      await unwrap(
+        api.DELETE('/api/v1/organizations/{id}/change-requests/{requestId}', {
+          params: { path: { id: organizationId, requestId } },
+        }),
+      );
+    },
+    meta: { invalidates: organizationRecoveryKeys(organizationId) },
+    onSuccess: () => changeRequestChanged(queryClient, organizationId, null),
   });
 }
 

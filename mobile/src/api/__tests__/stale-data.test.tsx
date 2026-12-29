@@ -3,13 +3,24 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
 
 import { useUpdateDog, useUploadDogPhoto } from '@/api/dogs';
-import { useRequestMembership, useUpdateOrganization } from '@/api/organizations';
+import {
+  useCreateChangeRequest,
+  useRequestMembership,
+  useUpdateOrganization,
+  useWithdrawChangeRequest,
+} from '@/api/organizations';
 import { useUpdateProfile } from '@/api/profile';
 import type { UpdateDogRequest } from '@/api/types';
 import { useRegisterDogs } from '@/api/walks';
 import { SessionProvider } from '@/auth';
 import { sessionStore } from '@/auth/sessionStore';
-import { authResponse, testDog, walkDetail, walkResult } from '@/test/fixtures';
+import {
+  authResponse,
+  changeRequestFixture,
+  testDog,
+  walkDetail,
+  walkResult,
+} from '@/test/fixtures';
 import { mockApi, ok } from '@/test/mockApi';
 
 /**
@@ -40,6 +51,8 @@ describe('mutations mark the views that show their data as stale', () => {
       organization: ['organizations', 'org-1'],
       members: ['organizations', 'org-1', 'members'],
       otherOrganization: ['organizations', 'org-2'],
+      organizationSearch: ['organizations', 'search', 'club'],
+      myOrganizations: ['me', 'organizations'],
     } as const;
     for (const key of Object.values(views)) queryClient.setQueryData(key, { cached: true });
     // walk-1, a walk of org-1, is in the first search and in my walks; walk-2 is elsewhere.
@@ -56,7 +69,8 @@ describe('mutations mark the views that show their data as stale', () => {
     );
     const stale = (name: keyof typeof views) =>
       queryClient.getQueryState(views[name])?.isInvalidated === true;
-    return { wrapper, stale };
+    const staleViews = () => (Object.keys(views) as (keyof typeof views)[]).filter(stale);
+    return { queryClient, wrapper, stale, staleViews };
   }
 
   it('a profile change refreshes walks and organisation pages (names, photos)', async () => {
@@ -143,5 +157,29 @@ describe('mutations mark the views that show their data as stale', () => {
 
     expect(stale('search') && stale('detail') && stale('organization')).toBe(true);
     expect(stale('otherOrganization') || stale('otherSearch') || stale('otherWalk')).toBe(false);
+  });
+
+  it('asking for another name or kind, then cancelling, refreshes the page of the organisation only', async () => {
+    const request = changeRequestFixture();
+    mockApi({
+      'POST /api/v1/organizations/org-1/change-requests': () => ok(request),
+      [`DELETE /api/v1/organizations/org-1/change-requests/${request.id}`]: () =>
+        new Response(null, { status: 204 }),
+    });
+    const { queryClient, wrapper, staleViews } = setup();
+    const { result } = await renderHook(
+      () => ({ ask: useCreateChangeRequest('org-1'), cancel: useWithdrawChangeRequest('org-1') }),
+      { wrapper },
+    );
+    const page = () => queryClient.getQueryData(['organizations', 'org-1']);
+
+    await act(() => result.current.ask.mutateAsync({ name: request.requestedName }));
+    expect(staleViews()).toEqual(['organization']);
+    // The page says it without waiting to be read again.
+    expect(page()).toEqual({ cached: true, changeRequest: request });
+
+    await act(() => result.current.cancel.mutateAsync(request.id));
+    expect(staleViews()).toEqual(['organization']);
+    expect(page()).toEqual({ cached: true, changeRequest: null });
   });
 });

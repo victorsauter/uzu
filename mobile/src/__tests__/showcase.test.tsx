@@ -454,10 +454,16 @@ describe('editing a showcase page', () => {
     await screen.findByRole('button', { name: t.common.save });
     return mocked;
   }
+  /**
+   * A page whose name and kind are still fields: never approved as far as the page tells. The API
+   * refuses to change them when its approval was withdrawn, which the page does not say (ADR 0078).
+   */
+  const editable = () => kennel({ myMembership: owner, status: 'Rejected' });
+
   const save = () => fireEvent.press(screen.getByRole('button', { name: t.common.save }));
 
   it('starts from the page: kind, point, address and contacts', async () => {
-    await openEdit(kennel({ myMembership: owner }));
+    await openEdit(editable());
 
     expect(screen.getByRole('radio', { name: 'Pension' })).toBeChecked();
     expect(screen.getByTestId('meeting-point-map')).toBeTruthy();
@@ -468,7 +474,7 @@ describe('editing a showcase page', () => {
   });
 
   it('sends the new kind and the moved point, and an empty string to remove a contact', async () => {
-    const { calls } = await openEdit(kennel({ myMembership: owner }));
+    const { calls } = await openEdit(editable());
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Club' }));
     await fireEvent(screen.getByTestId('meeting-point-map'), 'press', {
@@ -492,7 +498,7 @@ describe('editing a showcase page', () => {
   });
 
   it('cannot take a saved point back (the API cannot clear it), only move it', async () => {
-    await openEdit(kennel({ myMembership: owner }));
+    await openEdit(editable());
 
     expect(screen.queryByRole('button', { name: t.organization.pointRemove })).toBeNull();
     expect(screen.getByText(t.organization.pointHintSaved)).toBeTruthy();
@@ -511,7 +517,7 @@ describe('editing a showcase page', () => {
   /** Opens the form, then has its page read again with a name and a kind corrected elsewhere. */
   async function openThenCorrectPage(extra: Record<string, MockHandler> = {}) {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    let page = kennel({ myMembership: owner });
+    let page = editable();
     const { calls } = await openEdit(page, {
       [`GET ${orgPath}`]: () => ok(page),
       [`DELETE ${orgPath}/photos/${photoFixture(1).id}`]: noContent,
@@ -572,7 +578,7 @@ describe('editing a showcase page', () => {
   });
 
   it('explains just above « Enregistrer » that a validated name can no longer change', async () => {
-    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+    const { calls } = await openEdit(editable(), {
       [`PATCH ${orgPath}`]: () => problemResponse(409, 'organization.review_required'),
     });
 
@@ -592,7 +598,7 @@ describe('editing a showcase page', () => {
   /** Saves a new name and kind, answered by `first`, then puts the opened ones back and saves again. */
   async function changeThenPutBack(first: MockHandler) {
     let attempts = 0;
-    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+    const { calls } = await openEdit(editable(), {
       [`PATCH ${orgPath}`]: (request) =>
         ++attempts === 1 ? first(request) : ok(organizationSummary()),
     });
@@ -632,7 +638,7 @@ describe('editing a showcase page', () => {
 
   it('sends the new name and kind again when saving again after a lost answer', async () => {
     let attempts = 0;
-    const { calls } = await openEdit(kennel({ myMembership: owner }), {
+    const { calls } = await openEdit(editable(), {
       [`PATCH ${orgPath}`]: () => {
         if (++attempts === 1) throw new TypeError('Network request failed');
         return ok(organizationSummary());
@@ -699,7 +705,7 @@ describe('editing a showcase page', () => {
         () => problemResponse(409, 'organization.review_required'),
         () => ok(organizationSummary()),
       ];
-      const { calls } = await openEdit(kennel({ myMembership: owner }), {
+      const { calls } = await openEdit(editable(), {
         [`PATCH ${orgPath}`]: (request) => answers.shift()!(request),
       });
       const bodies = () => calls.filter((c) => c.method === 'PATCH').map((c) => c.json);
@@ -723,9 +729,9 @@ describe('editing a showcase page', () => {
 
   it('keeps what was typed and the refusal when the page cannot be read again', async () => {
     let reads = 0;
-    await openEdit(kennel({ myMembership: owner }), {
+    await openEdit(editable(), {
       [`GET ${orgPath}`]: () =>
-        ++reads === 1 ? ok(kennel({ myMembership: owner })) : problemResponse(429, 'rate_limited'),
+        ++reads === 1 ? ok(editable()) : problemResponse(429, 'rate_limited'),
       [`PATCH ${orgPath}`]: () => problemResponse(409, 'organization.review_required'),
     });
 

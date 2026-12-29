@@ -872,6 +872,23 @@ export interface paths {
         patch: operations["updateOrganization"];
         trace?: never;
     };
+    "/api/v1/organizations/{id}/resubmit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for a new validation of an organisation that was refused or whose approval was withdrawn (owner only): it is Pending again, and counts toward the three that may wait. */
+        post: operations["resubmitOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{id}/photos": {
         parameters: {
             query?: never;
@@ -1825,8 +1842,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List organisations in one status (Pending by default), oldest first. */
+        /** List organisations in one status, or all of them. Pending (the default): the oldest sending first; every other value: the last event first. */
         get: operations["adminListOrganizations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organizations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read an organisation, whatever its status, with its page, its dates, the reason of its latest refusal and its change requests. */
+        get: operations["adminGetOrganization"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1861,8 +1895,76 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reject an organisation (pending, or approved to withdraw it). Idempotent. */
+        /** Refuse an organisation, or withdraw its approval, with a reason sent to its owner. Idempotent: the first reason stays. */
         post: operations["adminRejectOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organization-change-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the requests to change the name or kind of an organisation in one status (Pending by default), oldest first. */
+        get: operations["adminListOrganizationChangeRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organization-change-requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a change request, with its organisation as it is now and the requests it sent before. */
+        get: operations["adminGetOrganizationChangeRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organization-change-requests/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a waiting change request: its name and kind apply together, and the owner is notified. Refused if the name or kind changed since it was sent. Idempotent. */
+        post: operations["adminAcceptOrganizationChangeRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/organization-change-requests/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a waiting change request, with a reason sent to the owner. Idempotent: the first reason stays. */
+        post: operations["adminDeclineOrganizationChangeRequest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1980,6 +2082,89 @@ export interface components {
             /** Format: uuid */
             photoId: string;
         };
+        AdminChangeRequestOrganizationResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["OrganizationKind"];
+            city: null | string;
+            status: components["schemas"]["OrganizationStatus"];
+            /** Format: date-time */
+            approvedAt: null | string;
+        };
+        AdminOrganizationChangeRequestDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            organization: components["schemas"]["AdminChangeRequestOrganizationResponse"];
+            previousName: string;
+            previousKind: components["schemas"]["OrganizationKind"];
+            requestedName: string;
+            requestedKind: components["schemas"]["OrganizationKind"];
+            status: components["schemas"]["OrganizationChangeRequestStatus"];
+            decisionReason: null | string;
+            requestedBy: null | components["schemas"]["UserSummaryResponse"];
+            decidedBy: null | components["schemas"]["UserSummaryResponse"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            earlierRequests: components["schemas"]["OrganizationChangeRequestResponse"][];
+        };
+        AdminOrganizationChangeRequestResponse: {
+            /** Format: uuid */
+            id: string;
+            organization: components["schemas"]["AdminChangeRequestOrganizationResponse"];
+            previousName: string;
+            previousKind: components["schemas"]["OrganizationKind"];
+            requestedName: string;
+            requestedKind: components["schemas"]["OrganizationKind"];
+            status: components["schemas"]["OrganizationChangeRequestStatus"];
+            decisionReason: null | string;
+            requestedBy: null | components["schemas"]["UserSummaryResponse"];
+            decidedBy: null | components["schemas"]["UserSummaryResponse"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt: null | string;
+        };
+        AdminOrganizationDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: string;
+            city: null | string;
+            status: components["schemas"]["OrganizationStatus"];
+            createdBy: null | components["schemas"]["UserSummaryResponse"];
+            /** Format: int32 */
+            memberCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            kind: components["schemas"]["OrganizationKind"];
+            owner: null | components["schemas"]["UserSummaryResponse"];
+            phone: null | string;
+            website: null | string;
+            publicEmail: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            resubmittedAt: null | string;
+            lastEvent: components["schemas"]["OrganizationEventResponse"];
+            changeRequested: boolean;
+            addressLabel: null | string;
+            /** Format: double */
+            latitude: null | number;
+            /** Format: double */
+            longitude: null | number;
+            photos: components["schemas"]["PhotoResponse"][];
+            /** Format: date-time */
+            rejectedAt: null | string;
+            rejectionReason: null | string;
+            /** Format: date-time */
+            lastApprovedAt: null | string;
+            changeRequests: components["schemas"]["OrganizationChangeRequestResponse"][];
+        };
+        /** @enum {string} */
+        AdminOrganizationFilter: "Pending" | "Approved" | "Rejected" | "Closed" | "All";
         AdminOrganizationResponse: {
             /** Format: uuid */
             id: string;
@@ -1992,6 +2177,17 @@ export interface components {
             memberCount: number;
             /** Format: date-time */
             createdAt: string;
+            kind: components["schemas"]["OrganizationKind"];
+            owner: null | components["schemas"]["UserSummaryResponse"];
+            phone: null | string;
+            website: null | string;
+            publicEmail: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            resubmittedAt: null | string;
+            lastEvent: components["schemas"]["OrganizationEventResponse"];
+            changeRequested: boolean;
         };
         AdminReportContentResponse: {
             exists: boolean;
@@ -2371,6 +2567,9 @@ export interface components {
         };
         /** @enum {string} */
         DayOfWeek: "Sunday" | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday";
+        DeclineOrganizationChangeRequestRequest: {
+            reason: string;
+        };
         /** @enum {string} */
         DemoAccountKind: "Owner" | "Educator";
         DemoAccountResponse: {
@@ -2813,10 +3012,22 @@ export interface components {
             publicEmail: null | string;
             photos: components["schemas"]["PhotoResponse"][];
             changeRequest: null | components["schemas"]["OrganizationChangeRequestResponse"];
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            resubmittedAt: null | string;
+            rejectionReason: null | string;
         };
         OrganizationEducatorResponse: {
             user: components["schemas"]["UserSummaryResponse"];
             role: components["schemas"]["MembershipRole"];
+        };
+        /** @enum {string} */
+        OrganizationEventKind: "Submitted" | "Resubmitted" | "ChangeRequested" | "Rejected" | "ApprovalWithdrawn" | "Approved" | "Closed";
+        OrganizationEventResponse: {
+            kind: components["schemas"]["OrganizationEventKind"];
+            /** Format: date-time */
+            at: null | string;
         };
         /** @enum {string} */
         OrganizationKind: "Club" | "Educator" | "Kennel" | "OtherProfessional";
@@ -2941,6 +3152,9 @@ export interface components {
         };
         /** @enum {string} */
         RegistrationStatus: "Pending" | "Accepted" | "Declined" | "Cancelled";
+        RejectOrganizationRequest: {
+            reason: string;
+        };
         RemoveContentRequest: {
             reason: string;
         };
@@ -6746,6 +6960,64 @@ export interface operations {
             };
         };
     };
+    resubmitOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationDetailResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     addOrganizationPhoto: {
         parameters: {
             query?: never;
@@ -10178,7 +10450,7 @@ export interface operations {
     adminListOrganizations: {
         parameters: {
             query?: {
-                status?: components["schemas"]["OrganizationStatus"];
+                status?: components["schemas"]["AdminOrganizationFilter"];
                 limit?: number;
             };
             header?: never;
@@ -10216,6 +10488,55 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adminGetOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganizationDetailResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10305,7 +10626,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectOrganizationRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -10314,6 +10639,243 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrganizationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adminListOrganizationChangeRequests: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OrganizationChangeRequestStatus"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganizationChangeRequestResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adminGetOrganizationChangeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganizationChangeRequestDetailResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adminAcceptOrganizationChangeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganizationChangeRequestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    adminDeclineOrganizationChangeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineOrganizationChangeRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrganizationChangeRequestResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */

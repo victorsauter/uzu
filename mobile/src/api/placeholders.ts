@@ -199,8 +199,8 @@ function findOrganizationSummary(
 
 /**
  * Name, city, description, status and member count. Left empty: kind, address, contact, photos,
- * educators, my membership, the upcoming walks and the waiting change request (the screen holds
- * them back).
+ * educators, my membership, the upcoming walks, the change request, and the dates and reason of the
+ * administrators' decisions (the screen holds them back).
  */
 export function organizationPlaceholder(
   queryClient: QueryClient,
@@ -228,6 +228,9 @@ export function organizationPlaceholder(
     myMembership: null,
     upcomingWalks: [],
     changeRequest: null,
+    approvedAt: null,
+    resubmittedAt: null,
+    rejectionReason: null,
   };
 }
 

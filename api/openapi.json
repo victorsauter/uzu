@@ -9985,7 +9985,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Refuse an organisation, or withdraw its approval, with a reason sent to its owner. Idempotent: the first reason stays.",
+        "summary": "Refuse an organisation, or withdraw its approval, with a reason sent to its owner; refused if its status is no longer the one that was read. Idempotent: the first reason stays.",
         "operationId": "adminRejectOrganization",
         "parameters": [
           {
@@ -14558,7 +14558,8 @@
       "MyOrganizationResponse": {
         "required": [
           "organization",
-          "membership"
+          "membership",
+          "approvedAt"
         ],
         "type": "object",
         "properties": {
@@ -14567,6 +14568,13 @@
           },
           "membership": {
             "$ref": "#/components/schemas/MyMembershipResponse"
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -15510,14 +15518,25 @@
       },
       "RejectOrganizationRequest": {
         "required": [
-          "reason"
+          "reason",
+          "expectedStatus"
         ],
         "type": "object",
         "properties": {
           "reason": {
             "type": "string"
+          },
+          "expectedStatus": {
+            "$ref": "#/components/schemas/RejectableOrganizationStatus"
           }
         }
+      },
+      "RejectableOrganizationStatus": {
+        "enum": [
+          "Pending",
+          "Approved"
+        ],
+        "type": "string"
       },
       "RemoveContentRequest": {
         "required": [

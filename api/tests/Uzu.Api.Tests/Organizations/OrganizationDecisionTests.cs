@@ -76,7 +76,7 @@ public sealed class OrganizationDecisionTests(ApiFixture fixture) : Organization
         var filed = await FileChangeOkAsync(owner, organization.Id, new { name = NewName });
         var (admin, _) = await AdminAsync();
 
-        await AssertValidationProblemAsync(await RejectOrganizationAsync(admin, organization.Id, reason), "reason");
+        await AssertValidationProblemAsync(await RejectOrganizationAsync(admin, organization.Id, "Approved", reason), "reason");
         await AssertValidationProblemAsync(await DeclineChangeAsync(admin, filed.Id, reason), "reason");
 
         Assert.Equal(OrganizationStatus.Approved, (await StoredAsync(organization.Id)).Status);
@@ -96,6 +96,23 @@ public sealed class OrganizationDecisionTests(ApiFixture fixture) : Organization
             Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsync(url, null, Ct)).StatusCode);
             await AssertValidationProblemAsync(await admin.PostAsJsonAsync(url, new { }, Ct), "reason");
         }
+    }
+
+    [Fact]
+    public async Task A_refusal_requires_the_status_read_which_is_pending_or_approved()
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        var organization = await CreateOrganizationOkAsync(owner);
+        var (admin, _) = await AdminAsync();
+        var url = $"/api/v1/admin/organizations/{organization.Id}/reject";
+
+        await AssertValidationProblemAsync(await admin.PostAsJsonAsync(url, new { reason = Reason }, Ct), "expectedStatus");
+        foreach (var expectedStatus in new object?[] { null, "", "Rejected", "Closed", "Unknown", 0 })
+        {
+            await AssertValidationProblemAsync(await admin.PostAsJsonAsync(url, new { reason = Reason, expectedStatus }, Ct), "expectedStatus");
+        }
+
+        Assert.Equal(OrganizationStatus.Pending, (await StoredAsync(organization.Id)).Status);
     }
 
     [Theory]
@@ -437,7 +454,119 @@ public sealed class OrganizationDecisionTests(ApiFixture fixture) : Organization
             await CreateOrganizationAsync(owner, new { name = "Club 4", kind = "Club" }), HttpStatusCode.Conflict, "organization.too_many_pending");
     }
 
+    // ---- A refusal or a withdrawal sent for a status that is no longer the current one
+
+    /// <summary>What a refused decision must leave as it was.</summary>
+    private async Task<(OrganizationStatus, DateTimeOffset?, DateTimeOffset?, DateTimeOffset?, DateTimeOffset?, string?)> DecisionOfAsync(Guid id)
+    {
+        var o = await StoredAsync(id);
+        return (o.Status, o.ApprovedAt, o.LastApprovedAt, o.RejectedAt, o.ResubmittedAt, o.RejectionReason);
+    }
+
+    [Fact]
+    public async Task A_refusal_never_withdraws_an_approval_given_since_the_organisation_was_read()
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        await RegisterDeviceAsync(owner, "owner");
+        var organization = await ApprovedOrganizationAsync(owner);
+        var before = await DecisionOfAsync(organization.Id);
+        var (admin, _) = await AdminAsync();
+        Factory.PushSender.Clear();
+
+        await AssertProblemAsync(
+            await RejectOrganizationAsync(admin, organization.Id, "Pending"), HttpStatusCode.Conflict, "organization.decided_meanwhile");
+
+        Assert.Equal(before, await DecisionOfAsync(organization.Id));
+        Assert.Empty(await SentPushesAsync());
+
+        // Read again, its approval can be withdrawn.
+        Assert.Equal(HttpStatusCode.OK, (await RejectOrganizationAsync(admin, organization.Id, "Approved")).StatusCode);
+        Assert.Equal("Validation retirée", Assert.Single(await SentPushesAsync()).Title);
+    }
+
+    [Fact]
+    public async Task A_withdrawal_never_refuses_an_organisation_withdrawn_then_sent_again_since_it_was_read()
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        await RegisterDeviceAsync(owner, "owner");
+        var organization = await ApprovedOrganizationAsync(owner);
+        var (admin, _) = await AdminAsync();
+        await RejectAsync(admin, organization.Id, "Premier motif.");
+        await ResubmitOkAsync(owner, organization.Id);
+        var before = await DecisionOfAsync(organization.Id);
+        await WaitForNotificationsAsync();
+        Factory.PushSender.Clear();
+
+        await AssertProblemAsync(
+            await RejectOrganizationAsync(admin, organization.Id, "Approved", "Second motif."), HttpStatusCode.Conflict, "organization.decided_meanwhile");
+
+        Assert.Equal(before, await DecisionOfAsync(organization.Id));
+        Assert.Empty(await SentPushesAsync());
+
+        // Read again, it can be refused.
+        Assert.Equal(HttpStatusCode.OK, (await RejectOrganizationAsync(admin, organization.Id, "Pending", "Second motif.")).StatusCode);
+        Assert.Equal("Second motif.", (await StoredAsync(organization.Id)).RejectionReason);
+        Assert.Single(await SentPushesAsync());
+    }
+
+    /// <summary>Already rejected is what both ask for: a repeat after a lost answer is not a conflict.</summary>
+    [Theory]
+    [InlineData("Pending")]
+    [InlineData("Approved")]
+    public async Task An_organisation_already_rejected_answers_both_without_a_change(string expectedStatus)
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        await RegisterDeviceAsync(owner, "owner");
+        var organization = await ApprovedOrganizationAsync(owner);
+        var (admin, _) = await AdminAsync();
+        await RejectAsync(admin, organization.Id, "Premier motif.");
+        var before = await DecisionOfAsync(organization.Id);
+        await WaitForNotificationsAsync();
+        Factory.PushSender.Clear();
+
+        Assert.Equal(HttpStatusCode.OK, (await RejectOrganizationAsync(admin, organization.Id, expectedStatus, "Second motif.")).StatusCode);
+
+        Assert.Equal(before, await DecisionOfAsync(organization.Id));
+        Assert.Empty(await SentPushesAsync());
+    }
+
     // ---- What a decision reads after having waited for the row
+
+    [Fact]
+    public async Task A_refusal_that_waited_for_an_approval_does_not_withdraw_it()
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        var organization = await CreateOrganizationOkAsync(owner);
+        var (admin, _) = await AdminAsync();
+
+        var response = await WhileTheRowIsHeldAsync(
+            organization.Id, o => o.Approve(Now), () => RejectOrganizationAsync(admin, organization.Id, "Pending"));
+
+        await AssertProblemAsync(response, HttpStatusCode.Conflict, "organization.decided_meanwhile");
+        var stored = await StoredAsync(organization.Id);
+        Assert.Equal((OrganizationStatus.Approved, null, null), (stored.Status, stored.RejectedAt, stored.RejectionReason));
+    }
+
+    [Fact]
+    public async Task A_withdrawal_that_waited_for_the_organisation_to_be_sent_again_does_not_refuse_it()
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        var organization = await ApprovedOrganizationAsync(owner);
+        var (admin, _) = await AdminAsync();
+
+        var response = await WhileTheRowIsHeldAsync(
+            organization.Id,
+            o =>
+            {
+                o.Reject("Premier motif.", Now);
+                (o.Status, o.ResubmittedAt) = (OrganizationStatus.Pending, Now);
+            },
+            () => RejectOrganizationAsync(admin, organization.Id, "Approved", "Second motif."));
+
+        await AssertProblemAsync(response, HttpStatusCode.Conflict, "organization.decided_meanwhile");
+        var stored = await StoredAsync(organization.Id);
+        Assert.Equal((OrganizationStatus.Pending, "Premier motif."), (stored.Status, stored.RejectionReason));
+    }
 
     [Fact]
     public async Task An_acceptance_that_waited_for_the_withdrawal_of_the_request_is_refused()
@@ -510,7 +639,7 @@ public sealed class OrganizationDecisionTests(ApiFixture fixture) : Organization
             var pending = decision switch
             {
                 "approve" => ApproveOrganizationAsync(admin, organization.Id, organization.Name, "Club"),
-                "reject" => RejectOrganizationAsync(admin, organization.Id),
+                "reject" => RejectOrganizationAsync(admin, organization.Id, "Approved"),
                 "accept" => AcceptChangeAsync(admin, filed.Id),
                 _ => DeclineChangeAsync(admin, filed.Id),
             };

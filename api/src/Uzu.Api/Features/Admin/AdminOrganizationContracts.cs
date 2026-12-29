@@ -19,6 +19,16 @@ public enum AdminOrganizationFilter
 }
 
 /// <summary>
+/// What an administrator read before rejecting an organisation (V2 spec §4.14): <c>Pending</c>, they refuse it;
+/// <c>Approved</c>, they withdraw its approval. Not a stored status.
+/// </summary>
+public enum RejectableOrganizationStatus
+{
+    Pending,
+    Approved,
+}
+
+/// <summary>
 /// An organisation as an administrator lists it (V2 spec §3.3, §4.14). <c>createdBy</c> is who sent it, null once that account
 /// has been deleted; <c>owner</c> its present owner, null once it is closed. <c>approvedAt</c> is its first approval: a
 /// <c>Rejected</c> organisation that has it had its approval withdrawn. <c>resubmittedAt</c>, on a <c>Pending</c> one: it was
@@ -91,13 +101,19 @@ public sealed record ApproveOrganizationRequest
     public required OrganizationKind Kind { get; init; }
 }
 
-/// <summary>Refuses an organisation, or withdraws its approval.</summary>
+/// <summary>
+/// Refuses an organisation, or withdraws its approval: the status the administrator read tells which (V2 spec §4.14). If it
+/// is no longer the current one: 409 <c>organization.decided_meanwhile</c>, and nothing is rejected.
+/// </summary>
 public sealed record RejectOrganizationRequest
 {
     /// <summary>Sent to the owner, who alone reads it: 3 to 500 characters once leading and trailing white space is removed.</summary>
     [Required]
     [TrimmedLength(Organization.RejectionReasonMinLength, Organization.RejectionReasonMaxLength)]
     public required string Reason { get; init; }
+
+    /// <summary>The status read: <c>Pending</c> to refuse the organisation, <c>Approved</c> to withdraw its approval.</summary>
+    public required RejectableOrganizationStatus ExpectedStatus { get; init; }
 }
 
 /// <summary>Declines a change request.</summary>

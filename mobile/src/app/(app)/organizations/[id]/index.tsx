@@ -216,9 +216,9 @@ function ContactSection({ organization }: { organization: OrganizationDetail }) 
  * `partial`: the organisation is only what a list knew (`isPlaceholderData`): name, city,
  * description, status and member count. The kind, the photos, the address, the contact, the
  * educators, my membership (join, leave, edit…) and the walks wait for the page: a spinner stands
- * in for them. The banner of the situation waits too, unless the organisation is closed: a list does
- * not tell a refusal from a withdrawn approval, nor a first request from one sent again. The refusal
- * of an action is a banner at the top.
+ * in for them. The banner of the situation waits too, unless the organisation is closed: what is
+ * taken from a list does not tell a refusal from a withdrawn approval, nor a first request from one
+ * sent again. The refusal of an action is a banner at the top.
  */
 function OrganizationContent({
   organization,

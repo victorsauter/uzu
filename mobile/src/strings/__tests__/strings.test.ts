@@ -271,6 +271,7 @@ describe('new codes of the review', () => {
     ['review.window_closed', /14 jours/],
     ['organization.review_required', /nom et le type.*déjà validée.*directement/],
     ['organization.changed_since_review', /a changé.*Relis-la avant de décider\.$/],
+    ['organization.decided_meanwhile', /L’état.*a changé.*Relis-la avant de décider\.$/],
     ['organization.not_rejected', /plus refusée/],
     ['organization_change.not_found', /n’existe pas/],
     ['organization_change.already_pending', /déjà en attente/],

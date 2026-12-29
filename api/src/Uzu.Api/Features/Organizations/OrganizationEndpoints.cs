@@ -451,7 +451,11 @@ public static class OrganizationEndpoints
                     m.Organization.Status,
                     m.Organization.Memberships.Count(x => x.Status == MembershipStatus.Accepted),
                     m.Organization.CreatedAt),
-                new MyMembershipResponse(m.Id, m.Role, m.Status)))
+                new MyMembershipResponse(m.Id, m.Role, m.Status),
+                // The rule of the page (FindVisibleAsync), which gives the date to everyone who can open it.
+                m.Organization.Status == OrganizationStatus.Approved || m.Status == MembershipStatus.Accepted
+                    ? m.Organization.ApprovedAt
+                    : null))
             .ToListAsync(cancellationToken);
         return TypedResults.Ok(results);
     }

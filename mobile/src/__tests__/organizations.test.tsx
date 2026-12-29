@@ -1,5 +1,5 @@
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 
 import { sessionStore } from '@/auth/sessionStore';
 import { enumLabel, format, plural, t } from '@/strings';
@@ -20,6 +20,7 @@ import { chooseFromMenu, openMenu } from '@/test/menu';
 import { mockApi, ok, problemResponse, screenCalls } from '@/test/mockApi';
 import { readableUntilFail } from '@/test/reread';
 import { placeMeetingPoint } from '@/test/walkForm';
+import { lightColors } from '@/theme/tokens';
 
 const APP_DIR = './src/app';
 const orgPath = `/api/v1/organizations/${orgId}`;
@@ -83,6 +84,42 @@ describe('my organisations (profile tab)', () => {
     expect(screen.queryByText('Club refusé')).toBeNull();
     expect(screen.getByRole('button', { name: t.organization.find })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.organization.create })).toBeTruthy();
+  });
+
+  it('tells an organisation whose approval was withdrawn from a refused one', async () => {
+    const refused = (id: string, name: string, approvedAt?: string | null) => ({
+      organization: organizationSummary({ id, name, status: 'Rejected' }),
+      membership: { ...mine, id, role: 'Owner' },
+      approvedAt,
+    });
+    mockApi({
+      'GET /api/v1/me': () => ok(testUser),
+      'GET /api/v1/me/dogs': () => ok([]),
+      'GET /api/v1/me/organizations': () =>
+        ok([
+          refused('org-2', 'Club retiré', '2026-11-02T10:00:00Z'),
+          refused('org-3', 'Club refusé', null),
+          // As a list saved on the phone by an earlier version: without the field.
+          refused('org-4', 'Club ancien'),
+        ]),
+    });
+    await openAt('/profile');
+
+    const card = (name: string) => screen.findByRole('button', { name: new RegExp(`^${name}, `) });
+    const label = (state: string) => new RegExp(`, Responsable, ${state}$`);
+    expect((await card('Club retiré')).props.accessibilityLabel).toMatch(
+      label('Validation retirée'),
+    );
+    expect((await card('Club refusé')).props.accessibilityLabel).toMatch(label('Refusée'));
+    expect((await card('Club ancien')).props.accessibilityLabel).toMatch(label('Refusée'));
+    // The same soft red for both (charter 4.5).
+    expect(screen.getAllByText('Refusée')).toHaveLength(2);
+    for (const badge of [
+      screen.getByText('Validation retirée'),
+      screen.getAllByText('Refusée')[0]!,
+    ]) {
+      expect(StyleSheet.flatten(badge.props.style).color).toBe(lightColors.danger);
+    }
   });
 
   it('says so when there is none', async () => {

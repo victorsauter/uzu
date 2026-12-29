@@ -522,7 +522,7 @@ Rules:
 | Warning | `warningSoft` | `warning` | In code |
 | Danger soft | `dangerSoft` | `danger` | In code |
 
-**Badges of an organisation** (**Decided**, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); **In code** in the administration, `src/lib/adminOrganizations.ts`), beside the four states that
+**Badges of an organisation** (**Decided**, 28/12/2026, [ADR 0080](../adr/0080-organization-screens-validated-on-28-december-2026.md); **In code** in the administration, `src/lib/adminOrganizations.ts`; « Validation retirée » also on the cards of « Mes organisations », `OrganizationCard.tsx`), beside the four states that
 have a label today (« En attente », « Validée », « Refusée », « Fermée »). They wrap, 4 apart:
 
 | Badge | Tone | When |
@@ -1481,8 +1481,9 @@ behind the screens are in V2 §4.14.
 
 2. An educator sees the waiting change and the state, **without the button and without the reason**. An
    ordinary member sees the state only. When the page opens from a list, the banner waits for the page,
-   unless the organisation is closed: the list does not tell a refusal from a withdrawal, nor a first request
-   from one sent again. An accepted change has no banner: the new name is in place.
+   unless the organisation is closed: what the page takes from a list does not tell a refusal from a
+   withdrawal, nor a first request from one sent again. An accepted change has no banner: the new name is in
+   place.
 3. **Asking for a change** starts in « Modifier l'organisation »: the name and the type are two quiet cells
    (4.24), then a sentence that says why they are locked, then « Demander un changement » (`tonal`, 44). While
    a request waits, the button is disabled and its reason sits just above it (« Une demande est déjà en

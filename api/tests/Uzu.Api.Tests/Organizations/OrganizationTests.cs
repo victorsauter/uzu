@@ -341,6 +341,44 @@ public sealed class OrganizationTests(ApiFixture fixture) : OrganizationTestBase
             .GetFromJsonAsync<List<MyOrganizationResponse>>("/api/v1/me/organizations", Json, Ct))!);
     }
 
+    /// <summary>V2 spec §4.14: the date of the page, for whoever can open it, tells a withdrawn approval from a refusal.</summary>
+    [Fact]
+    public async Task My_organisations_tell_a_withdrawn_approval_from_a_refusal_to_accepted_members_only()
+    {
+        var (owner, _) = await SignedInAsync("owner", "Owner");
+        var refused = await CreateOrganizationOkAsync(owner, "A refusée");
+        var withdrawn = await ApprovedOrganizationAsync(owner, "B retirée");
+        var (member, _) = await SignedInAsync("member", "Member");
+        await AddMemberAsync(owner, withdrawn.Id, member);
+        var (candidate, _) = await SignedInAsync("candidate", "Candidate");
+        await RequestMembershipOkAsync(candidate, withdrawn.Id);
+        var (former, _) = await SignedInAsync("former", "Former");
+        await DeclineMembershipAsync(owner, withdrawn.Id, (await RequestMembershipOkAsync(former, withdrawn.Id)).Id);
+        var approvedAt = Assert.NotNull((await GetOrganizationAsync(owner, withdrawn.Id)).ApprovedAt);
+
+        async Task<List<(Guid, OrganizationStatus, DateTimeOffset?)>> MineAsync(HttpClient client) =>
+            (await client.GetFromJsonAsync<List<MyOrganizationResponse>>("/api/v1/me/organizations", Json, Ct))!
+                .ConvertAll(i => (i.Organization.Id, i.Organization.Status, i.ApprovedAt));
+
+        // While it is approved, everyone can open its page.
+        foreach (var client in new[] { member, candidate, former })
+        {
+            Assert.Equal([(withdrawn.Id, OrganizationStatus.Approved, approvedAt)], await MineAsync(client));
+        }
+
+        var (admin, _) = await AdminAsync();
+        await RejectAsync(admin, refused.Id);
+        await RejectAsync(admin, withdrawn.Id);
+
+        Assert.Equal(
+            [(refused.Id, OrganizationStatus.Rejected, null), (withdrawn.Id, OrganizationStatus.Rejected, approvedAt)], await MineAsync(owner));
+        Assert.Equal([(withdrawn.Id, OrganizationStatus.Rejected, approvedAt)], await MineAsync(member));
+        foreach (var client in new[] { candidate, former })
+        {
+            Assert.Equal([(withdrawn.Id, OrganizationStatus.Rejected, null)], await MineAsync(client));
+        }
+    }
+
     private Task SetStatusAsync(Guid organizationId, OrganizationStatus status) => WithDbAsync(db =>
         db.Organizations.Where(o => o.Id == organizationId).ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, status), Ct));
 }

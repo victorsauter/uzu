@@ -294,8 +294,11 @@ describe('a decision', () => {
       routes,
       page,
     );
-  const reject = (routes: Record<string, MockHandler>, page?: Partial<AdminOrganizationDetail>) =>
-    decide(() => useRejectOrganization(ORG), ' Ajoute un contact. ', routes, page);
+  const reject = (
+    routes: Record<string, MockHandler>,
+    page?: Partial<AdminOrganizationDetail>,
+    expected: 'Pending' | 'Approved' = 'Pending',
+  ) => decide(() => useRejectOrganization(ORG, expected), ' Ajoute un contact. ', routes, page);
 
   it('approves under the name and kind that were read, and refreshes every view of it', async () => {
     const { sent } = await approve(
@@ -328,7 +331,7 @@ describe('a decision', () => {
       {
         method: 'POST',
         path: `${organizationPath}/reject`,
-        json: { reason: ' Ajoute un contact. ' },
+        json: { reason: ' Ajoute un contact. ', expectedStatus: 'Pending' },
       },
     ]);
     expect(staleViews().sort()).toEqual([...administration, ...everyoneSees].sort());
@@ -339,14 +342,16 @@ describe('a decision', () => {
     });
   });
 
-  it('withdraws an approval with the same call', async () => {
-    await reject(
+  it('withdraws an approval with the same call, which says that it was read as approved', async () => {
+    const { sent } = await reject(
       {
         [`POST ${organizationPath}/reject`]: () =>
           ok({ ...refused, approvedAt: at, lastEvent: { kind: 'ApprovalWithdrawn', at } }),
       },
       { status: 'Approved', approvedAt: at },
+      'Approved',
     );
+    expect(sent[0]!.json).toEqual({ reason: ' Ajoute un contact. ', expectedStatus: 'Approved' });
     expect(adminPage()).toMatchObject({ status: 'Rejected', approvedAt: at, rejectedAt: at });
   });
 
@@ -416,6 +421,23 @@ describe('a decision', () => {
       expect(errorMessage(error)).toBe(t.errors[code]);
       expect(staleViews().sort()).toEqual([...administration, 'page', 'members'].sort());
       expect(adminPage().status).toBe('Pending');
+    },
+  );
+
+  it.each(['Pending', 'Approved'] as const)(
+    'rejecting one that is no longer %s reads its page and the lists again',
+    async (status) => {
+      const { error } = await reject(
+        {
+          [`POST ${organizationPath}/reject`]: () =>
+            problemResponse(409, 'organization.decided_meanwhile'),
+        },
+        { status },
+        status,
+      );
+      expect(errorMessage(error)).toBe(t.errors['organization.decided_meanwhile']);
+      expect(staleViews().sort()).toEqual([...administration, 'page', 'members'].sort());
+      expect(adminPage()).toMatchObject({ status, rejectionReason: null });
     },
   );
 

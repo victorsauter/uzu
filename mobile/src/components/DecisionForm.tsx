@@ -35,6 +35,8 @@ export interface DecisionFormProps {
   confirm?: (send: () => void) => void;
   /** Sends the reason, trimmed. Throws to have the refusal shown. The screen then closes. */
   onSend: (reason: string) => Promise<unknown>;
+  /** The form's own words for a refusal of `onSend`; without them, the message of the API's code. */
+  refusalText?: (error: unknown) => string | undefined;
 }
 
 /**
@@ -52,6 +54,7 @@ export function DecisionForm({
   checkFirst,
   confirm,
   onSend,
+  refusalText,
   children,
 }: PropsWithChildren<DecisionFormProps>) {
   const [reason, setReason] = useState('');
@@ -66,7 +69,13 @@ export function DecisionForm({
     submit: async (values, refuse) => {
       const refusal = await checkFirst?.();
       if (refusal) return refuse(refusal);
-      await onSend(values.reason.trim());
+      try {
+        await onSend(values.reason.trim());
+      } catch (error) {
+        const text = refusalText?.(error);
+        if (text === undefined) throw error;
+        return refuse(text);
+      }
       leave.back();
     },
   });

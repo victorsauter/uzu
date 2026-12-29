@@ -2039,6 +2039,10 @@ export const fr = {
     'organization.not_approved': 'Cette organisation n’est pas encore validée.',
     'organization.too_many_pending':
       'Tu as déjà trois organisations en attente de validation. Attends qu’une soit traitée avant d’en demander une autre.',
+    'organization_change.not_found': 'Cette demande de changement n’existe pas ou plus.',
+    'organization_change.already_pending': 'Une demande est déjà en attente.',
+    'organization_change.not_pending': 'Cette demande n’attend plus de réponse.',
+    'organization_change.unchanged': 'Change le nom ou le type pour envoyer la demande.',
     'membership.duplicate':
       'Tu as déjà une demande en cours, ou tu fais déjà partie de cette organisation.',
     'membership.not_found': 'Cette adhésion n’existe pas ou plus.',

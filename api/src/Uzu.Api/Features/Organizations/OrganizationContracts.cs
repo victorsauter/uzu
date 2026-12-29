@@ -90,6 +90,19 @@ public sealed record UpdateOrganizationRequest
     public string? PublicEmail { get; init; }
 }
 
+/// <summary>
+/// Another name, another kind or both, for an organisation approved once (V2 spec §4.14): an omitted or null property means
+/// the current one. The same name and kind as today: 409 <c>organization_change.unchanged</c>.
+/// </summary>
+public sealed record CreateOrganizationChangeRequestRequest
+{
+    /// <summary>3 to 80 characters once leading and trailing white space is removed.</summary>
+    [TrimmedLength(Organization.NameMinLength, Organization.NameMaxLength)]
+    public string? Name { get; init; }
+
+    public OrganizationKind? Kind { get; init; }
+}
+
 /// <summary>Attaches a draft photo of the caller to the page (manager only, V2 spec §4.14).</summary>
 public sealed record AddOrganizationPhotoRequest
 {
@@ -122,11 +135,41 @@ public sealed record MyMembershipResponse(Guid Id, MembershipRole Role, Membersh
 public sealed record OrganizationEducatorResponse(UserSummaryResponse User, MembershipRole Role);
 
 /// <summary>
+/// A request to change the name or kind of an organisation (V2 spec §3.3, §4.14): the values in force when it was sent and
+/// the values asked for, both complete. <c>decisionReason</c> is set when it was declined, <c>decidedAt</c> when it was
+/// accepted or declined.
+/// </summary>
+public sealed record OrganizationChangeRequestResponse(
+    Guid Id,
+    string PreviousName,
+    OrganizationKind PreviousKind,
+    string RequestedName,
+    OrganizationKind RequestedKind,
+    OrganizationChangeRequestStatus Status,
+    string? DecisionReason,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? DecidedAt)
+{
+    internal static OrganizationChangeRequestResponse From(OrganizationChangeRequest request) => new(
+        request.Id,
+        request.PreviousName,
+        request.PreviousKind,
+        request.RequestedName,
+        request.RequestedKind,
+        request.Status,
+        request.DecisionReason,
+        request.CreatedAt,
+        request.DecidedAt);
+}
+
+/// <summary>
 /// An organisation's page (<c>GET /organizations/{id}</c>), as seen by the signed-in user.
 /// <c>myMembership</c> is the user's pending or accepted membership, else their latest declined
 /// request, else null. <c>upcomingWalks</c>: its next 20 scheduled walks, soonest first. The showcase (V2 spec §3.3,
 /// §4.14): <c>kind</c>; the exact point (<c>latitude</c> and <c>longitude</c>, both null without one) and the contacts,
 /// null when not given; <c>photos</c> in order, 10 at most, those removed by an administrator left out.
+/// <c>changeRequest</c> is the waiting request to change its name or kind, for its owner and educators; null without one and
+/// for anyone else, administrators included.
 /// </summary>
 public sealed record OrganizationDetailResponse(
     Guid Id,
@@ -146,7 +189,8 @@ public sealed record OrganizationDetailResponse(
     string? Phone,
     string? Website,
     string? PublicEmail,
-    IReadOnlyList<PhotoResponse> Photos);
+    IReadOnlyList<PhotoResponse> Photos,
+    OrganizationChangeRequestResponse? ChangeRequest);
 
 /// <summary>One of the signed-in user's memberships (any status) with its organisation (any status).</summary>
 public sealed record MyOrganizationResponse(OrganizationSummaryResponse Organization, MyMembershipResponse Membership);

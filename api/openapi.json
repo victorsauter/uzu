@@ -4872,6 +4872,182 @@
         ]
       }
     },
+    "/api/v1/organizations/{id}/change-requests": {
+      "post": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Ask for another name or kind for an organisation that has been approved (owner only, one waiting request at a time). The current ones stay until an administrator accepts.",
+        "operationId": "createOrganizationChangeRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrganizationChangeRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationChangeRequestResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/change-requests/{requestId}": {
+      "delete": {
+        "tags": [
+          "Organizations"
+        ],
+        "summary": "Withdraw a waiting change request (owner only). Repeating it changes nothing.",
+        "operationId": "withdrawOrganizationChangeRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/organizations/{id}/memberships": {
       "post": {
         "tags": [
@@ -11695,6 +11871,27 @@
           }
         }
       },
+      "CreateOrganizationChangeRequestRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationKind"
+              }
+            ]
+          }
+        }
+      },
       "CreateOrganizationRequest": {
         "required": [
           "name",
@@ -13606,6 +13803,68 @@
           }
         }
       },
+      "OrganizationChangeRequestResponse": {
+        "required": [
+          "id",
+          "previousName",
+          "previousKind",
+          "requestedName",
+          "requestedKind",
+          "status",
+          "decisionReason",
+          "createdAt",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "previousName": {
+            "type": "string"
+          },
+          "previousKind": {
+            "$ref": "#/components/schemas/OrganizationKind"
+          },
+          "requestedName": {
+            "type": "string"
+          },
+          "requestedKind": {
+            "$ref": "#/components/schemas/OrganizationKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrganizationChangeRequestStatus"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "OrganizationChangeRequestStatus": {
+        "enum": [
+          "Pending",
+          "Accepted",
+          "Declined",
+          "Withdrawn",
+          "Cancelled"
+        ],
+        "type": "string"
+      },
       "OrganizationDetailResponse": {
         "required": [
           "id",
@@ -13625,7 +13884,8 @@
           "phone",
           "website",
           "publicEmail",
-          "photos"
+          "photos",
+          "changeRequest"
         ],
         "type": "object",
         "properties": {
@@ -13724,6 +13984,16 @@
             "items": {
               "$ref": "#/components/schemas/PhotoResponse"
             }
+          },
+          "changeRequest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrganizationChangeRequestResponse"
+              }
+            ]
           }
         }
       },

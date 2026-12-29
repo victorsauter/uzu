@@ -55,6 +55,8 @@ public sealed class UzuDbContext(DbContextOptions<UzuDbContext> options, TimePro
 
     public DbSet<Organization> Organizations => Set<Organization>();
 
+    public DbSet<OrganizationChangeRequest> OrganizationChangeRequests => Set<OrganizationChangeRequest>();
+
     public DbSet<Membership> Memberships => Set<Membership>();
 
     public DbSet<Block> Blocks => Set<Block>();

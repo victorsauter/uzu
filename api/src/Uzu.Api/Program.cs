@@ -177,6 +177,7 @@ authenticated.MapMessageEndpoints();
 authenticated.MapConversationEndpoints();
 authenticated.MapNotificationEndpoints();
 authenticated.MapOrganizationEndpoints();
+authenticated.MapOrganizationChangeRequestEndpoints();
 authenticated.MapMembershipEndpoints();
 authenticated.MapBlockEndpoints();
 authenticated.MapFriendEndpoints();

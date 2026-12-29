@@ -34,7 +34,7 @@ Unchanged: base `/api/v1`, JSON, identifiers, dates, authentication, tokens, `pr
 - **Photos.** A souvenir or organization photo is a `Photo` entity with a thumbnail (§4.1). `photoUrl`, `url` and `thumbnailUrl` are relative paths (`/photos/...`), served without authentication under a random name, as in V1 (ADR 0010, 0046). In production, files live in S3-compatible object storage hosted in the European Union, in a private bucket (the API relays the bytes); local disk is only for development and tests (`Storage__*` variables, [deployment guide](deployment.md)).
 - **Positions.** A coordinate received for a human's area is never stored as received, never written to a log, never echoed in an error message (§4.2).
 - **Mandatory paths.** Every content read goes through `BlockQueries` (§4.4); every "is this a friend?" test and every "Friends only" audience goes through `FriendQueries` (§4.6).
-- **Sensitive writes.** These endpoint names are added to `RateLimiting.SensitiveEndpoints` (ADR 0031): `uploadDraftPhoto`, `sendFriendRequest`, `acceptFriendRequest`, `createSouvenir`, `createComment`, `pawSouvenir`, `createCareRequest`, `applyToCareRequest`, `createCareReview`, `startDirectConversation`, `postConversationMessage`, `addOrganizationPhoto`. Beyond the limit: 429 `rate_limit.exceeded`. With the change requests (built later, §4.14) are added `createOrganization`, `adminApproveOrganization`, `adminRejectOrganization` and the endpoints that file a change request, ask for a new validation, accept a change request and decline one: each of them notifies someone.
+- **Sensitive writes.** These endpoint names are added to `RateLimiting.SensitiveEndpoints` (ADR 0031): `uploadDraftPhoto`, `sendFriendRequest`, `acceptFriendRequest`, `createSouvenir`, `createComment`, `pawSouvenir`, `createCareRequest`, `applyToCareRequest`, `createCareReview`, `startDirectConversation`, `postConversationMessage`, `addOrganizationPhoto`, `createOrganizationChangeRequest` (§4.14). Beyond the limit: 429 `rate_limit.exceeded`. With the administration of the organizations (built later, §4.14) are added `createOrganization`, `adminApproveOrganization`, `adminRejectOrganization` and the endpoints that ask for a new validation, accept a change request and decline one: each of them notifies someone.
 
 ### 1.1 New error codes
 
@@ -84,16 +84,16 @@ Unchanged: base `/api/v1`, JSON, identifiers, dates, authentication, tokens, `pr
 | `organization.photo_limit` | 409 | 11th photo of an organization |
 | `organization.review_required` | 409 | Direct change of the name or kind of an organization approved once (§4.14) |
 | `organization.changed_since_review` | 409 | Approval of a name or kind that is no longer the current one (§4.14) |
+| `organization_change.not_found` | 404 | Unknown change request of this organization (§4.14) |
+| `organization_change.already_pending` | 409 | A change request of this organization is already waiting (§4.14) |
+| `organization_change.not_pending` | 409 | Withdrawing, accepting or declining a change request that is no longer waiting (§4.14; accepting and declining are built later) |
+| `organization_change.unchanged` | 409 | Change request for the current name and kind (§4.14) |
 
-Specified here, built later with the change requests (§4.14, ADR 0078):
+Specified here, built later with the administration of the organizations (§4.14, ADR 0078):
 
 | Code | Status | When |
 | --- | --- | --- |
 | `organization.not_rejected` | 409 | Asking for a new validation of an organization that is not `Rejected` |
-| `organization_change.not_found` | 404 | Unknown change request |
-| `organization_change.already_pending` | 409 | A change request of this organization is already waiting |
-| `organization_change.not_pending` | 409 | Withdrawing, accepting or declining a change request that is no longer waiting |
-| `organization_change.unchanged` | 409 | Change request for the current name and kind |
 
 **Removed codes:** `dog.has_other_owners` (replaced by `dog.not_primary_owner`, §4.9) and `dog.already_owner` (replaced by `dog.already_member`).
 
@@ -120,7 +120,7 @@ V1 enumerations remain (V1 §2). New or changed:
 | `DogMyRole` | `PrimaryOwner`, `CoOwner`, `Carer` | « Propriétaire », « Copropriétaire », « Gardien régulier » |
 | `BroughtAs` | `Owner`, `RegularCarer`, `OneOffCarer` | « Propriétaire », « En garde », « En garde » (the one-off carer is shown as « Garde en cours » on the dog page) |
 | `OrganizationKind` | `Club`, `Educator`, `Kennel`, `OtherProfessional` | « Club », « Éducateur », « Pension », « Autre professionnel » |
-| `OrganizationChangeRequestStatus` (built later, §4.14) | `Pending`, `Accepted`, `Declined`, `Withdrawn` (by the owner), `Cancelled` (the organization closed) | « En attente », « Acceptée », « Refusée », « Annulée » (`Withdrawn`); `Cancelled` is not drawn (§4.14, "Still to settle") |
+| `OrganizationChangeRequestStatus` (§4.14; nothing sets `Accepted` nor `Declined` yet) | `Pending`, `Accepted`, `Declined`, `Withdrawn` (by the owner), `Cancelled` (the organization closed) | « En attente », « Acceptée », « Refusée », « Annulée » (`Withdrawn`); `Cancelled` is not drawn (§4.14, "Still to settle") |
 | `OrganizationEventKind` (built later, §4.14) | `Submitted`, `Resubmitted`, `ChangeRequested`, `Rejected`, `ApprovalWithdrawn`, `Approved`, `Closed` | Not shown as labels: they choose the sentence before the date (§4.14) |
 | `AdminOrganizationFilter` (built later, §4.14) | `Pending`, `Approved`, `Rejected`, `Closed`, `All`: the `status` parameter of `GET /admin/organizations`. `All` is not a stored status: `OrganizationStatus` does not change | `Pending`: the section « À valider » of « À traiter »; « Validées », « Refusées », « Toutes »; `Closed` has no filter in the app |
 | `ConversationKind` | `Walk`, `Direct`, `Care` | « Balade », « Privée », « Garde » |
@@ -293,7 +293,7 @@ Indexes on (`careRequestId`, `startsAt`) and (`carerId`, `startsAt`).
 
 **`IdentityHold`** (ADR 0075, §4.16): what is kept of a deleted account that was suspended or blocked. `id`, `kind` (`Suspension`, `Block`), `identityHash` (keyed hash of the sign-in provider and subject, 64 hexadecimal characters, indexed), `blockerId` (set if and only if `Block`; deleted with the blocker), `expiresAt` (indexed). No other data of the deleted person, and never exposed by the API. Migration `AddIdentityHolds`.
 
-**`OrganizationChangeRequest`** (ADR 0078, §4.14; specified here, built later): a request to change the name or kind of an organization approved once. Deleted with the organization.
+**`OrganizationChangeRequest`** (ADR 0078, §4.14): a request to change the name or kind of an organization approved once. Deleted with the organization. Migration `AddOrganizationChangeRequests`. The decision (`decisionReason`, `decidedById`, `decidedAt`) has its columns, but nothing writes them until the administration is built.
 
 | Field | Type | Rules |
 | --- | --- | --- |
@@ -305,7 +305,7 @@ Indexes on (`careRequestId`, `startsAt`) and (`carerId`, `startsAt`).
 | `decisionReason` | text of 3 to 500, null | Set when the request is declined |
 | `requestedById`, `decidedById` | Guid, null | Null if account deleted |
 | `createdAt` | instant | |
-| `decidedAt` | instant, null | |
+| `decidedAt` | instant, null | Set when an administrator accepts or declines; null for a request withdrawn or cancelled |
 
 Partial unique index on (`organizationId`) where `status` is `Pending`: one waiting request per organization. Index on (`status`, `createdAt`) for the administrator's list.
 
@@ -349,7 +349,9 @@ Fields added to V1 responses, and new responses. The camelCase names are those e
 | `MessageResponse` | V1 (`id`, `text`, `createdAt`, `author`, `isMine`) + `removed`, `hidden`; `text` empty and `author` null if either is true |
 | `PlaceResponse` | `kind`, `id`, `title`, `subtitle`, `latitude`, `longitude`, `approximate`, `radiusMeters` (set for the `Carer` and `CareRequest` kinds, whose point is a cell center, formula of §4.2; null for exact points), `photoUrl` (null), `userId`, `organizationId`, `careRequestId` |
 | `OrganizationDetailResponse` | V1 + `kind`, `latitude`, `longitude`, `addressLabel`, `phone`, `website`, `publicEmail`, `photos[]` |
-| `OrganizationDetailResponse`, built later (§4.14) | + `approvedAt` (null), `resubmittedAt` (null), `rejectionReason` (null), `changeRequest` (null: `id`, previous and requested name and kind, `status`, `decisionReason`, `createdAt`, `decidedAt`). Who receives them: §4.14 |
+| `OrganizationDetailResponse`, change requests (§4.14) | + `changeRequest` (`OrganizationChangeRequestResponse`, null). Who receives it: §4.14 |
+| `OrganizationChangeRequestResponse` | `id`, `previousName`, `previousKind`, `requestedName`, `requestedKind`, `status`, `decisionReason` (null), `createdAt`, `decidedAt` (null) |
+| `OrganizationDetailResponse`, built later (§4.14) | + `approvedAt` (null), `resubmittedAt` (null), `rejectionReason` (null), and a declined request in `changeRequest`. Who receives them: §4.14 |
 | `AdminOrganizationResponse`, built later (§4.14) | V1 + `kind`, owner, contacts, `approvedAt`, `resubmittedAt` (null; set on a `Pending` organization, it was sent again), `lastEvent` (`{ kind, at }`, `kind` an `OrganizationEventKind`, `at` null when the date is not known), `changeRequested` (boolean: a change request waits); read alone, also the address and point, the photos, `rejectionReason`, `rejectedAt` (null), `lastApprovedAt` (null) and the earlier change requests |
 | Change request read by an administrator, built later (§4.14) | The request, its organization, who sent it and who decided (null if account deleted); read alone, also the earlier requests of the organization |
 | `AdminReportResponse` | V1 + `contentKind`, `contentId`, `contentSnapshot`, `content` (`{ exists, removedAt, purged, currentText, photos[] }`, null without content) |
@@ -662,7 +664,7 @@ Complements V1 §4.3; the rest of V1 §4.3 is unchanged.
 
 New (ADR 0053). Care is free and unpaid; Uzu puts people in touch, without guaranteeing anything: the app shows the disclaimer « Uzu met en relation… » before the first request or application; it is accepted once and remembered on the device.
 
-**Lock order.** Every transaction that locks several kinds of rows takes the locks in one order: account, care request, dogs, walks, organizations, change requests of organizations (ADR 0037, 0050, 0053, 0078; the last kind is built later, §4.14). A change to the photos of an organization page locks the photo after the organization. Accepting an application locks the request, then the dogs. Deleting a dog, deleting an account and suspending an account therefore lock the affected care requests **before** the dog rows, so that they cannot deadlock with an acceptance.
+**Lock order.** Every transaction that locks several kinds of rows takes the locks in one order: account, care request, dogs, walks, organizations, change requests of organizations (ADR 0037, 0050, 0053, 0078). Every write that depends on the status of a change request holds the lock of its organization (§4.14). A change to the photos of an organization page locks the photo after the organization. Accepting an application locks the request, then the dogs. Deleting a dog, deleting an account and suspending an account therefore lock the affected care requests **before** the dog rows, so that they cannot deadlock with an acceptance.
 
 **Request.** `POST /care-requests { kind, place, startsAt, endsAt, dogIds[1..5], repeatWeekly, repeatUntil?, note, targetUserId?, isPublished }`.
 
@@ -817,9 +819,18 @@ Complements V1 §4.6 (ADR 0054).
 | `Closed` organization | 409 `organization.closed`, as in V1 |
 
 - An administrator can open the page of an organization whatever its status (`GET /organizations/{id}`): it gives the name and kind to send back.
-- Until the change requests below are built, the administrator corrects the name or the kind of an approved organization on request. The app offers the owner no other way.
+- Until an administrator can answer the change requests below, they correct the name or the kind of an approved organization on request, in the database. The app offers the owner no other way yet.
 
-**Change requests and administration of the organizations** (ADR 0078, DEV-226). Specified here, built later: until then none of what follows exists, up to the end of §4.14. The screens are drawn, and the project owner validated the drawings on 28/12/2026 ([ADR 0080](adr/0080-organization-screens-validated-on-28-december-2026.md)); they are listed in the [UI charter](design/charter.md#12-mock-ups), section 12, by the codes used below (A1 to A7 for the administrator, O1 to O5 for the organization).
+**Change requests and administration of the organizations** (ADR 0078, DEV-226). Built in steps. What follows, up to the end of §4.14, exists only where this list says so. The screens are drawn, and the project owner validated the drawings on 28/12/2026 ([ADR 0080](adr/0080-organization-screens-validated-on-28-december-2026.md)); they are listed in the [UI charter](design/charter.md#12-mock-ups), section 12, by the codes used below (A1 to A7 for the administrator, O1 to O5 for the organization).
+
+| Part | State |
+| --- | --- |
+| Filing and withdrawing a request, with their rules and codes | Built (API) |
+| `changeRequest` of `GET /organizations/{id}` for a waiting request | Built (API) |
+| Cancellation of the waiting request when the organization closes | Built (API) |
+| Accepting and declining; the administrator's lists and the new `/admin` routes; the reason of a refusal or of a withdrawal (`rejectionReason`); asking for a new validation; `approvedAt` and `resubmittedAt` in a response; the other dates and the events; notifications (§4.15) | Built later |
+| Declined request in `changeRequest` | Built later |
+| Screens | Built later |
 
 *The request*
 
@@ -829,7 +840,7 @@ Complements V1 §4.6 (ADR 0054).
 | Before the answer | The current name and kind stay in force and shown everywhere. A requested value never appears in the search, the pins, the walks, the feed or the public page |
 | One at a time | 409 `organization_change.already_pending`. There is no other limit than the sensitive writes (§1) |
 | Same name and kind as today | 409 `organization_change.unchanged` |
-| Correcting a waiting request | The owner withdraws it (`DELETE /organizations/{id}/change-requests/{requestId}`) and sends another. The row stays, `Withdrawn` |
+| Correcting a waiting request | The owner withdraws it (`DELETE /organizations/{id}/change-requests/{requestId}`) and sends another. The row stays, `Withdrawn`. Repeating the withdrawal changes nothing. A request unknown to this organization: 404 `organization_change.not_found` |
 | Accepting | Applies the requested name and kind together. It does not approve again an organization whose approval was withdrawn |
 | Declining | Requires a reason of 3 to 500 characters (400 `validation.failed`). The name and kind do not change |
 | Repeating the same decision | Changes nothing and notifies nobody. Any other action on a request that no longer waits: 409 `organization_change.not_pending` |
@@ -892,7 +903,7 @@ An ordinary member can open the page of their organization when it is not approv
 - **Dates before the feature.** An existing organization whose `rejectedAt`, `closedAt` or `lastApprovedAt` is not known (§3.1) returns the event of its status (`Rejected` or `ApprovalWithdrawn`, `Closed`, `Approved`) with `at` null, never `Submitted`, unless something dated happened to it since: that event then is the last one. With `at` null, its creation date gives its place in the list (default) and is not sent as the date of the event.
 - **The other dates of the screens** do not come from the last event. A row of « À valider », and « Créée par » (A4), show `resubmittedAt`, or `createdAt` when it is null: the last event may be a change request filed since. « Refusée le … » and « Validation retirée le … » in a banner (A4, A7) show `rejectedAt`. « Organisation validée le … » (A7) shows `lastApprovedAt`: `approvedAt` is only the first approval.
 - Nothing else counts: neither an edit of the page or its photos, nor a member who joins or leaves, nor a decision repeated without effect.
-- Asking for a change stays an event once the request is answered or cancelled, at the date it was sent: the organization does not go back to an older event. Whether the answer is an event too, at its own date, is **a question for the owner** ("Still to settle"), to be answered before the list is built.
+- Asking for a change stays an event once the request is answered or cancelled, at the date it was sent: the organization does not go back to an older event. The answer and the cancellation are not events (decided on 2026-12-29 by delegation, to confirm with the owner: "Still to settle").
 - **State on the row:** « En attente », « Validée », « Refusée », « Validation retirée » (instead of « Refusée » when `approvedAt` is set) or « Fermée ». Added to it: « Changement demandé » while a change request waits, and « Renvoyée après un refus » on a `Pending` organization sent again.
 - A row also shows the name, the kind and the city; in « À valider », the owner's name; in « Changements demandés », what is asked, who asked and when.
 - An organization sent again that also has a waiting change request is in both sections of « À traiter », and counts twice (default).
@@ -900,7 +911,7 @@ An ordinary member can open the page of their organization when it is not approv
 
 *Decisions* (validated on 28/12/2026, A4 to A7). « Valider » and « Accepter » act at once. A refusal is sent from its own screen, where the reason is written, without a second confirmation. The « … » menu of a validated organization holds « Voir la page publique » and « Retirer la validation »; the latter shows its effects, asks for the reason, then asks to confirm. An organization to decide on also names what its page lacks (photo, address, contact…).
 
-*Locks.* In the order of §4.11. The status is read after the lock, the notification leaves after the commit. A decision first takes `FOR KEY SHARE` on the administrator's own account. A rejection locks no walk. Besides one test per rule, these races are tested: an update against an approval, two requests filed at once, an acceptance against a withdrawal or a refusal, an acceptance against the deletion of the owner's account.
+*Locks.* In the order of §4.11. The status is read after the lock, the notification leaves after the commit. A filing first takes `FOR KEY SHARE` on the owner's account, and a decision on the administrator's own account: the row refers to it. A rejection locks no walk. Besides one test per rule, these races are tested: an update against an approval, two requests filed at once, a filing against the deletion of the owner's account, an acceptance against a withdrawal or a refusal, an acceptance against the deletion of the owner's account (the two about an acceptance are built later).
 
 *In the app.* When an answer arrives or a decision is taken, the page, « Mes organisations », the walks, the map pins and the search are refreshed. Nothing read through `/admin` is saved on the device. A page saved by an earlier version has none of the new fields: a missing value means none. A refusal reason is saved with the page on the owner's phone only, like the rest of the page (ADR 0063).
 
@@ -917,11 +928,11 @@ An ordinary member can open the page of their organization when it is not approv
 
 **Still to settle** (change requests and administration)
 
-- **Correcting a name or a kind until the requests exist.** The administrator does it on request, but no endpoint does it: the interim procedure changes the database directly ([deployment guide](deployment.md#5-minimal-monitoring), section 5). The owner still has to decide whether that is enough until the requests are built, or whether an endpoint is wanted before.
+- **Correcting a name or a kind until an administrator can answer the requests.** The administrator does it on request, but no endpoint does it: the interim procedure changes the database directly ([deployment guide](deployment.md#5-minimal-monitoring), section 5). The owner still has to decide whether that is enough until the answers are built, or whether an endpoint is wanted before.
 - **Long lists.** `limit` is 100 at most and the lists of the administration have no cursor: beyond 100 organizations in a filter, the others cannot be reached, and « Toutes » gets there first. How a list or a count cut at 100 says so is not drawn. A search by name would help; it is not decided.
 - **Organization sent again without a recorded reason** (refused before the reasons existed). The badge « Renvoyée après un refus » tells it from a new one, since it depends on the new validation asked for, not on the reason. What the administrator reads in place of the date and the reason of the earlier refusal is not drawn.
 - **Text of an unknown date.** What a row, or the page of the organization, shows when the date of the refusal, of the withdrawal, of the approval or of the closing is not known (`at`, `rejectedAt` or `lastApprovedAt` null). It must not present the creation date as that date.
-- **An answered change request in « Toutes »: to be answered by the owner before the administration list is built.** The validated rule is the last thing that happened, and its list names the request, not its answer. Does an accepted or refused change move the organization to the top, at the date of the answer, and with which text? Does a request cancelled by its owner? Until then only the sending counts, so an organization renamed a minute ago stands at the date its change was asked for.
+- **An answered or cancelled change request in « Toutes »: decided on 2026-12-29 by delegation, to confirm with the owner.** The validated rule is the last thing that happened, and its list names the request, not its answer. Only the sending is an event: an accepted, refused, withdrawn or cancelled request does not move the organization to the top. So an organization renamed a minute ago stands at the date its change was asked for, unless something else happened to it since. To confirm: is that enough, or should the answer count too, at its own date, and with which text?
 - **Two situations at once.** What the owner's page says when a change request waits while the approval is withdrawn: only one banner is planned, and this case is not drawn.
 - **Cards of « Mes organisations ».** What the card shows for an organization refused, whose approval was withdrawn, or sent again. Not drawn: today it says « Refusée » for the first two.
 - **French texts that are not drawn.** A text that is in no mock-up is asked for, not invented. Known to be missing:
@@ -1011,8 +1022,8 @@ Complements V1 §4.7 (suspension) and V1 §4.8 (deletion), which remain true for
 | Reports made and received | Kept | Kept, `reporterId` or `targetUserId` null (V1) |
 | Organization photos uploaded | Kept | Kept, `uploaderId` null |
 | Organizations of which they are the sole `Owner` | Kept | `Closed` (V1), with their phone, public e-mail, website, address label and point erased |
-| Waiting change request of such an organization (built later, §4.14) | Kept, still waiting (default) | `Cancelled` with the closing, without a notification |
-| Change requests they sent or decided (built later, §4.14) | Kept | Kept, `requestedById` or `decidedById` null |
+| Waiting change request of such an organization (§4.14) | Kept, still waiting (default) | `Cancelled` with the closing, without a notification |
+| Change requests they sent or decided (§4.14; decisions are built later) | Kept | Kept, `requestedById` or `decidedById` null |
 | Notification preferences (`care`, `social` included), devices | Devices deleted (V1) | Deleted (V1) |
 | Suspension; blocks others put on the account | Kept | Held as a keyed hash of the sign-in identity (below); the blocks themselves are deleted (V1) |
 
@@ -1213,8 +1224,8 @@ All under `/api/v1`. V1 endpoints remain (V1 §5), except as stated here. Lists 
 | `POST /admin/organizations/{id}/approve { name, kind }` | Approve the values read (body added to V1) | With the lock |
 | `POST /admin/organizations/{id}/reject { reason }` | Refuse, or withdraw the approval (body added to V1) | Later |
 | `GET /admin/organizations?status&limit`, `GET /admin/organizations/{id}` | V1 list with more fields; `status` is an `AdminOrganizationFilter` (§2), still `Pending` by default; `Pending` from the oldest sending to the newest, every other value from the last event to the oldest (§4.14); one organization with its photos, reason and earlier requests (new) | Later |
-| `POST /organizations/{id}/change-requests { name?, kind? }` | File a change request (201) | Later |
-| `DELETE /organizations/{id}/change-requests/{requestId}` | Withdraw the waiting request | Later |
+| `POST /organizations/{id}/change-requests { name?, kind? }` | File a change request (201 `OrganizationChangeRequestResponse`) | With the change requests |
+| `DELETE /organizations/{id}/change-requests/{requestId}` | Withdraw the waiting request (204) | With the change requests |
 | `POST /organizations/{id}/resubmit` | Ask for a new validation | Later |
 | `GET /admin/organization-change-requests?status&limit`, `GET /admin/organization-change-requests/{id}` | Change requests, oldest first; one request with the earlier ones | Later |
 | `POST /admin/organization-change-requests/{id}/accept`, `POST /admin/organization-change-requests/{id}/decline { reason }` | Decide | Later |

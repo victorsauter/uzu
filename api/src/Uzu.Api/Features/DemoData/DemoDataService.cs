@@ -335,6 +335,7 @@ public sealed partial class DemoDataService(
             .Where(o => keptOrganizationIds.Contains(o.Id)
                 && !o.Memberships.Any(m => m.Role == MembershipRole.Owner && m.Status == MembershipStatus.Accepted))
             .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, OrganizationStatus.Closed), cancellationToken);
+        await db.CancelRequestsOfClosedAsync(db.Organizations.Where(o => keptOrganizationIds.Contains(o.Id)), cancellationToken);
         await demoOrganizations.Where(o => !keptOrganizationIds.Contains(o.Id)).ExecuteDeleteAsync(cancellationToken);
 
         // A dog someone else is also linked to stays, as after an account deletion (V2 spec §4.9): a demo primary owner hands the

@@ -22,7 +22,7 @@ public sealed class OrganizationTests(ApiFixture fixture) : OrganizationTestBase
         Assert.Equal(
             [
                 "id", "name", "description", "city", "status", "createdAt", "memberCount", "educators", "myMembership", "upcomingWalks",
-                "kind", "latitude", "longitude", "addressLabel", "phone", "website", "publicEmail", "photos",
+                "kind", "latitude", "longitude", "addressLabel", "phone", "website", "publicEmail", "photos", "changeRequest",
             ],
             body.EnumerateObject().Select(p => p.Name));
         var organization = body.Deserialize<OrganizationDetailResponse>(Json)!;

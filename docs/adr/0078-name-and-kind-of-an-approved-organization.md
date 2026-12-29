@@ -93,4 +93,4 @@ The rules, fields, codes, endpoints and notifications are in the [V2 specificati
 ## Open questions for the project owner
 
 - Confirm or change the defaults, and accept the data model.
-- The points "Still to settle" of the [V2 specification](../specification-v2.md), §4.14. The first one matters as soon as the lock is live: until requests exist, the administrator corrects a name or a kind in the database, with the interim procedure of the [deployment guide](../deployment.md#5-minimal-monitoring), section 5. To decide: is that enough until the requests are built, or is an endpoint wanted before?
+- The points "Still to settle" of the [V2 specification](../specification-v2.md), §4.14. The first one matters as soon as the lock is live: until an administrator can answer the requests, they correct a name or a kind in the database, with the interim procedure of the [deployment guide](../deployment.md#5-minimal-monitoring), section 5. To decide: is that enough until the answers are built, or is an endpoint wanted before?

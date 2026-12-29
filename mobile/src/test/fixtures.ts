@@ -371,6 +371,7 @@ export function organizationDetail(
     website: null,
     publicEmail: null,
     photos: [],
+    changeRequest: null,
     ...overrides,
   };
 }

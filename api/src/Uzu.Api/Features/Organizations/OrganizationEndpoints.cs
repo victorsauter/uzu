@@ -176,7 +176,7 @@ public static class OrganizationEndpoints
     {
         var userId = principal.GetUserId();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var (access, problem) = await LockManagedAsync(db, admin.Value, id, userId, cancellationToken);
+        var (access, problem) = await db.LockManagedAsync(admin.Value, id, userId, cancellationToken);
         if (access is null)
         {
             return problem!;
@@ -272,7 +272,7 @@ public static class OrganizationEndpoints
                 return Problems.Unauthorized(ErrorCodes.Unauthenticated, "The account no longer exists.");
             }
 
-            var (access, problem) = await LockManagedAsync(db, admin.Value, id, userId, cancellationToken);
+            var (access, problem) = await db.LockManagedAsync(admin.Value, id, userId, cancellationToken);
             if (access is null)
             {
                 return problem!;
@@ -323,7 +323,7 @@ public static class OrganizationEndpoints
         Photo photo;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
-            var (access, problem) = await LockManagedAsync(db, admin.Value, id, userId, cancellationToken);
+            var (access, problem) = await db.LockManagedAsync(admin.Value, id, userId, cancellationToken);
             if (access is null)
             {
                 return problem!;
@@ -346,31 +346,6 @@ public static class OrganizationEndpoints
 
         await PhotoFiles.DeleteFilesAsync(storage, photo.FileNames(), cancellationToken);
         return TypedResults.NoContent();
-    }
-
-    /// <summary>
-    /// Locks the organisation row (inside the caller's transaction), then loads it for <paramref name="userId"/> and
-    /// checks that they may manage its page: visible (404 otherwise), its owner (403 <c>organization.forbidden</c>) and not
-    /// <c>Closed</c> (409 <c>organization.closed</c>).
-    /// </summary>
-    private static async Task<(OrganizationAccess? Access, ProblemHttpResult? Problem)> LockManagedAsync(
-        UzuDbContext db, AdminOptions admin, Guid id, Guid userId, CancellationToken cancellationToken)
-    {
-        await db.LockOrganizationAsync(id, RowLock.Update, cancellationToken);
-        var (access, problem) = await db.FindVisibleAsync(admin, id, userId, cancellationToken);
-        if (access is null)
-        {
-            return (null, problem);
-        }
-
-        if (!access.IsOwner)
-        {
-            return (null, OrganizationQueries.Forbidden("Only the owner can modify this organisation."));
-        }
-
-        return access.Organization.Status == OrganizationStatus.Closed
-            ? (null, OrganizationQueries.Closed())
-            : (access, null);
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 import type { OrganizationChangeRequestStatus, OrganizationKind } from '@/api/enums';
 import { ApiError, errorMessage } from '@/api/errors';
+import { wasApprovedOnce } from '@/api/organizations';
 import type {
   AdminChangeRequest,
   AdminOrganization,
@@ -29,7 +30,7 @@ export type OrganizationState = 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn
 type Stated = Pick<AdminOrganization, 'status' | 'approvedAt'>;
 
 export function organizationState({ status, approvedAt }: Stated): OrganizationState {
-  return status === 'Rejected' && approvedAt !== null ? 'Withdrawn' : status;
+  return status === 'Rejected' && wasApprovedOnce({ approvedAt }) ? 'Withdrawn' : status;
 }
 
 const stateTone: Record<OrganizationState, BadgeTone> = {

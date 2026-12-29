@@ -43,15 +43,23 @@ function WithdrawApproval({ id }: { id: string }) {
       />
     );
   }
-  return <WithdrawForm organization={organization.data} {...header} />;
+  return (
+    <WithdrawForm
+      organization={organization.data}
+      readAgain={() => organization.refetch({ throwOnError: true })}
+      {...header}
+    />
+  );
 }
 
 function WithdrawForm({
   organization,
+  readAgain,
   title,
   onCancel,
 }: {
   organization: AdminOrganizationDetail;
+  readAgain: () => Promise<{ data?: AdminOrganizationDetail }>;
   title: string;
   onCancel: () => void;
 }) {
@@ -59,7 +67,9 @@ function WithdrawForm({
   const reject = useRejectOrganization(organization.id);
   // Not the withdrawal just sent, which the page already shows while this screen leaves.
   const mine = reject.isPending || reject.isSuccess;
-  const blocked = !mine && organization.status !== 'Approved' ? texts.notToWithdraw : undefined;
+  // Withdrawn by someone else and sent again meanwhile, the same call would refuse the new sending.
+  const whyNot = (page?: AdminOrganizationDetail) =>
+    page?.status === 'Approved' ? undefined : texts.notToWithdraw;
   return (
     <DecisionForm
       title={title}
@@ -68,7 +78,8 @@ function WithdrawForm({
       hint={withdrawalReasonHint}
       lines={3}
       submit={{ label: texts.withdraw, variant: 'dangerSoft' }}
-      blocked={blocked}
+      blocked={mine ? undefined : whyNot(organization)}
+      checkFirst={async () => whyNot((await readAgain()).data)}
       confirm={(send) =>
         confirmDestructive({
           title: texts.withdrawConfirmTitle,

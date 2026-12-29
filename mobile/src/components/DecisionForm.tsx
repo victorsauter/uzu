@@ -26,6 +26,11 @@ export interface DecisionFormProps {
   submit: Pick<ActionBarAction, 'label' | 'variant'>;
   /** Why nothing can be sent any more (someone else answered meanwhile): the button is disabled. */
   blocked?: string;
+  /**
+   * Reads again, just before sending, whether the decision still applies: the reason why not is shown
+   * and nothing is sent. Throws, when it could not be read, to have that refusal shown instead.
+   */
+  checkFirst?: () => Promise<string | undefined>;
   /** Asks once more before sending, once the reason is acceptable; without it, writing it is enough. */
   confirm?: (send: () => void) => void;
   /** Sends the reason, trimmed. Throws to have the refusal shown. The screen then closes. */
@@ -44,6 +49,7 @@ export function DecisionForm({
   lines = 5,
   submit,
   blocked,
+  checkFirst,
   confirm,
   onSend,
   children,
@@ -57,7 +63,9 @@ export function DecisionForm({
   >({
     validate: (values) => ({ reason: validateDecisionReason(values.reason) }),
     fieldErrors: (error) => serverFieldErrors(error, ['reason']),
-    submit: async (values) => {
+    submit: async (values, refuse) => {
+      const refusal = await checkFirst?.();
+      if (refusal) return refuse(refusal);
       await onSend(values.reason.trim());
       leave.back();
     },

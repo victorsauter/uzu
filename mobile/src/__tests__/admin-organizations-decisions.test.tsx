@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { router } from 'expo-router';
-import { Alert, Platform, StyleSheet, useColorScheme } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, useColorScheme } from 'react-native';
 
 import type {
   AdminChangeRequestDetail,
@@ -34,6 +34,7 @@ import {
 import { chooseFromMenu, openMenu } from '@/test/menu';
 import { ok, problemResponse, type MockHandler, type MockRequest } from '@/test/mockApi';
 import { pressHeaderItem, spinnerNodes, topHeader } from '@/test/nodes';
+import { comeBackAfter, readableUntilFail } from '@/test/reread';
 import { darkColors, lightColors } from '@/theme/tokens';
 
 /**
@@ -352,6 +353,52 @@ describe('« Valider » (A4, A7)', () => {
     refusalBannerOf(message);
     expect(button('Valider')).toBeEnabled();
   });
+
+  it('scrolls back to the top of the page, where the refusal is', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    await openOrganization(newOrganization(), {
+      [`POST ${approvePath}`]: () => problemResponse(429, 'rate_limit.exceeded'),
+    });
+    scrollTo.mockClear();
+    await fireEvent.press(button('Valider'));
+    await screen.findByText(t.errors.tooManyRequests);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets the refusal once the organisation is refused', async () => {
+    const { server } = await openOrganization(newOrganization(), {
+      [`POST ${approvePath}`]: () => problemResponse(409, 'organization.changed_since_review'),
+    });
+    server.page = newOrganization({ name: 'Refuge des Trois Chênes' });
+    await fireEvent.press(button('Valider'));
+    await screen.findByText(/^Le nom a changé/);
+
+    await fireEvent.press(button('Refuser'));
+    await screen.findByRole('button', { name: 'Envoyer le refus' });
+    await fireEvent.changeText(field(), 'Ajoute une adresse.');
+    await fireEvent.press(button('Envoyer le refus'));
+    await waitFor(() => expect(screen).toHavePathname(organizationUrl));
+    expect(await screen.findByText('Refusée le 23 décembre')).toBeTruthy();
+    expect(screen.queryByText(/^Le nom a changé/)).toBeNull();
+  });
+
+  it('forgets the refusal once someone else decided, even if the organisation is sent again', async () => {
+    const { server } = await openOrganization(newOrganization(), {
+      [`POST ${approvePath}`]: () => problemResponse(429, 'rate_limit.exceeded'),
+    });
+    await fireEvent.press(button('Valider'));
+    await screen.findByText(t.errors.tooManyRequests);
+
+    server.page = validated({ name: 'Pension des Trois Chênes' });
+    await comeBackAfter(5);
+    expect(await screen.findByText('Validée')).toBeTruthy();
+    expect(screen.queryByText(t.errors.tooManyRequests)).toBeNull();
+
+    server.page = newOrganization();
+    await comeBackAfter(5);
+    expect(await screen.findByText('En attente')).toBeTruthy();
+    expect(screen.queryByText(t.errors.tooManyRequests)).toBeNull();
+  });
 });
 
 describe('an organisation already decided (A7)', () => {
@@ -545,7 +592,40 @@ describe('« Refuser l’organisation » (A6)', () => {
     expect(note()).toBeNull();
   });
 
-  it('never withdraws an approval that someone else gave meanwhile', async () => {
+  it('never withdraws an approval that someone else gave while the reason was written', async () => {
+    const { server, calls } = await openForm();
+    server.page = validated({ name: 'Pension des Trois Chênes' });
+    await fireEvent.changeText(field(), 'Ajoute une adresse.');
+    // Nothing on screen says it yet: only reading again before sending does.
+    expect(button('Envoyer le refus')).toBeEnabled();
+    await fireEvent.press(button('Envoyer le refus'));
+
+    await waitFor(() =>
+      expect(note()).toHaveTextContent('Cette organisation n’attend plus ta réponse.'),
+    );
+    await waitFor(() => expect(button('Envoyer le refus')).toBeDisabled());
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    expect(screen).toHavePathname(`${organizationUrl}/reject`);
+    expect(screen.getByDisplayValue('Ajoute une adresse.')).toBeTruthy();
+  });
+
+  it('sends nothing when it cannot be read again first, and says why', async () => {
+    const page = readableUntilFail(() => newOrganization());
+    const { calls } = await openForm(newOrganization(), {
+      [`GET ${organizationPath}`]: page.handler,
+    });
+    page.fail();
+    await fireEvent.changeText(field(), 'Ajoute une adresse.');
+    await fireEvent.press(button('Envoyer le refus'));
+    await waitFor(() => expect(note()).toHaveTextContent(t.errors.tooManyRequests));
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+
+    page.recover();
+    await fireEvent.press(button('Envoyer le refus'));
+    await waitFor(() => expect(calls.some((call) => call.path === rejectPath)).toBe(true));
+  });
+
+  it('has nothing to refuse when it opens on an organisation already validated', async () => {
     const { routes } = serveOrganization(validated());
     const { calls } = await openAsAdmin(`${organizationUrl}/reject`, routes);
     const send = await screen.findByRole('button', { name: 'Envoyer le refus' });
@@ -645,6 +725,16 @@ describe('« Retirer la validation » (A7)', () => {
     expect(screen).toHavePathname(`${organizationUrl}/withdraw`);
   });
 
+  it('never refuses an organisation sent again while the reason was written', async () => {
+    const { server, calls } = await openForm();
+    server.page = validated({ status: 'Pending', resubmittedAt: december(23, '17:50') });
+    const { buttons } = await askToWithdraw();
+    await act(async () => buttons[1]!.onPress!());
+    await waitFor(() => expect(note()).toHaveTextContent('Cette organisation n’est plus validée.'));
+    await waitFor(() => expect(withdrawButton()).toBeDisabled());
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+  });
+
   it('has nothing to withdraw once the organisation is no longer validated', async () => {
     const { routes } = serveOrganization(validated({ status: 'Rejected' }));
     await openAsAdmin(`${organizationUrl}/withdraw`, routes);
@@ -659,6 +749,8 @@ describe('« Retirer la validation » (A7)', () => {
 const changeUrl = `/admin/organization-change-requests/${requestId(5)}`;
 const changePath = `${requestsPath}/${requestId(5)}`;
 const NOT_WAITING = 'Cette demande n’attend plus ta réponse : ';
+/** Any of its endings. Without a no-break space: the queries compare a text with ordinary ones. */
+const ANY_NOT_WAITING = /n’attend plus ta réponse/;
 
 /** « Éducation canine Keller » asks for a name and a type, after two earlier requests (A5). */
 const change = (overrides: Partial<AdminChangeRequestDetail> = {}): AdminChangeRequestDetail => ({
@@ -849,7 +941,7 @@ describe('« Accepter » (A5)', () => {
     expect(queryButton('Refuser')).toBeNull();
     expect(screen.getAllByText('Acceptée')).toHaveLength(2);
     // Its own answer needs no banner, and today's name is the new one.
-    expect(screen.queryByText(new RegExp(drawn(NOT_WAITING)))).toBeNull();
+    expect(screen.queryByText(ANY_NOT_WAITING)).toBeNull();
     expect(cell('Ancien nom', 'Éducation canine Keller')).toBeTruthy();
     expect(isHighlighted(cell('Nom demandé', 'Pension et éducation Keller'))).toBe(false);
     await settle();
@@ -903,6 +995,17 @@ describe('« Accepter » (A5)', () => {
     await screen.findByText(t.errors['organization_change.not_pending']);
     refusalBannerOf(t.errors['organization_change.not_pending']);
     expect(button('Accepter')).toBeEnabled();
+  });
+
+  it('scrolls back to the top of the page, where the refusal is', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
+    await openChange(change(), {
+      [`POST ${changePath}/accept`]: () => problemResponse(429, 'rate_limit.exceeded'),
+    });
+    scrollTo.mockClear();
+    await fireEvent.press(button('Accepter'));
+    await screen.findByText(t.errors.tooManyRequests);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
   it('says that a request made under other values can only be refused', async () => {
@@ -965,7 +1068,7 @@ describe('« Refuser le changement » (A6)', () => {
     });
     await waitFor(() => expect(queryButton('Accepter')).toBeNull());
     expect(screen.getAllByText('Refusée')).toHaveLength(2);
-    expect(screen.queryByText(new RegExp(drawn(NOT_WAITING)))).toBeNull();
+    expect(screen.queryByText(ANY_NOT_WAITING)).toBeNull();
   });
 
   it('says that the request no longer waits, just above the button, and keeps the reason', async () => {
@@ -1002,6 +1105,23 @@ describe('what is read again after a decision', () => {
     await screen.findByText('Organisation validée');
     await act(() => router.back());
     expect(await screen.findByText('Rien à traiter')).toBeTruthy();
+  });
+});
+
+describe('what others do meanwhile', () => {
+  it('shows on the lists when the administrator comes back to them without deciding', async () => {
+    let waiting = [drawnToApprove()[1]!];
+    const { routes } = serveOrganization(newOrganization());
+    await openAsAdmin('/admin/organizations', {
+      ...routes,
+      [`GET ${organizationsPath}`]: () => ok(waiting),
+      [`GET ${requestsPath}`]: () => ok([]),
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: /^Pension des Trois Chênes/ }));
+    await screen.findByRole('button', { name: 'Valider' });
+    waiting = [drawnToApprove()[0]!, ...waiting];
+    await act(() => router.back());
+    expect(await screen.findByText('Canidés en Sundgau')).toBeTruthy();
   });
 });
 

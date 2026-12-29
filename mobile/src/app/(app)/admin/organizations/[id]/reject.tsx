@@ -38,15 +38,23 @@ function RejectOrganization({ id }: { id: string }) {
       />
     );
   }
-  return <RejectForm organization={organization.data} {...header} />;
+  return (
+    <RejectForm
+      organization={organization.data}
+      readAgain={() => organization.refetch({ throwOnError: true })}
+      {...header}
+    />
+  );
 }
 
 function RejectForm({
   organization,
+  readAgain,
   title,
   onCancel,
 }: {
   organization: AdminOrganizationDetail;
+  readAgain: () => Promise<{ data?: AdminOrganizationDetail }>;
   title: string;
   onCancel: () => void;
 }) {
@@ -55,14 +63,16 @@ function RejectForm({
   // Not the refusal just sent, which the page already shows while this screen leaves.
   const mine = reject.isPending || reject.isSuccess;
   // Validated by someone else meanwhile, the same call would withdraw that approval, unasked.
-  const blocked = !mine && organization.status !== 'Pending' ? texts.notToRefuse : undefined;
+  const whyNot = (page?: AdminOrganizationDetail) =>
+    page?.status === 'Pending' ? undefined : texts.notToRefuse;
   return (
     <DecisionForm
       title={title}
       onCancel={onCancel}
       placeholder={texts.refusePlaceholder}
       submit={{ label: texts.sendRefusal }}
-      blocked={blocked}
+      blocked={mine ? undefined : whyNot(organization)}
+      checkFirst={async () => whyNot((await readAgain()).data)}
       onSend={reject.mutateAsync}
     >
       <Banner tone="info" message={texts.refuseExplanation} />

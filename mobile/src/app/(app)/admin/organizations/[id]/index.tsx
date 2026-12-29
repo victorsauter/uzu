@@ -87,8 +87,14 @@ function OrganizationContent({
   const toast = useToast();
   const { spacing } = useTheme();
   const approval = useApproveOrganization(organization.id);
-  // The last refusal of « Valider », with the values it was pressed on.
-  const [refusal, setRefusal] = useState<{ error: unknown; read: ReadValues } | null>(null);
+  // The last refusal of « Valider », with the values and the status it was pressed on.
+  const [refusal, setRefusal] = useState<{
+    error: unknown;
+    read: ReadValues;
+    status: AdminOrganizationDetail['status'];
+  } | null>(null);
+  // Decided since, here or by someone else: there is nothing left to read again or to try again.
+  if (refusal && refusal.status !== organization.status) setRefusal(null);
 
   const state = organizationState(organization);
   const texts = t.adminOrganizations;
@@ -98,12 +104,13 @@ function OrganizationContent({
   const missing = state === 'Pending' ? missingFromPage(organization) : null;
 
   function approve() {
-    const read = { name: organization.name, kind: organization.kind };
+    const { name, kind, status } = organization;
+    const read = { name, kind };
     setRefusal(null);
     // On the promise and not in the options of `mutate`: the toast also tells who already left the page.
     approval.mutateAsync(read).then(
       () => toast.show({ message: texts.approvedToast }),
-      (cause: unknown) => setRefusal({ error: cause, read }),
+      (cause: unknown) => setRefusal({ error: cause, read, status }),
     );
   }
 

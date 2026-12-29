@@ -1569,6 +1569,41 @@ export const fr = {
     upcomingWalks: 'Prochaines balades',
     noUpcomingWalks: 'Aucune balade prévue pour l’instant.',
     noDescription: 'Pas de description.',
+    /**
+     * Changing the name or the kind of an approved organisation (mock-ups O1 to O3). The reasons of
+     * the two disabled buttons are the messages of the API's refusals (`errors`, `organization_change.*`).
+     */
+    change: {
+      /** The button of the edit form, and the title of the screen it opens. */
+      ask: 'Demander un changement',
+      locked:
+        'Ton organisation est validée : l’équipe Uzu vérifie tout changement de nom ou de type.',
+      /** The same while the approval is withdrawn and a request waits. */
+      lockedNotApproved: 'L’équipe Uzu vérifie tout changement de nom ou de type.',
+      explanation: 'Le nom et le type actuels restent affichés jusqu’à la réponse de l’équipe Uzu.',
+      section: 'Ce que tu veux changer',
+      newName: 'Nouveau nom',
+      newKind: 'Nouveau type',
+      today: 'Aujourd’hui : {value}',
+      send: 'Envoyer la demande',
+      waitingTitle: 'Changement en attente',
+      waitingName: 'Nouveau nom : {name}',
+      waitingKind: 'Nouveau type : {kind}',
+      /** `{when}`: « hier à 18:42 ». By what is asked: a name, a kind, or both. */
+      sent: {
+        name: 'Demande envoyée {when}. Le nom actuel reste affiché jusqu’à la réponse de l’équipe Uzu.',
+        kind: 'Demande envoyée {when}. Le type actuel reste affiché jusqu’à la réponse de l’équipe Uzu.',
+        both: 'Demande envoyée {when}. Le nom et le type actuels restent affichés jusqu’à la réponse de l’équipe Uzu.',
+      },
+      cancel: 'Annuler la demande',
+      cancelTitle: 'Annuler cette demande ?',
+      cancelMessage: {
+        name: 'Le nom reste « {name} ». Tu pourras envoyer une autre demande.',
+        kind: 'Le type reste « {kind} ». Tu pourras envoyer une autre demande.',
+        both: 'Le nom reste « {name} » et le type reste « {kind} ». Tu pourras envoyer une autre demande.',
+      },
+      cancelKeep: 'Ne pas annuler',
+    },
     // Showcase page
     addressTitle: 'Adresse',
     addressMapA11y: 'Carte : emplacement de {name}',
@@ -2031,7 +2066,7 @@ export const fr = {
     'organization.forbidden': 'Tu n’as pas le droit de faire cela dans cette organisation.',
     'organization.closed': 'Cette organisation est fermée : elle ne peut plus être modifiée.',
     'organization.review_required':
-      'Le nom et le type d’une organisation déjà validée ne peuvent plus être modifiés directement. Pour corriger une erreur, contacte l’équipe Uzu.',
+      'Le nom et le type d’une organisation déjà validée ne peuvent plus être modifiés directement. Pour en changer, passe par « Demander un changement ».',
     'organization.changed_since_review':
       'Le nom ou le type de cette organisation a changé depuis que tu l’as ouverte. Relis-la avant de décider.',
     'organization.not_rejected':

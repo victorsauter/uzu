@@ -20,6 +20,7 @@ import { useTheme } from '@/theme';
 import { Banner } from './Banner';
 import { Button } from './Button';
 import { ChoiceGroup } from './Chip';
+import { FactGrid } from './FactGrid';
 import { FieldFrame } from './FieldShell';
 import { MeetingPointPicker } from './MeetingPointPicker';
 import {
@@ -32,6 +33,17 @@ import { SectionHeader } from './SectionHeader';
 import { FormScreen } from './templates';
 import { Text } from './Text';
 import { TextField } from './TextField';
+
+export interface LockedNameAndKind {
+  name: string;
+  kind: OrganizationKind;
+  /** Whether the organisation is approved today: the sentence under the cells says so. */
+  approved: boolean;
+  /** A request already waits: the button is disabled and says why. */
+  waiting: boolean;
+  /** Opens the request over the form, which stays as it is. */
+  onAsk: () => void;
+}
 
 export interface OrganizationFormProps {
   initial: OrganizationFormValues;
@@ -48,14 +60,54 @@ export interface OrganizationFormProps {
    * (they are given to it, once uploaded).
    */
   page?: { id: string; photos: readonly Photo[] };
+  /**
+   * The name and the kind no longer change here (ADR 0078): today's are shown in place of their
+   * fields, with « Demander un changement » under them. They are also the ones `onSubmit` is given.
+   */
+  locked?: LockedNameAndKind;
   /** Values are trimmed. Throw an `ApiError` to show it on the form. */
   onSubmit: (values: ValidOrganizationValues, newPhotoIds: string[]) => Promise<void>;
 }
 
-const kindOptions = enumValues.OrganizationKind.map((value) => ({
+export const organizationKindOptions = enumValues.OrganizationKind.map((value) => ({
   value: value as OrganizationKind,
   label: enumLabel('OrganizationKind', value),
 }));
+
+/** The name and the kind of an organisation approved once (mock-ups O1), in place of their fields. */
+function LockedNameAndKindBlock({ name, kind, approved, waiting, onAsk }: LockedNameAndKind) {
+  const { spacing } = useTheme();
+  return (
+    // 24 above the next field: the gap of the section (12) and 12 more.
+    <View style={{ gap: spacing.md, marginBottom: spacing.md }}>
+      <View style={{ gap: spacing.sm }}>
+        <FactGrid
+          columns={1}
+          facts={[
+            { label: t.organization.name, value: name },
+            { label: t.organization.kind, value: enumLabel('OrganizationKind', kind) },
+          ]}
+        />
+        <Text variant="caption" color="textMuted">
+          {approved ? t.organization.change.locked : t.organization.change.lockedNotApproved}
+        </Text>
+      </View>
+      <View style={{ gap: spacing.sm }}>
+        {waiting ? (
+          <Text variant="caption" color="textMuted" align="center">
+            {t.errors['organization_change.already_pending']}
+          </Text>
+        ) : null}
+        <Button
+          label={t.organization.change.ask}
+          variant="tonal"
+          disabled={waiting}
+          onPress={onAsk}
+        />
+      </View>
+    </View>
+  );
+}
 
 /**
  * Create and edit form of a showcase page (charter 5.2), on the form template: a whole screen with
@@ -69,10 +121,12 @@ export function OrganizationForm({
   submitLabel,
   explanation,
   page,
+  locked,
   onSubmit,
 }: OrganizationFormProps) {
   const { spacing } = useTheme();
-  const [values, setValues] = useState(initial);
+  const [typed, setValues] = useState(initial);
+  const values = locked ? { ...typed, name: locked.name, kind: locked.kind } : typed;
   const [locating, setLocating] = useState(false);
   const photos = useOrganizationPhotoDrafts(page?.id, page?.photos.length ?? 0);
   const blocker = photosBlocker(photos.drafts, page !== undefined);
@@ -136,28 +190,34 @@ export function OrganizationForm({
 
       <SectionHeader title={t.organization.sectionPage} first={!explanation} />
       <View style={section}>
-        <TextField
-          name="name"
-          label={t.organization.name}
-          value={values.name}
-          onChangeText={(text) => set('name', text)}
-          error={errors.name}
-          hint={t.organization.nameHint}
-          maxLength={limits.organizationName}
-        />
-        <FieldFrame
-          name="kind"
-          label={t.organization.kind}
-          error={errors.kind}
-          hint={t.organization.kindHint}
-        >
-          <ChoiceGroup
-            accessibilityLabel={t.organization.kind}
-            options={kindOptions}
-            value={values.kind}
-            onChange={(kind) => set('kind', kind)}
-          />
-        </FieldFrame>
+        {locked ? (
+          <LockedNameAndKindBlock {...locked} />
+        ) : (
+          <>
+            <TextField
+              name="name"
+              label={t.organization.name}
+              value={values.name}
+              onChangeText={(text) => set('name', text)}
+              error={errors.name}
+              hint={t.organization.nameHint}
+              maxLength={limits.organizationName}
+            />
+            <FieldFrame
+              name="kind"
+              label={t.organization.kind}
+              error={errors.kind}
+              hint={t.organization.kindHint}
+            >
+              <ChoiceGroup
+                accessibilityLabel={t.organization.kind}
+                options={organizationKindOptions}
+                value={values.kind}
+                onChange={(kind) => set('kind', kind)}
+              />
+            </FieldFrame>
+          </>
+        )}
         <TextField
           name="city"
           label={t.organization.city}

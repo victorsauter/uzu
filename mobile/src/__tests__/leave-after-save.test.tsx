@@ -6,6 +6,7 @@ import { enumLabel, t } from '@/strings';
 import {
   authResponse,
   carerProfile,
+  changeRequestFixture,
   myMembership,
   orgId,
   organizationDetail,
@@ -113,7 +114,25 @@ const forms: {
       [`GET /api/v1/organizations/${orgId}`]: () =>
         ok(organizationDetail({ myMembership: myMembership('Owner') })),
     },
-    fill: () => screen.findByLabelText(t.organization.name),
+    fill: () => screen.findByLabelText(t.organization.city),
+  },
+  {
+    name: 'the change request of an organisation',
+    under: `/organizations/${orgId}/edit`,
+    form: `/organizations/${orgId}/change-request`,
+    save: `POST /api/v1/organizations/${orgId}/change-requests`,
+    answer: changeRequestFixture(),
+    submitLabel: t.organization.change.send,
+    routes: {
+      [`GET /api/v1/organizations/${orgId}`]: () =>
+        ok(organizationDetail({ myMembership: myMembership('Owner') })),
+    },
+    fill: async () => {
+      await fireEvent.changeText(
+        await screen.findByLabelText(t.organization.change.newName),
+        'Amicale canine du lac',
+      );
+    },
   },
   {
     name: 'the form of a new organisation',
